@@ -651,6 +651,11 @@ export default {
 			this.slowTimer = setTimeout(() => {
 				if (this.requestId === request && this.loading) {
 					this.slow = true
+					// The slow notice and its Retry are what the viewer must
+					// see now, so the first load counts as settled: the host
+					// swaps its placeholder for this content instead of
+					// covering the notice (widget-placeholder-shape D7).
+					this.cnMarkLoaded()
 				}
 			}, SLOW_AFTER_MS)
 			try {
