@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 128 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 131 files reached through imports.
 
 Through: `CnActionDialog`, `CnAnalyticsReportPicker`, `CnAssignDialog`, `CnAuditTrailCard`, `CnBookmarkPicker`, `CnBulkJobProgress`, `CnCalendarEventCreate`, `CnCalendarEventPicker`, `CnCellRenderer`, `CnChildRecordsField`, `CnCollectivePageCreate`, `CnCollectivePagePicker`, `CnContactPicker`, `CnCospendCreate`, `CnCospendPicker`, `CnDataTable`, `CnDeckCardCreate`, `CnDeckCardPicker`, `CnEmailPicker`, `CnFilesBrowser`, `CnFilesCard`, `CnFkResolveCell`, `CnFlowOperationPicker`, `CnFormDialog`, `CnIndexPage`, `CnMapPoiPicker`, `CnNoteComposer`, `CnNotesCard`, `CnObjectListWidget`, `CnObjectSidebar`, `CnOpenProjectCreate`, `CnOpenProjectPicker`, `CnPartyPicker`, `CnPhotoAlbumPicker`, `CnPollPicker`, `CnResourceSelect`, `CnTagsCard`, `CnTalkRoomPicker`, `CnTasksCard`, `CnTimeTrackerCreate`, `CnTimeTrackerPicker`, `CnVersionHistory`, `CnXwikiPageCreate`, `CnXwikiPagePicker`.
 
@@ -10,7 +10,8 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name      | Type                               | Required | Default | Description                                                                                          |
-| --------- | ---------------------------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| `content` | `union`                            |          | `\{\}`  | The widget configuration: `viewId` (the saved view's id or uuid) and `limit` (row cap, default 10).  |
-| `api`     | `{fetchViews: Function}&#124;null` |          | `null`  | Injected API for tests and hosts that stub the transport. Defaults to the shared `useSavedViewsApi`. |
+| Name      | Type                               | Required | Default | Description                                                                                                                                      |
+| --------- | ---------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `content` | `union`                            |          | `\{\}`  | The widget configuration: `viewId` (the saved view's id or uuid) and `limit` (row cap, default 10).                                              |
+| `api`     | `{fetchViews: Function}&#124;null` |          | `null`  | Injected API for tests and hosts that stub the transport. Defaults to the shared `useSavedViewsApi`.                                             |
+| `preview` | `boolean`                          |          | `false` | The widget is a miniature in a widget picker: it draws `content.sampleRows` under `content.sampleColumns` and reads no saved view and no object. |
