@@ -188,6 +188,7 @@
 			:includeFields="formEntry.includeFields || null"
 			:excludeFields="formEntry.excludeFields || []"
 			:fieldOverrides="formEntry.fieldOverrides || {}"
+			:preloadedDefinitions="formEntry.preloadedDefinitions || {}"
 			:size="formEntry.size || 'normal'"
 			:columns="formEntry.columns || 1"
 			@confirm="onFormConfirm"
@@ -326,6 +327,33 @@ function hasInputFields(inputs) {
 	return Boolean(inputs && typeof inputs === 'object' && inputs.properties && Object.keys(inputs.properties).length > 0)
 }
 
+/**
+ * What a remote condition's answer depends on: the record and the action list,
+ * without the record's lock (taken and dropped around an edit) and without the
+ * page's visibility rows.
+ *
+ * @param {object} objectCtx The merged object token context.
+ * @param {Array} actions The actions.
+ * @return {string} The key.
+ * @spec openspec/changes/remote-conditions-read-once-per-record/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
+ */
+function recordReadKey(objectCtx, actions) {
+	const object = objectCtx && objectCtx.object && typeof objectCtx.object === 'object' ? { ...objectCtx.object } : null
+	if (object) {
+		delete object.locked
+		if (object['@self'] && typeof object['@self'] === 'object') {
+			object['@self'] = { ...object['@self'] }
+			delete object['@self'].locked
+		}
+	}
+	try {
+		return JSON.stringify([objectCtx?.objectId ?? null, objectCtx?.register ?? '', objectCtx?.schema ?? '', object, actions || []])
+	} catch {
+		// A record that cannot be written out (a cycle) is never reused.
+		return String(Math.random())
+	}
+}
+
 export default {
 	name: 'CnActionButtons',
 
@@ -350,8 +378,14 @@ export default {
 		 * untranslated key renders as itself.
 		 */
 		cnTranslate: { default: () => (key) => key },
-		/** v2 component registry, for resolving an `open-form` createOverride. */
+		/** v2 component registry, for resolving an `open-form` createOverride and an `open-modal` target. */
 		cnRegistry: { default: () => ({}) },
+		/**
+		 * Modal opener provided by CnAppRoot (`cnOpenModal(key, props)`). Used
+		 * by the fallback dispatch, so an `open-modal` action outside a page
+		 * (the navigation's primary action) opens its registered modal.
+		 */
+		cnOpenModal: { default: null },
 		/** Legacy customComponents map, same resolution fallback. */
 		cnCustomComponents: { default: () => ({}) },
 	},
@@ -831,6 +865,28 @@ export default {
 		},
 
 		/**
+		 * The remote reads of this record's conditions: one map per record, so a
+		 * condition's endpoint or source is asked once however often the page
+		 * refreshes its object context. A detail page replaces that context when
+		 * the record loads, when its visibility rows arrive and when a lock is
+		 * taken for an edit, and each used to ask every endpoint again (a dossiq
+		 * case read `/lifecycle` three times while its Edit dialog opened). A
+		 * change of the record itself, or of the action list, starts a new map;
+		 * the record's lock and the page's visibility rows do not.
+		 *
+		 * @return {Map<string, Promise<unknown>>}
+		 * @spec openspec/changes/remote-conditions-read-once-per-record/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
+		 */
+		remoteReadsForRecord() {
+			const key = recordReadKey(this.objectCtx, this.actions)
+			if (!this._remoteReads || this._remoteReadsKey !== key) {
+				this._remoteReads = new Map()
+				this._remoteReadsKey = key
+			}
+			return this._remoteReads
+		},
+
+		/**
 		 * Evaluate every action's `visibleWhen` against the current context.
 		 * Fail-safe (a broken predicate hides its action); actions without a
 		 * predicate are always visible.
@@ -850,6 +906,7 @@ export default {
 					flat.push(...action.children.filter((c) => c && c.id))
 				}
 			}
+			const ctx = { ...this.tokenCtx, remoteReads: this.remoteReadsForRecord() }
 			for (const action of flat) {
 				// An object action OpenRegister lists as not available now is
 				// drawn disabled with the server's reason.
@@ -857,9 +914,9 @@ export default {
 					this.disabledByCondition[action.id] = true
 				}
 				if (action.disabledWhen) {
-					this.disabledByCondition[action.id] = await evaluateVisibleWhen(action.disabledWhen, this.tokenCtx)
+					this.disabledByCondition[action.id] = await evaluateVisibleWhen(action.disabledWhen, ctx)
 				}
-				const ok = action.visibleWhen ? await evaluateVisibleWhen(action.visibleWhen, this.tokenCtx) : true
+				const ok = action.visibleWhen ? await evaluateVisibleWhen(action.visibleWhen, ctx) : true
 				this.visibility[action.id] = ok && await this.resolveFor(action)
 			}
 		},
@@ -1090,6 +1147,10 @@ export default {
 			if (this.disabledByCondition[entry.id] === true) {
 				return
 			}
+			// An action may change what the conditions read (a request for
+			// information makes the case wait) without changing the record, so
+			// the next evaluation asks again.
+			this._remoteReads = null
 			if (entry.confirm === true) {
 				this.confirmEntry = entry
 				return
@@ -1196,7 +1257,9 @@ export default {
 		/**
 		 * Route an action through the shared dispatcher — the pre-bound
 		 * `cnDispatchAction` (router/registry/handlers/openModal already
-		 * wired) when available, else a direct call with a minimal context.
+		 * wired) when available, else a direct call with the router, the
+		 * registry and CnAppRoot's modal opener, so `open-modal` also works
+		 * outside a page (the navigation's primary action).
 		 * The token context and the host translate function are always
 		 * merged in (the latter localises `api-call` success/error toasts).
 		 *
@@ -1210,6 +1273,8 @@ export default {
 			}
 			return dispatchAction(action, {
 				router: this.effectiveRouter,
+				registry: this.cnRegistry,
+				openModal: typeof this.cnOpenModal === 'function' ? this.cnOpenModal : null,
 				openForm: (a) => this.openForm(a),
 				openRunNode: (a) => this.openRunNode(a),
 				...extra,

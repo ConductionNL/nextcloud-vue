@@ -268,6 +268,7 @@ export {
 	CnNoticeWidget,
 	CnNotificationMatrix,
 	CnNotificationPreferences,
+	CnNotificationsBadge,
 	CnObjectAccessTab,
 	CnObjectCalendar,
 	CnObjectCard,
@@ -307,6 +308,7 @@ export {
 	CnQuickFilterBar,
 	CnQuicklinksWidget,
 	CnQuicklinksWidgetForm,
+	CnQuietHours,
 	CnRadioCardsWidget,
 	CnReadinessChecklist,
 	CnRealtimeToast,
@@ -426,6 +428,7 @@ export {
 	CnWidgetGrid,
 	CnWidgetMapViewer,
 	CnWidgetObjectTable,
+	CnWidgetPlaceholder,
 	CnWidgetRenderer,
 	CnWidgetStyleEditorModal,
 	CnWidgetVisibilityRulesModal,
@@ -460,6 +463,8 @@ export { createOpenRegisterSource } from './components/index.js'
 // the week strip and stacked bar widgets with their forms, the segmented
 // control, and the brand stripe.
 export { CnBrandStripe, CnCountTablesReport, CnEndpointNotice, CnSegmentedControl, CnStackedBarWidget, CnStackedBarWidgetForm, CnTeamWorkloadWidget, CnWeekStripWidget, CnWeekStripWidgetForm } from './components/index.js'
+// One week as a timetable, days as columns and slots as rows (openspec: week-grid).
+export { CnWeekGrid } from './components/index.js'
 
 // Page components the page renderer mounts by `pages[].type` that were missing
 // from this entry. A component reachable from a manifest but not importable
@@ -637,6 +642,7 @@ export {
 export { currentTheme, useCurrentTheme } from './composables/useCurrentTheme.js'
 export { ROADMAP_LABEL_BLOCKLIST } from './utils/roadmapLabelBlocklist.js'
 export { encodeQr } from './utils/qr.js'
+export { BOARD_LOOK_FLAG, enableBoardLookStyle } from './utils/boardLookStyle.js'
 export { APP_TILE_COLOURS, appTileColour, appTileColourValue, contrastWithWhite, defaultAppTileColour } from './utils/appTilePalette.js'
 export { navigationApps, notificationCountsByApp } from './utils/nextcloudApps.js'
 // The words a person reads for a notification rule key (never the raw key).
@@ -647,6 +653,7 @@ export { conditionSentence, formatConditionValue, operatorLabel, operatorsForTyp
 export { humaniseKey } from './utils/humaniseKey.js'
 // A component that loads its definition on first render, for registries.
 export { lazyComponent, loadLazyComponent, resolveLazyComponent } from './utils/lazyComponent.js'
+export { DEFAULT_WIDGET_PLACEHOLDER_SHAPE, isValidWidgetPlaceholder, normalizeWidgetPlaceholder, resolveWidgetPlaceholder, WIDGET_PLACEHOLDER_COUNT, WIDGET_PLACEHOLDER_SHAPES } from './utils/resolveWidgetPlaceholder.js'
 
 // Shared field validators. These are UX affordances that run in the browser —
 // they do NOT replace server-side validation, which stays authoritative at the

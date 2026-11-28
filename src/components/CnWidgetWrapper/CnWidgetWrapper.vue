@@ -17,8 +17,10 @@
 			'cn-widget-wrapper--nc-dashboard': chrome === 'nc-dashboard',
 			'cn-widget-wrapper--high-contrast': highContrast,
 			'cn-widget-wrapper--side-title': titleTone === 'side',
+			'cn-widget-wrapper--collapsed': isCollapsed,
 		}"
 		:data-cn-high-contrast="highContrast ? 'true' : undefined"
+		:aria-busy="loading ? 'true' : undefined"
 		:style="wrapperStyles">
 		<!-- Header.
 		     Rendered when a title earns it, or when controls that are actually
@@ -111,6 +113,21 @@
 				<!-- @slot actions Custom action buttons rendered before the
 				     built-in overflow menu. -->
 				<slot name="actions" />
+				<!-- `collapsible`: a chevron that folds the card to its header.
+				     The host keeps the state (`collapsed`) and hears the toggle. -->
+				<button
+					v-if="collapsible"
+					type="button"
+					class="cn-widget-wrapper__collapse"
+					data-testid="cn-widget-wrapper-collapse"
+					:aria-expanded="collapsed ? 'false' : 'true'"
+					:aria-controls="contentId"
+					:aria-label="collapsed ? resolvedExpandLabel : resolvedCollapseLabel"
+					:title="collapsed ? resolvedExpandLabel : resolvedCollapseLabel"
+					@click="onToggleCollapse">
+					<ChevronDown v-if="collapsed" :size="20" />
+					<ChevronUp v-else :size="20" />
+				</button>
 				<CnActionsMenu
 					v-if="showActions"
 					:showRefresh="effectiveShowRefresh"
@@ -171,11 +188,24 @@
 		  region is never anonymous.
 		-->
 		<div
+			v-show="!isCollapsed"
+			:id="contentId"
 			class="cn-widget-wrapper__content"
+			:class="{ 'cn-widget-wrapper__content--loading': loading }"
 			tabindex="0"
 			role="region"
 			:aria-labelledby="titleVisible ? titleId : null"
 			:aria-label="titleVisible ? null : resolvedTitle">
+			<!-- While the widget loads its first content (`loading`), its declared
+			     placeholder lies over the content area. The slot stays mounted
+			     underneath under `visibility: hidden` (out of sight and out of
+			     the accessibility tree, still laid out), because the renderer in
+			     it is what fetches: an unmounted renderer never finishes loading
+			     (widget-placeholder-shape D6). No status of its own: the page
+			     announces loading once (D8). -->
+			<div v-if="loading" class="cn-widget-wrapper__placeholder" data-testid="cn-widget-wrapper-placeholder">
+				<CnWidgetPlaceholder :shape="resolvedPlaceholder.shape" :count="resolvedPlaceholder.count" />
+			</div>
 			<!-- @slot notice The card's state banners, above the body (R1).
 			     Defaults to the `notices` prop, else the notices the detail
 			     host provides for the widget. -->
@@ -193,7 +223,7 @@
 		</div>
 
 		<!-- Footer -->
-		<div v-if="$slots.footer || (buttons && buttons.length > 0)" class="cn-widget-wrapper__footer">
+		<div v-if="!isCollapsed && ($slots.footer || (buttons && buttons.length > 0))" class="cn-widget-wrapper__footer">
 			<slot name="footer">
 				<a
 					v-for="button in buttons"
@@ -209,12 +239,16 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
+import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import CnCardNotices from '../CnCardNotices/CnCardNotices.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import CnWidgetHeaderActionButtons from './CnWidgetHeaderActionButtons.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { WIDGET_NOTICES } from '../../utils/cardNotices.js'
 import { headerLinkTarget } from '../../utils/contentHeaderLink.js'
 import { DEFAULT_HEADING_LEVEL, HEADING_LEVEL, headingTag, resolveHeadingLevel } from '../../utils/headingLevel.js'
+import { normalizeWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 import { slotRenders } from '../../utils/slotContent.js'
 import { WIDGET_HEADER_ACTIONS } from '../../utils/widgetHeaderActions.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
@@ -261,9 +295,12 @@ export default {
 	name: 'CnWidgetWrapper',
 
 	components: {
+		ChevronDown,
+		ChevronUp,
 		CnActionsMenu,
 		CnCardNotices,
 		CnWidgetHeaderActionButtons,
+		CnWidgetPlaceholder,
 	},
 
 	/**
@@ -734,6 +771,34 @@ export default {
 		},
 
 		/**
+		 * Whether the widget is loading its first content. While true the
+		 * wrapper draws the `placeholder` shape over its content area, keeps
+		 * the slot mounted but hidden, and carries `aria-busy="true"`. A
+		 * refresh after the first load is not a load: use `refreshing`.
+		 *
+		 * @type {boolean}
+		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+		 */
+		loading: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * The shape to wait in while `loading`: `rows`, `lines`, `block`,
+		 * `tiles`, `counter` or `heading`, or `{ shape, count }`. A host passes
+		 * what `resolveWidgetPlaceholder()` returns; an invalid value waits in
+		 * rows.
+		 *
+		 * @type {string|object}
+		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+		 */
+		placeholder: {
+			type: [String, Object],
+			default: 'rows',
+		},
+
+		/**
 		 * Optional pre-translated label for the Refresh action. Defaults
 		 * to the lib's translation of "Refresh" so callers usually don't
 		 * need to set this.
@@ -771,9 +836,46 @@ export default {
 			type: Function,
 			default: null,
 		},
+
+		/**
+		 * Draw a chevron in the header that folds the card to its header
+		 * (widget definition `collapsible: true`). The host owns the state:
+		 * it passes `collapsed` and hears `toggle-collapse`.
+		 *
+		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @type {boolean}
+		 */
+		collapsible: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Whether a `collapsible` card is folded: only its header shows.
+		 * Ignored without `collapsible`.
+		 *
+		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @type {boolean}
+		 */
+		collapsed: {
+			type: Boolean,
+			default: false,
+		},
+
+		/** Pre-translated label of the chevron on an open card. */
+		collapseLabel: {
+			type: String,
+			default: '',
+		},
+
+		/** Pre-translated label of the chevron on a folded card. */
+		expandLabel: {
+			type: String,
+			default: '',
+		},
 	},
 
-	emits: ['refresh', 'request-feature', 'notice-action', 'notice-dismiss'],
+	emits: ['refresh', 'request-feature', 'notice-action', 'notice-dismiss', 'toggle-collapse'],
 
 	data() {
 		return {
@@ -782,6 +884,17 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The `placeholder` prop as `{ shape, count }`; an invalid value is rows.
+		 *
+		 * @return {{shape: string, count: (number|null)}}
+		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+		 */
+		resolvedPlaceholder() {
+			const declared = normalizeWidgetPlaceholder(this.placeholder) ?? { shape: 'rows' }
+			return { shape: declared.shape, count: declared.count ?? null }
+		},
+
 		/**
 		 * The provided header actions, unwrapped.
 		 *
@@ -935,6 +1048,35 @@ export default {
 		 */
 		titleId() {
 			return `cn-widget-wrapper-title-${this.resolvedWidgetId}${this.titleIdSuffix}`
+		},
+
+		/**
+		 * The content region's id, which the collapse chevron controls.
+		 *
+		 * @return {string}
+		 */
+		contentId() {
+			return `cn-widget-wrapper-content-${this.resolvedWidgetId}${this.titleIdSuffix}`
+		},
+
+		/**
+		 * Whether the card is folded to its header right now.
+		 *
+		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @return {boolean}
+		 */
+		isCollapsed() {
+			return this.collapsible && this.collapsed
+		},
+
+		/** @return {string} The chevron's label on an open card. */
+		resolvedCollapseLabel() {
+			return this.collapseLabel || t('nextcloud-vue', 'Collapse {title}', { title: this.resolvedTitle })
+		},
+
+		/** @return {string} The chevron's label on a folded card. */
+		resolvedExpandLabel() {
+			return this.expandLabel || t('nextcloud-vue', 'Expand {title}', { title: this.resolvedTitle })
 		},
 
 		/**
@@ -1170,7 +1312,7 @@ export default {
 		 * @return {boolean} True when the header should render.
 		 */
 		headerIsWorthIt() {
-			if (this.titleVisible) {
+			if (this.titleVisible || this.collapsible) {
 				return true
 			}
 			if (this.actionsSlotRenders() || this.declaredHeaderActions.length > 0) {
@@ -1189,7 +1331,22 @@ export default {
 		 * @return {boolean} True when the group would hold a visible control.
 		 */
 		actionsAreVisible() {
-			return this.showActions || this.actionsSlotRenders() || (Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle) || this.declaredHeaderActions.length > 0
+			return this.showActions || this.collapsible || this.actionsSlotRenders() || (Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle) || this.declaredHeaderActions.length > 0
+		},
+
+		/**
+		 * The chevron was clicked: tell the host the state it asks for.
+		 *
+		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @return {void}
+		 */
+		onToggleCollapse() {
+			/**
+			 * @event toggle-collapse The collapse chevron was clicked. Payload: the
+			 * state asked for (`true` = fold the card).
+			 * @type {boolean}
+			 */
+			this.$emit('toggle-collapse', !this.collapsed)
 		},
 
 		/**
@@ -1264,6 +1421,27 @@ export default {
 	overflow: auto;
 	min-height: 0;
 	padding: 16px;
+}
+
+/* Loading (widget-placeholder-shape D6): the placeholder lies over the content
+   area and the content keeps its place underneath, mounted but hidden, so the
+   frame does not change size when the content arrives. */
+.cn-widget-wrapper__content--loading {
+	position: relative;
+	overflow: hidden;
+}
+
+.cn-widget-wrapper__content--loading > :deep(:not(.cn-widget-wrapper__placeholder)) {
+	visibility: hidden;
+}
+
+.cn-widget-wrapper__placeholder {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	box-sizing: border-box;
+	padding: 16px;
+	background: inherit;
 }
 
 /* The state banners sit above the body; in a flush card they keep the
@@ -1483,6 +1661,31 @@ export default {
 
 /* The header's text link (`headerLink`). Theme hooks: --cn-widget-header-link-size
    and --cn-widget-header-link-weight. */
+.cn-widget-wrapper__collapse {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: var(--default-clickable-area, 34px);
+	min-height: var(--default-clickable-area, 34px);
+	padding: 0;
+	margin: 0;
+	border: none;
+	border-radius: var(--border-radius-element, var(--border-radius-large));
+	background: transparent;
+	color: var(--color-main-text);
+	cursor: pointer;
+}
+
+.cn-widget-wrapper__collapse:hover,
+.cn-widget-wrapper__collapse:focus-visible {
+	background: var(--color-background-hover);
+}
+
+/* A folded card is its header alone: no gap left where the body was. */
+.cn-widget-wrapper--collapsed {
+	height: auto;
+}
+
 .cn-widget-wrapper__header-link {
 	align-self: center;
 	padding: 0 calc(1 * var(--default-grid-baseline));

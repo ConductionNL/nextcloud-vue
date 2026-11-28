@@ -98,12 +98,14 @@ module.exports = {
 		'^vue$': '<rootDir>/tests/support/vueSingleton.js',
 		'\\.(css)$': 'jest-transform-stub',
 		'^@toast-ui/editor$': '<rootDir>/tests/__mocks__/toast-ui-editor.js',
-		'^@mdi/js$': '<rootDir>/tests/__mocks__/mdi-js.js',
+		'^@mdi/js(/commonjs/mdi\\.js)?$': '<rootDir>/tests/__mocks__/mdi-js.js',
 		'^vue-codemirror6$': '<rootDir>/tests/__mocks__/vue-codemirror6.js',
 		'^@codemirror/lang-json$': '<rootDir>/tests/__mocks__/codemirror-lang-json.js',
 		'^@codemirror/lang-xml$': '<rootDir>/tests/__mocks__/codemirror-lang-xml.js',
 		'^@codemirror/lang-html$': '<rootDir>/tests/__mocks__/codemirror-lang-html.js',
 		'^@nextcloud/vue$': '<rootDir>/tests/__mocks__/nextcloud-vue.js',
+		// Components loaded on demand by their own path (only the date picker so far).
+		'^@nextcloud/vue/components/NcDateTimePicker$': '<rootDir>/tests/__mocks__/nextcloud-vue-component.js',
 		'^@nextcloud/axios$': '<rootDir>/tests/__mocks__/nextcloud-axios.js',
 		// `@nextcloud/files` 4.x ships ESM only, with an `import` condition and
 		// no `require`, so jest's CommonJS resolver cannot load it. The mock

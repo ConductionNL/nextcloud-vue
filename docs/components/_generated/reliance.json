@@ -10,7 +10,7 @@
 		},
 		"CnActionButtons": {
 			"direct": 4,
-			"transitive": 124,
+			"transitive": 127,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -84,7 +84,7 @@
 		},
 		"CnActionsBar": {
 			"direct": 0,
-			"transitive": 31,
+			"transitive": 33,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -129,7 +129,7 @@
 		},
 		"CnAdminSettingsShell": {
 			"direct": 0,
-			"transitive": 33,
+			"transitive": 35,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -205,7 +205,7 @@
 		},
 		"CnAppNav": {
 			"direct": 0,
-			"transitive": 125,
+			"transitive": 128,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -257,7 +257,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 256,
+			"transitive": 263,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -310,6 +310,7 @@
 				"CnFlowRunsWidgetForm",
 				"CnFlowsPage",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnGaugeWidgetForm",
 				"CnGraphCanvas",
 				"CnIndexPage",
@@ -343,6 +344,7 @@
 				"CnPhotoAlbumPicker",
 				"CnPlanWidget",
 				"CnPollPicker",
+				"CnQuietHours",
 				"CnRecordListWidget",
 				"CnRecordNotesWidget",
 				"CnRedactionEditor",
@@ -402,8 +404,8 @@
 		},
 		"CnAppTileWidget": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
+			"transitive": 4,
+			"tier": "medium",
 			"via": [],
 			"page": "cn-app-tile-widget"
 		},
@@ -564,7 +566,7 @@
 		},
 		"CnBuildiqEditButton": {
 			"direct": 1,
-			"transitive": 30,
+			"transitive": 32,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -724,7 +726,7 @@
 		},
 		"CnChildRecordsField": {
 			"direct": 1,
-			"transitive": 123,
+			"transitive": 126,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1049,7 +1051,7 @@
 		},
 		"CnDashboardPage": {
 			"direct": 4,
-			"transitive": 232,
+			"transitive": 238,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1095,6 +1097,7 @@
 				"CnFlowRunsWidget",
 				"CnFlowRunsWidgetForm",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnGaugeWidgetForm",
 				"CnGraphCanvas",
 				"CnIndexPage",
@@ -1176,7 +1179,7 @@
 		},
 		"CnDataTable": {
 			"direct": 4,
-			"transitive": 19,
+			"transitive": 21,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1322,7 +1325,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 15,
-			"transitive": 232,
+			"transitive": 237,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1368,6 +1371,7 @@
 				"CnFlowRunsWidget",
 				"CnFlowRunsWidgetForm",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnGaugeWidgetForm",
 				"CnGraphCanvas",
 				"CnIndexPage",
@@ -1441,7 +1445,7 @@
 		},
 		"CnDetailWidgetHost": {
 			"direct": 2,
-			"transitive": 144,
+			"transitive": 148,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1471,6 +1475,7 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnIndexPage",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
@@ -1506,7 +1511,7 @@
 		},
 		"CnDeviceFramesWidget": {
 			"direct": 0,
-			"transitive": 146,
+			"transitive": 150,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1537,6 +1542,7 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnIndexPage",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
@@ -1725,7 +1731,7 @@
 		},
 		"CnFactsWidget": {
 			"direct": 2,
-			"transitive": 129,
+			"transitive": 130,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1791,7 +1797,7 @@
 		},
 		"CnFeaturesAndRoadmapPage": {
 			"direct": 0,
-			"transitive": 33,
+			"transitive": 35,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1818,7 +1824,7 @@
 		},
 		"CnFeaturesAndRoadmapView": {
 			"direct": 0,
-			"transitive": 33,
+			"transitive": 35,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1838,7 +1844,7 @@
 		},
 		"CnFeaturesBoard": {
 			"direct": 0,
-			"transitive": 33,
+			"transitive": 35,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1961,7 +1967,7 @@
 		},
 		"CnFilesPage": {
 			"direct": 0,
-			"transitive": 21,
+			"transitive": 23,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2064,7 +2070,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 2,
-			"transitive": 230,
+			"transitive": 235,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2110,6 +2116,7 @@
 				"CnFlowRunsWidget",
 				"CnFlowRunsWidgetForm",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnGaugeWidgetForm",
 				"CnGraphCanvas",
 				"CnIndexPage",
@@ -2204,7 +2211,7 @@
 		},
 		"CnFollowingWidgetHost": {
 			"direct": 0,
-			"transitive": 145,
+			"transitive": 149,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2235,6 +2242,7 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnIndexPage",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
@@ -2276,8 +2284,8 @@
 			"page": "cn-form-builder"
 		},
 		"CnFormDialog": {
-			"direct": 9,
-			"transitive": 123,
+			"direct": 8,
+			"transitive": 126,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2340,8 +2348,8 @@
 			"page": null
 		},
 		"CnFormPage": {
-			"direct": 0,
-			"transitive": 124,
+			"direct": 1,
+			"transitive": 127,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2432,7 +2440,7 @@
 		},
 		"CnGroupedCardsWidget": {
 			"direct": 0,
-			"transitive": 125,
+			"transitive": 128,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2568,7 +2576,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 230,
+			"transitive": 235,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2614,6 +2622,7 @@
 				"CnFlowRunsWidget",
 				"CnFlowRunsWidgetForm",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnGaugeWidgetForm",
 				"CnGraphCanvas",
 				"CnIndexPage",
@@ -2687,7 +2696,7 @@
 		},
 		"CnIndexPage": {
 			"direct": 14,
-			"transitive": 227,
+			"transitive": 232,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2733,6 +2742,7 @@
 				"CnFlowRunsWidget",
 				"CnFlowRunsWidgetForm",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnGaugeWidgetForm",
 				"CnGraphCanvas",
 				"CnIndexSidebar",
@@ -2947,7 +2957,7 @@
 		},
 		"CnJourney": {
 			"direct": 1,
-			"transitive": 124,
+			"transitive": 128,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2974,6 +2984,7 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnIndexPage",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
@@ -2998,7 +3009,7 @@
 		},
 		"CnJourneyDialog": {
 			"direct": 1,
-			"transitive": 125,
+			"transitive": 129,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3025,6 +3036,7 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnIndexPage",
 				"CnJourney",
 				"CnMapPoiPicker",
@@ -3134,7 +3146,7 @@
 		},
 		"CnLinkCardsPage": {
 			"direct": 0,
-			"transitive": 32,
+			"transitive": 33,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3227,7 +3239,7 @@
 		},
 		"CnLogsPage": {
 			"direct": 4,
-			"transitive": 135,
+			"transitive": 138,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3470,7 +3482,7 @@
 		},
 		"CnNcDashboardList": {
 			"direct": 1,
-			"transitive": 22,
+			"transitive": 24,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3486,7 +3498,7 @@
 		},
 		"CnNcDashboardQuickCreate": {
 			"direct": 2,
-			"transitive": 22,
+			"transitive": 24,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3596,11 +3608,20 @@
 			"page": "cn-notification-matrix"
 		},
 		"CnNotificationPreferences": {
-			"direct": 2,
-			"transitive": 0,
+			"direct": 3,
+			"transitive": 1,
+			"tier": "medium",
+			"via": [
+				"CnQuietHours"
+			],
+			"page": "cn-notification-preferences"
+		},
+		"CnNotificationsBadge": {
+			"direct": 0,
+			"transitive": 3,
 			"tier": "light",
 			"via": [],
-			"page": "cn-notification-preferences"
+			"page": "cn-notifications-badge"
 		},
 		"CnObjectAccessTab": {
 			"direct": 4,
@@ -3632,7 +3653,7 @@
 		},
 		"CnObjectDataWidget": {
 			"direct": 9,
-			"transitive": 128,
+			"transitive": 131,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3761,7 +3782,7 @@
 		},
 		"CnObjectListWidget": {
 			"direct": 10,
-			"transitive": 126,
+			"transitive": 129,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3812,7 +3833,7 @@
 		},
 		"CnObjectListWidgetForm": {
 			"direct": 3,
-			"transitive": 2,
+			"transitive": 3,
 			"tier": "medium",
 			"via": [
 				"CnRegisterSchemaSelect"
@@ -3957,7 +3978,7 @@
 		},
 		"CnObjectSidebar": {
 			"direct": 16,
-			"transitive": 127,
+			"transitive": 130,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4056,7 +4077,7 @@
 		},
 		"CnPageRenderer": {
 			"direct": 7,
-			"transitive": 249,
+			"transitive": 255,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4106,6 +4127,7 @@
 				"CnFlowRunsWidgetForm",
 				"CnFlowsPage",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnGaugeWidgetForm",
 				"CnGraphCanvas",
 				"CnIndexPage",
@@ -4202,7 +4224,7 @@
 		},
 		"CnPartyActionsWidget": {
 			"direct": 0,
-			"transitive": 125,
+			"transitive": 128,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4272,6 +4294,13 @@
 			"tier": "none",
 			"via": [],
 			"page": "cn-people-widget-form"
+		},
+		"CnPeriodFieldSelect": {
+			"direct": 0,
+			"transitive": 1,
+			"tier": "light",
+			"via": [],
+			"page": null
 		},
 		"CnPhotoAlbumCreate": {
 			"direct": 0,
@@ -4364,6 +4393,13 @@
 			"via": [],
 			"page": "cn-quicklinks-widget-form"
 		},
+		"CnQuietHours": {
+			"direct": 1,
+			"transitive": 0,
+			"tier": "light",
+			"via": [],
+			"page": "cn-quiet-hours"
+		},
 		"CnRadioCardsWidget": {
 			"direct": 0,
 			"transitive": 2,
@@ -4387,7 +4423,7 @@
 		},
 		"CnRecordListWidget": {
 			"direct": 4,
-			"transitive": 109,
+			"transitive": 111,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4468,7 +4504,7 @@
 		},
 		"CnRelatedCollections": {
 			"direct": 0,
-			"transitive": 127,
+			"transitive": 130,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4595,7 +4631,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 233,
+			"transitive": 239,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4642,6 +4678,7 @@
 				"CnFlowRunsWidget",
 				"CnFlowRunsWidgetForm",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnGaugeWidgetForm",
 				"CnGraphCanvas",
 				"CnIndexPage",
@@ -4858,7 +4895,7 @@
 		},
 		"CnSavedViewWidget": {
 			"direct": 0,
-			"transitive": 128,
+			"transitive": 131,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4945,7 +4982,7 @@
 		},
 		"CnSchemaFormDialog": {
 			"direct": 1,
-			"transitive": 21,
+			"transitive": 23,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5005,7 +5042,7 @@
 		},
 		"CnSectionsWidget": {
 			"direct": 0,
-			"transitive": 146,
+			"transitive": 150,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5036,6 +5073,7 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnIndexPage",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
@@ -5120,7 +5158,7 @@
 		},
 		"CnSettingsPage": {
 			"direct": 0,
-			"transitive": 34,
+			"transitive": 36,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5193,7 +5231,7 @@
 		},
 		"CnSlotGrid": {
 			"direct": 1,
-			"transitive": 126,
+			"transitive": 129,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5298,7 +5336,7 @@
 		},
 		"CnStatGridWidget": {
 			"direct": 0,
-			"transitive": 18,
+			"transitive": 19,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5313,7 +5351,7 @@
 		},
 		"CnStatWidget": {
 			"direct": 6,
-			"transitive": 17,
+			"transitive": 18,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5327,7 +5365,7 @@
 		},
 		"CnStatWidgetForm": {
 			"direct": 4,
-			"transitive": 2,
+			"transitive": 3,
 			"tier": "medium",
 			"via": [
 				"CnRegisterSchemaSelect"
@@ -5369,7 +5407,7 @@
 		},
 		"CnStatsBlockWidgetForm": {
 			"direct": 3,
-			"transitive": 2,
+			"transitive": 3,
 			"tier": "medium",
 			"via": [
 				"CnRegisterSchemaSelect"
@@ -5413,7 +5451,7 @@
 		},
 		"CnStorePage": {
 			"direct": 3,
-			"transitive": 31,
+			"transitive": 33,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5439,7 +5477,7 @@
 		},
 		"CnSubObjectsField": {
 			"direct": 0,
-			"transitive": 124,
+			"transitive": 127,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5528,7 +5566,7 @@
 		},
 		"CnTableWidget": {
 			"direct": 0,
-			"transitive": 21,
+			"transitive": 23,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5550,7 +5588,7 @@
 		},
 		"CnTabsWidget": {
 			"direct": 1,
-			"transitive": 148,
+			"transitive": 150,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5581,6 +5619,7 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnIndexPage",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
@@ -5649,7 +5688,7 @@
 		},
 		"CnTaskFormDialog": {
 			"direct": 1,
-			"transitive": 124,
+			"transitive": 127,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5730,8 +5769,8 @@
 			"page": "cn-tasks-card"
 		},
 		"CnTasksWidget": {
-			"direct": 2,
-			"transitive": 125,
+			"direct": 4,
+			"transitive": 128,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6010,6 +6049,13 @@
 			"via": [],
 			"page": "cn-web-push-toggle"
 		},
+		"CnWeekGrid": {
+			"direct": 0,
+			"transitive": 3,
+			"tier": "light",
+			"via": [],
+			"page": "cn-week-grid"
+		},
 		"CnWeekStripWidget": {
 			"direct": 1,
 			"transitive": 3,
@@ -6057,7 +6103,7 @@
 		},
 		"CnWidgetFormRenderer": {
 			"direct": 0,
-			"transitive": 125,
+			"transitive": 129,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6085,6 +6131,7 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnIndexPage",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
@@ -6109,7 +6156,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 230,
+			"transitive": 235,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -6155,6 +6202,7 @@
 				"CnFlowRunsWidget",
 				"CnFlowRunsWidgetForm",
 				"CnFormDialog",
+				"CnFormPage",
 				"CnGaugeWidgetForm",
 				"CnGraphCanvas",
 				"CnIndexPage",
@@ -6242,7 +6290,7 @@
 		},
 		"CnWidgetObjectTable": {
 			"direct": 3,
-			"transitive": 25,
+			"transitive": 28,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6257,6 +6305,13 @@
 				"CnRegisterSchemaSelect"
 			],
 			"page": "cn-widget-object-table"
+		},
+		"CnWidgetPlaceholder": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-widget-placeholder"
 		},
 		"CnWidgetRefItem": {
 			"direct": 7,

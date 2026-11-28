@@ -116,6 +116,10 @@ export default {
 | `titleIconPosition` | String | `'right'` | Where to render the `title-icon` slot: `'left'` (before title) or `'right'` (after actions) |
 | `titleIconColor` | String | `null` | CSS color applied to the `title-icon` slot container |
 | `styleConfig` | Object | `{}` | Visual overrides: `{ backgroundColor, borderStyle, borderWidth, borderColor, borderRadius, padding: { top, right, bottom, left } }` |
+| `collapsible` | Boolean | `false` | Draw a chevron in the header that folds the card to its header (`aria-expanded`, `aria-controls` on the body). Emits `toggle-collapse` with the state asked for; the host keeps the state. Manifest: `collapsible: true` on the widget definition. |
+| `collapsed` | Boolean | `false` | Whether a `collapsible` card is folded: only its header shows, no body and no footer. Ignored without `collapsible`. |
+| `collapseLabel` | String | `''` | Pre-translated chevron label on an open card; defaults to "Collapse {title}". |
+| `expandLabel` | String | `''` | Pre-translated chevron label on a folded card; defaults to "Expand {title}". |
 
 ## Slots
 
@@ -202,3 +206,13 @@ Subtitle: `subtitle` is a muted line under the title, the counterpart of `eyebro
 | `notices` | Array | `[]` | State banners drawn at the top of the card body; a detail host's provided notices come after these: each a `notice` content (`{ variant, role?, layout?, title?, text, actions?, dismissible?, visibleWhen? }`, see [CnCardNotices](../../../docs/components/cn-card-notices.md)). A notice shows only while its `visibleWhen` holds against the record. |
 
 The `#notice` slot replaces the drawn notices with your own markup. A notice's action button emits `notice-action` (`entry, notice`) and closing a dismissible notice emits `notice-dismiss` (`notice`).
+
+Loading, waiting in the widget's declared shape:
+
+```vue
+<div style="width: 320px; height: 220px; position: relative; border: 1px solid var(--color-border); border-radius: 8px; overflow: hidden;">
+  <CnWidgetWrapper title="My cases" :show-title="true" :loading="true" placeholder="rows">
+    <p style="margin: 0; padding: 0 16px;">Loaded content</p>
+  </CnWidgetWrapper>
+</div>
+```
