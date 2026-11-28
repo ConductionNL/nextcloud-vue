@@ -4,3 +4,5 @@
   - Test: tests/components/CnDashboardPagePhoneHeaderFold.spec.js
 - [x] look-board.css: the chosen phone pill of a compact group reads on a board page
 - [x] docs/components/cn-dashboard-page.md: `headerActionsViewport` names the fold
+- [x] CnRecordListWidget `stickyGroupHeadings`: a group's heading stays at the top of the scroll area
+  - Test: tests/components/PhoneListLook.spec.js
