@@ -139,6 +139,12 @@
 						<component :is="trendIcon" :size="14" />
 						{{ formattedTrend }}
 					</span>
+					<span
+						v-else-if="noPreviousText"
+						class="cn-stat-widget__trend cn-stat-widget__trend--none"
+						data-testid="cn-stat-widget-no-previous">
+						{{ noPreviousText }}
+					</span>
 				</template>
 				<span
 					v-if="!isStacked && !displayLoading && !displayError && resolvedCaption"
@@ -183,6 +189,7 @@ import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import { fetchSharedResponse, getByPath, useEndpointSource } from '../../composables/useEndpointSource.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import widgetLink from '../../mixins/widgetLink.js'
+import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
 import { daysUntil } from '../../utils/dateVariant.js'
@@ -192,6 +199,7 @@ import { fetchListTotal, needsListEndpoint } from '../../utils/fetchFilterCounts
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { formatMetricValue, metricLocale, unwrapAppConfig } from '../../utils/formatMetric.js'
 import { dropOptionalUnresolved, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
+import { sampleNumber } from '../../utils/sampleNumber.js'
 import { STATUS_TEXT_COLORS } from '../../utils/statusColors.js'
 import { evaluateVisibleWhenLocal, readVisibleWhenPath } from '../../utils/visibleWhen.js'
 import { CnEndpointNotice } from '../CnEndpointNotice/index.js'
@@ -251,6 +259,21 @@ const DAY_MS = 86400000
 
 /** The smallest size `fitValue` steps a number down to, in px; below it the number wraps. */
 const MIN_FIT_FONT_SIZE = 14
+
+/**
+ * The font size that makes a number `overflow` px too wide fit, or null.
+ *
+ * @param {number} natural The number's own font size, in px.
+ * @param {number} width The number's width, in px.
+ * @param {number} overflow How far it runs over its row, in px.
+ * @return {number|null} The size, never under MIN_FIT_FONT_SIZE; null when it cannot be worked out.
+ */
+function fitSize(natural, width, overflow) {
+	if (!(width > 0) || !(natural > 0)) {
+		return null
+	}
+	return Math.max(MIN_FIT_FONT_SIZE, Math.floor(natural * ((width - overflow) / width) * 10) / 10)
+}
 
 /**
  * The local calendar day a value names, as a UTC midnight timestamp.
@@ -339,6 +362,7 @@ function calendarDay(value) {
  *   previousField: 'previousPeriod.revenue',   // → trend sublabel (arrow + % vs previous)
  *   // deltaField: 'revenueDeltaPct',          // OR a server-computed delta percent
  *   goodDirection: 'up',                       // tints the trend good/bad (default 'up')
+ *   noPreviousText: 'No earlier period to compare with', // when the previous value is missing or 0
  *   variantWhen: [                             // first-match threshold styling
  *     { op: 'gte', value: 100000, variant: 'success' },
  *     { op: 'lt', value: 10000, variant: 'warning', icon: 'AlertOutline' },
@@ -415,7 +439,7 @@ export default {
 		TrendingNeutral,
 	},
 
-	mixins: [widgetLink],
+	mixins: [widgetLoaded, widgetLink],
 
 	inject: {
 		/**
@@ -500,6 +524,8 @@ export default {
 		 * payload; `previousField` (previous-period value) or `deltaField`
 		 * (server-computed percent) renders the trend sublabel (arrow +
 		 * percent-vs-previous, tinted by `goodDirection`, default `'up'`);
+		 * `noPreviousText` replaces that sublabel when `previousField` is set
+		 * but the previous value is missing, not numeric or 0;
 		 * `variantWhen` (`[{ op, value, variant, icon? }]`, first match wins)
 		 * re-tints the value/icon by threshold.
 		 *
@@ -547,11 +573,23 @@ export default {
 		 * counted between LOCAL CALENDAR DAYS, not as elapsed milliseconds, so
 		 * the time of day on a deadline never moves the answer.
 		 *
-		 * @type {{label?: string, icon?: string, iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, goodDirection?: ('up'|'down'), variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
+		 * @type {{label?: string, icon?: string, iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
 		 */
 		content: {
 			type: Object,
 			default: () => ({}),
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it draws its
+		 * `content.sampleValue` and sends no request (no aggregate,
+		 * endpoint, caption, limit or reference lookup).
+		 *
+		 * @type {boolean}
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**
@@ -1407,6 +1445,24 @@ export default {
 			return ((cur - prev) / Math.abs(prev)) * 100
 		},
 
+		/**
+		 * The translated `content.noPreviousText` when `previousField` is set
+		 * and the previous value is missing, not numeric or 0, else ''.
+		 *
+		 * @return {string}
+		 */
+		noPreviousText() {
+			const text = this.content.noPreviousText
+			if (typeof text !== 'string' || text === '' || !this.endpointMode || !this.content.previousField || this.content.deltaField) {
+				return ''
+			}
+			if (this.displayLoading || this.displayError || !this.epData) {
+				return ''
+			}
+			const prev = this.previousValue
+			return prev === null || prev === 0 ? this.effectiveTranslate(text) : ''
+		},
+
 		/** The signed trend percent, e.g. "+12.3%". */
 		formattedTrend() {
 			if (this.trendPct === null) {
@@ -1746,7 +1802,7 @@ export default {
 		},
 
 		shownValue() {
-			this.$nextTick(() => this.fitValue())
+			this.scheduleFit()
 		},
 
 		objectFieldRaw: {
@@ -1770,15 +1826,20 @@ export default {
 		}
 		subscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
 		if (typeof ResizeObserver === 'function' && this.$refs.valueRow) {
+			// Its first callback comes after the first layout, so it also does the first fit.
 			this._fitObserver = new ResizeObserver(() => this.fitValue())
 			this._fitObserver.observe(this.$refs.valueRow)
+		} else {
+			this.$nextTick(() => this.fitValue())
 		}
-		this.$nextTick(() => this.fitValue())
 	},
 
 	beforeUnmount() {
 		unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
 		this._fitObserver?.disconnect()
+		if (this._fitFrame) {
+			cancelAnimationFrame(this._fitFrame)
+		}
 	},
 
 	methods: {
@@ -1797,6 +1858,14 @@ export default {
 				this.fitFontSize = null
 				return
 			}
+			if (this.fitFontSize === null) {
+				// Nothing applied: read as it is, so no write invalidates the style the browser just computed.
+				const overflow = row.scrollWidth - row.clientWidth
+				if (overflow > 0.5) {
+					this.fitFontSize = fitSize(parseFloat(getComputedStyle(el).fontSize), el.offsetWidth, overflow)
+				}
+				return
+			}
 			const applied = el.style.fontSize
 			const whiteSpace = el.style.whiteSpace
 			el.style.fontSize = ''
@@ -1806,11 +1875,27 @@ export default {
 			const width = el.offsetWidth
 			el.style.fontSize = applied
 			el.style.whiteSpace = whiteSpace
-			if (!(overflow > 0.5) || !(width > 0) || !(natural > 0)) {
-				this.fitFontSize = null
+			this.fitFontSize = overflow > 0.5 ? fitSize(natural, width, overflow) : null
+		},
+
+		/**
+		 * Fit the value once in the next frame, however often it changes before then.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/stat-value-fits/specs/stat-tile-board-look/spec.md#requirement-a-stat-value-shrinks-instead-of-clipping
+		 */
+		scheduleFit() {
+			if (typeof requestAnimationFrame !== 'function') {
+				this.$nextTick(() => this.fitValue())
 				return
 			}
-			this.fitFontSize = Math.max(MIN_FIT_FONT_SIZE, Math.floor(natural * ((width - overflow) / width) * 10) / 10)
+			if (this._fitFrame) {
+				return
+			}
+			this._fitFrame = requestAnimationFrame(() => {
+				this._fitFrame = null
+				this.fitValue()
+			})
 		},
 
 		/**
@@ -2213,6 +2298,12 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async fetchValue(refresh) {
+			// A miniature draws its sample and reads nothing.
+			if (this.preview) {
+				this.value = sampleNumber(this.content.sampleValue)
+				this.error = ''
+				return
+			}
 			// The caption's own count and the limit's are read beside the
 			// value, whatever the value's source is.
 			this.fetchCaptionValue()
@@ -2525,6 +2616,11 @@ export default {
 	gap: 2px;
 	font-size: var(--cn-kpi-label-size, 13px);
 	font-weight: var(--cn-kpi-title-weight, 600);
+}
+
+.cn-stat-widget__trend--none {
+	color: var(--color-text-maxcontrast);
+	font-weight: normal;
 }
 
 /* The dash shown when the number could not be fetched. It stands where the

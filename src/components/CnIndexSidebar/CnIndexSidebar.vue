@@ -152,15 +152,20 @@
 						<!-- A window, not a list of values: two bounds and a
 						     preset, emitted as the `{ from, to }` the range
 						     filters upstream are already spelled in. -->
-						<CnDateRangePicker
-							v-if="filter.type === 'date-range'"
-							class="cn-index-sidebar__date-range"
-							:modelValue="getRangeValue(filter)"
-							:presets="filter.presets || rangePresets"
-							:fromLabel="filter.fromLabel || fromLabel"
-							:toLabel="filter.toLabel || toLabel"
-							:presetLabel="filter.label"
-							@update:modelValue="onRangeChange(filter.key, $event)" />
+						<!-- Mounted once the sidebar has been open: each picker reads
+						     the page width on mount, a forced style recalculation,
+						     and a closed sidebar shows none of them. -->
+						<template v-if="filter.type === 'date-range'">
+							<CnDateRangePicker
+								v-if="hasBeenOpen"
+								class="cn-index-sidebar__date-range"
+								:modelValue="getRangeValue(filter)"
+								:presets="filter.presets || rangePresets"
+								:fromLabel="filter.fromLabel || fromLabel"
+								:toLabel="filter.toLabel || toLabel"
+								:presetLabel="filter.label"
+								@update:modelValue="onRangeChange(filter.key, $event)" />
+						</template>
 						<!-- One on/off question (`inputControl: "switch"`): DqZaken
 						     "Ook concepten van anderen tonen". -->
 						<NcCheckboxRadioSwitch
@@ -733,6 +738,8 @@ export default {
 	data() {
 		return {
 			internalOpen: this.open,
+			/** Whether the sidebar has been open; the date-range pickers mount from then on. */
+			hasBeenOpen: this.open !== false,
 			internalActiveTab: this.defaultTab,
 			/** Index of the column being dragged in the Order and pin list, or -1. */
 			dragFrom: -1,
@@ -839,7 +846,7 @@ export default {
 			// lower case: "Now: by deadline, ascending." (DqZakenSorteren).
 			const name = (label) => (this.isBoardLook ? String(label).charAt(0).toLocaleLowerCase() + String(label).slice(1) : label)
 			const sentence = (order) => (this.isBoardLook
-				? `${t('nextcloud-vue', 'Now: by {order}.', { order })} ${t('nextcloud-vue', 'You save the order along with a view.')}`
+				? `${t('nextcloud-vue', 'Now: by {order}.', { order })} ${t('nextcloud-vue', 'The sorting is saved with a view.')}`
 				: t('nextcloud-vue', 'Current order: {order}', { order }))
 			if (this.sortMatch && this.sortMatch.option.fixed === true) {
 				return sentence(name(this.sortMatch.option.label))
@@ -1014,6 +1021,9 @@ export default {
 		},
 
 		internalOpen(val) {
+			if (val) {
+				this.hasBeenOpen = true
+			}
 			this.$emit('update:open', val)
 		},
 
