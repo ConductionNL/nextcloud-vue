@@ -8,7 +8,13 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name         | Type     | Required | Default | Description                                                                                                                                                                                                      |
-| ------------ | -------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content`    | `object` |          | `\{\}`  | Persisted widget content `{layout, filters, excludeDisabled, sortBy, columns}`.                                                                                                                                  |
-| `dataSource` | `union`  |          | `null`  | Consumer-supplied data source overriding the `cnPeopleSource` injection. Must expose `fetchPeople(args) =&gt; Promise&lt;{users, total, hasMore}&gt;`. When `null` the injection (then the empty state) is used. |
+| Name         | Type     | Required | Default | Description                                                                                                                                                                                             |
+| ------------ | -------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content`    | `object` |          | `\{\}`  | Persisted widget content `{layout, filters, excludeDisabled, showBirthdays, sortBy, columns, showFields, showSearch}`.                                                                                  |
+| `dataSource` | `union`  |          | `null`  | Consumer-supplied data source overriding the `cnPeopleSource` injection. Must expose `fetchPeople(args)` and may expose `searchPeople(args)`. When `null` the injection (then the empty state) is used. |
+
+### Events
+
+| Name     | Payload | Description                                                                                                                      |
+| -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `loaded` | —       | The widget's first load has settled (items, empty or error), so its host can swap the placeholder for the content. Emitted once. |
