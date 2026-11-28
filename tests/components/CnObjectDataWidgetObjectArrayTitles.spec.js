@@ -43,6 +43,19 @@ describe('CnObjectDataWidget array-of-objects headers', () => {
 			.toEqual(['Option', 'Reason rejected', 'note'])
 	})
 
+	it('runs the title through the host translate, never the key', () => {
+		const nl = { Option: 'Optie', 'Reason rejected': 'Reden van afwijzing', note: 'notitie' }
+		const w = mount(CnObjectDataWidget, {
+			propsData: { schema, objectData },
+			provide: { cnTranslate: (key) => nl[key] || key },
+			mocks: { t: (app, s) => s },
+			stubs: { NcButton: true, NcActions: true, NcActionButton: true, NcLoadingIcon: true },
+		})
+		const field = w.vm.resolvedFields.find((f) => f.key === 'alternatives')
+		expect(w.vm.objectArrayColumns(objectData.alternatives).map((col) => w.vm.objectArrayColumnLabel(field, col)))
+			.toEqual(['Optie', 'Reden van afwijzing', 'note'])
+	})
+
 	it('falls back to the key when the schema has no items', () => {
 		const w = mount(CnObjectDataWidget, {
 			propsData: { schema: { properties: { rows: { type: 'array' } } }, objectData: { rows: [{ a: 1 }] } },
