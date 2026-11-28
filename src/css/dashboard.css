@@ -173,3 +173,20 @@
 .cn-requires-app--compact .button-vue {
 	flex-shrink: 0;
 }
+
+/*
+ * A record list with `stickyGroupHeadings` keeps a group's heading at the top
+ * of the page's scroll area on a phone (PqMobiel's My work). A sticky element
+ * sticks to its nearest scroll container, and the widget's wrappers set an
+ * overflow that makes each of them one, so the heading scrolled away with the
+ * widget. A widget whose height fits its content (`--fit`) has nothing to
+ * scroll or clip, so its wrappers let the overflow through there.
+ * @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/record-list/spec.md#requirement-a-grouped-record-list-can-keep-its-group-heading-in-view
+ */
+@media (max-width: 639px) {
+	.cn-dashboard-page .grid-stack > .cn-dashboard-grid__item--fit > .grid-stack-item-content:has(.cn-record-list--sticky-headings),
+	.cn-dashboard-page .cn-dashboard-grid__item--fit .cn-widget-wrapper:has(.cn-record-list--sticky-headings),
+	.cn-dashboard-page .cn-dashboard-grid__item--fit .cn-widget-wrapper__content:has(.cn-record-list--sticky-headings) {
+		overflow: visible;
+	}
+}

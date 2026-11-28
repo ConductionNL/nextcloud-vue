@@ -18,7 +18,7 @@
 	<div
 		v-else
 		class="cn-record-list"
-		:class="[`cn-record-list--${presentation}`, { 'cn-record-list--compact': content.density === 'compact', 'cn-record-list--pill-aside': presentation === 'cards' && content.cardPillAside === true, 'cn-record-list--stacked': content.density === 'stacked', 'cn-record-list--tiles': presentation === 'rows' && content.tiles === true, 'cn-record-list--rule-above': content.ruleAbove === true, 'cn-record-list--strong-title': content.strongTitle === true, 'cn-record-list--meta-beside': presentation === 'rows' && content.metaBeside === true, 'cn-record-list--data-table': presentation === 'table' && content.tableLook === 'data', 'cn-record-list--group-cards': isGrouped && content.groupLook === 'cards', 'cn-record-list--chevron': content.chevron === true }]"
+		:class="[`cn-record-list--${presentation}`, { 'cn-record-list--compact': content.density === 'compact', 'cn-record-list--pill-aside': presentation === 'cards' && content.cardPillAside === true, 'cn-record-list--stacked': content.density === 'stacked', 'cn-record-list--tiles': presentation === 'rows' && content.tiles === true, 'cn-record-list--rule-above': content.ruleAbove === true, 'cn-record-list--strong-title': content.strongTitle === true, 'cn-record-list--meta-beside': presentation === 'rows' && content.metaBeside === true, 'cn-record-list--data-table': presentation === 'table' && content.tableLook === 'data', 'cn-record-list--group-cards': isGrouped && content.groupLook === 'cards', 'cn-record-list--chevron': content.chevron === true, 'cn-record-list--sticky-headings': isGrouped && content.stickyGroupHeadings === true }]"
 		data-testid="cn-record-list">
 		<!-- `introAsHeading`: the intro is the group heading of a section
 		     ("Te laat", "Risico"), dropped with an empty section that says nothing. -->
@@ -1565,6 +1565,9 @@ export default {
 		 * `groupTones` (`{ <value>: <tone> }`) tones a group's heading, and
 		 * `groupLook: "cards"` draws each group as its own card under an
 		 * uppercase heading (PqMobiel "TE LAAT" in the error ink).
+		 * `stickyGroupHeadings: true` keeps a group's heading at the top of
+		 * the scroll area while its rows scroll under it, until the next
+		 * group's heading takes its place (PqMobiel, REQ-MW-170).
 		 *
 		 * @spec openspec/changes/record-list-group-headings/specs/record-list/spec.md#requirement-a-record-list-can-group-its-rows-under-headings
 		 * @return {Array<{key: string, value: string, label: string, headingId: string, items: Array<object>}>} The groups.
@@ -3880,6 +3883,17 @@ export default {
 	letter-spacing: .06em;
 	line-height: 1.3;
 	text-transform: uppercase;
+}
+
+/* `stickyGroupHeadings`: a group's heading stays at the top of the scroll
+   area while its rows pass under it (PqMobiel's My work on a phone).
+   @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/record-list/spec.md#requirement-a-grouped-record-list-can-keep-its-group-heading-in-view */
+.cn-record-list--sticky-headings .cn-record-list__group-heading {
+	position: sticky;
+	z-index: 1;
+	top: 0;
+	padding: 4px 0;
+	background-color: var(--color-main-background);
 }
 
 .cn-record-list--group-cards .cn-record-list__group-heading--error {

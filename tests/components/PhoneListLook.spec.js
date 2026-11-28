@@ -107,4 +107,15 @@ describe('due groups as cards', () => {
 		const wrapper = await render({})
 		expect(wrapper.classes()).not.toContain('cn-record-list--group-cards')
 	})
+
+	// @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/record-list/spec.md#requirement-a-grouped-record-list-can-keep-its-group-heading-in-view
+	it('keeps the group headings in view with stickyGroupHeadings', async () => {
+		const wrapper = await render({ groupLook: 'cards', stickyGroupHeadings: true })
+		expect(wrapper.classes()).toContain('cn-record-list--sticky-headings')
+	})
+
+	it('leaves the headings in the flow without stickyGroupHeadings', async () => {
+		const wrapper = await render({ groupLook: 'cards' })
+		expect(wrapper.classes()).not.toContain('cn-record-list--sticky-headings')
+	})
 })
