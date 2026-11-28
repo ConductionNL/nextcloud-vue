@@ -364,6 +364,7 @@ function describeOpenRegisterEntity(kind, idOrSlug) {
 	return entityDescriptorCache.get(key).catch(() => null)
 }
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
+import { rememberDetailRead } from '../../utils/detailWarmRead.js'
 import { defaultPageSidebars, defaultPageTypes } from './pageTypes.js'
 
 const CnWidgetGrid = defineAsyncComponent(() => import('../CnWidgetGrid/CnWidgetGrid.vue').then((m) => m.default))
@@ -2557,7 +2558,11 @@ export default {
 				if ((config.follow !== false || config.permissions === true) && !extend.includes('@self.can')) {
 					extend.push('@self.can')
 				}
-				tasks.push(store.fetchObject(ctx.slug, ctx.objectId, { extend }).catch(() => null))
+				const read = store.fetchObject(ctx.slug, ctx.objectId, { extend })
+				// CnDetailPage's first read of this record takes this one
+				// rather than asking again once it mounts.
+				rememberDetailRead(store, ctx.slug, ctx.objectId, extend, read)
+				tasks.push(read.catch(() => null))
 			} else {
 				tasks.push(Promise.resolve(null))
 			}
