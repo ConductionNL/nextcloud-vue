@@ -163,6 +163,20 @@
 						@select="onSelect"
 						@sort="onSort"
 						@columnFilter="onHeaderFilter">
+						<!-- `pages[].referencePreview`: the title cell of a row that opens a
+						     detail page shows that record's summary on hover and focus. -->
+						<template v-if="previewColumn" #[`column-${previewColumn.key}`]="{ row, value }">
+							<span class="cn-object-list-widget__reference" @click.stop>
+								<CnReferencePreview
+									:recordId="previewIdOf(row)"
+									:register="previewColumn.register"
+									:schema="previewColumn.schema"
+									:fetchRecord="fetchPreviewRecord"
+									@openRecord="openRowRoute(row)">
+									{{ previewLabelOf(value) }}
+								</CnReferencePreview>
+							</span>
+						</template>
 						<template v-if="mappedRowActions.length > 0" #row-actions="{ row }">
 							<CnRowActions v-if="!row._readOnly" :actions="mappedRowActions" :row="row" />
 						</template>
@@ -198,6 +212,20 @@
 					     CnDataTable only paints the trailing actions column
 					     when this slot is supplied, so a widget without
 					     `rowActions` keeps the column count it had. -->
+					<!-- `pages[].referencePreview`: the title cell of a row that opens a
+					     detail page shows that record's summary on hover and focus. -->
+					<template v-if="previewColumn" #[`column-${previewColumn.key}`]="{ row, value }">
+						<span class="cn-object-list-widget__reference" @click.stop>
+							<CnReferencePreview
+								:recordId="previewIdOf(row)"
+								:register="previewColumn.register"
+								:schema="previewColumn.schema"
+								:fetchRecord="fetchPreviewRecord"
+								@openRecord="openRowRoute(row)">
+								{{ previewLabelOf(value) }}
+							</CnReferencePreview>
+						</span>
+					</template>
 					<template v-if="mappedRowActions.length > 0" #row-actions="{ row }">
 						<CnRowActions v-if="!row._readOnly" :actions="mappedRowActions" :row="row" />
 					</template>
@@ -405,6 +433,7 @@ import CnDataTable from '../CnDataTable/CnDataTable.vue'
 import CnFkResolveCell from '../CnFkResolveCell/CnFkResolveCell.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
 import CnPagination from '../CnPagination/CnPagination.vue'
+import CnReferencePreview from '../CnReferencePreview/CnReferencePreview.vue'
 import CnWidgetEmptyState from '../CnWidgetEmptyState/CnWidgetEmptyState.vue'
 import { endpointErrorMessage, fetchEndpointSource, getByPath, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { createRefLabelResolver } from '../../composables/useRefLabels.js'
@@ -434,6 +463,7 @@ import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
 import { HOST_WIDGET_ID, WIDGET_SELECTION } from '../../utils/widgetSelection.js'
 import { getCurrentUserGroups } from '../../utils/widgetVisibility.js'
+import { fetchObjectRecord } from '../CnReferencePreview/fetchObjectRecord.js'
 import { CnRowActions } from '../CnRowActions/index.js'
 
 // The form renders only once opened, so it loads on first render.
@@ -474,7 +504,7 @@ const UNAVAILABLE_RETRY_MS = 60 * 1000
 export default {
 	name: 'CnObjectListWidget',
 
-	components: { CnDataTable, CnFormDialog, CnIcon, CnPagination, CnWidgetEmptyState, CnRowActions, CnFkResolveCell, NcButton, Plus },
+	components: { CnDataTable, CnFormDialog, CnIcon, CnPagination, CnReferencePreview, CnWidgetEmptyState, CnRowActions, CnFkResolveCell, NcButton, Plus },
 
 	mixins: [widgetLoaded, innerHeading],
 
@@ -512,6 +542,8 @@ export default {
 		cnRecordEdit: { default: null },
 		/** The host's cell formatters, for a column `toggle`'s `labelFormatter`. */
 		cnFormatters: { default: () => ({}) },
+		/** The page's reference previews (`pages[].referencePreview`, CnPageRenderer): `{ enabled, targetFor(routeName) }`. */
+		cnReferencePreview: { default: null },
 		/**
 		 * Pre-bound `dispatchAction` provided by CnPageRenderer (router,
 		 * registry, handlers and openModal already wired). `rowActions` and
@@ -902,6 +934,31 @@ export default {
 				.map((c) => ({ key: c.key, ...c.widgetProps.resolve }))
 				.filter((r) => typeof r.key === 'string' && r.key !== '' && r.register && r.schema && (r.colorField || r.iconField))
 				.map((r) => ({ key: r.key, register: r.register, schema: r.schema, colorField: r.colorField || '', iconField: r.iconField || '' }))
+		},
+
+		/**
+		 * The column whose cell shows a reference preview of the row's record,
+		 * when the page turns previews on (`pages[].referencePreview`) and the
+		 * rows open one detail page (`content.rowRoute`): the first column,
+		 * unless it draws its cell with a widget or a formatter. Else null.
+		 *
+		 * @return {{key: string, register: string, schema: string}|null}
+		 * @spec openspec/changes/reference-preview-from-page/specs/reference-preview-from-page/spec.md#requirement-an-object-list-row-shows-its-records-summary
+		 */
+		previewColumn() {
+			const preview = this.cnReferencePreview
+			if (!preview || preview.enabled !== true || typeof preview.targetFor !== 'function') {
+				return null
+			}
+			if (this.content.rowRouteField || typeof this.content.rowRoute !== 'string') {
+				return null
+			}
+			const target = preview.targetFor(this.content.rowRoute)
+			const first = this.resolvedColumns[0]
+			if (!target || !first || first.widget || first.formatter) {
+				return null
+			}
+			return { key: first.key, register: target.register, schema: target.schema }
 		},
 
 		resolvedColumns() {
@@ -3022,6 +3079,42 @@ export default {
 			 * @type {object}
 			 */
 			this.$emit('row-aux-click', row, event)
+		},
+
+		/**
+		 * The id of the record a row opens: `rowIdField` (or
+		 * `rowRouteIdField`) when set, else the row's own id.
+		 *
+		 * @param {object} row The object row.
+		 * @return {string} The id, or ''.
+		 */
+		previewIdOf(row) {
+			const field = this.content.rowIdField || this.content.rowRouteIdField
+			const raw = field ? readPath(row, field) : row && (row.id || (row['@self'] && row['@self'].id))
+			return typeof raw === 'string' || typeof raw === 'number' ? String(raw) : ''
+		},
+
+		/**
+		 * What a previewed cell reads as: its value, or the empty-cell dash.
+		 *
+		 * @param {unknown} value The cell value.
+		 * @return {string}
+		 */
+		previewLabelOf(value) {
+			if (value === null || value === undefined || value === '') {
+				return '—'
+			}
+			return typeof value === 'object' ? objectDisplayName(value) || '—' : String(value)
+		},
+
+		/**
+		 * Load a previewed record; null when the reader may not read it.
+		 *
+		 * @param {{recordId: string, register: string, schema: string}} ref The reference.
+		 * @return {Promise<object|null>}
+		 */
+		fetchPreviewRecord(ref) {
+			return fetchObjectRecord(ref)
 		},
 
 		/**

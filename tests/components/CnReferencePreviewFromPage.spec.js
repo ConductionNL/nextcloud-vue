@@ -58,3 +58,59 @@ describe('reference previews from a page declaration', () => {
 		expect(w.find('[data-testid="cn-reference-preview-trigger"]').exists()).toBe(false)
 	})
 })
+
+describe('reference previews in an object list', () => {
+	const target = { enabled: true, targetFor: (name) => (name === 'CaseDetail' ? { register: 'dossiq', schema: 'case' } : null) }
+	const columns = [{ key: 'title', label: 'Title' }, { key: 'status', label: 'Status' }]
+
+	const mountList = async (content, provide) => {
+		const { default: CnObjectListWidget } = await import('../../src/components/CnObjectListWidget/CnObjectListWidget.vue')
+		const push = jest.fn(() => Promise.resolve())
+		const w = mount(CnObjectListWidget, {
+			props: { content: { register: 'dossiq', schema: 'case', columns, ...content }, presetRows: [{ id: 'c-2', title: 'Deelzaak kap', status: 'open' }] },
+			global: {
+				provide,
+				mocks: { $router: { push, resolve: () => ({ href: '#' }) } },
+				stubs: { CnIcon: true, NcLoadingIcon: true, NcPopover: { template: '<span><slot name="trigger" /><slot /></span>' } },
+			},
+		})
+		await w.vm.$nextTick()
+		return { w, push }
+	}
+
+	it('draws the title cell of a row that opens a detail page as a preview, and opens it', async () => {
+		const { w, push } = await mountList({ rowRoute: 'CaseDetail' }, { cnReferencePreview: target })
+		expect(w.vm.previewColumn).toEqual({ key: 'title', register: 'dossiq', schema: 'case' })
+		const trigger = w.find('[data-testid="cn-reference-preview-trigger"]')
+		expect(trigger.exists()).toBe(true)
+		expect(trigger.text()).toBe('Deelzaak kap')
+		await trigger.trigger('click')
+		expect(push).toHaveBeenCalledWith({ name: 'CaseDetail', params: { id: 'c-2' } })
+	})
+
+	it('reads the record id from rowIdField', async () => {
+		const { w } = await mountList({ rowRoute: 'CaseDetail', rowIdField: 'caseId' }, { cnReferencePreview: target })
+		expect(w.vm.previewIdOf({ id: 'link-1', caseId: 'c-9' })).toBe('c-9')
+	})
+
+	it('offers no preview without the page switch, for another route, or over a widget column', async () => {
+		expect((await mountList({ rowRoute: 'CaseDetail' }, {})).w.vm.previewColumn).toBeNull()
+		expect((await mountList({ rowRoute: 'TaskDetail' }, { cnReferencePreview: target })).w.vm.previewColumn).toBeNull()
+		expect((await mountList({ rowRoute: 'CaseDetail', rowRouteField: 'kind' }, { cnReferencePreview: target })).w.vm.previewColumn).toBeNull()
+		const widgetFirst = await mountList({ rowRoute: 'CaseDetail', columns: [{ key: 'status', widget: 'badge' }, ...columns] }, { cnReferencePreview: target })
+		expect(widgetFirst.w.vm.previewColumn).toBeNull()
+		expect(widgetFirst.w.find('[data-testid="cn-reference-preview-trigger"]').exists()).toBe(false)
+	})
+})
+
+describe('fetchObjectRecord', () => {
+	it('answers null for a reference it cannot load, and for a refused read', async () => {
+		const { fetchObjectRecord } = await import('../../src/components/CnReferencePreview/fetchObjectRecord.js')
+		expect(await fetchObjectRecord({ recordId: '', register: 'r', schema: 's' })).toBeNull()
+		const { default: axios } = await import('@nextcloud/axios')
+		axios.get.mockImplementationOnce(() => Promise.reject(new Error('403')))
+		expect(await fetchObjectRecord({ recordId: 'x', register: 'r', schema: 's' })).toBeNull()
+		axios.get.mockImplementationOnce(() => Promise.resolve({ data: { id: 'x', title: 'T' } }))
+		expect(await fetchObjectRecord({ recordId: 'x', register: 'r', schema: 's' })).toEqual({ id: 'x', title: 'T' })
+	})
+})

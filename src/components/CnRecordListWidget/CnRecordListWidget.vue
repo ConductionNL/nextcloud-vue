@@ -775,6 +775,7 @@ import { readPath } from '../../utils/readPath.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveDeepTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { cellsOf, fetchRowAggregates, isRowAggregate } from '../../utils/rowAggregate.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
+import { fetchObjectRecord } from '../CnReferencePreview/fetchObjectRecord.js'
 
 const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
 
@@ -2806,14 +2807,8 @@ export default {
 		 * @param {{recordId: string, register: string, schema: string}} ref The reference.
 		 * @return {Promise<object|null>}
 		 */
-		async fetchPreviewRecord({ recordId, register, schema }) {
-			try {
-				const { default: axios } = await import('@nextcloud/axios')
-				const { data } = await axios.get(generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register, schema, id: recordId }))
-				return data && typeof data === 'object' ? data : null
-			} catch {
-				return null
-			}
+		fetchPreviewRecord(ref) {
+			return fetchObjectRecord(ref)
 		},
 
 		/**
