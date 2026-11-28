@@ -727,6 +727,7 @@ export { registerNcDashboardWidgets } from './utils/registerNcDashboardWidgets.j
 export { installModalStack, uninstallModalStack } from './utils/modalStack.js'
 // Boot a manifest app on CnAppRoot in one call, the router built from the manifest.
 export { appRouterBase, mountCnApp, routesFromManifest } from './utils/mountCnApp.js'
+export { createLeanWebHistory } from './utils/leanWebHistory.js'
 // Web push on this device through OpenRegister's web-push channel (opt-in on a click only).
 export { currentPushSubscription, disableWebPush, enableWebPush, webPushSupported } from './utils/webPush.js'
 export { getDashboardColumnOpts, placeNewWidget } from './utils/dashboardPlacement.js'
