@@ -4,6 +4,7 @@
  */
 
 import axios from '@nextcloud/axios'
+import { openRegisterApiPath } from './openRegisterApiPath.js'
 
 /**
  * Stop the app's `@nextcloud/axios` client from reading an `XSRF-TOKEN` cookie.
@@ -25,4 +26,32 @@ export function applyAxiosDefaults() {
 		defaults.withXSRFToken = false
 	}
 	return defaults.withXSRFToken === false
+}
+
+/**
+ * Send the app's `@nextcloud/axios` requests to OpenRegister's versioned
+ * paths: a request interceptor maps each request URL through
+ * openRegisterApiPath, so the app's own calls and the library's move
+ * to `/api/v1` together once the instance's OpenRegister serves it, and stay
+ * on the unversioned paths against an older one. Installed once per client.
+ *
+ * @param {object} [client] The axios instance; the app's `@nextcloud/axios` by default.
+ * @return {boolean} Whether the client maps its requests.
+ */
+export function applyOpenRegisterApiVersioning(client = axios) {
+	const interceptors = client && client.interceptors && client.interceptors.request
+	if (!interceptors || typeof interceptors.use !== 'function') {
+		return false
+	}
+	if (client.__cnOpenRegisterApiVersioning === true) {
+		return true
+	}
+	interceptors.use((config) => {
+		if (config && typeof config.url === 'string') {
+			config.url = openRegisterApiPath(config.url)
+		}
+		return config
+	})
+	Object.defineProperty(client, '__cnOpenRegisterApiVersioning', { value: true, enumerable: false })
+	return true
 }

@@ -191,6 +191,68 @@ describe('CnRetentionWidget before the record closes', () => {
 		expect(pending(w)['Retention period']).toBe('Depends on the result')
 	})
 
+	// @spec openspec/changes/retention-expected-per-field/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
+	it('judges each field on its own: a shared appraisal shows, a differing period and row depend on the result', async () => {
+		answer([
+			{ id: 'w1', archivalAction: 'vernietigen', archivalPeriod: 'P5Y', selectionListClass: 'https://sl.example/6.1' },
+			{ id: 'w2', archivalAction: 'vernietigen', archivalPeriod: 'P5Y', selectionListClass: 'https://sl.example/6.1' },
+			{ id: 'w3', archivalAction: 'vernietigen', archivalPeriod: 'P1Y', selectionListClass: 'https://sl.example/6.2' },
+			{ id: 'w4', archivalAction: 'vernietigen', archivalPeriod: 'P1Y', selectionListClass: 'https://sl.example/6.3' },
+		])
+		const w = await mountWidget({ expected: EXPECTED, transfer: { keepValues: ['bewaren'] } })
+		expect(pending(w).Appraisal).toBe('Destroy')
+		expect(pending(w)['Retention period']).toBe('Depends on the result')
+		expect(pending(w)['Selection list rule']).toBe('Depends on the result')
+		expect(w.find('[data-testid="cn-retention-transfer"]').text()).toContain('Not applicable')
+	})
+
+	// @spec openspec/changes/retention-expected-per-field/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
+	it('shows a shared period while the appraisal depends on the result', async () => {
+		answer([
+			{ id: 'k1', archivalAction: 'vernietigen', archivalPeriod: 'P5Y' },
+			{ id: 'k2', archivalAction: 'bewaren', archivalPeriod: 'P5Y' },
+		])
+		const w = await mountWidget({ expected: EXPECTED })
+		expect(pending(w).Appraisal).toBe('Depends on the result')
+		expect(pending(w)['Retention period']).toBe('5 years after the decision')
+	})
+
+	// @spec openspec/changes/retention-expected-per-field/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
+	it('resolves an agreed selection list row through selectionListLookup', async () => {
+		axios.get.mockImplementation(async (url) => {
+			if (url.includes('/resultType')) {
+				return { data: { results: [
+					{ id: 'w1', archivalAction: 'vernietigen', archivalPeriod: 'P5Y', selectionListClass: 'https://sl.example/6.1' },
+					{ id: 'w2', archivalAction: 'vernietigen', archivalPeriod: 'P1Y', selectionListClass: 'https://sl.example/6.1' },
+				] } }
+			}
+			if (url.includes('/selectielijst/resolve')) {
+				return { data: { url: 'https://sl.example/6.1', code: '6.1', name: 'Ingewilligd' } }
+			}
+			return { data: OPEN }
+		})
+		const lookup = { url: '/apps/openregister/api/archival/selectielijst/resolve', param: 'url', label: '{code}, {name}' }
+		const w = await mountWidget({ expected: { ...EXPECTED, selectionListLookup: lookup } })
+		expect(axios.get).toHaveBeenCalledWith('/nc/apps/openregister/api/archival/selectielijst/resolve', { params: { url: 'https://sl.example/6.1' } })
+		expect(pending(w)['Selection list rule']).toBe('6.1, Ingewilligd')
+		expect(pending(w)['Retention period']).toBe('Depends on the result')
+	})
+
+	// @spec openspec/changes/retention-expected-per-field/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
+	it('shows the stored row when the selection list lookup fails', async () => {
+		axios.get.mockImplementation(async (url) => {
+			if (url.includes('/resultType')) {
+				return { data: { results: [{ id: 'w1', archivalAction: 'vernietigen', archivalPeriod: 'P5Y', selectionListClass: 'https://sl.example/6.1' }] } }
+			}
+			if (url.includes('/selectielijst/resolve')) {
+				throw new Error('offline')
+			}
+			return { data: OPEN }
+		})
+		const w = await mountWidget({ expected: { ...EXPECTED, selectionListLookup: { url: '/apps/openregister/api/archival/selectielijst/resolve', param: 'url' } } })
+		expect(pending(w)['Selection list rule']).toBe('https://sl.example/6.1')
+	})
+
 	it('keeps the plain pending facts when the expected outcome cannot be read', async () => {
 		axios.get.mockImplementation(async (url) => {
 			if (url.includes('/resultType')) {
