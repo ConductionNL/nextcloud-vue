@@ -1245,7 +1245,6 @@ import { getCurrentUser } from '@nextcloud/auth'
 import { emit as emitOnBus, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActionInput, NcActionLink, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
-import { CnIcon } from '../CnIcon/index.js'
 import { defineAsyncComponent, inject, provide, ref, watch } from 'vue'
 import CalendarRange from 'vue-material-design-icons/CalendarRange.vue'
 import Check from 'vue-material-design-icons/Check.vue'
@@ -1296,6 +1295,7 @@ import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
+import { CnIcon } from '../CnIcon/index.js'
 import { CnLeafMountHost } from '../CnLeafMountHost/index.js'
 import { BUILT_IN_WIDGETS } from '../CnWidgetGrid/builtInWidgets.js'
 import { getWidgetTypeEntry } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
@@ -2863,7 +2863,6 @@ export default {
 			return this.headerActionsOffViewport && Boolean(this.showActionsMenu)
 				&& (this.phoneHeaderEntries.length > 0 || Boolean(this.layoutPanel))
 		},
-
 
 		/**
 		 * Whether `headerActionsViewport` keeps the header actions and the
