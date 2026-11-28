@@ -1478,7 +1478,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.202.0 lets a dashboard read its widgets again on a timer (autoRefresh; dashboard-auto-refresh).
 		// 2.203.0 lets a dashboard header count the user's unread notifications of an app (notificationsBadge; dashboard-notifications-badge).
 		// 2.204.0 adds the top-level offline block: what an app takes along and which forms work offline (manifest-offline-block).
-		expect(schema.version).toBe('2.204.0')
+		// 2.205.0 lets a chart's endpointSource read an object of label: value pairs (entries; reports-page-widgets-section).
+		expect(schema.version).toBe('2.205.0')
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {
