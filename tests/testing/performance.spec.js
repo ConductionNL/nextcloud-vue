@@ -427,3 +427,89 @@ describe('definePerformanceSpec', () => {
 		])
 	})
 })
+
+describe('a restyled core page judged without its app (Ruben, 28 Nov 2026)', () => {
+	const now = new Date('2026-11-28T00:00:00Z')
+
+	it('accepts an app id in "floorWithout" and refuses anything else', () => {
+		const ok = { app: 'x', pages: [{ name: 'Files', path: '/index.php/apps/files/', floorWithout: 'thematiq' }] }
+		expect(validateBudget(ok)).toEqual([])
+		const bad = { app: 'x', pages: [{ name: 'Files', path: '/index.php/apps/files/', floorWithout: '../thematiq' }] }
+		expect(validateBudget(bad)).toEqual(['pages[0] ("Files") has a "floorWithout" that is not an app id'])
+	})
+
+	it('holds first content to the own floor page\'s first content plus 150 ms, never under 300 ms', () => {
+		expect(pageLimit(VALID, 'Cases', { env: {}, now, floorMs: 600, floorFirstContentMs: 712 }))
+			.toMatchObject({ firstContentLimitMs: 862, floorFirstContentMs: 712, limitMs: 750 })
+		expect(pageLimit(VALID, 'Cases', { env: {}, now, floorMs: 600, floorFirstContentMs: 90 }))
+			.toMatchObject({ firstContentLimitMs: 300 })
+		expect(pageLimit(VALID, 'Cases', { env: { PERF_PAGE_BUDGET_MS: '1000' }, now, floorMs: 600, floorFirstContentMs: 712 }))
+			.toMatchObject({ firstContentLimitMs: 1212 })
+		expect(pageLimit(VALID, 'Cases', { env: {}, now, floorMs: 600 })).toMatchObject({ firstContentLimitMs: 300, floorFirstContentMs: null })
+	})
+
+	it('names the floor page\'s own first content when a page is over it', () => {
+		const limit = { floorMs: 600, allowanceMs: 150, limitMs: 750, firstContentLimitMs: 862, floorFirstContentMs: 712, expired: null }
+		const result = { name: 'Settings', path: '/s', loads: [700], medianMs: 700, firstContent: [900], firstContentMs: 900, failure: null, slowest: [] }
+		expect(withinLimits(result, limit)).toBe(false)
+		expect(formatFailure(result, limit)).toContain('over the 862 ms target (the floor page showed its own at 712 ms)')
+	})
+
+	it('switches the app off for the floor, measures the same page and switches it on again', async () => {
+		const calls = []
+		let clockNow = 0
+		let readyAt = 0
+		const response = { ok: () => true, status: () => 200 }
+		const page = {
+			on: () => {},
+			off: () => {},
+			goto: async (url) => {
+				calls.push('goto ' + url)
+				readyAt = clockNow + 400
+			},
+			evaluate: async () => ({ ready: clockNow >= readyAt, busy: false }),
+			waitForTimeout: async (ms) => { clockNow += ms },
+			request: {
+				delete: async (url, { headers }) => {
+					calls.push('off ' + url + ' ' + headers['OCS-APIREQUEST'])
+					return response
+				},
+				post: async (url) => {
+					calls.push('on ' + url)
+					return response
+				},
+			},
+		}
+		const floor = await measureFloor(page, { env: {}, runs: 3, clock: () => clockNow, floorPath: '/index.php/apps/files-x/', withoutApp: 'thematiq' })
+		expect(floor).toMatchObject({ path: '/index.php/apps/files-x/', withoutApp: 'thematiq', medianMs: 400, failure: null, source: 'measured' })
+		expect(calls[0]).toBe('off /ocs/v2.php/cloud/apps/thematiq?format=json true')
+		expect(calls[calls.length - 1]).toBe('on /ocs/v2.php/cloud/apps/thematiq?format=json')
+		expect(calls.slice(1, -1).every((c) => c.startsWith('goto') && c.endsWith('/index.php/apps/files-x/'))).toBe(true)
+		const again = await measureFloor(page, { env: {}, floorPath: '/index.php/apps/files-x/', withoutApp: 'thematiq' })
+		expect(again).toBe(floor)
+	})
+
+	it('switches the app on again when the floor measurement throws', async () => {
+		const calls = []
+		const response = { ok: () => true, status: () => 200 }
+		const page = {
+			on: () => {},
+			off: () => {},
+			goto: async () => { throw new Error('boom') },
+			evaluate: async () => ({ ready: false, busy: false }),
+			waitForTimeout: async () => {},
+			request: {
+				delete: async () => {
+					calls.push('off')
+					return response
+				},
+				post: async () => {
+					calls.push('on')
+					return response
+				},
+			},
+		}
+		await measureFloor(page, { env: {}, runs: 1, floorPath: '/index.php/apps/files-y/', withoutApp: 'thematiq' }).catch(() => {})
+		expect(calls).toEqual(['off', 'on'])
+	})
+})

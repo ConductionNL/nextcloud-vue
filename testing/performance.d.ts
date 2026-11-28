@@ -12,6 +12,8 @@ export interface PerfBudgetPage {
 	ready?: string
 	/** The page's own floor page, measured in the same run (e.g. a core settings page for an admin settings page). */
 	floor?: string
+	/** A restyled core page: its floor is the same page (or `floor`) with this app switched off, same run. */
+	floorWithout?: string
 }
 
 /** A temporary exception: one page or one request, with a reason and an expiry. */
@@ -39,6 +41,8 @@ export interface PerfLimit {
 	/** What the page may add to the floor in this run; null without a floor. */
 	allowanceMs: number | null
 	firstContentLimitMs: number
+	/** The own floor page's first content in this run, when the first-content limit follows it. */
+	floorFirstContentMs: number | null
 	exception: PerfBudgetException | null
 	expired: PerfBudgetException | null
 }
@@ -69,6 +73,8 @@ export interface PerfFloor {
 	firstContentMs: number | null
 	source: 'measured' | 'PERF_FLOOR_MS'
 	failure: string | null
+	/** Set when the floor was measured with this app switched off. */
+	withoutApp?: string
 }
 
 export interface PerfLoad {
@@ -100,12 +106,12 @@ export const IGNORED_REQUESTS: RegExp[]
 export function findBudgetFile(options?: PerfOptions): string
 export function validateBudget(budget: unknown): string[]
 export function loadBudget(options?: PerfOptions): PerfBudget
-export function pageLimit(budget: PerfBudget, pageName: string, options?: { env?: Record<string, string | undefined>, now?: Date, floorMs?: number | null }): PerfLimit
+export function pageLimit(budget: PerfBudget, pageName: string, options?: { env?: Record<string, string | undefined>, now?: Date, floorMs?: number | null, floorFirstContentMs?: number | null }): PerfLimit
 export function median(values: number[]): number
 export function isTracked(request: { url(): string, resourceType(): string }): boolean
 export function measureLoad(page: unknown, url: string, options?: { ready?: string, timeoutMs?: number, quietMs?: number, clock?: () => number }): Promise<PerfLoad>
 export function measurePage(page: unknown, target: PerfBudgetPage, options?: { runs?: number, timeoutMs?: number, quietMs?: number, clock?: () => number }): Promise<PerfPageResult>
-export function measureFloor(page: unknown, options?: { env?: Record<string, string | undefined>, runs?: number, timeoutMs?: number, clock?: () => number, cacheDir?: string, floorPath?: string }): Promise<PerfFloor>
+export function measureFloor(page: unknown, options?: { env?: Record<string, string | undefined>, runs?: number, timeoutMs?: number, clock?: () => number, cacheDir?: string, floorPath?: string, withoutApp?: string }): Promise<PerfFloor>
 export function withinLimits(result: PerfPageResult, limit: Partial<PerfLimit> & Pick<PerfLimit, 'limitMs'>): boolean
 export function formatSummary(result: PerfPageResult, limit: Partial<PerfLimit> & Pick<PerfLimit, 'limitMs'>): string
 export function formatFailure(result: PerfPageResult, limit: Partial<PerfLimit> & Pick<PerfLimit, 'limitMs' | 'expired'>): string
