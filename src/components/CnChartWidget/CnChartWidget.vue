@@ -1182,6 +1182,9 @@ export default {
 			if (es.rowsPath) {
 				return this.endpointRows(payload, es)
 			}
+			if (es.entries === true) {
+				return this.endpointEntries(payload, es)
+			}
 			if (Array.isArray(payload)) {
 				if (es.labelsPath) {
 					labels = payload.map((pt) => {
@@ -3004,6 +3007,29 @@ export default {
 				return String(this.valueFormatterFn(value))
 			}
 			return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
+		},
+
+		/**
+		 * Map an endpoint payload that is an object of label: value pairs
+		 * (`entries: true`), such as pipelinq's channel distribution
+		 * `{ telefoon: 12, email: 4 }`: one category per key, in the order
+		 * sent, named through `entryLabels`, and one series of the values.
+		 *
+		 * @param {unknown} payload The plucked payload.
+		 * @param {object} es The `endpointSource` block.
+		 * @return {{series: Array, categories: Array<string>, labels: Array<string>}} The chart data.
+		 * @spec openspec/changes/reports-page-widgets-section/specs/reports-page/spec.md#requirement-a-chart-reads-an-object-of-label-value-pairs
+		 */
+		endpointEntries(payload, es) {
+			const pairs = payload && typeof payload === 'object' && !Array.isArray(payload) ? Object.entries(payload) : []
+			const names = es.entryLabels && typeof es.entryLabels === 'object' ? es.entryLabels : {}
+			const labels = pairs.map(([key]) => (typeof names[key] === 'string' && names[key] !== '' ? this.hostTranslate(names[key]) : String(key)))
+			const data = pairs.map(([, value]) => Number(value) || 0)
+			const name = typeof es.entriesName === 'string' && es.entriesName !== '' ? this.hostTranslate(es.entriesName) : ''
+			if (['pie', 'donut', 'radialBar'].includes(this.type)) {
+				return { series: data, categories: labels, labels }
+			}
+			return { series: [{ name, data }], categories: labels, labels }
 		},
 
 		/**

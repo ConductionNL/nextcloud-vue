@@ -13,3 +13,12 @@ With `config.widgetsSection` set, CnReportsPage SHALL hand its `title`, `descrip
 - **GIVEN** the same section with `requiresApp: pipelinq` and pipelinq not installed
 - **WHEN** the page renders
 - **THEN** no widgets grid SHALL be drawn
+
+### Requirement: A chart reads an object of label value pairs
+
+With `endpointSource.entries: true`, CnChartWidget SHALL read the payload (after `responsePath`) as an object of label: value pairs and SHALL draw one category per key, in the order sent, named through `entryLabels` when given, with the values as one series named `entriesName`. A payload that is not an object SHALL draw nothing.
+
+#### Scenario: pipelinq's contact volume per channel
+- **GIVEN** an endpoint answering `{ distribution: { telefoon: 1203, email: 487 } }` and `entryLabels` naming telefoon "Phone"
+- **WHEN** a bar-list chart reads it with `responsePath: distribution` and `entries: true`
+- **THEN** it SHALL draw the rows Phone 1,203 and email 487
