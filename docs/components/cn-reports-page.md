@@ -24,7 +24,7 @@ A card names a route by name. A card without a route or a label is left out. Wit
 
 ### Widgets under the cards
 
-`widgets` and `layout` take the shape a `type: "dashboard"` page takes, and draw as a dashboard grid under the cards. Use them for a report's key figures on the page itself: a card title with a `headerLink` ("Hele rapportage"), stat tiles with a `note` as sub-line, and a chart. Without `layout`, each widget takes a full row. The dashboard is only loaded for a page that declares widgets.
+`widgets` and `layout` take the shape a `type: "dashboard"` page takes, and draw as a dashboard grid under the cards. Use them for a report's key figures on the page itself: a card title with a `headerLink` ("Hele rapportage"), stat tiles with a `note` as sub-line, and a chart. Without `layout`, each widget takes a full row. The dashboard is only loaded for a page that declares widgets. A report with its own filters and exports, such as a KCC report read from another app, gives the grid a header with `widgetsSection`.
 
 ### Buttons beside the title
 
@@ -56,6 +56,7 @@ with the card's `icon` in a 44px tile, its title at 17px and its description at 
 | `emptyLabel` | String | `null` | Text shown when the filter admits no card. |
 | `widgets` | Array | `null` | Dashboard widgets drawn under the cards. |
 | `layout` | Array | `null` | Grid placement of `widgets`: `{ id, widgetId, gridX, gridY, gridWidth, gridHeight }`. |
+| `widgetsSection` | Object | `null` | The header of the widgets grid, for a report drawn on the page with its own controls: `{ title?, description?, pageFilters?, headerActions?, dateRange?, kpiRow?, kpiColumns?, requiresApp? }`. The keys reach the dashboard as its own props, so widgets read the filters as `@page.<key>` and the range as `@range.from` / `@range.to`. With a `title` the grid draws its header row; `requiresApp` hides the grid when that app is not installed. |
 | `headerButtons` | Array | `null` | Buttons beside the title: `{ label, action, variant?, icon?, id? }`, `action` naming a `headerActions` entry. |
 | `headerActions` | Array | `null` | The actions a header button names, in the index page's header action shape. |
 | `look` | String | `null` | `board` or `nextcloud`. Absent: the look `CnAppRoot` provides. |

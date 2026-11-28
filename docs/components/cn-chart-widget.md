@@ -208,6 +208,12 @@ endpointSource: {
 }
 ```
 
+An endpoint that answers an object of label: value pairs (pipelinq's `/api/rapportage/channels` → `{ distribution: { telefoon: 1203, email: 487 } }`) is read with `entries: true`: one category per key, in the order sent, named through `entryLabels`, the values as one series named `entriesName`:
+
+```json
+"endpointSource": { "url": "/apps/pipelinq/api/rapportage/channels", "responsePath": "distribution", "entries": true, "entriesName": "Contacts", "entryLabels": { "telefoon": "Phone", "email": "Email" } }
+```
+
 Pie-family charts (`pie` / `donut` / `radialBar`) flatten the FIRST mapped series into the flat value array ApexCharts expects. `params` re-resolve + the chart refetches when the dashboard date range changes (the page publishes `dateFrom` / `dateTo` / `datePreset` into the workspace context).
 
 

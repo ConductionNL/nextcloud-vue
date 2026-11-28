@@ -4116,6 +4116,9 @@
 				},
 				"rowLabelPath": { "type": "string", "description": "Per-row path of the series name (default 'label')." },
 				"rowValuesPath": { "type": "string", "description": "Per-row path of the values array (default 'values')." },
+				"entries": { "type": "boolean", "description": "The payload (after responsePath) is an object of label: value pairs, such as { telefoon: 12, email: 4 }: one category per key, one series of the values." },
+				"entriesName": { "type": "string", "description": "With entries: the name of the one series (legend / tooltip)." },
+				"entryLabels": { "type": "object", "additionalProperties": { "type": "string" }, "description": "With entries: words per key, through the host translate ({ telefoon: 'Phone' }); a key without one shows as sent." },
 				"series": {
 					"type": "array",
 					"description": "Series mapping — one entry per rendered series.",
