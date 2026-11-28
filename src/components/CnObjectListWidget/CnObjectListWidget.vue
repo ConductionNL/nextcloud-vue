@@ -24,8 +24,9 @@
 		     text ("Request failed with status code 404") — the real error is
 		     logged to the console (ADR-062: an error surface is never a leaked
 		     stack). Takes precedence over the empty state so the two never
-		     stack. -->
-		<p v-else-if="error" class="cn-object-list-widget__error">
+		     stack. A 5xx says "Temporarily unavailable", announced politely,
+		     because the next read may well succeed. -->
+		<p v-else-if="error" class="cn-object-list-widget__error" aria-live="polite">
 			{{ loadErrorLabel }}
 		</p>
 		<!-- Designed empty state. This used to be a bare CnDataTable with no
@@ -396,13 +397,12 @@
 
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
-import { getLanguage, translate as t } from '@nextcloud/l10n'
+import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton } from '@nextcloud/vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import CnDataTable from '../CnDataTable/CnDataTable.vue'
 import CnFkResolveCell from '../CnFkResolveCell/CnFkResolveCell.vue'
-import CnFormDialog from '../CnFormDialog/CnFormDialog.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
 import CnPagination from '../CnPagination/CnPagination.vue'
 import CnWidgetEmptyState from '../CnWidgetEmptyState/CnWidgetEmptyState.vue'
@@ -410,18 +410,22 @@ import { endpointErrorMessage, fetchEndpointSource, getByPath, resolveEndpointRe
 import { createRefLabelResolver } from '../../composables/useRefLabels.js'
 import { useWriteFeedback } from '../../composables/useWriteFeedback.js'
 import innerHeading from '../../mixins/innerHeading.js'
+import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/index.js'
 import { actionLink, dispatchAction, hasActionTargetTokens } from '../../utils/actionsDispatcher.js'
+import { createConfirmationFor } from '../../utils/createConfirmation.js'
 import { fillCountLabel } from '../../utils/fillCountLabel.js'
 import { formatMoney } from '../../utils/formatMetric.js'
 import { headerFilterParams, nextHeaderFilters } from '../../utils/headerFilterState.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
+import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick, openRowTarget, resolveHref } from '../../utils/linkNavigation.js'
 import { createActionState, listAddActions } from '../../utils/listCreateAction.js'
 import { objectDisplayName, objectFieldValue } from '../../utils/objectName.js'
 import { readPath } from '../../utils/readPath.js'
 import { moveIndex, renumberRows, rowIdOf } from '../../utils/reorderRows.js'
+import { requestLanguage } from '../../utils/requestLanguage.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { markNewTabHandled } from '../../utils/rowAuxClick.js'
 import { actionForRow, fillRowTokens, hasRowTokens, resolveRowFilter, rowTokenField } from '../../utils/rowTokens.js'
@@ -431,6 +435,9 @@ import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
 import { HOST_WIDGET_ID, WIDGET_SELECTION } from '../../utils/widgetSelection.js'
 import { getCurrentUserGroups } from '../../utils/widgetVisibility.js'
 import { CnRowActions } from '../CnRowActions/index.js'
+
+// The form renders only once opened, so it loads on first render.
+const CnFormDialog = lazyComponent(() => import('../CnFormDialog/CnFormDialog.vue'), 'CnFormDialog')
 
 /**
  * Event-bus channel a page-level refresh is announced on. The page's Actions
@@ -461,12 +468,15 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
  * }
  * ```
  */
+/** How long after a 5xx the list reads again (the default poll interval). */
+const UNAVAILABLE_RETRY_MS = 60 * 1000
+
 export default {
 	name: 'CnObjectListWidget',
 
 	components: { CnDataTable, CnFormDialog, CnIcon, CnPagination, CnWidgetEmptyState, CnRowActions, CnFkResolveCell, NcButton, Plus },
 
-	mixins: [innerHeading],
+	mixins: [widgetLoaded, innerHeading],
 
 	inject: {
 		/**
@@ -647,6 +657,8 @@ export default {
 			readOnlyRows: [],
 			loading: false,
 			error: '',
+			// HTTP status of the failed list read, so a 5xx reads as temporary.
+			errorStatus: null,
 			/** Server-side total for the resolved filter (drives "View all (N)"). */
 			total: 0,
 			/** The card header's Download action once `content.export` offered it; null before. */
@@ -846,7 +858,13 @@ export default {
 		 * @return {string}
 		 */
 		loadErrorLabel() {
-			return this.content.errorText || t('nextcloud-vue', 'Could not load these records')
+			if (this.content.errorText) {
+				return this.content.errorText
+			}
+			if (Number(this.errorStatus) >= 500) {
+				return t('nextcloud-vue', 'Temporarily unavailable')
+			}
+			return t('nextcloud-vue', 'Could not load these records')
 		},
 
 		/**
@@ -1873,6 +1891,7 @@ export default {
 	},
 
 	beforeUnmount() {
+		clearTimeout(this._unavailableRetry)
 		if (this._onPageRefresh) {
 			unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
 			this._onPageRefresh = null
@@ -2026,7 +2045,7 @@ export default {
 				return
 			}
 			const register = children.register || (this.content || {}).register
-			const params = { [link.key]: values, _lang: getLanguage() }
+			const params = { [link.key]: values, _lang: requestLanguage() }
 			for (const [k, v] of Object.entries(resolveFilterTokens(children.filter || {}, this.tokenCtx))) {
 				if (k !== link.key && rowTokenField(v) === '' && v !== '' && v !== null && v !== undefined && typeof v !== 'object') {
 					params[k] = v
@@ -2301,6 +2320,8 @@ export default {
 			}
 			this.loading = true
 			this.error = ''
+			this.errorStatus = null
+			clearTimeout(this._unavailableRetry)
 			try {
 				const [{ default: axios }, { generateUrl }] = await Promise.all([
 					import('@nextcloud/axios'),
@@ -2316,8 +2337,8 @@ export default {
 				// the pager's "1–25 of 137" is the server's arithmetic and not a
 				// client-side count of an already-capped window.
 				// `_lang` asks OpenRegister for translatable fields in the
-				// user's language (REQ-OR-003).
-				const params = { _limit: this.pageSize, _page: this.page, _lang: getLanguage() }
+				// page's language, `en` when the page names none (REQ-OR-003).
+				const params = { _limit: this.pageSize, _page: this.page, _lang: requestLanguage() }
 				if (this.reorderField !== '') {
 					// A reorderable list is always shown in its stored order.
 					params[`_order[${this.reorderField}]`] = 'asc'
@@ -2372,8 +2393,15 @@ export default {
 				// eslint-disable-next-line no-console
 				console.warn('[CnObjectListWidget] failed to load objects:', e)
 				this.error = (e && e.message) || 'error'
+				this.errorStatus = (e && e.response && e.response.status) || null
 				this.rows = []
 				this.total = 0
+				// A 5xx is temporary: read again on the next poll interval
+				// (REQ-OR 5xx scenario, default 60 s) instead of staying
+				// unavailable until the page reloads.
+				if (Number(this.errorStatus) >= 500) {
+					this._unavailableRetry = setTimeout(() => this.fetchRows(), UNAVAILABLE_RETRY_MS)
+				}
 			} finally {
 				this.loading = false
 			}
@@ -2538,7 +2566,11 @@ export default {
 		/**
 		 * Save an edited row: a PATCH of the keys the form changed, so every
 		 * key it does not show keeps its stored value; nothing when nothing
-		 * changed. A refusal shows the server's message in the dialog.
+		 * changed. A refusal shows the server's message in the dialog. The
+		 * PATCH names the language the values were typed in with
+		 * `X-Translation-Target-Language` (the same language the rows were
+		 * read in with `?_lang=`), so OpenRegister files a translatable
+		 * string under that language; the values stay plain strings.
 		 *
 		 * @param {object} formData The edited values.
 		 * @return {Promise<void>}
@@ -2552,7 +2584,11 @@ export default {
 			try {
 				if (id !== '' && Object.keys(changes).length > 0) {
 					const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
-					await axios.patch(generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register: c.register, schema: c.schema, id }), changes)
+					await axios.patch(
+						generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register: c.register, schema: c.schema, id }),
+						changes,
+						{ headers: { 'X-Translation-Target-Language': requestLanguage() } },
+					)
 				}
 				if (this.$refs.createDialog) {
 					this.$refs.createDialog.setResult({ success: true })
@@ -2788,6 +2824,32 @@ export default {
 		 * @param {object} formData Confirmed form values.
 		 * @return {Promise<void>}
 		 */
+		/**
+		 * Ask the question `content.confirmCreate` declares for these values,
+		 * if any. True when there is nothing to ask or the user said yes.
+		 *
+		 * @param {object} payload The values the create is about to send.
+		 * @return {Promise<boolean>} Whether the create may go ahead.
+		 */
+		async confirmCreate(payload) {
+			const rule = createConfirmationFor((this.content || {}).confirmCreate, payload)
+			if (rule === null) {
+				return true
+			}
+			const tr = typeof this.cnTranslate === 'function' ? this.cnTranslate : (k) => k
+			try {
+				const { showConfirmation } = await import('@nextcloud/dialogs')
+				return (await showConfirmation({
+					name: this.addLabel || t('nextcloud-vue', 'Create'),
+					text: tr(rule.text),
+					labelConfirm: tr(rule.confirmLabel || '') || t('nextcloud-vue', 'Create'),
+					labelReject: t('nextcloud-vue', 'Cancel'),
+				})) === true
+			} catch {
+				return false
+			}
+		},
+
 		async onCreateConfirm(formData) {
 			const c = this.content || {}
 			try {
@@ -2801,6 +2863,15 @@ export default {
 					if (v && typeof v !== 'object' && (payload[k] === undefined || payload[k] === null || payload[k] === '')) {
 						payload[k] = v
 					}
+				}
+				// `content.confirmCreate`: some values need a yes first (a
+				// document shared with everyone, say). No means back to the
+				// form with the typing intact, not an error.
+				if (await this.confirmCreate(payload) === false) {
+					if (this.$refs.createDialog && typeof this.$refs.createDialog.setValidationErrors === 'function') {
+						this.$refs.createDialog.setValidationErrors({}, null)
+					}
+					return
 				}
 				const endpoint = c.createEndpoint && typeof c.createEndpoint === 'object' && c.createEndpoint.url ? c.createEndpoint : null
 				const url = endpoint ? generateUrl(endpoint.url) : generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: c.register, schema: c.schema })

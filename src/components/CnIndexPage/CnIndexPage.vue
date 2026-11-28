@@ -146,7 +146,7 @@
 			:bulkCancel="Boolean(viewBulkBand && viewBulkBand.cancel === true)"
 			:pagination="effectivePagination"
 			:objectCount="effectiveObjects.length"
-			:selectable="selectable"
+			:selectable="selectable && !takeAlongActive"
 			:selectedIds="internalSelectedIds"
 			:addLabel="resolvedAddLabel"
 			:addIcon="resolvedIcon"
@@ -827,8 +827,16 @@
 					{{ sourceNote }}
 				</p>
 
+				<!-- Offline: the rows downloaded to this device, and when (manifest offline.takeAlong). -->
+				<p v-if="takeAlongActive"
+					class="cn-index-page__offline-status"
+					role="status"
+					data-testid="cn-index-page-offline">
+					{{ takeAlongText }}
+				</p>
+
 				<!-- Loading state — initial fetch only; a background refresh keeps the table visible -->
-				<div v-if="showInitialLoader" class="cn-index-page__loading">
+				<div v-if="showInitialLoader && !takeAlongActive" class="cn-index-page__loading">
 					<!-- name gives NcLoadingIcon a non-empty aria-label (WCAG role-img-alt); empty name ships an unlabeled role="img" -->
 					<NcLoadingIcon :size="32" :name="loadingText" />
 				</div>
@@ -867,7 +875,7 @@
 				</div>
 
 				<!-- Error state: the latest self-fetch failed (e.g. a search term the server rejects) -->
-				<div v-else-if="(selfFetchFailed && !searchRefusalAsNotice) || sourceFailed"
+				<div v-else-if="((selfFetchFailed && !searchRefusalAsNotice) || sourceFailed) && !takeAlongActive"
 					class="cn-index-page__empty"
 					role="status"
 					data-testid="cn-index-page-fetch-error">
@@ -910,7 +918,7 @@
 					:sortKey="effectiveSortKey"
 					:sortOrder="effectiveSortOrder"
 					:sortKeys="effectiveSortKeys"
-					:selectable="selectable"
+					:selectable="selectable && !takeAlongActive"
 					:hideHeader="hideTableHeader"
 					:rowClickToView="rowClickOpens"
 					:rowClickRoute="rowLinkRoute"
@@ -1098,7 +1106,7 @@
 					:statusField="boardColumnField"
 					:columnKeyOf="boardColumnKeyOf"
 					:wrapColumns="board.wrap === true"
-					:selectable="selectable"
+					:selectable="selectable && !takeAlongActive"
 					:selectedIds="internalSelectedIds"
 					:allowedMoves="boardAllowedMoves"
 					:cardFields="board.cardFields || []"
@@ -1179,7 +1187,7 @@
 					:objects="displayObjects"
 					:schema="effectiveSchema"
 					:config="renderedListConfig"
-					:selectable="selectable"
+					:selectable="selectable && !takeAlongActive"
 					:selectedIds="internalSelectedIds"
 					:rowKey="rowKey"
 					:emptyText="emptyText"
@@ -1253,7 +1261,7 @@
 					v-else
 					:objects="displayObjects"
 					:schema="effectiveSchema"
-					:selectable="selectable"
+					:selectable="selectable && !takeAlongActive"
 					:clickToView="rowClickOpens"
 					:cardFields="resolvedCardFields"
 					:cardLayout="cardLayout"
@@ -1501,7 +1509,6 @@ import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import Tune from 'vue-material-design-icons/Tune.vue'
 import ViewColumnOutline from 'vue-material-design-icons/ViewColumnOutline.vue'
 import CnConfirmDialog from '../../dialogs/CnConfirmDialog.vue'
-import CnQuickEditDialog from '../../dialogs/CnQuickEditDialog.vue'
 import CnBuildiqEditButton from '../CnBuildiqEditButton/CnBuildiqEditButton.vue'
 import CnCardNotices from '../CnCardNotices/CnCardNotices.vue'
 import CnEmptyContent from '../CnEmptyContent/CnEmptyContent.vue'
@@ -1518,6 +1525,7 @@ import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/u
 import { useLook } from '../../composables/useLook.js'
 import { actionLabelText, fetchSelectionActions, runSelectionAction } from '../../composables/useObjectActions.js'
 import { copyKindsOf } from '../../composables/useObjectCopy.js'
+import { searchAndSortLocally, takeAlongIndexText, useOfflineTakeAlong } from '../../composables/useOfflineTakeAlong.js'
 import { createRefLabelResolver } from '../../composables/useRefLabels.js'
 import { useSavedViewsApi } from '../../composables/useSavedViewsApi.js'
 import { METADATA_COLUMNS } from '../../constants/metadata.js'
@@ -1552,6 +1560,7 @@ import { prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { labelsByField } from '../../utils/labelsByField.js'
+import { lazyComponent } from '../../utils/lazyComponent.js'
 import { lensUnavailableText } from '../../utils/lensAvailability.js'
 import { isModifiedClick, openRowTarget } from '../../utils/linkNavigation.js'
 import { resolveClaimedTeams, resolveClaimTokens, splitViewsIntoTabs, viewAsTab, viewIdOf } from '../../utils/listLenses.js'
@@ -1590,35 +1599,19 @@ import { evaluateVisibleWhen } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 import { CnActionsBar } from '../CnActionsBar/index.js'
-import { CnAdvancedFormDialog } from '../CnAdvancedFormDialog/index.js'
-import { CnBoardView } from '../CnBoardView/index.js'
 import { CnCardGrid } from '../CnCardGrid/index.js'
 import { CnContextMenu } from '../CnContextMenu/index.js'
-import { CnCopyDialog } from '../CnCopyDialog/index.js'
 import { CnDataTable } from '../CnDataTable/index.js'
-import { CnDateAxisView } from '../CnDateAxisView/index.js'
-import { CnDeleteDialog } from '../CnDeleteDialog/index.js'
 import { CnExpandableRow } from '../CnExpandableRow/index.js'
 import { CnFolderSidebar } from '../CnFolderSidebar/index.js'
-import { CnFormDialog } from '../CnFormDialog/index.js'
 import { CnIcon } from '../CnIcon/index.js'
 import { CnIndexSidebar } from '../CnIndexSidebar/index.js'
-import { CnMapWidget } from '../CnMapWidget/index.js'
-import { CnMassCopyDialog } from '../CnMassCopyDialog/index.js'
-import { CnMassDeleteDialog } from '../CnMassDeleteDialog/index.js'
-import { CnMassExportDialog } from '../CnMassExportDialog/index.js'
-import { CnMassImportDialog } from '../CnMassImportDialog/index.js'
-import { CnObjectCalendar } from '../CnObjectCalendar/index.js'
 import { CnObjectList } from '../CnObjectList/index.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
 import { CnPagination } from '../CnPagination/index.js'
 import { CnQuickFilterBar } from '../CnQuickFilterBar/index.js'
 import { CnRowActions } from '../CnRowActions/index.js'
-import { CnSavedViewEditDialog } from '../CnSavedViewEditDialog/index.js'
-import { CnSavedViewPresentationDialog } from '../CnSavedViewPresentationDialog/index.js'
 import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
-import { CnSavedViewShareDialog } from '../CnSavedViewShareDialog/index.js'
-import { CnSaveViewDialog } from '../CnSaveViewDialog/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { buildDefaultActions } from './defaultActions.js'
@@ -1630,6 +1623,26 @@ import { createSelfModeActions, resolveRowTarget } from './selfModeActions.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
 import { BOARD_PAGE_SIZE, mapPlotAllLimitOf, resolveInitialQuickFilterIndex, useSelfFetchList } from './useSelfFetchList.js'
+
+// Dialogs and the alternate list views render only once opened or chosen, so
+// they load on first render instead of riding in the index page's chunk.
+const CnAdvancedFormDialog = lazyComponent(() => import('../CnAdvancedFormDialog/CnAdvancedFormDialog.vue'), 'CnAdvancedFormDialog')
+const CnBoardView = lazyComponent(() => import('../CnBoardView/CnBoardView.vue'), 'CnBoardView')
+const CnCopyDialog = lazyComponent(() => import('../CnCopyDialog/CnCopyDialog.vue'), 'CnCopyDialog')
+const CnDateAxisView = lazyComponent(() => import('../CnDateAxisView/CnDateAxisView.vue'), 'CnDateAxisView')
+const CnDeleteDialog = lazyComponent(() => import('../CnDeleteDialog/CnDeleteDialog.vue'), 'CnDeleteDialog')
+const CnFormDialog = lazyComponent(() => import('../CnFormDialog/CnFormDialog.vue'), 'CnFormDialog')
+const CnMapWidget = lazyComponent(() => import('../CnMapWidget/CnMapWidget.vue'), 'CnMapWidget')
+const CnMassCopyDialog = lazyComponent(() => import('../CnMassCopyDialog/CnMassCopyDialog.vue'), 'CnMassCopyDialog')
+const CnMassDeleteDialog = lazyComponent(() => import('../CnMassDeleteDialog/CnMassDeleteDialog.vue'), 'CnMassDeleteDialog')
+const CnMassExportDialog = lazyComponent(() => import('../CnMassExportDialog/CnMassExportDialog.vue'), 'CnMassExportDialog')
+const CnMassImportDialog = lazyComponent(() => import('../CnMassImportDialog/CnMassImportDialog.vue'), 'CnMassImportDialog')
+const CnObjectCalendar = lazyComponent(() => import('../CnObjectCalendar/CnObjectCalendar.vue'), 'CnObjectCalendar')
+const CnQuickEditDialog = lazyComponent(() => import('../../dialogs/CnQuickEditDialog.vue'), 'CnQuickEditDialog')
+const CnSaveViewDialog = lazyComponent(() => import('../CnSaveViewDialog/CnSaveViewDialog.vue'), 'CnSaveViewDialog')
+const CnSavedViewEditDialog = lazyComponent(() => import('../CnSavedViewEditDialog/CnSavedViewEditDialog.vue'), 'CnSavedViewEditDialog')
+const CnSavedViewPresentationDialog = lazyComponent(() => import('../CnSavedViewPresentationDialog/CnSavedViewPresentationDialog.vue'), 'CnSavedViewPresentationDialog')
+const CnSavedViewShareDialog = lazyComponent(() => import('../CnSavedViewShareDialog/CnSavedViewShareDialog.vue'), 'CnSavedViewShareDialog')
 
 /** Rows fetched for one month in calendar mode. */
 const CALENDAR_PAGE_SIZE = 200
@@ -4859,6 +4872,17 @@ export default {
 		},
 
 		/**
+		 * Whether the manifest takes this page's register and schema along
+		 * (`offline.takeAlong`; CnPageRenderer sets it). Offline, the page then
+		 * shows the downloaded rows with their download time, searched and
+		 * sorted on the device. False: the offline database is never opened.
+		 */
+		offlineTakeAlong: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Optional name of a consumer-provided card component (registered
 		 * in the `customComponents` registry on `CnAppRoot`) to render in
 		 * place of the default `CnObjectCard` when the page is in
@@ -5048,6 +5072,13 @@ export default {
 		// `cnLook` CnAppRoot (or the page renderer) provides.
 		const { isBoard: isBoardLook, lookClass } = useLook(props)
 
+		// manifest-offline-block D5: the downloaded rows while offline.
+		const takeAlong = useOfflineTakeAlong({
+			register: () => props.register,
+			schema: () => (typeof props.schema === 'string' ? props.schema : (props.schema && props.schema.slug) || ''),
+			enabled: () => props.offlineTakeAlong,
+		})
+
 		const {
 			isOpen: contextMenuOpen,
 			targetItem: contextMenuRow,
@@ -5103,6 +5134,9 @@ export default {
 			isBoard: isBoardLook,
 			isBoardLook,
 			lookClass,
+			takeAlongActive: takeAlong.active,
+			takeAlongSet: takeAlong.set,
+			markTakeAlongOffline: takeAlong.markOffline,
 			isNamedSource,
 			namedSource,
 			namedRows,
@@ -5709,6 +5743,16 @@ export default {
 		},
 
 		/**
+		 * The offline status bar's sentence, or '' while online.
+		 *
+		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
+		 * @return {string}
+		 */
+		takeAlongText() {
+			return this.takeAlongActive ? takeAlongIndexText({ ...this.takeAlongSet, rows: this.effectiveObjects }) : ''
+		},
+
+		/**
 		 * The failed fetch as a refused search, or null when it is not one.
 		 *
 		 * @spec openspec/changes/index-search-refusal/specs/index-search-refusal/spec.md#requirement-a-refused-search-is-said-where-it-was-typed
@@ -5821,6 +5865,9 @@ export default {
 		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 */
 		effectiveObjects() {
+			if (this.takeAlongActive) {
+				return searchAndSortLocally(this.takeAlongSet.rows, { search: this.effectiveSearchValue, sortKey: this.effectiveSortKey, sortOrder: this.effectiveSortOrder })
+			}
 			if (this.isNamedSource) {
 				const sortsRows = !!(this.namedSource && this.namedSource.sortsRows === true)
 				const key = sortsRows && this.namedSort ? this.namedSort.key : ''
@@ -9696,7 +9743,8 @@ export default {
 		barShowsSavedViews() {
 			// Under the board look the saved views stay in the toolbar as chips
 			// even when the header carries the buttons.
-			return Boolean(this.allowSavedViews) && (!this.headerButtonsShown || this.isBoardLook)
+			// Offline the saved views cannot load or save: hidden.
+			return Boolean(this.allowSavedViews) && !this.takeAlongActive && (!this.headerButtonsShown || this.isBoardLook)
 		},
 
 		/**
@@ -10172,6 +10220,20 @@ export default {
 	},
 
 	watch: {
+		/**
+		 * A list request that failed without any answer counts as offline
+		 * (manifest-offline-block D4): show the downloaded rows instead.
+		 *
+		 * @param {boolean} failed Whether the latest self-fetch failed.
+		 * @return {void}
+		 */
+		selfFetchFailed(failed) {
+			const error = failed ? this.list.error?.value : null
+			if (error && this.offlineTakeAlong && !error.response) {
+				this.markTakeAlongOffline()
+			}
+		},
+
 		actionsFrom: {
 			immediate: true,
 			handler() {

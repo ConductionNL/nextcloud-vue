@@ -921,6 +921,7 @@
     "This list could not be loaded.": "This list could not be loaded.",
     "No items match this filter": "No items match this filter",
     "Could not load these records": "Could not load these records",
+    "Temporarily unavailable": "Temporarily unavailable",
     "No conversations yet": "No conversations yet",
     "Connecting...": "Connecting...",
     "Loading conversations...": "Loading conversations...",
@@ -2775,6 +2776,7 @@
     "The packages could not be read.": "The packages could not be read.",
     "In development": "In development",
     "Install into": "Install into",
+    "Installed in {targets}": "Installed in {targets}",
     "Change {step}": "Change {step}",
     "Remove row {number}": "Remove row {number}",
     "The step could not be saved.": "The step could not be saved.",
@@ -2946,6 +2948,9 @@
     "Shown": "Shown",
     "Hidden": "Hidden",
     "Always shown": "Always shown",
+    "Data may be outdated. Last updated: {time}": "Data may be outdated. Last updated: {time}",
+    "Collapse {title}": "Collapse {title}",
+    "Expand {title}": "Expand {title}",
     "Back to default": "Back to default",
     "Save layout": "Save layout",
     "Use the arrow keys to move this part up or down.": "Use the arrow keys to move this part up or down.",
@@ -3003,7 +3008,17 @@
     "New colleagues": "New colleagues",
     "Started in the last (days, 1–90)": "Started in the last (days, 1–90)",
     "Starts within (days, 0–30)": "Starts within (days, 0–30)",
-    "Must be between {min} and {max}": "Must be between {min} and {max}"
+    "Must be between {min} and {max}": "Must be between {min} and {max}",
+    "Notifications": "Notifications",
+    "Check passed: {checks}.": "Check passed: {checks}.",
+    "Check passed.": "Check passed.",
+    "Check found a problem: {checks}.": "Check found a problem: {checks}.",
+    "Check found a problem.": "Check found a problem.",
+    "Fits: {target}": "Fits: {target}",
+    "Delete \"{name}\"?": "Delete \"{name}\"?",
+    "Name of the view": "Name of the view",
+    "The view could not be saved.": "The view could not be saved.",
+    "The view could not be deleted.": "The view could not be deleted."
   },
   "plurals": {
     "{count} member": [
@@ -3264,6 +3279,10 @@
     "Used by %n organisation": [
       "Used by %n organisation",
       "Used by %n organisations"
+    ],
+    "%n unread notification": [
+      "%n unread notification",
+      "%n unread notifications"
     ]
   }
 }
