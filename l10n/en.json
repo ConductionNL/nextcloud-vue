@@ -2963,6 +2963,7 @@
     "Selection list rule": "Selection list rule",
     "Recorded on": "Recorded on",
     "Set when it closes": "Set when it closes",
+    "The form could not be saved: {message}": "The form could not be saved: {message}",
     "The values for this row could not be worked out. It keeps the values it had.": "The values for this row could not be worked out. It keeps the values it had.",
     "Filters ({count})": "Filters ({count})",
     "Sessions about {label}": "Sessions about {label}",
