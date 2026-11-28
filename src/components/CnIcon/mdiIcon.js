@@ -68,9 +68,8 @@ export function mdiIcon(name) {
 					height: this.size,
 					viewBox: '0 0 24 24',
 				}, [
-					h('path', { d }, [
-						this.title ? h('title', null, this.title) : createCommentVNode('v-if', true),
-					]),
+					this.title ? h('title', null, this.title) : createCommentVNode('v-if', true),
+					h('path', { d }),
 				]),
 			])
 		},
