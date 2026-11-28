@@ -1477,7 +1477,7 @@ import {
 	stageEntry,
 	stageOf,
 } from '../../utils/detailActionModel.js'
-import { takeDetailRead } from '../../utils/detailWarmRead.js'
+import { readDetailRecord } from '../../utils/detailWarmRead.js'
 import { detailWidgetVisible, fetchVisibilityRows, visibilityContextRefs, widgetConditionData } from '../../utils/detailWidgetVisibility.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { fetchListTotals } from '../../utils/fetchFilterCounts.js'
@@ -7716,8 +7716,7 @@ export default {
 				if (fetchesObject) {
 					// The page renderer read this record when the route
 					// resolved; the first read here takes that one.
-					const warm = takeDetailRead(store, type, objectId, this.readExtend)
-					tasks.push(warm || store.fetchObject(type, objectId, { extend: this.readExtend }))
+					tasks.push(readDetailRecord(store, type, objectId, this.readExtend))
 				}
 				if (typeof store.fetchSchema === 'function') {
 					tasks.push(store.fetchSchema(type))

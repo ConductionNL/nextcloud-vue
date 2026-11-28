@@ -8,7 +8,7 @@
  *
  * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-the-detail-page-takes-the-renderers-read-of-its-record
  */
-import { DETAIL_WARM_READ_MS, rememberDetailRead, takeDetailRead } from '../../src/utils/detailWarmRead.js'
+import { DETAIL_WARM_READ_MS, readDetailRecord, rememberDetailRead, takeDetailRead } from '../../src/utils/detailWarmRead.js'
 
 describe('detailWarmRead', () => {
 	afterEach(() => {
@@ -55,5 +55,54 @@ describe('detailWarmRead', () => {
 		rememberDetailRead(store, 't', '', [], Promise.resolve({}))
 		expect(takeDetailRead(store, 't', '', [])).toBeNull()
 		expect(takeDetailRead(null, 't', 'c-1', [])).toBeNull()
+	})
+
+	it('matches two type slugs registered for the same register and schema', () => {
+		const store = { objectTypeRegistry: { 'dossiq-case': { register: 'dossiq', schema: 'case' }, case: { register: 'dossiq', schema: 'case' } } }
+		const read = Promise.resolve({})
+		rememberDetailRead(store, 'dossiq-case', 'c-1', ['@self.can'], read)
+		expect(takeDetailRead(store, 'case', 'c-1', ['@self.can'])).toBe(read)
+	})
+
+	describe('readDetailRecord', () => {
+		function storeWith() {
+			return {
+				objectTypeRegistry: { 'dossiq-case': { register: 'dossiq', schema: 'case' }, case: { register: 'dossiq', schema: 'case' } },
+				objects: { 'dossiq-case': {}, case: {} },
+				fetchObject: jest.fn(() => Promise.resolve({ id: 'c-1', fresh: true })),
+			}
+		}
+
+		it('takes the renderer read and writes it into the page type slot', async () => {
+			const store = storeWith()
+			const record = { id: 'c-1' }
+			rememberDetailRead(store, 'dossiq-case', 'c-1', ['@self.can'], Promise.resolve(record))
+			expect(await readDetailRecord(store, 'case', 'c-1', ['@self.can'])).toBe(record)
+			expect(store.fetchObject).not.toHaveBeenCalled()
+			expect(store.objects.case['c-1']).toBe(record)
+		})
+
+		it('reads itself when there is nothing to take, and on the next read', async () => {
+			const store = storeWith()
+			rememberDetailRead(store, 'dossiq-case', 'c-1', [], Promise.resolve({ id: 'c-1' }))
+			await readDetailRecord(store, 'case', 'c-1', [])
+			await readDetailRecord(store, 'case', 'c-1', [])
+			expect(store.fetchObject).toHaveBeenCalledTimes(1)
+			expect(store.fetchObject).toHaveBeenCalledWith('case', 'c-1', { extend: [] })
+		})
+
+		it('reads again when the taken read brought nothing, so the page records its own error', async () => {
+			const store = storeWith()
+			rememberDetailRead(store, 'dossiq-case', 'c-1', [], Promise.resolve(null))
+			expect(await readDetailRecord(store, 'case', 'c-1', [])).toEqual({ id: 'c-1', fresh: true })
+			expect(store.fetchObject).toHaveBeenCalledTimes(1)
+		})
+
+		it('reads again when the taken read failed', async () => {
+			const store = storeWith()
+			rememberDetailRead(store, 'dossiq-case', 'c-1', [], Promise.reject(new Error('down')))
+			await readDetailRecord(store, 'case', 'c-1', [])
+			expect(store.fetchObject).toHaveBeenCalledTimes(1)
+		})
 	})
 })
