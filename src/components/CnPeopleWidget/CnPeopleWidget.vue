@@ -5,7 +5,7 @@
 
 <template>
 	<div class="cn-people-widget" :class="layoutClass">
-		<header class="cn-people-widget__header">
+		<header v-if="showSearch" class="cn-people-widget__header">
 			<input
 				v-model="search"
 				type="search"
@@ -50,6 +50,7 @@
 		<div
 			v-else
 			class="cn-people-widget__items"
+			:class="{ 'cn-board-ruled-rows': layout === 'list' }"
 			:style="gridStyle"
 			role="list">
 			<div
@@ -119,6 +120,7 @@
 
 <script>
 import { getLanguage, translate as t } from '@nextcloud/l10n'
+import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { clearPeoplePages, readPeoplePage, storePeoplePage } from './peopleCache.js'
 
 const ALLOWED_LAYOUTS = ['card', 'grid', 'list']
@@ -182,6 +184,8 @@ function clampDays(value, fallback, min, max) {
 export default {
 	name: 'CnPeopleWidget',
 
+	mixins: [widgetLoaded],
+
 	inject: {
 		cnPeopleSource: {
 			default: null,
@@ -191,7 +195,7 @@ export default {
 	props: {
 		/**
 		 * Persisted widget content `{layout, filters, excludeDisabled,
-		 * showBirthdays, sortBy, columns, showFields}`.
+		 * showBirthdays, sortBy, columns, showFields, showSearch}`.
 		 *
 		 * @type {object}
 		 */
@@ -349,6 +353,18 @@ export default {
 		 */
 		showAvatar() {
 			return !(this.showFields && this.showFields.avatar === false)
+		},
+
+		/**
+		 * Whether the search box (and its refresh button) shows: unless
+		 * `content.showSearch` is `false`. A list of new colleagues or of
+		 * birthdays is read, not searched (board LpVandaag).
+		 *
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-widget-can-leave-out-its-search-box
+		 * @return {boolean}
+		 */
+		showSearch() {
+			return !(this.content && this.content.showSearch === false)
 		},
 
 		/**
