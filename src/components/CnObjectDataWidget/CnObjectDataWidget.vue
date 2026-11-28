@@ -1566,8 +1566,9 @@ export default {
 		 */
 		/**
 		 * The header of one column of an array-of-objects table: the title the
-		 * schema gives the item property (`items.properties[col].title`), or
-		 * the key when the schema has none.
+		 * schema gives the item property (`items.properties[col].title`),
+		 * through the host translate like every field label, or the key when
+		 * the schema has none (a key is not a translatable string).
 		 *
 		 * @param {object} field The field.
 		 * @param {string} col The column key.
@@ -1578,7 +1579,7 @@ export default {
 			const title = prop && prop.items && prop.items.properties && prop.items.properties[col]
 				? prop.items.properties[col].title
 				: ''
-			return typeof title === 'string' && title.trim() !== '' ? title : col
+			return typeof title === 'string' && title.trim() !== '' ? this.cnTranslate(title) : col
 		},
 
 		objectArrayColumns(raw) {
