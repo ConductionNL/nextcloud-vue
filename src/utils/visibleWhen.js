@@ -240,16 +240,53 @@ function rememberedRead(ctx, url, kind) {
 	if (memo && memo.has(url)) {
 		return memo.get(url)
 	}
+	const read = inFlightRead(url, kind)
+	if (memo) {
+		memo.set(url, read)
+		read.catch(() => memo.delete(url))
+	}
+	return read
+}
+
+/**
+ * The GETs of condition urls that are still running, by url.
+ *
+ * @type {Map<string, Promise<unknown>>}
+ */
+const IN_FLIGHT_READS = new Map()
+
+/**
+ * GET a condition's url as JSON, sharing a read of the same url that is still
+ * running.
+ *
+ * A detail page evaluates its grid widgets', its tab stacks' and its header
+ * actions' conditions at the same moment, each on its own, and a case page
+ * asked `case-types/{id}/terms` three times and `cases/{id}/completeness`
+ * twice per open. A read is shared only while it runs: once it settles the
+ * url is forgotten, so a later evaluation asks again and nothing goes stale.
+ *
+ * @param {string} url The app-relative url; it is prefixed here.
+ * @param {string} kind `endpoint` or `source`, for the error.
+ * @return {Promise<unknown>} The parsed body.
+ * @spec openspec/changes/visible-when-reads-shared-in-flight/specs/visible-when-reads/spec.md#requirement-identical-condition-reads-that-run-at-the-same-time-are-asked-once
+ */
+function inFlightRead(url, kind) {
+	if (IN_FLIGHT_READS.has(url)) {
+		return IN_FLIGHT_READS.get(url)
+	}
 	const read = fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
 		if (!response.ok) {
 			throw new Error(`${kind} returned ${response.status}`)
 		}
 		return response.json()
 	})
-	if (memo) {
-		memo.set(url, read)
-		read.catch(() => memo.delete(url))
+	IN_FLIGHT_READS.set(url, read)
+	const forget = () => {
+		if (IN_FLIGHT_READS.get(url) === read) {
+			IN_FLIGHT_READS.delete(url)
+		}
 	}
+	read.then(forget, forget)
 	return read
 }
 
