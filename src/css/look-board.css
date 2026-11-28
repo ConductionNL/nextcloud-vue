@@ -289,6 +289,22 @@
 	padding: 0;
 }
 
+/* On a phone the same group can draw as pills (`phonePills`, PqMobiel's
+   chips): the chosen pill is filled in the main ink, so its label reads in
+   the background colour, not the main ink the rules above give it. The pills
+   keep their own 12px padding and the main ink for the options not chosen.
+   @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/dashboard-header-actions-viewport/spec.md#requirement-the-chosen-phone-pill-on-a-board-page-reads */
+@media (max-width: 639px) {
+	.cn-look-board .cn-segmented-control.cn-segmented-control--compact.cn-segmented-control--phone-pills .cn-segmented-control__option:not(.cn-look-nextcloud *) {
+		padding: 0 12px;
+		color: var(--color-main-text);
+	}
+
+	.cn-look-board .cn-segmented-control.cn-segmented-control--compact.cn-segmented-control--phone-pills .cn-segmented-control__option--checked:not(.cn-look-nextcloud *) {
+		color: var(--color-main-background);
+	}
+}
+
 /* ---- Button weight ------------------------------------------------------ */
 /* The boards draw a labelled button at 600 (DqZaken "Downloaden", DqZaak's
    header, dialog footers, toolbar and row actions). An NcButton reads its

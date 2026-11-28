@@ -172,7 +172,7 @@
 				<!-- `autoRefresh`: a refresh button in the header that reads
 				     every widget again at once; it spins while they read. -->
 				<NcButton
-					v-if="autoRefreshConfig && autoRefreshConfig.button"
+					v-if="autoRefreshConfig && autoRefreshConfig.button && !(headerActionsOffViewport && showActionsMenu && showRefresh)"
 					variant="tertiary"
 					class="cn-dashboard-page__refresh"
 					:class="{ 'cn-dashboard-page__refresh--busy': autoRefreshBusy }"
@@ -189,7 +189,7 @@
 				<!-- `layoutPanel`: opens the side panel where the user shows,
 				     hides and reorders the page's sections. -->
 				<NcButton
-					v-if="layoutPanel"
+					v-if="layoutPanel && !phoneMenuItemsShown"
 					ref="layoutPanelButton"
 					variant="secondary"
 					:aria-pressed="layoutPanelOpen ? 'true' : 'false'"
@@ -256,10 +256,63 @@
 					<!-- @slot action-items Additional NcActionButton-family
 					     items appended inside the page-level overflow menu,
 					     after Refresh / Documentation / Request a feature. -->
-					<template v-if="hasActionItemsSlot" #action-items>
+					<template v-if="hasActionItemsSlot || phoneMenuItemsShown" #action-items>
+						<!-- On a phone, where `headerActionsViewport: "wide"` keeps
+						     the header to its title and this menu, the header
+						     actions and Arrange page are items of this menu
+						     (PqMobiel: one Actions button). -->
+						<template v-if="phoneMenuItemsShown">
+							<template v-for="entry in phoneHeaderEntries">
+								<NcActionLink
+									v-if="entry.href"
+									:key="`${entry.id}-link`"
+									:href="entry.href"
+									:target="entry.linkTarget || undefined"
+									:data-testid="entry.testid">
+									<template v-if="entry.iconName || entry.iconClass" #icon>
+										<CnIcon v-if="entry.iconName" :name="entry.iconName" :size="20" />
+										<span v-else :class="entry.iconClass" />
+									</template>
+									{{ entry.label }}
+								</NcActionLink>
+								<NcActionButton
+									v-else
+									:key="entry.id"
+									:data-testid="entry.testid"
+									:disabled="entry.disabled"
+									:aria-pressed="entry.pressed === null || entry.pressed === undefined ? null : String(entry.pressed)"
+									:closeAfterClick="true"
+									@click="entry.run()">
+									<template v-if="entry.iconName || entry.iconClass" #icon>
+										<CnIcon v-if="entry.iconName" :name="entry.iconName" :size="20" />
+										<span v-else :class="entry.iconClass" />
+									</template>
+									{{ entry.label }}
+								</NcActionButton>
+							</template>
+							<NcActionButton
+								v-if="layoutPanel"
+								key="cn-dashboard-page-layout-panel-item"
+								data-testid="cn-dashboard-page-layout-panel-item"
+								:closeAfterClick="true"
+								@click="setLayoutPanel(true)">
+								<template #icon>
+									<ViewDashboardEditOutline :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Arrange page') }}
+							</NcActionButton>
+						</template>
 						<slot name="action-items" />
 					</template>
 				</CnActionsMenu>
+				<!-- The header actions folded into the menu above own their
+				     dialogs here and draw nothing themselves. -->
+				<CnActionButtons
+					v-if="foldedHeaderActions.length"
+					:actions="foldedHeaderActions"
+					display="menu"
+					data-testid="cn-dashboard-page-header-actions-folded"
+					@entries="phoneHeaderEntries = $event" />
 				<!-- Board look: the row reads the secondary header actions, Edit
 				     layout, Actions, the buildiq square, then the primary header
 				     actions rightmost (screens-dashboard-parity). -->
@@ -1191,7 +1244,7 @@
 import { getCurrentUser } from '@nextcloud/auth'
 import { emit as emitOnBus, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionInput, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { NcActionButton, NcActionInput, NcActionLink, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import { defineAsyncComponent, inject, provide, ref, watch } from 'vue'
 import CalendarRange from 'vue-material-design-icons/CalendarRange.vue'
 import Check from 'vue-material-design-icons/Check.vue'
@@ -1242,6 +1295,7 @@ import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
+import { CnIcon } from '../CnIcon/index.js'
 import { CnLeafMountHost } from '../CnLeafMountHost/index.js'
 import { BUILT_IN_WIDGETS } from '../CnWidgetGrid/builtInWidgets.js'
 import { getWidgetTypeEntry } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
@@ -1453,6 +1507,8 @@ export default {
 		CnStatusBadge,
 		NcActions,
 		NcActionButton,
+		NcActionLink,
+		CnIcon,
 		NcActionInput,
 		NcActionSeparator,
 		NcButton,
@@ -2126,8 +2182,10 @@ export default {
 
 		/**
 		 * Where the header actions and the buildiq square draw: `"wide"` keeps
-		 * them off a phone (under 640px, PqMobiel's My work header holds only
-		 * the title), `"narrow"` off a wider window. Empty draws them always.
+		 * them off a phone (under 640px), `"narrow"` off a wider window. Empty
+		 * draws them always. Off their viewport the header actions and Arrange
+		 * page are items of the Actions menu (PqMobiel's My work header holds
+		 * the title and one Actions button).
 		 *
 		 * @spec openspec/changes/dashboard-header-actions-viewport/specs/dashboard-header-actions-viewport/spec.md
 		 */
@@ -2525,6 +2583,13 @@ export default {
 			userLayoutItems: null,
 			/** Whether the layout panel (`layoutPanel`) is open. */
 			layoutPanelOpen: false,
+			/**
+			 * The header actions as menu entries (`entries` of the folded
+			 * CnActionButtons), shown in the Actions menu on a phone.
+			 *
+			 * @type {Array<object>}
+			 */
+			phoneHeaderEntries: [],
 			/** Whether a page refresh (`autoRefresh`) is reading. */
 			autoRefreshBusy: false,
 			/** When the widgets last read without an error (ms). */
@@ -2753,6 +2818,17 @@ export default {
 			if (this.headerActionsOffViewport) {
 				return []
 			}
+			return this.resolvedHeaderActions
+		},
+
+		/**
+		 * The header actions with their `href` tokens filled in, wherever
+		 * they draw.
+		 *
+		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @return {Array<object>}
+		 */
+		resolvedHeaderActions() {
 			const workspace = Object.fromEntries(Object.entries(this.workspaceContext || {})
 				.map(([key, value]) => [key, (value === undefined || value === null) ? value : encodeURIComponent(String(value))]))
 			return (this.headerActions || [])
@@ -2760,6 +2836,32 @@ export default {
 					? { ...entry, href: interpolateUrlTokens(entry.href, { workspace }) }
 					: entry))
 				.map(headerActionAsLink)
+		},
+
+		/**
+		 * The header actions that `headerActionsViewport` keeps off the
+		 * header on this window: they become items of the Actions menu.
+		 *
+		 * @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/dashboard-header-actions-viewport/spec.md#requirement-off-viewport-header-actions-fold-into-the-actions-menu
+		 * @return {Array<object>}
+		 */
+		foldedHeaderActions() {
+			if (!this.headerActionsOffViewport || !this.showActionsMenu) {
+				return []
+			}
+			return this.resolvedHeaderActions
+		},
+
+		/**
+		 * Whether the Actions menu carries the folded header actions and
+		 * Arrange page.
+		 *
+		 * @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/dashboard-header-actions-viewport/spec.md#requirement-off-viewport-header-actions-fold-into-the-actions-menu
+		 * @return {boolean}
+		 */
+		phoneMenuItemsShown() {
+			return this.headerActionsOffViewport && Boolean(this.showActionsMenu)
+				&& (this.phoneHeaderEntries.length > 0 || Boolean(this.layoutPanel))
 		},
 
 		/**
