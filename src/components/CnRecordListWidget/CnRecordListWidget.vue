@@ -399,11 +399,31 @@
 									:label="item.pill.label"
 									:variant="item.pill.variant"
 									size="small" />
-								<span v-if="item.title" class="cn-record-list__title cn-record-list__title--link">{{ item.title }}</span>
+								<CnReferencePreview
+									v-if="item.title && item.preview"
+									class="cn-record-list__title cn-record-list__title--link"
+									:recordId="item.preview.recordId"
+									:register="item.preview.register"
+									:schema="item.preview.schema"
+									:fetchRecord="fetchPreviewRecord"
+									@openRecord="openPreviewed(item.preview.to)">
+									{{ item.title }}
+								</CnReferencePreview>
+								<span v-else-if="item.title" class="cn-record-list__title cn-record-list__title--link">{{ item.title }}</span>
 								<span v-if="item.meta" class="cn-record-list__meta">{{ item.meta }}</span>
 							</span>
 							<template v-else>
-								<span v-if="item.title" class="cn-record-list__title">{{ item.title }}</span>
+								<CnReferencePreview
+									v-if="item.title && item.preview"
+									class="cn-record-list__title"
+									:recordId="item.preview.recordId"
+									:register="item.preview.register"
+									:schema="item.preview.schema"
+									:fetchRecord="fetchPreviewRecord"
+									@openRecord="openPreviewed(item.preview.to)">
+									{{ item.title }}
+								</CnReferencePreview>
+								<span v-else-if="item.title" class="cn-record-list__title">{{ item.title }}</span>
 								<span v-if="item.meta" class="cn-record-list__meta">{{ item.meta }}</span>
 							</template>
 							<span v-if="item.text"
@@ -733,6 +753,7 @@ import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import FilterOutline from 'vue-material-design-icons/FilterOutline.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
+import CnReferencePreview from '../CnReferencePreview/CnReferencePreview.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnRecordNoteRows from './CnRecordNoteRows.vue'
 import { interpolateUrlTokens, useEndpointSource } from '../../composables/useEndpointSource.js'
@@ -848,7 +869,7 @@ const SECTION_FOOTER_KEYS = ['footnote', 'footnoteVariant', 'footerLink', 'foote
 export default {
 	name: 'CnRecordListWidget',
 
-	components: { Check, ChevronDown, ChevronRight, ChevronUp, CnIcon, CnRecordNoteRows, CnStatusBadge, FilterOutline, NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton, NcLoadingIcon },
+	components: { Check, ChevronDown, ChevronRight, ChevronUp, CnIcon, CnRecordNoteRows, CnReferencePreview, CnStatusBadge, FilterOutline, NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton, NcLoadingIcon },
 
 	mixins: [widgetLoaded],
 
@@ -863,6 +884,8 @@ export default {
 		cnAppConfig: { default: () => ({}) },
 		/** The page's pre-bound action dispatcher (CnPageRenderer), for `rowAction`. */
 		cnDispatchAction: { default: null },
+		/** The page's reference previews (`pages[].referencePreview`, CnPageRenderer): `{ enabled, targetFor(routeName) }`. */
+		cnReferencePreview: { default: null },
 	},
 
 	props: {
@@ -1494,12 +1517,16 @@ export default {
 				const row = this.withAggregates(scalarRow(raw))
 				const link = this.rowLink(row)
 				const href = link ? '' : this.rowHref(row)
+				// With reference previews on, the title is the reference (it
+				// opens the record) and the row is no link around it.
+				const preview = link ? this.previewOf(link) : null
 				return {
 					key: (row && (row.id || row['@self']?.id)) || `row-${index}`,
 					row,
 					action: this.rowActionOf(row),
-					tag: link ? 'router-link' : (href ? 'a' : 'div'),
-					attrs: link ? { to: link } : (href ? { href } : {}),
+					tag: link && !preview ? 'router-link' : (href ? 'a' : 'div'),
+					attrs: link && !preview ? { to: link } : (href ? { href } : {}),
+					preview,
 					initials: this.initialsFor(row),
 					avatarIcon: this.avatarIconFor(row),
 					avatarTone: this.avatarToneFor(row),
@@ -2752,6 +2779,52 @@ export default {
 				return ''
 			}
 			return href
+		},
+
+		/**
+		 * The reference preview of a row that opens a detail page, when the
+		 * page turns previews on (`pages[].referencePreview`, provided as
+		 * `cnReferencePreview`), else null.
+		 *
+		 * @param {{name: string, params: {id: string}}} link The row's route.
+		 * @return {{recordId: string, register: string, schema: string, to: object}|null}
+		 * @spec openspec/changes/reference-preview-from-page/specs/reference-preview-from-page/spec.md#requirement-a-page-can-turn-on-reference-previews
+		 */
+		previewOf(link) {
+			const preview = this.cnReferencePreview
+			if (!preview || preview.enabled !== true || typeof preview.targetFor !== 'function') {
+				return null
+			}
+			const target = preview.targetFor(link.name)
+			return target ? { recordId: link.params.id, register: target.register, schema: target.schema, to: link } : null
+		},
+
+		/**
+		 * Load a previewed record from OpenRegister. A record the reader may
+		 * not read answers nothing, and the card shows nothing of it.
+		 *
+		 * @param {{recordId: string, register: string, schema: string}} ref The reference.
+		 * @return {Promise<object|null>}
+		 */
+		async fetchPreviewRecord({ recordId, register, schema }) {
+			try {
+				const { default: axios } = await import('@nextcloud/axios')
+				const { data } = await axios.get(generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register, schema, id: recordId }))
+				return data && typeof data === 'object' ? data : null
+			} catch {
+				return null
+			}
+		},
+
+		/**
+		 * Open a previewed record.
+		 *
+		 * @param {object} to The record's route.
+		 */
+		openPreviewed(to) {
+			if (this.$router && to) {
+				this.$router.push(to).catch?.(() => {})
+			}
 		},
 
 		rowLink(row) {
