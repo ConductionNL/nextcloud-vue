@@ -216,6 +216,35 @@ describe('CnCalendarWidget agenda times, failed sources and slow loads', () => {
 		expect(wrapper.find('.cn-calendar-widget__notice-list').text()).toContain('https://a.example/x.ics: timeout')
 	})
 
+	it('reports loaded when the slow notice appears, so the host shows it', async () => {
+		jest.useFakeTimers()
+		try {
+			const dataSource = { fetchEvents: jest.fn(() => new Promise(() => {})) }
+			const wrapper = mount(CnCalendarWidget, { propsData: { content: {}, dataSource } })
+			await wrapper.vm.$nextTick()
+			expect(wrapper.emitted('loaded')).toBeUndefined()
+
+			jest.advanceTimersByTime(29000)
+			await wrapper.vm.$nextTick()
+			expect(wrapper.emitted('loaded')).toBeUndefined()
+
+			jest.advanceTimersByTime(1000)
+			await wrapper.vm.$nextTick()
+			expect(wrapper.text()).toContain('The calendars are taking too long to load.')
+			expect(wrapper.emitted('loaded')).toHaveLength(1)
+
+			// The late answer (or a Retry) does not report loaded a second time.
+			dataSource.fetchEvents.mockResolvedValueOnce({ events: [], failures: [] })
+			await wrapper.find('.cn-calendar-widget__retry').trigger('click')
+			await Promise.resolve()
+			await wrapper.vm.$nextTick()
+			expect(wrapper.emitted('loaded')).toHaveLength(1)
+			wrapper.unmount()
+		} finally {
+			jest.useRealTimers()
+		}
+	})
+
 	it('replaces the loading text with a notice and Retry after 30 seconds', async () => {
 		jest.useFakeTimers()
 		try {
