@@ -38,6 +38,18 @@
  * That floor is always measured; `PERF_FLOOR_PATH` and `PERF_FLOOR_MS` keep
  * standing for the Dashboard floor of every other page.
  *
+ * A core Nextcloud page an app restyles (Files under a house style) names the
+ * app with `"floorWithout": "<app id>"` (Ruben, 28 Nov 2026): its floor is the
+ * same page (or its `"floor"` page) with that app switched off, measured in
+ * the same run. The app is switched off and on again through Nextcloud's
+ * provisioning API as the admin (`PERF_ADMIN_USER` / `PERF_ADMIN_PASS`, else
+ * `NC_ADMIN_USER` / `NC_ADMIN_PASS`, else admin/admin).
+ *
+ * A page with its own floor (`"floor"` or `"floorWithout"`) is held to that
+ * floor for its first useful content too: at most the floor page's own first
+ * content plus 150 ms (scaled), and never less than the 300 ms target. It is
+ * judged on what the app adds, as its total is.
+ *
  * "Usable" is measured from the start of the navigation to the moment all of
  * these hold, and stay true for a quiet window:
  *  - the document has loaded, so every bundle has run;
@@ -190,6 +202,9 @@ function validateBudget(budget) {
 		if (page.floor !== undefined && (typeof page.floor !== 'string' || !page.floor.startsWith('/'))) {
 			problems.push(where + ' ("' + page.name + '") has a "floor" that is not a path starting with /')
 		}
+		if (page.floorWithout !== undefined && (typeof page.floorWithout !== 'string' || !/^[a-z0-9_]+$/.test(page.floorWithout))) {
+			problems.push(where + ' ("' + page.name + '") has a "floorWithout" that is not an app id')
+		}
 	})
 	const exceptions = budget.exceptions === undefined ? [] : budget.exceptions
 	if (!Array.isArray(exceptions)) {
@@ -253,7 +268,10 @@ function loadBudget(options = {}) {
  * scaled `budgetMs`) as before.
  *
  * The first useful content is held to 300 ms scaled by the same factor; an
- * exception does not change that.
+ * exception does not change that. A page with its own floor passes
+ * `options.floorFirstContentMs` (the floor page's first content in this run):
+ * its first content may then be at most that plus the 150 ms allowance,
+ * scaled, and never less than the 300 ms target.
  *
  * @param {object} budget Loaded budget.
  * @param {string} pageName Page name.
@@ -261,7 +279,8 @@ function loadBudget(options = {}) {
  * @param {object} [options.env] Environment map.
  * @param {Date} [options.now] Clock.
  * @param {number|null} [options.floorMs] The floor measured in this run.
- * @return {{limitMs: number, runBudgetMs: number, floorMs: number|null, allowanceMs: number|null, firstContentLimitMs: number, exception: object|null, expired: object|null}}
+ * @param {number|null} [options.floorFirstContentMs] The own floor page's first content in this run.
+ * @return {{limitMs: number, runBudgetMs: number, floorMs: number|null, allowanceMs: number|null, firstContentLimitMs: number, floorFirstContentMs: number|null, exception: object|null, expired: object|null}}
  */
 function pageLimit(budget, pageName, options = {}) {
 	const env = options.env || process.env
@@ -272,13 +291,17 @@ function pageLimit(budget, pageName, options = {}) {
 	const exception = matches.find((e) => e.expires >= today) || null
 	const expired = exception ? null : (matches[0] || null)
 	const floorMs = Number.isFinite(options.floorMs) ? options.floorMs : null
-	const firstContentLimitMs = Math.round(FIRST_CONTENT_TARGET_MS * factor)
+	const targetFirstContentMs = Math.round(FIRST_CONTENT_TARGET_MS * factor)
 	if (floorMs === null) {
 		const limitMs = exception ? Math.round(exception.budgetMs * factor) : runBudgetMs
-		return { limitMs, runBudgetMs, floorMs: null, allowanceMs: null, firstContentLimitMs, exception, expired }
+		return { limitMs, runBudgetMs, floorMs: null, allowanceMs: null, firstContentLimitMs: targetFirstContentMs, floorFirstContentMs: null, exception, expired }
 	}
 	const allowanceMs = Math.round((exception ? exception.budgetMs : FLOOR_ALLOWANCE_MS) * factor)
-	return { limitMs: floorMs + allowanceMs, runBudgetMs, floorMs, allowanceMs, firstContentLimitMs, exception, expired }
+	const floorFirstContentMs = Number.isFinite(options.floorFirstContentMs) ? options.floorFirstContentMs : null
+	const firstContentLimitMs = floorFirstContentMs === null
+		? targetFirstContentMs
+		: Math.max(targetFirstContentMs, floorFirstContentMs + Math.round(FLOOR_ALLOWANCE_MS * factor))
+	return { limitMs: floorMs + allowanceMs, runBudgetMs, floorMs, allowanceMs, firstContentLimitMs, floorFirstContentMs, exception, expired }
 }
 
 /**
@@ -610,7 +633,8 @@ function formatFailure(result, limit) {
 		}
 		if (Number.isFinite(result.firstContentMs) && result.firstContentMs > limit.firstContentLimitMs) {
 			problems.push('showed its first useful content at ' + result.firstContentMs + ' ms (median of '
-				+ result.firstContent.join(', ') + ' ms), over the ' + limit.firstContentLimitMs + ' ms target')
+				+ result.firstContent.join(', ') + ' ms), over the ' + limit.firstContentLimitMs + ' ms target'
+				+ (Number.isFinite(limit.floorFirstContentMs) ? ' (the floor page showed its own at ' + limit.floorFirstContentMs + ' ms)' : ''))
 		}
 	}
 	let head
@@ -645,6 +669,31 @@ function floorCacheFile(cacheDir, floorPath) {
 }
 
 /**
+ * Switch an app on or off through Nextcloud's provisioning API, as the admin.
+ *
+ * @param {object} page Playwright `Page` (its `request` carries the base URL).
+ * @param {string} appId App id.
+ * @param {boolean} enabled True to switch it on.
+ * @param {object} env Environment map.
+ * @return {Promise<void>}
+ * @throws {Error} When Nextcloud refuses.
+ */
+async function setAppEnabled(page, appId, enabled, env) {
+	const user = env.PERF_ADMIN_USER || env.NC_ADMIN_USER || 'admin'
+	const pass = env.PERF_ADMIN_PASS || env.NC_ADMIN_PASS || 'admin'
+	const headers = {
+		'OCS-APIREQUEST': 'true',
+		Accept: 'application/json',
+		Authorization: 'Basic ' + Buffer.from(user + ':' + pass).toString('base64'),
+	}
+	const url = '/ocs/v2.php/cloud/apps/' + encodeURIComponent(appId) + '?format=json'
+	const response = enabled ? await page.request.post(url, { headers }) : await page.request.delete(url, { headers })
+	if (!response.ok()) {
+		throw new Error('Nextcloud refused to switch ' + appId + (enabled ? ' on' : ' off') + ' for the floor (HTTP ' + response.status() + ')')
+	}
+}
+
+/**
  * The Nextcloud floor for this run: `PERF_FLOOR_MS` when set, else the floor
  * page (`PERF_FLOOR_PATH`, default the Dashboard) primed and measured like an
  * app page, once per run. Within a worker the measurement is shared in
@@ -659,10 +708,16 @@ function floorCacheFile(cacheDir, floorPath) {
  * @param {() => number} [options.clock] Millisecond clock.
  * @param {string} [options.cacheDir] Run-scoped directory to share the floor through.
  * @param {string} [options.floorPath] A page's own floor page (budget.json `floor`); always measured.
- * @return {Promise<{path: string, medianMs: number|null, loads: number[], firstContentMs: number|null, source: string, failure: string|null}>}
+ * @param {string} [options.withoutApp] Measure the floor page with this app switched off (budget.json
+ *   `floorWithout`); the app is switched on again afterwards, also when the measurement fails.
+ * @return {Promise<{path: string, medianMs: number|null, loads: number[], firstContentMs: number|null, source: string, failure: string|null, withoutApp?: string}>}
  */
 function measureFloor(page, options = {}) {
 	const env = options.env || process.env
+	const withoutApp = typeof options.withoutApp === 'string' && options.withoutApp !== '' ? options.withoutApp : null
+	if (withoutApp) {
+		return measureFloorWithout(page, withoutApp, { ...options, env })
+	}
 	const own = typeof options.floorPath === 'string' && options.floorPath.trim() !== ''
 	const given = own ? 0 : envInt(env, 'PERF_FLOOR_MS', 0)
 	const floorPath = own ? options.floorPath.trim() : (String(env.PERF_FLOOR_PATH || '').trim() || FLOOR_PATH)
@@ -707,6 +762,66 @@ function measureFloor(page, options = {}) {
 }
 
 /**
+ * The floor of a restyled core page: the same page with the app switched off,
+ * measured in this run (once per worker, shared in memory and through the
+ * cache directory like {@link measureFloor}).
+ *
+ * @param {object} page Playwright `Page`.
+ * @param {string} appId App to switch off while the floor is measured.
+ * @param {object} options See {@link measureFloor}; `floorPath` is required.
+ * @return {Promise<object>} As {@link measureFloor}, with `withoutApp` set.
+ */
+function measureFloorWithout(page, appId, options) {
+	const floorPath = String(options.floorPath || '').trim()
+	if (!floorPath) {
+		return Promise.reject(new Error('A floor without ' + appId + ' needs the floor page path'))
+	}
+	const key = floorPath + '#without-' + appId
+	if (floors.has(key)) {
+		return floors.get(key)
+	}
+	const file = floorCacheFile(options.cacheDir, key)
+	if (file) {
+		try {
+			const stored = JSON.parse(fs.readFileSync(file, 'utf8'))
+			if (stored && Number.isFinite(stored.medianMs) && !stored.failure) {
+				const shared = Promise.resolve(stored)
+				floors.set(key, shared)
+				return shared
+			}
+		} catch {
+			// Not measured yet in this run.
+		}
+	}
+	const pending = (async () => {
+		await setAppEnabled(page, appId, false, options.env)
+		let result
+		try {
+			result = await measurePage(page, { name: 'Nextcloud floor without ' + appId, path: floorPath }, { runs: options.runs, timeoutMs: options.timeoutMs, clock: options.clock })
+		} finally {
+			await setAppEnabled(page, appId, true, options.env)
+		}
+		return { path: floorPath, withoutApp: appId, medianMs: result.medianMs, loads: result.loads, firstContentMs: result.firstContentMs, source: 'measured', failure: result.failure }
+	})()
+	floors.set(key, pending)
+	pending.then((floor) => {
+		if (floor.failure) {
+			floors.delete(key)
+			return
+		}
+		if (file) {
+			try {
+				fs.mkdirSync(path.dirname(file), { recursive: true })
+				fs.writeFileSync(file, JSON.stringify(floor))
+			} catch {
+				// Sharing is an optimisation; the in-memory floor still holds.
+			}
+		}
+	}, () => floors.delete(key))
+	return pending
+}
+
+/**
  * Declare one Playwright test per page in the app's budget file.
  *
  * @param {object} test Playwright's `test` function, with its `describe`.
@@ -727,12 +842,24 @@ function definePerformanceSpec(test, options = {}) {
 				const timeoutMs = Math.max(10000, runLimit.limitMs * 10)
 				test.setTimeout(timeoutMs * (2 * runs + 4))
 				await seedFirstVisitOverlaysSeen(page, budget.app).catch(() => {})
-				const floor = await measureFloor(page, { env, runs, timeoutMs, cacheDir: testInfo.project && testInfo.project.outputDir, floorPath: target.floor })
+				const ownFloor = Boolean(target.floor || target.floorWithout)
+				const floor = await measureFloor(page, {
+					env,
+					runs,
+					timeoutMs,
+					cacheDir: testInfo.project && testInfo.project.outputDir,
+					floorPath: target.floorWithout ? (target.floor || target.path) : target.floor,
+					withoutApp: target.floorWithout,
+				})
 				if (floor.failure || floor.medianMs === null) {
 					throw new Error('The Nextcloud floor page (' + floor.path + ') ' + (floor.failure || 'was not measured')
 						+ '; without it no page can be judged. Set PERF_FLOOR_PATH or PERF_FLOOR_MS.')
 				}
-				const limit = pageLimit(budget, target.name, { env, floorMs: floor.medianMs })
+				const limit = pageLimit(budget, target.name, {
+					env,
+					floorMs: floor.medianMs,
+					floorFirstContentMs: ownFloor ? floor.firstContentMs : null,
+				})
 				const result = await measurePage(page, target, { runs, timeoutMs })
 				testInfo.annotations.push({ type: 'performance', description: formatSummary(result, limit) })
 				await testInfo.attach('performance-' + target.name + '.json', {
