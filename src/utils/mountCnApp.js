@@ -22,6 +22,7 @@ import { registerIcons } from '../components/CnIcon/CnIcon.vue'
 import CnPageRenderer from '../components/CnPageRenderer/CnPageRenderer.vue'
 import { defaultPageTypes } from '../components/CnPageRenderer/pageTypes.js'
 import { registerTranslations } from '../l10n/index.js'
+import { createLeanWebHistory } from './leanWebHistory.js'
 
 /**
  * The vue-router routes of a manifest: one per page, named by its id and
@@ -86,7 +87,8 @@ export function mountCnApp(target, { appId, manifest, registry = {}, pageTypes =
 		if (!vueRouter || typeof vueRouter.createRouter !== 'function' || typeof vueRouter.createWebHistory !== 'function') {
 			throw new Error('mountCnApp needs a router, or vueRouter: { createRouter, createWebHistory }')
 		}
-		appRouter = vueRouter.createRouter({ history: vueRouter.createWebHistory(appRouterBase(appId)), routes: routesFromManifest(manifest) })
+		// Lean history: leaving the page saves the scroll without a forced layout read.
+		appRouter = vueRouter.createRouter({ history: createLeanWebHistory(vueRouter.createWebHistory, appRouterBase(appId)), routes: routesFromManifest(manifest) })
 	}
 	if (icons) {
 		registerIcons(icons)
