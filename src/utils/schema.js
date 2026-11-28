@@ -552,7 +552,8 @@ function isFileProperty(prop) {
 
 /**
  * The file field's own settings, from the property (or its items): the
- * accepted types, the size limit and whether it takes several.
+ * accepted types, the size limit, whether it takes several and the camera
+ * hint (`capture` or `x-capture`).
  *
  * @param {object} prop The schema property definition.
  * @return {{accept: string, maxSize: number|undefined, multiple: boolean, capture: string}} The settings.
@@ -566,8 +567,22 @@ function fileSettings(prop) {
 		accept,
 		maxSize: Number.isFinite(maxSize) && maxSize > 0 ? maxSize : undefined,
 		multiple: prop.type === 'array',
-		capture: prop.capture === 'environment' || prop.capture === 'user' ? prop.capture : '',
+		capture: captureHint(prop.capture ?? prop['x-capture']),
 	}
+}
+
+/**
+ * A file property's camera hint: `environment` or `user`, else none.
+ *
+ * Read from `capture` or the vendor key `x-capture`. OpenRegister refuses
+ * property keys outside its vocabulary (and then skips the whole schema), so
+ * a schema stored there declares the hint as `x-capture`.
+ *
+ * @param {string|undefined} value The declared hint.
+ * @return {string} The hint, or ''.
+ */
+function captureHint(value) {
+	return value === 'environment' || value === 'user' ? value : ''
 }
 
 /**

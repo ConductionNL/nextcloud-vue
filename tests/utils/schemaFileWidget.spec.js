@@ -35,6 +35,19 @@ describe('fieldsFromSchema file properties', () => {
 		expect(byKey(fields, 'b').file.capture).toBe('')
 	})
 
+	it('reads the camera hint from the vendor key x-capture, as OpenRegister stores it', () => {
+		const fields = fieldsFromSchema({ properties: {
+			receipt: { type: 'file', allowedTypes: ['image/jpeg', 'application/pdf'], 'x-capture': 'environment' },
+			selfie: { type: 'file', 'x-capture': 'user' },
+			odd: { type: 'file', 'x-capture': 'sideways' },
+			both: { type: 'file', capture: 'user', 'x-capture': 'environment' },
+		} })
+		expect(byKey(fields, 'receipt').file).toEqual({ accept: 'image/jpeg,application/pdf', maxSize: undefined, multiple: false, capture: 'environment' })
+		expect(byKey(fields, 'selfie').file.capture).toBe('user')
+		expect(byKey(fields, 'odd').file.capture).toBe('')
+		expect(byKey(fields, 'both').file.capture).toBe('user')
+	})
+
 	it('leaves other properties without file settings', () => {
 		const f = byKey(fieldsFromSchema(schema), 'title')
 		expect(f.widget).not.toBe('file')
