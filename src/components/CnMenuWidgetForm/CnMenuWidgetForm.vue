@@ -776,13 +776,14 @@ export default {
 	min-width: 0;
 }
 
-.cn-menu-form__groups :deep(.v-select) {
+.cn-menu-form__groups :deep(.nc-select.v-select.select) {
 	width: 100%;
 	min-width: 0;
 }
 
 .cn-menu-form__groups :deep(.vs__selected-options) {
 	flex-wrap: nowrap;
+	align-items: center;
 	overflow: hidden;
 }
 

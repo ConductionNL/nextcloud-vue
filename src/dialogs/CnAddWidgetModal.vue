@@ -1312,10 +1312,11 @@ export default {
 
 .cn-add-widget-modal__form {
 	overflow-y: auto;
-	/* Prefer a roomy ~340px for the type-specific fields (data-driven widgets
-	   carry tall forms — columns, thresholds, data source); still shrinks with
-	   its own scroll on short viewports so the Appearance + actions stay visible. */
-	flex: 1 1 340px;
+	/* The type's fields take their own height, as the set-up boards draw the
+	   whole form (LpWidgetInstellen, LpMenuWidgetInstellen); only when the
+	   window reaches the viewport's height does this part scroll, so the
+	   Appearance and the actions stay visible. */
+	flex: 1 1 auto;
 	min-height: 0;
 }
 
