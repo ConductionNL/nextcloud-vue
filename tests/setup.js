@@ -59,6 +59,14 @@ beforeEach(() => {
 	config.global.plugins = [pinia]
 })
 
+// The related-record reads a page shares (utils/readRelatedOnce.js) are kept
+// for 30 s at module level, so one test's answer would reach the next test
+// that names the same record. Each test starts with none kept.
+const { forgetRelatedReads } = require('../src/utils/readRelatedOnce.js')
+beforeEach(() => {
+	forgetRelatedReads()
+})
+
 // VTU v1 rendered a stubbed component's default slot; v2 does NOT unless this
 // is set. Without it, any `shallowMount` of a component whose root is a
 // wrapper (e.g. CnWidgetObjectTable's `<component :is="CnWidgetWrapper">`)

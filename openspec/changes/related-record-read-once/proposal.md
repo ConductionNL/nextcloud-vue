@@ -17,3 +17,6 @@ A detail page draws several data cards over one record, and every card read the 
 - The object store's own read of the record a page shows; it has its own cache.
 
 Round 2: the visibility rows (`src/utils/detailWidgetVisibility.js`) share the same read, keyed by `register/schema/id`.
+
+Round 3: a facts widget whose `source` reads a record by register, schema and id (`CnFactsWidget.readSource`) shares the same read. Measured live on the dossiq case page (29 Nov 2026, Woo case, warm): the case type was read twice on open, by the visibility rows and by the case type tile; it is now read once.
+
