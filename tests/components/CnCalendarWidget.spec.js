@@ -150,6 +150,20 @@ describe('CnCalendarWidget agenda times, failed sources and slow loads', () => {
 		expect(wrapper.find('.cn-calendar-widget__list-title').text()).toBe('Havenpark meeting')
 	})
 
+	it('draws the start-time list as the start beside a bold title and its place', async () => {
+		const start = new Date()
+		start.setHours(7, 30, 0, 0)
+		const end = new Date(start)
+		end.setHours(8, 0)
+		const wrapper = await mountWith(
+			{ events: [{ uid: 'a', title: 'Overdracht nachtdienst', location: 'Teamkamer', start: start.toISOString(), end: end.toISOString() }], failures: [] },
+			{ agendaLayout: 'start' },
+		)
+		expect(wrapper.find('[data-testid="cn-calendar-widget-list"]').classes()).toContain('cn-calendar-widget__list--start')
+		expect(wrapper.find('.cn-calendar-widget__list-time').text()).toBe('07:30')
+		expect(wrapper.find('.cn-calendar-widget__list-place').text()).toBe('Teamkamer')
+	})
+
 	it('reads daysAhead 0 as today alone', async () => {
 		const wrapper = await mountWith({ events: [], failures: [] }, { daysAhead: 0 })
 		expect(wrapper.vm.daysAhead).toBe(0)

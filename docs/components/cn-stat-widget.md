@@ -341,6 +341,17 @@ It has no effect without the board look either.
 { "type": "stat", "content": { "label": "Openstaande betrokkenheidssignalen", "icon": "AlertOutline", "iconPlacement": "top", "variant": "warning" } }
 ```
 
+`content.iconPlacement: "start"` draws the icon in a 40px square with 8px
+corners left of the label and the number (the LpDemo boards' counters), tinted
+the same way. It has no effect without the board look either.
+
+A tile without a `source` shows `content.staticValue` when that is a number,
+instead of a dash. It reads nothing.
+
+```json
+{ "type": "stat", "content": { "label": "Dienst · Vandaag", "icon": "AccountGroup", "iconPlacement": "start", "layout": "horizontal", "staticValue": 14, "caption": "bewoners op uw afdeling" } }
+```
+
 ### Reading only when asked (`loadOn: "request"`)
 
 An endpoint whose every read is recorded (an audit trail per read, say) should not be read because somebody opened the page. With `loadOn: "request"` in the `endpointSource` block the widget reads nothing on mount: it shows a button (`requestLabel`, default "Show") with an optional `requestHint` sentence above it, and reads only when the reader presses it. When the request changes (another period from the page filters), the last answer is dropped and the widget waits for the next press. Page and widget refreshes do not read a widget that is waiting. Each press is a fresh read, past the shared cache.

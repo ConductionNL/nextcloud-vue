@@ -1,0 +1,6 @@
+- [x] CnStatWidget `hasStartBadge`, the start square and `staticValue`
+- [x] kpi-card.css `cn-kpi-card__badge--start`
+- [x] CnCalendarWidget `agendaLayout: "start"`
+- [x] CnLinksWidget and its form `linkLayout: "card-row"`
+- [x] Tests tests/components/CnStatWidgetIconStartStatic.spec.js, CnCalendarWidget.spec.js, CnLinksWidget.spec.js
+- [x] docs/components cn-stat-widget.md, cn-calendar-widget.md, cn-links-widget.md

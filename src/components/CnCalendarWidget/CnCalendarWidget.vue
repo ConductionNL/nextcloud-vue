@@ -143,7 +143,7 @@
 				<ul
 					v-else-if="listLayout"
 					class="cn-calendar-widget__list"
-					:class="{ 'cn-calendar-widget__list--stacked': stackedLayout }"
+					:class="{ 'cn-calendar-widget__list--stacked': stackedLayout, 'cn-calendar-widget__list--start': startTimeLayout }"
 					data-testid="cn-calendar-widget-list">
 					<template v-for="group in agendaGroups" :key="group.iso">
 						<li v-if="agendaGroups.length > 1" class="cn-calendar-widget__agenda-header">
@@ -153,7 +153,7 @@
 							v-for="event in group.events"
 							:key="event.uid + '-' + event.start"
 							class="cn-calendar-widget__list-row">
-							<span class="cn-calendar-widget__list-time">{{ formatTimeRange(event, ' - ') }}</span>
+							<span class="cn-calendar-widget__list-time">{{ startTimeLayout ? formatTime(event) : formatTimeRange(event, ' - ') }}</span>
 							<span class="cn-calendar-widget__list-text">
 								<span class="cn-calendar-widget__list-title">{{ event.title }}</span>
 								<span v-if="event.location" class="cn-calendar-widget__list-place">{{ event.location }}</span>
@@ -296,7 +296,7 @@ export default {
 		 * @return {boolean} true for the list layout.
 		 */
 		listLayout() {
-			return Boolean(this.content && ['list', 'stacked'].includes(this.content.agendaLayout))
+			return Boolean(this.content && ['list', 'stacked', 'start'].includes(this.content.agendaLayout))
 		},
 
 		/**
@@ -308,6 +308,17 @@ export default {
 		 */
 		stackedLayout() {
 			return Boolean(this.content && this.content.agendaLayout === 'stacked')
+		},
+
+		/**
+		 * Whether the list shows only each event's start time, in a narrow
+		 * column beside a bold title (`content.agendaLayout: 'start'`), as
+		 * the LpDemo boards draw a day plan.
+		 *
+		 * @return {boolean} true for the start-time list.
+		 */
+		startTimeLayout() {
+			return Boolean(this.content && this.content.agendaLayout === 'start')
 		},
 
 		/**
@@ -1090,6 +1101,24 @@ export default {
 }
 
 .cn-calendar-widget__list--stacked .cn-calendar-widget__list-place {
+	font-size: 13px;
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-row {
+	grid-template-columns: 48px minmax(0, 1fr);
+	gap: 12px;
+	padding: 9px 0;
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-time {
+	font-size: 14px;
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-title {
+	font-weight: 600;
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-place {
 	font-size: 13px;
 }
 

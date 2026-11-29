@@ -18,3 +18,7 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 ## Without its own chrome
 
 `content.showTitle: false` drops the "Calendar" sub-heading and `content.showViewModes: false` the Month / Week / Agenda buttons; with both the header row goes, for an agenda placement whose card already names it. A dashboard placement or widget definition with `showButtons: false` drops the footer links (its `buttons`, such as "More events").
+
+## Agenda as a list
+
+`content.agendaLayout: "list"` draws each event's time range beside its title and place, ruled apart. `"stacked"` puts the time above the title, for a narrow card. `"start"` shows only the start time in a 48px column beside a bold title, as the LpDemo boards draw a day plan.
