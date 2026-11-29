@@ -2240,34 +2240,41 @@
 	display: none;
 }
 
-/* The index sidebar as the board draws it (IndexZijpaneel, DqFilterBeheren):
-   360px wide, the line under the title 14px muted, and a round close button.
-   The title and the tab row are the `.cn-index-sidebar-panel` rules.
-   NcAppSidebar renders as the root's direct child, so the rules reach it
-   through the root, as the toggle rule above does.
-   @spec openspec/changes/board-index-sidebar/specs/board-index-sidebar/spec.md#requirement-the-board-index-sidebar-draws-the-boards-side-panel */
-.cn-look-board:has(.cn-index-page) > .app-sidebar {
-	--app-sidebar-width: 360px;
-}
+/* Under thematiq's light layout (`--thematiq-light-layout: 1`) the sidebar's
+   width, the line under its title, its tab padding and its close button are
+   thematiq's one sidebar for every app (css/workplace-layout.css,
+   --thematiq-sidebar-width), so Conduction apps do not differ from the rest.
+   Without thematiq the board's index sidebar below is unchanged. */
+@container not style(--thematiq-light-layout: 1) {
+	/* The index sidebar as the board draws it (IndexZijpaneel, DqFilterBeheren):
+	   360px wide, the line under the title 14px muted, and a round close button.
+	   The title and the tab row are the `.cn-index-sidebar-panel` rules.
+	   NcAppSidebar renders as the root's direct child, so the rules reach it
+	   through the root, as the toggle rule above does.
+	   @spec openspec/changes/board-index-sidebar/specs/board-index-sidebar/spec.md#requirement-the-board-index-sidebar-draws-the-boards-side-panel */
+	.cn-look-board:has(.cn-index-page) > .app-sidebar {
+		--app-sidebar-width: 360px;
+	}
 
-/* The subtitle 2px under the title at a normal line height, and the tab's
-   content 20px in from the panel edge (the tab's 10px and 10px here), as
-   DqFilterBeheren draws the side panel.
-   @spec openspec/changes/board-side-panel-rhythm/specs/board-side-panel-rhythm/spec.md */
-.cn-look-board:has(.cn-index-page) > .app-sidebar .app-sidebar-header__subname {
-	margin-top: 2px;
-	color: var(--color-text-maxcontrast);
-	font-size: 14px;
-	line-height: normal;
-}
+	/* The subtitle 2px under the title at a normal line height, and the tab's
+	   content 20px in from the panel edge (the tab's 10px and 10px here), as
+	   DqFilterBeheren draws the side panel.
+	   @spec openspec/changes/board-side-panel-rhythm/specs/board-side-panel-rhythm/spec.md */
+	.cn-look-board:has(.cn-index-page) > .app-sidebar .app-sidebar-header__subname {
+		margin-top: 2px;
+		color: var(--color-text-maxcontrast);
+		font-size: 14px;
+		line-height: normal;
+	}
 
-.cn-look-board:has(.cn-index-page) > .app-sidebar .cn-index-sidebar__section {
-	padding: 10px;
-}
+	.cn-look-board:has(.cn-index-page) > .app-sidebar .cn-index-sidebar__section {
+		padding: 10px;
+	}
 
-.cn-look-board:has(.cn-index-page) > .app-sidebar .app-sidebar__close {
-	border-radius: 50%;
-	color: var(--cn-board-text-soft);
+	.cn-look-board:has(.cn-index-page) > .app-sidebar .app-sidebar__close {
+		border-radius: 50%;
+		color: var(--cn-board-text-soft);
+	}
 }
 
 /* The folder pane as a card (DqAfdelingen): 310px, a hairline border, 12px
