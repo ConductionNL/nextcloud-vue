@@ -831,6 +831,18 @@ export default {
 	padding: 8px;
 }
 
+/* The chosen style, as the board marks "Boom": a primary border on the tint. */
+.cn-menu-form__style-card:has(input:checked) {
+	border: 2px solid var(--color-primary-element);
+	background: var(--color-primary-element-light);
+	padding: 7px;
+}
+
+.cn-menu-form__part + .cn-menu-form__part {
+	padding-top: 16px;
+	border-top: 1px solid var(--color-border);
+}
+
 .cn-menu-form__style-name {
 	display: block;
 	font-weight: 600;
