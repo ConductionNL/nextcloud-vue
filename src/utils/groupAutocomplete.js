@@ -15,6 +15,7 @@
 import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
 import { reactive } from 'vue'
+import { fetchAutocompleteNow } from './autocompleteNow.js'
 
 const OCS_HEADERS = {
 	'OCS-APIRequest': 'true',
@@ -168,7 +169,19 @@ export function loadGroupDisplayName(gid) {
 	if (pendingNames.has(key)) {
 		return pendingNames.get(key)
 	}
-	const request = resolveNextcloudGroup(key)
+	return cacheGroupName(key, resolveNextcloudGroup(key))
+}
+
+/**
+ * Cache the label a lookup of `key` gives (the id on failure), sharing the
+ * lookup with every caller while it runs.
+ *
+ * @param {string} key The group id.
+ * @param {Promise<{label: string}|null>} lookup The lookup.
+ * @return {Promise<string>} The display name, or the id.
+ */
+function cacheGroupName(key, lookup) {
+	const request = lookup
 		.then((option) => (option && option.label) || key)
 		.catch(() => key)
 		.then((label) => {
@@ -178,6 +191,36 @@ export function loadGroupDisplayName(gid) {
 		})
 	pendingNames.set(key, request)
 	return request
+}
+
+/**
+ * Start a group's display-name lookup now, in the calling task, so it runs
+ * beside a render that is about to show the group (a list page calls this
+ * when its rows arrive, before the cells mount). The cells' own
+ * {@link loadGroupDisplayName} then shares it. Same answer as
+ * `loadGroupDisplayName`: the autocomplete name, the provisioning fallback
+ * when autocomplete knows no group, the id when neither names it.
+ *
+ * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+ * @param {string} gid The group id.
+ * @return {void}
+ */
+export function primeGroupDisplayName(gid) {
+	if (gid === undefined || gid === null || gid === '') {
+		return
+	}
+	const key = String(gid)
+	if (groupDisplayName(key) !== null || pendingNames.has(key)) {
+		return
+	}
+	const lookup = fetchAutocompleteNow(key, 1).then((list) => {
+		const groups = list.map(toGroupOption).filter((opt) => opt !== null)
+		if (groups.length === 0) {
+			return resolveNextcloudGroup(key)
+		}
+		return groups.find((opt) => opt.id === key) || null
+	}, () => resolveNextcloudGroup(key))
+	cacheGroupName(key, lookup)
 }
 
 /**

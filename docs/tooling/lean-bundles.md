@@ -25,6 +25,7 @@ multi-compiler array form.
 | each cache group with `chunks: 'all'`, set or inherited | takes async chunks too | `chunks: 'initial'` |
 | `@nextcloud/vue`'s `dist/index.mjs` | has side effects (the package declares none) | `sideEffects: false` (rule appended to `module.rules`) |
 | `@nextcloud/vue`'s `NcSelect`, `NcSelectUsers`, `NcProgressBar` chunks | read the body's style tokens per component | read once per page (loader rule appended to `module.rules`) |
+| the app's `import … from '@nextcloud/l10n'` | `translate()` / `t()` / `n()` run DOMPurify on every answer | resolve to the library's lean module (`LeanL10nPlugin` appended to `plugins`; skipped when the library dist is not built) |
 
 A `chunks` **function** (top level or per group, e.g. "every entry but `leaves`") keeps its own filter and additionally requires an initial chunk (`chunk.canBeInitial()`). Cache groups with `chunks: 'async'` or `false` are left alone.
 The JavaScript `devtool` is not touched: JS source maps stay.
@@ -106,6 +107,24 @@ without the expression passes through unchanged.
 
 Registers page, 2 interleaved rounds x 7 warm loads: total 1519 / 1466 ms ->
 1314 / 1253 ms, first useful content 1512 / 1424 ms -> 1160 / 1060 ms.
+
+## Translations run DOMPurify only when they hold markup: `LeanL10nPlugin`
+
+`@nextcloud/l10n`'s `translate()` passes every answer through `DOMPurify.sanitize`.
+DOMPurify re-reads its whole configuration on each call and only then notices
+that a string without `<` has nothing to clean, so it returns it unchanged.
+A page that asks for thousands of labels pays that on every load: about
+70 ms per dossiq list page.
+
+`withLeanBundles` appends `LeanL10nPlugin`, which resolves the app's
+`@nextcloud/l10n` imports to the library's `dist/esm/utils/leanL10n.js`.
+The library's own imports go there too. That module re-exports the package
+unchanged except `translate`/`t` and `translatePlural`/`n`. Those ask with
+`sanitize: false` first and ask again, sanitized, when the answer contains `<`
+or is empty, so every answer is the one `@nextcloud/l10n` gives. The module's
+own import of the package and the `@nextcloud/l10n/gettext` subpath are left
+alone. Add the plugin by hand (`new LeanL10nPlugin()`) to a config that does
+not use `withLeanBundles`.
 
 ## Link the library stylesheet: `LibraryStylesheetCopy`
 

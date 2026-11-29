@@ -251,6 +251,43 @@ const NEXTCLOUD_VUE_BODY_STYLE_RULE = Object.freeze({
 	use: Object.freeze([path.join(__dirname, 'body-style-once-loader.js')]),
 })
 
+// The library's lean `@nextcloud/l10n` (dist/esm/utils/leanL10n.js): same
+// answers, DOMPurify only for translations that hold markup.
+const LEAN_L10N = path.join(__dirname, '..', 'dist', 'esm', 'utils', 'leanL10n.js')
+
+/**
+ * A webpack plugin that resolves the app's `@nextcloud/l10n` imports to the
+ * library's lean module, except that module's own import of the package.
+ *
+ * `@nextcloud/l10n`'s `translate()` runs `DOMPurify.sanitize` over every
+ * answer, and DOMPurify re-reads its whole configuration on each call before
+ * it returns a string without `<` unchanged: ~20-40 us per call, thousands of
+ * calls per page load. The lean module asks unsanitized first and sanitizes
+ * only an answer that contains `<`, so every answer is the one l10n gives.
+ */
+class LeanL10nPlugin {
+	/**
+	 * @param {string} [lean] The lean module's file (default: the library's dist).
+	 */
+	constructor(lean = LEAN_L10N) {
+		this.lean = lean
+	}
+
+	/**
+	 * @param {object} compiler The webpack compiler.
+	 */
+	apply(compiler) {
+		compiler.hooks.normalModuleFactory.tap('LeanL10nPlugin', (factory) => {
+			factory.hooks.beforeResolve.tap('LeanL10nPlugin', (data) => {
+				const issuer = data && data.contextInfo ? data.contextInfo.issuer : ''
+				if (data && data.request === '@nextcloud/l10n' && path.resolve(issuer || '.') !== this.lean) {
+					data.request = this.lean
+				}
+			})
+		})
+	}
+}
+
 /**
  * Wrap a `splitChunks` `chunks` function so it also requires an initial
  * chunk: the app's own filter stays, async chunks are never taken.
@@ -298,6 +335,11 @@ function initialOnly(select) {
  *   picker and the markdown stack: 2.2 MB minified for one button. The index
  *   only imports and re-exports, so webpack can link each name to its own
  *   module; each component's own modules and CSS keep their side effects.
+ * - the app's `@nextcloud/l10n` imports resolve to the library's lean module
+ *   (`LeanL10nPlugin`), which gives the same answers but runs DOMPurify only
+ *   on translations that hold markup: a dossiq list page spent ~70 ms per
+ *   load re-reading DOMPurify's configuration for plain labels. Skipped when
+ *   the library's dist is not built (a source checkout).
  * - `@nextcloud/vue`'s NcSelect, NcSelectUsers and NcProgressBar read the
  *   body's `--default-clickable-area` / `--default-grid-baseline` once per
  *   page (`body-style-once-loader.js`). NcSelect read both in every setup():
@@ -331,6 +373,10 @@ function withLeanBundles(config) {
 	const out = { ...config }
 	const rules = config.module && Array.isArray(config.module.rules) ? config.module.rules.map(withoutCssMaps) : []
 	out.module = { ...(config.module || {}), rules: [...rules, { ...NEXTCLOUD_VUE_INDEX_RULE }, { ...NEXTCLOUD_VUE_BODY_STYLE_RULE, use: [...NEXTCLOUD_VUE_BODY_STYLE_RULE.use] }] }
+
+	if (require('fs').existsSync(LEAN_L10N) && !(config.plugins || []).some((plugin) => plugin instanceof LeanL10nPlugin)) {
+		out.plugins = [...(config.plugins || []), new LeanL10nPlugin()]
+	}
 
 	const splitChunks = config.optimization && config.optimization.splitChunks
 	if (splitChunks && typeof splitChunks === 'object') {
@@ -429,6 +475,7 @@ class LibraryStylesheetCopy {
 
 module.exports = {
 	AUTO_PUBLIC_PATH,
+	LeanL10nPlugin,
 	LibraryStylesheetCopy,
 	NEXTCLOUD_VUE_BODY_STYLE_RULE,
 	NEXTCLOUD_VUE_INDEX_RULE,
