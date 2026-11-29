@@ -1835,6 +1835,7 @@ export default {
 		const updateDenied = computed(() => this.recordUpdateDenied)
 		const recordCan = computed(() => this.recordCan)
 		const lastChange = computed(() => this.lastChange)
+		const tabInAddress = computed(() => this.tabInAddress === true)
 		return {
 			// The page's own record edit form, for a widget header button whose
 			// action is `edit-record` (DqZaaktype "Termijnen" Bewerken).
@@ -1900,6 +1901,23 @@ export default {
 			// with `tabs` shows only beside those tabs.
 			cnDetailReportTab: (id) => {
 				this.activeBodyTab = typeof id === 'string' ? id : ''
+			},
+
+			// The address's `_tab` (`tabInAddress`), for a `tabs` widget in the
+			// body: the widget opens the tab it names and writes the tab the
+			// reader opens. A body strip that claims it owns `_tab`, and the
+			// object sidebar then leaves the address alone, so the two strips
+			// never correct each other's tab out of it.
+			cnDetailTabAddress: {
+				get enabled() {
+					return tabInAddress.value
+				},
+
+				requested: () => this.requestedTabFromAddress(),
+				report: (id, canonicalising = false) => this.onTabChange(id, canonicalising),
+				claim: () => {
+					this.bodyTabsOwnAddress = true
+				},
 			},
 
 			// The records `visibilityContext` names, keyed `@context.<name>`, so a tab's
@@ -3734,6 +3752,9 @@ export default {
 			accessPurposeError: '',
 			/** The id of the open body tab a `tabs` widget reported, '' before one did. */
 			activeBodyTab: '',
+			// A `tabs` widget in the body keeps the tab in the address (see
+			// `cnDetailTabAddress`), so the sidebar does not.
+			bodyTabsOwnAddress: false,
 			/**
 			 * The records `visibilityContext` names, keyed `@context.<name>`: the row,
 			 * `null` when it could not be read, absent while it is on its way.
@@ -6370,6 +6391,11 @@ export default {
 	},
 
 	watch: {
+		// A body `tabs` widget took the address over: the sidebar lets go of it.
+		bodyTabsOwnAddress() {
+			this.syncSidebarState()
+		},
+
 		/**
 		 * Switch the board-look rules on before the first render in the board look.
 		 *
@@ -8895,7 +8921,7 @@ export default {
 					// sidebar lives outside this component's tree (the host
 					// mounts it at NcContent level), so the address and the
 					// tab strip can only meet on this shared channel.
-					...(this.tabInAddress
+					...(this.tabInAddress && !this.bodyTabsOwnAddress
 						? { requestedTab: this.requestedTabFromAddress(), onTabChange: this.onSidebarTabChange }
 						: {}),
 				})
