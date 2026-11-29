@@ -57,6 +57,74 @@ describe('createRefLabelResolver', () => {
 	})
 })
 
+describe('createRefLabelResolver per-tick batch', () => {
+	/** @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-1 */
+	const statuses = [{ id: 's1', title: 'Open', colour: 'green' }, { id: 's2', name: 'Closed', colour: 'red' }]
+
+	it('reads a label and a strict field made in the same tick with one request', async () => {
+		const store = makeStore(statuses)
+		const resolver = createRefLabelResolver(() => store)
+		const [labels, colours] = await Promise.all([
+			resolver.resolve('dossiq', 'status', ['s1'], 'title'),
+			resolver.resolve('dossiq', 'status', ['s1', 's2'], 'colour', { strict: true }),
+		])
+		expect(store.fetchCollectionForOptions).toHaveBeenCalledTimes(1)
+		const params = store.fetchCollectionForOptions.mock.calls[0][1]
+		expect(params._ids).toBe('s1,s2')
+		expect(params._limit).toBe(2)
+		expect(params._fields.split(',').sort()).toEqual(['colour', 'name', 'title'])
+		expect(labels).toEqual({ s1: 'Open' })
+		expect(colours).toEqual({ s1: 'green', s2: 'red' })
+	})
+
+	it('keeps a strict field from falling back to the title on a shared read', async () => {
+		const store = makeStore([{ id: 's3', title: 'No colour' }])
+		const resolver = createRefLabelResolver(() => store)
+		const [labels, colours] = await Promise.all([
+			resolver.resolve('dossiq', 'status', ['s3'], 'title'),
+			resolver.resolve('dossiq', 'status', ['s3'], 'colour', { strict: true }),
+		])
+		expect(store.fetchCollectionForOptions).toHaveBeenCalledTimes(1)
+		expect(labels).toEqual({ s3: 'No colour' })
+		expect(colours).toEqual({ s3: null })
+	})
+
+	it('sends one request per object type in the same tick', async () => {
+		const store = makeStore([...cases, ...statuses])
+		const resolver = createRefLabelResolver(() => store)
+		await Promise.all([
+			resolver.resolve('dossiq', 'case', ['c1'], 'title'),
+			resolver.resolve('dossiq', 'status', ['s1'], 'title'),
+		])
+		expect(store.fetchCollectionForOptions).toHaveBeenCalledTimes(2)
+	})
+
+	it('starts a new read for a call made after the first was sent', async () => {
+		const store = makeStore(statuses)
+		const resolver = createRefLabelResolver(() => store)
+		const first = resolver.resolve('dossiq', 'status', ['s1'], 'title')
+		await Promise.resolve()
+		await Promise.resolve()
+		const second = resolver.resolve('dossiq', 'status', ['s2'], 'title')
+		expect(await first).toEqual({ s1: 'Open' })
+		expect(await second).toEqual({ s2: 'Closed' })
+		expect(store.fetchCollectionForOptions).toHaveBeenCalledTimes(2)
+		expect(store.fetchCollectionForOptions.mock.calls[1][1]._ids).toBe('s2')
+	})
+
+	it('resolves every id of a failed shared read to null', async () => {
+		const store = makeStore(statuses)
+		store.fetchCollectionForOptions.mockRejectedValue(new Error('boom'))
+		const resolver = createRefLabelResolver(() => store)
+		const out = await Promise.all([
+			resolver.resolve('dossiq', 'status', ['s1'], 'title'),
+			resolver.resolve('dossiq', 'status', ['s2'], 'colour', { strict: true }),
+		])
+		expect(store.fetchCollectionForOptions).toHaveBeenCalledTimes(1)
+		expect(out).toEqual([{ s1: null }, { s2: null }])
+	})
+})
+
 describe('pickRefLabel', () => {
 	it('prefers labelField, then title, name and @self.name, and reads nested paths', () => {
 		expect(pickRefLabel({ title: 'T', name: 'N' }, 'title')).toBe('T')

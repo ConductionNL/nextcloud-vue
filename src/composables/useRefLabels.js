@@ -90,6 +90,56 @@ export function pickRefField(obj, field) {
  */
 export function createRefLabelResolver(getStore) {
 	const cache = new Map()
+	// One pending read per store and object type, flushed after the current
+	// tick: calls made together (a pill's label, colour and icon) share it.
+	const pending = new WeakMap()
+
+	/**
+	 * Queue ids and fields for one read of `type`, sent once the current tick ends.
+	 *
+	 * @param {object}   store  The object store.
+	 * @param {string}   type   Object type slug.
+	 * @param {string[]} ids    Ids to read.
+	 * @param {string[]} fields Top-level fields the caller needs.
+	 * @return {Promise<Map<string, object>>} Row by id; empty when the read fails.
+	 * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-1
+	 */
+	const readBatched = (store, type, ids, fields) => {
+		if (!pending.has(store)) {
+			pending.set(store, new Map())
+		}
+		const byType = pending.get(store)
+		let batch = byType.get(type)
+		if (!batch) {
+			batch = { ids: new Set(), fields: new Set() }
+			batch.promise = Promise.resolve().then(async () => {
+				byType.delete(type)
+				const wanted = [...batch.ids]
+				let rows
+				try {
+					rows = await store.fetchCollectionForOptions(type, {
+						_ids: wanted.join(','),
+						_limit: wanted.length,
+						_fields: [...batch.fields].join(','),
+					})
+				} catch {
+					rows = []
+				}
+				const byId = new Map()
+				;(Array.isArray(rows) ? rows : []).forEach((row) => {
+					const id = row && (row.id ?? row.uuid ?? (row['@self'] && row['@self'].id))
+					if (id !== undefined && id !== null) {
+						byId.set(String(id), row)
+					}
+				})
+				return byId
+			})
+			byType.set(type, batch)
+		}
+		ids.forEach((id) => batch.ids.add(id))
+		fields.forEach((f) => batch.fields.add(f))
+		return batch.promise
+	}
 
 	const bucket = (key) => {
 		if (!cache.has(key)) {
@@ -100,7 +150,9 @@ export function createRefLabelResolver(getStore) {
 
 	return {
 		/**
-		 * Resolve ids to labels. One request per call for the ids not yet cached.
+		 * Resolve ids to labels. The ids not yet cached are read in one request
+		 * per object type, shared by every call made in the same tick (the
+		 * union of their ids and fields).
 		 * An id that cannot be resolved maps to null; this never throws.
 		 *
 		 * @param {string}   register   Register slug of the referenced schema.
@@ -110,6 +162,7 @@ export function createRefLabelResolver(getStore) {
 		 * @param {{strict?: boolean}} [options] `strict`: read exactly that field, with no
 		 *   fallback to the title or name (a colour or an icon name).
 		 * @return {Promise<Object<string, string|null>>} Label by id.
+		 * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-1
 		 */
 		async resolve(register, schema, ids, labelField, options = {}) {
 			const strict = options.strict === true
@@ -150,24 +203,8 @@ export function createRefLabelResolver(getStore) {
 				}
 			}
 			if (missing.length > 0) {
-				let rows
-				try {
-					const top = labelField ? String(labelField).split('.')[0] : 'name'
-					rows = await store.fetchCollectionForOptions(type, {
-						_ids: missing.join(','),
-						_limit: missing.length,
-						_fields: (strict ? [top] : [...new Set([top, 'title', 'name'])]).join(','),
-					})
-				} catch {
-					rows = []
-				}
-				const byId = new Map()
-				;(Array.isArray(rows) ? rows : []).forEach((row) => {
-					const id = row && (row.id ?? row.uuid ?? (row['@self'] && row['@self'].id))
-					if (id !== undefined && id !== null) {
-						byId.set(String(id), row)
-					}
-				})
+				const top = labelField ? String(labelField).split('.')[0] : 'name'
+				const byId = await readBatched(store, type, missing, strict ? [top] : [top, 'title', 'name'])
 				missing.forEach((id) => hit.set(id, pick(byId.get(id), labelField)))
 			}
 			distinct.forEach((id) => {
