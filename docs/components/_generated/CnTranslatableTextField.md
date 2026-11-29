@@ -8,13 +8,13 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name          | Type     | Required | Default  | Description                                                                  |
-| ------------- | -------- | -------- | -------- | ---------------------------------------------------------------------------- |
-| `modelValue`  | `union`  |          | `''`     | The value: a plain string or a language map.                                 |
-| `label`       | `string` |          | `''`     | The field label.                                                             |
-| `placeholder` | `string` |          | `''`     | The placeholder.                                                             |
-| `as`          | `string` |          | `'text'` | The look: `text` (NcTextField), `textarea` or `markdown` (CnMarkdownEditor). |
-| `rows`        | `number` |          | `4`      | Rows of a textarea or markdown editor.                                       |
+| Name          | Type     | Required | Default  | Description                                                                                                                                                                      |
+| ------------- | -------- | -------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`  | `union`  |          | `''`     | The value: a plain string or a language map.                                                                                                                                     |
+| `label`       | `string` |          | `''`     | The field label.                                                                                                                                                                 |
+| `placeholder` | `string` |          | `''`     | The placeholder.                                                                                                                                                                 |
+| `as`          | `string` |          | `'text'` | The look: `text` (NcTextField), `textarea`, `markdown` (CnMarkdownEditor) or `input`, a bare text input named by `label` for a compact row; its class and style go to the input. |
+| `rows`        | `number` |          | `4`      | Rows of a textarea or markdown editor.                                                                                                                                           |
 
 ### Events
 

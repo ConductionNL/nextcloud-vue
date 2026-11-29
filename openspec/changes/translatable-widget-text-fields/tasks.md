@@ -13,9 +13,9 @@ window land in one round.
 - [x] 4. The language switch in `CnAddWidgetModal` (REQ-TWT-003): `languages` prop, the switch as `LpWidgetInstellen`
       draws it, counts per language, preview in the active language, save with maps intact. Verify: Vitest on the
       counts, the emitted payload and the one-language case; Playwright keyboard run of the switch.
-- [ ] 5. Every built-in form of REQ-TWT-006 edits its translatable fields through the shared field. Verify: a Vitest
+- [x] 5. Every built-in form of REQ-TWT-006 edits its translatable fields through the shared field. Verify: a Vitest
       sweep that mounts each form inside a two-language window and checks every declared path.
-- [ ] 6. Translations of the new strings (en, nl) and the docs page of the widget window.
+- [x] 6. Translations of the new strings (en, nl) and the docs page of the widget window.
 
 Notes from the build (tasks 1-4):
 
@@ -24,3 +24,13 @@ Notes from the build (tasks 1-4):
   no translatable content (REQ-TWT-006), so it reads no language. A host provides `cnWidgetReaderLanguage`.
 - Declared paths follow the stored content keys: markdown `markdown` (not `text`), tabs `tabs[].label` and
   `ariaLabel`, countdown `label`, tile `title` (no subtitle), menu `items[].label` to three levels.
+
+Notes from the build (tasks 5-6):
+
+- Every form of REQ-TWT-006 edits its texts through `CnTranslatableTextField`; compact rows (links, quicklinks, menu)
+  use its `input` look. `asWidgetText`, `hasWidgetText` and `trimWidgetText` keep a map through loading, the required
+  checks and assembly.
+- Paths changed against the list: banner also `kicker`, `title`, `reason` (the attention layout), menu also `title`;
+  gauge and delta only `label`, as their forms have no caption field.
+- The Playwright keyboard run of the switch (task 4) moves to the launchpad live check, where the window has a host
+  with languages; the keyboard behaviour is covered in `CnAddWidgetModalLanguages.spec.js`.

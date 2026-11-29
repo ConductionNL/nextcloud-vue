@@ -12,6 +12,7 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
+import { resolveWidgetText } from '../../utils/widgetText.js'
 
 /** The deepest level a menu item may sit on (top level is 1). */
 export const MAX_MENU_DEPTH = 3
@@ -243,7 +244,7 @@ export function announce(items, path) {
 	if (!at) {
 		return ''
 	}
-	const vars = { position: at.index + 1, count: at.list.length, parent: at.parent?.label || '' }
+	const vars = { position: at.index + 1, count: at.list.length, parent: resolveWidgetText(at.parent?.label, '', '') }
 	if (path.length === 1) {
 		return t('nextcloud-vue', 'Moved to position {position} of {count} at the top level', vars)
 	}

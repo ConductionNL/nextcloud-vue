@@ -32,7 +32,7 @@
 			:clearable="false"
 			@update:modelValue="updateField('padding', $event)" />
 
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="title"
 			:label="t('nextcloud-vue', 'Title (optional)')"
 			:placeholder="t('nextcloud-vue', 'Title (optional)')"
@@ -42,8 +42,10 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcSelect } from '@nextcloud/vue'
 import CnColorPicker from '../CnColorPicker/CnColorPicker.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
+import { asWidgetText } from '../../utils/widgetText.js'
 
 const PADDING_VALUES = Object.freeze(['none', 'small', 'medium', 'large'])
 
@@ -66,7 +68,7 @@ export default {
 	name: 'CnContainerWidgetForm',
 
 	components: {
-		NcTextField,
+		CnTranslatableTextField,
 		NcSelect,
 		CnColorPicker,
 	},
@@ -106,9 +108,7 @@ export default {
 				? initial.padding
 				: DEFAULT_CONTENT.padding,
 
-			title: typeof initial.title === 'string'
-				? initial.title
-				: DEFAULT_CONTENT.title,
+			title: asWidgetText(initial.title, DEFAULT_CONTENT.title),
 		}
 	},
 

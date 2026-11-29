@@ -5958,7 +5958,7 @@
 			"transitive": 0,
 			"tier": "none",
 			"via": [],
-			"page": null
+			"page": "cn-translatable-text-field"
 		},
 		"CnTranslatedBadge": {
 			"direct": 1,

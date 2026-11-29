@@ -4,14 +4,28 @@
 -->
 
 <template>
-	<div class="cn-translatable-text-field" :data-language="activeLanguage || null">
+	<div
+		class="cn-translatable-text-field"
+		:class="as === 'input' ? null : $attrs.class"
+		:style="as === 'input' ? null : $attrs.style"
+		:data-language="activeLanguage || null">
 		<NcTextField
 			v-if="as === 'text'"
 			:modelValue="shownText"
 			:label="label"
 			:placeholder="shownPlaceholder"
 			data-testid="cn-translatable-text-field-input"
+			v-bind="fieldAttrs"
 			@update:modelValue="onInput" />
+		<input
+			v-else-if="as === 'input'"
+			type="text"
+			:value="shownText"
+			:placeholder="shownPlaceholder"
+			:aria-label="label || null"
+			data-testid="cn-translatable-text-field-input"
+			v-bind="fieldAttrs"
+			@input="onInput($event.target.value)">
 		<div v-else class="cn-translatable-text-field__field">
 			<span v-if="label" :id="labelId" class="cn-translatable-text-field__label">{{ label }}</span>
 			<CnMarkdownEditor
@@ -23,6 +37,7 @@
 				:aria-label="label"
 				:placeholder="shownPlaceholder"
 				data-testid="cn-translatable-text-field-input"
+				v-bind="fieldAttrs"
 				@input="onInput" />
 			<textarea
 				v-else
@@ -32,6 +47,7 @@
 				:aria-labelledby="label ? labelId : null"
 				class="cn-translatable-text-field__textarea"
 				data-testid="cn-translatable-text-field-input"
+				v-bind="fieldAttrs"
 				@input="onInput($event.target.value)" />
 		</div>
 		<p
@@ -97,6 +113,8 @@ export default {
 		cnWidgetTextLanguage: { from: WIDGET_TEXT_LANGUAGE, default: null },
 	},
 
+	inheritAttrs: false,
+
 	props: {
 		/**
 		 * The value: a plain string or a language map.
@@ -121,14 +139,16 @@ export default {
 		},
 
 		/**
-		 * The look: `text` (NcTextField), `textarea` or `markdown` (CnMarkdownEditor).
+		 * The look: `text` (NcTextField), `textarea`, `markdown` (CnMarkdownEditor)
+		 * or `input`, a bare text input named by `label` for a compact row; its
+		 * class and style go to the input.
 		 *
-		 * @type {'text'|'textarea'|'markdown'}
+		 * @type {'text'|'textarea'|'markdown'|'input'}
 		 */
 		as: {
 			type: String,
 			default: 'text',
-			validator: (value) => ['text', 'textarea', 'markdown'].includes(value),
+			validator: (value) => ['text', 'textarea', 'markdown', 'input'].includes(value),
 		},
 
 		/** Rows of a textarea or markdown editor. */
@@ -150,6 +170,20 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Attributes for the input itself (helperText, error, required, a
+		 * test id); class and style stay on the field's root.
+		 *
+		 * @return {object}
+		 */
+		fieldAttrs() {
+			if (this.as === 'input') {
+				return this.$attrs
+			}
+			const { class: _class, style: _style, ...rest } = this.$attrs
+			return rest
+		},
+
 		/**
 		 * The window's language state, unwrapped from a ref.
 		 *

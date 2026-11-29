@@ -27,7 +27,7 @@ registerDashboardWidget('menu', {
 		activeItemHighlight: 'background',
 	},
 	displayName: 'Menu',
-	translatable: ['items[].label', 'items[].children[].label', 'items[].children[].children[].label'],
+	translatable: ['title', 'items[].label', 'items[].children[].label', 'items[].children[].children[].label'],
 	icon: 'ViewDashboard',
 })
 
