@@ -20,7 +20,7 @@
 				:class="{ 'cn-menu-tree-node__caret--open': expanded }"
 				:aria-label="expanded ? t('nextcloud-vue', 'Collapse') : t('nextcloud-vue', 'Expand')"
 				@click.stop="toggle">
-				<span aria-hidden="true">{{ expanded ? '▾' : '▸' }}</span>
+				<ChevronDown :size="16" />
 			</button>
 			<span v-else class="cn-menu-tree-node__caret-spacer" />
 			<component
@@ -63,6 +63,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import CnMenuItemIcon from './CnMenuItemIcon.vue'
 import { menuItemLinkAttrs } from './menuActive.js'
@@ -79,6 +80,7 @@ export default {
 	name: 'CnMenuTreeNode',
 
 	components: {
+		ChevronDown,
 		CnMenuItemIcon,
 		OpenInNew,
 	},
@@ -308,6 +310,16 @@ export default {
 
 .cn-menu-tree-node__caret-spacer {
 	cursor: default;
+}
+
+/* A closed node's chevron points right, an open one's down. */
+.cn-menu-tree-node__caret :deep(.material-design-icon) {
+	transform: rotate(-90deg);
+	transition: transform 0.15s ease;
+}
+
+.cn-menu-tree-node__caret--open :deep(.material-design-icon) {
+	transform: none;
 }
 
 .cn-menu-tree-node__new-tab {
