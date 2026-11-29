@@ -16,8 +16,8 @@
 			:docUrl="docUrl" />
 
 		<!-- The board header: an h1 and its description, then the labelled
-		     Documentation button and the buildiq square. No documentation icon
-		     beside the title. -->
+		     Documentation button. No documentation icon beside the title, and
+		     no buildiq square: an admin settings page is not edited in Buildiq. -->
 		<div v-else class="cn-admin-settings-shell__header" data-testid="cn-admin-settings-header">
 			<div class="cn-admin-settings-shell__heading">
 				<h1 class="cn-admin-settings-shell__title">
@@ -55,7 +55,6 @@
 					</template>
 					{{ documentationLabel }}
 				</NcButton>
-				<CnBuildiqEditButton :available="buildiqAvailable" :href="buildiqHref" />
 			</div>
 		</div>
 
@@ -263,11 +262,9 @@ import AutoFix from 'vue-material-design-icons/AutoFix.vue'
 import BookOpenVariant from 'vue-material-design-icons/BookOpenVariant.vue'
 import HelpCircleOutline from 'vue-material-design-icons/HelpCircleOutline.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
-import CnBuildiqEditButton from '../CnBuildiqEditButton/CnBuildiqEditButton.vue'
 import CnCredentials from '../CnCredentials/CnCredentials.vue'
 import CnEnvironmentBanner from '../CnEnvironmentBanner/CnEnvironmentBanner.vue'
 import CnSetupWizard from '../CnSetupWizard/CnSetupWizard.vue'
-import { useBuildiqEditAvailability } from '../../composables/useBuildiqEditAvailability.js'
 import { useEnvironment } from '../../composables/useEnvironment.js'
 import { normalizeLook, useLook } from '../../composables/useLook.js'
 import { ensureTranslations } from '../../l10n/index.js'
@@ -414,7 +411,6 @@ export default {
 
 	components: {
 		CnEnvironmentBanner,
-		CnBuildiqEditButton,
 		BookOpenVariant,
 		NcSettingsSection,
 		CnCredentials,
@@ -911,12 +907,7 @@ export default {
 		// No CnAppRoot provides the cell formatters on an admin page either.
 		const hostFormatters = inject('cnFormatters', null)
 		provide('cnFormatters', { ...BUILT_IN_FORMATTERS, ...(hostFormatters || {}), ...props.formatters })
-		// The buildiq square in the board header: no CnAppRoot provides its
-		// availability on an admin page, so the shell reads it, and the square
-		// links to the app opened in edit mode.
-		const { available: buildiqAvailable } = useBuildiqEditAvailability()
-		const buildiqHref = computed(() => generateUrl(`/apps/${props.appId}/`) + '?cn_edit=1')
-		return { environmentName, isBoard, ownLookClass, buildiqAvailable, buildiqHref }
+		return { environmentName, isBoard, ownLookClass }
 	},
 
 	data() {

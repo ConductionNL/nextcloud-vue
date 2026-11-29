@@ -20,14 +20,14 @@ Under the board look `CnAdminSettingsShell` SHALL render its title as an h1 of
 `--color-text-maxcontrast`, 6px apart, and SHALL NOT render
 `NcSettingsSection`'s documentation icon. When `docUrl` is set the header
 SHALL render a labelled secondary "Documentation" link-button on the title
-row, directly before the buildiq square. The shell SHALL lift its 900px
+row; admin settings pages draw no buildiq square. The shell SHALL lift its 900px
 maximum width to `var(--cn-board-content-max-width)`.
 
 #### Scenario: The pipelinq settings header
 
 - **GIVEN** the pipelinq admin settings under the board look with a `docUrl`
 - **WHEN** the page renders in a browser
-- **THEN** the title row reads "Pipelinq settings", then Documentation, then the buildiq square at the end, and no documentation icon sits beside the title
+- **THEN** the title row reads "Pipelinq settings", then Documentation at the end, no buildiq square, and no documentation icon sits beside the title
 
 @e2e include Compare the header row of the settings shell with pipelinq/PqBeheer.
 
