@@ -734,7 +734,7 @@ function tasksSource() {
 		 * @param {object} config The merged config, as for `load`.
 		 * @return {Promise<number>} The datastore total.
 		 */
-		count: async (config) => (await store.fetchFor({ ...(config || {}), limit: 1 })).total,
+		count: async (config) => store.countFor(config || {}),
 
 		columns: [
 			{ key: 'title', label: t('nextcloud-vue', 'Task') },
