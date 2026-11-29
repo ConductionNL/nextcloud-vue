@@ -63,6 +63,16 @@
 				<tr v-for="(row, index) in list" :key="index" data-testid="cn-child-records-row">
 					<td v-for="col in columns" :key="col.key" :class="{ 'cn-child-records-field__num': col.numeric || col.computed }">
 						<span v-if="col.computed" data-testid="cn-child-records-computed">{{ computedText(row, col) }}</span>
+						<CnSearchSelect
+							v-else-if="!disabled && choicesFor(row, col).length > 0"
+							class="cn-child-records-field__choice"
+							data-testid="cn-child-records-choice"
+							:modelValue="row[col.key] === undefined || row[col.key] === null || row[col.key] === '' ? null : String(row[col.key])"
+							:options="choicesFor(row, col)"
+							:inputLabel="`${col.label} ${index + 1}`"
+							:labelOutside="true"
+							:clearable="true"
+							@update:modelValue="value => setCell(index, col, value === null || value === undefined ? '' : String(value))" />
 						<NcTextField
 							v-else-if="col.inline && !disabled"
 							:modelValue="cellText(row, col)"
@@ -134,7 +144,7 @@ import { NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 import { defineAsyncComponent } from 'vue'
 import CnSearchSelect from '../CnSearchSelect/CnSearchSelect.vue'
 import { describeRowProblem, useChildRecords, validateChildRows } from '../../composables/useChildRecords.js'
-import { patchFromAnswer, resolveBody, shouldResolveAgain, sourceIdKey } from '../../utils/childRecordResolve.js'
+import { choicesFromSource, patchFromAnswer, resolveBody, shouldResolveAgain, sourceIdKey } from '../../utils/childRecordResolve.js'
 import { computeRow, computeTotals, rowFromSource, storeComputed } from '../../utils/childRecordTotals.js'
 import { formatMetricValue, normalizeMetricFormat } from '../../utils/formatMetric.js'
 import { propertyTitle } from '../../utils/propertyTitle.js'
@@ -198,6 +208,11 @@ export default {
 		 * the answer key to write, and a change to a `when` key (e.g. the
 		 * quantity) asks again, unless the user typed a value of their own
 		 * into a mapped key in the same edit.
+		 * `addFrom.choices` (`{ <rowKey>: { path, value, label? } }`) draws the
+		 * cell of a row key as a select of the entries in the list at `path` on
+		 * the row's source record (a product's `variants`), storing each
+		 * entry's `value` key and showing its `label` key; a row whose record
+		 * has no such list keeps the plain cell.
 		 *
 		 * @type {{schema: string, parentField: string, columns?: string[], computed?: object[], totals?: object[], addFrom?: object}}
 		 */
@@ -291,6 +306,8 @@ export default {
 			code: '',
 			addError: '',
 			status: '',
+			/** The source records the rows were picked from, by id (`addFrom.choices`). */
+			sourceRecords: {},
 		}
 	},
 
@@ -353,6 +370,17 @@ export default {
 			return source && typeof source === 'object' && source.schema ? source : null
 		},
 
+		/**
+		 * The `addFrom.choices` per row key, or an empty object.
+		 *
+		 * @return {{[key: string]: {path: string, value: string, label?: string}}}
+		 * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+		 */
+		choiceConfig() {
+			const choices = this.addFrom?.choices
+			return choices && typeof choices === 'object' && !Array.isArray(choices) ? choices : {}
+		},
+
 		/** Whether a free, empty row can be added. */
 		freeRows() {
 			return !this.addFrom || this.addFrom.freeRows !== false
@@ -393,6 +421,13 @@ export default {
 
 		parentId() {
 			this.load()
+		},
+
+		modelValue: {
+			immediate: true,
+			handler() {
+				this.readMissingSources()
+			},
 		},
 
 		totals: {
@@ -587,6 +622,7 @@ export default {
 		 */
 		addSourceRow(source) {
 			this.addError = ''
+			this.rememberSource(source)
 			const row = this.withComputed(rowFromSource(source, this.addFrom.map))
 			const rows = [...this.list, row]
 			this.$emit('update:modelValue', rows)
@@ -625,6 +661,7 @@ export default {
 					}
 					const register = this.addFrom.register || this.register
 					record = (await axios.get(generateUrl(`${this.apiBase}/objects/${register}/${this.addFrom.schema}/${id}`)))?.data
+					this.rememberSource(record)
 				}
 				const body = resolveBody(resolve.body, { source: record, row })
 				const url = generateUrl(resolve.url)
@@ -657,6 +694,65 @@ export default {
 				delete this.resolveTimers[index]
 				this.resolveRow(index, this.list[index])
 			}, 400)
+		},
+
+		/**
+		 * The choices a row's cell offers (`addFrom.choices`), from the row's source record.
+		 *
+		 * @param {object} row The row.
+		 * @param {{key: string}} col The column.
+		 * @return {Array<{id: string, label: string}>}
+		 * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+		 */
+		choicesFor(row, col) {
+			const choice = this.choiceConfig[col.key]
+			if (!choice) {
+				return []
+			}
+			const idKey = sourceIdKey(this.addFrom?.map)
+			const id = idKey && row ? row[idKey] : null
+			return choicesFromSource(id ? (this.sourceRecords[String(id)] || null) : null, choice)
+		},
+
+		/**
+		 * Keep a source record for the rows' choices.
+		 *
+		 * @param {object|null} source The source record.
+		 * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+		 */
+		rememberSource(source) {
+			const id = source ? (source.id ?? source.uuid) : null
+			if (Object.keys(this.choiceConfig).length === 0 || id === null || id === undefined) {
+				return
+			}
+			this.sourceRecords = { ...this.sourceRecords, [String(id)]: source }
+		},
+
+		/**
+		 * Read, once each, the source records of rows whose record is not at
+		 * hand (rows loaded from the server), so their cells offer the choices.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+		 */
+		async readMissingSources() {
+			const idKey = sourceIdKey(this.addFrom?.map)
+			if (!idKey || Object.keys(this.choiceConfig).length === 0) {
+				return
+			}
+			this.sourceReads = this.sourceReads || new Set()
+			const ids = [...new Set(this.list.map((row) => row?.[idKey]).filter((id) => id !== undefined && id !== null && id !== ''))]
+				.map(String)
+				.filter((id) => !this.sourceRecords[id] && !this.sourceReads.has(id))
+			const register = this.addFrom.register || this.register
+			await Promise.all(ids.map(async (id) => {
+				this.sourceReads.add(id)
+				try {
+					this.rememberSource((await axios.get(generateUrl(`${this.apiBase}/objects/${register}/${this.addFrom.schema}/${id}`)))?.data || null)
+				} catch {
+					// A record that cannot be read offers no choices; its cell stays plain.
+				}
+			}))
 		},
 
 		/** Append an empty row. */
@@ -720,6 +816,10 @@ export default {
 
 .cn-child-records-field__pick {
 	min-width: 240px;
+}
+
+.cn-child-records-field__choice {
+	min-width: 160px;
 }
 
 .cn-child-records-field__table th.cn-child-records-field__num,
