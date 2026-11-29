@@ -3816,7 +3816,8 @@
     "Moved to position {position} of {count} at the top level": "Verplaatst naar positie {position} van {count} op het bovenste niveau",
     "Moved to position {position} of {count} under {parent}": "Verplaatst naar positie {position} van {count} onder {parent}",
     "Menu items": "Onderdelen",
-    "Up to three levels. Drag a row by its handle, or focus a row and use Alt with an arrow key: up and down to change the order, right to place it under the item above, left to move it up a level. An item without an address is a heading.": "Tot drie niveaus. Sleep aan het handvat, of zet de focus op een rij en gebruik Alt met een pijltoets: omhoog en omlaag voor de volgorde, rechts om onder het vorige onderdeel te hangen, links om een niveau omhoog te gaan. Een onderdeel zonder adres is een kopje."
+    "Up to three levels. Drag a row by its handle, or focus a row and use Alt with an arrow key: up and down to change the order, right to place it under the item above, left to move it up a level. An item without an address is a heading.": "Tot drie niveaus. Sleep aan het handvat, of zet de focus op een rij en gebruik Alt met een pijltoets: omhoog en omlaag voor de volgorde, rechts om onder het vorige onderdeel te hangen, links om een niveau omhoog te gaan. Een onderdeel zonder adres is een kopje.",
+    "Ready-made widgets": "Kant-en-klare widgets"
   },
   "plurals": {
     "{count} member": [

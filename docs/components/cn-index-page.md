@@ -1364,6 +1364,7 @@ Some orders the server cannot sort by, such as an urgency it computes per reques
 - `default: true` opens the page on it unless the address carries an `_order`. A column header click in the table view, or another field in the Sort section, leaves it.
 - `rowsPath` names where the entries sit (`results` by default). `rowPath` names where each entry carries its row; entries without one are left out.
 - `carry` copies entry fields onto each row, so `cardLayout.headPill: { field: "deadlineTier" }` draws them. With `annotate: true` they reach the rows of every other order too, matched on `idPath` (`id` by default).
+- While the option is not chosen, an `annotate` source is read only for those fields: `annotateParams` (`{ "rows": "ids" }`) join `params`, so the endpoint can answer ids and carried fields instead of whole rows. Choosing the option reads it again without them; the slim rows are never listed.
 - When the endpoint fails, the list orders by the option's `order` and shows `failedNote` above it.
 - `selectSortOption(value)` chooses an option by its value; a saved view's `sortOption` uses it.
 - A quick filter's `sourceParams` go along with the source request while that lens is selected, beside the source's own `params`, and choosing or leaving the lens reads the source again. A lens's `filter` only narrows the object fetch and the rows already loaded; `sourceParams` changes which rows the endpoint answers (`{ "label": "Including work you cover", "sourceParams": { "covering": "1" } }`, DqAanMijToegewezen).

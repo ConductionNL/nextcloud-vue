@@ -59,6 +59,53 @@ const SCHEMA_SHARE_MS = 5000
 const _sharedSchemaReads = new WeakMap()
 const _sharedSchemaReadsWithoutPinia = new Map()
 
+// Whole rows an options read already fetched, by object id, shared by the
+// stores of one pinia: a label/colour lookup of the same objects reads them
+// here instead of asking again (dossiq Cases read its status types in its own
+// store, then again through the library's store). Not reactive, kept
+// briefly, and dropped on any write through one of those stores.
+const KNOWN_ROW_MS = 120000
+const KNOWN_ROW_CAP = 5000
+const _knownRows = new WeakMap()
+
+/**
+ * The remembered rows of a store's pinia (or of the store itself, outside one).
+ *
+ * @param {object} store The store.
+ * @return {Map<string, {row: object, at: number}>} Rows by id.
+ */
+function knownRowsOf(store) {
+	const scope = store._p || getActivePinia() || store
+	let rows = _knownRows.get(scope)
+	if (!rows) {
+		rows = new Map()
+		_knownRows.set(scope, rows)
+	}
+	return rows
+}
+
+// Options reads still running, per pinia: a lookup that misses the known
+// rows waits for them before it asks the server itself.
+const _optionsReadsInFlight = new WeakMap()
+// The longest a lookup waits for those reads.
+const KNOWN_ROWS_WAIT_MS = 2000
+
+/**
+ * The running options reads of a store's pinia (or of the store itself, outside one).
+ *
+ * @param {object} store The store.
+ * @return {Set<Promise<void>>} The reads.
+ */
+function optionsReadsOf(store) {
+	const scope = store._p || getActivePinia() || store
+	let reads = _optionsReadsInFlight.get(scope)
+	if (!reads) {
+		reads = new Set()
+		_optionsReadsInFlight.set(scope, reads)
+	}
+	return reads
+}
+
 /**
  * The shared schema reads of the active pinia.
  *
@@ -914,6 +961,18 @@ const baseActions = {
 	 * @return {Promise<Array>} The fetched results, never written to store state
 	 */
 	async fetchCollectionForOptions(type, params = {}) {
+		// A whole-row read is announced while it runs (see knownRowsSettled).
+		let settle = null
+		if (!params || !params._fields) {
+			const reads = optionsReadsOf(this)
+			const read = new Promise((resolve) => {
+				settle = () => {
+					reads.delete(read)
+					resolve()
+				}
+			})
+			reads.add(read)
+		}
 		try {
 			const response = await this._fetchWithSchemaFallback(
 				type,
@@ -930,10 +989,89 @@ const baseActions = {
 			}
 
 			const data = await response.json()
-			return data.results || data
+			const rows = data.results || data
+			// Rows cut down by `_fields` are not whole, so they are not remembered.
+			if (!params || !params._fields) {
+				this.rememberRows(rows)
+			}
+			return rows
 		} catch {
 			return []
+		} finally {
+			if (settle) {
+				settle()
+			}
 		}
+	},
+
+	/**
+	 * Settles once the whole-row options reads running now (in this store's
+	 * pinia) have finished, at once when none runs. A lookup that misses the
+	 * remembered rows waits for this, then looks again.
+	 *
+	 * @return {Promise<boolean>} True when a read was running.
+	 */
+	knownRowsSettled() {
+		const reads = [...optionsReadsOf(this)]
+		if (reads.length === 0) {
+			return Promise.resolve(false)
+		}
+		// A stalled read must not hold the lookups: past the cap they ask themselves.
+		let timer = null
+		const cap = new Promise((resolve) => {
+			timer = setTimeout(() => resolve(true), KNOWN_ROWS_WAIT_MS)
+		})
+		return Promise.race([Promise.all(reads).then(() => true), cap]).finally(() => clearTimeout(timer))
+	},
+
+	/**
+	 * Remember whole rows by object id for a short while, so a label or
+	 * colour lookup of the same objects needs no request of its own.
+	 *
+	 * @param {Array<object>} rows The rows.
+	 */
+	rememberRows(rows) {
+		if (!Array.isArray(rows)) {
+			return
+		}
+		const known = knownRowsOf(this)
+		const at = Date.now()
+		for (const row of rows) {
+			const id = row && (row.id ?? row.uuid ?? (row['@self'] && row['@self'].id))
+			if (id !== undefined && id !== null && id !== '') {
+				known.delete(String(id))
+				known.set(String(id), { row, at })
+			}
+		}
+		while (known.size > KNOWN_ROW_CAP) {
+			known.delete(known.keys().next().value)
+		}
+	},
+
+	/**
+	 * A whole row an options read fetched recently, by object id.
+	 *
+	 * @param {string} id The object id.
+	 * @return {object|null} The row, or null when none is remembered.
+	 */
+	knownRow(id) {
+		const known = knownRowsOf(this)
+		const entry = known.get(String(id))
+		if (!entry) {
+			return null
+		}
+		if (Date.now() - entry.at > KNOWN_ROW_MS) {
+			known.delete(String(id))
+			return null
+		}
+		return entry.row
+	},
+
+	/**
+	 * Forget every remembered row of this store's pinia (after a write).
+	 */
+	forgetKnownRows() {
+		knownRowsOf(this).clear()
 	},
 
 	/**
@@ -1059,6 +1197,7 @@ const baseActions = {
 	 * @spec openspec/changes/forms-save-edited-keys/specs/object-store/spec.md#requirement-an-edit-writes-only-the-keys-it-changed
 	 */
 	async patchObject(type, id, changes) {
+		this.forgetKnownRows()
 		this.loading = { ...this.loading, [type]: true }
 		this.errors = { ...this.errors, [type]: null }
 
@@ -1110,6 +1249,7 @@ const baseActions = {
 	 * @return {Promise<object|null>} The saved object or null on error
 	 */
 	async saveObject(type, objectData) {
+		this.forgetKnownRows()
 		this.loading = { ...this.loading, [type]: true }
 		this.errors = { ...this.errors, [type]: null }
 
@@ -1175,6 +1315,7 @@ const baseActions = {
 	 * @return {Promise<boolean>} True if deleted successfully
 	 */
 	async deleteObject(type, id) {
+		this.forgetKnownRows()
 		this.loading = { ...this.loading, [type]: true }
 		this.errors = { ...this.errors, [type]: null }
 
@@ -1235,6 +1376,7 @@ const baseActions = {
 	 * @return {Promise<{ successfulIds: string[], failedIds: string[] }>} Result with successful and failed IDs
 	 */
 	async deleteObjects(type, ids) {
+		this.forgetKnownRows()
 		const result = { successfulIds: [], failedIds: [] }
 		if (!ids?.length) {
 			return result
