@@ -88,6 +88,7 @@ import CnDetailCard from '../CnDetailCard/CnDetailCard.vue'
 import CnFilePreview from '../CnFilePreview/CnFilePreview.vue'
 import { useFileOpener } from '../../composables/useFileOpener.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
+import { fileViewUrl } from '../../utils/fileViewUrl.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 /**
@@ -138,6 +139,13 @@ export default {
 		addable: { type: Boolean, default: false },
 		/** Pre-translated label of the add button. */
 		addLabel: { type: String, default: () => t('nextcloud-vue', 'Add file') },
+		/**
+		 * The host app's own view path for a file, with `{register}`, `{schema}`,
+		 * `{objectId}` and `{fileId}` placeholders. When set, a file opens only
+		 * there, in a new tab, instead of in the Viewer or the in-page preview, so
+		 * the host sees every opening (an audit, a watermark).
+		 */
+		viewUrl: { type: String, default: '' },
 	},
 
 	emits: ['show-all', 'uploaded'],
@@ -186,11 +194,18 @@ export default {
 		},
 
 		/**
-		 * Open a file through the shared opener (Viewer, preview, browser, Files).
+		 * Open a file through the shared opener (Viewer, preview, browser, Files),
+		 * or through the host's view path when it names one.
 		 *
 		 * @param {object} file The file row.
+		 * @spec openspec/changes/files-open-through-the-hosts-view-path/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
 		 */
 		openFile(file) {
+			const hostUrl = fileViewUrl(this.viewUrl, { register: this.register, schema: this.schema, objectId: this.objectId }, file)
+			if (hostUrl !== '') {
+				window.open(hostUrl, '_blank', 'noopener,noreferrer')
+				return
+			}
 			useFileOpener({ onPreview: this.showPreview }).open(file)
 		},
 

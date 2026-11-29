@@ -72,6 +72,24 @@ describe('mergeManifestDelta', () => {
 		expect(JSON.stringify(b)).toBe(snapshot)
 	})
 
+	it('shares every subtree the delta does not touch with the base', () => {
+		const b = { ...base(), menu: [{ id: 'm', label: 'M' }] }
+		const { manifest } = mergeManifestDelta(b, { pages: [{ id: 'a', title: 'changed' }] })
+		expect(manifest).not.toBe(b)
+		expect(manifest.pages).not.toBe(b.pages)
+		expect(manifest.pages.find((p) => p.id === 'a')).not.toBe(b.pages.find((p) => p.id === 'a'))
+		expect(manifest.pages.find((p) => p.id === 'b')).toBe(b.pages.find((p) => p.id === 'b'))
+		expect(manifest.menu).toBe(b.menu)
+	})
+
+	it('copies what it takes from the delta', () => {
+		const delta = { pages: [{ id: 'c', config: { views: [{ slug: 'x' }] } }] }
+		const { manifest } = mergeManifestDelta(base(), delta)
+		const added = manifest.pages.find((p) => p.id === 'c')
+		expect(added.config).toEqual(delta.pages[0].config)
+		expect(added.config).not.toBe(delta.pages[0].config)
+	})
+
 	it('strips delta markers from merged entries', () => {
 		const { manifest } = mergeManifestDelta(base(), {
 			pages: [{ id: 'a', __order: { widgets: ['w2', 'w1'] } }],

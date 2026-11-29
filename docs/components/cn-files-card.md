@@ -33,6 +33,15 @@ Pass pre-translated labels when your app handles i18n:
   :show-all-label="t('myapp', 'Show all')" />
 ```
 
+## Opening through the host's own path
+
+A host that must see every opening of a file (an audit, a watermark) names its view path in `viewUrl`, with `{register}`, `{schema}`, `{objectId}` and `{fileId}` placeholders. A file then opens only there, in a new tab; `CnFilesTab` takes the same prop and also drops the folder browser, the thumbnails and the actions that reach the stored file. From a manifest:
+
+```json
+{ "id": "agenda-files", "type": "integration", "integrationId": "files", "title": "Documents",
+  "props": { "viewUrl": "/apps/decidiq/api/papers/{schema}/{objectId}/{fileId}/view" } }
+```
+
 ## Display props
 
 | Prop | Type | Default | Notes |
