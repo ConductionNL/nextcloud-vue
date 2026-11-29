@@ -77,7 +77,7 @@ describe('dialog.css: the board dialog', () => {
 	})
 
 	it('starts the body 22px under the header, as most dialog boards do (DqBerichtVersturen)', () => {
-		expect(bodyOf(dialog, '.cn-dialog-board .dialog__content > .cn-dialog-header')).toContain('margin-bottom: 4px;')
+		expect(bodyOf(dialog, '.cn-dialog-board .dialog__content > .cn-dialog__head')).toContain('margin-bottom: 4px;')
 		expect(bodyOf(dialog, '.cn-dialog-board .dialog__content')).toContain('gap: 18px;')
 	})
 

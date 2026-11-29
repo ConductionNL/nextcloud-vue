@@ -14,7 +14,7 @@ const LazyCnDashTileWidgetForm = lazyComponent(() => import('../CnDashTileWidget
 const LazyCnDashTileWidget = lazyComponent(() => import('./CnDashTileWidget.vue'), 'CnDashTileWidget')
 
 registerDashboardWidget('tile', {
-	placeholder: 'tiles',
+	placeholder: 'block',
 	renderer: LazyCnDashTileWidget,
 	form: LazyCnDashTileWidgetForm,
 	defaultContent: {

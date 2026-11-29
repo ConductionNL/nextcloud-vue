@@ -1372,7 +1372,17 @@ export default {
 	grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
 	gap: 4px;
 	max-height: 260px;
+	overflow-x: hidden;
 	overflow-y: auto;
+}
+
+/* The cells wrap to the grid's columns. A theme's button rule (thematiq's
+   nldesign: `min-width: max-content`, 8px 16px padding) outranks the cell's
+   own class and made every cell wider than its column, so the grid scrolled
+   sideways; naming the grid raises the cell's rule above it. */
+.cn-icon-browser-panel__grid > .cn-icon-browser-panel__cell {
+	min-width: 0;
+	padding: 6px;
 }
 
 .cn-icon-browser-panel__cell {

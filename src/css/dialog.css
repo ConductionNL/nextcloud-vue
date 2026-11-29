@@ -339,11 +339,27 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .modal-mask {
 	padding-inline-end: 24px;
 }
 
-/* The body starts 22px under the header, as most dialog boards draw it
-   (header padding-bottom 4px + form padding-top 18px; DqBerichtVersturen,
+/* One scroll per dialog, the body's: the head (header and tab
+   strip) sticks to the top of the scrolling body and the footer sits outside
+   it, so neither moves while the body scrolls. The head's background covers
+   the fields passing under it. */
+.cn-dialog__head {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	background-color: var(--color-main-background);
+}
+
+/* On the board the body pads 22px on top; the head takes that padding into
+   its own box, so it sticks with the title where it started. The body starts
+   22px under the header, as most dialog boards draw it (DqBerichtVersturen,
    DqOverdragen, DqNieuweZaak, DqBesluit): the 18px gap plus 4px. */
-.cn-dialog-board .dialog__content > .cn-dialog-header {
+.cn-dialog-board .dialog__content > .cn-dialog__head {
+	margin-top: -22px;
 	margin-bottom: 4px;
+	padding-top: 22px;
 }
 
 /* Footer: 16px 24px, hairline on top, right aligned, 40px buttons, 10px gap,
