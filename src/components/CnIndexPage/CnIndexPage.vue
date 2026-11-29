@@ -1617,6 +1617,7 @@ import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { buildDefaultActions } from './defaultActions.js'
+import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
 import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
@@ -10710,6 +10711,7 @@ export default {
 		this.loadManualOrder()
 		this.startLive()
 		this.loadPersonalColumns()
+		this.startScrollMemory()
 		this.publishHoistedSidebar()
 		this.pushAiContext()
 		this.maybeOpenCreateFromQuery()
@@ -10769,6 +10771,7 @@ export default {
 	beforeUnmount() {
 		unsubscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
 		this.stopLive()
+		this.keepScrollForBack()
 		if (typeof window !== 'undefined') {
 			window.removeEventListener('resize', this.measureSplitViewport)
 			window.removeEventListener(OBJECTS_CHANGED_EVENT, this.onObjectsChanged)
@@ -11526,6 +11529,56 @@ export default {
 			if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth)) {
 				this.splitViewportWidth = window.innerWidth
 			}
+		},
+
+		/**
+		 * Start following this list's address for its scroll memory, and on
+		 * a Back or forward put the list where the reader left it.
+		 *
+		 * The address is followed while the page stays the same route (a
+		 * filter or page change rewrites the query), so the key is still
+		 * the list's own when the page unmounts, by which time `$route`
+		 * already names the record being opened.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+		 */
+		startScrollMemory() {
+			const route = this.$route
+			if (!route || typeof route.fullPath !== 'string') {
+				return
+			}
+			this.scrollMemoryRoute = route.name
+			this.scrollMemoryKey = route.fullPath
+			this.stopScrollMemoryWatch = this.$watch(() => this.$route && this.$route.fullPath, () => {
+				if (this.$route && this.$route.name === this.scrollMemoryRoute) {
+					this.scrollMemoryKey = this.$route.fullPath
+				}
+			})
+			if (arrivedByHistoryStep()) {
+				const top = recallListScroll(this.scrollMemoryKey)
+				this.stopScrollRestore = restoreListScroll(() => scrollerOf(this.$el), top)
+			}
+		},
+
+		/**
+		 * Keep where the list is scrolled to for the way back.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+		 */
+		keepScrollForBack() {
+			if (typeof this.stopScrollRestore === 'function') {
+				this.stopScrollRestore()
+			}
+			if (typeof this.stopScrollMemoryWatch === 'function') {
+				this.stopScrollMemoryWatch()
+			}
+			if (!this.scrollMemoryKey) {
+				return
+			}
+			const el = scrollerOf(this.$el)
+			rememberListScroll(this.scrollMemoryKey, el ? el.scrollTop : 0)
 		},
 
 		/**
