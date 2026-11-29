@@ -31,8 +31,8 @@ function rule(selector) {
 }
 
 describe('look-board-index.css: side-panel grid', () => {
-	it('has no row gap', () => {
-		expect(rule(PAGE)).toMatch(/row-gap: 0;/)
+	it.each(['.cn-index-page--with-side-panel', '.cn-index-page--split-side'])('has no row gap on %s, a selector that ends in its class', (page) => {
+		expect(rule(`.cn-look-board ${page}:not(.cn-look-nextcloud *)`)).toMatch(/row-gap: 0;/)
 	})
 
 	it.each(['> :first-child', '> .cn-index-page__below-header', '> .cn-index-page__stat-row', '> .cn-actions-bar'])('puts the section gap under %s', (part) => {

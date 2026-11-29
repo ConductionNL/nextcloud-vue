@@ -2974,7 +2974,8 @@
    drew 60px of nothing under its header (DqZoekresultaten). The grid has no
    row gap here; each part that is present carries the section gap under it.
    @spec openspec/changes/side-panel-grid-no-empty-row-gaps/specs/side-panel-grid-no-empty-row-gaps/spec.md */
-.cn-look-board :is(.cn-index-page--with-side-panel, .cn-index-page--split-side):not(.cn-look-nextcloud *) {
+.cn-look-board .cn-index-page--with-side-panel:not(.cn-look-nextcloud *),
+.cn-look-board .cn-index-page--split-side:not(.cn-look-nextcloud *) {
 	row-gap: 0;
 }
 
