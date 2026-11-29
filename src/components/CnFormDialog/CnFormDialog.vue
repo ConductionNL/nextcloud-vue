@@ -1005,6 +1005,17 @@
 				@click="saveDraft">
 				{{ t('nextcloud-vue', 'Save draft') }}
 			</NcButton>
+			<!-- Save is disabled while a required field is empty: say which, and
+			     take the person to the first one, which may sit below the fold. -->
+			<button
+				v-if="result === null && !loading && missingRequiredLabel"
+				type="button"
+				class="cn-form-dialog__missing-required"
+				aria-live="polite"
+				data-testid="cn-form-dialog-missing-required"
+				@click="goToFirstMissingField">
+				{{ missingRequiredLabel }}
+			</button>
 			<NcButton
 				v-if="result === null"
 				variant="primary"
@@ -1963,20 +1974,44 @@ export default {
 			return t('nextcloud-vue', '{title} saved successfully.', { title: this.schemaTitle })
 		},
 
-		/** Whether all required fields have a non-empty value (hidden fields are skipped) */
-		requiredFieldsFilled() {
+		/**
+		 * The visible required fields that are still empty, in form order
+		 * (hidden fields are skipped). Save stays disabled while any is left, and
+		 * the footer names them, so a field below the fold does not leave a
+		 * disabled Save unexplained.
+		 *
+		 * @return {object[]} The field definitions.
+		 */
+		missingRequiredFields() {
 			return this.visibleFields
 				.filter((f) => f.required)
-				.every((f) => {
+				.filter((f) => {
 					const val = this.formData[f.key]
 					if (val === null || val === undefined || val === '') {
-						return false
+						return true
 					}
-					if (Array.isArray(val) && val.length === 0) {
-						return false
-					}
-					return true
+					return Array.isArray(val) && val.length === 0
 				})
+		},
+
+		/** Whether all required fields have a non-empty value (hidden fields are skipped) */
+		requiredFieldsFilled() {
+			return this.missingRequiredFields.length === 0
+		},
+
+		/**
+		 * The footer line naming the empty required fields, or '' when there is
+		 * nothing to name. The labels are already translated by the caller or the
+		 * schema; Vue escapes them when rendering.
+		 *
+		 * @return {string}
+		 */
+		missingRequiredLabel() {
+			if (this.missingRequiredFields.length === 0) {
+				return ''
+			}
+			const fields = this.missingRequiredFields.map((f) => f.label || f.key).join(', ')
+			return t('nextcloud-vue', 'Fill in: {fields}', { fields }, undefined, { escape: false })
 		},
 
 		/** Whether every `json` widget currently parses successfully */
@@ -3839,6 +3874,37 @@ export default {
 		 */
 		isInFoldedSection(field) {
 			return typeof field.section === 'string' && field.section !== '' && this.foldedSections.includes(field.section)
+		},
+
+		/**
+		 * Bring the first empty required field into view and focus its control,
+		 * opening its section first when that section is folded away.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async goToFirstMissingField() {
+			const field = this.missingRequiredFields[0]
+			if (!field) {
+				return
+			}
+			if (this.isInFoldedSection(field)) {
+				this.toggleSection(field.section)
+				await this.$nextTick()
+			}
+			// The dialog is teleported to <body>, so look in the document; a key is
+			// a property name, so only a quote or backslash needs escaping.
+			const key = String(field.key).replace(/["\\]/g, '\\$&')
+			const wrapper = document.querySelector(`[data-cn-field="${key}"]`)
+			if (!wrapper) {
+				return
+			}
+			if (typeof wrapper.scrollIntoView === 'function') {
+				wrapper.scrollIntoView({ block: 'center', behavior: 'smooth' })
+			}
+			const control = wrapper.querySelector('input:not([type="hidden"]), textarea, select, [tabindex]:not([tabindex="-1"]), button')
+			if (control && typeof control.focus === 'function') {
+				control.focus({ preventScroll: true })
+			}
 		},
 
 		/**
@@ -6104,6 +6170,21 @@ export default {
 	border-inline-start: 3px solid var(--color-warning);
 	background: var(--color-background-hover);
 	color: var(--color-main-text);
+}
+
+.cn-form-dialog__missing-required {
+	all: unset;
+	cursor: pointer;
+	margin-inline-end: auto;
+	color: var(--color-text-maxcontrast);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.cn-form-dialog__missing-required:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: 2px;
+	border-radius: var(--border-radius);
 }
 
 .cn-form-dialog__field-hint {
