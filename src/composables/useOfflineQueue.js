@@ -167,8 +167,18 @@ export function useOfflineQueue(name, { idb = (typeof window !== 'undefined' ? w
 		return id
 	}
 
+	/**
+	 * Flush without letting a missing or refused IndexedDB escape as an
+	 * unhandled rejection: the queue then stays as it is, and `enqueue()`
+	 * still rejects so its caller can say the write was not kept.
+	 *
+	 * @return {Promise<number>} How many writes are still waiting, as last counted.
+	 * @spec openspec/changes/time-capture-widget/specs/time-capture-widget/spec.md#requirement-stop-books-the-time-once-also-without-a-connection
+	 */
+	const quietFlush = () => flush().catch(() => pendingCount.value)
+
 	const onOnline = () => {
-		flush()
+		quietFlush()
 	}
 
 	/** Flush now and on every `online` event. */
@@ -176,7 +186,7 @@ export function useOfflineQueue(name, { idb = (typeof window !== 'undefined' ? w
 		if (typeof window !== 'undefined') {
 			window.addEventListener('online', onOnline)
 		}
-		return flush()
+		return quietFlush()
 	}
 
 	/** Stop listening for `online`. */

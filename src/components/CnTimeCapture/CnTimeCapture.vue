@@ -96,7 +96,7 @@ const MAX_MINUTES = 1440
 function storage() {
 	try {
 		return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null
-	} catch (e) {
+	} catch {
 		return null
 	}
 }
@@ -274,7 +274,7 @@ export default {
 				 * @event captured The capture is kept (and sent when online). Payload: `{ key, start, durationMinutes, objectId }`.
 				 */
 				this.$emit('captured', { key, start: capture.start, durationMinutes: capture.durationMinutes, objectId: this.objectId })
-			} catch (e) {
+			} catch {
 				this.error = t('nextcloud-vue', 'The time could not be kept on this device. The timer is paused; try Stop again.')
 			}
 		},
@@ -327,8 +327,25 @@ export default {
 					return
 				}
 				store.setItem(this.storageKey, JSON.stringify({ state: this.state, startedAt: this.startedAt, elapsedMs: this.elapsedMs, segmentStartedAt: this.segmentStartedAt }))
-			} catch (e) {
+			} catch {
 				// Storage full or refused: the timer runs on, it is only not kept over a reload.
+			}
+		},
+
+		/**
+		 * The timer state kept for this queue, or null.
+		 *
+		 * @return {object|null}
+		 */
+		readKept() {
+			const store = storage()
+			if (store === null) {
+				return null
+			}
+			try {
+				return JSON.parse(store.getItem(this.storageKey) || 'null')
+			} catch {
+				return null
 			}
 		},
 
@@ -339,13 +356,7 @@ export default {
 		 * @spec openspec/changes/time-capture-widget/specs/time-capture-widget/spec.md#requirement-a-running-timer-survives-a-reload
 		 */
 		restore() {
-			const store = storage()
-			let kept = null
-			try {
-				kept = store === null ? null : JSON.parse(store.getItem(this.storageKey) || 'null')
-			} catch (e) {
-				kept = null
-			}
+			const kept = this.readKept()
 			if (!kept || (kept.state !== 'running' && kept.state !== 'paused') || typeof kept.startedAt !== 'string') {
 				return
 			}
