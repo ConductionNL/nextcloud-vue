@@ -835,18 +835,21 @@ function definePerformanceSpec(test, options = {}) {
 	const budget = loadBudget(options)
 	const runs = envInt(env, 'PERF_PAGE_RUNS', 3)
 
+	// No trace while measuring. A Playwright trace (the fleet configs use
+	// 'retain-on-failure') snapshots the DOM on every action, and the
+	// measurement polls the page every few milliseconds, so the recorder's
+	// cost grows with the page's DOM and lands in the number: thematiq's
+	// Theming settings page (101 KB of HTML) read ~200 ms slower than with
+	// tracing off, the Sharing floor page next to it hardly moved
+	// (done-thematiq, 29 Nov 2026). A failure still has its message, the
+	// slowest requests and the attached JSON. Playwright takes `trace` only
+	// at the top level of a test file ("Cannot use({ trace }) in a describe
+	// group, because it forces a new worker"), which is where the spec file
+	// calls this function, so it is set here, before the describe block.
+	if (typeof test.use === 'function') {
+		test.use({ trace: 'off' })
+	}
 	test.describe('performance budget (ADR-124)', () => {
-		// No trace while measuring. A Playwright trace (the fleet configs use
-		// 'retain-on-failure') snapshots the DOM on every action, and the
-		// measurement polls the page every few milliseconds, so the recorder's
-		// cost grows with the page's DOM and lands in the number: thematiq's
-		// Theming settings page (101 KB of HTML) read ~200 ms slower than with
-		// tracing off, the Sharing floor page next to it hardly moved
-		// (done-thematiq, 29 Nov 2026). A failure still has its message, the
-		// slowest requests and the attached JSON.
-		if (typeof test.use === 'function') {
-			test.use({ trace: 'off' })
-		}
 		for (const target of budget.pages) {
 			test(target.name + ' is usable within its budget', async ({ page }, testInfo) => {
 				const runLimit = pageLimit(budget, target.name, { env })
