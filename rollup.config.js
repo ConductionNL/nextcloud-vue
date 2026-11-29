@@ -8,6 +8,7 @@ import postcss from 'rollup-plugin-postcss'
 import vue from 'rollup-plugin-vue'
 import { fileURLToPath } from 'url'
 import { trimEnglishCatalogue } from './rollup.l10n.mjs'
+import { isLeanL10nRedirect, leanL10n } from './rollup.lean-l10n.mjs'
 import { nextcloudVueDeepImports } from './rollup.nextcloud-vue-deep.mjs'
 import { isSingletonExternal } from './rollup.singleton-externals.mjs'
 import { installLibraryStyle, splitBoardLook } from './src/utils/libraryStyle.js'
@@ -369,7 +370,11 @@ export default {
 	// NC34 (Vue 2.7 + @nextcloud/vue 8), so consumers keep their own dialogs
 	// alias untouched and their build stays green. Everything else below
 	// preserves the previous array's externals semantics verbatim.
-	external: (id) => {
+	external: (id, importer) => {
+		// The library's own l10n imports go to src/utils/leanL10n.js (rollup.lean-l10n.mjs).
+		if (isLeanL10nRedirect(id, importer)) {
+			return false
+		}
 		// Bundle these two (and their subpaths, e.g. `/style.css`) into dist.
 		if (/^@nextcloud\/(password-confirmation|dialogs)(\/|$)/.test(id)) {
 			return false
@@ -398,6 +403,7 @@ export default {
 		)
 	},
 	plugins: [
+		leanL10n(),
 		copyLeafletImages(),
 		recordBundledPackages(),
 		{
