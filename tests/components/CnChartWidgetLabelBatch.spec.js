@@ -75,7 +75,7 @@ async function mountGrouped(keys) {
 	return wrapper
 }
 
-describe('CnChartWidget — labelResolve reads its references in one request', () => {
+describe('CnChartWidget: labelResolve reads its references in one request', () => {
 	beforeEach(() => {
 		mockStore.objects = {}
 		mockStore.fetchCollectionForOptions.mockReset()
