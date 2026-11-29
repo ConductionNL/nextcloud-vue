@@ -426,6 +426,18 @@ describe('definePerformanceSpec', () => {
 			'Inbox is usable within its budget',
 		])
 	})
+
+	it('turns tracing off for the measured tests, so the trace recorder does not land in the number', () => {
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'perf-'))
+		const file = path.join(root, 'budget.json')
+		fs.writeFileSync(file, JSON.stringify(VALID))
+		const used = []
+		const test = () => {}
+		test.describe = (title, body) => body()
+		test.use = (fixtures) => used.push(fixtures)
+		definePerformanceSpec(test, { file, env: {} })
+		expect(used).toEqual([{ trace: 'off' }])
+	})
 })
 
 describe('a restyled core page judged without its app (Ruben, 28 Nov 2026)', () => {
