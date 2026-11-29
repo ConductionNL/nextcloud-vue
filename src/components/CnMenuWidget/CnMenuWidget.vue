@@ -10,7 +10,11 @@
 		@keydown.esc.stop="onEscape">
 		<!-- The card title a detail page's side column hands a self-titled
 		     widget (PqCampagne "In deze campagne"). -->
-		<h3 v-if="heading" class="cn-menu-widget__title" data-testid="cn-menu-widget-title">
+		<h3
+			v-if="heading"
+			class="cn-menu-widget__title"
+			:class="headingClasses"
+			data-testid="cn-menu-widget-title">
 			{{ heading }}
 		</h3>
 		<!-- Empty state -->
@@ -168,7 +172,7 @@
 						class="cn-menu-widget__new-tab"
 						:size="14"
 						:title="t('nextcloud-vue', 'Opens in a new tab')" />
-					<span v-if="hasChildren(item)" class="cn-menu-widget__caret" aria-hidden="true">▾</span>
+					<ChevronDown v-if="hasChildren(item)" class="cn-menu-widget__caret" :size="16" />
 				</component>
 				<ul
 					v-if="dropOpenIndex === idx && hasChildren(item)"
@@ -240,6 +244,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import CnMenuItemIcon from './CnMenuItemIcon.vue'
 import CnMenuTreeNode from './CnMenuTreeNode.vue'
@@ -324,6 +329,7 @@ export default {
 	components: {
 		CnMenuTreeNode,
 		CnMenuItemIcon,
+		ChevronDown,
 		OpenInNew,
 	},
 
@@ -468,6 +474,22 @@ export default {
 				return this.title
 			}
 			return typeof this.content?.title === 'string' ? this.content.title : ''
+		},
+
+		/**
+		 * How the heading shows, as LpMenuWidget draws it: the widget's own
+		 * title heads a tree as the card title, and a bar or mega menu keeps
+		 * it for screen readers only. A title the host hands in keeps the
+		 * side-column look.
+		 *
+		 * @return {object} the heading's modifier classes.
+		 */
+		headingClasses() {
+			const own = !this.title
+			return {
+				'cn-menu-widget__title--card': own,
+				'cn-menu-widget__title--hidden': own && this.effectiveStyle !== 'tree',
+			}
 		},
 
 		/**
@@ -1197,6 +1219,25 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
+.cn-menu-widget__title--card {
+	margin: 0 0 14px;
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--color-main-text);
+}
+
+.cn-menu-widget__title--hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+
 .cn-menu-widget__empty {
 	display: flex;
 	align-items: center;
@@ -1286,6 +1327,14 @@ export default {
 .cn-menu-widget__caret {
 	margin-left: auto;
 	font-size: 10px;
+}
+
+.cn-menu-widget__bar > .cn-menu-widget__bar-item > .cn-menu-widget__bar-button {
+	min-height: 36px;
+	padding: 0 12px;
+	gap: 4px;
+	border-radius: 8px;
+	font-weight: 600;
 }
 
 .cn-menu-widget__dropdown {
