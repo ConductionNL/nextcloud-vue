@@ -1321,6 +1321,7 @@ export default {
 		'resolvedFields.length': function() {
 			this.scheduleFit()
 		},
+
 		sourcedFieldKeys: {
 			immediate: true,
 			handler() {
@@ -2503,7 +2504,7 @@ export default {
 			await Promise.all(fields.map(async (field) => {
 				// Claimed before the read, so a second change of the field set reads it once.
 				this.sourcedOptions = { ...this.sourcedOptions, [field.key]: [] }
-				let options = []
+				let options
 				try {
 					options = await loadOptionsFrom(field.optionsFrom, {})
 				} catch {
