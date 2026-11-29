@@ -189,6 +189,7 @@ import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { safeCurrencyCode } from '../../utils/formatMetric.js'
 import { cellsFromRecord, pivotCells } from '../../utils/matrixCells.js'
+import { readRowsByIds } from '../../utils/readRowsByIds.js'
 import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { userLocale } from '../../utils/userLocale.js'
 import { CnEndpointNotice } from '../CnEndpointNotice/index.js'
@@ -2973,12 +2974,16 @@ export default {
 				const res = await axios.get(url)
 				return (res && res.data) || null
 			}
+			// The keys the store does not hold yet, in one request; one that is
+			// missing from the answer is read on its own as before.
+			const uncached = keys.filter((id) => id && !(store && store.objects && store.objects[type] && store.objects[type][id]))
+			const batch = await readRowsByIds(register, schema, uncached)
 			return Promise.all(keys.map(async (id) => {
 				if (!id) {
 					return { label: '', color: '' }
 				}
 				try {
-					const cached = store && store.objects && store.objects[type] && store.objects[type][id]
+					const cached = (store && store.objects && store.objects[type] && store.objects[type][id]) || batch.get(String(id))
 					const obj = cached || (store ? await store.fetchObject(type, id) : await fetchViaAxios(id))
 					if (!obj || typeof obj !== 'object') {
 						return { label: '', color: '' }
@@ -3146,18 +3151,23 @@ export default {
 					import('@nextcloud/axios'),
 					import('@nextcloud/router'),
 				])
+				// Every group's object in one request; one that is missing is read on its own.
+				const batch = await readRowsByIds(register, schema, groups.map((g) => g.key))
 				return await Promise.all(groups.map(async (g) => {
 					const key = g.key
 					if (key === null || key === undefined || key === '') {
 						return '—'
 					}
 					try {
-						const url = generateUrl(
-							'/apps/openregister/api/objects/{register}/{schema}/{id}',
-							{ register, schema, id: key },
-						)
-						const res = await axios.get(url)
-						const obj = (res && res.data) || {}
+						let obj = batch.get(String(key))
+						if (!obj) {
+							const url = generateUrl(
+								'/apps/openregister/api/objects/{register}/{schema}/{id}',
+								{ register, schema, id: key },
+							)
+							const res = await axios.get(url)
+							obj = (res && res.data) || {}
+						}
 						let raw = obj[labelField]
 						if (raw === undefined || raw === null || raw === '') {
 							raw = obj['@self'] && obj['@self'].name

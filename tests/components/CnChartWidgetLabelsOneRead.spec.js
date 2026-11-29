@@ -1,0 +1,112 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * A chart resolves its reference group keys with one `_ids` read, and reads
+ * one object on its own only when the list answer lacks it.
+ */
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { get: jest.fn() },
+}))
+jest.mock('@nextcloud/router', () => ({
+	__esModule: true,
+	generateUrl: jest.fn((p, params) => {
+		let out = p
+		for (const [k, v] of Object.entries(params || {})) {
+			out = out.replace(`{${k}}`, v)
+		}
+		return `/nc${out}`
+	}),
+}))
+jest.mock('../../src/store/useObjectStore.js', () => ({
+	__esModule: true,
+	useObjectStore: () => {
+		throw new Error('no active pinia')
+	},
+}))
+
+const axios = require('@nextcloud/axios').default
+const CnChartWidget = require('../../src/components/CnChartWidget/CnChartWidget.vue').default
+const { readRowsByIds } = require('../../src/utils/readRowsByIds.js')
+
+const { resolveAggregateRefs, resolveGroupByLabels, displayString } = CnChartWidget.methods
+const ctx = { displayString }
+
+const rows = [
+	{ id: 'a', title: 'Alpha', colour: 'red' },
+	{ '@self': { id: 'b', name: 'Bee' }, colour: 'blue' },
+]
+
+/**
+ * The axios mock: a list read answers `rows`, a single read answers its own object.
+ *
+ * @param {string} url The URL.
+ * @param {object} [config] The axios config.
+ * @return {Promise<object>} The response.
+ */
+function answer(url, config) {
+	if (config && config.params && config.params._ids) {
+		return Promise.resolve({ data: { results: rows } })
+	}
+	const id = url.split('/').pop()
+	return Promise.resolve({ data: { id, title: `Single ${id}` } })
+}
+
+describe('CnChartWidget reference labels in one read', () => {
+	beforeEach(() => {
+		axios.get.mockReset()
+		axios.get.mockImplementation(answer)
+	})
+
+	it('groupBy.reference: one _ids read, and a single read for the key the list lacks', async () => {
+		const labels = await resolveGroupByLabels.call(ctx, 'dossiq', { schema: 'caseType', labelField: 'title' }, [{ key: 'a' }, { key: 'b' }, { key: 'c' }, { key: null }])
+		expect(labels).toEqual(['Alpha', 'Bee', 'Single c', '—'])
+		const listCalls = axios.get.mock.calls.filter(([, config]) => config && config.params && config.params._ids)
+		expect(listCalls).toHaveLength(1)
+		expect(listCalls[0][0]).toBe('/nc/apps/openregister/api/objects/dossiq/caseType')
+		expect(listCalls[0][1].params).toEqual({ _ids: 'a,b,c', _limit: 3 })
+		expect(axios.get).toHaveBeenCalledTimes(2)
+	})
+
+	it('labelResolve: labels and colours from the one read', async () => {
+		const out = await resolveAggregateRefs.call(ctx, 'dossiq', { schema: 'statusType', labelField: 'title', colorField: 'colour' }, ['a', 'b', ''])
+		expect(out[0]).toEqual({ label: 'Alpha', color: 'red' })
+		expect(out[1]).toEqual({ label: 'Bee', color: 'blue' })
+		expect(out[2]).toEqual({ label: '', color: '' })
+		expect(axios.get).toHaveBeenCalledTimes(1)
+	})
+
+	it('falls back to single reads when the list read fails', async () => {
+		axios.get.mockImplementation((url, config) => (config && config.params && config.params._ids ? Promise.reject(new Error('down')) : answer(url, config)))
+		const labels = await resolveGroupByLabels.call(ctx, 'dossiq', { schema: 'caseType', labelField: 'title' }, [{ key: 'a' }, { key: 'b' }])
+		expect(labels).toEqual(['Single a', 'Single b'])
+	})
+})
+
+describe('readRowsByIds', () => {
+	beforeEach(() => {
+		axios.get.mockReset()
+		axios.get.mockImplementation(answer)
+	})
+
+	it('reads nothing for fewer than two ids or without register/schema', async () => {
+		expect((await readRowsByIds('r', 's', ['a'])).size).toBe(0)
+		expect((await readRowsByIds('', 's', ['a', 'b'])).size).toBe(0)
+		expect(axios.get).not.toHaveBeenCalled()
+	})
+
+	it('maps rows by id, @self.id or uuid, and drops rows nobody asked for', async () => {
+		axios.get.mockResolvedValue({ data: [...rows, { uuid: 'u1' }, { id: 'zz' }] })
+		const out = await readRowsByIds('r', 's', ['a', 'b', 'u1', 'a', ''])
+		expect([...out.keys()].sort()).toEqual(['a', 'b', 'u1'])
+		expect(axios.get.mock.calls[0][1].params._ids).toBe('a,b,u1')
+	})
+
+	it('asks in chunks of a hundred ids', async () => {
+		axios.get.mockResolvedValue({ data: { results: [] } })
+		await readRowsByIds('r', 's', Array.from({ length: 250 }, (_, i) => `id${i}`))
+		expect(axios.get).toHaveBeenCalledTimes(3)
+		expect(axios.get.mock.calls[2][1].params._limit).toBe(50)
+	})
+})
