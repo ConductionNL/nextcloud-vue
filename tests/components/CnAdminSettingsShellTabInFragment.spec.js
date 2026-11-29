@@ -96,6 +96,27 @@ describe('CnAdminSettingsShell tabInFragment', () => {
 		replace.mockRestore()
 	})
 
+	it('returns to the landing tab when Back empties the fragment', async () => {
+		const wrapper = await mountShell()
+		await pick(wrapper, 'Delen')
+		expect(wrapper.vm.activeTabId).toBe('delen')
+		await changeFragment('')
+		await wrapper.vm.$nextTick()
+		expect(wrapper.vm.activeTabId).toBe('algemeen')
+		expect(wrapper.emitted('tab-change')).toEqual([['delen'], ['algemeen']])
+	})
+
+	it('returns to the remembered landing tab when Back empties the fragment', async () => {
+		window.localStorage.setItem('myapp-tab', 'sjablonen')
+		const wrapper = await mountShell({ tabStorageKey: 'myapp-tab' })
+		expect(wrapper.vm.activeTabId).toBe('sjablonen')
+		await pick(wrapper, 'Delen')
+		await changeFragment('')
+		await wrapper.vm.$nextTick()
+		expect(wrapper.vm.activeTabId).toBe('sjablonen')
+		window.localStorage.removeItem('myapp-tab')
+	})
+
 	it('follows a fragment change', async () => {
 		const wrapper = await mountShell()
 		await changeFragment('#delen')

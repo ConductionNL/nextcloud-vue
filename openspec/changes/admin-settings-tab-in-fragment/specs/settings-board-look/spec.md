@@ -36,6 +36,12 @@ names when the fragment changes. It SHALL NOT read or write `tabQueryKey` while 
 - **WHEN** the reader picks `sjablonen`, then `delen`, then goes Back
 - **THEN** each pick added one history entry and the `sjablonen` tab is open again
 
+#### Scenario: Back from the first pick returns to the landing tab
+
+- **GIVEN** a shell with `tabInFragment` loaded on an address without a fragment, on its first tab
+- **WHEN** the reader picks `delen`, then goes Back (the fragment becomes empty)
+- **THEN** the first tab is open again and `tab-change` is emitted with its id
+
 #### Scenario: The fragment changes
 
 - **GIVEN** a mounted shell with `tabInFragment` on its first tab

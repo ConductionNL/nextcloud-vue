@@ -238,6 +238,7 @@ The day count is taken when the tile renders. A tile left open across midnight k
 
 - `source` supports the OpenRegister-backed kinds (`metric: 'count' \| 'sum' \| 'avg' \| …`) and a legacy `{ kind: 'endpoint', url }` form for arbitrary endpoints (never served from the cache, though tiles loading at once or refreshed together share one request; prefer `endpointSource`).
 - Self-contained card surface — rendered flush and centred (no inner scrollbar).
+- **Count tiles that load together share one request.** Every `count` a tile reads (its value, its caption source, the parts of a ratio) first joins the other counts asked in the same task; two or more go out as one `POST /apps/openregister/api/objects/counts`, so a dashboard of five count tiles sends one request instead of five. The batch counts with the list endpoint's search, so the figure equals the list's total for that filter. A lone count, a filter with an unresolved token, a withheld count, or a failed batch is read with the tile's own request as before.
 - Filter tokens (`@page.*`, `@object.*`, `@workspace.*`, `@range.*`) are resolved from injected dashboard/detail context when present, in the `endpointSource` and in the tile's `route` alike, so a tile on a detail page can link to `{ name: 'Traffic', query: { portal: '@object.slug' } }`. A route token that stays unresolved is dropped from the URL.
 - The tile injects `cnDashboardDateRange` — the same ref `CnChartWidget` reads — so a tile and a chart on one dashboard always agree on the period.
 

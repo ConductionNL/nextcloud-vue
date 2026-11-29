@@ -67,6 +67,16 @@ export const NEXTCLOUD_VUE_BODY_STYLE_RULE: { readonly test: RegExp, readonly us
 
 export function withLeanBundles<T extends object | object[]>(config: T): T
 
+/**
+ * A webpack plugin (added by withLeanBundles) that resolves the app's `@nextcloud/l10n`
+ * imports to the library's lean module: same answers, DOMPurify only for translations
+ * that hold markup.
+ */
+export class LeanL10nPlugin {
+	constructor(lean?: string)
+	apply(compiler: { hooks: { normalModuleFactory: { tap(name: string, fn: (factory: { hooks: { beforeResolve: { tap(name: string, fn: (data: { request: string, contextInfo?: { issuer?: string } }) => void): void } } }) => void): void } } }): void
+}
+
 export interface CnLibraryStylesheetCopyOptions {
 	/** Where to write, relative to the webpack `context` (the app root). Defaults to `css/nextcloud-vue.css`. */
 	to?: string

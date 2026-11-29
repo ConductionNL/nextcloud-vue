@@ -1576,6 +1576,7 @@ import { fetchGroups } from '../../utils/nextcloudDirectory.js'
 import { OBJECTS_CHANGED_EVENT } from '../../utils/objectSignals.js'
 import { objectUrlOf, patchObject } from '../../utils/objectWrite.js'
 import { withPersonalLenses } from '../../utils/personalLenses.js'
+import { primeCellNameLookups } from '../../utils/primeCellNames.js'
 import { getDotted } from '../../utils/propertySourceFill.js'
 import { propertyTitle } from '../../utils/propertyTitle.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveDeepTokens, resolveFilterTokens, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
@@ -10430,6 +10431,11 @@ export default {
 		effectiveObjects: {
 			immediate: true,
 			handler(rows) {
+				// Runs before this update renders the rows: the table's group and
+				// user name lookups go out now and run beside that render.
+				if (this.currentViewMode === 'table') {
+					primeCellNameLookups(rows, this.renderedColumns)
+				}
 				if (!this.collectionUrl || !this.isSelfFetchMode || !Array.isArray(rows)) {
 					return
 				}

@@ -302,3 +302,45 @@ describe('withLeanBundles: chunks functions', () => {
 		expect(twice.toString()).toBe(once.toString())
 	})
 })
+
+describe('withLeanBundles and @nextcloud/l10n', () => {
+	const { LeanL10nPlugin } = require('../../webpack/index.js')
+
+	/**
+	 * Run a plugin's beforeResolve hook over one import.
+	 *
+	 * @param {object} plugin The plugin.
+	 * @param {string} request The import source.
+	 * @param {string} issuer The importing file.
+	 * @return {string} The request after the hook.
+	 */
+	function resolveWith(plugin, request, issuer) {
+		let hook
+		const beforeResolve = {
+			tap: (n, h) => {
+				hook = h
+			},
+		}
+		plugin.apply({ hooks: { normalModuleFactory: { tap: (name, fn) => fn({ hooks: { beforeResolve } }) } } })
+		const data = { request, contextInfo: { issuer } }
+		hook(data)
+		return data.request
+	}
+
+	it('points the app\'s imports at the lean module, but not the lean module\'s own', () => {
+		const lean = path.resolve('/lib/dist/esm/utils/leanL10n.js')
+		const plugin = new LeanL10nPlugin(lean)
+		expect(resolveWith(plugin, '@nextcloud/l10n', '/app/src/main.js')).toBe(lean)
+		expect(resolveWith(plugin, '@nextcloud/l10n', lean)).toBe('@nextcloud/l10n')
+		expect(resolveWith(plugin, '@nextcloud/l10n/gettext', '/app/src/main.js')).toBe('@nextcloud/l10n/gettext')
+		expect(resolveWith(plugin, 'vue', '/app/src/main.js')).toBe('vue')
+	})
+
+	it('is added once when the library dist is built, and never twice', () => {
+		const lean = path.join(__dirname, '..', '..', 'dist', 'esm', 'utils', 'leanL10n.js')
+		const out = withLeanBundles(upstream())
+		const added = (out.plugins || []).filter((p) => p instanceof LeanL10nPlugin)
+		expect(added).toHaveLength(fs.existsSync(lean) ? 1 : 0)
+		expect((withLeanBundles(out).plugins || []).filter((p) => p instanceof LeanL10nPlugin)).toHaveLength(added.length)
+	})
+})
