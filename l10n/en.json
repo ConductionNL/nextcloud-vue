@@ -3020,7 +3020,9 @@
     "Delete \"{name}\"?": "Delete \"{name}\"?",
     "Name of the view": "Name of the view",
     "The view could not be saved.": "The view could not be saved.",
-    "The view could not be deleted.": "The view could not be deleted."
+    "The view could not be deleted.": "The view could not be deleted.",
+    "Set up widget: {type}": "Set up widget: {type}",
+    "Content": "Content"
   },
   "plurals": {
     "{count} member": [
