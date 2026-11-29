@@ -4,25 +4,14 @@
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		size="normal"
 		:name="modalTitle"
+		:kicker="kicker"
 		dialogClasses="cn-add-widget-modal"
 		:closeOnClickOutside="true"
 		@closing="onCancel">
-		<!-- The window header drawn on board LpWidgetInstellen: the dashboard's
-		     name as a kicker above a left-aligned "Set up widget: <type>" title.
-		     NcDialog has no header slot, so its own heading stays for the
-		     accessible name and is hidden visually (see the unscoped style). -->
-		<header class="cn-add-widget-modal__header" data-testid="cn-add-widget-modal-header" aria-hidden="true">
-			<p v-if="kicker" class="cn-add-widget-modal__kicker" data-testid="cn-add-widget-modal-kicker">
-				{{ kicker }}
-			</p>
-			<p class="cn-add-widget-modal__title" data-testid="cn-add-widget-modal-title">
-				{{ modalTitle }}
-			</p>
-		</header>
 		<!-- Type selector: shown only in pure-create mode (no preselected
 		     type, no editing widget). -->
 		<div v-if="showTypeSelect" class="cn-add-widget-modal__type">
@@ -127,21 +116,14 @@
 				<!-- Title chrome is hidden for types whose sub-form owns the title
 				     (e.g. the data widget's own Title field) so there aren't two
 				     title inputs. -->
-				<template v-if="!activeTypeOwnsTitle">
-					<NcCheckboxRadioSwitch
-						class="cn-add-widget-modal__field--full"
-						:modelValue="chrome.showTitle"
-						@update:modelValue="chrome.showTitle = $event">
-						{{ t('nextcloud-vue', 'Show title') }}
-					</NcCheckboxRadioSwitch>
-					<NcTextField
-						v-if="chrome.showTitle"
-						:modelValue="chrome.customTitle"
-						:label="t('nextcloud-vue', 'Custom title')"
-						@update:modelValue="chrome.customTitle = $event" />
-				</template>
+				<NcTextField
+					v-if="!activeTypeOwnsTitle"
+					:modelValue="chrome.customTitle"
+					:label="t('nextcloud-vue', 'Title')"
+					data-testid="cn-add-widget-modal-title-field"
+					@update:modelValue="chrome.customTitle = $event" />
 				<div v-if="!activeTypeOwnsBackground" class="cn-add-widget-modal__chrome-row" data-testid="cn-add-widget-modal-background">
-					<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Background') }}</span>
+					<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Color') }}</span>
 					<CnColorPicker
 						:value="chrome.backgroundColor"
 						clearable
@@ -163,7 +145,43 @@
 						clearable
 						@input="chrome.customIcon = $event" />
 				</div>
+				<NcCheckboxRadioSwitch
+					v-if="!activeTypeOwnsTitle"
+					class="cn-add-widget-modal__field--full"
+					:modelValue="chrome.showTitle"
+					data-testid="cn-add-widget-modal-show-title"
+					@update:modelValue="chrome.showTitle = $event">
+					{{ t('nextcloud-vue', 'Show title') }}
+				</NcCheckboxRadioSwitch>
 			</div>
+		</section>
+
+		<!-- Preview: the widget as it will look, for a type whose registry entry
+		     sets `preview` (its renderer draws sample content under the
+		     `preview` prop and sends no request), or the host's `preview` slot. -->
+		<section
+			v-if="activeSubFormComponent && (previewRenderer || $slots.preview)"
+			class="cn-add-widget-modal__section cn-add-widget-modal__preview"
+			data-testid="cn-add-widget-modal-preview">
+			<h3 class="cn-add-widget-modal__section-title">
+				{{ t('nextcloud-vue', 'Preview') }}
+			</h3>
+			<!-- @slot Replaces the drawn preview. Slot props: `type`, `content`, `chrome`. -->
+			<slot name="preview"
+				:type="state.type"
+				:content="state.content"
+				:chrome="chrome">
+				<div class="cn-add-widget-modal__preview-frame" :style="previewStyle">
+					<p v-if="chrome.showTitle && !activeTypeOwnsTitle" class="cn-add-widget-modal__preview-title">
+						{{ chrome.customTitle || typeDisplayName(state.type) }}
+					</p>
+					<component
+						:is="previewRenderer"
+						:key="state.type"
+						:content="state.content"
+						preview />
+				</div>
+			</slot>
 		</section>
 
 		<template #actions>
@@ -182,16 +200,17 @@
 				{{ submitLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import { computed, provide } from 'vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import Close from 'vue-material-design-icons/Close.vue'
 import CnColorPicker from '../components/CnColorPicker/CnColorPicker.vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
 import CnWidgetIcon from '../components/CnWidgetGrid/CnWidgetIcon.vue'
 import {
@@ -218,7 +237,7 @@ export default {
 	name: 'CnAddWidgetModal',
 
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcTextField,
 		NcCheckboxRadioSwitch,
@@ -564,6 +583,27 @@ export default {
 		activeSubFormComponent() {
 			const entry = getWidgetTypeEntry(this.state.type)
 			return entry?.form || null
+		},
+
+		/**
+		 * The renderer drawn in the Preview section: the active type's renderer
+		 * when its registry entry sets `preview`, else null (no section).
+		 *
+		 * @return {object|null} the renderer component, or null.
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		previewRenderer() {
+			const entry = getWidgetTypeEntry(this.state.type)
+			return entry && entry.preview === true && entry.renderer ? entry.renderer : null
+		},
+
+		/**
+		 * The preview frame's background: the chosen colour, else the default.
+		 *
+		 * @return {object|null} an inline style, or null.
+		 */
+		previewStyle() {
+			return this.chrome.backgroundColor ? { backgroundColor: this.chrome.backgroundColor } : null
 		},
 
 		/**
@@ -1027,28 +1067,6 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
-.cn-add-widget-modal__header {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	margin-block-end: 22px;
-	text-align: start;
-}
-
-.cn-add-widget-modal__kicker {
-	margin: 0;
-	font-size: 13px;
-	color: var(--color-text-maxcontrast);
-}
-
-.cn-add-widget-modal__title {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 700;
-	line-height: 1.3;
-	color: var(--color-main-text);
-}
-
 .cn-add-widget-modal__section {
 	display: flex;
 	flex-direction: column;
@@ -1063,9 +1081,22 @@ export default {
 	color: var(--color-main-text);
 }
 
-.cn-add-widget-modal__chrome {
+.cn-add-widget-modal__chrome,
+.cn-add-widget-modal__preview {
 	border-top: 1px solid var(--color-border);
 	padding-top: 12px;
+}
+
+.cn-add-widget-modal__preview-frame {
+	padding: 12px 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	background: var(--color-main-background);
+}
+
+.cn-add-widget-modal__preview-title {
+	margin: 0 0 8px;
+	font-weight: 700;
 }
 
 /* One column on a narrow screen; two from a 720 px wide browser window, as the
@@ -1125,9 +1156,7 @@ export default {
 
 <style>
 /* Unscoped: NcDialog renders these elements, so a scoped selector cannot reach
-   them. The window is 640 px as board LpWidgetInstellen draws it, and the
-   dialog's own centred heading gives way to the board header in the body (it
-   stays in the DOM, visually hidden, as the dialog's accessible name). */
+   them. The window is 640 px as board LpWidgetInstellen draws it. */
 /* Outranks NcModal's scoped `.modal-wrapper--normal > .modal-container` width. */
 .modal-wrapper--normal > .modal-container:has(> .modal-container__content > .cn-add-widget-modal) {
 	width: 640px;
@@ -1136,19 +1165,5 @@ export default {
 /* 24 px either side of a 592 px body, as drawn (the container adds 12 px left). */
 .modal-container .cn-add-widget-modal .dialog__content {
 	padding-inline: 12px 24px;
-}
-
-/* NcDialog renders its heading next to the dialog element, not inside it. */
-.modal-container__content:has(> .cn-add-widget-modal) > .dialog__name {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	min-height: 0;
-	margin: -1px;
-	padding: 0;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-	border: 0;
 }
 </style>
