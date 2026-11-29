@@ -3025,7 +3025,9 @@
     "The view could not be saved.": "The view could not be saved.",
     "The view could not be deleted.": "The view could not be deleted.",
     "Set up widget: {type}": "Set up widget: {type}",
-    "Content": "Content"
+    "Content": "Content",
+    "Moved to position {position} of {count} at the top level": "Moved to position {position} of {count} at the top level",
+    "Moved to position {position} of {count} under {parent}": "Moved to position {position} of {count} under {parent}"
   },
   "plurals": {
     "{count} member": [

@@ -3787,7 +3787,9 @@
     "or Rule {n}": "of regel {n}",
     "vs previous period": "t.o.v. vorige periode",
     "Set up widget: {type}": "Widget instellen: {type}",
-    "Content": "Inhoud"
+    "Content": "Inhoud",
+    "Moved to position {position} of {count} at the top level": "Verplaatst naar positie {position} van {count} op het bovenste niveau",
+    "Moved to position {position} of {count} under {parent}": "Verplaatst naar positie {position} van {count} onder {parent}"
   },
   "plurals": {
     "{count} member": [
