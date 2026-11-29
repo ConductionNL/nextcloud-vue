@@ -25,6 +25,7 @@ registerDashboardWidget('menu', {
 		activeItemHighlight: 'underline',
 	},
 	displayName: 'Menu',
+	translatable: ['items[].label', 'items[].children[].label', 'items[].children[].children[].label'],
 	icon: 'ViewDashboard',
 })
 

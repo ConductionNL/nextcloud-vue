@@ -1,5 +1,11 @@
 {
   "translations": {
+    "Language of the texts": "Taal van de teksten",
+    "primary language": "hoofdtaal",
+    "{filled} of {total}": "{filled} van {total}",
+    "An empty field shows the {primary} text. Readers see the language of their Nextcloud.": "Een leeg veld toont de tekst in het {primary}. Lezers zien de taal van hun Nextcloud.",
+    "Still empty: {language} readers see the {primary} text": "Nog leeg: lezers in het {language} zien de tekst in het {primary}",
+    "{language}: {text}": "{language}: {text}",
     "Preview": "Voorbeeld",
     "Enter the date property to count down to.": "Vul de datumeigenschap in waar naartoe wordt afgeteld.",
     "Date field for the period": "Datumveld voor de periode",

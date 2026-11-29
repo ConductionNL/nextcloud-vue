@@ -27,6 +27,7 @@ registerDashboardWidget('quicklinks', {
 		hoverEffect: 'lift',
 	},
 	displayName: 'Quicklinks',
+	translatable: ['links[].label'],
 	icon: 'Star',
 })
 

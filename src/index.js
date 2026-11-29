@@ -410,6 +410,7 @@ export {
 	CnToggleTableWidget,
 	CnTransferCard,
 	CnTransitionInputFields,
+	CnTranslatableTextField,
 	CnTranslatedBadge,
 	CnTreeView,
 	CnUnreadMarker,
@@ -653,6 +654,8 @@ export { conditionSentence, formatConditionValue, operatorLabel, operatorsForTyp
 export { humaniseKey } from './utils/humaniseKey.js'
 // A component that loads its definition on first render, for registries.
 export { lazyComponent, loadLazyComponent, resolveLazyComponent } from './utils/lazyComponent.js'
+// The value shape of a translatable widget text and the resolver every renderer uses.
+export { baseLanguage, CHROME_TITLE_PATH, countWidgetTexts, getTranslatableContentPaths, getTranslatablePaths, isLanguageMap, mapWidgetTexts, readWidgetReaderLanguage, resolveWidgetContent, resolveWidgetText, setWidgetText, WIDGET_READER_LANGUAGE, WIDGET_TEXT_LANGUAGE, widgetLanguageName, widgetTextIn, widgetTextLeaves } from './utils/widgetText.js'
 export { DEFAULT_WIDGET_PLACEHOLDER_SHAPE, isValidWidgetPlaceholder, normalizeWidgetPlaceholder, resolveWidgetPlaceholder, WIDGET_PLACEHOLDER_COUNT, WIDGET_PLACEHOLDER_SHAPES } from './utils/resolveWidgetPlaceholder.js'
 
 // Shared field validators. These are UX affordances that run in the browser —

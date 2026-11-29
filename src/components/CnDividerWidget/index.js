@@ -17,6 +17,7 @@ registerDashboardWidget('divider', {
 		headingText: '',
 	},
 	displayName: 'Divider',
+	translatable: ['headingText'],
 	icon: 'Minus',
 	minHeight: 1,
 	noChrome: true,
