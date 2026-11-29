@@ -31,6 +31,7 @@ const inFlight = new Map()
  * @param {object} [options] Options.
  * @param {boolean} [options.fresh] Send a new request even when one is in flight; later readers join this one.
  * @return {Promise<unknown>} The response, or the request's rejection.
+ * @spec openspec/changes/settings-reads-shared-across-sections/specs/settings-reads-shared-across-sections/spec.md
  */
 export function sharedSettingsRead(url, request, { fresh = false } = {}) {
 	if (!fresh && inFlight.has(url)) {

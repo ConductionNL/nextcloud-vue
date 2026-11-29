@@ -1087,8 +1087,7 @@ export default {
 				const failures = {}
 				await Promise.all(targets.map(async (target) => {
 					try {
-						const url = prefixUrl(target)
-						const response = await sharedSettingsRead(url, () => axios.get(url, ocsConfig(target)), { fresh: quiet === true })
+						const response = await this.readSettingsTarget(target, quiet === true)
 						answers[target] = response?.data ?? {}
 					} catch (error) {
 						failures[target] = error
@@ -1135,6 +1134,21 @@ export default {
 			} finally {
 				this.loading = false
 			}
+		},
+
+		/**
+		 * GET one read target, joining an identical read another section still
+		 * has in flight; `fresh` sends a new one (a reload after a write).
+		 *
+		 * @spec openspec/changes/settings-reads-shared-across-sections/specs/settings-reads-shared-across-sections/spec.md
+		 * @param {string} target The read target.
+		 * @param {boolean} fresh Send a new request even when one is in flight.
+		 * @return {Promise<object>} The axios response.
+		 */
+		readSettingsTarget(target, fresh) {
+			const url = prefixUrl(target)
+			const send = () => axios.get(url, ocsConfig(target))
+			return sharedSettingsRead(url, send, { fresh })
 		},
 
 		/**
