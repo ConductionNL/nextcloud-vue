@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- **Back from the first picked admin tab returns to the tab the page opened on (`CnAdminSettingsShell` `tabInFragment`).** Picking a tab on `/settings/admin/<app>` and going Back left the picked tab open, because the empty fragment was read as a fragment that names no tab. An empty fragment now opens the tab that was open on landing (the first tab, or the remembered one); a fragment that names no tab still leaves the open tab. Found by stackiq's live run of its `admin-settings-tabs` scenarios. OpenSpec: `admin-settings-tab-in-fragment`. **Consumer impact:** none without `tabInFragment`.
+
 ### Added
 - **A property's text box is named after the property (`CnPropertyValueCell`).** The single-line, multi-line and colour text boxes carry `aria-label` with the property's display name (its key when it has none), so a screen reader hears "Title, edit text" instead of "textbox, placeholder Title".
 - **The admin shell can keep the open tab in the address fragment (`CnAdminSettingsShell` `tabInFragment`).** With it the open tab is `/settings/admin/<app>#<id>` instead of `?tab=<id>`: read once on mount, written as a new history entry when a tab is picked (so Back returns to the previous tab), and followed on `hashchange` (Back, Forward, a link to `#<id>`). It is one of the four props of the fleet admin page pattern (Ruben, 29 Nov 2026; hydra `admin-settings-tabs`, ADR-004 Settings), so an app no longer keeps the fragment itself as launchpad's AdminRoot does. OpenSpec: `admin-settings-tab-in-fragment`. **Consumer impact:** none without the prop.
