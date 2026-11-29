@@ -98,3 +98,37 @@ export function sourceIdKey(map) {
 	const entry = Object.entries(map || {}).find(([, sourceKey]) => sourceKey === '@id')
 	return entry ? entry[0] : null
 }
+
+/**
+ * The choices a row offers for one of its keys, read from the row's picked
+ * source record (`addFrom.choices`): the list at `path` (dot-separated) on
+ * the record, each entry's `value` key as the stored value and its `label`
+ * key (else the value) as the text. Entries without a value are left out,
+ * and a value is offered once. A record without the list offers nothing.
+ *
+ * @param {object|null} record The row's source record.
+ * @param {{path: string, value: string, label?: string}} choice The choice config.
+ * @return {Array<{id: string, label: string}>}
+ * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+ */
+export function choicesFromSource(record, choice) {
+	if (!record || !choice?.path || !choice?.value) {
+		return []
+	}
+	const list = String(choice.path).split('.').reduce((obj, key) => (obj === null || obj === undefined ? obj : obj[key]), record)
+	if (!Array.isArray(list)) {
+		return []
+	}
+	const seen = new Set()
+	const choices = []
+	for (const entry of list) {
+		const value = entry && typeof entry === 'object' ? entry[choice.value] : undefined
+		if (value === undefined || value === null || String(value) === '' || seen.has(String(value))) {
+			continue
+		}
+		seen.add(String(value))
+		const label = choice.label ? entry[choice.label] : undefined
+		choices.push({ id: String(value), label: String(label === undefined || label === null || label === '' ? value : label) })
+	}
+	return choices
+}
