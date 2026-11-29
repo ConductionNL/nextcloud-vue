@@ -8,8 +8,21 @@
 		v-if="show"
 		size="normal"
 		:name="modalTitle"
+		dialogClasses="cn-add-widget-modal"
 		:closeOnClickOutside="true"
 		@closing="onCancel">
+		<!-- The window header drawn on board LpWidgetInstellen: the dashboard's
+		     name as a kicker above a left-aligned "Set up widget: <type>" title.
+		     NcDialog has no header slot, so its own heading stays for the
+		     accessible name and is hidden visually (see the unscoped style). -->
+		<header class="cn-add-widget-modal__header" data-testid="cn-add-widget-modal-header" aria-hidden="true">
+			<p v-if="kicker" class="cn-add-widget-modal__kicker" data-testid="cn-add-widget-modal-kicker">
+				{{ kicker }}
+			</p>
+			<p class="cn-add-widget-modal__title" data-testid="cn-add-widget-modal-title">
+				{{ modalTitle }}
+			</p>
+		</header>
 		<!-- Type selector: shown only in pure-create mode (no preselected
 		     type, no editing widget). -->
 		<div v-if="showTypeSelect" class="cn-add-widget-modal__type">
@@ -76,7 +89,13 @@
 		<!-- Active per-type sub-form. Driven by `<component :is>` from the
 		     shared registry; sub-forms expose `validate()` and either an
 		     `assembledContent` getter or `@update:content` events. -->
-		<div v-if="activeSubFormComponent" class="cn-add-widget-modal__form">
+		<section
+			v-if="activeSubFormComponent"
+			class="cn-add-widget-modal__section cn-add-widget-modal__form"
+			data-testid="cn-add-widget-modal-content">
+			<h3 class="cn-add-widget-modal__section-title">
+				{{ t('nextcloud-vue', 'Content') }}
+			</h3>
 			<component
 				:is="activeSubFormComponent"
 				ref="activeSubForm"
@@ -86,7 +105,7 @@
 				:fileUploadFn="fileUploadFn"
 				:calendarsFetcher="calendarsFetcher"
 				@update:content="onContentUpdate" />
-		</div>
+		</section>
 		<div v-else class="cn-add-widget-modal__empty">
 			{{ t('nextcloud-vue', 'No widget types available') }}
 		</div>
@@ -95,46 +114,57 @@
 		     every consumer so the add/edit experience is identical across apps
 		     (the chrome rides alongside `content` in the submit payload). A type
 		     registered with `noChrome` (e.g. the divider) has no Appearance. -->
-		<div v-if="activeSubFormComponent && !activeTypeNoChrome" class="cn-add-widget-modal__chrome">
-			<h3 class="cn-add-widget-modal__chrome-title">
+		<section
+			v-if="activeSubFormComponent && !activeTypeNoChrome"
+			class="cn-add-widget-modal__section cn-add-widget-modal__chrome"
+			data-testid="cn-add-widget-modal-appearance">
+			<h3 class="cn-add-widget-modal__section-title cn-add-widget-modal__chrome-title">
 				{{ t('nextcloud-vue', 'Appearance') }}
 			</h3>
-			<!-- Title chrome is hidden for types whose sub-form owns the title
-			     (e.g. the data widget's own Title field) so there aren't two
-			     title inputs. -->
-			<template v-if="!activeTypeOwnsTitle">
-				<NcCheckboxRadioSwitch
-					:modelValue="chrome.showTitle"
-					@update:modelValue="chrome.showTitle = $event">
-					{{ t('nextcloud-vue', 'Show title') }}
-				</NcCheckboxRadioSwitch>
-				<NcTextField
-					v-if="chrome.showTitle"
-					:modelValue="chrome.customTitle"
-					:label="t('nextcloud-vue', 'Custom title')"
-					@update:modelValue="chrome.customTitle = $event" />
-			</template>
-			<div class="cn-add-widget-modal__chrome-row">
-				<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Background') }}</span>
-				<CnColorPicker
-					:value="chrome.backgroundColor"
-					clearable
-					@input="chrome.backgroundColor = $event.hex"
-					@clear="chrome.backgroundColor = ''" />
-				<span class="cn-add-widget-modal__chrome-value">
-					{{ chrome.backgroundColor || t('nextcloud-vue', 'Default') }}
-				</span>
+			<!-- Short fields sit two per row from 720 px (board LpWidgetInstellen:
+			     Titel | Kleur); a field marked --full spans both columns. -->
+			<div class="cn-add-widget-modal__grid">
+				<!-- Title chrome is hidden for types whose sub-form owns the title
+				     (e.g. the data widget's own Title field) so there aren't two
+				     title inputs. -->
+				<template v-if="!activeTypeOwnsTitle">
+					<NcCheckboxRadioSwitch
+						class="cn-add-widget-modal__field--full"
+						:modelValue="chrome.showTitle"
+						@update:modelValue="chrome.showTitle = $event">
+						{{ t('nextcloud-vue', 'Show title') }}
+					</NcCheckboxRadioSwitch>
+					<NcTextField
+						v-if="chrome.showTitle"
+						:modelValue="chrome.customTitle"
+						:label="t('nextcloud-vue', 'Custom title')"
+						@update:modelValue="chrome.customTitle = $event" />
+				</template>
+				<div v-if="!activeTypeOwnsBackground" class="cn-add-widget-modal__chrome-row" data-testid="cn-add-widget-modal-background">
+					<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Background') }}</span>
+					<CnColorPicker
+						:value="chrome.backgroundColor"
+						clearable
+						@input="chrome.backgroundColor = $event.hex"
+						@clear="chrome.backgroundColor = ''" />
+					<span class="cn-add-widget-modal__chrome-value">
+						{{ chrome.backgroundColor || t('nextcloud-vue', 'Default') }}
+					</span>
+				</div>
+				<div
+					v-if="!activeTypeOwnsIcon"
+					class="cn-add-widget-modal__chrome-row cn-add-widget-modal__field--full"
+					data-testid="cn-add-widget-modal-icon">
+					<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Icon') }}</span>
+					<CnIconBrowser
+						:value="chrome.customIcon"
+						:uploadFn="uploadFn"
+						allowUrl
+						clearable
+						@input="chrome.customIcon = $event" />
+				</div>
 			</div>
-			<div class="cn-add-widget-modal__chrome-row">
-				<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Icon') }}</span>
-				<CnIconBrowser
-					:value="chrome.customIcon"
-					:uploadFn="uploadFn"
-					allowUrl
-					clearable
-					@input="chrome.customIcon = $event" />
-			</div>
-		</div>
+		</section>
 
 		<template #actions>
 			<NcButton variant="tertiary" :disabled="submitting" @click="onCancel">
@@ -223,6 +253,31 @@ export default {
 		initialType: {
 			type: String,
 			default: null,
+		},
+
+		/**
+		 * Whether the host lets the user choose the type inside the modal. When
+		 * false the type `<select>` never shows: the host picked the type before
+		 * opening (board LpWidgetInstellen: the type is chosen in the widget
+		 * picker). When true (the default, for hosts without a picker of their
+		 * own) the select shows in create mode unless `preselectedType` pins it.
+		 *
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		typeSelect: {
+			type: Boolean,
+			default: true,
+		},
+
+		/**
+		 * A short line shown above the title, e.g. the name of the dashboard the
+		 * widget is set up on (board LpWidgetInstellen). Empty: no kicker.
+		 *
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		kicker: {
+			type: String,
+			default: '',
 		},
 
 		/**
@@ -456,7 +511,31 @@ export default {
 		 * @return {boolean} true only in pure-create mode.
 		 */
 		showTypeSelect() {
-			return !this.editingWidget && !this.preselectedType
+			return this.typeSelect && !this.editingWidget && !this.preselectedType
+		},
+
+		/**
+		 * Whether the active type's sub-form draws its own background colour
+		 * (registry `ownsBackground`), so the Appearance section does not repeat it.
+		 *
+		 * @return {boolean} true when the sub-form owns the background.
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		activeTypeOwnsBackground() {
+			const entry = getWidgetTypeEntry(this.state.type)
+			return !!(entry && entry.ownsBackground)
+		},
+
+		/**
+		 * Whether the active type's sub-form draws its own icon (registry
+		 * `ownsIcon`), so the Appearance section does not repeat it.
+		 *
+		 * @return {boolean} true when the sub-form owns the icon.
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		activeTypeOwnsIcon() {
+			const entry = getWidgetTypeEntry(this.state.type)
+			return !!(entry && entry.ownsIcon)
 		},
 
 		/**
@@ -471,28 +550,34 @@ export default {
 		},
 
 		/**
-		 * Modal heading — flips between Add and Edit based on edit mode.
+		 * Modal heading — "Set up widget: <type name>" in create and edit mode
+		 * alike (board LpWidgetInstellen); "Add Widget" only while no type is
+		 * known yet.
 		 *
 		 * @return {string} the localised modal title.
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
 		 */
 		modalTitle() {
-			return this.editingWidget
-				? t('nextcloud-vue', 'Edit Widget')
-				: t('nextcloud-vue', 'Add Widget')
+			const type = this.state.type || this.editingWidget?.type
+			if (!type) {
+				return t('nextcloud-vue', 'Add Widget')
+			}
+			return t('nextcloud-vue', 'Set up widget: {type}', { type: this.typeDisplayName(type) })
 		},
 
 		/**
-		 * Submit button label — flips between Add and Save based on edit mode.
+		 * Submit button label — "Save" in create and edit mode alike (board
+		 * LpWidgetInstellen: Cancel / Save), "Uploading…" while a commit runs.
 		 *
 		 * @return {string} the localised submit label.
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
 		 */
 		submitLabel() {
 			if (this.submitting) {
 				return t('nextcloud-vue', 'Uploading…')
 			}
-			return this.editingWidget ? t('nextcloud-vue', 'Save') : t('nextcloud-vue', 'Add')
+			return t('nextcloud-vue', 'Save')
 		},
 
 		/**
@@ -925,19 +1010,62 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
-.cn-add-widget-modal__chrome {
+.cn-add-widget-modal__header {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin-block-end: 12px;
+	text-align: start;
+}
+
+.cn-add-widget-modal__kicker {
+	margin: 0;
+	font-size: 13px;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-add-widget-modal__title {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--color-main-text);
+}
+
+.cn-add-widget-modal__section {
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
-	border-top: 1px solid var(--color-border);
-	padding-top: 12px;
 }
 
-.cn-add-widget-modal__chrome-title {
+.cn-add-widget-modal__section-title {
 	margin: 0;
 	font-size: 15px;
 	font-weight: 600;
 	color: var(--color-text-maxcontrast);
+}
+
+.cn-add-widget-modal__chrome {
+	border-top: 1px solid var(--color-border);
+	padding-top: 12px;
+}
+
+/* One column by default; two from a 720 px window (see the container below). */
+.cn-add-widget-modal__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 10px 16px;
+	align-items: center;
+}
+
+@container cn-add-widget (min-width: 720px) {
+	.cn-add-widget-modal__grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.cn-add-widget-modal__field--full {
+		grid-column: 1 / -1;
+	}
 }
 
 .cn-add-widget-modal__chrome-row {
@@ -973,5 +1101,34 @@ export default {
 .cn-add-widget-modal__notice-text {
 	flex: 1 1 auto;
 	min-width: 0;
+}
+</style>
+
+<style>
+/* Unscoped: NcDialog renders these elements, so a scoped selector cannot reach
+   them. The window is wide enough for the board's two-column sections, and the
+   dialog's own centred heading gives way to the board header in the body (it
+   stays in the DOM, visually hidden, as the dialog's accessible name). */
+.modal-container:has(.cn-add-widget-modal) {
+	width: 760px;
+}
+
+.cn-add-widget-modal {
+	width: 100%;
+	container-type: inline-size;
+	container-name: cn-add-widget;
+}
+
+.cn-add-widget-modal .dialog__name {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	min-height: 0;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
 }
 </style>

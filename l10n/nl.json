@@ -3782,7 +3782,9 @@
     "is less than": "is kleiner dan",
     "is set": "is ingevuld",
     "or Rule {n}": "of regel {n}",
-    "vs previous period": "t.o.v. vorige periode"
+    "vs previous period": "t.o.v. vorige periode",
+    "Set up widget: {type}": "Widget instellen: {type}",
+    "Content": "Inhoud"
   },
   "plurals": {
     "{count} member": [

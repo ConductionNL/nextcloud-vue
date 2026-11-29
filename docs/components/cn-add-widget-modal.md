@@ -39,14 +39,20 @@ export default {
 | `show` | `Boolean` | `false` | Toggles visibility. Going `false → true` triggers `resetForm()` (create mode) or `loadEditingWidget()` when `editing-widget` is set. |
 | `preselected-type` | `String` | `null` | When set, the type `<select>` is hidden and the form opens directly on this type (toolbar deep-links). |
 | `initial-type` | `String` | `null` | Create mode only: the form opens on this type, and the type `<select>` stays visible so the user can still change it. Use it when your own picker already asked which kind of widget. An unknown type falls back to the first type; `preselected-type` wins when both are set. |
+| `type-select` | `Boolean` | `true` | Whether the user may choose the type inside the modal. Pass `false` when your own picker chose the type before opening (board LpWidgetInstellen): the type `<select>` then never shows, also with `initial-type`. |
+| `kicker` | `String` | `''` | A short line above the title, e.g. the name of the dashboard the widget is set up on. |
 | `editing-widget` | `{ type: string, content: object }` \| `null` | `null` | When set, the modal opens in edit mode: the type select is hidden (placement type is immutable) and the sub-form is pre-filled from `editingWidget.content`. Must expose `type` and `content`. The Appearance chrome is also seeded from it (`showTitle` / `customTitle` / `customIcon` / `styleConfig.backgroundColor`, falling back to `content`). |
 | `upload-fn` | `Function` \| `null` | `null` | Optional upload transport for the Appearance icon picker: `async (dataUrl: string) => ({ url })` — the icon picker reads the chosen file to a data URL and hands *that* to this function. When null, the icon picker embeds the uploaded image as a data URL (same-origin, CSP-safe). |
 | `file-upload-fn` | `Function` \| `null` | `null` | Optional raw-file upload transport forwarded to the active sub-form as its `file-upload-fn`: `async (file: File) => ({ url })`. A separate prop from `upload-fn` (icon picker, data URL) so the File-typed transport can never reach a sub-form expecting a data URL (e.g. the header form). Sub-forms such as the image widget defer the upload to submit and hand over the raw `File`; the modal awaits the sub-form's `commit()` before emitting `submit`. |
 | `notices` | `Array<{ text, type?, id?, dismissible? }>` | `[]` | Non-fatal notices about the widget, shown as note cards above its form: what the host found about its configuration, such as a filter dimension the dashboard does not publish. `type` is `warning` (default), `info`, `error` or `success`. A `dismissible` notice has a Dismiss button that emits `dismiss-notice` with its `id` (its index without one); the host drops it from `notices`. A `notices` slot in the same place takes anything richer. |
 
-The modal also renders a shared **Appearance** section beneath the per-type
-sub-form — Show title, Custom title, Background (`NcColorPicker`) and Icon
-(`CnIconPicker`) — so every consumer gets the same add/edit chrome. The chosen
+The window follows board LpWidgetInstellen: the `kicker` above a left-aligned
+title "Set up widget: {type}" (the same in create and edit mode), the per-type
+sub-form in a **Content** section, then one shared **Appearance** section —
+Show title, Custom title, Background (`CnColorPicker`) and Icon
+(`CnIconBrowser`), two per row from a 720 px window — and a Cancel / Save
+footer. A registry entry that declares `ownsTitle`, `ownsBackground` or
+`ownsIcon` draws that control in its own form, so Appearance leaves it out. The chosen
 chrome rides alongside the content in the submit payload (see below).
 
 ## Events

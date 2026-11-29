@@ -331,7 +331,7 @@ describe('CnAddWidgetModal', () => {
 		expect(wrapper.vm.state.type).toBe('header')
 		// merged: persisted title over defaults, subtitle keeps default
 		expect(wrapper.vm.state.content).toEqual({ title: 'Hello', subtitle: '' })
-		expect(wrapper.vm.modalTitle).toBe('Edit Widget')
+		expect(wrapper.vm.modalTitle).toBe('Set up widget: Header')
 		expect(wrapper.vm.submitLabel).toBe('Save')
 	})
 
