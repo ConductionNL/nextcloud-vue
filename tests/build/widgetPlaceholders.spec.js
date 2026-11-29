@@ -27,6 +27,12 @@ describe('widget-placeholders.json', () => {
 		expect(collectWidgetPlaceholders()['object-table']).toEqual({ shape: 'rows' })
 	})
 
+	it('maps a single tile to one block, the size of the tile', () => {
+		expect(collectWidgetPlaceholders().tile).toEqual({ shape: 'block' })
+		expect(collectWidgetPlaceholders()['app-tile']).toEqual({ shape: 'block' })
+		expect(collectWidgetPlaceholders()['app-tiles']).toEqual({ shape: 'tiles' })
+	})
+
 	it('reads a shape with a count and refuses an unknown shape', () => {
 		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-placeholders-'))
 		const dir = path.join(root, 'src', 'components', 'CnX')
