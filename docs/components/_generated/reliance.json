@@ -5888,6 +5888,13 @@
 			"via": [],
 			"page": "cn-tile-widget"
 		},
+		"CnTimeCapture": {
+			"direct": 3,
+			"transitive": 1,
+			"tier": "medium",
+			"via": [],
+			"page": "cn-time-capture"
+		},
 		"CnTimeTrackerCreate": {
 			"direct": 1,
 			"transitive": 0,
