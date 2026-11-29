@@ -482,7 +482,7 @@ export default {
 		window.addEventListener('keydown', this._onKey)
 		this._onObjectCreated = (e) => {
 			const d = (e && e.detail) || {}
-			this.wt.notify({
+			this.signal({
 				kind: 'object-created',
 				register: d.register,
 				schema: d.schema,
@@ -624,7 +624,7 @@ export default {
 				return
 			}
 			this._routeUnhook = router.afterEach((to) => {
-				this.wt.notify({ kind: 'route', route: to.name, params: to.params || {} })
+				this.signal({ kind: 'route', route: to.name, params: to.params || {} })
 				// A first-visit tour deferred because the user deep-linked onto a
 				// different page starts once they reach its first-step page.
 				if (this._pendingAutoTour && !this.wt.running.value
@@ -827,7 +827,7 @@ export default {
 			if (!el) {
 				// Optional step whose target is absent → skip; else wait for it.
 				if (this.step.optional) {
-					this.wt.skip()
+					this.skipAbsentStep()
 					return
 				}
 				// Genuinely not in the DOM (nothing to reveal) — wait for it to
@@ -1119,7 +1119,7 @@ export default {
 		armStep(el) {
 			const a = this.step.advanceOn || {}
 			if (a.type === 'click-target' && el) {
-				this._clickHandler = () => this.wt.notify({ kind: 'click' })
+				this._clickHandler = () => this.signal({ kind: 'click' })
 				el.addEventListener('click', this._clickHandler, { once: true })
 			}
 			// Recompute the cutout when the target's size changes — covers a target
@@ -1140,7 +1140,7 @@ export default {
 		armDelay() {
 			const a = (this.step && this.step.advanceOn) || {}
 			if (a.type === 'delay') {
-				this._delayTimer = setTimeout(() => this.wt.notify({ kind: 'delay' }), a.ms || 1500)
+				this._delayTimer = setTimeout(() => this.signal({ kind: 'delay' }), a.ms || 1500)
 			}
 		},
 
@@ -1157,7 +1157,7 @@ export default {
 					this._observer.disconnect()
 					this._observer = null
 					if (this.step.advanceOn && this.step.advanceOn.type === 'element-appears') {
-						this.wt.notify({ kind: 'element' })
+						this.signal({ kind: 'element' })
 					} else {
 						this.locateTarget()
 					}
@@ -1238,12 +1238,41 @@ export default {
 		},
 
 		/**
+		 * Feed an advance signal to the engine. A signal that passes the last
+		 * step ends the tour, so `complete` is emitted as Next does, and the
+		 * host records the tour as finished.
+		 *
+		 * @param {object} signal The advance signal (see `useWalkthrough().notify`).
+		 * @return {void}
+		 */
+		signal(signal) {
+			const wasLast = this.isLast
+			if (this.wt.notify(signal) && wasLast) {
+				this.$emit('complete')
+			}
+		},
+
+		/**
+		 * Skip an optional step whose target is absent. Skipping the last
+		 * step ends the tour, so `complete` is emitted as Next does.
+		 *
+		 * @return {void}
+		 */
+		skipAbsentStep() {
+			const wasLast = this.isLast
+			this.wt.skip()
+			if (wasLast) {
+				this.$emit('complete')
+			}
+		},
+
+		/**
 		 * The coachmark's "Skip" control — ENDS the tour (it does not advance a
 		 * step). Marks the tour complete so the seen-version is persisted and it
 		 * won't auto-reopen, then emits `dismiss` + `complete` (ADR-062: Skip
 		 * dismisses the whole tour; Next is the only control that advances).
 		 * The internal per-step skip (an optional step whose target is absent)
-		 * still uses `wt.skip()` directly in `locateTarget`.
+		 * is `skipAbsentStep()`, called from `locateTarget`.
 		 *
 		 * @return {void}
 		 */
