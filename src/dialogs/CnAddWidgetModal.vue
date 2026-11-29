@@ -12,6 +12,27 @@
 		dialogClasses="cn-add-widget-modal"
 		:closeOnClickOutside="true"
 		@closing="onCancel">
+		<!-- Ready-made widgets the page offers (`config.userWidgets[]`): a
+		     widget the app has already configured, added as it is. -->
+		<section
+			v-if="showPresets"
+			class="cn-add-widget-modal__section cn-add-widget-modal__presets"
+			data-testid="cn-add-widget-modal-presets">
+			<h3 class="cn-add-widget-modal__section-title">
+				{{ t('nextcloud-vue', 'Ready-made widgets') }}
+			</h3>
+			<ul class="cn-add-widget-modal__preset-list">
+				<li v-for="preset in availablePresets" :key="preset.id">
+					<NcButton
+						variant="secondary"
+						:data-testid="`cn-add-widget-modal-preset-${preset.id}`"
+						@click="onPresetPick(preset)">
+						{{ preset.label }}
+					</NcButton>
+				</li>
+			</ul>
+		</section>
+
 		<!-- Type selector: shown only in pure-create mode (no preselected
 		     type, no editing widget). -->
 		<div v-if="showTypeSelect" class="cn-add-widget-modal__type">
@@ -447,8 +468,8 @@ export default {
 		},
 
 		/**
-		 * The hosting page's config, read for `userWidgets[]` when
-		 * `userAddableOnly` is on.
+		 * The hosting page's config, read for `userWidgets[]`: its ready-made
+		 * widgets are offered above the type picker in pure-create mode.
 		 *
 		 * @type {object|null}
 		 */
@@ -580,7 +601,18 @@ export default {
 		 * @return {Array<object>} The offerable presets.
 		 */
 		availablePresets() {
-			return this.userAddableOnly ? userWidgetPresets(this.pageConfig) : []
+			return userWidgetPresets(this.pageConfig)
+		},
+
+		/**
+		 * Whether the ready-made widgets are shown: in pure-create mode, when
+		 * the page offers at least one.
+		 *
+		 * @return {boolean} true when the preset list renders.
+		 * @spec openspec/changes/buildiq-adds-page-presets/specs/buildiq-adds-page-presets/spec.md
+		 */
+		showPresets() {
+			return this.showTypeSelect && this.availablePresets.length > 0
 		},
 
 		/**
@@ -1144,6 +1176,33 @@ export default {
 		},
 
 		/**
+		 * Add a ready-made widget as the page declares it: its type, content,
+		 * title and icon, in one step. The content is copied, so adding the
+		 * same preset twice does not share one object between two widgets.
+		 *
+		 * @param {{ id: string, kind: string, label: string, widget: object }} preset The picked preset.
+		 * @return {void}
+		 * @spec openspec/changes/buildiq-adds-page-presets/specs/buildiq-adds-page-presets/spec.md
+		 */
+		onPresetPick(preset) {
+			const widget = preset && preset.widget && typeof preset.widget === 'object' ? preset.widget : {}
+			const content = widget.content && typeof widget.content === 'object'
+				? JSON.parse(JSON.stringify(widget.content))
+				: {}
+			this.$emit('submit', {
+				type: widget.type || preset.kind,
+				content,
+				chrome: {
+					showTitle: typeof widget.showTitle === 'boolean' ? widget.showTitle : undefined,
+					customTitle: widget.title || preset.label,
+					customIcon: widget.icon || '',
+					backgroundColor: '',
+				},
+				preset: preset.id,
+			})
+		},
+
+		/**
 		 * Commit the active sub-form (e.g. upload a pending image), then build
 		 * the `{type, content}` payload via the composable's `assembleContent()`
 		 * and emit it. The commit is the only step that can hit the network; a
@@ -1274,6 +1333,15 @@ export default {
 .cn-add-widget-modal__languages-help {
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
+}
+
+.cn-add-widget-modal__preset-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
 }
 
 .cn-add-widget-modal__type {
