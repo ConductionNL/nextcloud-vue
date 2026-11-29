@@ -199,6 +199,40 @@ const ALLOWED_TEXT_ALIGN = ['left', 'center', 'right']
 const ALLOWED_VERTICAL_ALIGN = ['top', 'middle', 'bottom']
 const ALLOWED_CTA_STYLES = ['primary', 'secondary', 'ghost']
 
+/*
+ * The content keys this form edits. Every other key in the stored content
+ * (a renderer's own, such as a welcome banner's `banner`, `showWeek` and
+ * `greetingLine`) is kept as it was.
+ */
+const FORM_KEYS = Object.freeze([
+	'title',
+	'subtitle',
+	'greeting',
+	'showDate',
+	'plain',
+	'backgroundImageUrl',
+	'backgroundImageFileId',
+	'backgroundColor',
+	'overlayMode',
+	'overlayColor',
+	'overlayOpacity',
+	'textColor',
+	'textAlign',
+	'verticalAlign',
+	'height',
+	'cta',
+])
+
+/**
+ * The stored content keys this form does not edit.
+ *
+ * @param {object} content The stored content.
+ * @return {object}
+ */
+function keptContent(content) {
+	return Object.fromEntries(Object.entries(content).filter(([key]) => !FORM_KEYS.includes(key)))
+}
+
 const DEFAULT_CONTENT = Object.freeze({
 	title: '',
 	subtitle: '',
@@ -364,6 +398,7 @@ export default {
 			// The picked-but-not-yet-uploaded file. Upload is deferred to commit()
 			// so nothing is written on selection.
 			pendingFile: null,
+			kept: keptContent(initial),
 		}
 	},
 
@@ -463,12 +498,14 @@ export default {
 		},
 
 		/**
-		 * The full content blob assembled from the current field values.
+		 * The full content blob assembled from the current field values, over
+		 * the stored keys the form does not edit.
 		 *
 		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		assembledContent() {
 			return {
+				...this.kept,
 				...this.greetingContent,
 				title: this.title,
 				subtitle: this.subtitle,
