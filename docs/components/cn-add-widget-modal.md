@@ -46,13 +46,18 @@ export default {
 | `file-upload-fn` | `Function` \| `null` | `null` | Optional raw-file upload transport forwarded to the active sub-form as its `file-upload-fn`: `async (file: File) => ({ url })`. A separate prop from `upload-fn` (icon picker, data URL) so the File-typed transport can never reach a sub-form expecting a data URL (e.g. the header form). Sub-forms such as the image widget defer the upload to submit and hand over the raw `File`; the modal awaits the sub-form's `commit()` before emitting `submit`. |
 | `notices` | `Array<{ text, type?, id?, dismissible? }>` | `[]` | Non-fatal notices about the widget, shown as note cards above its form: what the host found about its configuration, such as a filter dimension the dashboard does not publish. `type` is `warning` (default), `info`, `error` or `success`. A `dismissible` notice has a Dismiss button that emits `dismiss-notice` with its `id` (its index without one); the host drops it from `notices`. A `notices` slot in the same place takes anything richer. |
 
-The window follows board LpWidgetInstellen: the `kicker` above a left-aligned
-title "Set up widget: {type}" (the same in create and edit mode), the per-type
-sub-form in a **Content** section, then one shared **Appearance** section —
-Show title, Custom title, Background (`CnColorPicker`) and Icon
-(`CnIconBrowser`), two per row from a 720 px browser window in a 640 px dialog — and a Cancel / Save
-footer. A registry entry that declares `ownsTitle`, `ownsBackground` or
-`ownsIcon` draws that control in its own form, so Appearance leaves it out. The chosen
+The window follows board LpWidgetInstellen and uses the `CnDialog` shell: the
+`kicker` above a left-aligned title "Set up widget: {type}" (the same in create
+and edit mode) with the close button on the title's line, the per-type sub-form
+in a **Content** section, then one shared **Appearance** section (Title and
+Colour (`CnColorPicker`) side by side from a 720 px browser window, Icon
+(`CnIconBrowser`), then the Show title switch), an optional **Preview** section,
+and a Cancel / Save footer. A registry entry that declares `ownsTitle`,
+`ownsBackground` or `ownsIcon` draws that control in its own form, so Appearance
+leaves it out. A registry entry that sets `preview: true` gets the Preview
+section: its renderer is drawn with the current `content` and `preview` set, so
+it shows sample content and sends no request. The `preview` slot (slot props
+`type`, `content`, `chrome`) replaces the drawn preview. The chosen
 chrome rides alongside the content in the submit payload (see below).
 
 ## Events

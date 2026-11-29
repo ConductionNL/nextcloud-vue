@@ -1,5 +1,7 @@
 {
   "translations": {
+    "Preview": "Voorbeeld",
+    "Enter the date property to count down to.": "Vul de datumeigenschap in waar naartoe wordt afgeteld.",
     "Date field for the period": "Datumveld voor de periode",
     "None: the widget does not follow the period": "Geen: de widget volgt de periode niet",
     "Columns run from 1 to 6, so {typed} became {clamped}.": "Kolommen lopen van 1 tot 6, dus {typed} werd {clamped}.",

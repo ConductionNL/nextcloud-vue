@@ -4,7 +4,8 @@
  *
  * CnAddWidgetModal follows board LpWidgetInstellen: a kicker above a
  * "Set up widget: <type>" title in both modes, no type select when the host
- * picked the type, one Content and one Appearance section, Cancel / Save.
+ * picked the type, one Content and one Appearance section, an optional
+ * Preview, Cancel / Save, in the CnDialog shell (close button on the title line).
  *
  * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
  */
@@ -50,14 +51,14 @@ describe('CnAddWidgetModal board LpWidgetInstellen', () => {
 		const wrapper = mount(Modal, {
 			propsData: { show: true, initialType: 'livetile', typeSelect: false, kicker: 'Managementinformatie' },
 		})
-		expect(wrapper.find('[data-testid="cn-add-widget-modal-title"]').text()).toBe('Set up widget: Live data')
-		expect(wrapper.find('[data-testid="cn-add-widget-modal-kicker"]').text()).toBe('Managementinformatie')
+		expect(wrapper.find('[data-testid="cn-dialog-title"]').text()).toBe('Set up widget: Live data')
+		expect(wrapper.find('[data-testid="cn-dialog-eyebrow"]').text()).toBe('Managementinformatie')
 	})
 
 	it('shows no kicker when none is given', () => {
 		const Modal = loadModal({ text: { displayName: 'Text' } })
 		const wrapper = mount(Modal, { propsData: { show: true, preselectedType: 'text' } })
-		expect(wrapper.find('[data-testid="cn-add-widget-modal-kicker"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-dialog-eyebrow"]').exists()).toBe(false)
 	})
 
 	it('uses the same title in edit mode', () => {
@@ -114,6 +115,70 @@ describe('CnAddWidgetModal board LpWidgetInstellen', () => {
 		const wrapper = mount(Modal, { propsData: { show: true, preselectedType: 'own' } })
 		expect(wrapper.find('[data-testid="cn-add-widget-modal-content"]').exists()).toBe(true)
 		expect(wrapper.find('[data-testid="cn-add-widget-modal-appearance"]').exists()).toBe(false)
+	})
+
+	it('draws its header through the CnDialog shell, close button in line', () => {
+		const Modal = loadModal({ text: { displayName: 'Text' } })
+		const wrapper = mount(Modal, { propsData: { show: true, preselectedType: 'text', kicker: 'Werkplek' } })
+		const header = wrapper.find('[data-testid="cn-dialog-header"]')
+		expect(header.exists()).toBe(true)
+		expect(header.find('[data-testid="cn-dialog-title"]').text()).toBe('Set up widget: Text')
+		expect(header.find('[data-testid="cn-dialog-close"]').exists()).toBe(true)
+	})
+
+	it('closes from the header close button', async () => {
+		const Modal = loadModal({ text: { displayName: 'Text' } })
+		const wrapper = mount(Modal, { propsData: { show: true, preselectedType: 'text' } })
+		await wrapper.find('[data-testid="cn-dialog-header"] [data-testid="cn-dialog-close"]').trigger('click')
+		expect(wrapper.emitted('close')).toHaveLength(1)
+	})
+
+	it('lays out Appearance as the board draws it: Title, Colour, Icon, then Show title', () => {
+		const Modal = loadModal({ text: { displayName: 'Text' } })
+		const wrapper = mount(Modal, { propsData: { show: true, preselectedType: 'text' } })
+		const grid = wrapper.find('[data-testid="cn-add-widget-modal-appearance"] .cn-add-widget-modal__grid')
+		const ids = grid.element.children
+		const order = Array.from(ids).map((el) => el.getAttribute('data-testid'))
+		expect(order).toEqual([
+			'cn-add-widget-modal-title-field',
+			'cn-add-widget-modal-background',
+			'cn-add-widget-modal-icon',
+			'cn-add-widget-modal-show-title',
+		])
+		expect(wrapper.text()).not.toContain('Custom title')
+	})
+
+	it('shows no title controls when the form owns the title', () => {
+		const Modal = loadModal({ own: { displayName: 'Own', ownsTitle: true } })
+		const wrapper = mount(Modal, { propsData: { show: true, preselectedType: 'own' } })
+		expect(wrapper.find('[data-testid="cn-add-widget-modal-title-field"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-add-widget-modal-show-title"]').exists()).toBe(false)
+	})
+
+	it('adds a Preview section after Appearance for a type that sets preview', () => {
+		const renderer = {
+			name: 'PreviewRenderer',
+			props: { content: { type: Object, default: () => ({}) }, preview: { type: Boolean, default: false } },
+			render() {
+				return h('div', { class: 'preview-renderer', 'data-preview': String(this.preview) })
+			},
+		}
+		const Modal = loadModal({ news: { displayName: 'News', preview: true, renderer } })
+		const wrapper = mount(Modal, { propsData: { show: true, preselectedType: 'news' } })
+		const sections = wrapper.findAll('section.cn-add-widget-modal__section')
+		expect(sections.map((s) => s.attributes('data-testid'))).toEqual([
+			'cn-add-widget-modal-content',
+			'cn-add-widget-modal-appearance',
+			'cn-add-widget-modal-preview',
+		])
+		expect(sections[2].find('h3').text()).toBe('Preview')
+		expect(sections[2].find('.preview-renderer').attributes('data-preview')).toBe('true')
+	})
+
+	it('adds no Preview section for a type without preview', () => {
+		const Modal = loadModal({ text: { displayName: 'Text' } })
+		const wrapper = mount(Modal, { propsData: { show: true, preselectedType: 'text' } })
+		expect(wrapper.find('[data-testid="cn-add-widget-modal-preview"]').exists()).toBe(false)
 	})
 
 	it('reads Save on the submit button in create and edit mode', () => {
