@@ -10,8 +10,8 @@
 		@keydown.esc.stop="onEscape">
 		<!-- The card title a detail page's side column hands a self-titled
 		     widget (PqCampagne "In deze campagne"). -->
-		<h3 v-if="title" class="cn-menu-widget__title" data-testid="cn-menu-widget-title">
-			{{ title }}
+		<h3 v-if="heading" class="cn-menu-widget__title" data-testid="cn-menu-widget-title">
+			{{ heading }}
 		</h3>
 		<!-- Empty state -->
 		<div
@@ -73,6 +73,10 @@
 							<CnMenuItemIcon v-if="item.icon" :icon="item.icon" />
 						</span>
 						<span class="cn-menu-widget__label">{{ item.label }}</span>
+						<OpenInNew v-if="item.openInNewTab === true"
+							class="cn-menu-widget__new-tab"
+							:size="14"
+							:title="t('nextcloud-vue', 'Opens in a new tab')" />
 					</component>
 				</li>
 			</ul>
@@ -96,6 +100,10 @@
 							<CnMenuItemIcon v-if="child.icon" :icon="child.icon" />
 						</span>
 						<span class="cn-menu-widget__label">{{ child.label }}</span>
+						<OpenInNew v-if="child.openInNewTab === true"
+							class="cn-menu-widget__new-tab"
+							:size="14"
+							:title="t('nextcloud-vue', 'Opens in a new tab')" />
 					</component>
 					<ul
 						v-if="hasChildren(child)"
@@ -115,6 +123,10 @@
 									<CnMenuItemIcon v-if="leaf.icon" :icon="leaf.icon" />
 								</span>
 								<span class="cn-menu-widget__label">{{ leaf.label }}</span>
+								<OpenInNew v-if="leaf.openInNewTab === true"
+									class="cn-menu-widget__new-tab"
+									:size="14"
+									:title="t('nextcloud-vue', 'Opens in a new tab')" />
 							</component>
 						</li>
 					</ul>
@@ -152,6 +164,10 @@
 						<CnMenuItemIcon v-if="item.icon" :icon="item.icon" />
 					</span>
 					<span class="cn-menu-widget__label">{{ item.label }}</span>
+					<OpenInNew v-if="item.openInNewTab === true"
+						class="cn-menu-widget__new-tab"
+						:size="14"
+						:title="t('nextcloud-vue', 'Opens in a new tab')" />
 					<span v-if="hasChildren(item)" class="cn-menu-widget__caret" aria-hidden="true">▾</span>
 				</component>
 				<ul
@@ -176,6 +192,10 @@
 								<CnMenuItemIcon v-if="child.icon" :icon="child.icon" />
 							</span>
 							<span class="cn-menu-widget__label">{{ child.label }}</span>
+							<OpenInNew v-if="child.openInNewTab === true"
+								class="cn-menu-widget__new-tab"
+								:size="14"
+								:title="t('nextcloud-vue', 'Opens in a new tab')" />
 							<span v-if="hasChildren(child)" class="cn-menu-widget__caret cn-menu-widget__caret--right" aria-hidden="true">▸</span>
 						</component>
 						<ul
@@ -198,6 +218,10 @@
 										<CnMenuItemIcon v-if="leaf.icon" :icon="leaf.icon" />
 									</span>
 									<span class="cn-menu-widget__label">{{ leaf.label }}</span>
+									<OpenInNew v-if="leaf.openInNewTab === true"
+										class="cn-menu-widget__new-tab"
+										:size="14"
+										:title="t('nextcloud-vue', 'Opens in a new tab')" />
 								</component>
 							</li>
 						</ul>
@@ -205,11 +229,18 @@
 				</ul>
 			</li>
 		</ul>
+		<p
+			v-if="!isEmpty && showsGroupsLine"
+			class="cn-menu-widget__groups-line"
+			data-testid="cn-menu-widget-groups-line">
+			{{ t('nextcloud-vue', 'You only see the items for your groups') }}
+		</p>
 	</div>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import CnMenuItemIcon from './CnMenuItemIcon.vue'
 import CnMenuTreeNode from './CnMenuTreeNode.vue'
 import { cnFetchJson } from '../../utils/cnFetch.js'
@@ -217,7 +248,7 @@ import { normalizeFacets } from '../../utils/facets.js'
 import { followLinkClick } from '../../utils/linkNavigation.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
-import { computeActivePath, isActiveItem, isRouterPath, menuLinkAttrs, routerBase, toRoutePath } from './menuActive.js'
+import { computeActivePath, isActiveItem, isRouterPath, menuHasGroupItems, menuItemLinkAttrs, menuLinkAttrs, routerBase, toRoutePath } from './menuActive.js'
 
 const VALID_STYLES = ['dropdown', 'megamenu', 'tree']
 
@@ -293,6 +324,7 @@ export default {
 	components: {
 		CnMenuTreeNode,
 		CnMenuItemIcon,
+		OpenInNew,
 	},
 
 	inject: {
@@ -423,6 +455,29 @@ export default {
 		 */
 		isEmpty() {
 			return this.items.length === 0
+		},
+
+		/**
+		 * The widget heading: the host's card title, else the content's own
+		 * `title` (REQ-MENU-001).
+		 *
+		 * @return {string} the heading, '' for none.
+		 */
+		heading() {
+			if (this.title) {
+				return this.title
+			}
+			return typeof this.content?.title === 'string' ? this.content.title : ''
+		},
+
+		/**
+		 * Whether to say under the menu that the reader sees only the items
+		 * for their groups: some item of the full tree has groups (REQ-MENU-001).
+		 *
+		 * @return {boolean} true when the menu is filtered per group.
+		 */
+		showsGroupsLine() {
+			return menuHasGroupItems(this.content)
 		},
 
 		/**
@@ -977,7 +1032,7 @@ export default {
 		 * @return {object} the `href` (plus `target` / `rel` for external URLs).
 		 */
 		linkAttrs(item) {
-			return menuLinkAttrs(item.url, this.$router)
+			return menuItemLinkAttrs(item, this.$router)
 		},
 
 		/**
@@ -1004,7 +1059,7 @@ export default {
 				return
 			}
 			this.closeAll()
-			if (isRouterPath(item.url)) {
+			if (isRouterPath(item.url) && item.openInNewTab !== true) {
 				followLinkClick(event, toRoutePath(item.url, this.$router), this.$router)
 			}
 		},
@@ -1060,7 +1115,7 @@ export default {
 			this.closeAll()
 			const url = item.url
 			const { href } = menuLinkAttrs(url, this.$router)
-			if (this.isExternal(url)) {
+			if (this.isExternal(url) || item.openInNewTab === true) {
 				if (typeof window !== 'undefined' && typeof window.open === 'function') {
 					window.open(href, '_blank', 'noopener,noreferrer')
 				}
@@ -1121,6 +1176,18 @@ export default {
 	padding: 4px;
 	color: var(--color-main-text);
 	font-size: 14px;
+}
+
+.cn-menu-widget__new-tab {
+	flex: none;
+	margin-inline-start: 4px;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-menu-widget__groups-line {
+	margin: 8px 0 0;
+	font-size: var(--font-size-small, 13px);
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-menu-widget__title {

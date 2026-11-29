@@ -303,13 +303,13 @@ describe('menu registry registration', () => {
 		expect(entry).not.toBeNull()
 		expect(entry.renderer).toBeTruthy()
 		expect(entry.form).toBeTruthy()
-		expect(entry.defaultContent).toMatchObject({
+		expect(entry.defaultContent).toEqual({
+			title: 'Menu',
 			items: [],
-			style: 'dropdown',
-			orientation: 'horizontal',
+			style: 'tree',
 			showIcons: true,
-			expandedByDefault: false,
-			activeItemHighlight: 'underline',
+			expandedByDefault: true,
+			activeItemHighlight: 'background',
 		})
 		expect(mod.listWidgetTypes()).toContain('menu')
 	})
