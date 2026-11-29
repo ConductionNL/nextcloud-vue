@@ -511,6 +511,7 @@ import { foldDottedFields, isDottedKey, spreadDottedFields } from '../../utils/d
 import { groupDisplayName, loadGroupDisplayName, searchNextcloudGroups } from '../../utils/groupAutocomplete.js'
 import { humaniseKey } from '../../utils/humaniseKey.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
+import { isOptionsFrom, loadOptionsFrom } from '../../utils/optionsFrom.js'
 import { PANEL_ACTION_SINK } from '../../utils/panelActions.js'
 import { readPath } from '../../utils/readPath.js'
 import { readRelatedOnce } from '../../utils/readRelatedOnce.js'
@@ -802,6 +803,9 @@ export default {
 		 * - `tagPills` (boolean) — With `widget: "tags"`: the value reads as pills, each with a
 		 *   remove button that saves at once, and an add button (`addTagLabel`, default "+ Label")
 		 *   that opens the tags editor; both only while the field is editable
+		 * - `optionsFrom` (object) — Read the picker's options, in their order, and the value's
+		 *   label from a source (`{ url, responsePath?, valueField?, labelField? }` or
+		 *   `{ register, schema }`, as on a form field); the schema's enum is the fallback
 		 * - `widget` (string) — Override the widget type for editing
 		 * - `formatter` (string) — Display the value through the formatter
 		 *   registered under this id on CnAppRoot (`cnFormatters`), called as
@@ -988,6 +992,8 @@ export default {
 			saving: false,
 			/** Resolved display labels for related-object fields, keyed by field key */
 			relatedLabels: {},
+			/** Options an `optionsFrom` field read from its source, by field key ({ id, label }[]), in the source's order. */
+			sourcedOptions: {},
 			/** Name-labeled picker options per relation field key ({ id, label }[]). */
 			relationOptions: {},
 			/** Whether relation picker options are being fetched. */
@@ -1127,6 +1133,16 @@ export default {
 		},
 
 		/**
+		 * The keys of the fields whose options come from a source (`optionsFrom`).
+		 *
+		 * @return {string} The keys, joined, so the watcher fires only when the set changes.
+		 * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+		 */
+		sourcedFieldKeys() {
+			return this.resolvedFields.filter((field) => isOptionsFrom(field.optionsFrom)).map((field) => field.key).join('|')
+		},
+
+		/**
 		 * The translated display label for an enum value, or null when the field
 		 * is not an enum (or the value is absent) and normal formatting applies.
 		 *
@@ -1141,6 +1157,11 @@ export default {
 			return (field, raw) => {
 				if (raw === null || raw === undefined || raw === '') {
 					return null
+				}
+				// A source's label wins: the source names the value as the reader sees it.
+				const sourced = this.sourcedOptionFor(field, raw)
+				if (sourced !== null) {
+					return sourced.label
 				}
 				const values = Array.isArray(field.enum) ? field.enum : null
 				if (values === null || !values.includes(raw)) {
@@ -1299,6 +1320,12 @@ export default {
 	watch: {
 		'resolvedFields.length': function() {
 			this.scheduleFit()
+		},
+		sourcedFieldKeys: {
+			immediate: true,
+			handler() {
+				this.loadSourcedOptions()
+			},
 		},
 
 		collapsedFields() {
@@ -2464,7 +2491,50 @@ export default {
 			return { id: val, label: String(val) }
 		},
 
+		/**
+		 * Read the options of every `optionsFrom` field once. A failed read
+		 * gives none, and the picker falls back to the schema's enum.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+		 */
+		async loadSourcedOptions() {
+			const fields = this.resolvedFields.filter((field) => isOptionsFrom(field.optionsFrom) && !(field.key in this.sourcedOptions))
+			await Promise.all(fields.map(async (field) => {
+				// Claimed before the read, so a second change of the field set reads it once.
+				this.sourcedOptions = { ...this.sourcedOptions, [field.key]: [] }
+				let options = []
+				try {
+					options = await loadOptionsFrom(field.optionsFrom, {})
+				} catch {
+					options = []
+				}
+				this.sourcedOptions = { ...this.sourcedOptions, [field.key]: options }
+			}))
+		},
+
+		/**
+		 * The option a source gave for a value, or null.
+		 *
+		 * @param {object} field The resolved field.
+		 * @param {unknown} raw The stored value.
+		 * @return {{id: (string|number), label: string}|null}
+		 * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+		 */
+		sourcedOptionFor(field, raw) {
+			const options = this.sourcedOptions[field.key]
+			if (!Array.isArray(options) || options.length === 0) {
+				return null
+			}
+			return options.find((option) => String(option.id) === String(raw)) || null
+		},
+
 		getSelectOptions(field) {
+			// A source's options, in the source's order, win over the enum.
+			const sourced = this.sourcedOptions[field.key]
+			if (Array.isArray(sourced) && sourced.length > 0) {
+				return sourced.map((option) => ({ id: option.id, label: option.label }))
+			}
 			if (field.enum) {
 				return field.enum.map((val) => this._normalizeOption(val))
 			}
