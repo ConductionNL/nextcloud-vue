@@ -12,7 +12,7 @@
  */
 
 import { reactive } from 'vue'
-import { resolveNextcloudUser } from './userAutocomplete.js'
+import { primeNextcloudUser, resolveNextcloudUser } from './userAutocomplete.js'
 
 const names = reactive({})
 
@@ -40,6 +40,30 @@ export function userDisplayName(uid) {
 			.catch(() => { names[id] = id })
 	}
 	return ''
+}
+
+/**
+ * Start looking a user id's display name up now, in the calling task, so the
+ * request runs beside the render that will show it; a later
+ * {@link userDisplayName} reads the same cache entry. Does nothing for an id
+ * already known or being looked up.
+ *
+ * @param {unknown} uid The user id.
+ * @return {void}
+ * @spec openspec/changes/screens-header-meta-tokens/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
+ */
+export function primeUserDisplayName(uid) {
+	if (uid === null || uid === undefined || uid === '' || typeof uid === 'object') {
+		return
+	}
+	const id = String(uid)
+	if (names[id] !== undefined) {
+		return
+	}
+	names[id] = null
+	primeNextcloudUser(id)
+		.then((option) => { names[id] = option && option.label ? String(option.label) : id })
+		.catch(() => { names[id] = id })
 }
 
 /**

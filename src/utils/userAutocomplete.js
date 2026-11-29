@@ -15,6 +15,7 @@
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
+import { fetchAutocompleteNow } from './autocompleteNow.js'
 
 /**
  * The signed-in user as a picker option, or null when nobody is signed in.
@@ -235,7 +236,48 @@ function lookUpUser(uid, fallback) {
 	if (USER_LOOKUPS_IN_FLIGHT.has(uid)) {
 		return USER_LOOKUPS_IN_FLIGHT.get(uid)
 	}
-	const lookup = searchNextcloudUsers(uid).then((results) => results.find((opt) => opt.id === uid) || fallback)
+	return shareLookup(uid, searchNextcloudUsers(uid).then((results) => results.find((opt) => opt.id === uid) || fallback))
+}
+
+/**
+ * Resolve a uid like {@link resolveNextcloudUser}, but send the request now,
+ * in the calling task, so it runs beside a render that is about to show the
+ * user (a list page calls this when its rows arrive, before the cells
+ * mount). A lookup of the same uid already running is shared, and the cells'
+ * own lookups share this one while it runs.
+ *
+ * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-a-user-name-lookup-that-is-running-is-shared
+ * @param {string} uid The stored user UID.
+ * @return {Promise<{id: string, label: string}>} The resolved option.
+ */
+export function primeNextcloudUser(uid) {
+	const fallback = { id: String(uid), label: String(uid) }
+	if (uid === undefined || uid === null || uid === '') {
+		return Promise.resolve(fallback)
+	}
+	const id = String(uid)
+	const me = currentUserOption()
+	if (me && me.id === id) {
+		return Promise.resolve(me)
+	}
+	if (USER_LOOKUPS_IN_FLIGHT.has(id)) {
+		return USER_LOOKUPS_IN_FLIGHT.get(id)
+	}
+	const lookup = fetchAutocompleteNow(id, 0).then(
+		(list) => list.map(toUserOption).find((opt) => opt !== null && opt.id === id) || fallback,
+		() => fallback,
+	)
+	return shareLookup(id, lookup)
+}
+
+/**
+ * Keep a running lookup of `uid` for other callers until it settles.
+ *
+ * @param {string} uid The user id.
+ * @param {Promise<{id: string, label: string}>} lookup The lookup.
+ * @return {Promise<{id: string, label: string}>} The same lookup.
+ */
+function shareLookup(uid, lookup) {
 	USER_LOOKUPS_IN_FLIGHT.set(uid, lookup)
 	const forget = () => {
 		if (USER_LOOKUPS_IN_FLIGHT.get(uid) === lookup) {
