@@ -15,7 +15,7 @@ An admin page keeps its open tab in the address fragment without writing fragmen
 ### Requirement: The admin shell can keep the open tab in the fragment
 
 With `tabInFragment`, CnAdminSettingsShell SHALL read the open tab from the address fragment (`#<id>`) on mount,
-SHALL write `#<id>` without a new history entry when the reader picks a tab, and SHALL open the tab the fragment
+SHALL write `#<id>` as a new history entry when the reader picks a tab (so Back returns to the tab open before it), and SHALL open the tab the fragment
 names when the fragment changes. It SHALL NOT read or write `tabQueryKey` while `tabInFragment` is on. Without
 `tabInFragment` the query parameter behaviour is unchanged.
 
@@ -29,6 +29,12 @@ names when the fragment changes. It SHALL NOT read or write `tabQueryKey` while 
 - **GIVEN** a shell with `tabInFragment`
 - **WHEN** the reader picks the tab `sjablonen`
 - **THEN** the address fragment is `#sjablonen` and the query string is unchanged
+
+#### Scenario: Back returns to the previous tab
+
+- **GIVEN** a shell with `tabInFragment` on its first tab
+- **WHEN** the reader picks `sjablonen`, then `delen`, then goes Back
+- **THEN** each pick added one history entry and the `sjablonen` tab is open again
 
 #### Scenario: The fragment changes
 
