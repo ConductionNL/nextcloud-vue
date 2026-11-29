@@ -346,7 +346,10 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .modal-mask {
 .cn-dialog__head {
 	position: sticky;
 	top: 0;
-	z-index: 2;
+	/* Above the stacking layers fields set in the body (NcSelect's selected
+	   value is z-index 2, its chevron and clear button 999), so nothing
+	   scrolls over the head. */
+	z-index: 1000;
 	display: flex;
 	flex-direction: column;
 	background-color: var(--color-main-background);
@@ -357,6 +360,9 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .modal-mask {
    22px under the header, as most dialog boards draw it (DqBerichtVersturen,
    DqOverdragen, DqNieuweZaak, DqBesluit): the 18px gap plus 4px. */
 .cn-dialog-board .dialog__content > .cn-dialog__head {
+	/* A sticky box stops at the scroller's padding edge; -22px takes it to
+	   the top, so the fields scrolling by do not show above the title. */
+	top: -22px;
 	margin-top: -22px;
 	margin-bottom: 4px;
 	padding-top: 22px;
@@ -526,6 +532,25 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .modal-mask {
 
 .cn-dialog-board .dialog__content .v-select.select.vs--multiple:not(.vs--disabled) .vs__dropdown-toggle:focus-within {
 	border-color: var(--color-main-text);
+}
+
+/* A multiple select's label stands above its field like every other field
+   label. NcSelect draws it inside the field as a placeholder, where the
+   search input painted over it, so the field showed no label at all
+   (launchpad LpDashboardInstellingen "Drill-down levels"). The doubled
+   class outranks NcSelect's filled and open label rules. */
+.cn-dialog-board .dialog__content .nc-select.v-select.select.vs--multiple .select__label.select__label {
+	position: static;
+	display: block;
+	max-width: 100%;
+	margin: 0 0 4px;
+	transform: none;
+	color: var(--color-main-text);
+	font-size: var(--cn-field-label-size, 14px);
+	font-weight: 600;
+	line-height: normal;
+	pointer-events: auto;
+	transition: none;
 }
 
 .cn-dialog-board .dialog__content .v-select.select.vs--multiple .input-field__main-wrapper {
