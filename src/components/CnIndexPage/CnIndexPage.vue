@@ -2487,6 +2487,20 @@ export default {
 		},
 
 		/**
+		 * The delete-saved-view confirm's sentence on what stays, in the app's
+		 * own words (manifest `config.savedViewDeleteStays`), such as "The cases
+		 * themselves stay." (DqFilterVerwijderen "De zaken zelf blijven staan.").
+		 * Translated through the app's catalogue; "This cannot be undone." follows
+		 * it. Empty (the default) keeps "The items themselves stay."
+		 *
+		 * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
+		 */
+		savedViewDeleteStays: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Named values the board count line can carry besides `{shown}` and
 		 * `{total}` (manifest `config.countValues`), each written as a template
 		 * token with a format: `{pipeline|currency:EUR}`. An entry is a sum or
@@ -8562,19 +8576,31 @@ export default {
 		/**
 		 * Confirmation message for the delete-saved-view dialog.
 		 *
+		 * In the board look the view's name is the confirm's subtitle
+		 * (`deleteViewSubtitle`), so the sentence says "The view" as the board
+		 * words it; the Nextcloud look names it in the sentence. What stays is
+		 * the page's own `savedViewDeleteStays` when it gives one.
+		 *
 		 * @return {string}
+		 * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
 		 */
 		deleteViewMessage() {
 			if (!this.viewPendingDelete) {
 				return ''
 			}
 			const view = this.viewPendingDelete
-			const parts = [t('nextcloud-vue', 'The view "{name}" leaves your list and the menu on the left.', { name: view.name })]
+			const parts = [this.isBoardLook
+				? t('nextcloud-vue', 'The view leaves your list and the menu on the left.')
+				: t('nextcloud-vue', 'The view "{name}" leaves your list and the menu on the left.', { name: view.name })]
 			const audience = normalizeSharedWith(view.sharedWith).map((e) => e.user || e.group)
 			if (audience.length > 0) {
 				parts.push(t('nextcloud-vue', 'It is shared with {names}; it leaves their lists too.', { names: audience.join(', ') }))
 			}
-			parts.push(t('nextcloud-vue', 'The items themselves stay. This cannot be undone.'))
+			if (this.savedViewDeleteStays) {
+				parts.push(this.cnTranslate(this.savedViewDeleteStays), t('nextcloud-vue', 'This cannot be undone.'))
+			} else {
+				parts.push(t('nextcloud-vue', 'The items themselves stay. This cannot be undone.'))
+			}
 			return parts.join(' ')
 		},
 
