@@ -109,6 +109,13 @@ describe('CnAddWidgetModal board LpWidgetInstellen', () => {
 		expect(plain.find('[data-testid="cn-add-widget-modal-icon"]').exists()).toBe(true)
 	})
 
+	it('adds no Appearance section when the form owns title, background and icon', () => {
+		const Modal = loadModal({ own: { displayName: 'Own', ownsTitle: true, ownsBackground: true, ownsIcon: true } })
+		const wrapper = mount(Modal, { propsData: { show: true, preselectedType: 'own' } })
+		expect(wrapper.find('[data-testid="cn-add-widget-modal-content"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="cn-add-widget-modal-appearance"]').exists()).toBe(false)
+	})
+
 	it('reads Save on the submit button in create and edit mode', () => {
 		const Modal = loadModal({ text: { displayName: 'Text' } })
 		const create = mount(Modal, { propsData: { show: true, preselectedType: 'text' } })

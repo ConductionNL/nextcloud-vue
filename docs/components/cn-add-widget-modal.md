@@ -50,7 +50,7 @@ The window follows board LpWidgetInstellen: the `kicker` above a left-aligned
 title "Set up widget: {type}" (the same in create and edit mode), the per-type
 sub-form in a **Content** section, then one shared **Appearance** section —
 Show title, Custom title, Background (`CnColorPicker`) and Icon
-(`CnIconBrowser`), two per row from a 720 px window — and a Cancel / Save
+(`CnIconBrowser`), two per row from a 720 px browser window in a 640 px dialog — and a Cancel / Save
 footer. A registry entry that declares `ownsTitle`, `ownsBackground` or
 `ownsIcon` draws that control in its own form, so Appearance leaves it out. The chosen
 chrome rides alongside the content in the submit payload (see below).
