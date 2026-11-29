@@ -33,6 +33,7 @@
 					ref="inputRef"
 					:modelValue="colorTextValue"
 					:placeholder="colorPlaceholder"
+					:aria-label="displayName || propertyKey"
 					@update:modelValue="onColorTextInput($event)" />
 			</div>
 			<NcDateTimePicker
@@ -47,6 +48,7 @@
 				ref="inputRef"
 				:modelValue="stringValue"
 				:placeholder="displayName"
+				:aria-label="displayName || propertyKey"
 				:rows="textareaRows"
 				:maxlength="maxLengthAttr"
 				class="cn-advanced-form-dialog__textarea"
@@ -116,6 +118,7 @@
 				:modelValue="stringValue"
 				:type="inputType"
 				:placeholder="displayName"
+				:aria-label="displayName || propertyKey"
 				:min="minimum"
 				:max="maximum"
 				:step="step"
