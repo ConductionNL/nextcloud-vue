@@ -55,10 +55,8 @@ describe('CnAdminSettingsShell board header', () => {
 		expect(mountShell({ look: 'nextcloud' }).classes()).not.toContain('cn-look-board')
 	})
 
-	it('hands the buildiq square a link to the app opened in edit mode', () => {
+	it('draws no buildiq square in the header', () => {
 		const wrapper = mountShell({ look: 'board' })
-		const square = wrapper.findComponent({ name: 'CnBuildiqEditButton' })
-		expect(square.exists()).toBe(true)
-		expect(square.props('href')).toContain('/apps/launchpad/?cn_edit=1')
+		expect(wrapper.findComponent({ name: 'CnBuildiqEditButton' }).exists()).toBe(false)
 	})
 })

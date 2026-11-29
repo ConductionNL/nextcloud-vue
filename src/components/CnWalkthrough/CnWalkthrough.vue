@@ -1029,8 +1029,8 @@ export default {
 		},
 
 		/**
-		 * Position the coachmark near the target with a simple flip so it stays
-		 * on-screen.
+		 * Position the coachmark beside the target on a side with room for it,
+		 * so it stays on-screen and off its own anchor.
 		 *
 		 * @spec openspec/changes/cn-walkthrough-engine/specs/cn-walkthrough/spec.md
 		 * @return {void}
@@ -1045,16 +1045,30 @@ export default {
 			const gap = 12
 			const vw = window.innerWidth
 			const vh = window.innerHeight
+			// `this.rect` and the card position live in overlay-relative space
+			// (host-subtracted); the room around the target is measured against
+			// the real viewport, so add the overlay's own offset back.
+			const ho = this._hostOffset || { top: 0, left: 0 }
 			const r = this.rect
-			let placement = this.step.placement && this.step.placement !== 'auto' ? this.step.placement : 'bottom'
+			const room = {
+				bottom: vh - (r.top + ho.top + r.height) - gap * 2,
+				top: r.top + ho.top - gap * 2,
+				right: vw - (r.left + ho.left + r.width) - gap * 2,
+				left: r.left + ho.left - gap * 2,
+			}
+			const opposite = { bottom: 'top', top: 'bottom', left: 'right', right: 'left' }
+			const fits = (side) => room[side] >= (side === 'top' || side === 'bottom' ? ch : cw)
+			const wanted = this.step.placement && this.step.placement !== 'auto' ? this.step.placement : 'bottom'
+			let placement = room[wanted] === undefined ? 'bottom' : wanted
+			if (!fits(placement)) {
+				// The other side of the same axis, then below or above the
+				// target, and when nothing fits the side with the most room, so
+				// the card covers as little of its own anchor as possible.
+				placement = [opposite[placement], 'bottom', 'top'].find(fits)
+					|| (room.bottom >= room.top ? 'bottom' : 'top')
+			}
 			let top
 			let left
-			if (placement === 'bottom' && r.top + r.height + gap + ch > vh) {
-				placement = 'top'
-			}
-			if (placement === 'top' && r.top - gap - ch < 0) {
-				placement = 'bottom'
-			}
 			if (placement === 'bottom') {
 				top = r.top + r.height + gap
 				left = r.left
@@ -1068,12 +1082,8 @@ export default {
 				top = r.top
 				left = r.left + r.width + gap
 			}
-			// Clamp to the viewport. `left`/`top` live in overlay-relative space
-			// (this.rect was host-subtracted), so the viewport bounds must be
-			// host-subtracted too — otherwise a scrolled/transformed host would
-			// let the card render off-screen (ADR-062: the coachmark is always
-			// fully on-screen).
-			const ho = this._hostOffset || { top: 0, left: 0 }
+			// Clamp to the viewport, in overlay-relative space (ADR-062: the
+			// coachmark is always fully on-screen).
 			left = Math.max(gap - ho.left, Math.min(left, vw - cw - gap - ho.left))
 			top = Math.max(gap - ho.top, Math.min(top, vh - ch - gap - ho.top))
 			this.cardPlacement = placement
@@ -1361,8 +1371,11 @@ export default {
 
 .cn-walkthrough__card {
 	position: fixed;
+	box-sizing: border-box;
 	width: 320px;
 	max-width: calc(100vw - 24px);
+	max-height: calc(100vh - 24px);
+	overflow-y: auto;
 	background: var(--color-main-background);
 	color: var(--color-main-text);
 	border-radius: var(--border-radius-large, 8px);
@@ -1417,6 +1430,8 @@ export default {
 
 .cn-walkthrough__actions {
 	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
 	align-items: center;
 	gap: 8px;
 	margin-top: 8px;
@@ -1437,7 +1452,7 @@ export default {
 }
 
 .cn-walkthrough--board .cn-walkthrough__card {
-	width: 300px;
+	width: 360px;
 	padding: 14px var(--cn-walkthrough-inline);
 	border-radius: var(--cn-board-card-radius, 12px);
 	box-shadow: 0 16px 48px color-mix(in srgb, var(--color-main-text) 28%, transparent);
