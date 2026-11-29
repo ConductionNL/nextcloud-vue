@@ -2973,12 +2973,13 @@ export default {
 				const res = await axios.get(url)
 				return (res && res.data) || null
 			}
+			const batched = await this.readAggregateRefsBatched(store, type, keys)
 			return Promise.all(keys.map(async (id) => {
 				if (!id) {
 					return { label: '', color: '' }
 				}
 				try {
-					const cached = store && store.objects && store.objects[type] && store.objects[type][id]
+					const cached = (store && store.objects && store.objects[type] && store.objects[type][id]) || batched.get(id)
 					const obj = cached || (store ? await store.fetchObject(type, id) : await fetchViaAxios(id))
 					if (!obj || typeof obj !== 'object') {
 						return { label: '', color: '' }
@@ -2993,6 +2994,45 @@ export default {
 					return { label: '', color: '' }
 				}
 			}))
+		},
+
+		/**
+		 * Read the referenced objects the shared store does not hold yet in ONE
+		 * `_ids` request, instead of one GET per slice. An id the read does not
+		 * return (failed read, deleted or hidden object) is left out, so the
+		 * caller reads it on its own exactly as before; a single id keeps the
+		 * store's own per-id read (and its in-flight dedup).
+		 *
+		 * @param {object|null} store The shared object store, or null.
+		 * @param {string|null} type  The store's object type for the referenced schema.
+		 * @param {string[]}    keys  The raw group keys ('' entries skip).
+		 * @return {Promise<Map<string, object>>} Row by id.
+		 * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-3
+		 */
+		async readAggregateRefsBatched(store, type, keys) {
+			const rows = new Map()
+			if (!store || !type || typeof store.fetchCollectionForOptions !== 'function') {
+				return rows
+			}
+			const held = (store.objects && store.objects[type]) || {}
+			const wanted = [...new Set(keys.filter((id) => id && !held[id]).map(String))]
+			if (wanted.length < 2) {
+				return rows
+			}
+			let result
+			try {
+				result = await store.fetchCollectionForOptions(type, { _ids: wanted.join(','), _limit: wanted.length })
+			} catch {
+				result = []
+			}
+			const list = Array.isArray(result) ? result : []
+			list.forEach((row) => {
+				const id = row && (row.id ?? row.uuid ?? (row['@self'] && row['@self'].id))
+				if (id !== undefined && id !== null && wanted.includes(String(id))) {
+					rows.set(String(id), row)
+				}
+			})
+			return rows
 		},
 
 		/**
