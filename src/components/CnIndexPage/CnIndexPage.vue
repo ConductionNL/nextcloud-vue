@@ -8576,10 +8576,9 @@ export default {
 		/**
 		 * Confirmation message for the delete-saved-view dialog.
 		 *
-		 * In the board look the view's name is the confirm's subtitle
-		 * (`deleteViewSubtitle`), so the sentence says "The view" as the board
-		 * words it; the Nextcloud look names it in the sentence. What stays is
-		 * the page's own `savedViewDeleteStays` when it gives one.
+		 * The sentence names the view in both looks, as board DqFilterVerwijderen
+		 * draws it (bold in the board, under the subtitle that names it too).
+		 * What stays is the page's own `savedViewDeleteStays` when it gives one.
 		 *
 		 * @return {string}
 		 * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
@@ -8589,9 +8588,7 @@ export default {
 				return ''
 			}
 			const view = this.viewPendingDelete
-			const parts = [this.isBoardLook
-				? t('nextcloud-vue', 'The view leaves your list and the menu on the left.')
-				: t('nextcloud-vue', 'The view "{name}" leaves your list and the menu on the left.', { name: view.name })]
+			const parts = [t('nextcloud-vue', 'The view "{name}" leaves your list and the menu on the left.', { name: view.name })]
 			const audience = normalizeSharedWith(view.sharedWith).map((e) => e.user || e.group)
 			if (audience.length > 0) {
 				parts.push(t('nextcloud-vue', 'It is shared with {names}; it leaves their lists too.', { names: audience.join(', ') }))

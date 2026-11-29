@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The delete-view confirm's sentence as the board words it (DqFilterVerwijderen):
- * no view name in the board look, where the subtitle carries it, and what stays
- * in the page's own words.
+ * the view named in the sentence in both looks, and what stays in the page's
+ * own words.
  *
  * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
  */
@@ -18,14 +18,14 @@ describe('CnIndexPage delete-view confirm sentence', () => {
 		expect(CnIndexPage.props.savedViewDeleteStays).toEqual({ type: String, default: '' })
 	})
 
-	it('says "The view" without its name in the board look, and what stays in the page\'s words', () => {
+	it('names the view in the board look too, and says what stays in the page\'s words', () => {
 		const vm = {
 			isBoardLook: true,
 			viewPendingDelete: { name: 'Zin' },
 			savedViewDeleteStays: 'The cases themselves stay.',
 			cnTranslate: identity,
 		}
-		expect(deleteViewMessage.call(vm)).toBe('The view leaves your list and the menu on the left. The cases themselves stay. This cannot be undone.')
+		expect(deleteViewMessage.call(vm)).toBe('The view "Zin" leaves your list and the menu on the left. The cases themselves stay. This cannot be undone.')
 	})
 
 	it('translates the page\'s sentence through the app\'s catalogue', () => {
@@ -47,7 +47,7 @@ describe('CnIndexPage delete-view confirm sentence', () => {
 			savedViewDeleteStays: 'The cases themselves stay.',
 			cnTranslate: identity,
 		}
-		expect(deleteViewMessage.call(vm)).toBe('The view leaves your list and the menu on the left. It is shared with woo; it leaves their lists too. The cases themselves stay. This cannot be undone.')
+		expect(deleteViewMessage.call(vm)).toBe('The view "Zin" leaves your list and the menu on the left. It is shared with woo; it leaves their lists too. The cases themselves stay. This cannot be undone.')
 	})
 
 	it('says nothing without a view pending delete', () => {
