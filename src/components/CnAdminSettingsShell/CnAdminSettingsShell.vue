@@ -1352,7 +1352,12 @@ export default {
 	font-size: 14px;
 }
 
-.cn-support-info a {
+/* The support addresses sit in running text: underlined, so they are not told
+   apart by colour alone (WCAG 1.4.1, axe link-in-text-block). */
+.cn-support-info a,
+.cn-version-info__value a,
+.cn-admin-settings-shell__support-line a {
 	color: var(--color-primary-element);
+	text-decoration: underline;
 }
 </style>
