@@ -282,7 +282,7 @@ function loadFromBackend(appId, bundledManifest, options) {
 			}
 
 			// Phase 3: validation. On failure, keep the bundled manifest
-			// (informational policy — never replace with an invalid doc). The
+			// (informational policy: never replace with an invalid doc). The
 			// same resolved manifest passed before (same library build): publish it.
 			const fingerprint = manifestFingerprint(resolved)
 			if (passedBefore(appId, fingerprint)) {
