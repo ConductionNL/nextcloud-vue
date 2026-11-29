@@ -10,7 +10,7 @@
  */
 import * as fs from 'fs'
 import * as path from 'path'
-import { markScrollableCell } from '../../src/components/CnDashboardGrid/CnDashboardGrid.vue'
+import { markScrollableCell, markScrollableCells } from '../../src/components/CnDashboardGrid/CnDashboardGrid.vue'
 import CnJsonViewer from '../../src/components/CnJsonViewer/CnJsonViewer.vue'
 
 /**
@@ -66,6 +66,29 @@ describe('markScrollableCell', () => {
 		element.setAttribute('tabindex', '-1')
 		markScrollableCell(element)
 		expect(element.getAttribute('tabindex')).toBe('-1')
+	})
+})
+
+describe('markScrollableCells', () => {
+	it('measures every cell before it writes a tab stop', () => {
+		const events = []
+		const cells = [cell(400, 200), cell(200, 200), cell(500, 100)].map((element, i) => {
+			const height = element.scrollHeight
+			Object.defineProperty(element, 'scrollHeight', { configurable: true, get: () => {
+				events.push('read ' + i)
+				return height
+			} })
+			const setAttribute = element.setAttribute.bind(element)
+			element.setAttribute = (name, value) => {
+				events.push('write ' + i)
+				setAttribute(name, value)
+			}
+			return element
+		})
+		expect(markScrollableCells(cells)).toEqual([true, false, true])
+		const firstWrite = events.findIndex((event) => event.startsWith('write'))
+		expect(events.slice(firstWrite).some((event) => event.startsWith('read'))).toBe(false)
+		expect(cells.map((element) => element.getAttribute('tabindex'))).toEqual(['0', null, '0'])
 	})
 })
 
