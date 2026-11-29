@@ -1,5 +1,7 @@
 {
   "translations": {
+    "Moved to position {position} of {count} at the top level": "Verplaatst naar positie {position} van {count} op het bovenste niveau",
+    "Moved to position {position} of {count} under {parent}": "Verplaatst naar positie {position} van {count} onder {parent}",
     "Preview": "Voorbeeld",
     "Enter the date property to count down to.": "Vul de datumeigenschap in waar naartoe wordt afgeteld.",
     "Date field for the period": "Datumveld voor de periode",

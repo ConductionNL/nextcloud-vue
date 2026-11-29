@@ -1,5 +1,7 @@
 {
   "translations": {
+    "Moved to position {position} of {count} at the top level": "Moved to position {position} of {count} at the top level",
+    "Moved to position {position} of {count} under {parent}": "Moved to position {position} of {count} under {parent}",
     "Preview": "Preview",
     "Enter the date property to count down to.": "Enter the date property to count down to.",
     "Date field for the period": "Date field for the period",
