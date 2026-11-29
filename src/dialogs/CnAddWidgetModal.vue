@@ -115,7 +115,7 @@
 		     (the chrome rides alongside `content` in the submit payload). A type
 		     registered with `noChrome` (e.g. the divider) has no Appearance. -->
 		<section
-			v-if="activeSubFormComponent && !activeTypeNoChrome"
+			v-if="activeSubFormComponent && !activeTypeNoChrome && !activeTypeOwnsAppearance"
 			class="cn-add-widget-modal__section cn-add-widget-modal__chrome"
 			data-testid="cn-add-widget-modal-appearance">
 			<h3 class="cn-add-widget-modal__section-title cn-add-widget-modal__chrome-title">
@@ -541,6 +541,18 @@ export default {
 		activeTypeOwnsIcon() {
 			const entry = getWidgetTypeEntry(this.state.type)
 			return !!(entry && entry.ownsIcon)
+		},
+
+		/**
+		 * Whether the active type's form draws every shared appearance control
+		 * itself (title, background and icon), so its own appearance part is the
+		 * window's one Appearance section and the modal adds none.
+		 *
+		 * @return {boolean} true when the form owns title, background and icon.
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		activeTypeOwnsAppearance() {
+			return this.activeTypeOwnsTitle && this.activeTypeOwnsBackground && this.activeTypeOwnsIcon
 		},
 
 		/**
@@ -1116,11 +1128,18 @@ export default {
    them. The window is 640 px as board LpWidgetInstellen draws it, and the
    dialog's own centred heading gives way to the board header in the body (it
    stays in the DOM, visually hidden, as the dialog's accessible name). */
-.modal-container:has(.cn-add-widget-modal) {
+/* Outranks NcModal's scoped `.modal-wrapper--normal > .modal-container` width. */
+.modal-wrapper--normal > .modal-container:has(> .modal-container__content > .cn-add-widget-modal) {
 	width: 640px;
 }
 
-.cn-add-widget-modal .dialog__name {
+/* 24 px either side of a 592 px body, as drawn (the container adds 12 px left). */
+.modal-container .cn-add-widget-modal .dialog__content {
+	padding-inline: 12px 24px;
+}
+
+/* NcDialog renders its heading next to the dialog element, not inside it. */
+.modal-container__content:has(> .cn-add-widget-modal) > .dialog__name {
 	position: absolute;
 	width: 1px;
 	height: 1px;
