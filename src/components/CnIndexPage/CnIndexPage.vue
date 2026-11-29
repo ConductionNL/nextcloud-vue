@@ -5228,6 +5228,8 @@ export default {
 			refLabels: {},
 			/** Colour and icon names of the records badge columns point at: `{ [columnKey]: { [id]: { color, icon } } }`. */
 			refLooks: {},
+			/** Whether the list's first load is over, so a change of its total is a real one (onlyFirstTotalArrived). */
+			countsFirstLoadDone: false,
 			/** Count per tab-strip index, for the entries that asked for one; null = none. */
 			tabCounts: null,
 			countValueResults: {},
@@ -10308,6 +10310,12 @@ export default {
 		 * @param {boolean} loading Whether the list is loading.
 		 */
 		effectiveLoading(loading) {
+			// The list's first load is over once this flush has run (see onlyFirstTotalArrived).
+			if (!loading && !this.countsFirstLoadDone) {
+				this.$nextTick(() => {
+					this.countsFirstLoadDone = true
+				})
+			}
 			if (loading || this.pendingScanOpen === null) {
 				return
 			}
@@ -10519,7 +10527,10 @@ export default {
 		countRequestKey: {
 			immediate: true,
 			/** @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views */
-			handler() {
+			handler(now, before) {
+				if (this.onlyFirstTotalArrived(now, before)) {
+					return
+				}
 				this.loadFilterCounts()
 			},
 		},
@@ -11436,6 +11447,33 @@ export default {
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
 		 */
+		/**
+		 * Whether the count key changed only because the list's first answer
+		 * brought its total. The counts asked at mount already hold; only a
+		 * later change of the total (a record added or removed) asks again.
+		 *
+		 * @param {string} now The new count key.
+		 * @param {string} before The previous count key.
+		 * @return {boolean} True when the change needs no new counts.
+		 */
+		onlyFirstTotalArrived(now, before) {
+			if (this.countsFirstLoadDone || typeof now !== 'string' || typeof before !== 'string' || now === '' || before === '') {
+				return false
+			}
+			let next
+			let prev
+			try {
+				next = JSON.parse(now)
+				prev = JSON.parse(before)
+			} catch {
+				return false
+			}
+			if (prev.t !== 0 || next.t === 0) {
+				return false
+			}
+			return JSON.stringify({ ...next, t: 0 }) === JSON.stringify({ ...prev, t: 0 })
+		},
+
 		async loadFilterCounts() {
 			const requestKey = this.countRequestKey
 			if (this.isNamedSource) {
