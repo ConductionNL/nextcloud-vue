@@ -30,6 +30,9 @@ const MAX_NAMES = 500
 
 const KEY_PREFIX = 'cn-display-names:'
 
+/** The last stored value read and its parse. */
+let lastRead = { key: null, raw: null, entries: {} }
+
 /**
  * The session storage, or null when the browser does not give one.
  *
@@ -76,7 +79,7 @@ function readEntries(store, key) {
 	if (lastRead.key === key && lastRead.raw === raw) {
 		return lastRead.entries
 	}
-	let entries = {}
+	let entries
 	try {
 		const parsed = JSON.parse(raw)
 		entries = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
@@ -86,9 +89,6 @@ function readEntries(store, key) {
 	lastRead = { key, raw, entries }
 	return entries
 }
-
-/** The last stored value read and its parse. */
-let lastRead = { key: null, raw: null, entries: {} }
 
 /**
  * The remembered display name of a user or group, or null when this tab has

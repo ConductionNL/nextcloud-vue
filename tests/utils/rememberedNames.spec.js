@@ -1,3 +1,4 @@
+import { getCurrentUser } from '@nextcloud/auth'
 /**
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
@@ -9,7 +10,6 @@
  * @spec openspec/changes/display-names-remembered-per-tab/specs/data-display/spec.md#requirement-a-resolved-display-name-is-remembered-in-the-tab-for-five-minutes
  */
 import axios from '@nextcloud/axios'
-import { getCurrentUser } from '@nextcloud/auth'
 
 jest.mock('@nextcloud/router', () => ({
 	__esModule: true,
@@ -22,9 +22,9 @@ jest.mock('@nextcloud/auth', () => ({
 	getRequestToken: jest.fn(() => 'token'),
 }))
 
-import { NAME_MEMORY_MS, forgetRememberedNames, recallName, rememberName } from '@/utils/rememberedNames.js'
-import { resolveNextcloudUser, primeNextcloudUser } from '@/utils/userAutocomplete.js'
 import { clearGroupNameCache, groupDisplayName, loadGroupDisplayName, primeGroupDisplayName } from '@/utils/groupAutocomplete.js'
+import { forgetRememberedNames, NAME_MEMORY_MS, recallName, rememberName } from '@/utils/rememberedNames.js'
+import { primeNextcloudUser, resolveNextcloudUser } from '@/utils/userAutocomplete.js'
 import { clearUserDisplayNames, userDisplayName } from '@/utils/userDisplayName.js'
 
 const userAnswer = { data: { ocs: { data: [{ id: 'hanna.bos', label: 'Hanna Bos', source: 'users' }] } } }
