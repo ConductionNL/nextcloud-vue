@@ -198,7 +198,7 @@ Every Conduction app's admin page (`/settings/admin/<app>`) is this shell with t
 </CnAdminSettingsShell>
 ```
 
-With `tabInFragment` the open tab is `/settings/admin/myapp#connections`: a link opens it, a reload keeps it, and Back and Forward move between the tabs a reader opened. The fragment is read once on mount and followed on `hashchange`; a fragment that names no tab leaves the open tab as it is. `tabQueryKey` is not used while it is on; `tabStorageKey` still fills in when the fragment is empty. Sub-tabs (`tabs[].tabs`) keep `subTabQueryKey`.
+With `tabInFragment` the open tab is `/settings/admin/myapp#connections`: a link opens it, a reload keeps it, and Back and Forward move between the tabs a reader opened. The fragment is read once on mount, written with a new history entry per picked tab and followed on `hashchange`; a fragment that names no tab leaves the open tab as it is. `tabQueryKey` is not used while it is on; `tabStorageKey` still fills in when the fragment is empty. Sub-tabs (`tabs[].tabs`) keep `subTabQueryKey`.
 
 ## Board look
 
