@@ -81,6 +81,7 @@ Attributes it does not declare (`open`, `data-testid`, listeners such as `update
 | `defaultWidth` | `string` | `'form'` | The width role used when `width` is not set. |
 | `kicker` | `string` | `''` | Context line above the title, such as the dashboard's name. Not part of the accessible name. |
 | `eyebrow` | `string` | `''` | Alias of `kicker`, read when `kicker` is empty. |
+| `variant` | `string` | `'default'` | `default` or `danger` (`error` is read as `danger`). A danger dialog fills the built-in primary with the danger colour and puts the focus on Cancel when it opens: the built-in close button, or any button you mark `data-cn-dialog-cancel` in the `actions` slot. |
 | `subtitle` | `string` | `''` | Sentence under the title. |
 | `headless` | `boolean` | `false` | Leave out the shell header, for a body that draws its own title and close button (CnUserSettingsDialog). `name` stays the accessible name. |
 

@@ -16,7 +16,7 @@ exports[`CnConfirmDialog default render confirm phase, defaults (board) 1`] = `
     <p class="cn-dialog__sentence" data-testid="cn-confirm-sentence">Are you sure you want to continue?</p>
     <!--v-if-->
   </div>
-  <div class="stub NcButton">Cancel</div>
+  <div class="stub NcButton" data-cn-dialog-cancel="" data-testid="cn-confirm-dialog-cancel">Cancel</div>
   <div class="stub NcButton" variant="primary" data-testid="cn-confirm-dialog-confirm"> Confirm
     
     <!--v-if-->
@@ -40,7 +40,7 @@ exports[`CnConfirmDialog default render confirm phase, defaults (nextcloud) 1`] 
     <div class="stub NcNoteCard" type="info">Are you sure you want to continue?</div>
     <!--v-if-->
   </div>
-  <div class="stub NcButton">Cancel</div>
+  <div class="stub NcButton" data-cn-dialog-cancel="" data-testid="cn-confirm-dialog-cancel">Cancel</div>
   <div class="stub NcButton" variant="primary" data-testid="cn-confirm-dialog-confirm"> Confirm
     
     <!--v-if-->
@@ -49,7 +49,7 @@ exports[`CnConfirmDialog default render confirm phase, defaults (nextcloud) 1`] 
 `;
 
 exports[`CnConfirmDialog default render confirm phase, destructive with icon and labels (board) 1`] = `
-"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Release lock" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-dialog--danger cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Release lock" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
       
@@ -64,7 +64,7 @@ exports[`CnConfirmDialog default render confirm phase, destructive with icon and
     <p class="cn-dialog__sentence" data-testid="cn-confirm-sentence">Release the lock on this dashboard?</p>
     <!--v-if-->
   </div>
-  <div class="stub NcButton">Keep</div>
+  <div class="stub NcButton" data-cn-dialog-cancel="" data-testid="cn-confirm-dialog-cancel">Keep</div>
   <div class="stub NcButton" variant="error" data-testid="cn-confirm-dialog-confirm"> Release
     <span aria-hidden="true" class="material-design-icon help-circle-outline-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z"></path></svg></span>
   </div>
@@ -72,7 +72,7 @@ exports[`CnConfirmDialog default render confirm phase, destructive with icon and
 `;
 
 exports[`CnConfirmDialog default render confirm phase, destructive with icon and labels (nextcloud) 1`] = `
-"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Release lock" size="small" noclose="false">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-dialog--danger" name="Release lock" size="small" noclose="false">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
       
@@ -87,7 +87,7 @@ exports[`CnConfirmDialog default render confirm phase, destructive with icon and
     <div class="stub NcNoteCard" type="warning">Release the lock on this dashboard?</div>
     <!--v-if-->
   </div>
-  <div class="stub NcButton">Keep</div>
+  <div class="stub NcButton" data-cn-dialog-cancel="" data-testid="cn-confirm-dialog-cancel">Keep</div>
   <div class="stub NcButton" variant="error" data-testid="cn-confirm-dialog-confirm"> Release
     <span aria-hidden="true" class="material-design-icon help-circle-outline-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z"></path></svg></span>
   </div>
@@ -110,7 +110,7 @@ exports[`CnConfirmDialog default render confirm phase, typed confirm value (boar
     <p class="cn-dialog__sentence" data-testid="cn-confirm-sentence">Are you sure you want to continue?</p>
     <div class="cn-dialog__confirm-field" data-testid="cn-confirm-value-field"><label class="cn-dialog__confirm-label" for="cn-confirm-value-2">Type to confirm</label><input id="cn-confirm-value-2" class="cn-dialog__confirm-input" type="text" autocomplete="off" spellcheck="false" aria-describedby="cn-confirm-value-2-hint" data-testid="cn-confirm-value-input" value=""><span id="cn-confirm-value-2-hint" class="cn-dialog__confirm-hint" data-testid="cn-confirm-value-hint">Type <code>main</code> to enable the button.</span></div>
   </div>
-  <div class="stub NcButton">Cancel</div>
+  <div class="stub NcButton" data-cn-dialog-cancel="" data-testid="cn-confirm-dialog-cancel">Cancel</div>
   <div class="stub NcButton cn-dialog__confirm-pending" variant="primary" disabled="true" aria-disabled="true" data-testid="cn-confirm-dialog-confirm"> Confirm
     
     <!--v-if-->
@@ -134,7 +134,7 @@ exports[`CnConfirmDialog default render confirm phase, typed confirm value (next
     <div class="stub NcNoteCard" type="info">Are you sure you want to continue?</div>
     <div class="cn-dialog__confirm-field" data-testid="cn-confirm-value-field"><label class="cn-dialog__confirm-label" for="cn-confirm-value-1">Type to confirm</label><input id="cn-confirm-value-1" class="cn-dialog__confirm-input" type="text" autocomplete="off" spellcheck="false" aria-describedby="cn-confirm-value-1-hint" data-testid="cn-confirm-value-input" value=""><span id="cn-confirm-value-1-hint" class="cn-dialog__confirm-hint" data-testid="cn-confirm-value-hint">Type <code>main</code> to enable the button.</span></div>
   </div>
-  <div class="stub NcButton">Cancel</div>
+  <div class="stub NcButton" data-cn-dialog-cancel="" data-testid="cn-confirm-dialog-cancel">Cancel</div>
   <div class="stub NcButton cn-dialog__confirm-pending" variant="primary" disabled="true" aria-disabled="true" data-testid="cn-confirm-dialog-confirm"> Confirm
     
     <!--v-if-->
@@ -158,7 +158,7 @@ exports[`CnConfirmDialog default render loading phase (board) 1`] = `
     <p class="cn-dialog__sentence" data-testid="cn-confirm-sentence">Are you sure you want to continue?</p>
     <!--v-if-->
   </div>
-  <div class="stub NcButton" disabled="true">Cancel</div>
+  <div class="stub NcButton" data-cn-dialog-cancel="" data-testid="cn-confirm-dialog-cancel" disabled="true">Cancel</div>
   <div class="stub NcButton" variant="primary" data-testid="cn-confirm-dialog-confirm" disabled="true"> Confirm
     
     <div class="stub NcLoadingIcon" size="20" name="Loading&nbsp;…"></div>
@@ -182,7 +182,7 @@ exports[`CnConfirmDialog default render loading phase (nextcloud) 1`] = `
     <div class="stub NcNoteCard" type="info">Are you sure you want to continue?</div>
     <!--v-if-->
   </div>
-  <div class="stub NcButton" disabled="true">Cancel</div>
+  <div class="stub NcButton" data-cn-dialog-cancel="" data-testid="cn-confirm-dialog-cancel" disabled="true">Cancel</div>
   <div class="stub NcButton" variant="primary" data-testid="cn-confirm-dialog-confirm" disabled="true"> Confirm
     
     <div class="stub NcLoadingIcon" size="20" name="Loading&nbsp;…"></div>
@@ -206,7 +206,7 @@ exports[`CnConfirmDialog default render result phase, error (board) 1`] = `
     <!--v-if-->
     <div class="stub NcNoteCard" type="error">It failed</div>
   </div>
-  <div class="stub NcButton">Close</div>
+  <div class="stub NcButton" data-cn-dialog-cancel="" data-testid="cn-confirm-dialog-cancel">Close</div>
   <!--v-if-->
 </div>"
 `;
@@ -227,7 +227,7 @@ exports[`CnConfirmDialog default render result phase, error (nextcloud) 1`] = `
     <!--v-if-->
     <div class="stub NcNoteCard" type="error">It failed</div>
   </div>
-  <div class="stub NcButton">Close</div>
+  <div class="stub NcButton" data-cn-dialog-cancel="" data-testid="cn-confirm-dialog-cancel">Close</div>
   <!--v-if-->
 </div>"
 `;
@@ -248,7 +248,7 @@ exports[`CnConfirmDialog default render result phase, success (board) 1`] = `
     <div class="stub NcNoteCard" type="success">Released.</div>
     <!--v-if-->
   </div>
-  <div class="stub NcButton">Close</div>
+  <div class="stub NcButton" data-cn-dialog-cancel="" data-testid="cn-confirm-dialog-cancel">Close</div>
   <!--v-if-->
 </div>"
 `;
@@ -269,7 +269,7 @@ exports[`CnConfirmDialog default render result phase, success (nextcloud) 1`] = 
     <div class="stub NcNoteCard" type="success">Released.</div>
     <!--v-if-->
   </div>
-  <div class="stub NcButton">Close</div>
+  <div class="stub NcButton" data-cn-dialog-cancel="" data-testid="cn-confirm-dialog-cancel">Close</div>
   <!--v-if-->
 </div>"
 `;

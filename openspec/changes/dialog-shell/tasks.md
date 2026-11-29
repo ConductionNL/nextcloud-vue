@@ -25,7 +25,7 @@
 - **spec_ref**: `#requirement-req-dg-025-the-footer-cancel-then-the-primary-action-right-aligned`, `#requirement-req-dg-026-the-danger-variant-for-destructive-confirms`
 - **files**: `src/components/CnDialog/CnDialog.vue`, `src/components/CnDialogActions/CnDialogActions.vue`, `src/dialogs/CnConfirmDialog.vue`, `src/components/CnDeleteDialog/CnDeleteDialog.vue`, `src/components/CnMassActionDialog/CnMassActionDialog.vue`, `src/dialogs/CnFilesWidgetDeleteDialog.vue`
 - [ ] `CnDialogActions` as the default footer; tertiary actions at the start
-- [ ] `variant` (`default`, `danger`, `error` read as `danger`); initial focus on Cancel for `danger`
+- [x] `variant` (`default`, `danger`, `error` read as `danger`); initial focus on Cancel for `danger`
 - [ ] Unit tests: order, loading, danger fill class, initial focus
 
 ## 2. Library dialogs onto the shell (design D4)

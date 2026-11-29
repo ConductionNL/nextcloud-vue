@@ -57,12 +57,13 @@
 			<slot name="actions" />
 			<NcButton v-if="showClose"
 				:disabled="loading"
+				data-cn-dialog-cancel
 				data-testid="cn-dialog-close"
 				@click="onClose">
 				{{ closeButtonLabel }}
 			</NcButton>
 			<NcButton v-if="showPrimary"
-				:variant="primaryVariant"
+				:variant="resolvedPrimaryVariant"
 				:disabled="loading || primaryDisabled"
 				data-testid="cn-dialog-primary"
 				@click="onPrimary">
@@ -227,6 +228,16 @@ export default {
 		primaryIcon: { type: String, default: '' },
 		/** Disable the primary button, e.g. while the form is incomplete. */
 		primaryDisabled: { type: Boolean, default: false },
+		/**
+		 * `default` or `danger` (REQ-DG-026); `error` is read as `danger`. A
+		 * danger dialog fills its primary with the danger colour and puts the
+		 * focus on Cancel when it opens, so Enter on open destroys nothing.
+		 */
+		variant: {
+			type: String,
+			default: 'default',
+			validator: (v) => ['default', 'danger', 'error'].includes(v),
+		},
 	},
 
 	emits: ['closing', 'close', 'primary', 'notice-action', 'notice-dismiss'],
@@ -313,8 +324,31 @@ export default {
 			return !this.headless || Boolean(this.$slots.header)
 		},
 
+		/**
+		 * Whether this is a destructive confirm (REQ-DG-026).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 */
+		isDanger() {
+			return this.variant === 'danger' || this.variant === 'error'
+		},
+
+		/**
+		 * The built-in primary's NcButton variant: `error` for a danger dialog.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 */
+		resolvedPrimaryVariant() {
+			return this.isDanger ? 'error' : this.primaryVariant
+		},
+
 		frameClass() {
 			const shell = this.hasShellHeader ? ['cn-dialog', 'cn-dialog--shell'] : ['cn-dialog']
+			if (this.isDanger) {
+				shell.push('cn-dialog--danger')
+			}
 			return this.isBoard
 				? [...shell, this.lookClass, 'cn-dialog-board', `cn-dialog-board--${this.resolvedWidth.role}`]
 				: shell
@@ -325,12 +359,26 @@ export default {
 		},
 	},
 
+	created() {
+		// Not reactive: the one-shot focus-on-Cancel state of a danger dialog.
+		this.cancelFocusArmed = false
+		this.cancelFocusCleanup = null
+	},
+
 	mounted() {
 		this.labelByTitle()
+		this.focusCancelOnOpen()
 	},
 
 	updated() {
 		this.labelByTitle()
+		this.focusCancelOnOpen()
+	},
+
+	beforeUnmount() {
+		if (this.cancelFocusCleanup) {
+			this.cancelFocusCleanup()
+		}
 	},
 
 	methods: {
@@ -392,6 +440,60 @@ export default {
 			 * @event closing Emitted when the dialog asks to close (close button, Escape, backdrop). Blocked while `noClose` or `loading` is set.
 			 */
 			this.$emit('closing', result)
+		},
+
+		/**
+		 * Put the focus on Cancel when a danger dialog opens (REQ-DG-026).
+		 *
+		 * NcModal's focus trap focuses the first tabbable element (the header's
+		 * close button) once its open transition ends, and takes no initial
+		 * focus. So the Cancel button (marked `data-cn-dialog-cancel`) is
+		 * focused now, and the first focus the trap moves elsewhere inside the
+		 * dialog within a second is sent back to Cancel. Runs once per mount.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 */
+		focusCancelOnOpen() {
+			if (!this.isDanger || this.cancelFocusArmed || typeof document === 'undefined') {
+				return
+			}
+			this.$nextTick(() => {
+				const title = document.getElementById(this.titleId)
+				const modal = title ? title.closest('[role="dialog"]') : null
+				if (!modal || this.cancelFocusArmed) {
+					return
+				}
+				const cancel = () => modal.querySelector('[data-cn-dialog-cancel]')
+				if (!cancel()) {
+					return
+				}
+				this.cancelFocusArmed = true
+				const focusCancel = () => {
+					const button = cancel()
+					if (button && document.activeElement !== button) {
+						button.focus()
+					}
+				}
+				let timer = null
+				const listener = { onFocusIn: null }
+				const cleanup = () => {
+					document.removeEventListener('focusin', listener.onFocusIn, true)
+					clearTimeout(timer)
+					this.cancelFocusCleanup = null
+				}
+				listener.onFocusIn = (event) => {
+					if (event.target === cancel() || !modal.contains(event.target)) {
+						return
+					}
+					cleanup()
+					focusCancel()
+				}
+				document.addEventListener('focusin', listener.onFocusIn, true)
+				timer = setTimeout(cleanup, 1000)
+				this.cancelFocusCleanup = cleanup
+				focusCancel()
+			})
 		},
 
 		/**
