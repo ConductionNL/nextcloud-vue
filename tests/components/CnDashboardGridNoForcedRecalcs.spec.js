@@ -57,6 +57,18 @@ describe('CnDashboardGrid: GridStack minRow', () => {
 	})
 })
 
+describe('CnDashboardGrid: GridStack.init', () => {
+	it('starts with a minRow while the grid holds cards, so it reads no CSS min-height while it adds them', () => {
+		const wrapper = mount(CnDashboardGrid, { propsData: { layout: LAYOUT } })
+		expect(toRaw(wrapper.vm.grid)._opts.minRow).toBe(1)
+	})
+
+	it('starts an empty grid without one', () => {
+		const wrapper = mount(CnDashboardGrid, { propsData: { layout: [] } })
+		expect(toRaw(wrapper.vm.grid)._opts).not.toHaveProperty('minRow')
+	})
+})
+
 describe('CnDashboardGrid: a card only moved down is not measured again', () => {
 	it('skips the measure GridStack asks for while the grid moves cards', () => {
 		const wrapper = mount(CnDashboardGrid, { propsData: { layout: LAYOUT } })

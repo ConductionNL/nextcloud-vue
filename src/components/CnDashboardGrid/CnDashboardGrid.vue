@@ -1076,6 +1076,10 @@ export default {
 				// GridStack 14 replaced `float` with `mode`; 12 and 13 read `float`.
 				float: this.float,
 				mode: this.float ? 'float' : 'top',
+				// With a minRow GridStack does not read the grid's CSS min-height
+				// while it adds the items; syncMinRow below reads it once, after
+				// GridStack has written every item, so one style pass covers both.
+				...(this.layout.length > 0 ? { minRow: 1 } : {}),
 				animate: true,
 				disableDrag: !this.editable,
 				disableResize: !this.editable,
