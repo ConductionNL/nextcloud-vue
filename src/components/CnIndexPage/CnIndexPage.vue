@@ -5235,6 +5235,8 @@ export default {
 			refLabels: {},
 			/** Colour and icon names of the records badge columns point at: `{ [columnKey]: { [id]: { color, icon } } }`. */
 			refLooks: {},
+			/** Whether the list's first load is over, so a change of its total is a real one (onlyFirstTotalArrived). */
+			countsFirstLoadDone: false,
 			/** Count per tab-strip index, for the entries that asked for one; null = none. */
 			tabCounts: null,
 			countValueResults: {},
@@ -10315,6 +10317,12 @@ export default {
 		 * @param {boolean} loading Whether the list is loading.
 		 */
 		effectiveLoading(loading) {
+			// The list's first load is over once this flush has run (see onlyFirstTotalArrived).
+			if (!loading && !this.countsFirstLoadDone) {
+				this.$nextTick(() => {
+					this.countsFirstLoadDone = true
+				})
+			}
 			if (loading || this.pendingScanOpen === null) {
 				return
 			}
@@ -10530,8 +10538,15 @@ export default {
 
 		countRequestKey: {
 			immediate: true,
-			/** @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views */
-			handler() {
+			/**
+			 * @param {string} now The new count key.
+			 * @param {string} before The previous count key.
+			 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+			 */
+			handler(now, before) {
+				if (this.onlyFirstTotalArrived(now, before)) {
+					return
+				}
 				this.loadFilterCounts()
 			},
 		},
@@ -11466,6 +11481,33 @@ export default {
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
 		 */
+		/**
+		 * Whether the count key changed only because the list's first answer
+		 * brought its total. The counts asked at mount already hold; only a
+		 * later change of the total (a record added or removed) asks again.
+		 *
+		 * @param {string} now The new count key.
+		 * @param {string} before The previous count key.
+		 * @return {boolean} True when the change needs no new counts.
+		 */
+		onlyFirstTotalArrived(now, before) {
+			if (this.countsFirstLoadDone || typeof now !== 'string' || typeof before !== 'string' || now === '' || before === '') {
+				return false
+			}
+			let next
+			let prev
+			try {
+				next = JSON.parse(now)
+				prev = JSON.parse(before)
+			} catch {
+				return false
+			}
+			if (prev.t !== 0 || next.t === 0) {
+				return false
+			}
+			return JSON.stringify({ ...next, t: 0 }) === JSON.stringify({ ...prev, t: 0 })
+		},
+
 		async loadFilterCounts() {
 			const requestKey = this.countRequestKey
 			if (this.isNamedSource) {
@@ -11479,21 +11521,38 @@ export default {
 				return
 			}
 			const params = (this.$route && this.$route.params) || {}
-			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
+			const build = () => {
+				const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
+				return {
+					// A quick filter counts within the list as filtered (the
+					// active filters, its own field its own); a saved view counts
+					// its own query.
+					entries: this.countEntries.map((entry) => ({
+						key: entry.key,
+						filter: entry.key.startsWith('tab:')
+							? { ...(this.effectiveActiveFilters || {}), ...resolveFilterMap(entry.filter, params, ctx) }
+							: resolveFilterMap(entry.filter, params, ctx),
+					})),
+
+					baseFilter: resolveFilterMap(this.filter, params, ctx),
+					ctx,
+				}
+			}
+			let request = build()
+			// A `@myTeam` filter counted before the team is in would go out as the
+			// literal token: wait for the team (its arrival usually changes the key,
+			// and that newer load counts instead).
+			if (usesMyTeam(request.entries) || usesMyTeam(request.baseFilter)) {
+				await loadMyTeam().catch(() => null)
+				if (requestKey !== this.countRequestKey) {
+					return
+				}
+				request = build()
+			}
 			const counts = await fetchFilterCounts({
 				register: this.register,
 				schema,
-				// A quick filter counts within the list as filtered (the
-				// active filters, its own field its own); a saved view counts
-				// its own query.
-				entries: this.countEntries.map((entry) => ({
-					key: entry.key,
-					filter: entry.key.startsWith('tab:')
-						? { ...(this.effectiveActiveFilters || {}), ...resolveFilterMap(entry.filter, params, ctx) }
-						: resolveFilterMap(entry.filter, params, ctx),
-				})),
-				baseFilter: resolveFilterMap(this.filter, params, ctx),
-				ctx,
+				...request,
 				// The chips count what the list shows: the list's own request.
 				via: 'list',
 			})
