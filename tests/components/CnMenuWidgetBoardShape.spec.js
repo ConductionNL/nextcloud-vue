@@ -88,3 +88,37 @@ describe('menuActive helpers for the board shape', () => {
 		expect(menuHasGroupItems(null)).toBe(false)
 	})
 })
+
+describe('CnMenuWidgetForm keeps what it does not show', () => {
+	it('keeps ids, groups, openInNewTab and other fields when an item is edited', async () => {
+		const { default: CnMenuWidgetForm } = await import('@/components/CnMenuWidgetForm/CnMenuWidgetForm.vue')
+		const wrapper = mount(CnMenuWidgetForm, { propsData: { value: { title: 'Organisatiemenu', items: boardItems() } } })
+		wrapper.vm.onUpdateItem({ path: [0, 1], item: { label: 'VNG website' } })
+		const events = wrapper.emitted('update:content')
+		const payload = events[events.length - 1][0]
+		expect(payload.title).toBe('Organisatiemenu')
+		expect(payload.items[0]).toMatchObject({ id: 'werk', groupVisibility: ['kcc'] })
+		expect(payload.items[0].children[1]).toMatchObject({ id: 'vng', label: 'VNG website', url: 'https://vng.nl', openInNewTab: true })
+		expect(payload.items[1]).toMatchObject({ id: 'intra', openInNewTab: true, groupVisibility: null })
+	})
+
+	it('gives an item without an id one, and new items a fresh id each', async () => {
+		const { default: CnMenuWidgetForm } = await import('@/components/CnMenuWidgetForm/CnMenuWidgetForm.vue')
+		const wrapper = mount(CnMenuWidgetForm, { propsData: { value: { items: [{ label: 'Old' }] } } })
+		wrapper.vm.onAddTop()
+		wrapper.vm.onAddChild({ path: [0] })
+		const events = wrapper.emitted('update:content')
+		const items = events[events.length - 1][0].items
+		const ids = [items[0].id, items[1].id, items[0].children[0].id]
+		ids.forEach((id) => expect(typeof id === 'string' && id !== '').toBe(true))
+		expect(new Set(ids).size).toBe(3)
+	})
+
+	it('edits the title', async () => {
+		const { default: CnMenuWidgetForm } = await import('@/components/CnMenuWidgetForm/CnMenuWidgetForm.vue')
+		const wrapper = mount(CnMenuWidgetForm, { propsData: { value: { title: 'Menu', items: [] } } })
+		wrapper.vm.updateField('title', 'Teammenu')
+		const events = wrapper.emitted('update:content')
+		expect(events[events.length - 1][0].title).toBe('Teammenu')
+	})
+})

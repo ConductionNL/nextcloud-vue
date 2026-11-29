@@ -223,13 +223,15 @@ describe('CnMenuWidgetForm', () => {
 		const events = wrapper.emitted('update:content')
 		const payload = events[events.length - 1][0]
 		expect(payload.items.length).toBe(1)
-		expect(payload.items[0]).toMatchObject({ label: '', url: '', icon: '', children: [] })
+		expect(payload.items[0]).toMatchObject({ label: '', url: '', icon: '', openInNewTab: false, groupVisibility: null, children: [] })
+		expect(typeof payload.items[0].id).toBe('string')
+		expect(payload.items[0].id).not.toBe('')
 		expect(payload).toMatchObject({
-			style: 'dropdown',
-			orientation: 'horizontal',
+			title: 'Menu',
+			style: 'tree',
 			showIcons: true,
-			expandedByDefault: false,
-			activeItemHighlight: 'underline',
+			expandedByDefault: true,
+			activeItemHighlight: 'background',
 		})
 	})
 
