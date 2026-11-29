@@ -10,16 +10,21 @@
 		:class="frameClass"
 		:style="frameStyle"
 		@closing="onClosing">
-		<!-- @slot Replaces the shell header. Slot prop `titleId`: give the title element this id, so the dialog stays labelled by it (REQ-DG-022). -->
-		<slot v-if="$slots.header" name="header" :titleId="titleId" />
-		<CnDialogHeader v-else-if="!headless"
-			:title="name"
-			:kicker="kicker"
-			:eyebrow="eyebrow"
-			:titleId="titleId"
-			:subtitle="subtitle"
-			:noClose="noClose || loading"
-			@close="onHeaderClose" />
+		<!-- The head (header and tabs) stays put while the body scrolls under it: the dialog has one scroll, the body's. -->
+		<div v-if="hasHead" class="cn-dialog__head" data-testid="cn-dialog-head">
+			<!-- @slot Replaces the shell header. Slot prop `titleId`: give the title element this id, so the dialog stays labelled by it (REQ-DG-022). -->
+			<slot v-if="$slots.header" name="header" :titleId="titleId" />
+			<CnDialogHeader v-else-if="!headless"
+				:title="name"
+				:kicker="kicker"
+				:eyebrow="eyebrow"
+				:titleId="titleId"
+				:subtitle="subtitle"
+				:noClose="noClose || loading"
+				@close="onHeaderClose" />
+			<!-- @slot A tab strip under the header, part of the head that stays put while the body scrolls. -->
+			<slot name="tabs" />
+		</div>
 		<div v-for="place in noticeBlocks('top')" :key="place" class="cn-dialog__notices cn-dialog__notices--top">
 			<NcNoteCard v-for="card in stateCards"
 				:key="card.type"
@@ -148,6 +153,7 @@ let titleIdCounter = 0
  * @event primary Emitted when the built-in primary footer button is clicked while it is enabled.
  * @slot default The dialog body, below the board header.
  * @slot header Replaces the board header, or adds content above the body in the Nextcloud look.
+ * @slot tabs A tab strip under the header; it stays put with the header while the body scrolls.
  * @slot actions The dialog footer buttons, before the built-in ones.
  * @slot footer Replaces the whole footer.
  */
@@ -322,6 +328,16 @@ export default {
 		 */
 		hasShellHeader() {
 			return !this.headless || Boolean(this.$slots.header)
+		},
+
+		/**
+		 * Whether the head is drawn: a header, or a tab strip.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md
+		 */
+		hasHead() {
+			return this.hasShellHeader || Boolean(this.$slots.tabs)
 		},
 
 		/**
