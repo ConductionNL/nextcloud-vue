@@ -23,9 +23,9 @@ jest.mock('../../src/utils/groupAutocomplete.js', () => ({
 }))
 
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
-import { resolveNextcloudUser } from '../../src/utils/userAutocomplete.js'
-import { groupDisplayName, loadGroupDisplayName } from '../../src/utils/groupAutocomplete.js'
 import { filterTokenWords, isFilterToken } from '../../src/utils/filterTokenWords.js'
+import { groupDisplayName, loadGroupDisplayName } from '../../src/utils/groupAutocomplete.js'
+import { resolveNextcloudUser } from '../../src/utils/userAutocomplete.js'
 
 /**
  * A page context with a user and a group reference filter.
