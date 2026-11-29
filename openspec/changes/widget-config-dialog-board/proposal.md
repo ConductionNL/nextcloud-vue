@@ -14,5 +14,5 @@ The window is CnAddWidgetModal, so the chrome is library work and every app gets
   centred heading stays as the accessible name and is hidden visually.
 - The type's form sits in a "Content" section; the shared controls in one "Appearance" section. A registry entry
   that declares `ownsBackground` or `ownsIcon` (as `ownsTitle` already did) suppresses that shared control.
-- Appearance fields sit two per row from a 720 px window (the window is 760 px wide); a `--full` field spans both.
+- Appearance fields sit two per row from a 720 px browser window (the dialog is 640 px wide, as the board draws it); a `--full` field spans both.
 - The submit button reads Save in both modes.
