@@ -1331,6 +1331,7 @@ export default {
 
 .cn-menu-widget__bar > .cn-menu-widget__bar-item > .cn-menu-widget__bar-button {
 	min-height: 36px;
+	margin: 0;
 	padding: 0 12px;
 	gap: 4px;
 	border-radius: 8px;
