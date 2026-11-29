@@ -60,6 +60,7 @@ With a real up-to-date check (when the backend reports a configured version):
 | `breadcrumbNote` | String | `''` | Board look: a note after the path, behind a dot ("geldt voor de hele organisatie"). |
 | `tabs` | Array | `[]` | A tab strip under the header, as `[{ id, label, count? }]`. Each tab's panel is the `tab-<id>` slot; the version card, the credential broker and the default slot show on the first tab only. See [Tabs](#tabs). |
 | `tabQueryKey` | String | `'tab'` | The query parameter that holds the open tab's `id`. |
+| `tabInFragment` | Boolean | `false` | Keep the open tab in the address fragment (`#<id>`) instead of `tabQueryKey`, and follow the fragment on Back, Forward and a link to `#<id>`. The fleet admin page uses this. See [The fleet admin page](#the-fleet-admin-page). |
 | `subTabQueryKey` | String | `'subtab'` | The query parameter that holds the open tab inside the open tab (`tabs[].tabs`). |
 | `tabStorageKey` | String | `''` | A browser storage key under which the shell remembers the last opened tab, so the page opens on it again when the address names no tab. The address still wins. Empty remembers nothing. |
 | `lazyTabs` | Boolean | `false` | Mount a tab's `tab-<id>` slot only while that tab is open, and unmount it when another tab opens. Off, every panel stays mounted and only the open one shows. See [Tabs](#tabs). |
@@ -178,6 +179,26 @@ The inner strip sits in the tab's panel, under its `tab-portal` slot, and each i
   <template #tab-operations><OperationsTab /></template>
 </CnAdminSettingsShell>
 ```
+
+## The fleet admin page
+
+Every Conduction app's admin page (`/settings/admin/<app>`) is this shell with the same four tab props (Ruben, 29 Nov 2026; hydra change `admin-settings-tabs`, ADR-004 Settings). A page with more than one section puts each group of sections on a tab; the version card and the default slot are the first tab. Copy this and fill in the tabs:
+
+```vue
+<CnAdminSettingsShell
+  app-id="myapp"
+  app-name="My app"
+  look="board"
+  :tabs="tabs"
+  tabs-variant="underline"
+  tab-in-fragment
+  lazy-tabs>
+  <GeneralSettings />
+  <template #tab-connections><ConnectionsTab /></template>
+</CnAdminSettingsShell>
+```
+
+With `tabInFragment` the open tab is `/settings/admin/myapp#connections`: a link opens it, a reload keeps it, and Back and Forward move between the tabs a reader opened. The fragment is read once on mount and followed on `hashchange`; a fragment that names no tab leaves the open tab as it is. `tabQueryKey` is not used while it is on; `tabStorageKey` still fills in when the fragment is empty. Sub-tabs (`tabs[].tabs`) keep `subTabQueryKey`.
 
 ## Board look
 
