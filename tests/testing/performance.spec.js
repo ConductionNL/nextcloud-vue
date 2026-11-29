@@ -431,12 +431,19 @@ describe('definePerformanceSpec', () => {
 		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'perf-'))
 		const file = path.join(root, 'budget.json')
 		fs.writeFileSync(file, JSON.stringify(VALID))
-		const used = []
+		// Playwright refuses `use({ trace })` inside a describe group, so it must come before it.
+		const calls = []
+		let inDescribe = false
 		const test = () => {}
-		test.describe = (title, body) => body()
-		test.use = (fixtures) => used.push(fixtures)
+		test.describe = (title, body) => {
+			inDescribe = true
+			calls.push('describe')
+			body()
+			inDescribe = false
+		}
+		test.use = (fixtures) => calls.push({ fixtures, inDescribe })
 		definePerformanceSpec(test, { file, env: {} })
-		expect(used).toEqual([{ trace: 'off' }])
+		expect(calls).toEqual([{ fixtures: { trace: 'off' }, inDescribe: false }, 'describe'])
 	})
 })
 
