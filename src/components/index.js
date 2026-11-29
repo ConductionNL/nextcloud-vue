@@ -458,6 +458,7 @@ export { CnCospendCreate } from './CnCospendCreate/index.js'
 // Time-tracker integration leaf (Tier-2)
 export { CnTimeTrackerPicker } from './CnTimeTrackerPicker/index.js'
 export { CnTimeTrackerCreate } from './CnTimeTrackerCreate/index.js'
+export { CnTimeCapture } from './CnTimeCapture/index.js'
 
 // Buildiq in-app edit shell (ADR-041).
 //

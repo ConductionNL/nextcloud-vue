@@ -3058,7 +3058,13 @@
     "Moved to position {position} of {count} under {parent}": "Moved to position {position} of {count} under {parent}",
     "Menu items": "Menu items",
     "Up to three levels. Drag a row by its handle, or focus a row and use Alt with an arrow key: up and down to change the order, right to place it under the item above, left to move it up a level. An item without an address is a heading.": "Up to three levels. Drag a row by its handle, or focus a row and use Alt with an arrow key: up and down to change the order, right to place it under the item above, left to move it up a level. An item without an address is a heading.",
-    "Ready-made widgets": "Ready-made widgets"
+    "Ready-made widgets": "Ready-made widgets",
+    "Pause": "Pause",
+    "Choose what to book the time on before you stop.": "Choose what to book the time on before you stop.",
+    "Not running": "Not running",
+    "1 entry waiting to be sent": "1 entry waiting to be sent",
+    "{count} entries waiting to be sent": "{count} entries waiting to be sent",
+    "The time could not be kept on this device. The timer is paused; try Stop again.": "The time could not be kept on this device. The timer is paused; try Stop again."
   },
   "plurals": {
     "{count} member": [
