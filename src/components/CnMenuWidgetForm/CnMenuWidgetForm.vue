@@ -6,20 +6,25 @@
 <template>
 	<div class="cn-menu-form">
 		<!-- Content (board LpMenuWidgetInstellen, nl "Inhoud"). -->
+		<!-- The dialog heads this part "Content"; the form adds no second heading. -->
 		<section class="cn-menu-form__part" data-testid="cn-menu-form-content">
-			<h4 class="cn-menu-form__part-title">
-				{{ t('nextcloud-vue', 'Content') }}
-			</h4>
 			<CnTranslatableTextField
 				:modelValue="title"
-				:label="t('nextcloud-vue', 'Title')"
+				:label="t('nextcloud-vue', 'Widget title')"
 				data-testid="cn-menu-form-title"
 				@update:modelValue="updateField('title', $event)" />
 
-			<h5 class="cn-menu-form__items-title">
-				{{ t('nextcloud-vue', 'Items') }}
+			<h5 id="cn-menu-form-items-title" class="cn-menu-form__items-title">
+				{{ t('nextcloud-vue', 'Menu items') }}
 			</h5>
-			<ol class="cn-menu-form__rows" role="tree" :aria-label="t('nextcloud-vue', 'Items')">
+			<p id="cn-menu-form-items-help" class="cn-menu-form__hint">
+				{{ t('nextcloud-vue', 'Up to three levels. Drag a row by its handle, or focus a row and use Alt with an arrow key: up and down to change the order, right to place it under the item above, left to move it up a level. An item without an address is a heading.') }}
+			</p>
+			<ol
+				class="cn-menu-form__rows"
+				role="tree"
+				aria-labelledby="cn-menu-form-items-title"
+				aria-describedby="cn-menu-form-items-help">
 				<li
 					v-for="row in rows"
 					:key="row.item.id"
@@ -63,17 +68,33 @@
 						:aria-label="t('nextcloud-vue', 'Address')"
 						:placeholder="t('nextcloud-vue', 'Address, empty for a heading')"
 						@input="onUpdateItem({ path: row.path, item: { url: $event.target.value } })">
-					<NcSelect
-						class="cn-menu-form__groups"
-						:modelValue="groupsOf(row.item)"
-						:options="groupOptions"
-						:multiple="true"
-						:placeholder="t('nextcloud-vue', 'Everyone')"
-						:ariaLabelCombobox="t('nextcloud-vue', 'Groups')"
-						label="label"
-						:filterable="false"
-						@search="onGroupSearch"
-						@update:modelValue="onGroupsChange(row, $event)" />
+					<div class="cn-menu-form__groups">
+						<NcSelect
+							:modelValue="groupsOf(row.item)"
+							:options="groupOptions"
+							:multiple="true"
+							:ariaLabelCombobox="t('nextcloud-vue', 'Groups')"
+							label="label"
+							:filterable="false"
+							@search="onGroupSearch"
+							@update:modelValue="onGroupsChange(row, $event)">
+							<template #selected-option-container="selected">
+								<span
+									v-if="isFirstGroup(row.item, selected?.option)"
+									class="cn-menu-form__groups-summary"
+									:title="groupsSummary(row.item)">
+									{{ groupsSummary(row.item) }}
+								</span>
+								<span v-else />
+							</template>
+						</NcSelect>
+						<span
+							v-if="groupsOf(row.item).length === 0"
+							class="cn-menu-form__groups-everyone"
+							aria-hidden="true">
+							{{ t('nextcloud-vue', 'Everyone') }}
+						</span>
+					</div>
 					<NcActions :ariaLabel="t('nextcloud-vue', 'Item actions')">
 						<NcActionButton :disabled="!canMove(row, -1)" @click="applyMove(moveAmongSiblings(items, row.path, -1))">
 							{{ t('nextcloud-vue', 'Up') }}
@@ -274,7 +295,7 @@ export default {
 	data() {
 		const initial = this.editingWidget?.content || this.value || {}
 		return {
-			title: asWidgetText(initial.title, DEFAULT_CONTENT.title),
+			title: asWidgetText(initial.title ?? (this.editingWidget?.customTitle || undefined), DEFAULT_CONTENT.title),
 			items: Array.isArray(initial.items) ? this.cloneItems(initial.items) : [],
 			style: VALID_STYLES.includes(initial.style) ? initial.style : DEFAULT_CONTENT.style,
 			orientation: VALID_ORIENTATIONS.includes(initial.orientation) ? initial.orientation : DEFAULT_CONTENT.orientation,
@@ -351,6 +372,11 @@ export default {
 				activeItemHighlight: this.activeItemHighlight,
 			}
 		},
+	},
+
+	mounted() {
+		// The group names, so a stored group id reads as its name.
+		this.onGroupSearch('')
 	},
 
 	methods: {
@@ -618,6 +644,29 @@ export default {
 		 * @param {Array<{id: string}>} picked the picked options.
 		 * @return {void}
 		 */
+		/**
+		 * The row's groups as one line, as the board draws the select
+		 * ("Dienstverlening, KCC").
+		 *
+		 * @param {object} item The menu item.
+		 * @return {string} the group names, comma separated.
+		 */
+		groupsSummary(item) {
+			return this.groupsOf(item).map((option) => option.label).join(', ')
+		},
+
+		/**
+		 * Whether an option is the row's first chosen group: the summary is
+		 * drawn once, in its place.
+		 *
+		 * @param {object} item The menu item.
+		 * @param {object} option A chosen group option.
+		 * @return {boolean} true for the first group.
+		 */
+		isFirstGroup(item, option) {
+			return this.groupsOf(item)[0]?.id === option?.id
+		},
+
 		onGroupsChange(row, picked) {
 			const ids = (Array.isArray(picked) ? picked : []).map((option) => option?.id).filter((id) => typeof id === 'string' && id !== '')
 			this.onUpdateItem({ path: row.path, item: { groupVisibility: ids.length > 0 ? ids : null } })
@@ -712,13 +761,47 @@ export default {
 }
 
 .cn-menu-form__input {
-	flex: 1 1 0;
+	flex: 1 1 150px;
 	min-width: 0;
 }
 
+.cn-menu-form__input + .cn-menu-form__input {
+	flex-grow: 1.3;
+}
+
+/* The board's groups select: one line at 150px, "Everyone" when empty. */
 .cn-menu-form__groups {
-	flex: 1 1 0;
-	min-width: 140px;
+	position: relative;
+	flex: 0 0 150px;
+	min-width: 0;
+}
+
+.cn-menu-form__groups :deep(.nc-select.v-select.select) {
+	width: 100%;
+	min-width: 0;
+}
+
+.cn-menu-form__groups :deep(.vs__selected-options) {
+	flex-wrap: nowrap;
+	align-items: center;
+	overflow: hidden;
+}
+
+.cn-menu-form__groups-summary {
+	overflow: hidden;
+	padding-inline-start: 8px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cn-menu-form__groups-everyone {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 12px;
+	display: flex;
+	align-items: center;
+	color: var(--color-main-text);
+	pointer-events: none;
 }
 
 .cn-menu-form__hint {
@@ -746,6 +829,18 @@ export default {
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large, 8px);
 	padding: 8px;
+}
+
+/* The chosen style, as the board marks "Boom": a primary border on the tint. */
+.cn-menu-form__style-card:has(input:checked) {
+	border: 2px solid var(--color-primary-element);
+	background: var(--color-primary-element-light);
+	padding: 7px;
+}
+
+.cn-menu-form__part + .cn-menu-form__part {
+	padding-top: 16px;
+	border-top: 1px solid var(--color-border);
 }
 
 .cn-menu-form__style-name {
@@ -783,12 +878,14 @@ export default {
 
 .cn-menu-form__add-top {
 	align-self: flex-start;
-	padding: 6px 12px;
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius);
-	background: var(--color-background-hover);
+	min-height: 40px;
+	padding: 0 16px;
+	border: 1px solid var(--color-border-dark);
+	border-radius: var(--border-radius-element, 8px);
+	background: var(--color-main-background);
 	color: var(--color-main-text);
 	cursor: pointer;
-	font-size: 13px;
+	font-size: 14px;
+	font-weight: 600;
 }
 </style>

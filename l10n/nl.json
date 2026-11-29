@@ -1,6 +1,5 @@
 {
   "translations": {
-    "Ready-made widgets": "Kant-en-klare widgets",
     "Language of the texts": "Taal van de teksten",
     "primary language": "hoofdtaal",
     "{filled} of {total}": "{filled} van {total}",
@@ -3797,7 +3796,7 @@
     "Content": "Inhoud",
     "Untitled item": "Naamloos onderdeel",
     "Drag to move, or use Alt and the arrow keys": "Sleep om te verplaatsen, of gebruik Alt en de pijltjestoetsen",
-    "Address, empty for a heading": "Adres, leeg voor een kop",
+    "Address, empty for a heading": "Adres, leeg voor een kopje",
     "Everyone": "Iedereen",
     "Item actions": "Acties voor onderdeel",
     "Level up": "Niveau omhoog",
@@ -3806,16 +3805,19 @@
     "Add item": "Onderdeel toevoegen",
     "Bar": "Balk",
     "Mega menu": "Megamenu",
-    "Headings with their items under them, in a column": "Koppen met hun onderdelen eronder, in een kolom",
-    "One row; a heading folds out": "Eén rij; een kop klapt uit",
-    "One row; a heading opens a panel with everything under it": "Eén rij; een kop opent een paneel met alles eronder",
-    "Mark the active item": "Het actieve onderdeel markeren",
-    "Show icons": "Pictogrammen tonen",
-    "Show headings open": "Koppen open tonen",
+    "Headings with their items under them, in a column": "Kopjes met hun onderdelen eronder, in een kolom",
+    "One row; a heading folds out": "Eén rij; een kopje klapt uit",
+    "One row; a heading opens a panel with everything under it": "Eén rij; een kopje opent een paneel met alles eronder",
+    "Mark the active item": "Actief onderdeel markeren",
+    "Show icons": "Iconen tonen",
+    "Show headings open": "Kopjes open tonen",
     "Three levels is the maximum": "Drie niveaus is het maximum",
     "You only see the items for your groups": "Je ziet alleen de onderdelen voor jouw groepen",
     "Moved to position {position} of {count} at the top level": "Verplaatst naar positie {position} van {count} op het bovenste niveau",
-    "Moved to position {position} of {count} under {parent}": "Verplaatst naar positie {position} van {count} onder {parent}"
+    "Moved to position {position} of {count} under {parent}": "Verplaatst naar positie {position} van {count} onder {parent}",
+    "Menu items": "Onderdelen",
+    "Up to three levels. Drag a row by its handle, or focus a row and use Alt with an arrow key: up and down to change the order, right to place it under the item above, left to move it up a level. An item without an address is a heading.": "Tot drie niveaus. Sleep aan het handvat, of zet de focus op een rij en gebruik Alt met een pijltoets: omhoog en omlaag voor de volgorde, rechts om onder het vorige onderdeel te hangen, links om een niveau omhoog te gaan. Een onderdeel zonder adres is een kopje.",
+    "Ready-made widgets": "Kant-en-klare widgets"
   },
   "plurals": {
     "{count} member": [

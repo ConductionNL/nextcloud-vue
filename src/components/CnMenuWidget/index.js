@@ -29,6 +29,12 @@ registerDashboardWidget('menu', {
 	displayName: 'Menu',
 	translatable: ['title', 'items[].label', 'items[].children[].label', 'items[].children[].children[].label'],
 	icon: 'ViewDashboard',
+	// The form draws the Opmaak part of LpMenuWidgetInstellen itself (style,
+	// mark, icons, open headings) and its title under Content; the board has
+	// no colour or icon, so the dialog adds no Appearance section.
+	ownsTitle: true,
+	ownsBackground: true,
+	ownsIcon: true,
 })
 
 export { default as CnMenuWidget } from './CnMenuWidget.vue'

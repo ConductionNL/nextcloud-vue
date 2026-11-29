@@ -1,6 +1,5 @@
 {
   "translations": {
-    "Ready-made widgets": "Ready-made widgets",
     "Language of the texts": "Language of the texts",
     "primary language": "primary language",
     "{filled} of {total}": "{filled} of {total}",
@@ -3056,7 +3055,10 @@
     "Three levels is the maximum": "Three levels is the maximum",
     "You only see the items for your groups": "You only see the items for your groups",
     "Moved to position {position} of {count} at the top level": "Moved to position {position} of {count} at the top level",
-    "Moved to position {position} of {count} under {parent}": "Moved to position {position} of {count} under {parent}"
+    "Moved to position {position} of {count} under {parent}": "Moved to position {position} of {count} under {parent}",
+    "Menu items": "Menu items",
+    "Up to three levels. Drag a row by its handle, or focus a row and use Alt with an arrow key: up and down to change the order, right to place it under the item above, left to move it up a level. An item without an address is a heading.": "Up to three levels. Drag a row by its handle, or focus a row and use Alt with an arrow key: up and down to change the order, right to place it under the item above, left to move it up a level. An item without an address is a heading.",
+    "Ready-made widgets": "Ready-made widgets"
   },
   "plurals": {
     "{count} member": [

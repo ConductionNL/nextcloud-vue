@@ -44,6 +44,30 @@ describe('CnMenuWidget board shape', () => {
 		expect(none.find('[data-testid="cn-menu-widget-title"]').exists()).toBe(false)
 	})
 
+	it('heads a tree with its title as the card title, and keeps a bar or mega menu title for screen readers', () => {
+		const tree = mount(CnMenuWidget, { propsData: { content: { title: 'Organisatiemenu', style: 'tree', items: boardItems() } } })
+		const treeHeading = tree.find('[data-testid="cn-menu-widget-title"]')
+		expect(treeHeading.classes()).toContain('cn-menu-widget__title--card')
+		expect(treeHeading.classes()).not.toContain('cn-menu-widget__title--hidden')
+
+		for (const style of ['dropdown', 'megamenu']) {
+			const bar = mount(CnMenuWidget, { propsData: { content: { title: 'Snel naar', style, items: boardItems() } } })
+			const heading = bar.find('[data-testid="cn-menu-widget-title"]')
+			expect(heading.text()).toBe('Snel naar')
+			expect(heading.classes()).toContain('cn-menu-widget__title--hidden')
+		}
+
+		const host = mount(CnMenuWidget, { propsData: { title: 'In deze campagne', content: { style: 'dropdown', items: boardItems() } } })
+		expect(host.find('[data-testid="cn-menu-widget-title"]').classes()).not.toContain('cn-menu-widget__title--hidden')
+	})
+
+	it('draws a chevron on a bar heading that folds out', () => {
+		const wrapper = mount(CnMenuWidget, { propsData: { content: { style: 'dropdown', items: boardItems() } } })
+		const buttons = wrapper.findAll('.cn-menu-widget__bar-button')
+		expect(buttons.at(0).find('.cn-menu-widget__caret').exists()).toBe(true)
+		expect(buttons.at(1).find('.cn-menu-widget__caret').exists()).toBe(false)
+	})
+
 	it('opens an openInNewTab item in a new tab with the external-link icon, in every style', () => {
 		for (const style of ['tree', 'dropdown', 'megamenu']) {
 			const wrapper = mount(CnMenuWidget, { propsData: { content: { style, expandedByDefault: true, items: boardItems() } } })
