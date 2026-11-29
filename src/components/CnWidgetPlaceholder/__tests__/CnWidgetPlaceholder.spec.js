@@ -96,7 +96,18 @@ describe('css/widget-placeholder.css', () => {
 	it('uses Nextcloud colour variables only and stops the shimmer for reduced motion', () => {
 		expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(|hsl\(|--nldesign-/i)
 		expect(css).toContain('animation: cn-widget-placeholder-shimmer 1.8s')
-		expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.cn-widget-placeholder \*\s*\{\s*animation: none;/)
+		expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.cn-widget-placeholder,\s*\.cn-widget-placeholder \*\s*\{\s*animation: none;/)
+	})
+
+	it('shimmers the opacity of the whole placeholder, not the colour of each bone', () => {
+		const rules = css.replace(/\/\*[\s\S]*?\*\//g, '')
+		const root = rules.match(/\n\.cn-widget-placeholder \{([^}]*)\}/)[1]
+		expect(root).toContain('animation: cn-widget-placeholder-shimmer')
+		const bones = rules.match(/\.cn-widget-placeholder__number \{([^}]*)\}/)[1]
+		expect(bones).not.toContain('animation')
+		const keyframes = rules.match(/@keyframes cn-widget-placeholder-shimmer \{([\s\S]*?)\n\}/)[1]
+		expect(keyframes).toContain('opacity')
+		expect(keyframes).not.toMatch(/background/)
 	})
 
 	it('stays under 2 KB without comments and whitespace', () => {

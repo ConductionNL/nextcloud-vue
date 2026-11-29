@@ -6,6 +6,11 @@
  * Only these rules, small enough for a server template to inline; the same
  * file styles CnWidgetPlaceholder, so the first paint and the mounted page
  * draw the same pixels. Nextcloud colour variables only.
+ *
+ * The shimmer pulses the opacity of the whole placeholder, one element the
+ * compositor animates, not the colour of each bone: a colour animation
+ * restyles every bone on the main thread in every frame, up to ~350
+ * elements per frame on a dashboard that is still loading.
  */
 .cn-widget-placeholder {
 	display: flex;
@@ -15,6 +20,7 @@
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
+	animation: cn-widget-placeholder-shimmer 1.8s ease-in-out infinite alternate;
 }
 
 .cn-widget-placeholder__icon,
@@ -25,7 +31,6 @@
 	display: block;
 	border-radius: var(--border-radius, 3px);
 	background-color: var(--color-background-dark);
-	animation: cn-widget-placeholder-shimmer 1.8s ease-in-out infinite alternate;
 }
 
 .cn-widget-placeholder__row {
@@ -83,15 +88,16 @@
 
 @keyframes cn-widget-placeholder-shimmer {
 	from {
-		background-color: var(--color-background-dark);
+		opacity: 1;
 	}
 
 	to {
-		background-color: var(--color-background-darker);
+		opacity: 0.55;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.cn-widget-placeholder,
 	.cn-widget-placeholder * {
 		animation: none;
 	}

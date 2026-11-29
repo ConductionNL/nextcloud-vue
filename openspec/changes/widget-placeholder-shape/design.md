@@ -112,8 +112,10 @@ with its own status line (launchpad REQ-FPS-005) uses `CnWidgetWrapper` directly
 
 ### D9. Tokens and motion
 
-Bones are `--color-background-dark` on the wrapper's background, the shimmer runs from `--color-background-dark` to
-`--color-background-darker` over 1.8 s. Under `prefers-reduced-motion: reduce` there is no animation. No colour
+Bones are `--color-background-dark` on the wrapper's background. The shimmer pulses the opacity of the whole
+placeholder (1 to 0.55, alternating) over 1.8 s, one element the compositor animates; it does not animate each bone's
+colour, which restyled every bone on the main thread in every frame (perf, 29 Nov 2026: launchpad Vandaag style
+recalculation 378 to 247-283 ms per load). Under `prefers-reduced-motion: reduce` there is no animation. No colour
 literal, no `--nldesign-*` variable.
 
 ## Risks
