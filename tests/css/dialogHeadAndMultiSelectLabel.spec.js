@@ -32,10 +32,16 @@ function declsOf(selector) {
 }
 
 describe('dialog head and multiple select label', () => {
-	it('puts the sticky head above NcSelect\'s selected value (z-index 2)', () => {
+	it('puts the sticky head above NcSelect\'s chevron and clear button (z-index 999)', () => {
 		const head = declsOf('.cn-dialog__head')
 		expect(head.position).toBe('sticky')
-		expect(Number(head['z-index'])).toBeGreaterThan(2)
+		expect(Number(head['z-index'])).toBeGreaterThan(999)
+	})
+
+	it('sticks the board head to the top of the scroller, over its 22px padding', () => {
+		const head = declsOf('.cn-dialog-board .dialog__content > .cn-dialog__head')
+		expect(head.top).toBe('-22px')
+		expect(head['padding-top']).toBe('22px')
 	})
 
 	it('stands a multiple select\'s label above its field in a board dialog', () => {

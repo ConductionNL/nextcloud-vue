@@ -347,8 +347,9 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .modal-mask {
 	position: sticky;
 	top: 0;
 	/* Above the stacking layers fields set in the body (NcSelect's selected
-	   value is z-index 2), so nothing scrolls over the head. */
-	z-index: 10;
+	   value is z-index 2, its chevron and clear button 999), so nothing
+	   scrolls over the head. */
+	z-index: 1000;
 	display: flex;
 	flex-direction: column;
 	background-color: var(--color-main-background);
@@ -359,6 +360,9 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .modal-mask {
    22px under the header, as most dialog boards draw it (DqBerichtVersturen,
    DqOverdragen, DqNieuweZaak, DqBesluit): the 18px gap plus 4px. */
 .cn-dialog-board .dialog__content > .cn-dialog__head {
+	/* A sticky box stops at the scroller's padding edge; -22px takes it to
+	   the top, so the fields scrolling by do not show above the title. */
+	top: -22px;
 	margin-top: -22px;
 	margin-bottom: 4px;
 	padding-top: 22px;
