@@ -62,7 +62,9 @@ const OP_KEY = '$op'
  * @param {object} base The base manifest (bundled manifest or stub).
  * @param {object} delta The delta payload to apply.
  * @return {{ manifest: object, orphanedDeltaPaths: string[] }}
- *   `manifest` is a new merged object (inputs are never mutated);
+ *   `manifest` is a new merged object (inputs are never mutated); only the
+ *   objects on the paths the delta touches are new, every untouched page,
+ *   menu entry or subtree is the base's own object (shared, not copied);
  *   `orphanedDeltaPaths` lists the paths of delta entries that targeted a
  *   missing base entry and were therefore skipped.
  */
@@ -84,13 +86,15 @@ export function mergeManifestDelta(base, delta) {
 function mergeValue(base, delta, path, orphans) {
 	// Delta absent → keep base. Base absent / scalar mismatch → delta wins.
 	if (delta === undefined) {
-		return clone(base)
+		return base
 	}
 	if (!isPlainObject(base) || !isPlainObject(delta)) {
 		return clone(delta)
 	}
 
-	const out = { ...clone(base) }
+	// Only the path the delta touches is copied; untouched subtrees keep the
+	// base's objects, so their consumers see no change and nothing is cloned.
+	const out = { ...base }
 	for (const key of Object.keys(delta)) {
 		if (key === ORDER_KEY) {
 			continue
@@ -131,7 +135,7 @@ function mergeValue(base, delta, path, orphans) {
  */
 function mergeKeyedArray(baseArr, deltaArr, keyField, path, orphans) {
 	// Start from a keyed map of the base entries, preserving order.
-	const merged = baseArr.map((entry) => clone(entry))
+	const merged = baseArr.slice()
 	const indexByKey = new Map()
 	merged.forEach((entry, i) => {
 		if (isPlainObject(entry) && entry[keyField] !== undefined) {
