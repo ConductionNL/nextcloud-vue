@@ -42,6 +42,6 @@ A server template can draw the same placeholder before any script runs: print th
 
 `lines` repeats `__line` (the last one `--short`), `block` is one `__block`, `tiles` repeats `__tile` (sized by `--cn-placeholder-tile-size`, default 64 px), `counter` repeats `__counter`, each a `__number` above a `__line--short`. These class names and their nesting are public: changing them is a breaking change.
 
-Bones use `--color-background-dark`, shimmering to `--color-background-darker` over 1.8 s; under `prefers-reduced-motion: reduce` there is no animation.
+Bones use `--color-background-dark`; the whole placeholder shimmers by pulsing its opacity over 1.8 s (one element the compositor animates, not a colour animation on every bone); under `prefers-reduced-motion: reduce` there is no animation.
 
 <GeneratedRef />
