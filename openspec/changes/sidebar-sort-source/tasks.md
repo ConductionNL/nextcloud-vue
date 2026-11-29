@@ -13,3 +13,6 @@
   - Files: src/schemas/app-manifest-v2.schema.json, tests/schemas/app-manifest-v2.schema.hashes.json
   - Test: tests/schemas/app-manifest-v2.schema.spec.js
 - [x] 1.5 Docs: CnIndexPage.md and docs/components/cn-index-page.md
+- [x] 1.6 An annotating source is read with `annotateParams` while its option is not chosen; choosing it reads whole rows (only the latest read's answer is kept). Manifest schema 2.206.0.
+  - Files: src/components/CnIndexPage/CnIndexPage.vue, src/schemas/app-manifest-v2.schema.json, tests/schemas/app-manifest-v2.schema.hashes.json
+  - Test: tests/components/CnIndexPageSortSource.spec.js (an annotating source read only for its carried fields), tests/schemas/app-manifest-v2.schema.spec.js
