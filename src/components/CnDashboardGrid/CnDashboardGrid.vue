@@ -223,8 +223,42 @@ const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tab
  * @return {boolean} Whether the cell is now a scroll stop.
  */
 export function markScrollableCell(content) {
+	return applyScrollStop(content, needsScrollStop(content))
+}
+
+/**
+ * Mark several cells: every cell is measured before any tab stop is written,
+ * so a batch forces one layout instead of one per cell.
+ *
+ * @spec openspec/changes/detail-cells-code-and-pills-pass-axe/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
+ * @param {HTMLElement[]} contents `.grid-stack-item-content` elements.
+ * @return {boolean[]} Per cell, whether it is now a scroll stop.
+ */
+export function markScrollableCells(contents) {
+	const wanted = contents.map((content) => needsScrollStop(content))
+	return contents.map((content, i) => applyScrollStop(content, wanted[i]))
+}
+
+/**
+ * Whether a cell's content scrolls while holding nothing focusable.
+ *
+ * @param {HTMLElement} content A `.grid-stack-item-content` element.
+ * @return {boolean} True when the cell needs a tab stop.
+ */
+function needsScrollStop(content) {
 	const scrolls = content.scrollHeight > content.clientHeight + 1 || content.scrollWidth > content.clientWidth + 1
-	const needsStop = scrolls && !content.querySelector(FOCUSABLE)
+	return scrolls && !content.querySelector(FOCUSABLE)
+}
+
+/**
+ * Add or remove the tab stop a cell needs; a tabindex the cell did not get
+ * from here is left alone.
+ *
+ * @param {HTMLElement} content A `.grid-stack-item-content` element.
+ * @param {boolean} needsStop Whether the cell needs a tab stop.
+ * @return {boolean} Whether the cell is now a scroll stop.
+ */
+function applyScrollStop(content, needsStop) {
 	if (needsStop && !content.hasAttribute('tabindex')) {
 		content.setAttribute('tabindex', '0')
 		content.setAttribute('data-cn-scroll-stop', '')
@@ -2029,17 +2063,21 @@ export default {
 				return
 			}
 			const contents = Array.from(container.querySelectorAll('.grid-stack-item-content'))
-			contents.forEach((content) => markScrollableCell(content))
 			if (typeof ResizeObserver === 'undefined') {
+				markScrollableCells(contents)
 				return
 			}
+			// A ResizeObserver reports every observed box once after layout, so
+			// the first marking runs there instead of forcing a layout now.
 			this.scrollObserver = new ResizeObserver((entries) => {
+				const cells = new Set()
 				for (const entry of entries) {
 					const content = entry.target.closest('.grid-stack-item-content')
 					if (content) {
-						markScrollableCell(content)
+						cells.add(content)
 					}
 				}
+				markScrollableCells([...cells])
 			})
 			for (const content of contents) {
 				this.scrollObserver.observe(content)
