@@ -58,3 +58,17 @@ describe('CnTranslatableTextField', () => {
 		expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([{ nl: 'Hoi', en: 'Welcome' }])
 	})
 })
+
+describe('CnTranslatableTextField compact input', () => {
+	it('draws a bare input named by its label and passes its attributes to it', async () => {
+		const wrapper = mount(CnTranslatableTextField, {
+			props: { as: 'input', label: 'Label', modelValue: 'Een' },
+			attrs: { class: 'row-input', 'data-testid': 'row-label' },
+		})
+		const input = wrapper.find('input[data-testid="row-label"]')
+		expect(input.attributes('aria-label')).toBe('Label')
+		expect(input.classes()).toContain('row-input')
+		await input.setValue('Twee')
+		expect(wrapper.emitted('update:modelValue').at(-1)).toEqual(['Twee'])
+	})
+})

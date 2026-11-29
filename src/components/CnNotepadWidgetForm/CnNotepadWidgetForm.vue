@@ -5,7 +5,7 @@
 
 <template>
 	<div class="cn-notepad-widget-form">
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="title"
 			:label="t('nextcloud-vue', 'Title')"
 			@update:modelValue="updateField('title', $event)" />
@@ -20,6 +20,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcTextField } from '@nextcloud/vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 
 const DEFAULT_CONTENT = Object.freeze({ title: '', height: '' })
 
@@ -31,7 +32,7 @@ const DEFAULT_CONTENT = Object.freeze({ title: '', height: '' })
 export default {
 	name: 'CnNotepadWidgetForm',
 
-	components: { NcTextField },
+	components: { CnTranslatableTextField, NcTextField },
 
 	props: {
 		/**

@@ -149,12 +149,12 @@
 				<!-- Title chrome is hidden for types whose sub-form owns the title
 				     (e.g. the data widget's own Title field) so there aren't two
 				     title inputs. -->
-				<CnTranslatableTextField
-					v-if="!activeTypeOwnsTitle"
-					:modelValue="chrome.customTitle"
-					:label="t('nextcloud-vue', 'Title')"
-					data-testid="cn-add-widget-modal-title-field"
-					@update:modelValue="chrome.customTitle = $event" />
+				<div v-if="!activeTypeOwnsTitle" data-testid="cn-add-widget-modal-title-field">
+					<CnTranslatableTextField
+						:modelValue="chrome.customTitle"
+						:label="t('nextcloud-vue', 'Title')"
+						@update:modelValue="chrome.customTitle = $event" />
+				</div>
 				<div v-if="!activeTypeOwnsBackground" class="cn-add-widget-modal__chrome-row" data-testid="cn-add-widget-modal-background">
 					<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Color') }}</span>
 					<CnColorPicker

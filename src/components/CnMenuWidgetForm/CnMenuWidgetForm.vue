@@ -10,7 +10,7 @@
 			<h4 class="cn-menu-form__part-title">
 				{{ t('nextcloud-vue', 'Content') }}
 			</h4>
-			<NcTextField
+			<CnTranslatableTextField
 				:modelValue="title"
 				:label="t('nextcloud-vue', 'Title')"
 				data-testid="cn-menu-form-title"
@@ -27,7 +27,7 @@
 					:class="{ 'cn-menu-form__row--drop': dropKey === row.item.id }"
 					role="treeitem"
 					:aria-level="row.level"
-					:aria-label="row.item.label || t('nextcloud-vue', 'Untitled item')"
+					:aria-label="rowLabel(row.item) || t('nextcloud-vue', 'Untitled item')"
 					:style="{ paddingInlineStart: `${(row.level - 1) * 28}px` }"
 					:data-testid="`cn-menu-form-row-${row.item.id}`"
 					tabindex="0"
@@ -49,13 +49,13 @@
 						allowUrl
 						clearable
 						@input="onUpdateItem({ path: row.path, item: { icon: $event || '' } })" />
-					<input
-						type="text"
+					<CnTranslatableTextField
+						as="input"
 						class="cn-menu-form__input"
-						:value="row.item.label"
-						:aria-label="t('nextcloud-vue', 'Label')"
+						:modelValue="row.item.label"
+						:label="t('nextcloud-vue', 'Label')"
 						:placeholder="t('nextcloud-vue', 'Label')"
-						@input="onUpdateItem({ path: row.path, item: { label: $event.target.value } })">
+						@update:modelValue="onUpdateItem({ path: row.path, item: { label: $event } })" />
 					<input
 						type="text"
 						class="cn-menu-form__input"
@@ -170,10 +170,12 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionCheckbox, NcActions, NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcActionButton, NcActionCheckbox, NcActions, NcCheckboxRadioSwitch, NcSelect } from '@nextcloud/vue'
 import DragVertical from 'vue-material-design-icons/DragVertical.vue'
 import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { groupDisplayName, searchNextcloudGroups } from '../../utils/groupAutocomplete.js'
+import { asWidgetText, resolveWidgetText } from '../../utils/widgetText.js'
 import {
 	announce,
 	dropAfter,
@@ -236,6 +238,7 @@ export default {
 	name: 'CnMenuWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		CnIconBrowser,
 		DragVertical,
 		NcActionButton,
@@ -243,7 +246,6 @@ export default {
 		NcActions,
 		NcCheckboxRadioSwitch,
 		NcSelect,
-		NcTextField,
 	},
 
 	props: {
@@ -272,7 +274,7 @@ export default {
 	data() {
 		const initial = this.editingWidget?.content || this.value || {}
 		return {
-			title: typeof initial.title === 'string' ? initial.title : DEFAULT_CONTENT.title,
+			title: asWidgetText(initial.title, DEFAULT_CONTENT.title),
 			items: Array.isArray(initial.items) ? this.cloneItems(initial.items) : [],
 			style: VALID_STYLES.includes(initial.style) ? initial.style : DEFAULT_CONTENT.style,
 			orientation: VALID_ORIENTATIONS.includes(initial.orientation) ? initial.orientation : DEFAULT_CONTENT.orientation,
@@ -353,6 +355,16 @@ export default {
 
 	methods: {
 		/**
+		 * An item's label as text, in any language it has.
+		 *
+		 * @param {object} item The menu item.
+		 * @return {string}
+		 */
+		rowLabel(item) {
+			return resolveWidgetText(item?.label, '', '')
+		},
+
+		/**
 		 * Set a field and emit.
 		 *
 		 * @param {string} field the field name.
@@ -389,7 +401,7 @@ export default {
 			return arr.map((it) => ({
 				...(it && typeof it === 'object' ? it : {}),
 				id: typeof it?.id === 'string' && it.id !== '' ? it.id : newMenuItemId(),
-				label: typeof it?.label === 'string' ? it.label : '',
+				label: asWidgetText(it?.label),
 				url: typeof it?.url === 'string' ? it.url : '',
 				icon: typeof it?.icon === 'string' ? it.icon : '',
 				groupVisibility: Array.isArray(it?.groupVisibility) ? [...it.groupVisibility] : null,
@@ -430,7 +442,7 @@ export default {
 				const existing = arr[idx]
 				arr.splice(idx, 1, {
 					...existing,
-					label: typeof item.label === 'string' ? item.label : existing.label,
+					label: item.label !== undefined ? asWidgetText(item.label) : existing.label,
 					url: typeof item.url === 'string' ? item.url : existing.url,
 					icon: typeof item.icon === 'string' ? item.icon : existing.icon,
 					openInNewTab: typeof item.openInNewTab === 'boolean' ? item.openInNewTab : existing.openInNewTab,

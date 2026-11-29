@@ -12,12 +12,13 @@
 				:key="sIdx"
 				class="cn-links-form__section">
 				<div class="cn-links-form__section-header">
-					<input
-						type="text"
+					<CnTranslatableTextField
+						as="input"
 						class="cn-links-form__section-title"
-						:value="section.title"
+						:modelValue="section.title"
+						:label="t('nextcloud-vue', 'Section title')"
 						:placeholder="t('nextcloud-vue', 'Section title')"
-						@input="updateSectionTitle(sIdx, $event.target.value)">
+						@update:modelValue="updateSectionTitle(sIdx, $event)" />
 					<div class="cn-links-form__section-actions">
 						<button
 							type="button"
@@ -51,12 +52,13 @@
 						:key="lIdx"
 						class="cn-links-form__link-row"
 						:class="{ 'cn-links-form__link-row--invalid': linkErrors[sIdx] && linkErrors[sIdx][lIdx] }">
-						<input
-							type="text"
+						<CnTranslatableTextField
+							as="input"
 							class="cn-links-form__input"
-							:value="link.label"
+							:modelValue="link.label"
+							:label="t('nextcloud-vue', 'Label')"
 							:placeholder="t('nextcloud-vue', 'Label')"
-							@input="updateLink(sIdx, lIdx, 'label', $event.target.value)">
+							@update:modelValue="updateLink(sIdx, lIdx, 'label', $event)" />
 						<input
 							type="text"
 							class="cn-links-form__input"
@@ -68,13 +70,14 @@
 							:value="link.icon"
 							allowUrl
 							@input="updateLink(sIdx, lIdx, 'icon', $event)" />
-						<input
+						<CnTranslatableTextField
 							v-if="showLinkDescriptions"
-							type="text"
+							as="input"
 							class="cn-links-form__input"
-							:value="link.description"
+							:modelValue="link.description"
+							:label="t('nextcloud-vue', 'Description (optional)')"
 							:placeholder="t('nextcloud-vue', 'Description (optional)')"
-							@input="updateLink(sIdx, lIdx, 'description', $event.target.value)">
+							@update:modelValue="updateLink(sIdx, lIdx, 'description', $event)" />
 						<button
 							type="button"
 							class="cn-links-form__btn cn-links-form__btn--small"
@@ -193,7 +196,9 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { isPrototypeKey } from '../../utils/prototypeKeys.js'
+import { asWidgetText, hasWidgetText } from '../../utils/widgetText.js'
 import { isSafeRelativePath } from '../../utils/widgetUrl.js'
 
 const VALID_LAYOUTS = Object.freeze(['card', 'inline', 'icon-only'])
@@ -263,6 +268,7 @@ export default {
 	name: 'CnLinksWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		CnIconBrowser,
 	},
 
@@ -342,13 +348,13 @@ export default {
 		 */
 		cloneSections(sections) {
 			return sections.map((section) => ({
-				title: typeof section?.title === 'string' ? section.title : '',
+				title: asWidgetText(section?.title),
 				links: Array.isArray(section?.links)
 					? section.links.map((link) => ({
-							label: typeof link?.label === 'string' ? link.label : '',
+							label: asWidgetText(link?.label),
 							url: typeof link?.url === 'string' ? link.url : '',
 							icon: typeof link?.icon === 'string' ? link.icon : '',
-							description: typeof link?.description === 'string' ? link.description : '',
+							description: asWidgetText(link?.description),
 						}))
 					: [],
 			}))
@@ -559,7 +565,7 @@ export default {
 					return
 				}
 				section.links.forEach((link, lIdx) => {
-					if (typeof link.label !== 'string' || link.label.trim() === '') {
+					if (!hasWidgetText(link.label)) {
 						const msg = t('nextcloud-vue', 'Link label is required')
 						sectionErrors[lIdx] = msg
 						errors.push(msg)

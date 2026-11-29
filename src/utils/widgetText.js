@@ -109,6 +109,51 @@ export function resolveWidgetText(value, language, primaryLanguage) {
 }
 
 /**
+ * A stored text as a form reads it: a plain string or a language map stays
+ * as it is, anything else becomes the fallback.
+ *
+ * @param {unknown} value The stored value.
+ * @param {string} [fallback] The value for anything else.
+ * @return {string|object}
+ */
+export function asWidgetText(value, fallback = '') {
+	return typeof value === 'string' || isLanguageMap(value) ? value : fallback
+}
+
+/**
+ * A text trimmed in every language, '' when nothing is left.
+ *
+ * @param {unknown} value A plain string or a language map.
+ * @return {string|object}
+ */
+export function trimWidgetText(value) {
+	if (typeof value === 'string') {
+		return value.trim()
+	}
+	if (!isLanguageMap(value)) {
+		return ''
+	}
+	const map = {}
+	for (const [key, entry] of Object.entries(value)) {
+		if (typeof entry === 'string' && entry.trim() !== '') {
+			map[key] = entry.trim()
+		}
+	}
+	const keys = Object.keys(map)
+	return keys.length === 0 ? '' : map
+}
+
+/**
+ * Whether a text holds anything in any language, for a form's required check.
+ *
+ * @param {unknown} value A plain string or a language map.
+ * @return {boolean}
+ */
+export function hasWidgetText(value) {
+	return resolveWidgetText(value, '', '').trim() !== ''
+}
+
+/**
  * The value of one language only, without fallback. A plain string is the
  * primary language's value.
  *

@@ -33,7 +33,7 @@
 				v-for="(tab, index) in tabs"
 				:key="tab.widgetId + '-' + index"
 				class="cn-tabs-form__row">
-				<NcTextField
+				<CnTranslatableTextField
 					:modelValue="tab.label || ''"
 					:label="widgetLabel(tab.widgetId)"
 					:placeholder="widgetLabel(tab.widgetId)"
@@ -41,7 +41,7 @@
 			</div>
 		</template>
 
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="ariaLabel"
 			:label="t('nextcloud-vue', 'Accessible name for the tab strip')"
 			:placeholder="t('nextcloud-vue', 'Details')"
@@ -54,7 +54,9 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcSelect } from '@nextcloud/vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
+import { hasWidgetText } from '../../utils/widgetText.js'
 
 /**
  * CnTabsWidgetForm — the config sub-form for a `tabs` widget
@@ -72,8 +74,8 @@ export default {
 	name: 'CnTabsWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		NcSelect,
-		NcTextField,
 	},
 
 	props: {
@@ -199,7 +201,7 @@ export default {
 					return { ...tab }
 				}
 				const next = { ...tab }
-				if (label && label.trim() !== '') {
+				if (hasWidgetText(label)) {
 					next.label = label
 				} else {
 					delete next.label
