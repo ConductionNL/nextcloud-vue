@@ -206,7 +206,42 @@ export async function resolveNextcloudUser(uid) {
 	if (me && me.id === String(uid)) {
 		return me
 	}
-	const results = await searchNextcloudUsers(String(uid))
-	const match = results.find((opt) => opt.id === String(uid))
-	return match || fallback
+	return lookUpUser(String(uid), fallback)
+}
+
+/**
+ * The lookups of `resolveNextcloudUser` still running, by uid.
+ *
+ * @type {Map<string, Promise<{id: string, label: string}>>}
+ */
+const USER_LOOKUPS_IN_FLIGHT = new Map()
+
+/**
+ * Look a uid up through the autocomplete endpoint, sharing a lookup of the
+ * same uid that is still running.
+ *
+ * A record page names the same person in several places at once (the header
+ * meta line, a data card, an assignee field), each resolving the name on its
+ * own; a case page asked `core/autocomplete/get?search=<uid>` twice per open.
+ * A lookup is shared only while it runs: once it settles the uid is forgotten,
+ * so a later lookup asks again.
+ *
+ * @param {string} uid The user id.
+ * @param {{id: string, label: string}} fallback The answer when no user matches.
+ * @return {Promise<{id: string, label: string}>} The resolved option.
+ * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-a-user-name-lookup-that-is-running-is-shared
+ */
+function lookUpUser(uid, fallback) {
+	if (USER_LOOKUPS_IN_FLIGHT.has(uid)) {
+		return USER_LOOKUPS_IN_FLIGHT.get(uid)
+	}
+	const lookup = searchNextcloudUsers(uid).then((results) => results.find((opt) => opt.id === uid) || fallback)
+	USER_LOOKUPS_IN_FLIGHT.set(uid, lookup)
+	const forget = () => {
+		if (USER_LOOKUPS_IN_FLIGHT.get(uid) === lookup) {
+			USER_LOOKUPS_IN_FLIGHT.delete(uid)
+		}
+	}
+	lookup.then(forget, forget)
+	return lookup
 }
