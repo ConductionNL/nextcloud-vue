@@ -87,6 +87,8 @@ function knownRowsOf(store) {
 // Options reads still running, per pinia: a lookup that misses the known
 // rows waits for them before it asks the server itself.
 const _optionsReadsInFlight = new WeakMap()
+// The longest a lookup waits for those reads.
+const KNOWN_ROWS_WAIT_MS = 2000
 
 /**
  * The running options reads of a store's pinia (or of the store itself, outside one).
@@ -1011,7 +1013,15 @@ const baseActions = {
 	 */
 	knownRowsSettled() {
 		const reads = [...optionsReadsOf(this)]
-		return reads.length === 0 ? Promise.resolve(false) : Promise.all(reads).then(() => true)
+		if (reads.length === 0) {
+			return Promise.resolve(false)
+		}
+		// A stalled read must not hold the lookups: past the cap they ask themselves.
+		let timer = null
+		const cap = new Promise((resolve) => {
+			timer = setTimeout(() => resolve(true), KNOWN_ROWS_WAIT_MS)
+		})
+		return Promise.race([Promise.all(reads).then(() => true), cap]).finally(() => clearTimeout(timer))
 	},
 
 	/**

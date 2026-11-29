@@ -100,4 +100,22 @@ describe('useObjectStore: rows an options read fetched', () => {
 		answerFor('_fields', { results: [] })
 		await cut
 	})
+
+	it('stops waiting for a stalled read after two seconds', async () => {
+		jest.useFakeTimers()
+		global.fetch.mockImplementation(() => new Promise(() => {}))
+		const s = store()
+		s.fetchCollectionForOptions('statusType', { _limit: 500 })
+		let settled = null
+		const waiting = s.knownRowsSettled().then((was) => {
+			settled = was
+		})
+		await Promise.resolve()
+		jest.advanceTimersByTime(1999)
+		await Promise.resolve()
+		expect(settled).toBeNull()
+		jest.advanceTimersByTime(1)
+		await waiting
+		expect(settled).toBe(true)
+	})
 })

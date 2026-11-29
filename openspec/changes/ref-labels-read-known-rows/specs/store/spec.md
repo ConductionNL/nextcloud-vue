@@ -14,7 +14,8 @@ The object store SHALL remember, by object id and for at most two minutes, the w
 read without `_fields`). The memory SHALL be shared by the stores of one pinia and dropped on every write through one
 of them. A reference label or colour lookup SHALL answer an id from a remembered row that carries the asked field, and
 SHALL request only the ids it cannot answer that way. A lookup that cannot answer an id while a whole-row options read
-of that pinia is still running SHALL wait for those reads to settle and look again before it requests.
+of that pinia is still running SHALL wait for those reads to settle, at most two seconds, and look again before it
+requests.
 
 #### Scenario: dossiq Cases badge colours
 
