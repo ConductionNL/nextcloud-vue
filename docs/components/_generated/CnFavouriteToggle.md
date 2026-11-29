@@ -6,7 +6,7 @@ title: CnFavouriteToggle
 
 ### OpenRegister reliance
 
-**medium**: this component relies on OpenRegister for part of what it does. 0 direct references, 4 files reached through imports.
+**medium**: this component relies on OpenRegister for part of what it does. 0 direct references, 5 files reached through imports.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 
