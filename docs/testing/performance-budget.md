@@ -7,7 +7,7 @@ title: Performance budget
 
 Hydra ADR-124 sets three limits (speed rule of 27 November 2026, which replaced the flat 300 ms page budget):
 
-1. A main page of an app may add at most **150 ms to the Nextcloud floor** for a full page load, warm: page total <= floor + 150 ms. The floor is the bare Nextcloud Dashboard, measured in the same run on the same stack.
+1. A main page of an app may add at most **150 ms to the Nextcloud floor** for a full page load, warm: page total ≤ floor + 150 ms. The floor is the bare Nextcloud Dashboard, measured in the same run on the same stack.
 2. The page's **first useful content** (its main region painted) appears within **300 ms** of navigation.
 3. Every API request answers within **100 ms**.
 
