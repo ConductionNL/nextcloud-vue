@@ -152,3 +152,26 @@ describe('createRefLabelResolver strict field', () => {
 		expect(await resolver.resolve('dossiq', 'caseType', ['t2'], 'colour')).toEqual({ t2: 'Bezwaar' })
 	})
 })
+
+describe('createRefLabelResolver and rows the store already read', () => {
+	/**
+	 * @spec openspec/changes/ref-labels-read-known-rows/specs/store/spec.md#requirement-a-reference-lookup-reads-rows-the-store-already-fetched
+	 */
+	it('reads a colour off a whole row an options read fetched, with no request', async () => {
+		const store = makeStore([])
+		const known = { s1: { id: 's1', name: 'Open', colour: 'blue' } }
+		store.knownRow = jest.fn((id) => known[id] || null)
+		const out = await createRefLabelResolver(() => store).resolve('dossiq', 'statusType', ['s1'], 'colour', { strict: true })
+		expect(out).toEqual({ s1: 'blue' })
+		expect(store.fetchCollectionForOptions).not.toHaveBeenCalled()
+	})
+
+	it('still asks for an id the remembered row cannot answer', async () => {
+		const store = makeStore([{ id: 's2', colour: 'red' }])
+		store.knownRow = jest.fn((id) => (id === 's1' ? { id: 's1', name: 'Open' } : null))
+		const out = await createRefLabelResolver(() => store).resolve('dossiq', 'statusType', ['s1', 's2'], 'colour', { strict: true })
+		expect(store.fetchCollectionForOptions).toHaveBeenCalledTimes(1)
+		expect(store.fetchCollectionForOptions.mock.calls[0][1]._ids).toBe('s1,s2')
+		expect(out).toEqual({ s1: null, s2: 'red' })
+	})
+})

@@ -191,11 +191,15 @@ export function createRefLabelResolver(getStore) {
 			const hit = bucket(`${type}::${labelField || ''}::${strict ? 'field' : 'label'}`)
 			const missing = []
 			for (const id of distinct) {
-				const stored = store.objects && store.objects[type] && store.objects[type][id]
 				if (hit.has(id)) {
 					continue
 				}
-				const label = stored ? pick(stored, labelField) : null
+				const stored = store.objects && store.objects[type] && store.objects[type][id]
+				let label = stored ? pick(stored, labelField) : null
+				if (label === null && typeof store.knownRow === 'function') {
+					// A whole row an options read already fetched (under any type key).
+					label = pick(store.knownRow(id), labelField)
+				}
 				if (label !== null) {
 					hit.set(id, label)
 				} else {
