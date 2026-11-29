@@ -1479,7 +1479,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.203.0 lets a dashboard header count the user's unread notifications of an app (notificationsBadge; dashboard-notifications-badge).
 		// 2.204.0 adds the top-level offline block: what an app takes along and which forms work offline (manifest-offline-block).
 		// 2.205.0 adds entries, entriesName and entryLabels to a chart's endpointSource (reports-page-widgets-section, #2450).
-		expect(schema.version).toBe('2.205.0')
+		// 2.206.0 lets an annotating sort source name the params it is read with while its option is not chosen (sortSelectOptions[].source.annotateParams; annotate-source-reads-slim).
+		expect(schema.version).toBe('2.206.0')
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {

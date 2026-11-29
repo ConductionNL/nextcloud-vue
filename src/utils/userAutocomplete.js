@@ -16,6 +16,7 @@ import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
 import { fetchAutocompleteNow } from './autocompleteNow.js'
+import { recallName, rememberName } from './rememberedNames.js'
 
 /**
  * The signed-in user as a picker option, or null when nobody is signed in.
@@ -207,7 +208,24 @@ export async function resolveNextcloudUser(uid) {
 	if (me && me.id === String(uid)) {
 		return me
 	}
+	const remembered = rememberedUserOption(String(uid))
+	if (remembered) {
+		return remembered
+	}
 	return lookUpUser(String(uid), fallback)
+}
+
+/**
+ * The option for a uid whose name this tab resolved in the last minutes, or
+ * null.
+ *
+ * @spec openspec/changes/display-names-remembered-per-tab/specs/data-display/spec.md#requirement-a-resolved-display-name-is-remembered-in-the-tab-for-five-minutes
+ * @param {string} uid The user id.
+ * @return {{id: string, label: string, displayName: string, subline: string}|null} The option.
+ */
+function rememberedUserOption(uid) {
+	const name = recallName('user', uid)
+	return name ? { id: uid, label: name, displayName: name, subline: '' } : null
 }
 
 /**
@@ -260,6 +278,10 @@ export function primeNextcloudUser(uid) {
 	if (me && me.id === id) {
 		return Promise.resolve(me)
 	}
+	const remembered = rememberedUserOption(id)
+	if (remembered) {
+		return Promise.resolve(remembered)
+	}
 	if (USER_LOOKUPS_IN_FLIGHT.has(id)) {
 		return USER_LOOKUPS_IN_FLIGHT.get(id)
 	}
@@ -271,14 +293,21 @@ export function primeNextcloudUser(uid) {
 }
 
 /**
- * Keep a running lookup of `uid` for other callers until it settles.
+ * Keep a running lookup of `uid` for other callers until it settles, and
+ * remember the name it finds for the tab (a uid fallback is not kept).
  *
+ * @spec openspec/changes/display-names-remembered-per-tab/specs/data-display/spec.md#requirement-a-resolved-display-name-is-remembered-in-the-tab-for-five-minutes
  * @param {string} uid The user id.
  * @param {Promise<{id: string, label: string}>} lookup The lookup.
  * @return {Promise<{id: string, label: string}>} The same lookup.
  */
 function shareLookup(uid, lookup) {
 	USER_LOOKUPS_IN_FLIGHT.set(uid, lookup)
+	lookup.then((option) => {
+		if (option && typeof option.label === 'string') {
+			rememberName('user', uid, option.label)
+		}
+	}, () => {})
 	const forget = () => {
 		if (USER_LOOKUPS_IN_FLIGHT.get(uid) === lookup) {
 			USER_LOOKUPS_IN_FLIGHT.delete(uid)
