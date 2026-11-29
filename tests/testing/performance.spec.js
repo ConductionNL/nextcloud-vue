@@ -54,7 +54,10 @@ function request(url, type = 'fetch') {
 /**
  * A scripted page on a fake clock. `timeline[t]` is the change at time t:
  * `{ ready, busy, start: [requests], finish: [requests] }`. Every
- * `waitForTimeout` advances the clock and fires the scripted events.
+ * `waitForTimeout` advances the clock and fires the scripted events. The
+ * events at time 0 fire once `goto` has committed, as a real document's do;
+ * `timeline.navigating.start` fires while `goto` runs (the previous
+ * document's requests).
  *
  * @param {object} timeline Changes keyed by ms since navigation.
  * @return {{page: object, clock: () => number}}
@@ -70,15 +73,24 @@ function scriptedPage(timeline) {
 		return state
 	}
 	let current = {}
+	let committed = true
 	const page = {
 		on: (event, h) => handlers[event].push(h),
 		off: (event, h) => {
 			handlers[event] = handlers[event].filter((x) => x !== h)
 		},
 		goto: async () => {
-			current = tick()
+			const previous = (timeline.navigating && timeline.navigating.start) || []
+			previous.forEach((r) => fire('request', r))
+			committed = false
 		},
-		evaluate: async () => ({ ready: Boolean(current.ready), busy: Boolean(current.busy) }),
+		evaluate: async () => {
+			if (!committed) {
+				committed = true
+				current = tick()
+			}
+			return { ready: Boolean(current.ready), busy: Boolean(current.busy) }
+		},
 		waitForTimeout: async (ms) => {
 			now += ms
 			current = { ...current, ...tick() }
@@ -369,6 +381,14 @@ describe('measureLoad', () => {
 		const result = await measureLoad(page, '/x', { clock, timeoutMs: 500 })
 		expect(result.usableMs).toBeNull()
 		expect(result.pending).toEqual(['GET /api/stuck'])
+	})
+
+	it('does not wait for a request the previous document left in flight', async () => {
+		const orphan = request('/index.php/apps/openregister/api/v1/objects/dossiq/case?_limit=2')
+		const { page, clock } = scriptedPage({ navigating: { start: [orphan] }, 0: { ready: true } })
+		const result = await measureLoad(page, '/x', { clock, quietMs: 100 })
+		expect(result.usableMs).not.toBeNull()
+		expect(result.pending).toEqual([])
 	})
 })
 
