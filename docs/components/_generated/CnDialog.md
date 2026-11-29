@@ -53,6 +53,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | Name      | Bindings  | Description                                                                                                                      |
 | --------- | --------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `header`  | `titleId` | Replaces the shell header. Slot prop `titleId`: give the title element this id, so the dialog stays labelled by it (REQ-DG-022). |
+| `tabs`    | —         | A tab strip under the header, part of the head that stays put while the body scrolls.                                            |
 | `notice`  | —         | Replaces the drawn `notices` (R1), under the header or, with `noticesPlacement: 'bottom'`, above the footer.                     |
 | `default` | —         | The dialog body, below the board header. Hidden after `success` unless `keepBodyOnSuccess` is set.                               |
 | `footer`  | —         | Replaces the whole footer: the `actions` slot and the built-in close and primary buttons.                                        |
