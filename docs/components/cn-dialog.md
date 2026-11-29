@@ -1,8 +1,8 @@
 # CnDialog
 
-The dialog frame every `Cn*` dialog uses, exported so an app dialog looks the same. In the Nextcloud look it is `NcDialog` with the caller's `size`, unchanged. In the board look it renders the board dialog: the width from a width role, the board header (eyebrow, title, subtitle and a round close button, see [`CnDialogHeader`](./cn-dialog-header.md)) above the body, and the footer buttons from the `actions` slot.
+The dialog shell every `Cn*` dialog uses, exported so an app dialog looks the same. In both looks it renders one header, the body and the footer: the header holds an optional kicker, the title (`name`) as an `h2` and the close button on the title's line (see [`CnDialogHeader`](./cn-dialog-header.md)). The look changes sizes and colours only: in the Nextcloud look it is `NcDialog` with the caller's `size`; in the board look the width comes from a width role and the title is 20px / 700.
 
-The NcDialog heading stays in the DOM, visually hidden in the board look, so the dialog keeps `name` as its accessible name.
+The visible title is the dialog's accessible name: once the dialog is open its `aria-labelledby` points at the title, and NcDialog's own heading stays in the DOM visually hidden and out of the accessibility tree, so the title is announced once. A `headless` dialog keeps NcDialog's heading as its name.
 
 ## Import
 
@@ -17,7 +17,7 @@ Keep the dialog in its own file under `src/dialogs/` (the modal-isolation rule) 
 ```vue
 <CnDialog
   :name="t('myapp', 'New appointment')"
-  :eyebrow="t('myapp', 'Agenda')"
+  :kicker="t('myapp', 'Agenda')"
   :subtitle="t('myapp', 'Plan a conversation with the client.')"
   width="form"
   @closing="$emit('close')">
@@ -79,9 +79,10 @@ Attributes it does not declare (`open`, `data-testid`, listeners such as `update
 | `look` | `string` | `undefined` | The look; unset follows the injected `cnLook`. |
 | `width` | `string` | `''` | Width role in the board look: `confirm`, `form` or `wizard`. |
 | `defaultWidth` | `string` | `'form'` | The width role used when `width` is not set. |
-| `eyebrow` | `string` | `''` | Context line above the title (board look). |
-| `subtitle` | `string` | `''` | Sentence under the title (board look). |
-| `headless` | `boolean` | `false` | Leave out the board header, for a body that draws its own title and close button (CnUserSettingsDialog). `name` stays the accessible name. |
+| `kicker` | `string` | `''` | Context line above the title, such as the dashboard's name. Not part of the accessible name. |
+| `eyebrow` | `string` | `''` | Alias of `kicker`, read when `kicker` is empty. |
+| `subtitle` | `string` | `''` | Sentence under the title. |
+| `headless` | `boolean` | `false` | Leave out the shell header, for a body that draws its own title and close button (CnUserSettingsDialog). `name` stays the accessible name. |
 
 ## Events
 
@@ -95,8 +96,8 @@ Attributes it does not declare (`open`, `data-testid`, listeners such as `update
 
 | Slot | Description |
 |------|-------------|
-| `default` | The dialog body, below the board header. Hidden after `success` unless `keepBodyOnSuccess`. |
-| `header` | Replaces the board header; in the Nextcloud look, content above the body. |
+| `default` | The dialog body, below the header. Hidden after `success` unless `keepBodyOnSuccess`. |
+| `header` | Replaces the shell header. Slot prop `titleId`: put it on your title element so the dialog stays labelled by it. |
 | `actions` | The dialog footer buttons, drawn before the built-in close and primary buttons. |
 | `footer` | Replaces the whole footer: the `actions` slot and the built-in buttons. |
 

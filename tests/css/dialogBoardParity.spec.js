@@ -94,9 +94,10 @@ describe('dialog.css: the board dialog', () => {
 		expect(assign).toMatch(/\.cn-assign-dialog__toggle-note \{\s*padding-inline-start: var\(--cn-dialog-check-label-inset, 44px\);/)
 	})
 
-	it('inks the eyebrow in a text colour, never the text on a primary fill', () => {
+	it('inks the kicker in a text colour, never the text on a primary fill', () => {
 		const root = bodyOf(dialog, '.cn-dialog-board')
-		expect(root).toContain('--cn-dialog-eyebrow-color: var(--color-primary-element-light-text')
+		// dialog-shell REQ-DG-023: the kicker is muted text.
+		expect(root).toContain('--cn-dialog-eyebrow-color: var(--color-text-maxcontrast)')
 		expect(root).not.toContain('var(--color-primary-element-text')
 		expect(bodyOf(dialog, '.cn-dialog-header__eyebrow')).toContain('--nldesign-color-on-surface: var(--cn-dialog-eyebrow-color')
 	})

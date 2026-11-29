@@ -1,12 +1,13 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`CnConfirmDialog default render confirm phase, defaults (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Confirm action" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Confirm action" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Confirm action</div>
+      <h2 id="cn-dialog-title-7" class="cn-dialog-header__title" data-testid="cn-dialog-title">Confirm action</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -24,9 +25,17 @@ exports[`CnConfirmDialog default render confirm phase, defaults (board) 1`] = `
 `;
 
 exports[`CnConfirmDialog default render confirm phase, defaults (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Confirm action" size="small" noclose="false">
-  <!--v-if-->
-  
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Confirm action" size="small" noclose="false">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-1" class="cn-dialog-header__title" data-testid="cn-dialog-title">Confirm action</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-confirm__confirm" data-testid="cn-modal" data-testid-modal="cn-confirm-dialog" data-testid-phase="confirm">
     <div class="stub NcNoteCard" type="info">Are you sure you want to continue?</div>
     <!--v-if-->
@@ -40,12 +49,13 @@ exports[`CnConfirmDialog default render confirm phase, defaults (nextcloud) 1`] 
 `;
 
 exports[`CnConfirmDialog default render confirm phase, destructive with icon and labels (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Release lock" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Release lock" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Release lock</div>
+      <h2 id="cn-dialog-title-8" class="cn-dialog-header__title" data-testid="cn-dialog-title">Release lock</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -62,9 +72,17 @@ exports[`CnConfirmDialog default render confirm phase, destructive with icon and
 `;
 
 exports[`CnConfirmDialog default render confirm phase, destructive with icon and labels (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Release lock" size="small" noclose="false">
-  <!--v-if-->
-  
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Release lock" size="small" noclose="false">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-2" class="cn-dialog-header__title" data-testid="cn-dialog-title">Release lock</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-confirm__confirm" data-testid="cn-modal" data-testid-modal="cn-confirm-dialog" data-testid-phase="confirm">
     <div class="stub NcNoteCard" type="warning">Release the lock on this dashboard?</div>
     <!--v-if-->
@@ -77,12 +95,13 @@ exports[`CnConfirmDialog default render confirm phase, destructive with icon and
 `;
 
 exports[`CnConfirmDialog default render confirm phase, typed confirm value (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Confirm action" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Confirm action" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Confirm action</div>
+      <h2 id="cn-dialog-title-9" class="cn-dialog-header__title" data-testid="cn-dialog-title">Confirm action</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -100,9 +119,17 @@ exports[`CnConfirmDialog default render confirm phase, typed confirm value (boar
 `;
 
 exports[`CnConfirmDialog default render confirm phase, typed confirm value (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Confirm action" size="small" noclose="false">
-  <!--v-if-->
-  
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Confirm action" size="small" noclose="false">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-3" class="cn-dialog-header__title" data-testid="cn-dialog-title">Confirm action</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-confirm__confirm" data-testid="cn-modal" data-testid-modal="cn-confirm-dialog" data-testid-phase="confirm">
     <div class="stub NcNoteCard" type="info">Are you sure you want to continue?</div>
     <div class="cn-dialog__confirm-field" data-testid="cn-confirm-value-field"><label class="cn-dialog__confirm-label" for="cn-confirm-value-1">Type to confirm</label><input id="cn-confirm-value-1" class="cn-dialog__confirm-input" type="text" autocomplete="off" spellcheck="false" aria-describedby="cn-confirm-value-1-hint" data-testid="cn-confirm-value-input" value=""><span id="cn-confirm-value-1-hint" class="cn-dialog__confirm-hint" data-testid="cn-confirm-value-hint">Type <code>main</code> to enable the button.</span></div>
@@ -116,12 +143,13 @@ exports[`CnConfirmDialog default render confirm phase, typed confirm value (next
 `;
 
 exports[`CnConfirmDialog default render loading phase (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Confirm action" size="normal" noclose="true" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Confirm action" size="normal" noclose="true" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Confirm action</div>
+      <h2 id="cn-dialog-title-10" class="cn-dialog-header__title" data-testid="cn-dialog-title">Confirm action</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close" disabled="true"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -139,9 +167,17 @@ exports[`CnConfirmDialog default render loading phase (board) 1`] = `
 `;
 
 exports[`CnConfirmDialog default render loading phase (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Confirm action" size="small" noclose="true">
-  <!--v-if-->
-  
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Confirm action" size="small" noclose="true">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-4" class="cn-dialog-header__title" data-testid="cn-dialog-title">Confirm action</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close" disabled="true"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-confirm__confirm" data-testid="cn-modal" data-testid-modal="cn-confirm-dialog" data-testid-phase="confirm">
     <div class="stub NcNoteCard" type="info">Are you sure you want to continue?</div>
     <!--v-if-->
@@ -155,12 +191,13 @@ exports[`CnConfirmDialog default render loading phase (nextcloud) 1`] = `
 `;
 
 exports[`CnConfirmDialog default render result phase, error (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Confirm action" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Confirm action" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Confirm action</div>
+      <h2 id="cn-dialog-title-12" class="cn-dialog-header__title" data-testid="cn-dialog-title">Confirm action</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -175,8 +212,17 @@ exports[`CnConfirmDialog default render result phase, error (board) 1`] = `
 `;
 
 exports[`CnConfirmDialog default render result phase, error (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Confirm action" size="small" noclose="false">
-  <!--v-if-->
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Confirm action" size="small" noclose="false">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-6" class="cn-dialog-header__title" data-testid="cn-dialog-title">Confirm action</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-confirm__result" data-testid="cn-modal" data-testid-modal="cn-confirm-dialog" data-testid-phase="result">
     <!--v-if-->
     <div class="stub NcNoteCard" type="error">It failed</div>
@@ -187,12 +233,13 @@ exports[`CnConfirmDialog default render result phase, error (nextcloud) 1`] = `
 `;
 
 exports[`CnConfirmDialog default render result phase, success (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Confirm action" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Confirm action" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Confirm action</div>
+      <h2 id="cn-dialog-title-11" class="cn-dialog-header__title" data-testid="cn-dialog-title">Confirm action</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -207,8 +254,17 @@ exports[`CnConfirmDialog default render result phase, success (board) 1`] = `
 `;
 
 exports[`CnConfirmDialog default render result phase, success (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Confirm action" size="small" noclose="false">
-  <!--v-if-->
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Confirm action" size="small" noclose="false">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-5" class="cn-dialog-header__title" data-testid="cn-dialog-title">Confirm action</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-confirm__result" data-testid="cn-modal" data-testid-modal="cn-confirm-dialog" data-testid-phase="result">
     <div class="stub NcNoteCard" type="success">Released.</div>
     <!--v-if-->
@@ -219,12 +275,13 @@ exports[`CnConfirmDialog default render result phase, success (nextcloud) 1`] = 
 `;
 
 exports[`CnMassDeleteDialog default render loading phase (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete items" size="normal" noclose="true" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete items" size="normal" noclose="true" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Delete items</div>
+      <h2 id="cn-dialog-title-24" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete items</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close" disabled="true"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -253,8 +310,17 @@ exports[`CnMassDeleteDialog default render loading phase (board) 1`] = `
 `;
 
 exports[`CnMassDeleteDialog default render loading phase (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Delete items" size="normal" noclose="true">
-  <!--v-if-->
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Delete items" size="normal" noclose="true">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-17" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete items</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close" disabled="true"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-mass-delete__review" data-testid="cn-modal" data-testid-modal="cn-mass-delete-dialog" data-testid-phase="review">
     <div class="stub NcNoteCard" type="warning">The following items will be permanently deleted. Remove any items you want to keep.</div>
     <div class="cn-mass-delete__list">
@@ -278,12 +344,13 @@ exports[`CnMassDeleteDialog default render loading phase (nextcloud) 1`] = `
 `;
 
 exports[`CnMassDeleteDialog default render result phase, error (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete items" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete items" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Delete items</div>
+      <h2 id="cn-dialog-title-26" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete items</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -298,9 +365,17 @@ exports[`CnMassDeleteDialog default render result phase, error (board) 1`] = `
 `;
 
 exports[`CnMassDeleteDialog default render result phase, error (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Delete items" size="normal" noclose="false">
-  <!--v-if-->
-  
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Delete items" size="normal" noclose="false">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-19" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete items</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-mass-delete__result" data-testid="cn-modal" data-testid-modal="cn-mass-delete-dialog" data-testid-phase="result">
     <!--v-if-->
     <div class="stub NcNoteCard" type="error">It failed</div>
@@ -311,12 +386,13 @@ exports[`CnMassDeleteDialog default render result phase, error (nextcloud) 1`] =
 `;
 
 exports[`CnMassDeleteDialog default render result phase, success (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete items" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete items" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Delete items</div>
+      <h2 id="cn-dialog-title-25" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete items</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -331,9 +407,17 @@ exports[`CnMassDeleteDialog default render result phase, success (board) 1`] = `
 `;
 
 exports[`CnMassDeleteDialog default render result phase, success (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Delete items" size="normal" noclose="false">
-  <!--v-if-->
-  
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Delete items" size="normal" noclose="false">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-18" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete items</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-mass-delete__result" data-testid="cn-modal" data-testid-modal="cn-mass-delete-dialog" data-testid-phase="result">
     <div class="stub NcNoteCard" type="success">Items successfully deleted.</div>
     <!--v-if-->
@@ -344,12 +428,13 @@ exports[`CnMassDeleteDialog default render result phase, success (nextcloud) 1`]
 `;
 
 exports[`CnMassDeleteDialog default render review phase, custom labels and formatter (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete reports" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete reports" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Delete reports</div>
+      <h2 id="cn-dialog-title-21" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete reports</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -379,8 +464,17 @@ exports[`CnMassDeleteDialog default render review phase, custom labels and forma
 `;
 
 exports[`CnMassDeleteDialog default render review phase, custom labels and formatter (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Delete reports" size="normal" noclose="false">
-  <!--v-if-->
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Delete reports" size="normal" noclose="false">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-14" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete reports</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-mass-delete__review" data-testid="cn-modal" data-testid-modal="cn-mass-delete-dialog" data-testid-phase="review">
     <div class="stub NcNoteCard" type="warning">These reports go.</div>
     <div class="cn-mass-delete__list">
@@ -403,12 +497,13 @@ exports[`CnMassDeleteDialog default render review phase, custom labels and forma
 `;
 
 exports[`CnMassDeleteDialog default render review phase, defaults (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete items" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete items" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Delete items</div>
+      <h2 id="cn-dialog-title-20" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete items</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -436,8 +531,17 @@ exports[`CnMassDeleteDialog default render review phase, defaults (board) 1`] = 
 `;
 
 exports[`CnMassDeleteDialog default render review phase, defaults (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Delete items" size="normal" noclose="false">
-  <!--v-if-->
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Delete items" size="normal" noclose="false">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-13" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete items</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-mass-delete__review" data-testid="cn-modal" data-testid-modal="cn-mass-delete-dialog" data-testid-phase="review">
     <div class="stub NcNoteCard" type="warning">The following items will be permanently deleted. Remove any items you want to keep.</div>
     <div class="cn-mass-delete__list">
@@ -460,12 +564,13 @@ exports[`CnMassDeleteDialog default render review phase, defaults (nextcloud) 1`
 `;
 
 exports[`CnMassDeleteDialog default render review phase, every item removed (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete items" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete items" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Delete items</div>
+      <h2 id="cn-dialog-title-23" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete items</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -483,8 +588,17 @@ exports[`CnMassDeleteDialog default render review phase, every item removed (boa
 `;
 
 exports[`CnMassDeleteDialog default render review phase, every item removed (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Delete items" size="normal" noclose="false">
-  <!--v-if-->
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Delete items" size="normal" noclose="false">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-16" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete items</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-mass-delete__review" data-testid="cn-modal" data-testid-modal="cn-mass-delete-dialog" data-testid-phase="review">
     <div class="stub NcNoteCard" type="warning">The following items will be permanently deleted. Remove any items you want to keep.</div>
     <div class="cn-mass-delete__list"></div>
@@ -497,12 +611,13 @@ exports[`CnMassDeleteDialog default render review phase, every item removed (nex
 `;
 
 exports[`CnMassDeleteDialog default render review phase, typed confirm value (board) 1`] = `
-"<div class="stub NcDialog cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete items" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
+"<div class="stub NcDialog cn-dialog cn-dialog--shell cn-look-board cn-dialog-board cn-dialog-board--confirm" name="Delete items" size="normal" noclose="false" style="--cn-dialog-width: 560px;">
   <div class="cn-dialog-header" data-testid="cn-dialog-header">
     <div class="cn-dialog-header__text">
+      
       <!--v-if-->
       
-      <div class="cn-dialog-header__title" aria-hidden="true" data-testid="cn-dialog-title">Delete items</div>
+      <h2 id="cn-dialog-title-22" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete items</h2>
       <!--v-if-->
     </div>
     <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
@@ -530,8 +645,17 @@ exports[`CnMassDeleteDialog default render review phase, typed confirm value (bo
 `;
 
 exports[`CnMassDeleteDialog default render review phase, typed confirm value (nextcloud) 1`] = `
-"<div class="stub NcDialog" name="Delete items" size="normal" noclose="false">
-  <!--v-if-->
+"<div class="stub NcDialog cn-dialog cn-dialog--shell" name="Delete items" size="normal" noclose="false">
+  <div class="cn-dialog-header" data-testid="cn-dialog-header">
+    <div class="cn-dialog-header__text">
+      
+      <!--v-if-->
+      
+      <h2 id="cn-dialog-title-15" class="cn-dialog-header__title" data-testid="cn-dialog-title">Delete items</h2>
+      <!--v-if-->
+    </div>
+    <div class="stub NcButton cn-dialog-header__close" variant="tertiary" aria-label="Close" data-testid="cn-dialog-close"><span aria-hidden="true" class="material-design-icon close-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><!--v-if--><path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path></svg></span></div>
+  </div>
   <div class="cn-mass-delete__review" data-testid="cn-modal" data-testid-modal="cn-mass-delete-dialog" data-testid-phase="review">
     <div class="stub NcNoteCard" type="warning">The following items will be permanently deleted. Remove any items you want to keep.</div>
     <div class="cn-mass-delete__list">

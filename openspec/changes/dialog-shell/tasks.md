@@ -5,16 +5,16 @@
 ### Task 1.1: Header anatomy in both looks
 - **spec_ref**: `openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-022-one-dialog-shell-for-every-conduction-dialog`, `#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line`
 - **files**: `src/components/CnDialog/CnDialog.vue`, `src/components/CnDialogHeader/CnDialogHeader.vue`, `src/css/dialog.css`, `tests/components/CnDialogShell.spec.js` (new)
-- [ ] `kicker` prop (with `eyebrow` as alias), header in both looks, title as `h2` with a generated id, close button in line and disabled while loading, `titleId` slot prop on `header`
-- [ ] Kicker type 13 px / 600, `--color-text-maxcontrast`, sentence case, as the boards draw it; replaces the eyebrow rule of `screens-dialog-parity`
-- [ ] Before `screens-dialog-parity` is archived, amend its requirement "A dialog can carry an eyebrow and a subtitle" to this kicker rule (13 px / 600, muted, sentence case), so the archive does not bring the uppercase primary-tone eyebrow back
-- [ ] Unit tests: both looks, kicker present and absent, alias, replaced header keeps the label
+- [x] `kicker` prop (with `eyebrow` as alias), header in both looks, title as `h2` with a generated id, close button in line and disabled while loading, `titleId` slot prop on `header`
+- [x] Kicker type 13 px / 600, `--color-text-maxcontrast`, sentence case, as the boards draw it; replaces the eyebrow rule of `screens-dialog-parity`
+- [x] Before `screens-dialog-parity` is archived, amend its requirement "A dialog can carry an eyebrow and a subtitle" to this kicker rule (13 px / 600, muted, sentence case), so the archive does not bring the uppercase primary-tone eyebrow back
+- [x] Unit tests: both looks, kicker present and absent, alias, replaced header keeps the label
 
 ### Task 1.2: Accessible name, focus and Escape
 - **spec_ref**: `#requirement-req-dg-015-accessibility-focus-trap-aria-and-dismissal-prevention-during-loading`
 - **files**: `src/components/CnDialog/CnDialog.vue`, `tests/a11y/CnDialogShell.a11y.spec.js` (new)
-- [ ] `aria-labelledby` on the dialog element to the visible title; NcDialog's own heading left out or removed from the accessibility tree (design D2: check `NcModal` `labelId` against the installed `@nextcloud/vue` 9 first)
-- [ ] axe run on an open dialog in both looks; accessible name equals the title
+- [x] `aria-labelledby` on the dialog element to the visible title; NcDialog's own heading left out or removed from the accessibility tree (design D2: check `NcModal` `labelId` against the installed `@nextcloud/vue` 9 first)
+- [x] axe run on an open dialog in both looks; accessible name equals the title
 
 ### Task 1.3: One scroll area
 - **spec_ref**: `#requirement-req-dg-024-the-body-is-the-dialogs-one-scroll-area`

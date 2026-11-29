@@ -75,14 +75,18 @@ reachable through these props.
 
 ### Requirement: A dialog can carry an eyebrow and a subtitle
 
-Every `Cn*` dialog SHALL take `eyebrow` and `subtitle` (both default empty).
-In the board look a non-empty eyebrow SHALL render above the title as
-13px/700 text with 0.06em letter spacing, uppercase, in the primary text
-tone (theme hooks `--cn-dialog-eyebrow-color` and
-`--cn-dialog-eyebrow-transform`), 4px above the title. A non-empty subtitle
+Every `Cn*` dialog SHALL take `eyebrow` and `subtitle` (both default empty);
+`eyebrow` is the alias of the dialog shell's `kicker` (dialog-shell
+REQ-DG-023). A non-empty eyebrow SHALL render above the title as 13px/600
+text in `--color-text-maxcontrast`, in the case it was written in (no
+uppercase transform, no letter spacing by default; theme hooks
+`--cn-dialog-eyebrow-color`, `--cn-dialog-eyebrow-transform` and
+`--cn-dialog-eyebrow-tracking`), 4px above the title. A non-empty subtitle
 SHALL render under the title as 14px text in `--color-text-maxcontrast`. The
 eyebrow SHALL NOT be a heading and SHALL NOT be part of the dialog's
-accessible name. In the Nextcloud look both props SHALL be ignored.
+accessible name. Both props SHALL render in the Nextcloud look too, since the
+shell header holds in both looks (dialog-shell REQ-DG-022; amended 29 Nov
+2026).
 
 #### Scenario: Context above the title
 
