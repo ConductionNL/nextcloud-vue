@@ -917,6 +917,8 @@ export default {
 			setupWizardOpen: false,
 			// The open tab's id; empty until a tab is picked or the address names one.
 			chosenTabId: this.readTabFromOwnAddress() || readStoredTab(this.tabStorageKey),
+			// The tab open when the page was loaded; Back to the address without a fragment returns to it.
+			landingTabId: '',
 			// The open tab inside each tab, by tab id; the address names the one of the open tab.
 			chosenSubTabs: this.initialSubTabs(),
 		}
@@ -1141,6 +1143,7 @@ export default {
 		if (this.tabItems.length > 0 && this.activeTabId !== this.tabItems[0].id) {
 			this.$emit('tab-change', this.activeTabId)
 		}
+		this.landingTabId = this.activeTabId
 		if (this.tabInFragment && typeof window !== 'undefined') {
 			window.addEventListener('hashchange', this.onFragmentChange)
 		}
@@ -1166,13 +1169,15 @@ export default {
 
 		/**
 		 * Open the tab the fragment now names (Back, Forward, a link to
-		 * `#<id>`); a fragment that names no tab leaves the open one.
+		 * `#<id>`); an empty fragment (Back to the address the page was
+		 * loaded on) opens the tab that was open on landing; a fragment that
+		 * names no tab leaves the open one.
 		 *
 		 * @return {void}
 		 * @spec openspec/changes/admin-settings-tab-in-fragment/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
 		 */
 		onFragmentChange() {
-			const id = readTabFromFragment()
+			const id = readTabFromFragment() || this.landingTabId || this.tabItems[0]?.id || ''
 			if (!id || id === this.chosenTabId || !this.tabItems.some((tab) => tab.id === id)) {
 				return
 			}
