@@ -34,6 +34,10 @@
 					<CnMenuItemIcon v-if="item.icon" :icon="item.icon" />
 				</span>
 				<span class="cn-menu-tree-node__label">{{ item.label }}</span>
+				<OpenInNew v-if="item.openInNewTab === true"
+					class="cn-menu-tree-node__new-tab"
+					:size="14"
+					:title="t('nextcloud-vue', 'Opens in a new tab')" />
 				<span v-if="typeof item.count === 'number'" class="cn-menu-tree-node__count">{{ item.count }}</span>
 			</component>
 		</div>
@@ -59,8 +63,9 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import CnMenuItemIcon from './CnMenuItemIcon.vue'
-import { menuLinkAttrs } from './menuActive.js'
+import { menuItemLinkAttrs } from './menuActive.js'
 
 /**
  * CnMenuTreeNode — recursive tree-style row used by `CnMenuWidget` when
@@ -75,6 +80,7 @@ export default {
 
 	components: {
 		CnMenuItemIcon,
+		OpenInNew,
 	},
 
 	props: {
@@ -176,7 +182,7 @@ export default {
 			if (!this.hasUrl) {
 				return { type: 'button' }
 			}
-			return menuLinkAttrs(this.item.url, this.$router)
+			return menuItemLinkAttrs(this.item, this.$router)
 		},
 
 		/**
@@ -302,6 +308,12 @@ export default {
 
 .cn-menu-tree-node__caret-spacer {
 	cursor: default;
+}
+
+.cn-menu-tree-node__new-tab {
+	flex: none;
+	margin-inline-start: 4px;
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-menu-tree-node__label-button {
