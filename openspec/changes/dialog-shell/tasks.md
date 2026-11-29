@@ -41,9 +41,11 @@
 
 ## 3. Launchpad migration (first consumer; launchpad's own change and PR)
 
-- [ ] 3.1 Raise `@conduction/nextcloud-vue` to the release with the shell
+- [x] 3.1 Raise `@conduction/nextcloud-vue` to the release with the shell (launchpad#2618: ^2.257.0)
 - [ ] 3.2 The 13 `NcDialog` dialogs in `src/dialogs/` onto `CnDialog` or CnConfirmDialog (design D5); delete, discard and revoke confirms use `variant="danger"`
+  - Progress 29 Nov 2026: 12 of 13 on `CnDialog` (launchpad#2618 #2619 #2620); DeleteDashboardDialog, DeleteTenantThemeDialog and RevokeEmbedTokenDialog use `variant="danger"`. Open: PublicSharePasswordDialog (the public share page imports `@nextcloud/vue/components/NcDialog` directly), and EditDraftLeaveDialog's discard button (board LpWijzigingenWeggooien draws Weggooien beside Verder bewerken; the REQ-DG-026 scenario wants a danger "Discard changes" primary: reconcile first).
 - [ ] 3.3 The 14 `NcModal` modals in `src/modals/` onto `CnDialog` (SetupWizardModal onto CnWizardDialog; WidgetMovePanel is the exception: a panel, not a dialog, marked `@dialog-shell exclude a positioned panel, not a dialog`), so 13 modals move; the five per-dialog headers go, the dashboard name passes as `kicker`
+  - Progress 29 Nov 2026: VisibilityRulesModal, RolePermissionEditorModal (launchpad#2622) and PreviewModal (#2623) on `CnDialog`, own headers gone. Open: AcknowledgementReport, Announcement, BookmarkImport, DashboardConfig, RunDetail, ScheduledExport, TemplateEditor, TemplateResync, WidgetPicker; SetupWizard onto CnWizardDialog.
 - [ ] 3.4 Remove `src/styles/modals.css` rules for `.modal-header__name`, `.launchpad-modal__kicker`, `.launchpad-modal__title`; launchpad e2e: kicker, title, close in line, Cancel then primary, focus on Cancel for a danger confirm, Escape closes, one scroll area in DashboardConfigModal
 - [ ] 3.5 Pixel check against LpWidgetKiezen, LpWidgetInstellen, LpDashboardInstellingen, LpVersies and, once on design-system main, LpWijzigingenWeggooien, LpWidgetVerwijderen, LpDashboardVerwijderen, LpVersieTerugzetten
 
