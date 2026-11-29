@@ -41,3 +41,12 @@
   - 237px block and 34px emblem measured in a header
 - [ ] Implement
 - [ ] Test — not run: needs a running Nextcloud instance (the real #header); the stylesheet contract is pinned by a unit test
+
+### Task 5: Leave the top bar brand to thematiq's light layout
+- **spec_ref**: `openspec/changes/screens-brand-block-top-bar/specs/layout-components/spec.md#requirement-under-thematiqs-light-layout-the-top-bar-brand-is-thematiqs`
+- **files**: `src/utils/thematiqLightLayout.js`, `src/components/CnAppRoot/CnAppRoot.vue`, `tests/components/CnBrandBar.spec.js`
+- **acceptance_criteria**:
+  - Under `--thematiq-light-layout: 1` no CnBrandBar renders and `cnBrandInHeader` is true for a non-`nav` placement
+  - Without it the block renders in the header as before
+- [x] Implement
+- [x] Test

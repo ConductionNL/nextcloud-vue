@@ -80,3 +80,24 @@ board look and `"nav"` otherwise.
 - **GIVEN** the board look and `nav.brand.placement: "nav"`
 - **WHEN** the shell renders
 - **THEN** the header is untouched and the navigation draws the block
+
+### Requirement: Under thematiq's light layout the top bar brand is thematiq's
+
+When the page's root carries `--thematiq-light-layout: 1` (thematiq's light
+layout, which draws the brand at the start of Nextcloud's top bar on every
+page), `CnAppRoot` SHALL NOT render `CnBrandBar`. When the brand's placement is
+not `"nav"`, `CnAppRoot` SHALL provide `cnBrandInHeader` as true, so `CnAppNav`
+does not draw the block either and the shell is the one every other page has.
+With placement `"nav"`, `CnAppNav` SHALL draw the block as before.
+
+#### Scenario: A board-look app under thematiq
+
+- **GIVEN** the board look, a declared brand with the default placement, a `#header` and `--thematiq-light-layout: 1` on the root
+- **WHEN** the shell renders
+- **THEN** no `CnBrandBar` renders and the navigation draws no brand block
+
+#### Scenario: Without thematiq nothing changes
+
+- **GIVEN** the same page without `--thematiq-light-layout: 1`
+- **WHEN** the shell renders
+- **THEN** `CnBrandBar` draws the block in the header as before

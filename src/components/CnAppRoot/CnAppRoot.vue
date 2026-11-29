@@ -771,6 +771,7 @@ import { resolveBrand } from '../../utils/resolveBrand.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { pageOffersSavedViews } from '../../utils/savedViewHelpers.js'
 import { normalizeSavedViewMenu, SAVED_VIEW_MENU_KEY, SAVED_VIEW_MENU_PREFIX, syncSavedViewMenu, toggleSavedViewMenuEntry, withSavedViewMenu } from '../../utils/savedViewMenu.js'
+import { thematiqDrawsTopBarBrand } from '../../utils/thematiqLightLayout.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
 import { defaultPageSidebars } from '../CnPageRenderer/pageTypes.js'
 
@@ -921,8 +922,9 @@ export default {
 			// value once, so a getter would freeze the look at creation.
 			cnLook: computed(() => self.resolvedLook),
 
-			// True while CnBrandBar draws the block in Nextcloud's header, so CnAppNav skips its own.
-			cnBrandInHeader: computed(() => self.brandInHeader),
+			// True while the top bar carries the brand (CnBrandBar, or thematiq's own
+			// block under its light layout), so CnAppNav skips its own.
+			cnBrandInHeader: computed(() => self.brandInHeader || self.brandInThematiqHeader),
 
 			get cnManifest() {
 				return self.manifestEditor ? self.manifestEditor.source.value : self.manifest
@@ -2029,6 +2031,9 @@ export default {
 			headerPresent: typeof document !== 'undefined' && !!document.getElementById('header'),
 			// Set when CnBrandBar finds the header gone: the navigation draws the block.
 			headerMissing: false,
+			// thematiq's light layout (`--thematiq-light-layout: 1` on the root) draws
+			// the top bar brand on every page itself. Read once at creation, as above.
+			thematiqLightLayout: thematiqDrawsTopBarBrand(),
 			capabilitiesLoading: willCheck,
 			missingApps: [],
 			guardError: null,
@@ -2323,8 +2328,26 @@ export default {
 		 */
 		brandInHeader() {
 			return this.resolvedLook === 'board'
+				&& !this.thematiqLightLayout
 				&& !this.headerMissing
 				&& this.headerPresent
+				&& !!this.resolvedBrandBlock
+				&& this.resolvedBrandBlock.placement !== 'nav'
+		},
+
+		/**
+		 * Whether thematiq's light layout carries the brand in the top bar in
+		 * CnBrandBar's place: the board look, a brand that can be drawn and a
+		 * placement other than `nav`, on a page where thematiq draws its own
+		 * top bar brand. CnBrandBar then does not render and CnAppNav does not
+		 * draw the block either, so the shell is the same as on every other page.
+		 *
+		 * @spec openspec/changes/screens-brand-block-top-bar/specs/layout-components/spec.md#requirement-under-thematiqs-light-layout-the-top-bar-brand-is-thematiqs
+		 * @return {boolean}
+		 */
+		brandInThematiqHeader() {
+			return this.resolvedLook === 'board'
+				&& this.thematiqLightLayout
 				&& !!this.resolvedBrandBlock
 				&& this.resolvedBrandBlock.placement !== 'nav'
 		},
