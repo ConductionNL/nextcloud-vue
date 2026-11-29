@@ -3025,7 +3025,8 @@ export default {
 			} catch {
 				result = []
 			}
-			;(Array.isArray(result) ? result : []).forEach((row) => {
+			const list = Array.isArray(result) ? result : []
+			list.forEach((row) => {
 				const id = row && (row.id ?? row.uuid ?? (row['@self'] && row['@self'].id))
 				if (id !== undefined && id !== null && wanted.includes(String(id))) {
 					rows.set(String(id), row)
