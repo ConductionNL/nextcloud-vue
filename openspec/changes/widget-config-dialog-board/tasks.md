@@ -1,0 +1,4 @@
+- [x] 1 `typeSelect` and `kicker` props, board title in both modes, Save in both modes (tests/dialogs/CnAddWidgetModalBoard.spec.js)
+- [x] 2 Content and Appearance sections, `ownsBackground` / `ownsIcon`, two-column Appearance grid from 720 px (tests/dialogs/CnAddWidgetModalBoard.spec.js)
+- [x] 3 Strings in en and nl (tests/l10n/catalogueCoversSource.spec.js)
+- [x] 4 Documented in docs/components/cn-add-widget-modal.md
