@@ -4357,7 +4357,8 @@ export default {
 		 * section offers the sortable columns.
 		 *
 		 * An option may name an endpoint `source` (`{ url, params?, rowsPath?,
-		 * rowPath?, carry?, idPath?, annotate?, searchFields?, failedNote? }`)
+		 * rowPath?, carry?, idPath?, annotate?, annotateParams?, searchFields?,
+		 * failedNote? }`)
 		 * for an order the server cannot sort by: choosing it lists that
 		 * endpoint's rows in their order, and the page's search, sidebar
 		 * filters and pager run over them in the browser. `default: true` opens
@@ -4366,7 +4367,11 @@ export default {
 		 * endpoint fails the list falls back to the option's `order` and shows
 		 * `failedNote`. `carry` copies entry fields onto each row (a tier a
 		 * card's head pill reads); with `annotate` they also reach the rows of
-		 * every other order, matched on `idPath` (`id` by default). The option
+		 * every other order, matched on `idPath` (`id` by default). While the
+		 * option is not chosen the page reads the source only for those
+		 * fields, with `annotateParams` added to `params` (an endpoint can
+		 * then answer ids and carried fields instead of whole rows); choosing
+		 * the option reads it again without them. The option
 		 * is chosen by its value (`selectSortOption`), as a saved view's
 		 * `sortOption` does.
 		 *
@@ -5202,7 +5207,9 @@ export default {
 			 * their state ('idle' | 'loading' | 'ready' | 'failed') and the page
 			 * shown. The value is '' while an ordinary order is chosen.
 			 */
-			sortSource: { value: '', rows: [], state: 'idle', page: 1 },
+			sortSource: { value: '', rows: [], state: 'idle', page: 1, slim: false },
+			/** How many sort source reads were started; only the latest one's answer is kept. */
+			sortSourceReads: 0,
 			currentViewMode: this.viewMode,
 			/** Whether `?_view=` names a mode the page did not offer yet, to open once it does. */
 			routeViewPending: false,
@@ -10350,10 +10357,15 @@ export default {
 			if (JSON.stringify(now) === JSON.stringify(before) || !this.isSelfFetchMode) {
 				return
 			}
-			const option = this.activeSortSource || this.sourceSortOptions.find((o) => o.source.annotate === true)
-			if (option) {
+			if (this.activeSortSource) {
 				this.resetSortSourcePage()
-				this.loadSortSource(option)
+				this.loadSortSource(this.activeSortSource)
+				return
+			}
+			const annotating = this.sourceSortOptions.find((o) => o.source.annotate === true)
+			if (annotating) {
+				this.resetSortSourcePage()
+				this.loadSortSource(annotating, { annotateOnly: true })
 			}
 		},
 
@@ -10969,7 +10981,7 @@ export default {
 			}
 			const annotating = this.sourceSortOptions.find((o) => o.source.annotate === true)
 			if (annotating) {
-				this.loadSortSource(annotating)
+				this.loadSortSource(annotating, { annotateOnly: true })
 			}
 		},
 
@@ -10977,22 +10989,40 @@ export default {
 		 * Read a source option's rows. A failure while that option is chosen
 		 * orders the self-fetched list by the option's `order` instead.
 		 *
+		 * With `annotateOnly` the rows only annotate the other orders, so the
+		 * source's `annotateParams` join the request and the rows are marked
+		 * slim: a later read for the chosen option drops them first, so they
+		 * are never listed. Only the latest read's answer is kept.
+		 *
 		 * @param {object} option The sort option.
+		 * @param {{annotateOnly?: boolean}} [opts] Read only for the carried fields.
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
 		 */
-		async loadSortSource(option) {
+		async loadSortSource(option, { annotateOnly = false } = {}) {
 			const source = option.source
-			this.sortSource = { ...this.sortSource, state: 'loading' }
+			const extra = annotateOnly && source.annotateParams && typeof source.annotateParams === 'object' ? source.annotateParams : {}
+			const slim = Object.keys(extra).length > 0
+			this.sortSourceReads += 1
+			const read = this.sortSourceReads
+			const rows = this.sortSource.slim && !slim ? [] : this.sortSource.rows
+			this.sortSource = { ...this.sortSource, rows, slim: rows.length > 0 && this.sortSource.slim, state: 'loading' }
 			try {
 				const [{ default: axios }, { generateUrl }] = await Promise.all([
 					import('@nextcloud/axios'),
 					import('@nextcloud/router'),
 				])
-				const res = await axios.get(generateUrl(source.url), { params: { ...(source.params || {}), ...this.lensSourceParams } })
-				this.sortSource = { ...this.sortSource, rows: rowsFromSourceBody(res ? res.data : null, source), state: 'ready' }
+				const res = await axios.get(generateUrl(source.url), { params: { ...(source.params || {}), ...extra, ...this.lensSourceParams } })
+				if (read !== this.sortSourceReads) {
+					return
+				}
+				this.sortSource = { ...this.sortSource, rows: rowsFromSourceBody(res ? res.data : null, source), slim, state: 'ready' }
 			} catch (error) {
-				this.sortSource = { ...this.sortSource, rows: [], state: 'failed' }
+				if (read !== this.sortSourceReads) {
+					return
+				}
+				this.sortSource = { ...this.sortSource, rows: [], slim: false, state: 'failed' }
 				// eslint-disable-next-line no-console
 				console.error(`[CnIndexPage] the sort option "${option.value}" could not load ${source.url}`, error)
 				if (this.sortSource.value === String(option.value)) {

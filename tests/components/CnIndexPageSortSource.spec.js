@@ -284,3 +284,75 @@ describe('a lens that asks the source for more (sourceParams)', () => {
 		expect(mockGet).toHaveBeenCalledWith('/index.php/apps/x/api/work-queue', { params: { scope: 'mine', covering: '1' } })
 	})
 })
+
+/**
+ * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
+ */
+describe('an annotating source read only for its carried fields (annotateParams)', () => {
+	const SLIM = {
+		items: [
+			{ itemType: 'case', deadlineTier: 'overdue', case: { id: 'c2' } },
+			{ itemType: 'case', deadlineTier: 'normal', case: { id: 'c1' } },
+		],
+	}
+	const slimUrgency = { ...urgency, default: false, source: { ...urgency.source, annotateParams: { rows: 'ids' } } }
+
+	it('adds annotateParams while the option is not chosen', async () => {
+		mockGet.mockResolvedValue({ data: SLIM })
+		const wrapper = mountPage({ register: 'r', schema: 's', sortSelectOptions: [slimUrgency, newest] })
+		await flush()
+		await flush()
+		expect(mockGet).toHaveBeenCalledTimes(1)
+		expect(mockGet).toHaveBeenCalledWith('/index.php/apps/x/api/work-queue', { params: { rows: 'ids' } })
+		expect(wrapper.vm.sortSource).toMatchObject({ value: '', slim: true, state: 'ready' })
+		expect(wrapper.vm.annotatingSource).toMatchObject({ rowPath: 'case' })
+		// The slim rows still carry the tier onto the self-fetched rows of the other orders.
+		const { annotateRows } = require('../../src/utils/sortSourceRows.js')
+		expect(annotateRows([{ id: 'c1', title: 'Eik' }], wrapper.vm.sortSource.rows, wrapper.vm.annotatingSource)).toEqual([{ id: 'c1', title: 'Eik', deadlineTier: 'normal' }])
+	})
+
+	it('opens on a default option without them', async () => {
+		mockGet.mockResolvedValue({ data: QUEUE })
+		mountPage({ register: 'r', schema: 's', sortSelectOptions: [{ ...slimUrgency, default: true }, newest] })
+		await flush()
+		await flush()
+		expect(mockGet).toHaveBeenCalledTimes(1)
+		expect(mockGet).toHaveBeenCalledWith('/index.php/apps/x/api/work-queue', { params: {} })
+	})
+
+	it('reads whole rows again when the option is chosen, and never lists the slim ones', async () => {
+		mockGet.mockResolvedValueOnce({ data: SLIM })
+		const wrapper = mountPage({ register: 'r', schema: 's', sortSelectOptions: [slimUrgency, newest] })
+		await flush()
+		await flush()
+		let answer
+		mockGet.mockImplementationOnce(() => new Promise((resolve) => {
+			answer = resolve
+		}))
+		expect(wrapper.vm.selectSortOption('urgency')).toBe(true)
+		expect(wrapper.vm.sortSource).toMatchObject({ rows: [], slim: false, state: 'loading' })
+		await flush()
+		expect(mockGet).toHaveBeenLastCalledWith('/index.php/apps/x/api/work-queue', { params: {} })
+		answer({ data: QUEUE })
+		await flush()
+		expect(wrapper.vm.sortSource.slim).toBe(false)
+		expect(wrapper.vm.displayObjects.map((row) => row.title)).toEqual(['Dijk', 'Eik'])
+	})
+
+	it('drops a slim answer that lands after the read for the chosen option', async () => {
+		let slimAnswer
+		mockGet.mockImplementationOnce(() => new Promise((resolve) => {
+			slimAnswer = resolve
+		}))
+		const wrapper = mountPage({ register: 'r', schema: 's', sortSelectOptions: [slimUrgency, newest] })
+		await flush()
+		mockGet.mockResolvedValueOnce({ data: QUEUE })
+		wrapper.vm.selectSortOption('urgency')
+		await flush()
+		await flush()
+		slimAnswer({ data: SLIM })
+		await flush()
+		expect(wrapper.vm.sortSource.slim).toBe(false)
+		expect(wrapper.vm.displayObjects.map((row) => row.title)).toEqual(['Dijk', 'Eik'])
+	})
+})
