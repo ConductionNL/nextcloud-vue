@@ -16,6 +16,7 @@ import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
 import { reactive } from 'vue'
 import { fetchAutocompleteNow } from './autocompleteNow.js'
+import { forgetRememberedNames, recallName, rememberName } from './rememberedNames.js'
 
 const OCS_HEADERS = {
 	'OCS-APIRequest': 'true',
@@ -134,8 +135,10 @@ const pendingNames = new Map()
 /**
  * The cached display name of a group, or `null` when it has not been looked
  * up yet. Reactive: read in a computed or a render, it updates when
- * {@link loadGroupDisplayName} finishes.
+ * {@link loadGroupDisplayName} finishes. A name this tab resolved in the
+ * last minutes (an earlier page load) is answered without a lookup.
  *
+ * @spec openspec/changes/display-names-remembered-per-tab/specs/data-display/spec.md#requirement-a-resolved-display-name-is-remembered-in-the-tab-for-five-minutes
  * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
  * @param {string} gid The group id.
  * @return {string|null} The display name, or null when unknown.
@@ -145,7 +148,10 @@ export function groupDisplayName(gid) {
 		return null
 	}
 	const name = groupNames[String(gid)]
-	return typeof name === 'string' ? name : null
+	if (typeof name === 'string') {
+		return name
+	}
+	return recallName('group', String(gid))
 }
 
 /**
@@ -186,6 +192,7 @@ function cacheGroupName(key, lookup) {
 		.catch(() => key)
 		.then((label) => {
 			groupNames[key] = label
+			rememberName('group', key, label)
 			pendingNames.delete(key)
 			return label
 		})
@@ -231,6 +238,7 @@ export function primeGroupDisplayName(gid) {
  */
 export function clearGroupNameCache() {
 	pendingNames.clear()
+	forgetRememberedNames()
 	for (const key of Object.keys(groupNames)) {
 		delete groupNames[key]
 	}
