@@ -3817,7 +3817,13 @@
     "Moved to position {position} of {count} under {parent}": "Verplaatst naar positie {position} van {count} onder {parent}",
     "Menu items": "Onderdelen",
     "Up to three levels. Drag a row by its handle, or focus a row and use Alt with an arrow key: up and down to change the order, right to place it under the item above, left to move it up a level. An item without an address is a heading.": "Tot drie niveaus. Sleep aan het handvat, of zet de focus op een rij en gebruik Alt met een pijltoets: omhoog en omlaag voor de volgorde, rechts om onder het vorige onderdeel te hangen, links om een niveau omhoog te gaan. Een onderdeel zonder adres is een kopje.",
-    "Ready-made widgets": "Kant-en-klare widgets"
+    "Ready-made widgets": "Kant-en-klare widgets",
+    "Pause": "Pauzeren",
+    "Choose what to book the time on before you stop.": "Kies waarop je de tijd boekt voordat je stopt.",
+    "Not running": "Loopt niet",
+    "1 entry waiting to be sent": "1 registratie wacht op verzenden",
+    "{count} entries waiting to be sent": "{count} registraties wachten op verzenden",
+    "The time could not be kept on this device. The timer is paused; try Stop again.": "De tijd kon niet op dit apparaat worden bewaard. De timer staat op pauze; probeer opnieuw te stoppen."
   },
   "plurals": {
     "{count} member": [
