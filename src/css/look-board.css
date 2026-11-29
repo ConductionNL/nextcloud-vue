@@ -1499,39 +1499,20 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .vs__dropdown-menu:has(.c
 
 /* ---- The navigation ---------------------------------------------------- */
 .cn-look-board .app-navigation[data-testid="cn-nav"] {
-	--app-navigation-padding: 0px;
 	/* Resolved here, outside any entry: a theme may recolour the primary text
 	   on the open entry (thematiq's active label), and the count read there
 	   turned dark red on its red pill. */
 	--cn-nav-count-attention-text: var(--color-primary-element-text);
-	width: 264px;
-	background: var(--color-main-background);
-	border-inline-end: 1px solid var(--color-border);
-}
-
-.cn-look-board .app-navigation--closed[data-testid="cn-nav"] {
-	margin-inline-start: -264px;
-}
-
-/* The navigation draws the line between it and the content. NcContent draws a
-   second one on the content while the navigation is open, which doubled the
-   line and put the page 1px further from the navigation than the board's 28px.
-   Outranks NcContent's rule (six classes) with seven. */
-.cn-look-board .app-navigation[data-testid="cn-nav"]:not(.app-navigation--closed):not(.app-navigation--close) ~ .app-content.app-content {
-	border-inline-start: none;
 }
 
 .cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation__content {
 	box-sizing: border-box;
-	gap: 20px;
-	padding: 20px 14px;
 }
 
 .cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation__list {
 	height: auto;
 	flex: 1 1 auto;
 	margin: 0;
-	gap: 2px;
 }
 
 /* No scrollbars inside the navigation (screens-one-scroller-parity).
@@ -1560,13 +1541,6 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .vs__dropdown-menu:has(.c
    flex child too and pushed everything 20px down, so it goes. */
 .cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation__search:empty {
 	display: none;
-}
-
-/* A caption is a 12px label with 6px under it, 20px after the group above
-   and 2px before its first entry. NcAppNavigationCaption gives its name a
-   15px font on a 34px line, which made it 44px high. */
-.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation__list > .app-navigation-caption:not(:first-child) {
-	margin-top: 18px;
 }
 
 .cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-caption .app-navigation-caption__name {
@@ -1612,43 +1586,88 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .vs__dropdown-menu:has(.c
 	height: 16px;
 }
 
-.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry,
-.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry-link {
-	min-height: 42px;
-	border-radius: 8px;
-}
+/* The navigation's box, rows, captions and open entry as the board draws
+   them, only where thematiq's light layout does not draw the shared
+   navigation itself (REVIEW-THEMATIQ 9, same shell on every page). Under
+   thematiq (`--thematiq-light-layout: 1` on the root) its one navigation
+   definition (css/workplace-layout.css) sets width, rows, gap, captions and
+   the selected entry for every app, so a second one here made Conduction
+   apps differ from the rest. The pencil, counts, footer, primary action and
+   scrolling stay unconditional: thematiq does not draw those. */
+@container not style(--thematiq-light-layout: 1) {
+	.cn-look-board .app-navigation[data-testid="cn-nav"] {
+		--app-navigation-padding: 0px;
+		width: 264px;
+		background: var(--color-main-background);
+		border-inline-end: 1px solid var(--color-border);
+	}
 
-.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry-link {
-	padding: 0 10px;
-	gap: 12px;
-	font-size: 15px;
-	font-weight: 500;
-	color: var(--color-main-text);
-}
+	.cn-look-board .app-navigation--closed[data-testid="cn-nav"] {
+		margin-inline-start: -264px;
+	}
 
-/* The open entry sits on the tonal primary. NcAppNavigationItem paints an
-   active entry with a 16% (22% hovered) primary mix at `!important`, so the
-   board value needs `!important` too; the selector is the more specific one.
-   The link is transparent so the entry's ground shows, also when a theme
-   repaints the entry (thematiq's soft accent wash). */
-.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry.active,
-.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry.active:hover {
-	background-color: var(--color-primary-element-light) !important;
-}
+	/* The navigation draws the line between it and the content. NcContent draws a
+	   second one on the content while the navigation is open, which doubled the
+	   line and put the page 1px further from the navigation than the board's 28px.
+	   Outranks NcContent's rule (six classes) with seven. */
+	.cn-look-board .app-navigation[data-testid="cn-nav"]:not(.app-navigation--closed):not(.app-navigation--close) ~ .app-content.app-content {
+		border-inline-start: none;
+	}
 
-.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry.active .app-navigation-entry-link {
-	background: transparent;
-	color: var(--color-primary-element-light-text);
-	font-weight: 600;
-}
+	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation__content {
+		gap: 20px;
+		padding: 20px 14px;
+	}
 
-.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-caption {
-	padding: 0 10px 6px;
-	font-size: 12px;
-	font-weight: 600;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--color-text-maxcontrast);
+	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation__list {
+		gap: 2px;
+	}
+
+	/* A caption is a 12px label with 6px under it, 20px after the group above
+	   and 2px before its first entry. NcAppNavigationCaption gives its name a
+	   15px font on a 34px line, which made it 44px high. */
+	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation__list > .app-navigation-caption:not(:first-child) {
+		margin-top: 18px;
+	}
+
+	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry,
+	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry-link {
+		min-height: 42px;
+		border-radius: 8px;
+	}
+
+	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry-link {
+		padding: 0 10px;
+		gap: 12px;
+		font-size: 15px;
+		font-weight: 500;
+		color: var(--color-main-text);
+	}
+
+	/* The open entry sits on the tonal primary. NcAppNavigationItem paints an
+	   active entry with a 16% (22% hovered) primary mix at `!important`, so the
+	   board value needs `!important` too; the selector is the more specific one.
+	   The link is transparent so the entry's ground shows, also when a theme
+	   repaints the entry (thematiq's soft accent wash). */
+	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry.active,
+	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry.active:hover {
+		background-color: var(--color-primary-element-light) !important;
+	}
+
+	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry.active .app-navigation-entry-link {
+		background: transparent;
+		color: var(--color-primary-element-light-text);
+		font-weight: 600;
+	}
+
+	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-caption {
+		padding: 0 10px 6px;
+		font-size: 12px;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--color-text-maxcontrast);
+	}
 }
 
 .cn-look-board .cn-app-nav__primary-action--solid .button-vue,
