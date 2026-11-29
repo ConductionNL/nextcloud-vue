@@ -4,7 +4,7 @@
  *
  * @spec openspec/changes/manifest-i18n-labels/tasks.md#task-2
  */
-import { appCatalogHas, baseLanguage, createManifestTranslate, labelLang } from '../../src/utils/manifestTranslate.js'
+import { appCatalogHas, baseLanguage, createManifestTranslate, labelLang, memoTranslate } from '../../src/utils/manifestTranslate.js'
 
 const i18n = {
 	sourceLanguage: 'nl',
@@ -122,6 +122,52 @@ describe('createManifestTranslate', () => {
 		expect(fn.fellBack('Overig')).toBe(true)
 		expect(make({ language: 'nl' }).fn.fellBack('Overig')).toBe(false)
 		expect(fn.sourceLanguage).toBe('nl')
+	})
+})
+
+describe('memoTranslate', () => {
+	afterEach(() => {
+		delete globalThis._oc_l10n_registry_translations
+	})
+
+	it('asks the host and the library once per label, however often the label renders', () => {
+		const host = jest.fn((text) => text)
+		const library = jest.fn((text) => (text === 'Open AI chat' ? 'AI-chat openen' : text))
+		const fn = createManifestTranslate({ getManifest: () => null, getLanguage: () => 'nl', translate: host, library })
+		for (let i = 0; i < 5; i++) {
+			expect(fn('Open AI chat')).toBe('AI-chat openen')
+			expect(fn('Zaken')).toBe('Zaken')
+		}
+		expect(host).toHaveBeenCalledTimes(2)
+		expect(library).toHaveBeenCalledTimes(2)
+	})
+
+	it('a call with placeholders always goes through', () => {
+		const host = jest.fn((text, vars) => text.replace('{n}', vars.n))
+		const memo = memoTranslate(host, () => 'nl')
+		expect(memo('{n} zaken', { n: 3 })).toBe('3 zaken')
+		expect(memo('{n} zaken', { n: 4 })).toBe('4 zaken')
+		expect(host).toHaveBeenCalledTimes(2)
+	})
+
+	it('starts over when the language changes', () => {
+		const state = { language: 'nl' }
+		const memo = memoTranslate((text) => text + '@' + state.language, () => state.language)
+		expect(memo('Zaken')).toBe('Zaken@nl')
+		state.language = 'de'
+		expect(memo('Zaken')).toBe('Zaken@de')
+	})
+
+	it('starts over when a catalog is registered or replaced', () => {
+		globalThis._oc_l10n_registry_translations = { dossiq: {} }
+		const lookup = (text) => globalThis._oc_l10n_registry_translations.dossiq?.[text] ?? text
+		const memo = memoTranslate(lookup, () => 'nl')
+		expect(memo('Cases')).toBe('Cases')
+		globalThis._oc_l10n_registry_translations = { ...globalThis._oc_l10n_registry_translations, dossiq: { Cases: 'Zaken' } }
+		expect(memo('Cases')).toBe('Zaken')
+		globalThis._oc_l10n_registry_translations['nextcloud-vue'] = {}
+		globalThis._oc_l10n_registry_translations.dossiq = { Cases: 'Dossiers' }
+		expect(memo('Cases')).toBe('Dossiers')
 	})
 })
 
