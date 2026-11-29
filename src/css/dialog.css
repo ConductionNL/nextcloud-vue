@@ -20,7 +20,7 @@
 	--nldesign-component-dialog-border-radius: var(--cn-board-card-radius, 12px);
 	--cn-dialog-width: 640px;
 	--cn-dialog-danger: color-mix(in srgb, var(--color-error) 80%, #000);
-	--cn-dialog-eyebrow-color: var(--color-primary-element-light-text, var(--color-main-text));
+	--cn-dialog-eyebrow-color: var(--color-text-maxcontrast);
 	--cn-dialog-eyebrow-transform: none;
 	--cn-dialog-eyebrow-tracking: 0;
 }
@@ -62,10 +62,12 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .modal-mask {
    way (the heading stays as the accessible name, visually hidden). The mask
    class raises the rule above NcButton's `.button-vue[data-v-…]`, whose
    stylesheet a spawned dialog can load after this one. */
+.modal-mask.cn-dialog--shell .modal-container__close,
 .modal-mask.cn-dialog-board .modal-container__close {
 	display: none;
 }
 
+.cn-dialog--shell .dialog__name,
 .cn-dialog-board .dialog__name {
 	position: absolute;
 	width: 1px;
@@ -156,21 +158,35 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .modal-mask {
 	min-width: 0;
 }
 
+/* The kicker: 13px / 600, muted, in the case it was written in, 4px above
+   the title, in both looks (dialog-shell REQ-DG-023; replaces the capitals of
+   screens-dialog-parity). The theme hooks above still apply.
+   @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line */
+.cn-dialog-header__kicker,
 .cn-dialog-header__eyebrow {
-	--nldesign-color-on-surface: var(--cn-dialog-eyebrow-color, var(--color-main-text));
+	--nldesign-color-on-surface: var(--cn-dialog-eyebrow-color, var(--color-text-maxcontrast));
 	margin-bottom: 4px;
 	font-size: 13px;
-	font-weight: 700;
-	letter-spacing: var(--cn-dialog-eyebrow-tracking, 0.06em);
-	text-transform: var(--cn-dialog-eyebrow-transform, uppercase);
-	color: var(--cn-dialog-eyebrow-color, var(--color-main-text));
+	font-weight: 600;
+	letter-spacing: var(--cn-dialog-eyebrow-tracking, 0);
+	text-transform: var(--cn-dialog-eyebrow-transform, none);
+	color: var(--cn-dialog-eyebrow-color, var(--color-text-maxcontrast));
 }
 
-.cn-dialog-header__title {
-	font-size: 20px;
+/* The title is an h2 (the dialog's accessible name): start aligned, the
+   Nextcloud heading size in the Nextcloud look, 20px / 700 on the board. */
+.cn-dialog-header .cn-dialog-header__title {
+	margin: 0;
+	padding: 0;
+	font-size: 21px;
 	font-weight: 700;
 	line-height: normal;
+	text-align: start;
 	color: var(--color-main-text);
+}
+
+.cn-dialog-board .cn-dialog-header .cn-dialog-header__title {
+	font-size: 20px;
 }
 
 /* The subtitle is a <p>, which the nldesign theme sizes and inks with
