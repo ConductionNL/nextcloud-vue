@@ -189,18 +189,30 @@ export function createRefLabelResolver(getStore) {
 				return out
 			}
 			const hit = bucket(`${type}::${labelField || ''}::${strict ? 'field' : 'label'}`)
-			const missing = []
-			for (const id of distinct) {
-				const stored = store.objects && store.objects[type] && store.objects[type][id]
-				if (hit.has(id)) {
-					continue
+			const lookUp = (candidates) => {
+				const left = []
+				for (const id of candidates) {
+					if (hit.has(id)) {
+						continue
+					}
+					const stored = store.objects && store.objects[type] && store.objects[type][id]
+					let label = stored ? pick(stored, labelField) : null
+					if (label === null && typeof store.knownRow === 'function') {
+						// A whole row an options read already fetched (under any type key).
+						label = pick(store.knownRow(id), labelField)
+					}
+					if (label !== null) {
+						hit.set(id, label)
+					} else {
+						left.push(id)
+					}
 				}
-				const label = stored ? pick(stored, labelField) : null
-				if (label !== null) {
-					hit.set(id, label)
-				} else {
-					missing.push(id)
-				}
+				return left
+			}
+			let missing = lookUp(distinct)
+			// An options read still running may bring these rows: wait for it, then look again.
+			if (missing.length > 0 && typeof store.knownRowsSettled === 'function' && await store.knownRowsSettled().catch(() => false)) {
+				missing = lookUp(missing)
 			}
 			if (missing.length > 0) {
 				const top = labelField ? String(labelField).split('.')[0] : 'name'
