@@ -31,6 +31,7 @@ import postcssImport from 'postcss-import'
 import postcss from 'rollup-plugin-postcss'
 import { fileURLToPath } from 'url'
 import { trimEnglishCatalogue } from './rollup.l10n.mjs'
+import { isLeanL10nRedirect, leanL10n } from './rollup.lean-l10n.mjs'
 import { nextcloudVueDeepImports } from './rollup.nextcloud-vue-deep.mjs'
 import { isSingletonExternal } from './rollup.singleton-externals.mjs'
 
@@ -88,7 +89,11 @@ export default {
 	// keep everything else external. On the v9 rebase (openspec task 4) the
 	// pinned dialogs/password-confirmation combo must be re-verified on the NC
 	// Vue-3 stack, and `@nextcloud/vue` stays external at ^9.
-	external: (id) => {
+	external: (id, importer) => {
+		// The library's own l10n imports go to src/utils/leanL10n.js (rollup.lean-l10n.mjs).
+		if (isLeanL10nRedirect(id, importer)) {
+			return false
+		}
 		if (/^@nextcloud\/(password-confirmation|dialogs)(\/|$)/.test(id)) {
 			return false
 		}
@@ -111,6 +116,7 @@ export default {
 		)
 	},
 	plugins: [
+		leanL10n(),
 		copyLeafletImages(),
 		{
 			name: 'resolve-apexcharts',
