@@ -1556,6 +1556,7 @@ import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggreg
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { listText, rangeChipText, rangeEnds, relativeRangeText } from '../../utils/filterRangeLabel.js'
+import { filterTokenWords, isFilterToken } from '../../utils/filterTokenWords.js'
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { prefixUrl } from '../../utils/headers.js'
@@ -13233,6 +13234,13 @@ export default {
 			if (bucket && typeof bucket.label === 'string' && bucket.label !== '' && bucket.label !== id) {
 				return this.cnTranslate(bucket.label)
 			}
+			// A token or operator (`@myTeam`, `IS NULL`) is said in words and never
+			// looked up as a user or group name.
+			const tokenWords = filterTokenWords(id)
+			if (tokenWords !== null) {
+				return tokenWords
+			}
+			const token = isFilterToken(id)
 			const prop = this.effectiveSchema?.properties?.[key]
 			// The reader on a user filter is "me" (DqFilterInMenu "Behandelaar: ik").
 			const menuField = (Array.isArray(this.filterMenuFields) ? this.filterMenuFields : []).find((entry) => entry && entry.key === key)
@@ -13240,10 +13248,10 @@ export default {
 			if (userField && id === (getCurrentUser()?.uid ?? '')) {
 				return t('nextcloud-vue', 'me')
 			}
-			if (userField) {
+			if (userField && !token) {
 				return userDisplayName(id) || id
 			}
-			if (prop && prop.referenceType === 'nextcloud-group') {
+			if (prop && prop.referenceType === 'nextcloud-group' && !token) {
 				const name = groupDisplayName(id)
 				if (name === null) {
 					loadGroupDisplayName(id)
