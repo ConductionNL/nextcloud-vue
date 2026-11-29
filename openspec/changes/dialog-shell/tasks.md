@@ -6,7 +6,8 @@
 - **spec_ref**: `openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-022-one-dialog-shell-for-every-conduction-dialog`, `#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line`
 - **files**: `src/components/CnDialog/CnDialog.vue`, `src/components/CnDialogHeader/CnDialogHeader.vue`, `src/css/dialog.css`, `tests/components/CnDialogShell.spec.js` (new)
 - [ ] `kicker` prop (with `eyebrow` as alias), header in both looks, title as `h2` with a generated id, close button in line and disabled while loading, `titleId` slot prop on `header`
-- [ ] Kicker type 13 px / 600, `--color-text-maxcontrast`, no uppercase; replaces the eyebrow rule of `screens-dialog-parity`
+- [ ] Kicker type 13 px / 600, `--color-text-maxcontrast`, sentence case, as the boards draw it; replaces the eyebrow rule of `screens-dialog-parity`
+- [ ] Before `screens-dialog-parity` is archived, amend its requirement "A dialog can carry an eyebrow and a subtitle" to this kicker rule (13 px / 600, muted, sentence case), so the archive does not bring the uppercase primary-tone eyebrow back
 - [ ] Unit tests: both looks, kicker present and absent, alias, replaced header keeps the label
 
 ### Task 1.2: Accessible name, focus and Escape
@@ -42,7 +43,7 @@
 
 - [ ] 3.1 Raise `@conduction/nextcloud-vue` to the release with the shell
 - [ ] 3.2 The 13 `NcDialog` dialogs in `src/dialogs/` onto `CnDialog` or CnConfirmDialog (design D5); delete, discard and revoke confirms use `variant="danger"`
-- [ ] 3.3 The 14 `NcModal` modals in `src/modals/` onto `CnDialog` (SetupWizardModal onto CnWizardDialog; WidgetMovePanel decided as popover or exception); the five per-dialog headers go, the dashboard name passes as `kicker`
+- [ ] 3.3 The 14 `NcModal` modals in `src/modals/` onto `CnDialog` (SetupWizardModal onto CnWizardDialog; WidgetMovePanel is the exception: a panel, not a dialog, marked `@dialog-shell exclude a positioned panel, not a dialog`), so 13 modals move; the five per-dialog headers go, the dashboard name passes as `kicker`
 - [ ] 3.4 Remove `src/styles/modals.css` rules for `.modal-header__name`, `.launchpad-modal__kicker`, `.launchpad-modal__title`; launchpad e2e: kicker, title, close in line, Cancel then primary, focus on Cancel for a danger confirm, Escape closes, one scroll area in DashboardConfigModal
 - [ ] 3.5 Pixel check against LpWidgetKiezen, LpWidgetInstellen, LpDashboardInstellingen, LpVersies and, once on design-system main, LpWijzigingenWeggooien, LpWidgetVerwijderen, LpDashboardVerwijderen, LpVersieTerugzetten
 

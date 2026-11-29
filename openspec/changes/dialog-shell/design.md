@@ -68,8 +68,8 @@ Own kicker and title (`.launchpad-modal__kicker`, `.launchpad-modal__title`): Da
 RunDetailModal, ScheduledExportModal, VisibilityRulesModal. `src/styles/modals.css` (hidden NcModal name, 720 px frame,
 kicker and title type) goes once they are on the shell.
 
-`WidgetMovePanel` is a positioned panel, not a dialog; the launchpad migration decides whether it stays an `NcModal`
-(and is then listed as an exception) or becomes a popover. `SetupWizardModal` moves onto `CnWizardDialog`, which is on
+`WidgetMovePanel` is a positioned panel, not a dialog, and is an exception (decided 29 Nov 2026): it keeps its own
+chrome and carries `@dialog-shell exclude a positioned panel, not a dialog` in its docblock. `SetupWizardModal` moves onto `CnWizardDialog`, which is on
 the shell already.
 
 ## D6. The gate
