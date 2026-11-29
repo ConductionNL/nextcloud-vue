@@ -316,6 +316,7 @@ import { parseSortKeys } from '../../utils/routeFilters.js'
 import { buildRouteParams, routePathFor } from '../../utils/routeParams.js'
 import { isNewTabHandled } from '../../utils/rowAuxClick.js'
 import { applySavedViewOverrides, applySavedViewSlots } from '../../utils/savedViewOverrides.js'
+import { loadCurrentUserGroups } from '../../utils/userGroupsPeek.js'
 
 /**
  * OpenRegister registers and schemas already described by id, so a click on
@@ -438,6 +439,23 @@ function customPageDefinition(component, _tick) {
 		return component.__asyncResolved || null
 	}
 	return component
+}
+
+/**
+ * Whether a page's config names the `@myGroups` filter token anywhere.
+ *
+ * @param {object|null} page The page entry.
+ * @return {boolean} True when it does.
+ */
+function pageNamesMyGroups(page) {
+	if (!page || !page.config || typeof page.config !== 'object') {
+		return false
+	}
+	try {
+		return JSON.stringify(page.config).includes('"@myGroups"')
+	} catch {
+		return false
+	}
 }
 
 export default {
@@ -1830,8 +1848,17 @@ export default {
 		 */
 		currentPage: {
 			immediate: true,
-			handler() {
+			/**
+			 * @param {object|null} page The page entry.
+			 */
+			handler(page) {
 				this.autoRegisterCustomTypes()
+				// A page that filters on `@myGroups` starts the group lookup now,
+				// not when the widget or list that filters on it mounts (dossiq's
+				// team-queue widget waited ~350 ms for it, the page's last read).
+				if (pageNamesMyGroups(page)) {
+					loadCurrentUserGroups()
+				}
 			},
 		},
 
