@@ -342,6 +342,38 @@ function writeTabToAddress(key, id) {
 }
 
 /**
+ * The tab the address fragment names (`#<id>`), or '' without one.
+ *
+ * @return {string} The tab id.
+ */
+function readTabFromFragment() {
+	if (typeof window === 'undefined') {
+		return ''
+	}
+	const hash = window.location.hash || ''
+	try {
+		return decodeURIComponent(hash.replace(/^#/, ''))
+	} catch {
+		return hash.replace(/^#/, '')
+	}
+}
+
+/**
+ * Put the open tab in the address fragment without a new history entry.
+ *
+ * @param {string} id The tab's id.
+ * @return {void}
+ */
+function writeTabToFragment(id) {
+	if (typeof window === 'undefined' || !window.history?.replaceState) {
+		return
+	}
+	const url = new URL(window.location.href)
+	url.hash = id
+	window.history.replaceState(window.history.state, '', url.toString())
+}
+
+/**
  * CnAdminSettingsShell — the canonical chrome for a Conduction app's Nextcloud
  * admin settings page.
  *
@@ -537,6 +569,22 @@ export default {
 		tabQueryKey: {
 			type: String,
 			default: 'tab',
+		},
+
+		/**
+		 * Keep the open tab in the address fragment (`#<id>`) instead of a
+		 * query parameter, and follow the fragment when it changes (Back,
+		 * Forward, a link to `#<id>`). The fleet admin page pattern (hydra
+		 * ADR-004 Settings) uses this: a link to a tab stays a plain fragment
+		 * that Nextcloud's settings router leaves alone. `tabQueryKey` is
+		 * ignored while it is on; `tabStorageKey` still fills in when the
+		 * fragment names no tab.
+		 *
+		 * @spec openspec/changes/admin-settings-tab-in-fragment/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
+		 */
+		tabInFragment: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**
@@ -867,7 +915,7 @@ export default {
 			reimporting: false,
 			setupWizardOpen: false,
 			// The open tab's id; empty until a tab is picked or the address names one.
-			chosenTabId: readTabFromAddress(this.tabQueryKey) || readStoredTab(this.tabStorageKey),
+			chosenTabId: this.readTabFromOwnAddress() || readStoredTab(this.tabStorageKey),
 			// The open tab inside each tab, by tab id; the address names the one of the open tab.
 			chosenSubTabs: this.initialSubTabs(),
 		}
@@ -1092,9 +1140,46 @@ export default {
 		if (this.tabItems.length > 0 && this.activeTabId !== this.tabItems[0].id) {
 			this.$emit('tab-change', this.activeTabId)
 		}
+		if (this.tabInFragment && typeof window !== 'undefined') {
+			window.addEventListener('hashchange', this.onFragmentChange)
+		}
+	},
+
+	beforeUnmount() {
+		if (typeof window !== 'undefined') {
+			window.removeEventListener('hashchange', this.onFragmentChange)
+		}
 	},
 
 	methods: {
+		/**
+		 * The tab the address names: the fragment with `tabInFragment`, else
+		 * the `tabQueryKey` query parameter.
+		 *
+		 * @return {string} The tab id, or ''.
+		 * @spec openspec/changes/admin-settings-tab-in-fragment/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
+		 */
+		readTabFromOwnAddress() {
+			return this.tabInFragment ? readTabFromFragment() : readTabFromAddress(this.tabQueryKey)
+		},
+
+		/**
+		 * Open the tab the fragment now names (Back, Forward, a link to
+		 * `#<id>`); a fragment that names no tab leaves the open one.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/admin-settings-tab-in-fragment/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
+		 */
+		onFragmentChange() {
+			const id = readTabFromFragment()
+			if (!id || id === this.chosenTabId || !this.tabItems.some((tab) => tab.id === id)) {
+				return
+			}
+			this.chosenTabId = id
+			storeTab(this.tabStorageKey, id)
+			this.$emit('tab-change', id)
+		},
+
 		/**
 		 * The open tab inside the tab the address names, read once from
 		 * `?<subTabQueryKey>=`.
@@ -1103,7 +1188,7 @@ export default {
 		 */
 		initialSubTabs() {
 			const sub = readTabFromAddress(this.subTabQueryKey)
-			const tab = readTabFromAddress(this.tabQueryKey) || readStoredTab(this.tabStorageKey)
+			const tab = this.readTabFromOwnAddress() || readStoredTab(this.tabStorageKey)
 			return sub && tab ? { [tab]: sub } : {}
 		},
 
@@ -1168,7 +1253,11 @@ export default {
 				return
 			}
 			this.chosenTabId = tab.id
-			writeTabToAddress(this.tabQueryKey, tab.id)
+			if (this.tabInFragment) {
+				writeTabToFragment(tab.id)
+			} else {
+				writeTabToAddress(this.tabQueryKey, tab.id)
+			}
 			storeTab(this.tabStorageKey, tab.id)
 			/**
 			 * @event tab-change Emitted when the reader opens another tab. Payload: its `id`.
