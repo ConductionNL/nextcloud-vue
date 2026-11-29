@@ -33,10 +33,12 @@ describe('CnIndexSidebar: date-range pickers mount once the sidebar has been ope
 		expect(wrapper.findAllComponents(CnDateRangePicker)).toHaveLength(1)
 	})
 
-	it('does not render another control in place of a date range while closed', () => {
+	it('renders no filter controls at all while closed, and none in place of a date range once open', async () => {
 		const wrapper = mount(CnIndexSidebar, { propsData: { open: false, filterFields: fields } })
+		expect(wrapper.findAll('.cn-index-sidebar__filter-group')).toHaveLength(0)
+		await wrapper.setProps({ open: true })
 		const group = wrapper.findAll('.cn-index-sidebar__filter-group')
 		const dueAt = group.find((g) => g.text().includes('Due between'))
-		expect(dueAt.find('input').exists()).toBe(false)
+		expect(dueAt.findAllComponents(CnDateRangePicker)).toHaveLength(1)
 	})
 })
