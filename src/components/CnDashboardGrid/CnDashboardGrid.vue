@@ -1160,6 +1160,15 @@ export default {
 				return
 			}
 			this.matchRowHeights()
+			this.markRowHeightsMatched()
+		},
+
+		/**
+		 * Note that the row heights were matched in this run (matchRowHeightsOncePerRun).
+		 *
+		 * @return {void}
+		 */
+		markRowHeightsMatched() {
 			this.rowHeightsMatchedThisRun = true
 			Promise.resolve().then(() => {
 				this.rowHeightsMatchedThisRun = false
@@ -1237,7 +1246,6 @@ export default {
 				}
 				return
 			}
-			this.matchRowHeightsOncePerRun()
 			const measured = []
 			const rest = []
 			for (const el of list) {
@@ -1249,9 +1257,24 @@ export default {
 				el.classList.remove('size-to-content-max')
 				measured.push({ el, node })
 			}
-			for (const entry of measured) {
-				entry.fit = this.contentFit(entry.el, entry.node)
+			// The cells are measured in the same layout matchRowHeights reads, so a
+			// frame forces one style recalculation, not two; a stretched card's
+			// height is what its stretch makes it (fitWithStretch).
+			let reads = null
+			const readCells = () => {
+				reads = measured.map((entry) => this.contentFitReads(entry.el, entry.node))
 			}
+			let stretched = null
+			if (!this.rowHeightsMatchedThisRun) {
+				stretched = this.matchRowHeights(readCells)
+				this.markRowHeightsMatched()
+			}
+			if (!reads) {
+				readCells()
+			}
+			measured.forEach((entry, index) => {
+				entry.fit = this.contentFit(entry.el, entry.node, reads[index], stretched)
+			})
 			for (const { el, node, fit } of measured) {
 				if (!fit) {
 					continue
@@ -1355,12 +1378,13 @@ export default {
 		 * every card at its own height.
 		 *
 		 * @spec openspec/changes/dashboard-row-same-height/specs/dashboard-grid/spec.md
-		 * @return {void}
+		 * @param {(() => void)|null} [alsoRead] Runs right after the natural heights are read, before any stretch is written, so its measures share that layout.
+		 * @return {Map<HTMLElement, number>|null} The min-height in px given to each stretched card, or null when nothing was matched.
 		 */
-		matchRowHeights() {
+		matchRowHeights(alsoRead = null) {
 			const container = this.$el && typeof this.$el.querySelectorAll === 'function' ? this.$el : null
 			if (!container || this.matchingRowHeights) {
-				return
+				return null
 			}
 			const byId = new Map(this.layout.map((item) => [String(item.id), item]))
 			const cards = []
@@ -1372,9 +1396,10 @@ export default {
 				}
 			}
 			if (cards.length === 0) {
-				return
+				return null
 			}
 			this.matchingRowHeights = true
+			const stretched = new Map()
 			try {
 				for (const card of cards) {
 					if (card.fit) {
@@ -1382,17 +1407,24 @@ export default {
 					}
 				}
 				if (this.editable || this.reflowed) {
-					return
+					return null
 				}
-				const heights = planSameHeights(cards.map((card) => ({ row: card.row, height: card.child.getBoundingClientRect().height })))
+				const natural = cards.map((card) => ({ row: card.row, height: card.child.getBoundingClientRect().height }))
+				// The caller's own measures share this layout, before the writes below.
+				if (typeof alsoRead === 'function') {
+					alsoRead()
+				}
+				const heights = planSameHeights(natural)
 				cards.forEach((card, index) => {
 					if (card.fit && heights[index] !== null) {
 						card.child.style.minHeight = `${heights[index]}px`
+						stretched.set(card.child, heights[index])
 					}
 				})
 			} finally {
 				this.matchingRowHeights = false
 			}
+			return stretched
 		},
 
 		/**
@@ -1459,18 +1491,61 @@ export default {
 		 *
 		 * @param {HTMLElement} el The cell.
 		 * @param {object} node Its GridStack node.
+		 * @param {object|null} [reads] Its contentFitReads, when already read.
+		 * @param {Map<HTMLElement, number>|null} [stretched] matchRowHeights' stretch per child.
 		 * @return {{rows: number, capped: boolean}|null} The fit, or null when it cannot be measured.
 		 */
-		contentFit(el, node) {
-			const cell = this.grid.getCellHeight(true)
+		contentFit(el, node, reads = undefined, stretched = null) {
+			return this.fitWithStretch(reads === undefined ? this.contentFitReads(el, node) : reads, node, stretched)
+		},
+
+		/**
+		 * Everything contentFit reads from the DOM for a cell, read in one go.
+		 *
+		 * @param {HTMLElement} el The cell.
+		 * @param {object} node Its GridStack node.
+		 * @return {object|null} The reads, or null when the cell cannot be measured.
+		 */
+		contentFitReads(el, node) {
+			const cell = typeof this.grid.getCellHeight === 'function' ? this.grid.getCellHeight(true) : 0
 			const item = el.querySelector('.grid-stack-item-content')
 			const child = item && item.firstElementChild
 			if (!el.clientHeight || !cell || !child || !Number.isFinite(node.h)) {
 				return null
 			}
-			const padding = el.clientHeight - item.clientHeight
+			let boxExtra = 0
+			if (typeof getComputedStyle === 'function') {
+				const style = getComputedStyle(child)
+				if (style && style.boxSizing !== 'border-box') {
+					boxExtra = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
+						.reduce((sum, key) => sum + (parseFloat(style[key]) || 0), 0)
+				}
+			}
+			return { cell, child, padding: el.clientHeight - item.clientHeight, height: child.getBoundingClientRect().height, boxExtra }
+		},
+
+		/**
+		 * contentFit's arithmetic on the reads of contentFitReads. A child that
+		 * matchRowHeights stretched to `stretched.get(child)` px of min-height
+		 * measures that much (plus its padding and border when it is not
+		 * border-box) unless its content is taller.
+		 *
+		 * @param {object|null} reads From contentFitReads.
+		 * @param {object} node The cell's GridStack node.
+		 * @param {Map<HTMLElement, number>|null} stretched The stretch per child.
+		 * @return {{rows: number, capped: boolean}|null} The fit.
+		 */
+		fitWithStretch(reads, node, stretched) {
+			if (!reads) {
+				return null
+			}
+			const { cell, child, padding, boxExtra } = reads
+			let height = reads.height
+			if (stretched && stretched.has(child)) {
+				height = Math.max(height, stretched.get(child) + boxExtra)
+			}
 			const itemHeight = node.h * cell - padding
-			const wanted = child.getBoundingClientRect().height || itemHeight
+			const wanted = height || itemHeight
 			let rows = Math.ceil((node.h * cell + wanted - itemHeight) / cell)
 			const capped = Number.isInteger(node.sizeToContent) && node.sizeToContent > 0 && rows > node.sizeToContent
 			if (capped) {
