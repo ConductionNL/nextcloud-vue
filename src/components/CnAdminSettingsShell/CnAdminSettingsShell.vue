@@ -359,18 +359,19 @@ function readTabFromFragment() {
 }
 
 /**
- * Put the open tab in the address fragment without a new history entry.
+ * Put a tab the reader picked in the address fragment as a new history
+ * entry, so Back returns to the tab open before it.
  *
  * @param {string} id The tab's id.
  * @return {void}
  */
 function writeTabToFragment(id) {
-	if (typeof window === 'undefined' || !window.history?.replaceState) {
+	if (typeof window === 'undefined' || !window.history?.pushState) {
 		return
 	}
 	const url = new URL(window.location.href)
 	url.hash = id
-	window.history.replaceState(window.history.state, '', url.toString())
+	window.history.pushState(window.history.state, '', url.toString())
 }
 
 /**
@@ -1241,7 +1242,9 @@ export default {
 
 		/**
 		 * A tab was picked in the strip: remember it, put it in the address
-		 * (replacing the entry, so Back leaves the page) and tell the app.
+		 * (a new entry in the fragment, so Back returns to the previous tab;
+		 * replacing the entry in the query, so Back leaves the page) and tell
+		 * the app.
 		 *
 		 * @param {number} index The picked tab's index.
 		 * @return {void}

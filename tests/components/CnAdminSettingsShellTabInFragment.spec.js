@@ -81,6 +81,21 @@ describe('CnAdminSettingsShell tabInFragment', () => {
 		expect(wrapper.emitted('tab-change')).toEqual([['sjablonen']])
 	})
 
+	it('adds a history entry per picked tab, so Back returns to the previous tab', async () => {
+		const wrapper = await mountShell()
+		const push = jest.spyOn(window.history, 'pushState')
+		const replace = jest.spyOn(window.history, 'replaceState')
+		await pick(wrapper, 'Sjablonen')
+		await pick(wrapper, 'Delen')
+		expect(push.mock.calls.map((call) => new URL(call[2]).hash)).toEqual(['#sjablonen', '#delen'])
+		expect(replace).not.toHaveBeenCalled()
+		await changeFragment('#sjablonen')
+		await wrapper.vm.$nextTick()
+		expect(wrapper.vm.activeTabId).toBe('sjablonen')
+		push.mockRestore()
+		replace.mockRestore()
+	})
+
 	it('follows a fragment change', async () => {
 		const wrapper = await mountShell()
 		await changeFragment('#delen')

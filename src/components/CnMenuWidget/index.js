@@ -16,13 +16,15 @@ registerDashboardWidget('menu', {
 	placeholder: 'rows',
 	renderer: LazyCnMenuWidget,
 	form: LazyCnMenuWidgetForm,
+	// REQ-MENU-001 (launchpad menu-widget): a titled tree with its headings open
+	// and the active item on a background, as the LpMenuWidget board draws it.
 	defaultContent: {
+		title: 'Menu',
 		items: [],
-		style: 'dropdown',
-		orientation: 'horizontal',
+		style: 'tree',
 		showIcons: true,
-		expandedByDefault: false,
-		activeItemHighlight: 'underline',
+		expandedByDefault: true,
+		activeItemHighlight: 'background',
 	},
 	displayName: 'Menu',
 	translatable: ['items[].label', 'items[].children[].label', 'items[].children[].children[].label'],

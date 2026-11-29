@@ -215,6 +215,28 @@ const DEFAULT_CONTENT = Object.freeze({
 })
 
 /**
+ * The content keys this form edits. Every other key of the stored content
+ * (a renderer option the form has no field for, such as `banner`,
+ * `showWeek`, `greetingLine`, `kicker` or `emblem`) is kept as it was, so
+ * editing a header never turns it back into a plain one.
+ */
+const FORM_KEYS = Object.freeze([...Object.keys(DEFAULT_CONTENT), 'greeting', 'showDate', 'plain', 'overlayMode'])
+
+/**
+ * The stored content keys the form has no field for.
+ *
+ * @param {object} content The stored content blob.
+ * @return {object} The keys outside `FORM_KEYS`, unchanged.
+ * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+ */
+function keptContent(content) {
+	if (!content || typeof content !== 'object' || Array.isArray(content)) {
+		return {}
+	}
+	return Object.fromEntries(Object.entries(content).filter(([key]) => !FORM_KEYS.includes(key)))
+}
+
+/**
  * CnHeaderWidgetForm — the `CnAddWidgetModal` sub-form for creating or editing
  * a `header` widget placement (renderer: `CnHeaderWidget`).
  *
@@ -364,6 +386,8 @@ export default {
 			// The picked-but-not-yet-uploaded file. Upload is deferred to commit()
 			// so nothing is written on selection.
 			pendingFile: null,
+			// Stored keys the form has no field for, written back unchanged.
+			keptContent: keptContent(initial),
 		}
 	},
 
@@ -463,12 +487,14 @@ export default {
 		},
 
 		/**
-		 * The full content blob assembled from the current field values.
+		 * The full content blob assembled from the current field values, on
+		 * top of the stored keys the form has no field for (`keptContent`).
 		 *
 		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		assembledContent() {
 			return {
+				...this.keptContent,
 				...this.greetingContent,
 				title: this.title,
 				subtitle: this.subtitle,
