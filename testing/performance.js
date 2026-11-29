@@ -454,6 +454,10 @@ async function measureLoad(page, url, options = {}) {
 	let paints = { firstContentMs: null, lcpMs: null, fcpMs: null }
 	try {
 		await page.goto(url, { waitUntil: 'commit', timeout: timeoutMs })
+		// A request the previous document sent while this navigation ran is torn down
+		// with that document and never reports finished or failed, so it would hold
+		// the load open until the timeout. This document's requests start after commit.
+		inflight.clear()
 		let settledSince = null
 		let lookedReady = false
 		while (clock() - start < timeoutMs) {
