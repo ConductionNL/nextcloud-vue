@@ -1292,6 +1292,7 @@ import { isOptionalUnresolved, resolveFilterValue } from '../../utils/resolveFil
 import { userLocale } from '../../utils/userLocale.js'
 import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, readVisibleWhenValue } from '../../utils/visibleWhen.js'
 import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
+import { getTranslatableContentPaths, readWidgetReaderLanguage, resolveWidgetContent, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
@@ -1566,6 +1567,8 @@ export default {
 		 * widget overrides a built-in of the same name).
 		 */
 		cnRegistry: { default: () => ({}) },
+		/** The reader's language and the dashboard's primary language, from the host. */
+		cnWidgetReaderLanguage: { from: WIDGET_READER_LANGUAGE, default: null },
 		/**
 		 * The page's action dispatcher, provided by CnPageRenderer: a card's
 		 * header action runs through it, so `open-modal` reaches the app's
@@ -5221,13 +5224,43 @@ export default {
 		 * @return {object}
 		 */
 		registryWidgetBindings(item) {
-			const content = filledContent(this.collectionContent(this.getWidgetContent(item)), this.appConfigRef || {})
 			const def = this.getWidgetDef(item.widgetId)
+			const content = this.readerContent(def, filledContent(this.collectionContent(this.getWidgetContent(item)), this.appConfigRef || {}))
 			if (!this.isBannerDef(def)) {
 				return content
 			}
 			const outcome = this.widgetConditionOutcome[item.widgetId]
 			return outcome ? { ...content, conditionOutcome: outcome } : content
+		},
+
+		/**
+		 * The content with every translatable text of its type resolved to the
+		 * reader's language, so a renderer never receives a language map.
+		 *
+		 * @param {object|null} def The widget definition.
+		 * @param {object} content The widget content.
+		 * @return {object} The content for the reader.
+		 * @spec openspec/changes/translatable-widget-text-fields/specs/translatable-widget-text-fields/spec.md#requirement-one-resolver-for-every-renderer-req-twt-005
+		 */
+		readerContent(def, content) {
+			const type = def?.type
+			if (!type) {
+				return content
+			}
+			const entry = getWidgetTypeEntry(type) ? type : canonicalWidgetType(type)
+			const { language, primary } = readWidgetReaderLanguage(this.cnWidgetReaderLanguage)
+			return resolveWidgetContent(content, getTranslatableContentPaths(entry), language, primary)
+		},
+
+		/**
+		 * The text of a placement's or definition's custom title for the reader.
+		 *
+		 * @param {unknown} value A plain string or a language map.
+		 * @return {string}
+		 */
+		readerTitle(value) {
+			const { language, primary } = readWidgetReaderLanguage(this.cnWidgetReaderLanguage)
+			return resolveWidgetText(value, language, primary)
 		},
 
 		/**
@@ -5776,8 +5809,8 @@ export default {
 			// back into the widget definition on save.
 			// A placement's own `title` (manifest-authored, so translated) titles
 			// the card in that layout only, e.g. an in-call layout.
-			const title = item.customTitle
-				|| def?.customTitle
+			const title = this.readerTitle(item.customTitle)
+				|| this.readerTitle(def?.customTitle)
 				|| (typeof item.title === 'string' && item.title !== '' ? this.effectiveTranslate(item.title) : '')
 				|| (def?.title ? this.effectiveTranslate(def.title) : '')
 				|| item.widgetId
@@ -5795,7 +5828,7 @@ export default {
 		 */
 		titleHoldsCount(item) {
 			const def = this.getWidgetDef(item.widgetId)
-			const raw = item.customTitle || def?.customTitle || item.title || def?.title || ''
+			const raw = this.readerTitle(item.customTitle) || this.readerTitle(def?.customTitle) || item.title || def?.title || ''
 			return typeof raw === 'string' && raw.includes('{count}')
 		},
 

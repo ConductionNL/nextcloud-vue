@@ -17,6 +17,7 @@ registerDashboardWidget('label', {
 		textAlign: 'center',
 	},
 	displayName: 'Label',
+	translatable: ['text'],
 	icon: 'FormatTitle',
 })
 

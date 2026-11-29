@@ -251,6 +251,7 @@ import { DEFAULT_HEADING_LEVEL, HEADING_LEVEL, headingTag, resolveHeadingLevel }
 import { normalizeWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 import { slotRenders } from '../../utils/slotContent.js'
 import { WIDGET_HEADER_ACTIONS } from '../../utils/widgetHeaderActions.js'
+import { readWidgetReaderLanguage, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
 
 /**
@@ -348,12 +349,14 @@ export default {
 		cnHeadingLevel: { from: HEADING_LEVEL, default: DEFAULT_HEADING_LEVEL },
 		/** The app's look; the outline level applies in the board look only, the Nextcloud look keeps h3. */
 		cnLook: { default: 'nextcloud' },
+		/** The reader's language and the dashboard's primary language, from the host. */
+		cnWidgetReaderLanguage: { from: WIDGET_READER_LANGUAGE, default: null },
 	},
 
 	props: {
-		/** Widget title */
+		/** Widget title: a plain string or a language map `{ nl, en }`. */
 		title: {
-			type: String,
+			type: [String, Object],
 			default: () => t('nextcloud-vue', 'Widget'),
 		},
 
@@ -924,8 +927,19 @@ export default {
 			return Array.isArray(this.headerActions) ? this.headerActions : []
 		},
 
+		/**
+		 * The title as text: a language map resolves to the reader's language.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/translatable-widget-text-fields/specs/translatable-widget-text-fields/spec.md#requirement-one-resolver-for-every-renderer-req-twt-005
+		 */
+		titleText() {
+			const { language, primary } = readWidgetReaderLanguage(this.cnWidgetReaderLanguage)
+			return resolveWidgetText(this.title, language, primary)
+		},
+
 		displayTitle() {
-			return this.title || 'Widget'
+			return this.titleText || 'Widget'
 		},
 
 		/**
@@ -1034,7 +1048,7 @@ export default {
 		 * @return {string}
 		 */
 		resolvedTitle() {
-			return this.title ? this.effectiveTranslate(this.title) : this.displayTitle
+			return this.titleText ? this.effectiveTranslate(this.titleText) : this.displayTitle
 		},
 
 		/**

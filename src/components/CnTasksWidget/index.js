@@ -39,6 +39,7 @@ registerDashboardWidget('tasks', {
 		],
 	},
 	displayName: 'Tasks',
+	translatable: ['emptyText'],
 	icon: 'ClipboardList',
 	// Names the sibling-app read this widget depends on: OpenRegister's
 	// flow-tasks surface. A soft hint only — NEVER a manifest.dependencies

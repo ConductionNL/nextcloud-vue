@@ -45,6 +45,7 @@ import { isValidWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.j
  * @property {string[]} [surfaces] Surfaces this type may be added on (e.g. `['app-dashboard']`, `['detail-page']`). Omitted means the default dashboard surfaces. A detail-only widget (like `data`) sets `['detail-page']` so it never appears in the dashboard Add-widget picker.
  * @property {boolean} [public] Whether a PUBLIC host (an anonymous visitor at a public origin, such as the portal) may mount this widget. Default `false`, and `registerDashboardWidget()` records it: a widget author opts in deliberately. A non-boolean value is refused.
  * @property {string|{shape: string, count?: number}} [placeholder] The shape the widget waits in while its content loads: `rows`, `lines`, `block`, `tiles`, `counter` or `heading`, or `{ shape, count }` with `count` 1 to 24 (widget-placeholder-shape, design D1/D2). Covers every widget of the type unless a manifest widget declares its own. `registerDashboardWidget()` refuses an invalid value.
+ * @property {string[]} [translatable] The content paths that hold a text a reader sees (`title`, `cta.label`, `links[].label`): each holds a plain string or a language map `{ nl, en }`. `customTitle` is translatable on every type with chrome without being listed.
  * @property {{graphql?: string[]}} [requires] Soft runtime-source hint for cross-app widgets — names the sibling-app schemas the widget reads. NEVER a `manifest.dependencies` entry.
  */
 

@@ -27,6 +27,7 @@ registerDashboardWidget('banner', {
 		visibleWhen: null,
 	},
 	displayName: 'Banner',
+	translatable: ['text'],
 	icon: 'AlertCircleOutline',
 })
 

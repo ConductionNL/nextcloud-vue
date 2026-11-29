@@ -29,6 +29,7 @@ registerDashboardWidget('link', {
 		links: [],
 	},
 	displayName: 'Link Button',
+	translatable: ['label', 'links[].label'],
 	icon: 'LinkVariant',
 })
 

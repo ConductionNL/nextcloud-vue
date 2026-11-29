@@ -23,6 +23,7 @@ registerDashboardWidget('container', {
 		title: '',
 	},
 	displayName: 'Container',
+	translatable: ['title'],
 	icon: 'ViewDashboard',
 })
 

@@ -21,6 +21,7 @@ registerDashboardWidget('notepad', {
 	// What a widget picker's miniature draws with `preview` set.
 	sampleContent: { title: 'Notes', sampleText: '### Today\n\n- Call Anna about the permit\n- Plan the council meeting' },
 	displayName: 'Notepad',
+	translatable: ['title'],
 	icon: 'NoteEditOutline',
 	userAddable: true,
 })

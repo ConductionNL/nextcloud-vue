@@ -28,6 +28,7 @@ registerDashboardWidget('delta', {
 	// What a widget picker's miniature draws with `preview` set.
 	sampleContent: { label: 'Requests this week', icon: 'TrendingUp', format: { style: 'number', decimals: 0 }, source: { goodDirection: 'up' }, sampleValue: 18, samplePrevious: 14 },
 	displayName: 'Comparison / delta',
+	translatable: ['label', 'caption'],
 	icon: 'TrendingUp',
 	// Self-contained card surface — rendered flush and centred (no inner
 	// scrollbar). See CnDashboardPage.isCardWidget.

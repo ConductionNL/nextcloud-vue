@@ -31,6 +31,7 @@ registerDashboardWidget('stat', {
 	// What a widget picker's miniature draws with `preview` set.
 	sampleContent: { label: 'Open cases', icon: 'TrendingUp', valueColor: '#0082c9', format: { style: 'number', decimals: 0 }, sampleValue: 42 },
 	displayName: 'Statistic / KPI',
+	translatable: ['label', 'caption'],
 	icon: 'TrendingUp',
 	// Self-contained card surface — CnDashboardPage renders it flush and
 	// centred (no inner scrollbar). See CnDashboardPage.isCardWidget.

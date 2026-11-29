@@ -29,6 +29,7 @@ registerDashboardWidget('text', {
 		tableData: null,
 	},
 	displayName: 'Text',
+	translatable: ['text'],
 	icon: 'FormatText',
 })
 
