@@ -425,6 +425,11 @@ export default {
 
 		modelValue: {
 			immediate: true,
+			/**
+			 * Read the source records rows offer their choices from.
+			 *
+			 * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+			 */
 			handler() {
 				this.readMissingSources()
 			},
