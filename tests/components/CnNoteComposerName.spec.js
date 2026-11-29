@@ -44,7 +44,7 @@ describe('CnNoteComposer — accessible name', () => {
 	})
 })
 
-describe('CnNoteComposer — the rich text box loads on demand', () => {
+describe('CnNoteComposer: the rich text box loads on demand', () => {
 	it('holds its place while the box loads, then shows the box', async () => {
 		const w = mount(CnNoteComposer, { stubs: { NcRichContenteditable: RichStub } })
 		expect(w.find('[data-testid="cn-note-composer-loading"]').exists()).toBe(true)
