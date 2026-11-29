@@ -174,4 +174,26 @@ describe('createRefLabelResolver and rows the store already read', () => {
 		expect(store.fetchCollectionForOptions.mock.calls[0][1]._ids).toBe('s1,s2')
 		expect(out).toEqual({ s1: null, s2: 'red' })
 	})
+
+	it('waits for an options read still running before it asks itself', async () => {
+		const store = makeStore([])
+		const known = {}
+		store.knownRow = jest.fn((id) => known[id] || null)
+		store.knownRowsSettled = jest.fn(() => Promise.resolve().then(() => {
+			known.s1 = { id: 's1', name: 'Open', colour: 'blue' }
+			return true
+		}))
+		const out = await createRefLabelResolver(() => store).resolve('dossiq', 'statusType', ['s1'], 'colour', { strict: true })
+		expect(out).toEqual({ s1: 'blue' })
+		expect(store.fetchCollectionForOptions).not.toHaveBeenCalled()
+	})
+
+	it('asks after the wait for what the settled reads did not bring', async () => {
+		const store = makeStore([{ id: 's2', colour: 'red' }])
+		store.knownRow = jest.fn(() => null)
+		store.knownRowsSettled = jest.fn(() => Promise.resolve(true))
+		const out = await createRefLabelResolver(() => store).resolve('dossiq', 'statusType', ['s2'], 'colour', { strict: true })
+		expect(store.fetchCollectionForOptions).toHaveBeenCalledTimes(1)
+		expect(out).toEqual({ s2: 'red' })
+	})
 })

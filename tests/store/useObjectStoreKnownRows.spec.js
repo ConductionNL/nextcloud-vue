@@ -74,4 +74,30 @@ describe('useObjectStore: rows an options read fetched', () => {
 		await s.deleteObject('statusType', 's1')
 		expect(s.knownRow('s2')).toBeNull()
 	})
+
+	it('says when the whole-row reads running now have settled', async () => {
+		const answers = []
+		global.fetch.mockImplementation((url) => new Promise((resolve) => {
+			answers.push({ url: String(url), resolve })
+		}))
+		const answerFor = (part, body) => answers.find((a) => a.url.includes(part)).resolve(ok(body))
+		const s = store()
+		await expect(s.knownRowsSettled()).resolves.toBe(false)
+		const read = s.fetchCollectionForOptions('statusType', { _limit: 500 })
+		const cut = s.fetchCollectionForOptions('statusType', { _ids: 's1', _fields: 'colour' })
+		let settled = null
+		const waiting = s.knownRowsSettled().then((was) => {
+			settled = was
+		})
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(settled).toBeNull()
+		answerFor('_limit=500', { results: rows })
+		await read
+		await waiting
+		expect(settled).toBe(true)
+		expect(s.knownRow('s1')).toEqual(rows[0])
+		await expect(s.knownRowsSettled()).resolves.toBe(false)
+		answerFor('_fields', { results: [] })
+		await cut
+	})
 })

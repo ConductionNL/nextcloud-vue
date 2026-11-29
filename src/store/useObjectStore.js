@@ -84,6 +84,26 @@ function knownRowsOf(store) {
 	return rows
 }
 
+// Options reads still running, per pinia: a lookup that misses the known
+// rows waits for them before it asks the server itself.
+const _optionsReadsInFlight = new WeakMap()
+
+/**
+ * The running options reads of a store's pinia (or of the store itself, outside one).
+ *
+ * @param {object} store The store.
+ * @return {Set<Promise<void>>} The reads.
+ */
+function optionsReadsOf(store) {
+	const scope = store._p || getActivePinia() || store
+	let reads = _optionsReadsInFlight.get(scope)
+	if (!reads) {
+		reads = new Set()
+		_optionsReadsInFlight.set(scope, reads)
+	}
+	return reads
+}
+
 /**
  * The shared schema reads of the active pinia.
  *
@@ -939,6 +959,18 @@ const baseActions = {
 	 * @return {Promise<Array>} The fetched results, never written to store state
 	 */
 	async fetchCollectionForOptions(type, params = {}) {
+		// A whole-row read is announced while it runs (see knownRowsSettled).
+		let settle = null
+		if (!params || !params._fields) {
+			const reads = optionsReadsOf(this)
+			const read = new Promise((resolve) => {
+				settle = () => {
+					reads.delete(read)
+					resolve()
+				}
+			})
+			reads.add(read)
+		}
 		try {
 			const response = await this._fetchWithSchemaFallback(
 				type,
@@ -963,7 +995,23 @@ const baseActions = {
 			return rows
 		} catch {
 			return []
+		} finally {
+			if (settle) {
+				settle()
+			}
 		}
+	},
+
+	/**
+	 * Settles once the whole-row options reads running now (in this store's
+	 * pinia) have finished, at once when none runs. A lookup that misses the
+	 * remembered rows waits for this, then looks again.
+	 *
+	 * @return {Promise<boolean>} True when a read was running.
+	 */
+	knownRowsSettled() {
+		const reads = [...optionsReadsOf(this)]
+		return reads.length === 0 ? Promise.resolve(false) : Promise.all(reads).then(() => true)
 	},
 
 	/**
