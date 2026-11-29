@@ -202,6 +202,7 @@ import widgetLink from '../../mixins/widgetLink.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { batchedListCount } from '../../utils/batchedListCount.js'
 import { daysUntil } from '../../utils/dateVariant.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { aggFilterParam } from '../../utils/fetchAggregate.js'
@@ -2163,6 +2164,13 @@ export default {
 			// or `via: "list"`) reads the list endpoint's total instead, because
 			// the aggregation endpoint has no null operator.
 			const resolved = this.resolveSourceFilter(filter)
+			if (!metric || metric === 'count') {
+				// Counts of tiles that mount together share one batch request.
+				const batched = await batchedListCount(s.register, s.schema, resolved)
+				if (typeof batched === 'number') {
+					return batched
+				}
+			}
 			const listed = Object.values(resolved).some((v) => Array.isArray(v) || (v && typeof v === 'object' && Object.values(v).some(Array.isArray)))
 			if ((!metric || metric === 'count') && (via === 'list' || listed || needsListEndpoint(resolved))) {
 				return fetchListTotal(s.register, s.schema, resolved, {})

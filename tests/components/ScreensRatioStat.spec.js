@@ -20,7 +20,13 @@ import { mount } from '@vue/test-utils'
 import CnStatWidget from '@/components/CnStatWidget/CnStatWidget.vue'
 import { fetchListTotal } from '@/utils/fetchFilterCounts.js'
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+// Count tiles first wait one task for a shared batch request; a ratio reads its parts in turn.
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+async function flush() {
+	for (let i = 0; i < 4; i++) {
+		await tick()
+	}
+}
 
 /**
  * @param {object} content stat content
