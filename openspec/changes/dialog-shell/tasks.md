@@ -1,0 +1,63 @@
+# Tasks: dialog-shell
+
+## 1. The shell in CnDialog
+
+### Task 1.1: Header anatomy in both looks
+- **spec_ref**: `openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-022-one-dialog-shell-for-every-conduction-dialog`, `#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line`
+- **files**: `src/components/CnDialog/CnDialog.vue`, `src/components/CnDialogHeader/CnDialogHeader.vue`, `src/css/dialog.css`, `tests/components/CnDialogShell.spec.js` (new)
+- [ ] `kicker` prop (with `eyebrow` as alias), header in both looks, title as `h2` with a generated id, close button in line and disabled while loading, `titleId` slot prop on `header`
+- [ ] Kicker type 13 px / 600, `--color-text-maxcontrast`, no uppercase; replaces the eyebrow rule of `screens-dialog-parity`
+- [ ] Unit tests: both looks, kicker present and absent, alias, replaced header keeps the label
+
+### Task 1.2: Accessible name, focus and Escape
+- **spec_ref**: `#requirement-req-dg-015-accessibility-focus-trap-aria-and-dismissal-prevention-during-loading`
+- **files**: `src/components/CnDialog/CnDialog.vue`, `tests/a11y/CnDialogShell.a11y.spec.js` (new)
+- [ ] `aria-labelledby` on the dialog element to the visible title; NcDialog's own heading left out or removed from the accessibility tree (design D2: check `NcModal` `labelId` against the installed `@nextcloud/vue` 9 first)
+- [ ] axe run on an open dialog in both looks; accessible name equals the title
+
+### Task 1.3: One scroll area
+- **spec_ref**: `#requirement-req-dg-024-the-body-is-the-dialogs-one-scroll-area`
+- **files**: `src/css/dialog.css`, the library's dialog styles, `tests/css/dialogShellScroll.spec.js` (new)
+- [ ] Column layout, body `overflow-y: auto`, height capped at viewport minus 32 px; remove `max-height` and `overflow` from content inside dialog bodies, except fixed-height lists named in a comment
+
+### Task 1.4: Footer and danger variant
+- **spec_ref**: `#requirement-req-dg-025-the-footer-cancel-then-the-primary-action-right-aligned`, `#requirement-req-dg-026-the-danger-variant-for-destructive-confirms`
+- **files**: `src/components/CnDialog/CnDialog.vue`, `src/components/CnDialogActions/CnDialogActions.vue`, `src/dialogs/CnConfirmDialog.vue`, `src/components/CnDeleteDialog/CnDeleteDialog.vue`, `src/components/CnMassActionDialog/CnMassActionDialog.vue`, `src/dialogs/CnFilesWidgetDeleteDialog.vue`
+- [ ] `CnDialogActions` as the default footer; tertiary actions at the start
+- [ ] `variant` (`default`, `danger`, `error` read as `danger`); initial focus on Cancel for `danger`
+- [ ] Unit tests: order, loading, danger fill class, initial focus
+
+## 2. Library dialogs onto the shell (design D4)
+
+- [ ] 2.1 CnConfirmDialog and CnWriteConfirmDialog
+- [ ] 2.2 CnAddWidgetModal, CnWidgetStyleEditorModal, CnWidgetVisibilityRulesModal, CnPageConfigModal (the ones launchpad opens)
+- [ ] 2.3 The nine `CnEdit*Modal`
+- [ ] 2.4 The six flow dialogs and CnRunNodeDialog
+- [ ] 2.5 CnJourneyDialog, CnObjectMetadataModal, CnTaskFormDialog, CnTaskDelegateDialog, CnAiHistoryDialog, CnRelationLinkModal, CnReplaceValuesDialog, CnSmartPasteDialog
+- [ ] 2.6 The integration pickers and create dialogs (`Cn*Picker`, `Cn*Create`, `CnFormPicker`, `CnFormCreate`)
+- [ ] 2.7 `tests/build/dialogShellAdoption.spec.js`: no `NcDialog` or `NcModal` outside `CnDialog` and the three exemptions
+- [ ] Each group: its unit tests still pass, docs in `docs/components/` updated (kicker, variant, slots)
+
+## 3. Launchpad migration (first consumer; launchpad's own change and PR)
+
+- [ ] 3.1 Raise `@conduction/nextcloud-vue` to the release with the shell
+- [ ] 3.2 The 13 `NcDialog` dialogs in `src/dialogs/` onto `CnDialog` or CnConfirmDialog (design D5); delete, discard and revoke confirms use `variant="danger"`
+- [ ] 3.3 The 14 `NcModal` modals in `src/modals/` onto `CnDialog` (SetupWizardModal onto CnWizardDialog; WidgetMovePanel decided as popover or exception); the five per-dialog headers go, the dashboard name passes as `kicker`
+- [ ] 3.4 Remove `src/styles/modals.css` rules for `.modal-header__name`, `.launchpad-modal__kicker`, `.launchpad-modal__title`; launchpad e2e: kicker, title, close in line, Cancel then primary, focus on Cancel for a danger confirm, Escape closes, one scroll area in DashboardConfigModal
+- [ ] 3.5 Pixel check against LpWidgetKiezen, LpWidgetInstellen, LpDashboardInstellingen, LpVersies and, once on design-system main, LpWijzigingenWeggooien, LpWidgetVerwijderen, LpDashboardVerwijderen, LpVersieTerugzetten
+
+## 4. Fleet migration (one PR per app, after launchpad)
+
+- [ ] 4.1 Inventory per app: every `src/dialogs/` and `src/modals/` file that mounts `NcDialog` or `NcModal` or draws its own title
+- [ ] 4.2 dossiq, pipelinq, portaliq first (the build order of 30 Oct), then shillinq, learniq, planninq, then the rest of the core apps
+- [ ] 4.3 Each app: dialogs onto the shell, own header CSS removed, e2e for one confirm and one form dialog
+
+## 5. Verification
+
+- [ ] 5.1 `npm test` and `npm run build`; a11y suite green
+- [ ] 5.2 Pixel check of CnConfirmDialog (default and danger) and CnAddWidgetModal against the boards, result in the PR
+- [ ] 5.3 e2e (`e2e/dialog-shell.e2e.js`): the scenarios tagged `@e2e` in the delta
+
+## 6. Gate (hydra)
+
+- [ ] 6.1 A shell check beside the modal-isolation gate (design D6): a dialog file that mounts `NcDialog` or `NcModal` directly or hides `.modal-header__name` is a finding unless it carries `@dialog-shell exclude {reason}`; fixture tests in hydra
