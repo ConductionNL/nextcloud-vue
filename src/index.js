@@ -643,6 +643,7 @@ export {
 export { currentTheme, useCurrentTheme } from './composables/useCurrentTheme.js'
 export { ROADMAP_LABEL_BLOCKLIST } from './utils/roadmapLabelBlocklist.js'
 export { encodeQr } from './utils/qr.js'
+export { sharedSettingsRead } from './utils/sharedSettingsRead.js'
 export { BOARD_LOOK_FLAG, enableBoardLookStyle } from './utils/boardLookStyle.js'
 export { APP_TILE_COLOURS, appTileColour, appTileColourValue, contrastWithWhite, defaultAppTileColour } from './utils/appTilePalette.js'
 export { navigationApps, notificationCountsByApp } from './utils/nextcloudApps.js'

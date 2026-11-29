@@ -156,6 +156,7 @@ import { normalizeLook } from '../../composables/useLook.js'
 import { prefixUrl } from '../../utils/headers.js'
 import { readPath } from '../../utils/readPath.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
+import { sharedSettingsRead } from '../../utils/sharedSettingsRead.js'
 import { CnSettingsField } from '../CnSettingsField/index.js'
 import { CnSettingsSection } from '../CnSettingsSection/index.js'
 
@@ -1061,6 +1062,11 @@ export default {
 		 * Read the settings and fill the fields; a secret's value is never put
 		 * in the form, only whether one is stored.
 		 *
+		 * Identical reads of other sections still in flight are joined, so a page
+		 * of sections on one target sends one GET; a quiet reload (after a save
+		 * or an action) always sends its own.
+		 *
+		 * @spec openspec/changes/settings-reads-shared-across-sections/specs/settings-reads-shared-across-sections/spec.md
 		 * @param {boolean} quiet Read again without the loading state, keeping the form on screen.
 		 * @return {Promise<void>}
 		 */
@@ -1081,7 +1087,7 @@ export default {
 				const failures = {}
 				await Promise.all(targets.map(async (target) => {
 					try {
-						const response = await axios.get(prefixUrl(target), ocsConfig(target))
+						const response = await this.readSettingsTarget(target, quiet === true)
 						answers[target] = response?.data ?? {}
 					} catch (error) {
 						failures[target] = error
@@ -1128,6 +1134,21 @@ export default {
 			} finally {
 				this.loading = false
 			}
+		},
+
+		/**
+		 * GET one read target, joining an identical read another section still
+		 * has in flight; `fresh` sends a new one (a reload after a write).
+		 *
+		 * @spec openspec/changes/settings-reads-shared-across-sections/specs/settings-reads-shared-across-sections/spec.md
+		 * @param {string} target The read target.
+		 * @param {boolean} fresh Send a new request even when one is in flight.
+		 * @return {Promise<object>} The axios response.
+		 */
+		readSettingsTarget(target, fresh) {
+			const url = prefixUrl(target)
+			const send = () => axios.get(url, ocsConfig(target))
+			return sharedSettingsRead(url, send, { fresh })
 		},
 
 		/**
