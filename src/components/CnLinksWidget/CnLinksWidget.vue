@@ -45,7 +45,11 @@
 								fallback="LinkVariant"
 								:size="iconPx" />
 						</span>
-						<span v-if="linkLayout !== 'icon-only'" class="cn-links-widget__label">
+						<span v-if="linkLayout === 'card-row'" class="cn-links-widget__text">
+							<span class="cn-links-widget__label">{{ link.label }}</span>
+							<span class="cn-links-widget__description">{{ link.description || shortUrl(link.url) }}</span>
+						</span>
+						<span v-else-if="linkLayout !== 'icon-only'" class="cn-links-widget__label">
 							{{ link.label }}
 						</span>
 						<span
@@ -66,13 +70,15 @@ import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import { isSafeRelativePath } from '../../utils/widgetUrl.js'
 import { isCustomIconUrl } from '../CnWidgetGrid/widgetIcons.js'
 
-const VALID_LAYOUTS = Object.freeze(['card', 'inline', 'icon-only'])
+const VALID_LAYOUTS = Object.freeze(['card', 'card-row', 'inline', 'icon-only'])
 const VALID_SIZES = Object.freeze(['small', 'medium', 'large'])
 const ICON_PX = Object.freeze({ small: 24, medium: 40, large: 64 })
 
 /**
  * CnLinksWidget — multi-column grid of curated link cards organised into named
- * sections. Renders three layout modes (`card`, `inline`, `icon-only`).
+ * sections. Renders four layout modes (`card`, `card-row`, `inline`,
+ * `icon-only`). `card-row` is a card with the icon in a tinted square beside
+ * the label and one muted line under it: the description, else the address.
  *
  * Empty sections are filtered at render time but retained in config. Icon
  * resolution: URL-shaped icons render as `<img>`, otherwise registry names
@@ -142,7 +148,7 @@ export default {
 		/**
 		 * The validated link layout (default `card`).
 		 *
-		 * @return {string} one of card/inline/icon-only.
+		 * @return {string} one of card/card-row/inline/icon-only.
 		 */
 		linkLayout() {
 			const declared = this.content?.linkLayout
@@ -286,6 +292,19 @@ export default {
 		},
 
 		/**
+		 * A link's address as a short line: without the scheme, `www.` and a
+		 * trailing slash (`https://www.example.nl/a/` reads `example.nl/a`).
+		 *
+		 * @param {string} url the raw URL.
+		 * @return {string} the short address.
+		 */
+		shortUrl(url) {
+			return typeof url === 'string'
+				? url.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '')
+				: ''
+		},
+
+		/**
 		 * Sanitise a link URL — only http(s) URLs and safe relative paths
 		 * (root-relative, or one leading `../` step) reach the rendered
 		 * `href`; everything else yields `'#'`.
@@ -412,6 +431,49 @@ export default {
 	padding: 12px;
 	border: 1px solid var(--color-border);
 	background-color: var(--color-main-background);
+}
+
+/* `card-row`: the icon in a 32px tinted square beside the label and its
+   line, on a light card (LpDemoKcc "Kennisbank"). */
+.cn-links-widget__link--card-row {
+	align-items: flex-start;
+	gap: 10px;
+	padding: 10px 12px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large, 8px);
+	background-color: var(--color-background-hover);
+}
+
+.cn-links-widget__link--card-row .cn-links-widget__icon-wrap {
+	width: 32px !important;
+	height: 32px !important;
+	border-radius: 8px;
+	color: var(--color-primary-element-light-text, var(--color-primary-element));
+	background: var(--color-primary-element-light, color-mix(in srgb, var(--color-primary-element) 12%, transparent));
+}
+
+.cn-links-widget__link--card-row .cn-links-widget__icon-wrap :is(svg, img) {
+	width: 18px;
+	height: 18px;
+}
+
+.cn-links-widget__text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.cn-links-widget__link--card-row .cn-links-widget__label {
+	font-weight: 700;
+}
+
+.cn-links-widget__link--card-row .cn-links-widget__description {
+	overflow: hidden;
+	font-size: 13px;
+	line-height: 1.2;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .cn-links-widget__link--icon-only {

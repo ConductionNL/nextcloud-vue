@@ -32,6 +32,16 @@
 			<CnWidgetIcon :name="resolvedIcon" :size="24" />
 		</div>
 
+		<!-- Board look, `content.iconPlacement: "start"`: the icon in a 40px
+		     rounded square left of the label and the number (LpDemo boards). -->
+		<span
+			v-if="hasStartBadge"
+			class="cn-kpi-card__badge cn-kpi-card__badge--start cn-stat-widget__badge-icon"
+			:class="'cn-kpi-card__badge--' + stateTone"
+			data-testid="cn-stat-widget-icon-start"
+			aria-hidden="true">
+			<CnWidgetIcon :name="resolvedIcon" :size="22" />
+		</span>
 		<div class="cn-kpi-card__body cn-stat-widget__body">
 			<!-- Board look, `content.iconPlacement: "top"`: the icon sits in a
 			     42px circle above the label, tinted by the tile's state
@@ -51,7 +61,7 @@
 				<!-- Board look: the icon is an 18px glyph before the label, and
 				     only when the tile links to a filtered list. -->
 				<span
-					v-if="isBoardLook && isLinked && resolvedIcon && !hasEndBadge && !hasTopBadge"
+					v-if="isBoardLook && isLinked && resolvedIcon && !hasEndBadge && !hasTopBadge && !hasStartBadge"
 					class="cn-kpi-card__glyph cn-stat-widget__glyph"
 					data-testid="cn-stat-widget-glyph"
 					aria-hidden="true">
@@ -573,7 +583,7 @@ export default {
 		 * counted between LOCAL CALENDAR DAYS, not as elapsed milliseconds, so
 		 * the time of day on a deadline never moves the answer.
 		 *
-		 * @type {{label?: string, icon?: string, iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
+		 * @type {{label?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
 		 */
 		content: {
 			type: Object,
@@ -1628,6 +1638,21 @@ export default {
 		},
 
 		/**
+		 * Whether the board look draws the icon in a tinted 40px rounded
+		 * square left of the label and the number
+		 * (`content.iconPlacement: "start"`), as the LpDemo boards' counters.
+		 * Off without the board look and without an icon.
+		 *
+		 * @spec openspec/changes/showcase-widget-looks/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-square-at-the-start
+		 * @return {boolean}
+		 */
+		hasStartBadge() {
+			return this.isBoardLook
+				&& (this.content || {}).iconPlacement === 'start'
+				&& Boolean(this.resolvedIcon)
+		},
+
+		/**
 		 * The tile's state as a tone name for the end badge: the variant the
 		 * value colour comes from (`success`, `warning`, `error`), else
 		 * `primary`. A custom `valueColor` has no tone and reads as primary.
@@ -2318,8 +2343,9 @@ export default {
 			const s = this.content.source || {}
 			// An `endpoint` source reads an arbitrary app REST endpoint instead
 			// of OpenRegister's per-schema aggregation, so it needs no register/schema.
+			// A tile without a source shows its fixed `content.staticValue`, if any.
 			if (s.kind !== 'endpoint' && (!s.register || !s.schema)) {
-				this.value = null
+				this.value = sampleNumber(this.content.staticValue)
 				this.error = ''
 				return
 			}
