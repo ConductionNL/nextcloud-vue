@@ -29,6 +29,7 @@ registerDashboardWidget('gauge', {
 	// What a widget picker's miniature draws with `preview` set.
 	sampleContent: { label: 'Handled on time', format: { style: 'number', decimals: 0 }, thresholds: { warn: 80, danger: 100, invert: false }, sampleValue: 82, sampleTarget: 100 },
 	displayName: 'Gauge / utilization',
+	translatable: ['label'],
 	icon: 'Gauge',
 	// Self-contained card surface — rendered flush and centred (no inner
 	// scrollbar). See CnDashboardPage.isCardWidget.

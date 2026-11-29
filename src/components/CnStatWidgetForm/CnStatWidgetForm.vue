@@ -177,7 +177,7 @@
 			{{ t('nextcloud-vue', 'Display') }}
 		</h4>
 
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="label"
 			:label="t('nextcloud-vue', 'Label')"
 			placeholder="Revenue"
@@ -235,7 +235,7 @@
 			</p>
 		</template>
 
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="caption"
 			:label="t('nextcloud-vue', 'Caption (optional)')"
 			:placeholder="t('nextcloud-vue', 'vs previous period')"
@@ -371,6 +371,7 @@ import CnFilterRowsEditor from '../CnFilterRowsEditor/CnFilterRowsEditor.vue'
 import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
 import CnPeriodFieldSelect from '../CnPeriodFieldSelect/CnPeriodFieldSelect.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { fetchSchemaProperties } from '../../utils/fetchSchemaProperties.js'
 import { filterToRows, rowsToFilter } from '../CnFilterRowsEditor/filterRows.js'
 
@@ -493,7 +494,7 @@ function overridesToRows(overrides) {
 export default {
 	name: 'CnStatWidgetForm',
 
-	components: { NcButton, NcTextField, NcSelect, Plus, Close, CnFilterRowsEditor, CnFieldPicker, CnRegisterSchemaSelect, CnIconBrowser, CnColorPicker, CnPeriodFieldSelect },
+	components: { CnTranslatableTextField, NcButton, NcTextField, NcSelect, Plus, Close, CnFilterRowsEditor, CnFieldPicker, CnRegisterSchemaSelect, CnIconBrowser, CnColorPicker, CnPeriodFieldSelect },
 
 	props: {
 		/**

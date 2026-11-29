@@ -256,6 +256,7 @@ registerDashboardWidget('markdown', {
 	form: LazyCnMarkdownWidgetForm2,
 	defaultContent: { markdown: '' },
 	displayName: 'Markdown',
+	translatable: ['markdown'],
 	icon: 'FormatTitle',
 	public: true,
 })
@@ -325,6 +326,7 @@ registerDashboardWidget('countdown', {
 		showDate: true,
 	},
 	displayName: 'Countdown',
+	translatable: ['label'],
 	icon: 'ClockOutline',
 	// Card family: the tile headlines itself, so the wrapper draws no header.
 	card: true,
@@ -481,6 +483,7 @@ registerDashboardWidget('tabs', {
 		ariaLabel: '',
 	},
 	displayName: 'Tabs',
+	translatable: ['tabs[].label', 'ariaLabel'],
 	icon: 'TabPlus',
 	// Renders OTHER widgets, so CnDetailWidgetHost hands it the surface's
 	// sibling definitions and the context its children will need.

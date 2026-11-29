@@ -30,6 +30,7 @@ registerDashboardWidget('tile', {
 		linkValue: '',
 	},
 	displayName: 'Tile',
+	translatable: ['title'],
 	icon: 'ViewGrid',
 })
 

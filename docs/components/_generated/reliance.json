@@ -129,21 +129,14 @@
 		},
 		"CnAdminSettingsShell": {
 			"direct": 0,
-			"transitive": 36,
+			"transitive": 16,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
 				"CnAssignDialog",
-				"CnBuildiqEditButton",
 				"CnBulkJobProgress",
-				"CnCellRenderer",
 				"CnCredentials",
-				"CnDataTable",
-				"CnFkResolveCell",
-				"CnFlowDetail",
-				"CnGraphCanvas",
-				"CnIndexPage",
-				"CnSchemaFormDialog"
+				"CnIndexPage"
 			],
 			"page": "cn-admin-settings-shell"
 		},
@@ -5959,6 +5952,13 @@
 				"CnTemplateSelect"
 			],
 			"page": "cn-transition-input-fields"
+		},
+		"CnTranslatableTextField": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-translatable-text-field"
 		},
 		"CnTranslatedBadge": {
 			"direct": 1,

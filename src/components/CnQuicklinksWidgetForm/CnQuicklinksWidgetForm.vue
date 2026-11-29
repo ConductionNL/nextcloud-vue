@@ -89,12 +89,13 @@
 						:key="index"
 						class="cn-quicklinks-widget-form__row">
 						<td>
-							<input
-								v-model="link.label"
-								type="text"
+							<CnTranslatableTextField
+								as="input"
 								class="cn-quicklinks-widget-form__input"
+								:modelValue="link.label"
+								:label="t('nextcloud-vue', 'Label')"
 								:placeholder="t('nextcloud-vue', 'Label')"
-								@input="onContentChange">
+								@update:modelValue="link.label = $event; onContentChange()" />
 						</td>
 						<td>
 							<input
@@ -168,6 +169,8 @@ import { translate as t } from '@nextcloud/l10n'
 import { NcSelect } from '@nextcloud/vue'
 import CnColorPicker from '../CnColorPicker/CnColorPicker.vue'
 import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
+import { asWidgetText } from '../../utils/widgetText.js'
 import { sanitiseUrl, validateUrl } from '../../utils/widgetUrl.js'
 
 const DEFAULT_CONTENT = Object.freeze({
@@ -195,6 +198,7 @@ export default {
 	name: 'CnQuicklinksWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		NcSelect,
 		CnIconBrowser,
 		CnColorPicker,
@@ -237,7 +241,7 @@ export default {
 		const rawLinks = Array.isArray(initial.links) ? initial.links : []
 		return {
 			links: rawLinks.map((link) => ({
-				label: typeof link?.label === 'string' ? link.label : '',
+				label: asWidgetText(link?.label),
 				url: typeof link?.url === 'string' ? link.url : '',
 				icon: typeof link?.icon === 'string' ? link.icon : '',
 				color: typeof link?.color === 'string' ? link.color : '',

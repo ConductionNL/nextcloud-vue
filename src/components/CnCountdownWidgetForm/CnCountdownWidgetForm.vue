@@ -9,7 +9,7 @@
 			{{ t('nextcloud-vue', 'Countdown widget') }}
 		</h4>
 
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="draft.label || ''"
 			:label="t('nextcloud-vue', 'Title')"
 			:placeholder="t('nextcloud-vue', 'Time left')"
@@ -51,6 +51,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 
 /**
  * CnCountdownWidgetForm — the config sub-form for a `countdown` widget
@@ -63,6 +64,7 @@ export default {
 	name: 'CnCountdownWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		NcCheckboxRadioSwitch,
 		NcTextField,
 	},

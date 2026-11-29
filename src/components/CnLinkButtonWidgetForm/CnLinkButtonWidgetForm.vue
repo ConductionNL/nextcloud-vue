@@ -16,7 +16,7 @@
 
 		<!-- Single-button fields (hidden in list mode). -->
 		<template v-if="!isListMode">
-			<NcTextField
+			<CnTranslatableTextField
 				:modelValue="label"
 				:label="t('nextcloud-vue', 'Label')"
 				:placeholder="t('nextcloud-vue', 'Label')"
@@ -118,7 +118,7 @@
 							↓
 						</button>
 						<div class="cn-link-button-widget-form__row-fields">
-							<NcTextField
+							<CnTranslatableTextField
 								:modelValue="link.label"
 								:label="t('nextcloud-vue', 'Label')"
 								:placeholder="t('nextcloud-vue', 'Label')"
@@ -181,7 +181,9 @@ import { translate as t } from '@nextcloud/l10n'
 import { NcSelect, NcTextField } from '@nextcloud/vue'
 import CnColorPicker from '../CnColorPicker/CnColorPicker.vue'
 import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { LINK_ACTION_TYPES as ACTION_TYPES, normaliseLinkActionType } from '../../utils/linkButtonActionType.js'
+import { asWidgetText, hasWidgetText } from '../../utils/widgetText.js'
 
 const DISPLAY_MODES = Object.freeze({
 	BUTTON: 'button',
@@ -234,7 +236,7 @@ function normaliseLink(raw) {
 	const link = (raw !== null && typeof raw === 'object') ? raw : {}
 	const actionType = normaliseLinkActionType(link.actionType)
 	return {
-		label: typeof link.label === 'string' ? link.label : '',
+		label: asWidgetText(link.label),
 		url: typeof link.url === 'string' ? link.url : '',
 		icon: typeof link.icon === 'string' ? link.icon : '',
 		actionType,
@@ -259,6 +261,7 @@ export default {
 	name: 'CnLinkButtonWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		NcTextField,
 		NcSelect,
 		CnIconBrowser,
@@ -537,7 +540,7 @@ export default {
 		 * @return {boolean} true when invalid.
 		 */
 		isLinkInvalid(link) {
-			return (typeof link.label !== 'string' || link.label.trim() === '')
+			return !hasWidgetText(link.label)
 				|| (typeof link.url !== 'string' || link.url.trim() === '')
 		},
 
@@ -564,7 +567,7 @@ export default {
 				}
 				return errors
 			}
-			if (typeof this.label !== 'string' || this.label.trim() === '') {
+			if (!hasWidgetText(this.label)) {
 				errors.push(t('nextcloud-vue', 'Label is required'))
 			}
 			if (typeof this.url !== 'string' || this.url.trim() === '') {

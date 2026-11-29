@@ -75,6 +75,39 @@
 			<slot name="notices" />
 		</div>
 
+		<!-- The language the text fields edit (board LpWidgetInstellen), only
+		     when the dashboard has more than one language. Every other
+		     control is the same for every language. -->
+		<div
+			v-if="showLanguageSwitch"
+			class="cn-add-widget-modal__languages"
+			data-testid="cn-add-widget-modal-languages">
+			<span :id="languageSwitchLabelId" class="cn-add-widget-modal__languages-label">
+				{{ t('nextcloud-vue', 'Language of the texts') }}
+			</span>
+			<div
+				role="group"
+				class="cn-add-widget-modal__languages-switch"
+				:aria-labelledby="languageSwitchLabelId"
+				@keydown="onLanguageKeydown">
+				<button
+					v-for="language in languageOptions"
+					:key="language.code"
+					ref="languageButtons"
+					type="button"
+					class="cn-add-widget-modal__language"
+					:class="{ 'cn-add-widget-modal__language--active': language.code === languageState.active }"
+					:aria-pressed="language.code === languageState.active ? 'true' : 'false'"
+					:tabindex="language.code === languageState.active ? 0 : -1"
+					:data-testid="`cn-add-widget-modal-language-${language.code}`"
+					@click="activeLanguage = language.code">
+					<span class="cn-add-widget-modal__language-name">{{ language.name }}</span>
+					<span class="cn-add-widget-modal__language-meta">{{ language.meta }}</span>
+				</button>
+			</div>
+			<span class="cn-add-widget-modal__languages-help">{{ languageSwitchHelp }}</span>
+		</div>
+
 		<!-- Active per-type sub-form. Driven by `<component :is>` from the
 		     shared registry; sub-forms expose `validate()` and either an
 		     `assembledContent` getter or `@update:content` events. -->
@@ -116,12 +149,12 @@
 				<!-- Title chrome is hidden for types whose sub-form owns the title
 				     (e.g. the data widget's own Title field) so there aren't two
 				     title inputs. -->
-				<NcTextField
-					v-if="!activeTypeOwnsTitle"
-					:modelValue="chrome.customTitle"
-					:label="t('nextcloud-vue', 'Title')"
-					data-testid="cn-add-widget-modal-title-field"
-					@update:modelValue="chrome.customTitle = $event" />
+				<div v-if="!activeTypeOwnsTitle" data-testid="cn-add-widget-modal-title-field">
+					<CnTranslatableTextField
+						:modelValue="chrome.customTitle"
+						:label="t('nextcloud-vue', 'Title')"
+						@update:modelValue="chrome.customTitle = $event" />
+				</div>
 				<div v-if="!activeTypeOwnsBackground" class="cn-add-widget-modal__chrome-row" data-testid="cn-add-widget-modal-background">
 					<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Color') }}</span>
 					<CnColorPicker
@@ -173,12 +206,12 @@
 				:chrome="chrome">
 				<div class="cn-add-widget-modal__preview-frame" :style="previewStyle">
 					<p v-if="chrome.showTitle && !activeTypeOwnsTitle" class="cn-add-widget-modal__preview-title">
-						{{ chrome.customTitle || typeDisplayName(state.type) }}
+						{{ previewTitle || typeDisplayName(state.type) }}
 					</p>
 					<component
 						:is="previewRenderer"
 						:key="state.type"
-						:content="state.content"
+						:content="previewContent"
 						preview />
 				</div>
 			</slot>
@@ -205,13 +238,14 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcTextField } from '@nextcloud/vue'
-import { computed, provide } from 'vue'
+import { NcButton, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue'
+import { computed, provide, ref } from 'vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import Close from 'vue-material-design-icons/Close.vue'
 import CnColorPicker from '../components/CnColorPicker/CnColorPicker.vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
+import CnTranslatableTextField from '../components/CnTranslatableTextField/CnTranslatableTextField.vue'
 import CnWidgetIcon from '../components/CnWidgetGrid/CnWidgetIcon.vue'
 import {
 	getWidgetTypeEntry,
@@ -220,6 +254,16 @@ import {
 	userWidgetPresets,
 } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
 import { useWidgetForm } from '../composables/useWidgetForm.js'
+import {
+	baseLanguage,
+	countWidgetTexts,
+	getTranslatableContentPaths,
+	resolveWidgetContent,
+	resolveWidgetText,
+	WIDGET_TEXT_LANGUAGE,
+	widgetLanguageName,
+	widgetTextLeaves,
+} from '../utils/widgetText.js'
 
 let titleIdCounter = 0
 let selectIdCounter = 0
@@ -239,7 +283,7 @@ export default {
 	components: {
 		CnDialog,
 		NcButton,
-		NcTextField,
+		CnTranslatableTextField,
 		NcCheckboxRadioSwitch,
 		NcNoteCard,
 		Check,
@@ -427,6 +471,19 @@ export default {
 			type: Object,
 			default: null,
 		},
+
+		/**
+		 * The dashboard's languages. With more than one available language the
+		 * window shows a switch that picks which language the text fields edit;
+		 * without it, or with one language, the fields edit plain strings.
+		 *
+		 * @type {{primary: string, available: string[]}|null}
+		 * @spec openspec/changes/translatable-widget-text-fields/specs/translatable-widget-text-fields/spec.md#requirement-the-widget-window-has-a-language-switch-for-the-texts-req-twt-003
+		 */
+		languages: {
+			type: Object,
+			default: null,
+		},
 	},
 
 	emits: [
@@ -446,7 +503,26 @@ export default {
 		// data widget's property editor loads the ACTIVE page's schema, not
 		// whatever ambient context the modal lands next to in the DOM.
 		provide('cnObjectContext', computed(() => props.dataContext || null))
-		return { form }
+		// The language the text fields edit, published to every sub-form's
+		// CnTranslatableTextField. Null without languages: plain fields.
+		const activeLanguage = ref('')
+		const languageState = computed(() => {
+			const primary = baseLanguage(props.languages?.primary)
+			if (primary === '') {
+				return null
+			}
+			const available = [primary]
+			for (const code of Array.isArray(props.languages?.available) ? props.languages.available : []) {
+				const base = baseLanguage(code)
+				if (base !== '' && !available.includes(base)) {
+					available.push(base)
+				}
+			}
+			const active = available.includes(activeLanguage.value) ? activeLanguage.value : primary
+			return { primary, available, active }
+		})
+		provide(WIDGET_TEXT_LANGUAGE, languageState)
+		return { form, activeLanguage, languageState }
 	},
 
 	data() {
@@ -461,6 +537,7 @@ export default {
 			// existing widget only enables Save once something actually changed.
 			initialSnapshot: '',
 			titleId: `cn-add-widget-modal-title-${++titleIdCounter}`,
+			languageSwitchLabelId: `cn-add-widget-modal-languages-${titleIdCounter}`,
 			typeSelectId: `cn-add-widget-modal-type-${++selectIdCounter}`,
 			// Widget chrome (title / background / icon) edited in the same modal
 			// as the per-type content and emitted back under `payload.chrome`.
@@ -688,6 +765,93 @@ export default {
 		},
 
 		/**
+		 * Whether the window shows the language switch: more than one language.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/translatable-widget-text-fields/specs/translatable-widget-text-fields/spec.md#requirement-the-widget-window-has-a-language-switch-for-the-texts-req-twt-003
+		 */
+		showLanguageSwitch() {
+			return Boolean(this.languageState) && this.languageState.available.length > 1
+		},
+
+		/**
+		 * The line next to the switch: what an empty field shows, and which
+		 * language a reader sees.
+		 *
+		 * @return {string}
+		 */
+		languageSwitchHelp() {
+			return t('nextcloud-vue', 'An empty field shows the {primary} text. Readers see the language of their Nextcloud.', {
+				primary: widgetLanguageName(this.languageState?.primary),
+			})
+		},
+
+		/**
+		 * The content paths of the active type that hold a reader's text.
+		 *
+		 * @return {string[]}
+		 */
+		activeTextPaths() {
+			return getTranslatableContentPaths(this.state.type)
+		},
+
+		/**
+		 * Every text value of the widget being edited: its content texts and,
+		 * when the window shows the title, the chrome title.
+		 *
+		 * @return {Array<unknown>}
+		 */
+		widgetTexts() {
+			void this.validationTick
+			const { content } = this.form.assembleContent(this.$refs.activeSubForm)
+			const leaves = widgetTextLeaves(content, this.activeTextPaths)
+			if (!this.activeTypeNoChrome && !this.activeTypeOwnsTitle) {
+				leaves.push(this.chrome.customTitle)
+			}
+			return leaves
+		},
+
+		/**
+		 * One switch button per language: the primary marked as such, every
+		 * other language with how many of the widget's texts it has.
+		 *
+		 * @return {Array<{code: string, name: string, meta: string}>}
+		 * @spec openspec/changes/translatable-widget-text-fields/specs/translatable-widget-text-fields/spec.md#requirement-the-widget-window-has-a-language-switch-for-the-texts-req-twt-003
+		 */
+		languageOptions() {
+			if (!this.languageState) {
+				return []
+			}
+			const { primary, available } = this.languageState
+			return available.map((code) => {
+				if (code === primary) {
+					return { code, name: widgetLanguageName(code), meta: t('nextcloud-vue', 'primary language') }
+				}
+				const { filled, total } = countWidgetTexts(this.widgetTexts, code, primary)
+				return { code, name: widgetLanguageName(code), meta: t('nextcloud-vue', '{filled} of {total}', { filled, total }) }
+			})
+		},
+
+		/**
+		 * The preview's content in the active language.
+		 *
+		 * @return {object}
+		 */
+		previewContent() {
+			const active = this.languageState?.active || ''
+			return resolveWidgetContent(this.state.content, this.activeTextPaths, active, this.languageState?.primary || '')
+		},
+
+		/**
+		 * The preview's title in the active language.
+		 *
+		 * @return {string}
+		 */
+		previewTitle() {
+			return resolveWidgetText(this.chrome.customTitle, this.languageState?.active || '', this.languageState?.primary || '')
+		},
+
+		/**
 		 * The first user-visible validation error (hides the internal
 		 * `__no-active-form__` sentinel).
 		 *
@@ -800,6 +964,7 @@ export default {
 		 * @return {void}
 		 */
 		openLifecycle() {
+			this.activeLanguage = this.languageState?.primary || ''
 			if (this.editingWidget) {
 				this.form.loadEditingWidget(this.editingWidget)
 				this.seedChrome(this.editingWidget)
@@ -897,6 +1062,35 @@ export default {
 			}
 			const entry = getWidgetTypeEntry(type)
 			return Boolean(entry && entry.card === true)
+		},
+
+		/**
+		 * Move between the language buttons with the arrow keys, Home and End.
+		 *
+		 * @param {KeyboardEvent} event The keydown event.
+		 * @return {void}
+		 */
+		onLanguageKeydown(event) {
+			const codes = this.languageOptions.map((option) => option.code)
+			const index = codes.indexOf(this.languageState?.active)
+			const moves = {
+				ArrowRight: index + 1,
+				ArrowDown: index + 1,
+				ArrowLeft: index - 1,
+				ArrowUp: index - 1,
+				Home: 0,
+				End: codes.length - 1,
+			}
+			if (!(event.key in moves) || codes.length === 0) {
+				return
+			}
+			event.preventDefault()
+			const next = (moves[event.key] + codes.length) % codes.length
+			this.activeLanguage = codes[next]
+			this.$nextTick(() => {
+				const buttons = this.$refs.languageButtons || []
+				buttons[next]?.focus?.()
+			})
 		},
 
 		/**
@@ -1018,6 +1212,70 @@ export default {
 </script>
 
 <style scoped>
+.cn-add-widget-modal__languages {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 14px;
+	padding: 12px 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	background: var(--color-background-hover);
+}
+
+.cn-add-widget-modal__languages-label {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.cn-add-widget-modal__languages-switch {
+	display: inline-flex;
+	overflow: hidden;
+	border: 1px solid var(--color-border-maxcontrast);
+	border-radius: var(--border-radius-element, 8px);
+}
+
+.cn-add-widget-modal__language {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 36px;
+	margin: 0;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 0;
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	font-size: 14px;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.cn-add-widget-modal__language + .cn-add-widget-modal__language {
+	border-inline-start: 1px solid var(--color-border-maxcontrast);
+}
+
+.cn-add-widget-modal__language--active {
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+}
+
+.cn-add-widget-modal__language:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: -4px;
+}
+
+.cn-add-widget-modal__language-meta {
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.cn-add-widget-modal__languages-help {
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+}
+
 .cn-add-widget-modal__type {
 	display: flex;
 	flex-direction: column;

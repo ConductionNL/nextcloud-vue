@@ -23,6 +23,7 @@ registerDashboardWidget('image', {
 		fit: 'cover',
 	},
 	displayName: 'Image',
+	translatable: ['alt'],
 	icon: 'Camera',
 })
 

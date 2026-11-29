@@ -12,20 +12,20 @@
 			:clearable="false"
 			@update:modelValue="update('layout', $event)" />
 		<template v-if="layout === 'attention'">
-			<NcTextField
+			<CnTranslatableTextField
 				:modelValue="kicker"
 				:label="t('nextcloud-vue', 'Label above the title')"
 				@update:modelValue="update('kicker', $event)" />
-			<NcTextField
+			<CnTranslatableTextField
 				:modelValue="title"
 				:label="t('nextcloud-vue', 'Title')"
 				@update:modelValue="update('title', $event)" />
-			<NcTextField
+			<CnTranslatableTextField
 				:modelValue="reason"
 				:label="t('nextcloud-vue', 'Reason (why this needs attention)')"
 				@update:modelValue="update('reason', $event)" />
 		</template>
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="text"
 			:label="t('nextcloud-vue', 'Banner text')"
 			@update:modelValue="update('text', $event)" />
@@ -51,6 +51,8 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcSelect, NcTextField } from '@nextcloud/vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
+import { hasWidgetText } from '../../utils/widgetText.js'
 
 /**
  * CnBannerWidgetForm — the config sub-form for a `banner` widget.
@@ -67,7 +69,7 @@ import { NcSelect, NcTextField } from '@nextcloud/vue'
 export default {
 	name: 'CnBannerWidgetForm',
 
-	components: { NcTextField, NcSelect },
+	components: { CnTranslatableTextField, NcTextField, NcSelect },
 
 	props: {
 		/**
@@ -184,10 +186,10 @@ export default {
 		 */
 		validate() {
 			if (this.layout === 'attention') {
-				const hasHeadline = (this.title && this.title.trim() !== '') || (this.text && this.text.trim() !== '')
+				const hasHeadline = hasWidgetText(this.title) || hasWidgetText(this.text)
 				return hasHeadline ? [] : [t('nextcloud-vue', 'An attention card needs a title')]
 			}
-			if (!this.text || this.text.trim() === '') {
+			if (!hasWidgetText(this.text)) {
 				return [t('nextcloud-vue', 'A banner text is required')]
 			}
 			return []

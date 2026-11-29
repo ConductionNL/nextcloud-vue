@@ -24,37 +24,17 @@
 				class="cn-text-widget-form__mode"
 				@update:modelValue="updateField('contentMode', $event)" />
 
-			<!-- NB: a plain <div>, NOT a <label>. Wrapping the markdown editor in a
-			     <label> forwards any stray click inside it (caption, toolbar gaps,
-			     preview) to the label's first labelable descendant — the first
-			     toolbar button (Bold) — spuriously toggling bold. The controls
-			     carry their own aria-label instead. -->
-			<div class="cn-text-widget-form__field">
-				<span class="cn-text-widget-form__field-label">{{ t('nextcloud-vue', 'Text') }}</span>
-				<!-- Markdown mode gets the full editor (toolbar + live preview);
-				     raw-HTML mode keeps a plain textarea. -->
-				<!-- `hide-mode-switch`: the form pins the editor to `edit` and does
-				     not handle `update:mode`, so the layout-cycle button would be a
-				     no-op here — hide it rather than show a dead control. -->
-				<CnMarkdownEditor
-					v-if="contentMode === 'markdown'"
-					:value="text"
-					mode="edit"
-					:rows="6"
-					hideModeSwitch
-					:aria-label="t('nextcloud-vue', 'Text')"
-					:placeholder="modePlaceholder"
-					@input="updateField('text', $event)" />
-				<textarea
-					v-else
-					:value="text"
-					:placeholder="modePlaceholder"
-					class="cn-text-widget-form__textarea"
-					rows="4"
-					required
-					:aria-label="t('nextcloud-vue', 'Text')"
-					@input="updateField('text', $event.target.value)" />
-			</div>
+			<!-- The editor is not wrapped in a <label>: a stray click inside the
+			     markdown editor would toggle its first toolbar button. The
+			     field names its control itself. -->
+			<CnTranslatableTextField
+				:modelValue="text"
+				:as="contentMode === 'markdown' ? 'markdown' : 'textarea'"
+				:rows="contentMode === 'markdown' ? 6 : 4"
+				:label="t('nextcloud-vue', 'Text')"
+				:placeholder="modePlaceholder"
+				class="cn-text-widget-form__field"
+				@update:modelValue="updateField('text', $event)" />
 
 			<!-- Font size / text colour / alignment only apply to raw-HTML/plain
 			     text. In markdown mode the markdown itself controls headings,
@@ -105,9 +85,10 @@
 import { translate as t } from '@nextcloud/l10n'
 import { NcSelect, NcTextField } from '@nextcloud/vue'
 import CnColorPicker from '../CnColorPicker/CnColorPicker.vue'
-import CnMarkdownEditor from '../CnMarkdownEditor/CnMarkdownEditor.vue'
 import CnTextTableEditor from '../CnTextTableEditor/CnTextTableEditor.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { emptyTable, validateTable } from '../../utils/textTable.js'
+import { hasWidgetText } from '../../utils/widgetText.js'
 
 const DEFAULT_CONTENT = Object.freeze({
 	text: '',
@@ -139,10 +120,10 @@ export default {
 	name: 'CnTextWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		NcTextField,
 		NcSelect,
 		CnTextTableEditor,
-		CnMarkdownEditor,
 		CnColorPicker,
 	},
 
@@ -315,7 +296,7 @@ export default {
 			if (this.tableMode) {
 				return validateTable(this.tableData)
 			}
-			if (typeof this.text !== 'string' || this.text.trim() === '') {
+			if (!hasWidgetText(this.text)) {
 				return [t('nextcloud-vue', 'Text is required')]
 			}
 			return []

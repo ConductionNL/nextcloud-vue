@@ -5,14 +5,14 @@
 
 <template>
 	<div class="cn-header-widget-form">
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="title"
 			:label="t('nextcloud-vue', 'Title')"
 			:placeholder="t('nextcloud-vue', 'Header title')"
 			required
 			@update:modelValue="updateField('title', $event)" />
 
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="subtitle"
 			:label="t('nextcloud-vue', 'Subtitle (optional)')"
 			:placeholder="t('nextcloud-vue', 'Optional subtitle')"
@@ -163,7 +163,7 @@
 				{{ t('nextcloud-vue', 'Call-to-action button (optional)') }}
 			</legend>
 
-			<NcTextField
+			<CnTranslatableTextField
 				:modelValue="ctaLabel"
 				:label="t('nextcloud-vue', 'Button text')"
 				:placeholder="t('nextcloud-vue', 'Sign up')"
@@ -191,6 +191,8 @@
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
 import CnColorPicker from '../CnColorPicker/CnColorPicker.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
+import { asWidgetText, hasWidgetText, trimWidgetText } from '../../utils/widgetText.js'
 import { embedAsDataUrl, extractTransportUrl, readFileAsDataUrl, warnUploadFnDeprecated } from '../../utils/widgetUpload.js'
 
 const ALLOWED_OVERLAY_MODES = ['none', 'tint', 'gradient-bottom']
@@ -251,6 +253,7 @@ export default {
 	name: 'CnHeaderWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		NcTextField,
 		NcSelect,
 		NcButton,
@@ -329,8 +332,8 @@ export default {
 		const initial = (this.editingWidget && this.editingWidget.content) || this.value || {}
 		const cta = (initial.cta && typeof initial.cta === 'object') ? initial.cta : null
 		return {
-			title: typeof initial.title === 'string' ? initial.title : DEFAULT_CONTENT.title,
-			subtitle: typeof initial.subtitle === 'string' ? initial.subtitle : DEFAULT_CONTENT.subtitle,
+			title: asWidgetText(initial.title, DEFAULT_CONTENT.title),
+			subtitle: asWidgetText(initial.subtitle, DEFAULT_CONTENT.subtitle),
 			greeting: initial.greeting === true || initial.greeting === 'full' || initial.greeting === 'first',
 			// `"full"` (whole display name) is a manifest choice; kept as written.
 			greetingMode: initial.greeting === 'full' ? 'full' : true,
@@ -378,7 +381,7 @@ export default {
 				? initial.height
 				: DEFAULT_CONTENT.height,
 
-			ctaLabel: cta && typeof cta.label === 'string' ? cta.label : '',
+			ctaLabel: cta ? asWidgetText(cta.label) : '',
 			ctaUrl: cta && typeof cta.url === 'string' ? cta.url : '',
 			ctaStyle: (cta && ALLOWED_CTA_STYLES.includes(cta.style)) ? cta.style : 'primary',
 			uploading: false,
@@ -453,7 +456,7 @@ export default {
 
 		/** The assembled CTA object, or null when both fields are empty. */
 		ctaPayload() {
-			const label = typeof this.ctaLabel === 'string' ? this.ctaLabel.trim() : ''
+			const label = trimWidgetText(this.ctaLabel)
 			const url = typeof this.ctaUrl === 'string' ? this.ctaUrl.trim() : ''
 			if (label === '' && url === '') {
 				return null
@@ -642,7 +645,7 @@ export default {
 		validate() {
 			const errors = []
 			// A greeting is the heading, so a greeting header needs no title.
-			if (!this.greeting && (typeof this.title !== 'string' || this.title.trim() === '')) {
+			if (!this.greeting && !hasWidgetText(this.title)) {
 				errors.push(t('nextcloud-vue', 'Title is required'))
 			}
 			if (typeof this.backgroundImageUrl === 'string'
@@ -650,7 +653,7 @@ export default {
 				&& /^(https?:\/\/|data:|blob:|\/)/i.test(this.backgroundImageUrl.trim()) === false) {
 				errors.push(t('nextcloud-vue', 'Background image must be a URL or an uploaded image'))
 			}
-			const labelEmpty = typeof this.ctaLabel !== 'string' || this.ctaLabel.trim() === ''
+			const labelEmpty = !hasWidgetText(this.ctaLabel)
 			const urlEmpty = typeof this.ctaUrl !== 'string' || this.ctaUrl.trim() === ''
 			if (labelEmpty !== urlEmpty) {
 				errors.push(t('nextcloud-vue', 'Call-to-action requires both label and URL'))
