@@ -14,9 +14,8 @@ The delete-view confirm's sentence is worded as the board draws it, in the app's
 
 ### Requirement: The delete-view confirm says what stays in the app's words
 
-CnIndexPage's delete-saved-view confirm SHALL, in the board look, start with "The view leaves your list and the menu
-on the left." without the view's name (the subtitle names it); in the Nextcloud look it SHALL name the view in that
-sentence. When the page gives `savedViewDeleteStays`, the confirm SHALL say that sentence, translated through the
+CnIndexPage's delete-saved-view confirm SHALL name the view in its first sentence in both looks, as board
+DqFilterVerwijderen draws it ("De weergave <name> verdwijnt uit uw lijst en uit het menu links."). When the page gives `savedViewDeleteStays`, the confirm SHALL say that sentence, translated through the
 app's catalogue, followed by "This cannot be undone."; without it the confirm SHALL say "The items themselves stay.
 This cannot be undone."
 
@@ -24,7 +23,7 @@ This cannot be undone."
 
 - GIVEN the Cases page in the board look with `savedViewDeleteStays` "The cases themselves stay."
 - WHEN the reader deletes their view "Zin"
-- THEN the confirm reads "The view leaves your list and the menu on the left. The cases themselves stay. This cannot be undone."
+- THEN the confirm reads "The view "Zin" leaves your list and the menu on the left. The cases themselves stay. This cannot be undone."
 
 #### Scenario: A page without its own sentence
 
