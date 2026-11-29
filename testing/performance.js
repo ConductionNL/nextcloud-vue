@@ -836,6 +836,17 @@ function definePerformanceSpec(test, options = {}) {
 	const runs = envInt(env, 'PERF_PAGE_RUNS', 3)
 
 	test.describe('performance budget (ADR-124)', () => {
+		// No trace while measuring. A Playwright trace (the fleet configs use
+		// 'retain-on-failure') snapshots the DOM on every action, and the
+		// measurement polls the page every few milliseconds, so the recorder's
+		// cost grows with the page's DOM and lands in the number: thematiq's
+		// Theming settings page (101 KB of HTML) read ~200 ms slower than with
+		// tracing off, the Sharing floor page next to it hardly moved
+		// (done-thematiq, 29 Nov 2026). A failure still has its message, the
+		// slowest requests and the attached JSON.
+		if (typeof test.use === 'function') {
+			test.use({ trace: 'off' })
+		}
 		for (const target of budget.pages) {
 			test(target.name + ' is usable within its budget', async ({ page }, testInfo) => {
 				const runLimit = pageLimit(budget, target.name, { env })
