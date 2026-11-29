@@ -154,3 +154,30 @@ describe('CnDialog is labelled by its visible title (REQ-DG-015, D2)', () => {
 		w.unmount()
 	})
 })
+
+describe('CnDialog header close (replaces NcModal\'s close button)', () => {
+	it('emits closing and tells an update:open listener the dialog closes', async () => {
+		const onUpdate = jest.fn()
+		const w = mount(CnDialog, { props: { name: 'T' }, attrs: { 'onUpdate:open': onUpdate } })
+		await w.find('.cn-dialog-header__close').trigger('click')
+		expect(w.emitted('closing')).toHaveLength(1)
+		expect(onUpdate).toHaveBeenCalledWith(false)
+	})
+
+	it('does nothing while noClose or loading is set', async () => {
+		for (const props of [{ noClose: true }, { loading: true }]) {
+			const onUpdate = jest.fn()
+			const w = mount(CnDialog, { props: { name: 'T', ...props }, attrs: { 'onUpdate:open': onUpdate } })
+			w.findComponent(CnDialogHeader).vm.$emit('close')
+			await nextTick()
+			expect(w.emitted('closing')).toBeUndefined()
+			expect(onUpdate).not.toHaveBeenCalled()
+		}
+	})
+
+	it('emits closing without an update:open listener', async () => {
+		const w = mount(CnDialog, { props: { name: 'T' } })
+		await w.find('.cn-dialog-header__close').trigger('click')
+		expect(w.emitted('closing')).toHaveLength(1)
+	})
+})

@@ -240,14 +240,14 @@ describe('CnWizardDialog', () => {
 			expect(dialogOf(wrapper).props('noClose')).toBe(true)
 			expect(wrapper.text()).not.toContain('Cancel')
 			// First step: only the primary Next remains.
-			expect(wrapper.findAll('button')).toHaveLength(1)
+			expect(wrapper.findAll('button:not(.cn-dialog-header__close)')).toHaveLength(1)
 		})
 
 		it('cancellable=true (default) offers Cancel and leaves no-close off', () => {
 			const wrapper = mountDialog()
 			expect(dialogOf(wrapper).props('noClose')).toBe(false)
 			expect(wrapper.text()).toContain('Cancel')
-			expect(wrapper.findAll('button')).toHaveLength(2)
+			expect(wrapper.findAll('button:not(.cn-dialog-header__close)')).toHaveLength(2)
 		})
 
 		it('still offers Close in the result phase when not cancellable', async () => {
@@ -255,7 +255,7 @@ describe('CnWizardDialog', () => {
 			wrapper.vm.setResult({ success: true, message: 'All done.' })
 			await wrapper.vm.$nextTick()
 			expect(wrapper.text()).toContain('Close')
-			expect(wrapper.findAll('button')).toHaveLength(1)
+			expect(wrapper.findAll('button:not(.cn-dialog-header__close)')).toHaveLength(1)
 		})
 	})
 

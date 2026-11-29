@@ -19,7 +19,7 @@
 			:titleId="titleId"
 			:subtitle="subtitle"
 			:noClose="noClose || loading"
-			@close="onClosing()" />
+			@close="onHeaderClose" />
 		<div v-for="place in noticeBlocks('top')" :key="place" class="cn-dialog__notices cn-dialog__notices--top">
 			<NcNoteCard v-for="card in stateCards"
 				:key="card.type"
@@ -392,6 +392,29 @@ export default {
 			 * @event closing Emitted when the dialog asks to close (close button, Escape, backdrop). Blocked while `noClose` or `loading` is set.
 			 */
 			this.$emit('closing', result)
+		},
+
+		/**
+		 * The header's close button: ask to close as NcModal's own close
+		 * button did, which the shell header replaces in both looks. It emits
+		 * `closing`, and tells a `v-model:open` / `@update:open` caller that
+		 * the dialog closes (that listener falls through to NcDialog, so it is
+		 * called here). Blocked while `noClose` or `loading` is set.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
+		 */
+		onHeaderClose() {
+			if (this.noClose || this.loading) {
+				return
+			}
+			this.onClosing()
+			const updateOpen = this.$attrs['onUpdate:open']
+			for (const listener of [].concat(updateOpen || [])) {
+				if (typeof listener === 'function') {
+					listener(false)
+				}
+			}
 		},
 
 		/**
