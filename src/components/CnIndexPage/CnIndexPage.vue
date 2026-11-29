@@ -1361,9 +1361,11 @@
 					</NcButton>
 				</div>
 
-				<!-- Pagination -->
+				<!-- Pagination. Also mounted for a non-empty one-page list with a
+				     footer note: CnPagination then draws the note alone in the
+				     default look (footer-note-in-the-default-look). -->
 				<CnPagination
-					v-else-if="effectivePagination && (effectivePagination.pages > 1 || (isBoardLook && effectivePagination.total > 0))"
+					v-else-if="paginationMounted"
 					:variant="isBoardLook ? 'board' : ''"
 					:footerNote="effectiveFooterNote"
 					:pagerOnOnePage="pagerOnOnePage"
@@ -9128,6 +9130,31 @@ export default {
 				return source.tabCounts()
 			}
 			return this.tabCounts
+		},
+
+		/**
+		 * Whether the footer (CnPagination) is mounted under the list: when
+		 * the list is paged, in the board look on a non-empty list, and on a
+		 * non-empty list with a footer note, which the default look shows
+		 * alone when no pager is needed. Before, a default-look list on one
+		 * page never mounted the footer, so its note was never drawn.
+		 *
+		 * @spec openspec/changes/footer-note-in-the-default-look/specs/index-list-board-look/spec.md#requirement-the-default-look-shows-its-footer-note
+		 * @return {boolean} True when the footer is mounted.
+		 */
+		paginationMounted() {
+			const pagination = this.effectivePagination
+			if (!pagination) {
+				return false
+			}
+			if (pagination.pages > 1) {
+				return true
+			}
+			const total = pagination.total || 0
+			if (total <= 0) {
+				return false
+			}
+			return this.isBoardLook || Boolean(this.effectiveFooterNote)
 		},
 
 		/**
