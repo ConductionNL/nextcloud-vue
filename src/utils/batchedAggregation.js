@@ -189,5 +189,5 @@ export async function getAggregation(axios, url, { kind, register, schema }, par
 	if (batched !== undefined) {
 		return batched
 	}
-	return axios.get(url, { params })
+	return axios.get(prefixUrl(url), { params })
 }
