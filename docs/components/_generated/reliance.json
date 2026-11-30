@@ -1319,7 +1319,7 @@
 			"page": "cn-detail-grid"
 		},
 		"CnDetailPage": {
-			"direct": 15,
+			"direct": 16,
 			"transitive": 240,
 			"tier": "heavy",
 			"via": [

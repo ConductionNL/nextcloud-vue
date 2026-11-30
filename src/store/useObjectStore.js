@@ -1025,6 +1025,31 @@ const baseActions = {
 	},
 
 	/**
+	 * Announce a whole-row read made outside this store (a single-object GET)
+	 * while it runs, and remember the row(s) it answers, so a label or colour
+	 * lookup of the same object waits for it instead of asking again (a
+	 * detail page read its case type whole, then again for the type's title).
+	 *
+	 * @spec openspec/changes/detail-ref-label-from-row/specs/object-store/spec.md#requirement-a-label-lookup-reuses-a-whole-row-read-in-flight
+	 * @param {Promise<object|Array<object>|null>} read The read, answering a row or rows.
+	 * @return {Promise<object|Array<object>|null>} The same read.
+	 */
+	trackWholeRowRead(read) {
+		const reads = optionsReadsOf(this)
+		const tracked = Promise.resolve(read)
+			.then((answer) => {
+				const rows = Array.isArray(answer) ? answer : (answer && typeof answer === 'object' ? [answer] : [])
+				this.rememberRows(rows)
+			})
+			.catch(() => {})
+			.finally(() => {
+				reads.delete(tracked)
+			})
+		reads.add(tracked)
+		return read
+	},
+
+	/**
 	 * Remember whole rows by object id for a short while, so a label or
 	 * colour lookup of the same objects needs no request of its own.
 	 *
