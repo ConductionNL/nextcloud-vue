@@ -10,6 +10,8 @@
   When probe succeeds:
   - Renders CnAiFloatingButton ALWAYS — it toggles the window rather than only
     opening it, and stays visible while the window is open.
+  - Loads and mounts CnAiChatPanel on the first open (always when embedded): its
+    reads (agents, conversations, speech) wait for a user who opens it.
   - Renders CnAiChatPanel (when isPanelOpen) as a floating window anchored to the
     same corner as the hex, offset clear of it so both stay clickable.
 
@@ -48,6 +50,7 @@
 			:position="position"
 			@click="togglePanel" />
 		<CnAiChatPanel
+			v-if="embedded || panelMounted"
 			ref="panel"
 			:visible="embedded || isPanelOpen"
 			:embedded="embedded"
@@ -73,12 +76,12 @@
 <script>
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
-import CnAiChatPanel from './CnAiChatPanel.vue'
 import CnAiFloatingButton from './CnAiFloatingButton.vue'
 import { chatHealthUrl, DEFAULT_CHAT_APP_ID } from '../../composables/aiChatConfig.js'
 import { useAiChatStream } from '../../composables/useAiChatStream.js'
 import { ensureTranslations } from '../../l10n/index.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
+import { lazyComponent } from '../../utils/lazyComponent.js'
 
 const HEALTH_TIMEOUT = 5000
 
@@ -105,6 +108,11 @@ const COMPANION_SINGLETON_KEY = '__cnAiCompanionPrimary'
  * DOMContentLoaded, short enough that a user never sees two hexes settle.
  */
 const LEGACY_SIBLING_DELAY = 1200
+
+// The window loads, and mounts, on the first open: its created() reads the agents,
+// the conversations and the speech capabilities, which a closed companion on every
+// page of every app never needs.
+const CnAiChatPanel = lazyComponent(() => import('./CnAiChatPanel.vue'), 'CnAiChatPanel')
 
 export default {
 	name: 'CnAiCompanion',
@@ -256,6 +264,8 @@ export default {
 		return {
 			probeSucceeded: false,
 			isPanelOpen: false,
+			/** Whether the window has been opened once (it mounts then, and stays). */
+			panelMounted: false,
 			isPrimaryCompanion: false,
 			// Cleared on unmount so a torn-down companion cannot stand itself
 			// down after the fact.
@@ -561,11 +571,15 @@ export default {
 		},
 
 		openPanel() {
+			this.panelMounted = true
 			this.isPanelOpen = true
-			this.$nextTick(() => {
-				if (this.$refs.panel && this.$refs.panel.$refs.input) {
-					this.$refs.panel.$refs.input.focus()
-				}
+			// The window loads on the first open; focus its input once it is there.
+			Promise.resolve(CnAiChatPanel.__cnLazy.load()).then(() => {
+				this.$nextTick(() => {
+					if (this.$refs.panel && this.$refs.panel.$refs && this.$refs.panel.$refs.input) {
+						this.$refs.panel.$refs.input.focus()
+					}
+				})
 			})
 		},
 

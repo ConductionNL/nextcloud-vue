@@ -4,7 +4,7 @@ Top-level mount for the AI Chat Companion widget. Auto-mounted inside `CnAppRoot
 
 ## Behaviour
 
-On `created()`, issues `GET /index.php/apps/hermiq/api/chat/health` via axios with a 5-second timeout. When the response is non-2xx, the component renders nothing (no FAB, no panel) and emits no console output above `info` level. The probe result is cached for the component lifetime.
+On `created()`, issues `GET /index.php/apps/hermiq/api/chat/health` via axios with a 5-second timeout. The chat window (`CnAiChatPanel`) loads and mounts on the first open (at once when `embedded`), so its reads (agents, conversations, speech capabilities) are made only for a user who opens the companion; it stays mounted after it is closed. When the response is non-2xx, the component renders nothing (no FAB, no panel) and emits no console output above `info` level. The probe result is cached for the component lifetime.
 
 When the health probe succeeds:
 
