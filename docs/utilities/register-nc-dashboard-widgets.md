@@ -53,6 +53,43 @@ registerNcDashboardWidgets([
 
 The Dashboard draws the widget's title, so a widget's own component must not draw it again.
 
+## Keep the entry the Dashboard loads small
+
+Nextcloud's Dashboard runs `load()` of **every** enabled widget on **every** Dashboard page, whether the user shows that widget or not. So whatever `load()` adds is paid by every Dashboard load of every user of the app. In an app whose webpack config puts the library in one shared chunk (the usual `ncVue` cacheGroup, `<app>-shared-nc-vue.js`), a single `import { registerNcDashboardWidgets } from '@conduction/nextcloud-vue'` in the entry makes that entry load the whole shared chunk, and `load()` then usually also adds the vendor chunk and `css/nextcloud-vue.css`. Measured for dossiq on the sandbox reference stack: 4.6 MB of JS and 1.1 MB of CSS on every Dashboard load, the core Dashboard 474/500/433 ms with dossiq enabled against 431/473/441 ms once the entry was split as below (dossiq#7480).
+
+Split it in two:
+
+1. The entry `load()` adds registers each widget id with `OCA.Dashboard` and imports **nothing** from the library, Vue or pinia:
+
+   ```js
+   // src/dashboardWidgets.js (the webpack entry; load() adds only this script)
+   import { WIDGET_IDS } from './dashboardWidgetIds.js'
+
+   let widgets = null
+   const loadWidgets = () => (widgets ||= import(/* webpackChunkName: "dashboard-widgets-app" */ './dashboardWidgetsApp.js'))
+
+   for (const id of WIDGET_IDS) {
+     window.OCA?.Dashboard?.register(id, (el, context) => {
+       loadWidgets().then((m) => m.mountDashboardWidget(id, el, context))
+     })
+   }
+   ```
+
+2. The widgets module (an async chunk, loaded on the first widget the Dashboard draws) calls `registerNcDashboardWidgets` as before, with `options.dashboard` set to a local registry instead of `OCA.Dashboard`, links the library stylesheet once (`generateFilePath(appId, 'css', 'nextcloud-vue.css')`), and mounts:
+
+   ```js
+   // src/dashboardWidgetsApp.js
+   const mounts = new Map()
+   registerNcDashboardWidgets([...], { appId: 'myapp', dashboard: { register: (id, mount) => mounts.set(id, mount) } })
+
+   export function mountDashboardWidget(id, el, context) {
+     linkLibraryStylesheet()
+     mounts.get(id)?.(el, context)
+   }
+   ```
+
+`load()` then adds only the entry script (and the app's own small widget stylesheet, if any). See dossiq's `src/dashboardWidgets.js` / `src/dashboardWidgetsApp.js` for the full version, with tests.
+
 ## The signal widgets as OpenRegister filters
 
 Each signal is a filter OpenRegister runs, not a list the browser computes from a thousand rows. `params` take the filter tokens (`@me`, `@today`, `@today±Nd`), and an operator map (`{ deadline: { lt: '@today' } }`) goes out as `deadline[lt]=…`. OpenRegister's operators are `gt`, `gte`, `lt`, `lte`, `ne`, `in`, `notIn`, `isnull` and `like`, and `orNull: true` beside an operator also keeps rows where the field is empty. Metadata filters go under `'@self'`. Tokens resolve at any depth. These filters need the OpenRegister release that adds `orNull` and the `lastUserActivity` metadata field. Its aggregation endpoint ignores `orNull`, so take a widget's count from the list total, not from an aggregation. The examples are dossiq's; another app swaps in its own register, schema and fields.
