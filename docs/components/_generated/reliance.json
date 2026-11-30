@@ -10,7 +10,7 @@
 		},
 		"CnActionButtons": {
 			"direct": 4,
-			"transitive": 127,
+			"transitive": 128,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -129,21 +129,14 @@
 		},
 		"CnAdminSettingsShell": {
 			"direct": 0,
-			"transitive": 35,
+			"transitive": 15,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
 				"CnAssignDialog",
-				"CnBuildiqEditButton",
 				"CnBulkJobProgress",
-				"CnCellRenderer",
 				"CnCredentials",
-				"CnDataTable",
-				"CnFkResolveCell",
-				"CnFlowDetail",
-				"CnGraphCanvas",
-				"CnIndexPage",
-				"CnSchemaFormDialog"
+				"CnIndexPage"
 			],
 			"page": "cn-admin-settings-shell"
 		},
@@ -205,7 +198,7 @@
 		},
 		"CnAppNav": {
 			"direct": 0,
-			"transitive": 128,
+			"transitive": 129,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -257,7 +250,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 263,
+			"transitive": 264,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1051,7 +1044,7 @@
 		},
 		"CnDashboardPage": {
 			"direct": 4,
-			"transitive": 238,
+			"transitive": 239,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1325,7 +1318,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 15,
-			"transitive": 237,
+			"transitive": 238,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1731,7 +1724,7 @@
 		},
 		"CnFactsWidget": {
 			"direct": 2,
-			"transitive": 130,
+			"transitive": 131,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2070,7 +2063,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 2,
-			"transitive": 235,
+			"transitive": 236,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2440,7 +2433,7 @@
 		},
 		"CnGroupedCardsWidget": {
 			"direct": 0,
-			"transitive": 128,
+			"transitive": 129,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2576,7 +2569,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 235,
+			"transitive": 236,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2696,7 +2689,7 @@
 		},
 		"CnIndexPage": {
 			"direct": 14,
-			"transitive": 232,
+			"transitive": 233,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4077,7 +4070,7 @@
 		},
 		"CnPageRenderer": {
 			"direct": 7,
-			"transitive": 255,
+			"transitive": 256,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4224,7 +4217,7 @@
 		},
 		"CnPartyActionsWidget": {
 			"direct": 0,
-			"transitive": 128,
+			"transitive": 129,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4631,7 +4624,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 239,
+			"transitive": 240,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5231,7 +5224,7 @@
 		},
 		"CnSlotGrid": {
 			"direct": 1,
-			"transitive": 129,
+			"transitive": 130,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -6156,7 +6149,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 235,
+			"transitive": 236,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",

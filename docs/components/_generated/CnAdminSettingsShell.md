@@ -2,9 +2,9 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 35 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 15 files reached through imports.
 
-Through: `CnActionDialog`, `CnAssignDialog`, `CnBuildiqEditButton`, `CnBulkJobProgress`, `CnCellRenderer`, `CnCredentials`, `CnDataTable`, `CnFkResolveCell`, `CnFlowDetail`, `CnGraphCanvas`, `CnIndexPage`, `CnSchemaFormDialog`.
+Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnCredentials`, `CnIndexPage`.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 
