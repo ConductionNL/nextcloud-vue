@@ -613,8 +613,35 @@
 				:key="`kpi-${item.widgetId}`"
 				class="cn-dashboard-page__kpi-cell"
 				:data-testid="`cn-dashboard-page-kpi-${item.widgetId}`">
+				<!-- The requiresApp gate of the grid below holds in the KPI row
+				     too: a tile on another app's data says "Install …" while
+				     that app is absent, instead of an empty value. -->
 				<CnWidgetWrapper
-					v-if="isStatsBlock(item)"
+					v-if="missingRequiredApp(item)"
+					:widgetId="item.widgetId"
+					:title="getWidgetTitle(item)"
+					:eyebrow="getWidgetEyebrow(item)"
+					:titleTone="getWidgetTitleTone(item)"
+					:subtitle="getWidgetSubtitle(item)"
+					:showTitle="widgetShowTitle(item)"
+					:showRefresh="false">
+					<div class="cn-dashboard-page__requires-app cn-requires-app cn-requires-app--compact"
+						data-testid="cn-requires-app">
+						<p class="cn-requires-app__description">
+							{{ t('nextcloud-vue', 'This widget shows data from another app that isn\'t installed yet.') }}
+						</p>
+						<NcButton
+							variant="primary"
+							:href="appInstallUrl(missingRequiredApp(item))">
+							<template #icon>
+								<Download :size="18" />
+							</template>
+							{{ installAppLabel(missingRequiredApp(item)) }}
+						</NcButton>
+					</div>
+				</CnWidgetWrapper>
+				<CnWidgetWrapper
+					v-else-if="isStatsBlock(item)"
 					v-bind="kpiWrapperProps(item)"
 					@refresh="onWidgetRefresh(item)"
 					@requestFeature="onWidgetRequestFeature(item)">
