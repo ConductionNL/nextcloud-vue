@@ -6,7 +6,9 @@
  * a table's `aggregate` column and a record list's `aggregates` read it.
  * `op: "count"` asks `_limit=0` for the total; `op: "max"` asks for the one
  * object with the highest `field` (`_limit=1`, sorted descending) and keeps
- * that value, null when there is none.
+ * that value, null when there is none; `op: "list"` keeps the `field` of every
+ * related object, in `sort` order, joined by `separator` (a case type's
+ * steps, "Received, Check, Decision"), null when there is none.
  *
  * @module utils/rowAggregate
  * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
@@ -24,7 +26,109 @@ import { readPath } from './readPath.js'
  * @return {boolean} True for a count, or a max that names its field.
  */
 export function isRowAggregate(agg) {
-	return Boolean(agg && agg.register && agg.schema && (agg.op === 'count' || (agg.op === 'max' && agg.field)))
+	return Boolean(agg && agg.register && agg.schema && (agg.op === 'count' || ((agg.op === 'max' || agg.op === 'list') && agg.field)))
+}
+
+/** How many related objects a `list` aggregate reads when it sets no `limit`. */
+export const LIST_AGGREGATE_LIMIT = 500
+
+/**
+ * The related objects' `field` values of a `list` aggregate as one line: in
+ * `sort` order (numbers as numbers), empty values left out, joined by
+ * `separator` (default ", "). Null when nothing is left.
+ *
+ * @param {object} agg The declaration `{ field, sort?, separator? }`.
+ * @param {Array<object>} objects The related objects.
+ * @return {string|null} The line, or null when there is nothing to show.
+ * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
+ */
+export function listLine(agg, objects) {
+	const sorted = [...(Array.isArray(objects) ? objects : [])]
+	if (agg.sort) {
+		sorted.sort((left, right) => {
+			const a = readPath(left, agg.sort)
+			const b = readPath(right, agg.sort)
+			const bothNumbers = Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && a !== '' && b !== '' && a !== null && b !== null
+			return bothNumbers ? Number(a) - Number(b) : String(a ?? '').localeCompare(String(b ?? ''))
+		})
+	}
+	const values = sorted
+		.map((object) => readPath(object, agg.field))
+		.filter((value) => value !== undefined && value !== null && String(value) !== '')
+		.map(String)
+	if (values.length === 0) {
+		return null
+	}
+	return values.join(typeof agg.separator === 'string' ? agg.separator : ', ')
+}
+
+/**
+ * The list request params of a `list` aggregate: its filter, its limit and,
+ * when it names one, its sort field ascending.
+ *
+ * @param {object} agg The declaration.
+ * @param {object} filter The resolved filter.
+ * @return {object} The query params.
+ */
+function listParams(agg, filter) {
+	const params = { ...filter, _limit: Number(agg.limit) > 0 ? Number(agg.limit) : LIST_AGGREGATE_LIMIT }
+	if (agg.sort) {
+		params[`_order[${agg.sort}]`] = 'asc'
+	}
+	return params
+}
+
+/**
+ * Ask OpenRegister for a `list` aggregate over many rows.
+ *
+ * When the `where` links the related objects to the row through exactly one
+ * `"@self.<path>"` key, every row is asked in ONE list request: that key
+ * carries the rows' values as a list, and the answer is split back per row
+ * on the same key. Otherwise each row is asked on its own.
+ *
+ * @param {object} agg The declaration.
+ * @param {Array<object>} rows The rows.
+ * @param {(row: object, path: string) => unknown} readValue How a path is read off a row.
+ * @return {Promise<Array<{value: string|null}|{error: unknown}>>} One outcome per row, in order.
+ * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
+ */
+async function fetchRowLists(agg, rows, readValue) {
+	const url = generateUrl(`/apps/openregister/api/objects/${agg.register}/${agg.schema}`)
+	const one = (row) => axios.get(url, { params: listParams(agg, resolveRowWhere(agg.where, row, readValue)) })
+		.then((res) => ({ value: listLine(agg, res && res.data && res.data.results) }), (error) => ({ error }))
+	const links = Object.entries(agg.where || {}).filter(([, value]) => typeof value === 'string' && value.startsWith('@self.'))
+	if (links.length !== 1 || rows.length < 2) {
+		return Promise.all(rows.map(one))
+	}
+	const [linkKey, linkPath] = links[0]
+	const rowValue = (row) => {
+		const value = readValue(row, linkPath.slice('@self.'.length))
+		return value === undefined || value === null || value === '' ? null : String(value)
+	}
+	const values = [...new Set(rows.map(rowValue).filter((value) => value !== null))]
+	if (values.length === 0) {
+		return rows.map(() => ({ value: null }))
+	}
+	const fixed = Object.fromEntries(Object.entries(agg.where).filter(([key]) => key !== linkKey))
+	let objects
+	try {
+		const res = await axios.get(url, { params: listParams(agg, { ...fixed, [linkKey]: values }) })
+		objects = res && res.data && Array.isArray(res.data.results) ? res.data.results : []
+	} catch (error) {
+		return rows.map(() => ({ error }))
+	}
+	const byValue = new Map()
+	for (const object of objects) {
+		const key = String(readPath(object, linkKey) ?? '')
+		if (!byValue.has(key)) {
+			byValue.set(key, [])
+		}
+		byValue.get(key).push(object)
+	}
+	return rows.map((row) => {
+		const value = rowValue(row)
+		return { value: value === null ? null : listLine(agg, byValue.get(value) || []) }
+	})
 }
 
 /**
@@ -117,6 +221,9 @@ function holdsToken(filter) {
  */
 export async function fetchRowAggregates(agg, rows, readValue = readPath) {
 	const list = Array.isArray(rows) ? rows : []
+	if (agg.op === 'list') {
+		return fetchRowLists(agg, list, readValue)
+	}
 	const one = (row) => fetchRowAggregate(agg, row, readValue).then((value) => ({ value }), (error) => ({ error }))
 	if (agg.op !== 'count' || list.length < 2) {
 		return Promise.all(list.map(one))

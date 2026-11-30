@@ -709,6 +709,22 @@ app's `cnTranslate` (`"zeroLabel": "None"` with a Dutch catalogue entry reads "G
 as the drawn boards show it). `op` is `"count"` for now (`sum`/`min`/`max`/`avg`,
 each needing a `field`, are a planned follow-up — the column-config shape is forward-compatible).
 
+`op: "list"` lists the related objects instead of counting them: the cell reads the
+`field` of each one, in `sort` order (numbers compared as numbers), joined by
+`separator` (default `", "`). A case type's steps, from its status types:
+
+```jsonc
+{ "key": "steps", "label": "Steps",
+  "aggregate": { "schema": "statusType", "op": "list", "field": "name", "sort": "order",
+                 "where": { "caseType": "@self.id" } } }
+```
+
+When `where` links the related objects to the row through exactly one `"@self.<path>"`
+key, every visible row is read in ONE list request (that key carries the rows' values
+as a list, `_limit` is `aggregate.limit`, default 500) and the answer is split back per
+row; otherwise each row is read on its own. A row with nothing to list shows
+`zeroLabel` or `—`.
+
 > `aggregate` columns light up on a manifest `type:"index"` page because `CnIndexPage` self-fetches its `register`+`schema` collection (see below) — and also work on any consumer that passes `rows` + `columns` (with `aggregate`) to `CnDataTable` directly, or via `CnTableWidget`'s self-fetch mode.
 
 ## Self-fetch index pages

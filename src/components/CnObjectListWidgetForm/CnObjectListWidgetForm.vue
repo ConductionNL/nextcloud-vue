@@ -63,7 +63,7 @@
 				:placeholder="t('nextcloud-vue', 'Select a property')"
 				@update="updateColumn(i, 'key', $event)" />
 			<NcTextField
-				:modelValue="col.label"
+				:modelValue="headerText(col.label)"
 				:label="t('nextcloud-vue', 'Header')"
 				placeholder="Deal"
 				class="cn-object-list-form__col-row__header"
@@ -97,6 +97,7 @@ import CnPeriodFieldSelect from '../CnPeriodFieldSelect/CnPeriodFieldSelect.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
 import { fetchSchemaProperties } from '../../utils/fetchSchemaProperties.js'
 import { isPrototypeKey } from '../../utils/prototypeKeys.js'
+import { resolveWidgetText } from '../../utils/widgetText.js'
 import { filterToRows, rowsToFilter } from '../CnFilterRowsEditor/filterRows.js'
 
 const DEFAULT_CONTENT = Object.freeze({
@@ -294,6 +295,16 @@ export default {
 		},
 
 		/**
+		 * A column header as the field shows it; a language map shows its primary text.
+		 *
+		 * @param {string|object} label The header, a plain string or a language map.
+		 * @return {string}
+		 */
+		headerText(label) {
+			return resolveWidgetText(label, '', '')
+		},
+
+		/**
 		 * Turn a property key into a human-readable header, e.g.
 		 * `expectedCloseDate` / `expected_close_date` → `Expected Close Date`.
 		 *
@@ -332,7 +343,7 @@ export default {
 				// Auto-fill the header label from the property key when the user
 				// hasn't set a custom one (blank, or still the previous auto value).
 				const prevAuto = this.humanizeKey(col.key)
-				if (!col.label || col.label.trim() === '' || col.label === prevAuto) {
+				if (!col.label || (typeof col.label === 'string' && (col.label.trim() === '' || col.label === prevAuto))) {
 					// Vue 3: reactive objects accept direct assignment (no $set).
 					col.label = this.humanizeKey(value)
 				}

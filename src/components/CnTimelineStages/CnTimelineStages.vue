@@ -44,6 +44,16 @@
 							fill="currentColor"
 							d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
 					</svg>
+					<!-- Missed: a cross, so the state is not carried by the red alone (WCAG 1.4.1). -->
+					<svg
+						v-else-if="stageStates[index] === 'missed'"
+						aria-hidden="true"
+						viewBox="0 0 24 24"
+						class="cn-timeline-stages__cross">
+						<path
+							fill="currentColor"
+							d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+					</svg>
 					<!-- Current: filled dot -->
 					<span
 						v-else-if="stageStates[index] === 'current'"
@@ -76,6 +86,11 @@
 					v-if="stage.subtitle"
 					class="cn-timeline-stages__subtitle">
 					{{ stage.subtitle }}
+				</span>
+				<span
+					v-if="stageStates[index] === 'missed'"
+					class="cn-timeline-stages__subtitle cn-timeline-stages__missed">
+					{{ t('nextcloud-vue', 'Missed') }}
 				</span>
 			</slot>
 		</div>
@@ -242,7 +257,7 @@ export default {
 		/**
 		 * Pre-calculated states for all stages to avoid repeated stageState() calls in template.
 		 *
-		 * @return {Array<'completed'|'current'|'upcoming'>}
+		 * @return {Array<'completed'|'current'|'upcoming'|'missed'>}
 		 */
 		stageStates() {
 			return this.stages.map((stage, index) => this.stageState(index))
@@ -258,9 +273,12 @@ export default {
 		 * Derive the visual state of a stage by its index.
 		 *
 		 * @param {number} index Stage index
-		 * @return {'completed'|'current'|'upcoming'}
+		 * @return {'completed'|'current'|'upcoming'|'missed'}
 		 */
 		stageState(index) {
+			if (this.stages[index]?.missed === true && index !== this.currentStageIndex) {
+				return 'missed'
+			}
 			if (this.currentStageIndex === -1) {
 				return 'upcoming'
 			}
