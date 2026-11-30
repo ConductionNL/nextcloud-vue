@@ -16,7 +16,11 @@ const mockNl = {
 // The catalogue is only there once ensureTranslations() has run, as on a page
 // where the shell is the first library surface.
 let mockRegistered = false
-jest.mock('../../src/l10n/index.js', () => ({ ensureTranslations: () => { mockRegistered = true } }))
+jest.mock('../../src/l10n/index.js', () => ({
+	ensureTranslations: () => {
+		mockRegistered = true
+	},
+}))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))
 jest.mock('@nextcloud/initial-state', () => ({ loadState: jest.fn((app, key, def) => def) }))
