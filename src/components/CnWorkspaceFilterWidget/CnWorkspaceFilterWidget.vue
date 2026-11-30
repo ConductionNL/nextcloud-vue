@@ -714,7 +714,11 @@ export default {
 		}
 		if (fromAddress !== undefined) {
 			this.selected = fromAddress
-			this.writeWorkspace(fromAddress)
+			// The page may have seeded this value already (workspaceDefaults):
+			// writing it again would hand every reader a new bag for nothing.
+			if (existing === undefined || String(existing) !== String(fromAddress)) {
+				this.writeWorkspace(fromAddress)
+			}
 		} else if (existing !== undefined) {
 			this.selected = existing
 		} else if (this.content.default !== undefined) {
