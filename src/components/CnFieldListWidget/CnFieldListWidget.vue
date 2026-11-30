@@ -671,8 +671,8 @@ export default {
 		 */
 		tableColumns() {
 			return (Array.isArray(this.content.columns) ? this.content.columns : [])
-				.filter((column) => column && column.path)
-				.map((column, index) => ({ ...column, key: `${column.path}-${index}`, header: this.tr(column.header || '') }))
+				.filter((column) => column && (column.path || column.template))
+				.map((column, index) => ({ ...column, key: `${column.path || 'template'}-${index}`, header: this.tr(column.header || '') }))
 		},
 
 		/** Whether each row has an actions cell: inline row actions, or a "more actions" menu (row actions not placed in the band, and remove). */
@@ -925,6 +925,9 @@ export default {
 				return ''
 			}
 			const def = typeof spec === 'string' ? { path: spec } : spec
+			if (def.template !== undefined) {
+				return this.fillFirst(def.template, entry)
+			}
 			const raw = readPath(entry, def.path)
 			if (raw === null || raw === undefined || raw === '') {
 				return ''
@@ -1090,6 +1093,27 @@ export default {
 		 * @param {object} entry The entry.
 		 * @return {string}
 		 */
+		/**
+		 * The first of one or more templates that fills completely, '' when none does.
+		 * A template empties when one of its tokens has no value, so a list of them
+		 * falls back from the full form ("{street} {houseNumber}, {postcode} {place}")
+		 * to a shorter one ("{place}").
+		 *
+		 * @param {string|Array<string>} templates The template or templates, in order.
+		 * @param {object} entry The entry.
+		 * @return {string}
+		 * @spec openspec/changes/organisation-page-template/specs/field-list/spec.md#requirement-a-table-column-can-be-a-template
+		 */
+		fillFirst(templates, entry) {
+			for (const template of (Array.isArray(templates) ? templates : [templates])) {
+				const out = this.fill(template, entry)
+				if (out !== '') {
+					return out
+				}
+			}
+			return ''
+		},
+
 		fill(template, entry) {
 			if (typeof template !== 'string') {
 				return ''

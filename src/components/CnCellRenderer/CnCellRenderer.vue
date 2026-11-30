@@ -161,6 +161,25 @@
 			<span v-else :title="rawTitle">{{ labelledValue }}</span>
 		</template>
 
+		<!-- Built-in "nextAction" widget: the step this row asks for next, as a
+		     small button that opens where it is done ("Rappel sturen"). The
+		     first of widgetProps.rules whose `when` holds for the row names it;
+		     without one the cell's own value is the label. -->
+		<template v-else-if="widget === 'nextAction'">
+			<NcButton
+				v-if="nextAction && (nextAction.to || nextAction.href)"
+				variant="tertiary"
+				size="small"
+				:to="nextAction.to"
+				:href="nextAction.href"
+				class="cn-cell-renderer__next-action"
+				data-testid="cn-cell-next-action"
+				@click.stop>
+				{{ nextAction.label }}
+			</NcButton>
+			<span v-else-if="nextAction" class="cn-cell-renderer__next-action" data-testid="cn-cell-next-action">{{ nextAction.label }}</span>
+		</template>
+
 		<!-- Built-in "avatar" widget: a person as an avatar with the name beside
 		     it. A user id (widgetProps.userField, or widgetProps.user for a cell
 		     that holds the id itself) gets the Nextcloud avatar; a free name
@@ -489,6 +508,7 @@ import { indicatorApplies } from '../../utils/rowIndicators.js'
 import { safeHref } from '../../utils/safeHref.js'
 import { formatValue, isGroupProp } from '../../utils/schema.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
+import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { isWithheld, withheldReason } from '../../utils/withheldValue.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
 
@@ -1691,6 +1711,60 @@ export default {
 		 *
 		 * @return {string|null} The page id, or null when none resolves.
 		 */
+		/**
+		 * The built-in `nextAction` widget's button: the label of the first
+		 * `widgetProps.rules` entry whose `when` (the local visibleWhen grammar,
+		 * `@today` included) holds for the row, else the cell's own value, and
+		 * where it goes: a manifest page (`route` + `params`) or an `href` with
+		 * `{field}` tokens from the row. A rule's `route`, `params` and `href`
+		 * win over the cell's own. Null when nothing names an action.
+		 *
+		 * @return {{label: string, to: (object|null), href: (string|null)}|null}
+		 * @spec openspec/changes/cell-next-action/specs/cell-next-action/spec.md#requirement-a-cell-can-show-the-rows-next-action
+		 */
+		nextAction() {
+			if (this.widget !== 'nextAction') {
+				return null
+			}
+			const wp = this.widgetProps || {}
+			const row = this.row && typeof this.row === 'object' ? this.row : {}
+			const rules = Array.isArray(wp.rules) ? wp.rules : []
+			const rule = rules.find((entry) => entry && typeof entry === 'object'
+				&& typeof entry.label === 'string' && entry.label !== ''
+				&& (!entry.when || evaluateVisibleWhenLocal(entry.when, row)))
+			let label
+			if (rule) {
+				label = fillTemplate(this.cnTranslate(rule.label), row)
+			} else {
+				label = typeof this.value === 'string' ? this.value.trim() : ''
+			}
+			if (label === '') {
+				return null
+			}
+			const pick = (key) => (rule && rule[key] !== undefined ? rule[key] : wp[key])
+			let to = null
+			const route = pick('route')
+			if (typeof route === 'string' && route !== '' && this.$router) {
+				const paramMap = pick('params') || { id: this.rowKey || 'id' }
+				const params = {}
+				for (const [routeParam, rowField] of Object.entries(paramMap)) {
+					params[routeParam] = readPath(row, rowField)
+				}
+				to = { name: route, params }
+			}
+			let href = null
+			const template = pick('href')
+			if (!to && typeof template === 'string' && template !== '') {
+				const filled = template.replace(/\{([\w.]+)\}/g, (_, key) => {
+					const v = readPath(row, key)
+					return v === null || v === undefined ? '' : String(v)
+				})
+				const safe = safeHref(filled)
+				href = safe === '#' ? null : safe
+			}
+			return { label, to, href }
+		},
+
 		linkRouteName() {
 			const wp = this.widgetProps || {}
 			const map = wp.routeMap
@@ -2147,6 +2221,10 @@ export default {
 </script>
 
 <style scoped>
+.cn-cell-renderer__next-action {
+	white-space: nowrap;
+}
+
 .cn-cell-renderer__actions {
 	display: inline-flex;
 	flex-wrap: wrap;

@@ -402,7 +402,10 @@ export default {
 }
 
 .cn-settings-section__footer-link a {
-	color: var(--color-primary-element-text-dark, var(--color-primary-element));
+	/* Readable primary-tinted text on the page background. Not
+	   --color-primary-element-text-dark: that is text ON a primary fill and
+	   reads 1.17:1 on white (WCAG 1.4.3, pipelinq#4425). */
+	color: var(--color-primary-element-light-text, var(--color-main-text));
 	font-weight: 600;
 	text-decoration: underline;
 }
