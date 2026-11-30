@@ -90,6 +90,8 @@ Split it in two:
 
 `load()` then adds only the entry script (and the app's own small widget stylesheet, if any). See dossiq's `src/dashboardWidgets.js` / `src/dashboardWidgetsApp.js` for the full version, with tests.
 
+Measure both cases before shipping it: the core Dashboard without the app's widgets on the layout (where it gains) **and** with them (where the widget now renders after its chunk evaluates). dossiq (#7480) and pipelinq (#4408) were flat with their widgets shown, but filinq's widget is the Dashboard's largest paint, and its first content came 130 ms later, even with the chunk started at once from the Dashboard's `layout` initial state, so filinq kept its old entry. An app-wide font or other global CSS the old entry carried belongs in the small entry, not the async chunk, or the Dashboard's font swaps when a widget appears.
+
 ## The signal widgets as OpenRegister filters
 
 Each signal is a filter OpenRegister runs, not a list the browser computes from a thousand rows. `params` take the filter tokens (`@me`, `@today`, `@today±Nd`), and an operator map (`{ deadline: { lt: '@today' } }`) goes out as `deadline[lt]=…`. OpenRegister's operators are `gt`, `gte`, `lt`, `lte`, `ne`, `in`, `notIn`, `isnull` and `like`, and `orNull: true` beside an operator also keeps rows where the field is empty. Metadata filters go under `'@self'`. Tokens resolve at any depth. These filters need the OpenRegister release that adds `orNull` and the `lastUserActivity` metadata field. Its aggregation endpoint ignores `orNull`, so take a widget's count from the list total, not from an aggregation. The examples are dossiq's; another app swaps in its own register, schema and fields.
