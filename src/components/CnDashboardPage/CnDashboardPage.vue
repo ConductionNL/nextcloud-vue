@@ -605,7 +605,9 @@
 		     in the emitted layout. -->
 		<CnKpiGrid
 			v-if="gridSectionsShown && kpiRowItems.length > 0"
+			ref="kpiRow"
 			:columns="kpiColumns"
+			:style="kpiRowHeldPx ? { minHeight: `${kpiRowHeldPx}px` } : undefined"
 			class="cn-dashboard-page__kpi-row"
 			data-testid="cn-dashboard-page-kpi-row">
 			<div
@@ -1500,6 +1502,64 @@ const DESCRIPTION_REFRESH_EVENT = 'cn:dashboard:description-refresh'
 
 /** Longest a page refresh (`autoRefresh`) waits on its widgets' reads. */
 const AUTO_REFRESH_MAX_WAIT_MS = 15000
+
+/** The KPI row is held at most this long while its widgets load, in ms. */
+const KPI_ROW_HOLD_MS = 4000
+
+/** How often the held KPI row checks whether its widgets have drawn, in ms. */
+const KPI_ROW_CHECK_MS = 50
+
+/** Wait this long after the release before remembering the KPI row's height, in ms. */
+const KPI_ROW_SAVE_DELAY_MS = 1500
+
+/** Where KPI row heights are kept in localStorage, before the page's key. */
+const KPI_ROW_STORAGE_PREFIX = 'cn-kpi-row-height:'
+
+/**
+ * The viewport width bucket a remembered KPI row height holds for.
+ *
+ * @return {number} The width in 100px steps, or 0 without a window.
+ */
+function kpiViewportBucket() {
+	return typeof window !== 'undefined' && Number.isFinite(window.innerWidth) ? Math.round(window.innerWidth / 100) : 0
+}
+
+/**
+ * The remembered KPI row height for a page, when saved at the same viewport width.
+ *
+ * @spec openspec/changes/kpi-row-keeps-its-height/specs/dashboard-page/spec.md#requirement-the-kpi-row-starts-at-its-remembered-height
+ * @param {string} key The page key (empty: none).
+ * @return {number|null} The height in px, or null.
+ */
+export function readKpiRowHeight(key) {
+	if (!key) {
+		return null
+	}
+	try {
+		const saved = JSON.parse(window.localStorage.getItem(KPI_ROW_STORAGE_PREFIX + key) || 'null')
+		return saved && saved.width === kpiViewportBucket() && Number.isFinite(saved.height) && saved.height > 0 ? Math.round(saved.height) : null
+	} catch {
+		return null
+	}
+}
+
+/**
+ * Remember a page's KPI row height (`readKpiRowHeight` reads it).
+ *
+ * @param {string} key The page key (empty: none).
+ * @param {number} height The height in px.
+ * @return {void}
+ */
+export function writeKpiRowHeight(key, height) {
+	if (!key || !Number.isFinite(height) || height <= 0) {
+		return
+	}
+	try {
+		window.localStorage.setItem(KPI_ROW_STORAGE_PREFIX + key, JSON.stringify({ width: kpiViewportBucket(), height: Math.round(height) }))
+	} catch {
+		// Storage full or blocked: the next visit starts unheld, as before.
+	}
+}
 
 export default {
 	name: 'CnDashboardPage',
@@ -2563,6 +2623,8 @@ export default {
 	data() {
 		return {
 			isEditing: false,
+			/** The KPI row's remembered height in px, held while its widgets load; null once released. */
+			kpiRowHeldPx: null,
 			/** The CSV rows of `download`, or null until they are read. */
 			downloadRows: null,
 			/** Whether the CSV rows are being read. */
@@ -3789,9 +3851,15 @@ export default {
 		this.loadDescription()
 		subscribe(DESCRIPTION_REFRESH_EVENT, this.loadDescription)
 		this.startAutoRefresh()
+		this.kpiRowHeldPx = readKpiRowHeight(this.kpiRowMemoryKey())
+	},
+
+	mounted() {
+		this.holdKpiRowUntilDrawn()
 	},
 
 	beforeUnmount() {
+		clearTimeout(this.kpiRowTimer)
 		this.stopAutoRefresh()
 		unsubscribe(DESCRIPTION_REFRESH_EVENT, this.loadDescription)
 		if (this.viewportQuery && typeof this.viewportQuery.removeEventListener === 'function') {
@@ -3805,6 +3873,50 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The key under which the KPI row remembers its height: the page's grid
+		 * key for a `kpi-row` section, empty while editing.
+		 *
+		 * @return {string} The key.
+		 */
+		kpiRowMemoryKey() {
+			return this.gridHeightMemoryKey({ key: 'kpi-row', editable: this.gridEditable })
+		},
+
+		/**
+		 * Hold the KPI row at its remembered height until every KPI cell has
+		 * drawn its widget (a lazily loaded widget draws nothing at first: on
+		 * pipelinq My work the row was 2px, then 128px, and moved the grid under
+		 * it), at most KPI_ROW_HOLD_MS, then remember the height it settles at.
+		 *
+		 * @spec openspec/changes/kpi-row-keeps-its-height/specs/dashboard-page/spec.md#requirement-the-kpi-row-starts-at-its-remembered-height
+		 * @return {void}
+		 */
+		holdKpiRowUntilDrawn() {
+			const started = Date.now()
+			const check = () => {
+				const row = this.$refs.kpiRow && this.$refs.kpiRow.$el
+				if (!row || typeof row.querySelectorAll !== 'function') {
+					this.kpiRowHeldPx = null
+					return
+				}
+				const contents = Array.from(row.querySelectorAll('.cn-dashboard-page__kpi-cell .cn-widget-wrapper__content'))
+				const drawn = contents.every((content) => content.firstElementChild !== null)
+				if (!drawn && Date.now() - started < KPI_ROW_HOLD_MS) {
+					this.kpiRowTimer = setTimeout(check, KPI_ROW_CHECK_MS)
+					return
+				}
+				this.kpiRowHeldPx = null
+				this.kpiRowTimer = setTimeout(() => {
+					const settled = this.$refs.kpiRow && this.$refs.kpiRow.$el
+					if (settled && typeof settled.getBoundingClientRect === 'function') {
+						writeKpiRowHeight(this.kpiRowMemoryKey(), settled.getBoundingClientRect().height)
+					}
+				}, KPI_ROW_SAVE_DELAY_MS)
+			}
+			check()
+		},
+
 		/**
 		 * The key under which a grid section remembers its size-to-content
 		 * cell heights (CnDashboardGrid `heightMemoryKey`): per user, app,
