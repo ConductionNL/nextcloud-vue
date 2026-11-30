@@ -232,7 +232,11 @@
 					:isAdmin="isAdmin"
 					:appId="appId" />
 			</slot>
-			<NcAppContent>
+			<!-- tabindex 0: the content scrolls, and a read-only page (a detail
+			     with nothing to press) has no other focusable element, so a
+			     keyboard user could not scroll it (WCAG 2.1.1, axe
+			     scrollable-region-focusable). -->
+			<NcAppContent tabindex="0">
 				<!--
 				  Soft-dependency notices (REQ-DIA-6) — DEPRECATED, off by
 				  default since 2.1.0.
