@@ -255,3 +255,63 @@ export function actionNote(action) {
 export function isBlockedAction(action) {
 	return Boolean(action && typeof action === 'object' && action.blocked === true)
 }
+
+/**
+ * The move a transition action stands for, out of the moves the record allows.
+ *
+ * A transition action names its move by `transition` (one action key, or a
+ * list of them) or by `to` (the state it leads to, which reaches the same
+ * state from whichever state the record is in). An available move beats a
+ * blocked one, as in `actionsByTarget()`. No match answers null: the move is
+ * not open from here, and the action is not offered.
+ *
+ * @param {Array<object>} actions The allowed actions (`readAvailableActions`).
+ * @param {{transition?: (string|Array<string>), to?: string}} wanted The action's choice of move.
+ * @return {object|null} The move, or null.
+ * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
+ */
+export function pickTransitionMove(actions, wanted) {
+	const keys = (Array.isArray(wanted?.transition) ? wanted.transition : [wanted?.transition])
+		.filter((key) => typeof key === 'string' && key !== '')
+	const to = typeof wanted?.to === 'string' ? wanted.to : ''
+	if (keys.length === 0 && to === '') {
+		return null
+	}
+	const matches = (Array.isArray(actions) ? actions : []).filter((action) => action
+		&& ((keys.length > 0 && keys.includes(String(action.action))) || (to !== '' && String(action.to) === to)))
+	return matches.find((action) => !isBlockedAction(action)) || matches[0] || null
+}
+
+/**
+ * The inputs a transition action collects before it moves the record: the
+ * inputs the move itself declares, then the reason the action asks for.
+ *
+ * `reason` is `true` or `{ field?, label?, required?, placeholder? }`; its
+ * field defaults to `comment`, the note a move carries. A move that already
+ * declares that field keeps its own input.
+ *
+ * @param {object|null} move The move (`pickTransitionMove`).
+ * @param {boolean|object} [reason] The action's reason setting.
+ * @param {string} [defaultLabel] The reason's label when the action names none.
+ * @return {Array<object>} The inputs, empty when there is nothing to ask.
+ * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-transition-action-can-ask-for-a-reason
+ */
+export function transitionActionInputs(move, reason, defaultLabel = '') {
+	const inputs = move && Array.isArray(move.inputs) ? [...move.inputs] : []
+	if (!reason) {
+		return inputs
+	}
+	const settings = reason === true ? {} : reason
+	const field = typeof settings.field === 'string' && settings.field !== '' ? settings.field : 'comment'
+	if (inputs.some((input) => input && input.field === field)) {
+		return inputs
+	}
+	inputs.push({
+		field,
+		required: settings.required === true,
+		label: settings.label || defaultLabel,
+		widget: 'textarea',
+		...(settings.placeholder ? { placeholder: settings.placeholder } : {}),
+	})
+	return inputs
+}
