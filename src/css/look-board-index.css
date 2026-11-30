@@ -112,6 +112,34 @@
 	grid-row: 3;
 }
 
+/* On a phone the header buttons take the row under the title, as they do
+   beside an open side panel. Beside the title they took all but 0px of a
+   320px header, so the title read "L" and the count line one word a line
+   (WCAG 1.4.10 Reflow, pipelinq issue 4426).
+   @spec openspec/changes/detail-header-reflows/specs/detail-header-reflows/spec.md#requirement-the-board-index-header-fits-a-320px-viewport-req-dhr-002 */
+@media (max-width: 512px) {
+	.cn-look-board .cn-store-page--board .cn-page-header .cn-store-page__header-actions,
+	.cn-look-board .cn-index-page .cn-page-header .cn-index-page__header-buttons {
+		grid-column: 1 / -1;
+		grid-row: 2;
+		justify-self: start;
+		margin-block: 6px 0;
+	}
+
+	.cn-look-board .cn-index-page .cn-page-header .cn-header-trail {
+		grid-row: 3;
+	}
+
+	.cn-look-board .cn-index-page .cn-page-header .cn-page-header__text > .cn-page-header__description {
+		grid-row: 4;
+	}
+
+	.cn-look-board .cn-store-page--board .cn-page-header .cn-page-header__text > .cn-page-header__description,
+	.cn-look-board .cn-index-page .cn-page-header:not(:has(.cn-header-trail)) .cn-page-header__text > .cn-page-header__description {
+		grid-row: 3;
+	}
+}
+
 /* The header buttons keep the board's button under a theme that styles every
    secondary or primary button with `!important` (the nldesign theme: a
    primary border, 8px 16px padding): Download and the Actions menu are 40px,
@@ -216,6 +244,17 @@
 	flex-wrap: nowrap;
 	align-items: center;
 	gap: 8px;
+}
+
+/* On a phone the Filter unit and the view switch wrap rather than run 2px
+   past the page edge (WCAG 1.4.10, pipelinq issue 4426).
+   @spec openspec/changes/detail-header-reflows/specs/detail-header-reflows/spec.md#requirement-the-board-index-header-fits-a-320px-viewport-req-dhr-002 */
+@media (max-width: 512px) {
+	.cn-look-board .cn-actions-bar--board .cn-actions-bar__view-controls {
+		flex: 0 1 auto;
+		flex-wrap: wrap;
+		max-width: 100%;
+	}
 }
 
 /* With the side panel open the boards keep Filter on row 1 after Save view
