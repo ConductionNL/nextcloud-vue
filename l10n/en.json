@@ -744,6 +744,8 @@
     "Remove rule": "Remove rule",
     "Required": "Required",
     "Restrictive schema:": "Restrictive schema:",
+    "Join": "Join",
+    "Join {title}": "Join {title}",
     "Retry": "Retry",
     "Not found": "Not found",
     "This item does not exist or has been deleted.": "This item does not exist or has been deleted.",

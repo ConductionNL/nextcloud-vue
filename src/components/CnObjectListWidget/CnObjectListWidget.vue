@@ -498,6 +498,9 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
  * }
  * ```
  */
+/** Schema reads in flight, shared by the lists that ask for the same schema at once. */
+const schemaReadsInFlight = new Map()
+
 /** How long after a 5xx the list reads again (the default poll interval). */
 const UNAVAILABLE_RETRY_MS = 60 * 1000
 
@@ -2762,7 +2765,16 @@ export default {
 			// has one; a backend that does not know the parameter ignores it.
 			const url = generateUrl('/apps/openregister/api/schemas/{sch}', { sch: c.schema })
 			const params = c.register ? { register: c.register } : undefined
-			const res = await axios.get(url, params ? { params } : undefined)
+			// Lists on one page that show the same schema share the read in flight
+			// (pipelinq's Sales dashboard read schemas/ticket three times at once).
+			const key = `${url}|${c.register || ''}`
+			let read = schemaReadsInFlight.get(key)
+			if (!read) {
+				read = axios.get(url, params ? { params } : undefined)
+					.finally(() => schemaReadsInFlight.delete(key))
+				schemaReadsInFlight.set(key, read)
+			}
+			const res = await read
 			return (res && res.data) || null
 		},
 
@@ -3244,6 +3256,9 @@ export default {
 			const link = actionLink(action, { router: this.$router || null })
 			if (!link) {
 				return {}
+			}
+			if (link.pageLoad) {
+				return { href: link.href }
 			}
 			return link.external ? { href: link.href, linkTarget: '_blank' } : { to: link.to }
 		},
