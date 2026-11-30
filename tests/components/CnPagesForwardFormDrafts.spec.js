@@ -62,6 +62,17 @@ describe('CnDetailPage: form drafts', () => {
 		expect((await editFormOf({ id: 'c-1', isDraft: true })).props('allowDraft')).toBe(true)
 		expect((await editFormOf({ id: 'c-1', isDraft: true }, { allowDraft: false })).props('allowDraft')).toBe(false)
 	})
+
+	it('saves the record through the edit save path when the form asks to store a draft', async () => {
+		const save = jest.spyOn(CnDetailPage.methods, 'onEditFormConfirm').mockImplementation(() => {})
+		try {
+			const dialog = await editFormOf({ id: 'c-1', isDraft: true })
+			dialog.vm.$emit('draft-saved', { title: 'Half done', isDraft: true })
+			expect(save).toHaveBeenCalledWith({ title: 'Half done', isDraft: true })
+		} finally {
+			save.mockRestore()
+		}
+	})
 })
 
 describe('CnIndexPage: form drafts', () => {
@@ -88,5 +99,18 @@ describe('CnIndexPage: form drafts', () => {
 		await wrapper.setData({ showFormDialogVisible: true, editItem: { id: 'c-1', isDraft: false } })
 		await flushPromises()
 		expect(wrapper.findComponent({ ref: 'formDialog' }).props('allowDraft')).toBe(false)
+	})
+
+	it('saves the record through the create save path when the form asks to store a draft', async () => {
+		const save = jest.spyOn(CnIndexPage.methods, 'onFormConfirm').mockImplementation(() => {})
+		try {
+			const wrapper = indexPage()
+			await wrapper.setData({ showFormDialogVisible: true, editItem: null })
+			await flushPromises()
+			wrapper.findComponent({ ref: 'formDialog' }).vm.$emit('draft-saved', { description: 'Not finished', isDraft: true })
+			expect(save).toHaveBeenCalledWith({ description: 'Not finished', isDraft: true })
+		} finally {
+			save.mockRestore()
+		}
 	})
 })

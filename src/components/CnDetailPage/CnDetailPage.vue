@@ -1340,6 +1340,7 @@
 				:allowDraft="allowDraft"
 				:draftField="draftField"
 				@confirm="onCreateFormConfirm"
+				@draft-saved="onCreateFormConfirm"
 				@close="onCreateFormClose" />
 
 			<!-- Record edit form. Same component and same schema the index table's
@@ -1371,6 +1372,7 @@
 				:allowDraft="allowDraft && currentObject?.[draftField] === true"
 				:draftField="draftField"
 				@confirm="onEditFormConfirm"
+				@draft-saved="onEditFormConfirm"
 				@close="closeEditForm" />
 		</slot>
 
