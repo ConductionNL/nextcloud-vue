@@ -3826,7 +3826,9 @@
     "Not running": "Loopt niet",
     "1 entry waiting to be sent": "1 registratie wacht op verzenden",
     "{count} entries waiting to be sent": "{count} registraties wachten op verzenden",
-    "The time could not be kept on this device. The timer is paused; try Stop again.": "De tijd kon niet op dit apparaat worden bewaard. De timer staat op pauze; probeer opnieuw te stoppen."
+    "The time could not be kept on this device. The timer is paused; try Stop again.": "De tijd kon niet op dit apparaat worden bewaard. De timer staat op pauze; probeer opnieuw te stoppen.",
+    "Do not disturb": "Niet storen",
+    "Offline": "Offline"
   },
   "plurals": {
     "{count} member": [
