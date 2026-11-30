@@ -230,14 +230,28 @@
 			:translate="effectiveTranslate"
 			@confirm="onRunNodeConfirm"
 			@close="closeRunNode" />
+
+		<!-- A transition action's inputs (the move's own, then the reason it
+		     asks for): the shared transition dialog a stage click opens. -->
+		<CnTransitionInputDialog
+			v-if="transitionEntry"
+			:transition="transitionEntry"
+			:error="transitionInputError"
+			:fieldErrors="transitionInputFieldErrors"
+			:busy="Boolean(actionPending[transitionEntry.id])"
+			data-testid="cn-transition-action-dialog"
+			@confirm="onTransitionConfirm"
+			@close="closeTransition" />
 	</div>
 </template>
 
 <script>
+import { emit as emitBus } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActionLink, NcActions, NcButton } from '@nextcloud/vue'
 import { defineAsyncComponent, inject } from 'vue'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
+import { actionNote, isBlockedAction, performTransition, pickTransitionMove, readAvailableActions, transitionActionInputs, transitionError, transitionFieldErrors } from '../../composables/useLifecycleTransitions.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { actionNeedsResolve, resolveActionRecord } from '../../utils/actionResolve.js'
 import { actionLink, buildOnSuccessRoute, dispatchAction, interpolateActionTarget, isExternalActionTarget, postRunNode, resolveCreateOverrideHandler, resolveObjectOpType } from '../../utils/actionsDispatcher.js'
@@ -252,6 +266,9 @@ const CnConfirmDialog = defineAsyncComponent(() => import('../../dialogs/CnConfi
 const CnRunNodeDialog = defineAsyncComponent(() => import('../../dialogs/CnRunNodeDialog.vue').then((m) => m.default))
 const CnAdvancedFormDialog = defineAsyncComponent(() => import('../CnAdvancedFormDialog/CnAdvancedFormDialog.vue').then((m) => m.default))
 const CnFormDialog = defineAsyncComponent(() => import('../CnFormDialog/CnFormDialog.vue').then((m) => m.default))
+/** The page-level refresh signal every endpoint-bound widget listens to. */
+const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
+const CnTransitionInputDialog = defineAsyncComponent(() => import('../../dialogs/CnTransitionInputDialog.vue').then((m) => m.default))
 
 /**
  * CnActionButtons — declarative header-actions surface (#91 Wave 3).
@@ -539,6 +556,14 @@ export default {
 			runNodeEntry: null,
 			/** The target node's declared config-form fields, from the describe GET. */
 			runNodeFields: [],
+			/** Transition action id to the move it stands for now. */
+			transitionMoves: {},
+			/** The transition action whose inputs dialog is open, or null. */
+			transitionEntry: null,
+			/** The refusal the open transition dialog shows. */
+			transitionInputError: '',
+			/** The input fields that refusal names. */
+			transitionInputFieldErrors: [],
 			/** Default confirm-dialog message. */
 			defaultConfirmMessage: t('nextcloud-vue', 'Are you sure you want to continue?'),
 		}
@@ -916,6 +941,10 @@ export default {
 				if (action.disabledWhen) {
 					this.disabledByCondition[action.id] = await evaluateVisibleWhen(action.disabledWhen, ctx)
 				}
+				if (action.type === 'transition' && !(await this.offersTransition(action, ctx.remoteReads))) {
+					this.visibility[action.id] = false
+					continue
+				}
 				const ok = action.visibleWhen ? await evaluateVisibleWhen(action.visibleWhen, ctx) : true
 				this.visibility[action.id] = ok && await this.resolveFor(action)
 			}
@@ -947,7 +976,138 @@ export default {
 			if (this.disabledByCondition[entry.id] === true && typeof entry.disabledReason === 'string' && entry.disabledReason !== '') {
 				return this.tr(entry.disabledReason)
 			}
+			const move = entry.type === 'transition' ? this.transitionMoves[entry.id] : null
+			if (move && isBlockedAction(move)) {
+				return actionNote(move) || t('nextcloud-vue', 'This step cannot be taken right now.')
+			}
 			return this.unresolved[entry.id] || ''
+		},
+
+		/**
+		 * Whether the record offers the move a transition action stands for,
+		 * read off OpenRegister's `/available-actions` (once per record). A
+		 * move offered but refused (`blocked`) keeps the action, disabled with
+		 * the guard's sentence; a move not offered from here hides it.
+		 *
+		 * @param {object} action The transition action.
+		 * @param {Map<string, Promise<unknown>>} reads The record's remote reads.
+		 * @return {Promise<boolean>} Whether the action is offered.
+		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
+		 */
+		async offersTransition(action, reads) {
+			const objectId = this.objectCtx.objectId
+			if (objectId === undefined || objectId === null || objectId === '') {
+				return false
+			}
+			const key = `cn:available-actions:${objectId}`
+			if (!reads.has(key)) {
+				reads.set(key, readAvailableActions(objectId))
+			}
+			const { actions } = await reads.get(key)
+			const move = pickTransitionMove(actions, action)
+			this.transitionMoves[action.id] = move
+			if (!move) {
+				return false
+			}
+			if (isBlockedAction(move)) {
+				this.disabledByCondition[action.id] = true
+			}
+			return true
+		},
+
+		/**
+		 * Take a transition action: collect the inputs its move and its reason
+		 * ask for first, else move at once.
+		 *
+		 * @param {object} entry The transition action.
+		 * @return {Promise<{ok: boolean}|undefined>} The outcome, or undefined while the dialog is open.
+		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-transition-action-can-ask-for-a-reason
+		 */
+		async startTransition(entry) {
+			const move = this.transitionMoves[entry.id]
+			if (!move || isBlockedAction(move)) {
+				return { ok: false }
+			}
+			const inputs = transitionActionInputs(move, entry.reason, t('nextcloud-vue', 'Reason'))
+				.map((input) => ({ ...input, label: this.tr(input.label) }))
+			if (inputs.length > 0) {
+				this.transitionInputError = ''
+				this.transitionInputFieldErrors = []
+				this.transitionEntry = { id: entry.id, label: this.tr(entry.label), inputs, __entry: entry, __move: move }
+				return undefined
+			}
+			return this.runTransition(entry, move)
+		},
+
+		/**
+		 * Move the record through OpenRegister's transition endpoint, the
+		 * path a stage click takes, so the same guards decide. Toasts, then
+		 * refreshes the page and reads the moves again.
+		 *
+		 * @param {object} entry The transition action.
+		 * @param {object} move The move.
+		 * @param {object} [data] The collected inputs.
+		 * @return {Promise<{ok: boolean, error?: unknown}>} The outcome.
+		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
+		 */
+		async runTransition(entry, move, data) {
+			this.actionPending[entry.id] = true
+			const dialogs = await import('@nextcloud/dialogs')
+			try {
+				await performTransition(this.objectCtx.objectId, move.action, data)
+				if (typeof dialogs.showSuccess === 'function') {
+					dialogs.showSuccess(this.tr(entry.successMessage) || t('nextcloud-vue', 'Done.'))
+				}
+				this._remoteReads = null
+				emitBus(PAGE_REFRESH_CHANNEL, {})
+				this.evaluateVisibility()
+				return { ok: true }
+			} catch (error) {
+				if (!this.transitionEntry && typeof dialogs.showError === 'function') {
+					dialogs.showError(transitionError(error, t('nextcloud-vue', 'The step could not be taken.')))
+				}
+				return { ok: false, error }
+			} finally {
+				this.actionPending[entry.id] = false
+			}
+		},
+
+		/**
+		 * The transition dialog confirmed: move with what it collected. The
+		 * dialog stays open while the move runs, and shows a refusal with
+		 * what was typed still in it.
+		 *
+		 * @param {object} data The collected inputs.
+		 * @return {Promise<void>}
+		 */
+		async onTransitionConfirm(data) {
+			const pending = this.transitionEntry
+			if (!pending) {
+				return
+			}
+			this.transitionInputError = ''
+			this.transitionInputFieldErrors = []
+			const result = await this.runTransition(pending.__entry, pending.__move, data)
+			if (this.transitionEntry !== pending) {
+				return
+			}
+			if (result.ok) {
+				this.closeTransition()
+				return
+			}
+			this.transitionInputError = transitionError(result.error, t('nextcloud-vue', 'The step could not be taken.'))
+			this.transitionInputFieldErrors = transitionFieldErrors(result.error)
+		},
+
+		/**
+		 * Close the transition dialog and forget its refusal.
+		 *
+		 * @return {void}
+		 */
+		closeTransition() {
+			this.transitionEntry = null
+			this.transitionInputError = ''
+			this.transitionInputFieldErrors = []
 		},
 
 		/**
@@ -1212,6 +1372,9 @@ export default {
 			if (entry.type === 'object-action' && hasInputFields(entry.inputsSchema)) {
 				this.objectActionEntry = entry
 				return undefined
+			}
+			if (entry.type === 'transition') {
+				return this.startTransition(entry)
 			}
 			this.actionPending[entry.id] = true
 			const result = await this.dispatch(entry)
