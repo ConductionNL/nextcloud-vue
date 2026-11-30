@@ -174,10 +174,10 @@ export function readHeldRows(key, editable, rowSplit, layout) {
 	if (!key || editable || !hasFitCell(layout)) {
 		return null
 	}
-	let saved = null
+	let saved
 	try {
 		saved = JSON.parse(window.localStorage.getItem(HEIGHT_STORAGE_PREFIX + key) || 'null')
-	} catch (e) {
+	} catch {
 		return null
 	}
 	if (!saved || saved.rowSplit !== rowSplit || saved.width !== viewportBucket() || !saved.heights || typeof saved.heights !== 'object') {
@@ -208,7 +208,7 @@ export function writeHeights(key, state, ownColumns) {
 	}
 	try {
 		window.localStorage.setItem(HEIGHT_STORAGE_PREFIX + key, JSON.stringify({ rowSplit: state.rowSplit, width: viewportBucket(), heights: state.heights }))
-	} catch (e) {
+	} catch {
 		// Storage full or blocked: the next visit starts unsized, as before.
 	}
 }

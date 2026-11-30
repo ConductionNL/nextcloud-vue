@@ -3824,7 +3824,7 @@ export default {
 			if (!pageName) {
 				return ''
 			}
-			let user = null
+			let user
 			try {
 				user = getCurrentUser()
 			} catch {
