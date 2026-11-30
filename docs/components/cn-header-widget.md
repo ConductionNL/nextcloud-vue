@@ -30,6 +30,10 @@ Three optional `content` keys turn the header into a greeting. Without them the 
 { "widgetKey": "header", "props": { "content": { "greeting": true, "showDate": true, "plain": true } } }
 ```
 
+## A gradient band (`gradient`)
+
+`content.gradient: true` runs the band from the theme's deep primary to its primary, framed in the deep primary, with an 18px 24px inset, a 22px heading and a 15px line under it (LpDemoKcc "Klantcontactcentrum"). It has no effect on the page ground, over a background image or with a `backgroundColor` of its own. `--cn-header-gradient-deep` and `--cn-header-gradient-title-size` adjust the deep colour and the heading size.
+
 ## A view switch beside the greeting (`views`)
 
 `content.views` puts a [CnSegmentedControl](./cn-segmented-control.md) at the right of the heading: `{ ariaLabel?, options: [{ label, route, params? }] }`. The checked option is the one whose route is current (else the first); choosing another pushes its route. Without a router nothing renders. Labels and `ariaLabel` go through the host translate function.
