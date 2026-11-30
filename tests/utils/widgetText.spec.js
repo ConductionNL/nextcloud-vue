@@ -119,6 +119,27 @@ describe('getTranslatablePaths (REQ-TWT-002)', () => {
 		expect(getTranslatablePaths('chart')).toEqual(['props.categories[]', 'props.labels[]', 'props.series[].name', 'customTitle'])
 	})
 
+	it('resolves the object list title, link, button, empty text and column labels for the reader', () => {
+		require('../../src/components/CnWidgetGrid/registerDashboardWidgets.js')
+		const paths = ['title', 'headerLink.label', 'addLabel', 'emptyText', 'columns[].label', 'customTitle']
+		expect(getTranslatablePaths('object-list')).toEqual(paths)
+		expect(getTranslatablePaths('table')).toEqual(paths)
+		const list = {
+			title: { en: 'My cases', nl: 'Mijn zaken' },
+			headerLink: { label: { en: 'All cases', nl: 'Alle zaken' }, href: '/apps/dossiq/' },
+			addLabel: { en: 'New case', nl: 'Nieuwe zaak' },
+			emptyText: { en: 'No cases.', nl: 'Geen zaken.' },
+			columns: [{ key: 'identifier', label: { en: 'Number', nl: 'Nummer' } }, { key: 'status', label: 'Status' }],
+		}
+		expect(resolveWidgetContent(list, getTranslatablePaths('object-list'), 'nl', 'en')).toEqual({
+			title: 'Mijn zaken',
+			headerLink: { label: 'Alle zaken', href: '/apps/dossiq/' },
+			addLabel: 'Nieuwe zaak',
+			emptyText: 'Geen zaken.',
+			columns: [{ key: 'identifier', label: 'Nummer' }, { key: 'status', label: 'Status' }],
+		})
+	})
+
 	it('resolves the header link label and the chart labels for the reader', () => {
 		require('../../src/components/CnWidgetGrid/registerDashboardWidgets.js')
 		const calendar = { headerLink: { label: { nl: 'Open agenda', en: 'Open calendar' }, href: '/apps/calendar/' } }
