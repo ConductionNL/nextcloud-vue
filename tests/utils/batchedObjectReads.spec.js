@@ -15,6 +15,7 @@ import { getCapabilities } from '@nextcloud/capabilities'
 import axiosLib from 'axios'
 import {
 	applyOpenRegisterReadBatching,
+	carriedQueryOf,
 	listReadOf,
 	objectReadBatchServed,
 	onlyCarriedHeaders,
@@ -80,6 +81,55 @@ describe('batchedObjectReads', () => {
 		expect(own).toEqual([])
 	})
 
+	it('groups reads by the parameters OpenRegister reads below the action, each group one POST carrying them', async () => {
+		const { instance, own } = client()
+		answerWith((reads) => reads.map((read) => ({ status: 200, data: { results: [read.query] } })))
+
+		const answers = await Promise.all([
+			instance.get(LIST, { params: { _limit: 3, _lang: 'nl' } }),
+			instance.get(LIST, { params: { _limit: 2, _lang: 'nl' } }),
+			instance.get(LIST, { params: { _limit: 4, _lang: 'en' } }),
+			instance.get(LIST, { params: { _limit: 5 } }),
+			instance.get(LIST, { params: { _limit: 6 } }),
+		])
+
+		expect(global.fetch).toHaveBeenCalledTimes(2)
+		const urls = global.fetch.mock.calls.map(([url]) => url).sort()
+		expect(urls).toEqual([
+			'/index.php/apps/openregister/api/v1/objects/reads',
+			'/index.php/apps/openregister/api/v1/objects/reads?_lang=nl',
+		])
+		const nl = global.fetch.mock.calls.find(([url]) => url.endsWith('?_lang=nl'))
+		expect(JSON.parse(nl[1].body).reads.map((read) => new URLSearchParams(read.query).get('_limit'))).toEqual(['3', '2'])
+		// The only `_lang=en` read is alone in its group: its own GET.
+		expect(own).toHaveLength(1)
+		expect(own[0]).toContain('_lang=en')
+		expect(answers[2].data.own).toBe(true)
+		expect(answers[0].data.own).toBeUndefined()
+	})
+
+	it('carries the request-read parameters of a query, and refuses a doubled or bracketed one', () => {
+		expect(carriedQueryOf('_limit=3&_lang=nl&_extend[]=caseType')).toBe('_lang=nl')
+		expect(carriedQueryOf('_limit=3')).toBe('')
+		expect(carriedQueryOf('')).toBe('')
+		expect(carriedQueryOf('_lang=nl&_purpose=audit')).toBe('_lang=nl&_purpose=audit')
+		expect(carriedQueryOf('_lang=nl&_lang=en')).toBe('!')
+		expect(carriedQueryOf('_lang[]=nl')).toBe('!')
+	})
+
+	it('sends reads that cannot carry their parameters as their own GETs', async () => {
+		const { instance, own } = client()
+		answerWith([])
+
+		await Promise.all([
+			instance.get(LIST + '?_lang=nl&_lang=en'),
+			instance.get(LIST + '?_lang=nl&_lang=en&_limit=2'),
+		])
+
+		expect(global.fetch).not.toHaveBeenCalled()
+		expect(own).toHaveLength(2)
+	})
+
 	it('asks identical reads once', async () => {
 		const { instance } = client()
 		answerWith((reads) => reads.map(() => ({ status: 200, data: { results: [] } })))
@@ -120,7 +170,7 @@ describe('batchedObjectReads', () => {
 		])
 
 		const [a, b, c] = await Promise.all([
-			instance.get(LIST, { params: { _limit: 1, _translations: 'all' } }),
+			instance.get(LIST, { params: { _limit: 1, id: 'x' } }),
 			instance.get(LIST, { params: { _limit: 2 } }),
 			instance.get('/index.php/apps/openregister/api/v1/objects/dossiq/nosuch', { params: { _limit: 1 } }),
 		])

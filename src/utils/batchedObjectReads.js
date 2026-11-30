@@ -14,7 +14,10 @@
  * (`openregister.platform.objectReadBatch`), sent as ONE
  * `POST /api/objects/reads`, each read carrying the query string its GET
  * would send. OpenRegister answers each read through the same `index()`
- * action, as the same caller, so the caller gets the same body.
+ * action, as the same caller, so the caller gets the same body. Reads are
+ * grouped by the parameters OpenRegister reads below that action
+ * ({@link REQUEST_READ_PARAMS}, `_lang` above all): each group is its own
+ * batch request carrying those values in its URL.
  *
  * A read that is alone, carries a header of its own (other than the ones the
  * batch request carries too), has an abort signal or a non-JSON response
@@ -55,8 +58,45 @@ const NOT_A_SCHEMA = ['reads', 'counts', 'aggregations', 'batch']
  */
 const CARRIED_HEADERS = ['accept', 'content-type', 'requesttoken', 'x-requested-with', 'ocs-apirequest']
 
+/**
+ * Query parameters OpenRegister reads from the request below the list action.
+ *
+ * The batch request is what that code sees, so a read carrying one is batched
+ * only with reads carrying the same values, and the batch request carries
+ * them itself (`POST /api/objects/reads?_lang=nl`). Every list widget sends
+ * `_lang`, so without this none of them would batch.
+ *
+ * @type {string[]}
+ */
+export const REQUEST_READ_PARAMS = ['_translations', '_translationMeta', '_lang', 'language', '_purpose', '_validate', 'recurrenceOccurrences']
+
 let pending = null
 let served
+
+/**
+ * The request-read parameters of a read's query, as the query string its batch request carries.
+ *
+ * A read naming one of them twice or in a bracket form cannot be carried
+ * (key `!`): it goes out as its own GET.
+ *
+ * @param {string} query The read's query string.
+ * @return {string} The batch request's query (`_lang=nl`), '' when it carries none, or '!' when it cannot be carried.
+ */
+export function carriedQueryOf(query) {
+	const params = new URLSearchParams(query || '')
+	const carried = new URLSearchParams()
+	for (const name of REQUEST_READ_PARAMS) {
+		const values = params.getAll(name)
+		const bracketed = [...params.keys()].some((key) => key !== name && key.startsWith(name + '['))
+		if (values.length > 1 || bracketed) {
+			return '!'
+		}
+		if (values.length === 1) {
+			carried.append(name, values[0])
+		}
+	}
+	return carried.toString()
+}
 
 /**
  * Whether the instance's OpenRegister serves the object read batch. Read once
@@ -171,8 +211,39 @@ export function listReadOf(config, getUri) {
  * @return {Promise<void>}
  */
 async function flush(batch) {
+	const groups = new Map()
+	batch.forEach((entry) => {
+		const carried = carriedQueryOf(entry.read.query)
+		if (!groups.has(carried)) {
+			groups.set(carried, [])
+		}
+		groups.get(carried).push(entry)
+	})
+	await Promise.all([...groups.entries()].map(([carried, group]) => (
+		carried === '!' ? settleAsGets(group) : flushGroup(group, carried)
+	)))
+}
+
+/**
+ * Tell every caller of a group to send its own GET.
+ *
+ * @param {Array<{resolve: function(object=): void}>} group The reads.
+ * @return {void}
+ */
+function settleAsGets(group) {
+	group.forEach(({ resolve }) => resolve(undefined))
+}
+
+/**
+ * Send the reads that share their request-read parameters as one batch request.
+ *
+ * @param {Array<{read: object, resolve: function(object=): void}>} batch The reads of one group.
+ * @param {string} carried The query string the batch request carries (`_lang=nl`, or '').
+ * @return {Promise<void>}
+ */
+async function flushGroup(batch, carried) {
 	if (batch.length < 2) {
-		batch.forEach(({ resolve }) => resolve(undefined))
+		settleAsGets(batch)
 		return
 	}
 	const reads = []
@@ -187,7 +258,8 @@ async function flush(batch) {
 	})
 	let answers = null
 	try {
-		const response = await fetch(prefixUrl('/apps/openregister/api/objects/reads'), {
+		const path = '/apps/openregister/api/objects/reads' + (carried === '' ? '' : '?' + carried)
+		const response = await fetch(prefixUrl(path), {
 			method: 'POST',
 			headers: buildHeaders(),
 			body: JSON.stringify({ reads }),
