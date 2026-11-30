@@ -1952,13 +1952,22 @@ export default {
 <style scoped>
 .cn-map-widget {
 	position: relative;
+	/* A column, so the Leaflet pane fills the widget whatever decides its
+	   height. The host often passes height="100%" inside a parent whose own
+	   height is not definite (CnIndexPage's map view), and a percentage height
+	   on the pane then resolved to nothing: the widget stood 200px tall with a
+	   0px map in it. */
+	display: flex;
+	flex-direction: column;
 	width: 100%;
 	min-height: 200px;
 }
 
 .cn-map-widget__leaflet {
+	flex: 1 1 auto;
 	width: 100%;
 	height: 100%;
+	min-height: 200px;
 	/* Leaflet paints its container #ddd, which reads as a white flash before the
 	   tiles arrive — and a bright one in a dark theme. */
 	background: var(--color-background-dark);
