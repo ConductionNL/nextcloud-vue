@@ -6,8 +6,10 @@
 		:class="{ 'cn-walkthrough--board': isBoard }"
 		:style="{ zIndex }"
 		role="dialog"
-		aria-modal="true"
+		aria-modal="false"
 		:aria-label="dialogLabel">
+		<!-- Not modal: the spotlit part stays clickable and focusable through
+		     the cutout, so assistive tech must be able to reach the page. -->
 		<!-- aria-live announcement of the current step -->
 		<div class="cn-walkthrough__live" aria-live="polite">
 			{{ liveText }}
