@@ -379,6 +379,7 @@ export {
 	CnStatWidget,
 	CnStatWidgetForm,
 	CnStepper,
+	CnStepProgress,
 	CnStructuredDocReview,
 	CnSubObjectsField,
 	CnSummaryAggregates,

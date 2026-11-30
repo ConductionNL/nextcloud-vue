@@ -3829,7 +3829,11 @@
     "The time could not be kept on this device. The timer is paused; try Stop again.": "De tijd kon niet op dit apparaat worden bewaard. De timer staat op pauze; probeer opnieuw te stoppen.",
     "This widget can only be shown on the Nextcloud dashboard itself.": "Deze widget kan alleen op het Nextcloud-dashboard zelf worden getoond.",
     "No widget selected": "Geen widget gekozen",
-    "No items available": "Geen items beschikbaar"
+    "No items available": "Geen items beschikbaar",
+    "Step {current} of {total}, current step: {name}": "Stap {current} van {total}, huidige stap: {name}",
+    "{count} missed": "{count} gemist",
+    "missed: {names}": "gemist: {names}",
+    "Missed": "Gemist"
   },
   "plurals": {
     "{count} member": [

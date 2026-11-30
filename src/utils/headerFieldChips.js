@@ -9,7 +9,7 @@
  */
 
 /** The renderers a header chip can use. */
-export const HEADER_CHIP_FORMATS = Object.freeze(['text', 'mono', 'badge', 'user', 'date', 'strong', 'pill'])
+export const HEADER_CHIP_FORMATS = Object.freeze(['text', 'mono', 'badge', 'user', 'date', 'strong', 'pill', 'steps'])
 
 /**
  * The variants a colour name maps onto; anything else is neutral. A name is a
@@ -70,6 +70,8 @@ export function normalizeHeaderFields(fields) {
 			labelField: typeof raw.labelField === 'string' ? raw.labelField : '',
 			colorField: typeof raw.colorField === 'string' ? raw.colorField : '',
 			warnWhenPast: raw.warnWhenPast === true,
+			widgetProps: raw.widgetProps && typeof raw.widgetProps === 'object' ? raw.widgetProps : {},
+			visibleWhen: raw.visibleWhen && typeof raw.visibleWhen === 'object' ? raw.visibleWhen : null,
 		})
 	}
 	return out
