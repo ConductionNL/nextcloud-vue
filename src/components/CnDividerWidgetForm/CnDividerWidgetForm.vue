@@ -59,7 +59,7 @@
 		</template>
 
 		<template v-if="style === 'heading-break'">
-			<NcTextField
+			<CnTranslatableTextField
 				:modelValue="headingText"
 				:label="t('nextcloud-vue', 'Heading text')"
 				:placeholder="t('nextcloud-vue', 'Section heading')"
@@ -91,6 +91,8 @@
 import { translate as t } from '@nextcloud/l10n'
 import { NcSelect, NcTextField } from '@nextcloud/vue'
 import CnColorPicker from '../CnColorPicker/CnColorPicker.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
+import { hasWidgetText } from '../../utils/widgetText.js'
 
 const STYLES = Object.freeze({
 	LINE: 'line',
@@ -120,6 +122,7 @@ export default {
 	name: 'CnDividerWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		NcTextField,
 		NcSelect,
 		CnColorPicker,
@@ -254,7 +257,7 @@ export default {
 		 */
 		validate() {
 			if (this.style === STYLES.HEADING_BREAK) {
-				if (typeof this.headingText !== 'string' || this.headingText.trim() === '') {
+				if (!hasWidgetText(this.headingText)) {
 					return [t('nextcloud-vue', 'Heading text is required')]
 				}
 			}

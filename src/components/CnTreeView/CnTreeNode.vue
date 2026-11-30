@@ -137,8 +137,8 @@
 
 <script>
 import { NcButton } from '@nextcloud/vue'
-import Draggable from 'vuedraggable'
 import DragVertical from 'vue-material-design-icons/DragVertical.vue'
+import Draggable from './lazyDraggable.js'
 
 /**
  * CnTreeNode — Recursive tree row used inside CnTreeView. Renders

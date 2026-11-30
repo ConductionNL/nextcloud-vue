@@ -96,8 +96,8 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import Draggable from 'vuedraggable'
 import CnTreeNode from './CnTreeNode.vue'
+import Draggable from './lazyDraggable.js'
 
 /**
  * CnTreeView — Recursive hierarchical tree widget. Renders nested
@@ -411,6 +411,11 @@ export default {
 			if (!siblings || to < 0 || to >= siblings.length) {
 				return
 			}
+			/**
+			 * `v-model:nodes` counterpart. Payload is the reordered tree.
+			 *
+			 * @event update:nodes
+			 */
 			this.$emit('update:nodes', nodes)
 			/**
 			 * @event move A row moved. Save the order here.

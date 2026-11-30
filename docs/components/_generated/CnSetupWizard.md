@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 13 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 14 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -45,3 +45,4 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | Name             | Bindings                                  | Description                                                  |
 | ---------------- | ----------------------------------------- | ------------------------------------------------------------ |
 | `stepSlot(step)` | `name`, `step`, `runAction`, `saveConfig` | step-\{id\} Override a step's body (for `component` steps or |
+| `actions-start`  | —                                         |                                                              |

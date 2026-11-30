@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 11 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 12 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -10,31 +10,33 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name                | Type            | Required | Default     | Description                                                                                                                                                                            |
-| ------------------- | --------------- | -------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`              | `string`        | ✓        | —           | Dialog title; also the accessible name.                                                                                                                                                |
-| `size`              | `string`        |          | `'small'`   | NcDialog size, used in the Nextcloud look only.                                                                                                                                        |
-| `noClose`           | `boolean`       |          | `false`     | Block closing while an operation runs.                                                                                                                                                 |
-| `look`              | `string`        |          | `undefined` | The look; unset follows the injected `cnLook`.                                                                                                                                         |
-| `width`             | `string`        |          | `''`        | Width role in the board look (`confirm`, `form`, `wizard`).                                                                                                                            |
-| `defaultWidth`      | `string`        |          | `'form'`    | The component's own default width role.                                                                                                                                                |
-| `eyebrow`           | `string`        |          | `''`        | Context line above the title (board look).                                                                                                                                             |
-| `subtitle`          | `string`        |          | `''`        | Sentence under the title (board look).                                                                                                                                                 |
-| `headless`          | `boolean`       |          | `false`     | Leave out the board header: the body draws its own title and close button (CnUserSettingsDialog). `name` stays the accessible name.                                                    |
-| `notices`           | `Array<object>` |          | `[]`        | The dialog's state banners (R1): each a `notice` content (`{ variant, role?, layout?, title?, text, actions?, dismissible? }`), such as the refusal a save answered.                   |
-| `noticesPlacement`  | `string`        |          | `'top'`     | Where the notices go: `top` (under the header) or `bottom` (above the footer buttons).                                                                                                 |
-| `loading`           | `boolean`       |          | `false`     | An operation is in flight: disables the footer buttons, draws a loading icon on the primary button and blocks closing.                                                                 |
-| `error`             | `string`        |          | `''`        | Error message drawn in an error note card with the notices (see `noticesPlacement`). Empty draws none.                                                                                 |
-| `success`           | `union`         |          | `false`     | The operation succeeded. `true` draws `successText`, a string draws itself. Hides the body (see `keepBodyOnSuccess`) and the primary button, and the cancel button reads `closeLabel`. |
-| `successText`       | `string`        |          | `''`        | Success message used when `success` is `true`. Empty falls back to "Done.".                                                                                                            |
-| `keepBodyOnSuccess` | `boolean`       |          | `false`     | Keep the body visible after `success`.                                                                                                                                                 |
-| `showClose`         | `boolean`       |          | `false`     | Draw the built-in cancel/close footer button, which emits `close`.                                                                                                                     |
-| `cancelLabel`       | `string`        |          | `''`        | Label of the built-in cancel button before success. Empty falls back to "Cancel".                                                                                                      |
-| `closeLabel`        | `string`        |          | `''`        | Label of the built-in close button after success. Empty falls back to "Close".                                                                                                         |
-| `primaryLabel`      | `string`        |          | `''`        | Label of the built-in primary footer button, which emits `primary`. Empty draws no primary button.                                                                                     |
-| `primaryVariant`    | `string`        |          | `'primary'` | Variant of the built-in primary button. Use `error` for a destructive action.                                                                                                          |
-| `primaryIcon`       | `string`        |          | `''`        | A CnIcon name drawn on the primary button when it is not loading. Empty draws none.                                                                                                    |
-| `primaryDisabled`   | `boolean`       |          | `false`     | Disable the primary button, e.g. while the form is incomplete.                                                                                                                         |
+| Name                | Type            | Required | Default     | Description                                                                                                                                                                                              |
+| ------------------- | --------------- | -------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`              | `string`        | ✓        | —           | Dialog title; also the accessible name.                                                                                                                                                                  |
+| `size`              | `string`        |          | `'small'`   | NcDialog size, used in the Nextcloud look only.                                                                                                                                                          |
+| `noClose`           | `boolean`       |          | `false`     | Block closing while an operation runs.                                                                                                                                                                   |
+| `look`              | `string`        |          | `undefined` | The look; unset follows the injected `cnLook`.                                                                                                                                                           |
+| `width`             | `string`        |          | `''`        | Width role in the board look (`confirm`, `form`, `wizard`).                                                                                                                                              |
+| `defaultWidth`      | `string`        |          | `'form'`    | The component's own default width role.                                                                                                                                                                  |
+| `kicker`            | `string`        |          | `''`        | Context line above the title, such as the dashboard's name (REQ-DG-023).                                                                                                                                 |
+| `eyebrow`           | `string`        |          | `''`        | Alias of `kicker`, read when `kicker` is empty.                                                                                                                                                          |
+| `subtitle`          | `string`        |          | `''`        | Sentence under the title (board look).                                                                                                                                                                   |
+| `headless`          | `boolean`       |          | `false`     | Leave out the shell header: the body draws its own title and close button (CnUserSettingsDialog). `name` stays the accessible name.                                                                      |
+| `notices`           | `Array<object>` |          | `[]`        | The dialog's state banners (R1): each a `notice` content (`{ variant, role?, layout?, title?, text, actions?, dismissible? }`), such as the refusal a save answered.                                     |
+| `noticesPlacement`  | `string`        |          | `'top'`     | Where the notices go: `top` (under the header) or `bottom` (above the footer buttons).                                                                                                                   |
+| `loading`           | `boolean`       |          | `false`     | An operation is in flight: disables the footer buttons, draws a loading icon on the primary button and blocks closing.                                                                                   |
+| `error`             | `string`        |          | `''`        | Error message drawn in an error note card with the notices (see `noticesPlacement`). Empty draws none.                                                                                                   |
+| `success`           | `union`         |          | `false`     | The operation succeeded. `true` draws `successText`, a string draws itself. Hides the body (see `keepBodyOnSuccess`) and the primary button, and the cancel button reads `closeLabel`.                   |
+| `successText`       | `string`        |          | `''`        | Success message used when `success` is `true`. Empty falls back to "Done.".                                                                                                                              |
+| `keepBodyOnSuccess` | `boolean`       |          | `false`     | Keep the body visible after `success`.                                                                                                                                                                   |
+| `showClose`         | `boolean`       |          | `false`     | Draw the built-in cancel/close footer button, which emits `close`.                                                                                                                                       |
+| `cancelLabel`       | `string`        |          | `''`        | Label of the built-in cancel button before success. Empty falls back to "Cancel".                                                                                                                        |
+| `closeLabel`        | `string`        |          | `''`        | Label of the built-in close button after success. Empty falls back to "Close".                                                                                                                           |
+| `primaryLabel`      | `string`        |          | `''`        | Label of the built-in primary footer button, which emits `primary`. Empty draws no primary button.                                                                                                       |
+| `primaryVariant`    | `string`        |          | `'primary'` | Variant of the built-in primary button. Use `error` for a destructive action.                                                                                                                            |
+| `primaryIcon`       | `string`        |          | `''`        | A CnIcon name drawn on the primary button when it is not loading. Empty draws none.                                                                                                                      |
+| `primaryDisabled`   | `boolean`       |          | `false`     | Disable the primary button, e.g. while the form is incomplete.                                                                                                                                           |
+| `variant`           | `string`        |          | `'default'` | `default` or `danger` (REQ-DG-026); `error` is read as `danger`. A danger dialog fills its primary with the danger colour and puts the focus on Cancel when it opens, so Enter on open destroys nothing. |
 
 ### Events
 
@@ -48,10 +50,11 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Slots
 
-| Name      | Bindings | Description                                                                                                        |
-| --------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
-| `header`  | —        | Replaces the board header (board look), or adds content above the body (Nextcloud look, under the NcDialog title). |
-| `notice`  | —        | Replaces the drawn `notices` (R1), under the header or, with `noticesPlacement: 'bottom'`, above the footer.       |
-| `default` | —        | The dialog body, below the board header. Hidden after `success` unless `keepBodyOnSuccess` is set.                 |
-| `footer`  | —        | Replaces the whole footer: the `actions` slot and the built-in close and primary buttons.                          |
-| `actions` | —        | The dialog footer buttons, drawn before the built-in close and primary buttons.                                    |
+| Name      | Bindings  | Description                                                                                                                      |
+| --------- | --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `header`  | `titleId` | Replaces the shell header. Slot prop `titleId`: give the title element this id, so the dialog stays labelled by it (REQ-DG-022). |
+| `tabs`    | —         | A tab strip under the header, part of the head that stays put while the body scrolls.                                            |
+| `notice`  | —         | Replaces the drawn `notices` (R1), under the header or, with `noticesPlacement: 'bottom'`, above the footer.                     |
+| `default` | —         | The dialog body, below the board header. Hidden after `success` unless `keepBodyOnSuccess` is set.                               |
+| `footer`  | —         | Replaces the whole footer: the `actions` slot and the built-in close and primary buttons.                                        |
+| `actions` | —         | The dialog footer buttons, drawn before the built-in close and primary buttons.                                                  |

@@ -379,6 +379,7 @@ export {
 	CnStatWidget,
 	CnStatWidgetForm,
 	CnStepper,
+	CnStepProgress,
 	CnStructuredDocReview,
 	CnSubObjectsField,
 	CnSummaryAggregates,
@@ -410,6 +411,7 @@ export {
 	CnToggleTableWidget,
 	CnTransferCard,
 	CnTransitionInputFields,
+	CnTranslatableTextField,
 	CnTranslatedBadge,
 	CnTreeView,
 	CnUnreadMarker,
@@ -428,6 +430,7 @@ export {
 	CnWidgetGrid,
 	CnWidgetMapViewer,
 	CnWidgetObjectTable,
+	CnWidgetPlaceholder,
 	CnWidgetRenderer,
 	CnWidgetStyleEditorModal,
 	CnWidgetVisibilityRulesModal,
@@ -462,6 +465,7 @@ export { createOpenRegisterSource } from './components/index.js'
 // the week strip and stacked bar widgets with their forms, the segmented
 // control, and the brand stripe.
 export { CnBrandStripe, CnCountTablesReport, CnEndpointNotice, CnSegmentedControl, CnStackedBarWidget, CnStackedBarWidgetForm, CnTeamWorkloadWidget, CnWeekStripWidget, CnWeekStripWidgetForm } from './components/index.js'
+export { CnTimeCapture } from './components/index.js'
 // One week as a timetable, days as columns and slots as rows (openspec: week-grid).
 export { CnWeekGrid } from './components/index.js'
 
@@ -522,7 +526,7 @@ export {
 } from './store/plugins/index.js'
 
 // Composables
-export { useAiChatStream, useAiContext } from './composables/index.js'
+export { AI_TOOL_CALL_EVENT, AI_TOOL_RESULT_EVENT, useAiChatStream, useAiContext } from './composables/index.js'
 // AI Chat Companion backend config (single point for the chat backend app id)
 export { chatApiBase, chatHealthUrl, chatSendUrl, chatStreamUrl, conversationMessagesUrl, conversationsUrl, DEFAULT_CHAT_APP_ID } from './composables/index.js'
 export { buildBucketQuery, buildCountQuery, clearContextMenuPositionDom, cnRenderMarkdown, createTenantContext, CTX_MENU_CSS_VAR_X, CTX_MENU_CSS_VAR_Y, CTX_MENU_DATA_ATTR, CTX_MENU_POPPER_ATTR, fetchEndpointSource, invalidateEndpointSourceCache, loadWalkthroughSeenVersion, LockConflictError, PermissionError, persistWalkthroughSeenVersion, provideTenantContext, selectByPath, TENANT_CONTEXT_KEY, useAppInstaller, useAppManifest, useAppStatus, useBrokeredCall, useBuildiqEditAvailability, useChildRecords, useClickDragGuard, useCommandPalette, useContextMenu, useDashboardView, useDataSource, useDetailView, useEndpointSource, useFileComments, useFileOpener, useGraphQL, useIntegrationRegistry, useListNavigation, useListView, useLook, useManifestEditHistory, useManifestEditor, useNotificationPreferencesStore, useObjectActions, useObjectCopy, useObjectLock, useObjectPresence, useObjectSubscription, useOfflineQueue, useRefLabels, useRestoreVersion, useRuntimeManifest, useScopedTheme, useSetupStatus, useSubResource, useSupportDialog, useTenantContext, useUserPreferences, useWalkthrough, useWriteFeedback } from './composables/index.js'
@@ -641,6 +645,7 @@ export {
 export { currentTheme, useCurrentTheme } from './composables/useCurrentTheme.js'
 export { ROADMAP_LABEL_BLOCKLIST } from './utils/roadmapLabelBlocklist.js'
 export { encodeQr } from './utils/qr.js'
+export { seedSettingsReads, sharedSettingsRead } from './utils/sharedSettingsRead.js'
 export { BOARD_LOOK_FLAG, enableBoardLookStyle } from './utils/boardLookStyle.js'
 export { APP_TILE_COLOURS, appTileColour, appTileColourValue, contrastWithWhite, defaultAppTileColour } from './utils/appTilePalette.js'
 export { navigationApps, notificationCountsByApp } from './utils/nextcloudApps.js'
@@ -652,6 +657,9 @@ export { conditionSentence, formatConditionValue, operatorLabel, operatorsForTyp
 export { humaniseKey } from './utils/humaniseKey.js'
 // A component that loads its definition on first render, for registries.
 export { lazyComponent, loadLazyComponent, resolveLazyComponent } from './utils/lazyComponent.js'
+// The value shape of a translatable widget text and the resolver every renderer uses.
+export { asWidgetText, baseLanguage, CHROME_TITLE_PATH, countWidgetTexts, getTranslatableContentPaths, getTranslatablePaths, hasWidgetText, isLanguageMap, mapWidgetTexts, readWidgetReaderLanguage, resolveWidgetContent, resolveWidgetText, setWidgetText, trimWidgetText, WIDGET_READER_LANGUAGE, WIDGET_TEXT_LANGUAGE, widgetLanguageName, widgetTextIn, widgetTextLeaves } from './utils/widgetText.js'
+export { DEFAULT_WIDGET_PLACEHOLDER_SHAPE, isValidWidgetPlaceholder, normalizeWidgetPlaceholder, resolveWidgetPlaceholder, WIDGET_PLACEHOLDER_COUNT, WIDGET_PLACEHOLDER_SHAPES } from './utils/resolveWidgetPlaceholder.js'
 
 // Shared field validators. These are UX affordances that run in the browser —
 // they do NOT replace server-side validation, which stays authoritative at the
@@ -670,6 +678,7 @@ export { registerTranslations } from './l10n/index.js'
 
 // Utilities
 export { buildHeaders, buildQueryString, genericError, networkError, parseAxiosError, parseResponseError } from './utils/index.js'
+export { applyOpenRegisterApiVersioning, openRegisterApiPath, openRegisterVersionedPrefix } from './utils/index.js'
 export { cnFetch, cnFetchJson, CnHttpError, configureCnFetch } from './utils/cnFetch.js'
 // The one reading of "is this record locked, and by whom" — shared by
 // CnLockIndicator, CnObjectCard and CnDataTable, and available to apps that
@@ -724,6 +733,7 @@ export { registerNcDashboardWidgets } from './utils/registerNcDashboardWidgets.j
 export { installModalStack, uninstallModalStack } from './utils/modalStack.js'
 // Boot a manifest app on CnAppRoot in one call, the router built from the manifest.
 export { appRouterBase, mountCnApp, routesFromManifest } from './utils/mountCnApp.js'
+export { createLeanWebHistory } from './utils/leanWebHistory.js'
 // Web push on this device through OpenRegister's web-push channel (opt-in on a click only).
 export { currentPushSubscription, disableWebPush, enableWebPush, webPushSupported } from './utils/webPush.js'
 export { getDashboardColumnOpts, placeNewWidget } from './utils/dashboardPlacement.js'
@@ -748,6 +758,7 @@ export { buildManifestRoutes } from './utils/buildManifestRoutes.js'
 export { holdUnmatchedNavigation, syncManifestRoutes } from './utils/syncManifestRoutes.js'
 export { formatDateForDisplay } from './utils/dateDisplay.js'
 export { expandPageTemplates } from './utils/expandPageTemplates.js'
+export { LIBRARY_PAGE_TEMPLATES, organisationDetailTemplate } from './pageTemplates/index.js'
 export { diffManifest } from './utils/diffManifest.js'
 export { createManifestEditHistory } from './utils/manifestEditHistory.js'
 export { resolveSlotColumns } from './utils/resolveSlotColumns.js'

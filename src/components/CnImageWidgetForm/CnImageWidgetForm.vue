@@ -49,14 +49,14 @@
 			<img
 				class="cn-image-widget-form__preview"
 				:src="previewSrc"
-				:alt="alt || t('nextcloud-vue', 'Image')"
+				:alt="previewAlt || t('nextcloud-vue', 'Image')"
 				@error="onPreviewError">
 			<div v-if="previewError" class="cn-image-widget-form__preview-error">
 				{{ t('nextcloud-vue', 'Image failed to load') }}
 			</div>
 		</div>
 
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="alt"
 			:label="t('nextcloud-vue', 'Alt text')"
 			@update:modelValue="updateField('alt', $event)" />
@@ -81,7 +81,9 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcSelect, NcTextField } from '@nextcloud/vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { resolveImageUrl } from '../../utils/resolveImageUrl.js'
+import { asWidgetText, resolveWidgetText } from '../../utils/widgetText.js'
 import { embedAsDataUrl, extractTransportUrl, readFileAsDataUrl, warnUploadFnDeprecated } from '../../utils/widgetUpload.js'
 
 const ALLOWED_FITS = Object.freeze(['cover', 'contain', 'fill', 'none'])
@@ -108,6 +110,7 @@ export default {
 	name: 'CnImageWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		NcTextField,
 		NcSelect,
 		NcButton,
@@ -186,7 +189,7 @@ export default {
 		const initial = (this.editingWidget && this.editingWidget.content) || this.value || {}
 		return {
 			url: typeof initial.url === 'string' ? initial.url : DEFAULT_CONTENT.url,
-			alt: typeof initial.alt === 'string' ? initial.alt : DEFAULT_CONTENT.alt,
+			alt: asWidgetText(initial.alt, DEFAULT_CONTENT.alt),
 			link: typeof initial.link === 'string' ? initial.link : DEFAULT_CONTENT.link,
 			fit: ALLOWED_FITS.includes(initial.fit) ? initial.fit : DEFAULT_CONTENT.fit,
 			previewError: false,
@@ -200,6 +203,11 @@ export default {
 	},
 
 	computed: {
+		/** @return {string} The alt text of the preview, in any language it has. */
+		previewAlt() {
+			return resolveWidgetText(this.alt, '', '')
+		},
+
 		/** Whether a non-empty URL is set. */
 		hasUrl() {
 			return typeof this.url === 'string' && this.url.trim() !== ''

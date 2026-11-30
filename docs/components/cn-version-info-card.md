@@ -21,11 +21,11 @@ Displays application version information in admin settings pages. Shows the app 
 |------|------|---------|-------------|
 | `appName` | String | *(required)* | Application name displayed in the version row |
 | `appVersion` | String | *(required)* | Installed application version string |
-| `title` | String | `'Version information'` | Section title |
-| `description` | String | `'Information about the current application installation'` | Section description |
+| `title` | String | `''` | Section title. Empty: "Version information", translated at render |
+| `description` | String | `''` | Section description. Empty: "Information about the current application installation", translated at render |
 | `docUrl` | String | `''` | Documentation URL — shows an info icon link next to the title |
 | `wide` | Boolean | `true` | Under the board look the card spans the whole settings grid, as the boards draw it. `false` keeps it one card in the grid. No effect without the board look. |
-| `cardTitle` | String | `'Application information'` | Heading shown inside the card |
+| `cardTitle` | String | `''` | Heading shown inside the card. Empty: "Application information", translated at render |
 | `configuredVersion` | String | `''` | Configured version string (for apps that track configuration versions separately). When non-empty, an extra row is shown; the board look always shows the row, reading "Unknown" until the app passes a value, with ", up to date" after it when `inlineUpToDate` and `showUpdateButton` are on and `isUpToDate` holds. |
 | `showAppName` | Boolean | `true` | Board look: draw the "Application name" row. The default look always draws it. |
 | `actionsDivider` | Boolean | `true` | Board look: draw a rule between the facts and the buttons. |

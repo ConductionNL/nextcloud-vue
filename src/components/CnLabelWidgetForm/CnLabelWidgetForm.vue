@@ -5,7 +5,7 @@
 
 <template>
 	<div class="cn-label-widget-form">
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="text"
 			:label="t('nextcloud-vue', 'Label text')"
 			:placeholder="t('nextcloud-vue', 'Label text')"
@@ -67,6 +67,8 @@
 import { translate as t } from '@nextcloud/l10n'
 import { NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
 import CnColorPicker from '../CnColorPicker/CnColorPicker.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
+import { hasWidgetText } from '../../utils/widgetText.js'
 
 const DEFAULT_CONTENT = Object.freeze({
 	text: '',
@@ -91,6 +93,7 @@ export default {
 	name: 'CnLabelWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		NcCheckboxRadioSwitch,
 		NcTextField,
 		NcSelect,
@@ -190,7 +193,7 @@ export default {
 		 * @return {string[]} the validation errors.
 		 */
 		validate() {
-			if (typeof this.text !== 'string' || this.text.trim() === '') {
+			if (!hasWidgetText(this.text)) {
 				return [t('nextcloud-vue', 'Label text is required')]
 			}
 			return []

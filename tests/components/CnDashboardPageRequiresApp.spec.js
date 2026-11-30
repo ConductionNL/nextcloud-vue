@@ -61,4 +61,40 @@ describe('CnDashboardPage requires-app placeholder', () => {
 		expect(block('.cn-requires-app--compact .cn-requires-app__description')).toMatch(/-webkit-line-clamp: 2;/)
 		expect(block('.cn-requires-app.cn-requires-app .empty-content__icon svg')).toMatch(/max-height: 32px !important;/)
 	})
+
+	/**
+	 * Mount a page whose KPI row holds a tile on another app's data.
+	 *
+	 * @param {boolean} installed Whether that app is installed.
+	 * @return {object} The wrapper.
+	 */
+	function mountKpiRow(installed) {
+		return mount(CnDashboardPage, {
+			propsData: {
+				widgets: [
+					{ id: 'mrr', type: 'test-requires-app', title: 'Recurring revenue', requiresApp: 'shillinq' },
+					{ id: 'grid', type: 'test-requires-app', title: 'Pipeline' },
+				],
+				layout: [{ id: '1', widgetId: 'grid', gridX: 0, gridY: 0, gridWidth: 3, gridHeight: 2 }],
+				kpiRow: ['mrr'],
+				appStatuses: { shillinq: { installed, enabled: installed } },
+			},
+			stubs: { ...stubs, CnKpiGrid: { template: '<div class="kpi"><slot /></div>' } },
+		})
+	}
+
+	it('gates a KPI row tile on its app as the grid does', () => {
+		const cell = mountKpiRow(false).find('[data-testid="cn-dashboard-page-kpi-mrr"]')
+		expect(cell.exists()).toBe(true)
+		expect(cell.find('[data-testid="cn-requires-app"]').exists()).toBe(true)
+		expect(cell.find('.button-vue').text()).toContain('Install shillinq')
+		expect(cell.find('.button-vue').attributes('href')).toBe('/index.php/settings/apps/shillinq')
+		expect(cell.find('.rend').exists()).toBe(false)
+	})
+
+	it('draws the KPI row tile itself once its app is there', () => {
+		const cell = mountKpiRow(true).find('[data-testid="cn-dashboard-page-kpi-mrr"]')
+		expect(cell.find('[data-testid="cn-requires-app"]').exists()).toBe(false)
+		expect(cell.find('.rend').exists()).toBe(true)
+	})
 })

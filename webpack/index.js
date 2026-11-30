@@ -64,6 +64,8 @@
 
 'use strict'
 
+const path = require('path')
+
 /**
  * The value webpack understands as "derive the prefix at runtime".
  *
@@ -242,6 +244,63 @@ const NEXTCLOUD_VUE_INDEX_RULE = Object.freeze({
 	sideEffects: false,
 })
 
+// @nextcloud/vue's chunks that read the body's custom properties with
+// getComputedStyle() per component: read them once per page instead.
+const NEXTCLOUD_VUE_BODY_STYLE_RULE = Object.freeze({
+	test: /[\\/]node_modules[\\/]@nextcloud[\\/]vue[\\/]dist[\\/]chunks[\\/](NcSelect|NcSelectUsers|NcProgressBar)(-[\w-]+)?\.mjs$/,
+	use: Object.freeze([path.join(__dirname, 'body-style-once-loader.js')]),
+})
+
+// The library's lean `@nextcloud/l10n` (dist/esm/utils/leanL10n.js): same
+// answers, DOMPurify only for translations that hold markup.
+const LEAN_L10N = path.join(__dirname, '..', 'dist', 'esm', 'utils', 'leanL10n.js')
+
+/**
+ * A webpack plugin that resolves the app's `@nextcloud/l10n` imports to the
+ * library's lean module, except that module's own import of the package.
+ *
+ * `@nextcloud/l10n`'s `translate()` runs `DOMPurify.sanitize` over every
+ * answer, and DOMPurify re-reads its whole configuration on each call before
+ * it returns a string without `<` unchanged: ~20-40 us per call, thousands of
+ * calls per page load. The lean module asks unsanitized first and sanitizes
+ * only an answer that contains `<`, so every answer is the one l10n gives.
+ */
+class LeanL10nPlugin {
+	/**
+	 * @param {string} [lean] The lean module's file (default: the library's dist).
+	 */
+	constructor(lean = LEAN_L10N) {
+		this.lean = lean
+	}
+
+	/**
+	 * @param {object} compiler The webpack compiler.
+	 */
+	apply(compiler) {
+		compiler.hooks.normalModuleFactory.tap('LeanL10nPlugin', (factory) => {
+			factory.hooks.beforeResolve.tap('LeanL10nPlugin', (data) => {
+				const issuer = data && data.contextInfo ? data.contextInfo.issuer : ''
+				if (data && data.request === '@nextcloud/l10n' && path.resolve(issuer || '.') !== this.lean) {
+					data.request = this.lean
+				}
+			})
+		})
+	}
+}
+
+/**
+ * Wrap a `splitChunks` `chunks` function so it also requires an initial
+ * chunk: the app's own filter stays, async chunks are never taken.
+ *
+ * @param {function(object): boolean} select The app's chunk filter.
+ * @return {function(object): boolean} The narrowed filter.
+ */
+function initialOnly(select) {
+	const narrowed = (chunk) => Boolean(chunk && typeof chunk.canBeInitial === 'function' && chunk.canBeInitial()) && Boolean(select(chunk))
+	narrowed.cnInitialOnly = true
+	return select.cnInitialOnly ? select : narrowed
+}
+
 /**
  * Return a copy of a webpack config that keeps the library's lazy chunks lazy
  * and stops css-loader writing source maps into the JavaScript.
@@ -265,14 +324,27 @@ const NEXTCLOUD_VUE_INDEX_RULE = Object.freeze({
  * - every css-loader gets `sourceMap: false` (JavaScript maps are untouched);
  * - every cache group that would take async chunks (`chunks: 'all'`, set or
  *   inherited) gets `chunks: 'initial'`, so modules only an `import()` needs
- *   stay in their own chunk. A group that sets `chunks: 'async'` or a
- *   function is left alone.
+ *   stay in their own chunk. A `chunks` FUNCTION (e.g. "every entry but
+ *   one") keeps its filter and also requires an initial chunk: portaliq's
+ *   filter of that kind put the library's async chunks into its shared chunk
+ *   (14.95 -> 3.03 MB once narrowed, 27 Nov 2026). A group that sets
+ *   `chunks: 'async'` is left alone.
  * - `@nextcloud/vue`'s index module is marked free of side effects. That
  *   package declares no `sideEffects`, so one `import { NcButton } from
  *   '@nextcloud/vue'` kept every component it lists, with emoji-mart, the date
  *   picker and the markdown stack: 2.2 MB minified for one button. The index
  *   only imports and re-exports, so webpack can link each name to its own
  *   module; each component's own modules and CSS keep their side effects.
+ * - the app's `@nextcloud/l10n` imports resolve to the library's lean module
+ *   (`LeanL10nPlugin`), which gives the same answers but runs DOMPurify only
+ *   on translations that hold markup: a dossiq list page spent ~70 ms per
+ *   load re-reading DOMPurify's configuration for plain labels. Skipped when
+ *   the library's dist is not built (a source checkout).
+ * - `@nextcloud/vue`'s NcSelect, NcSelectUsers and NcProgressBar read the
+ *   body's `--default-clickable-area` / `--default-grid-baseline` once per
+ *   page (`body-style-once-loader.js`). NcSelect read both in every setup():
+ *   each read forces a full style recalculation during the first render,
+ *   ~73 ms on a page with five selects.
  *
  * USAGE
  * -----
@@ -300,7 +372,11 @@ function withLeanBundles(config) {
 
 	const out = { ...config }
 	const rules = config.module && Array.isArray(config.module.rules) ? config.module.rules.map(withoutCssMaps) : []
-	out.module = { ...(config.module || {}), rules: [...rules, { ...NEXTCLOUD_VUE_INDEX_RULE }] }
+	out.module = { ...(config.module || {}), rules: [...rules, { ...NEXTCLOUD_VUE_INDEX_RULE }, { ...NEXTCLOUD_VUE_BODY_STYLE_RULE, use: [...NEXTCLOUD_VUE_BODY_STYLE_RULE.use] }] }
+
+	if (require('fs').existsSync(LEAN_L10N) && !(config.plugins || []).some((plugin) => plugin instanceof LeanL10nPlugin)) {
+		out.plugins = [...(config.plugins || []), new LeanL10nPlugin()]
+	}
 
 	const splitChunks = config.optimization && config.optimization.splitChunks
 	if (splitChunks && typeof splitChunks === 'object') {
@@ -308,13 +384,21 @@ function withLeanBundles(config) {
 		const narrowed = { ...splitChunks }
 		if (topAll) {
 			narrowed.chunks = 'initial'
+		} else if (typeof splitChunks.chunks === 'function') {
+			narrowed.chunks = initialOnly(splitChunks.chunks)
 		}
 		if (splitChunks.cacheGroups && typeof splitChunks.cacheGroups === 'object') {
 			narrowed.cacheGroups = {}
 			for (const [key, group] of Object.entries(splitChunks.cacheGroups)) {
 				const isGroup = group !== null && typeof group === 'object' && !(group instanceof RegExp)
 				const takesAll = isGroup && (group.chunks === 'all' || (group.chunks === undefined && topAll))
-				narrowed.cacheGroups[key] = takesAll ? { ...group, chunks: 'initial' } : group
+				if (takesAll) {
+					narrowed.cacheGroups[key] = { ...group, chunks: 'initial' }
+				} else if (isGroup && typeof group.chunks === 'function') {
+					narrowed.cacheGroups[key] = { ...group, chunks: initialOnly(group.chunks) }
+				} else {
+					narrowed.cacheGroups[key] = group
+				}
 			}
 		}
 		out.optimization = { ...config.optimization, splitChunks: narrowed }
@@ -322,10 +406,81 @@ function withLeanBundles(config) {
 	return out
 }
 
+/**
+ * The library stylesheet file a webpack app should link: the file
+ * `css/index.css` `@import`s (the sheet without the board-look block), or
+ * `css/index.css` itself when it imports nothing.
+ *
+ * @param {function(string): string} [resolve] Resolves a module path (default: `require.resolve`).
+ * @param {function(string): string} [read] Reads a file as UTF-8 (default: `fs.readFileSync`).
+ * @return {string} The absolute path of the stylesheet.
+ */
+function libraryStylesheetSource(resolve = require.resolve, read = (file) => require('fs').readFileSync(file, 'utf8')) {
+	const entry = resolve('@conduction/nextcloud-vue/css/index.css')
+	const imported = /@import\s+(?:url\()?['"]([^'"]+)['"]/.exec(read(entry))
+	return imported ? path.resolve(path.dirname(entry), imported[1]) : entry
+}
+
+/**
+ * A webpack plugin that copies the library stylesheet next to the app's own
+ * CSS, so the page LINKS it instead of a bundle inserting it as text.
+ *
+ * THE PROBLEM
+ * -----------
+ * `import '@conduction/nextcloud-vue/css/index.css'` in an entry makes
+ * style-loader carry the ~1.1 MB sheet as a string in the JavaScript and
+ * insert it on every page load: the bundle is that much bigger, and the browser
+ * parses the CSS again on each load. A linked stylesheet stays parsed in the
+ * browser's cache between loads. Measured on the sandbox reference stack
+ * (27 Nov 2026): launchpad Workspace 884/848/854 -> 828/831/829 ms,
+ * opencatalogi Search 1355/1478 -> 1260/1243 ms, pipelinq Sales
+ * ~-150 ms, OpenRegister Registers first content 1420/1400 -> 1288/1296 ms.
+ *
+ * THE FIX
+ * -------
+ * 1. Add this plugin; it writes `css/nextcloud-vue.css` (git-ignore it).
+ * 2. Link it on every page whose entry used to import the sheet, BEFORE the
+ *    app's own style: `Util::addStyle('<appid>', 'nextcloud-vue')`.
+ * 3. Drop `import '@conduction/nextcloud-vue/css/index.css'` from those entries.
+ *
+ * USAGE
+ * -----
+ * ```js
+ * const { LibraryStylesheetCopy } = require('@conduction/nextcloud-vue/webpack')
+ * webpackConfig.plugins.push(new LibraryStylesheetCopy())
+ * ```
+ *
+ * @param {object} [options] Options.
+ * @param {string} [options.to] Where to write, relative to the webpack
+ *   `context` (the app root). Defaults to `css/nextcloud-vue.css`.
+ * @param {string} [options.from] The stylesheet to copy. Defaults to
+ *   {@link libraryStylesheetSource}().
+ */
+class LibraryStylesheetCopy {
+	constructor(options = {}) {
+		this.to = options.to || path.join('css', 'nextcloud-vue.css')
+		this.from = options.from || null
+	}
+
+	apply(compiler) {
+		compiler.hooks.afterEmit.tap('LibraryStylesheetCopy', () => {
+			const fs = require('fs')
+			const source = this.from || libraryStylesheetSource()
+			const target = path.resolve(compiler.context || process.cwd(), this.to)
+			fs.mkdirSync(path.dirname(target), { recursive: true })
+			fs.copyFileSync(source, target)
+		})
+	}
+}
+
 module.exports = {
 	AUTO_PUBLIC_PATH,
+	LeanL10nPlugin,
+	LibraryStylesheetCopy,
+	NEXTCLOUD_VUE_BODY_STYLE_RULE,
 	NEXTCLOUD_VUE_INDEX_RULE,
 	appVersionDefine,
+	libraryStylesheetSource,
 	withLeanBundles,
 	withPublicPath,
 }

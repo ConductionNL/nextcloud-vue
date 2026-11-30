@@ -38,14 +38,14 @@ describe('dialog.css', () => {
 		expect(css.slice(at, css.indexOf('}', at))).toContain('background-color: color-mix(in srgb, var(--color-main-text) 45%, transparent)')
 	})
 
-	it('scopes every rule under the board container', () => {
+	it('scopes every rule under the board container or the shell frame', () => {
 		const selectors = css.replace(/\/\*[\s\S]*?\*\//g, '').match(/^[^{}@]+(?=\{)/gm).map((s) => s.trim())
 		for (const selector of selectors) {
 			for (const part of selector.split(/,(?![^(]*\))/).map((p) => p.trim())) {
 				if (part.startsWith(BOARD_BODY)) {
 					continue
 				}
-				expect(part).toMatch(/cn-dialog-board|cn-dialog-header|cn-dialog__/)
+				expect(part).toMatch(/cn-dialog-board|cn-dialog--shell|cn-dialog-header|cn-dialog__/)
 			}
 		}
 	})
@@ -62,12 +62,15 @@ describe('dialog.css', () => {
 		expect(css).toMatch(/color-mix\(in srgb, var\(--color-main-text\) 45%, transparent\)/)
 	})
 
-	it('draws the header: 20px/700 title, 13px/700 eyebrow, 36px round close', () => {
-		expect(css).toMatch(/\.cn-dialog-header__title\s*\{[^}]*font-size:\s*20px;[^}]*font-weight:\s*700/)
+	it('draws the header: 20px/700 title, 13px/600 kicker, 36px round close', () => {
+		// The title rule holds in both looks (dialog-shell REQ-DG-023); the
+		// board sets it at 20px.
+		expect(css).toMatch(/\.cn-dialog-header__title\s*\{[^}]*font-weight:\s*700/)
+		expect(css).toMatch(/\.cn-dialog-board \.cn-dialog-header \.cn-dialog-header__title\s*\{[^}]*font-size:\s*20px;/)
 		// The boards set the title at the font's normal line height (24px at
 		// 20px, DqNieuweZaak, DqUwWachtrij), not 1.3.
 		expect(css).toMatch(/\.cn-dialog-header__title\s*\{[^}]*line-height:\s*normal;/)
-		expect(css).toMatch(/\.cn-dialog-header__eyebrow\s*\{[^}]*font-size:\s*13px;[^}]*font-weight:\s*700;[^}]*letter-spacing:\s*var\(--cn-dialog-eyebrow-tracking/)
+		expect(css).toMatch(/\.cn-dialog-header__eyebrow\s*\{[^}]*font-size:\s*13px;[^}]*font-weight:\s*600;[^}]*letter-spacing:\s*var\(--cn-dialog-eyebrow-tracking/)
 		expect(css).toMatch(/\.cn-dialog-header__close(\.button-vue)?\s*\{[^}]*width:\s*36px;[^}]*height:\s*36px;[^}]*border-radius:\s*50%/)
 	})
 

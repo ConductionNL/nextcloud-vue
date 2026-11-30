@@ -42,7 +42,9 @@ export const FLOW_TASKS_URL = '/apps/openregister/api/flow-tasks'
 // "the reminders" without the engine learning what a reminder is. It widens
 // nothing: it narrows within the inbox the session already decides.
 // `openFirst` asks open tasks before finished ones, a sort the engine applies.
-const ALLOWED_PARAMS = ['scope', 'state', 'isTerminal', 'priority', 'kind', 'overdue', 'dueAfter', 'dueBefore', 'objectUuid', 'sort', 'openFirst', 'limit', 'offset']
+// `_search` narrows to the tasks whose title or description holds the term,
+// in the datastore (openregister flow-tasks, the inbox's search term).
+const ALLOWED_PARAMS = ['scope', 'state', 'isTerminal', 'priority', 'kind', 'overdue', 'dueAfter', 'dueBefore', 'objectUuid', 'sort', 'openFirst', 'limit', 'offset', '_search']
 
 /**
  * The flat body `POST /api/flow-tasks` takes for a task on a record.

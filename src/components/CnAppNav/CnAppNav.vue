@@ -400,6 +400,7 @@
 			     host app's NcAppSettingsDialog via cnOpenUserSettings. -->
 			<NcAppNavigationSettings
 				v-if="showSettingsFoldout"
+				ref="settingsFoldout"
 				:name="settingsFoldoutLabel"
 				:class="{ 'cn-app-nav__settings--first': settingsFirst }"
 				data-testid="cn-nav-settings">
@@ -1218,6 +1219,17 @@ export default {
 		 *
 		 * @return {boolean}
 		 */
+		/**
+		 * Whether the entry marked current is one of the Settings foldout's
+		 * entries, so the foldout must be open for the reader to see it.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 */
+		settingsHoldsActive() {
+			return this.settingsItems.some((item) => !this.isCaption(item) && this.isActive(item))
+		},
+
 		showSettingsFoldout() {
 			return this.settingsItems.length > 0 || this.includePersonalSettings
 				|| this.roadmapEntry !== null || this.documentationEntry !== null
@@ -1495,6 +1507,20 @@ export default {
 	},
 
 	watch: {
+		/**
+		 * Open the Settings foldout when the route moves onto one of its
+		 * entries; never close it.
+		 *
+		 * @param {boolean} holds Whether the current entry is in the foldout.
+		 * @return {void}
+		 * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 */
+		settingsHoldsActive(holds) {
+			if (holds) {
+				this.$nextTick(() => this.openSettingsForActive())
+			}
+		},
+
 		activeRouteName: {
 			immediate: true,
 			handler(_current, previous) {
@@ -1539,7 +1565,39 @@ export default {
 		this._unfilledParamWarned = new Set()
 	},
 
+	/**
+	 * Open the Settings foldout when the page loads on one of its entries.
+	 *
+	 * @return {void}
+	 * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+	 */
+	mounted() {
+		if (this.settingsHoldsActive) {
+			this.$nextTick(() => this.openSettingsForActive())
+		}
+	},
+
 	methods: {
+		/**
+		 * Unfold the Settings foldout when it holds the current entry and is
+		 * closed. NcAppNavigationSettings keeps its open state to itself and
+		 * takes no prop for it, so this presses its own toggle, which is the
+		 * element carrying `aria-expanded`.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 */
+		openSettingsForActive() {
+			if (!this.settingsHoldsActive) {
+				return
+			}
+			const root = this.$refs.settingsFoldout?.$el
+			const toggle = root instanceof Element ? root.querySelector('[aria-expanded]') : null
+			if (toggle && toggle.getAttribute('aria-expanded') !== 'true') {
+				toggle.click()
+			}
+		},
+
 		/**
 		 * Whether an entry's count asks for attention (`counterVariant:
 		 * "attention"`): the red pill under the board look, the counter

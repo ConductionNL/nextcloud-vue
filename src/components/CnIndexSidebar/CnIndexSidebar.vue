@@ -31,195 +31,206 @@
 					<slot name="search-above" />
 				</div>
 
-				<div class="cn-index-sidebar__section">
-					<!-- The board look names the field by its hint, as the list's
-					     own search field, with the magnifier (DqZakenSorteren). -->
-					<NcTextField
-						:modelValue="searchValue || ''"
-						:placeholder="searchPlaceholder"
-						:label="isBoardLook ? searchPlaceholder : searchLabel"
-						@update:modelValue="$emit('search', $event)">
-						<template v-if="isBoardLook" #icon>
-							<Magnify :size="18" />
-						</template>
-					</NcTextField>
-				</div>
-
-				<!-- Sort (list, card and map views; the table sorts by its headers):
-				     the field, the direction and the order the list has now. -->
-				<div v-if="sortOptions.length > 0" class="cn-index-sidebar__section cn-index-sidebar__sort" data-testid="cn-index-sidebar-sort">
-					<h3>{{ t('nextcloud-vue', 'Sort') }}</h3>
-					<NcSelect
-						:modelValue="sortSelected"
-						:options="sortOptions"
-						label="label"
-						:clearable="false"
-						:inputLabel="t('nextcloud-vue', 'Sort by')"
-						@update:modelValue="onSortField" />
-					<template v-if="isBoardLook">
-						<h4 :id="sortDirectionLabelId" class="cn-index-sidebar__sort-direction-label">
-							{{ t('nextcloud-vue', 'Direction') }}
-						</h4>
-						<CnSegmentedControl
-							class="cn-index-sidebar__sort-direction-segments"
-							data-testid="cn-index-sidebar-sort-direction-segments"
-							stretch
-							:options="sortDirectionOptions"
-							:modelValue="sortDirection"
-							:ariaLabelledby="sortDirectionLabelId"
-							@update:modelValue="onSortDirection">
-							<template #option="{ option }">
-								<ArrowUp v-if="option.value === 'asc'" :size="16" />
-								<ArrowDown v-else :size="16" />
-								<span class="cn-segmented-control__label">{{ option.label }}</span>
-							</template>
-						</CnSegmentedControl>
-					</template>
-					<div v-else
-						class="cn-index-sidebar__sort-direction"
-						role="radiogroup"
-						:aria-label="t('nextcloud-vue', 'Direction')">
-						<NcCheckboxRadioSwitch
-							type="radio"
-							name="cn-index-sidebar-sort-direction"
-							value="asc"
-							:modelValue="sortDirection"
-							:disabled="!sortSelected || sortSelected.fixed === true"
-							@update:modelValue="onSortDirection">
-							{{ t('nextcloud-vue', 'Ascending') }}
-						</NcCheckboxRadioSwitch>
-						<NcCheckboxRadioSwitch
-							type="radio"
-							name="cn-index-sidebar-sort-direction"
-							value="desc"
-							:modelValue="sortDirection"
-							:disabled="!sortSelected || sortSelected.fixed === true"
-							@update:modelValue="onSortDirection">
-							{{ t('nextcloud-vue', 'Descending') }}
-						</NcCheckboxRadioSwitch>
-					</div>
-					<p class="cn-index-sidebar__sort-current" data-testid="cn-index-sidebar-sort-current">
-						{{ currentSortText }}
-					</p>
-				</div>
-
-				<div v-if="hasActiveFilters && !isBoardLook" class="cn-index-sidebar__section">
-					<NcButton variant="tertiary" @click="onClearAll">
-						<template #icon>
-							<FilterRemoveOutline :size="20" />
-						</template>
-						{{ clearAllLabel }}
-					</NcButton>
-				</div>
-
-				<div v-if="schemaFilters.length > 0" class="cn-index-sidebar__section">
-					<!-- The board look: "Alles wissen" beside the heading (DqZakenSorteren). -->
-					<div v-if="isBoardLook" class="cn-index-sidebar__filters-head" data-testid="cn-index-sidebar-filters-head">
-						<h3>{{ filtersLabel }}</h3>
-						<button
-							v-if="hasActiveFilters"
-							type="button"
-							class="cn-index-sidebar__filters-clear"
-							@click="onClearAll">
-							{{ clearAllLabel }}
-						</button>
-					</div>
-					<h3 v-else>
-						{{ filtersLabel }}
-					</h3>
-					<div
-						v-for="filter in schemaFilters"
-						:key="filter.key"
-						class="cn-index-sidebar__filter-group">
-						<div class="cn-index-sidebar__filter-header">
-							<span class="cn-index-sidebar__filter-label">{{ filter.label }}</span>
-							<NcPopover v-if="filter.description" popupRole="dialog">
-								<template #trigger>
-									<NcButton
-										variant="tertiary-no-background"
-										:aria-label="filter.label + ' info'"
-										class="cn-index-sidebar__info-btn">
-										<template #icon>
-											<InformationOutline :size="16" />
-										</template>
-									</NcButton>
-								</template>
-								<p class="cn-index-sidebar__filter-description">
-									{{ filter.description }}
-								</p>
-							</NcPopover>
-						</div>
-						<!-- A window, not a list of values: two bounds and a
-						     preset, emitted as the `{ from, to }` the range
-						     filters upstream are already spelled in. -->
-						<CnDateRangePicker
-							v-if="filter.type === 'date-range'"
-							class="cn-index-sidebar__date-range"
-							:modelValue="getRangeValue(filter)"
-							:presets="filter.presets || rangePresets"
-							:fromLabel="filter.fromLabel || fromLabel"
-							:toLabel="filter.toLabel || toLabel"
-							:presetLabel="filter.label"
-							@update:modelValue="onRangeChange(filter.key, $event)" />
-						<!-- One on/off question (`inputControl: "switch"`): DqZaken
-						     "Ook concepten van anderen tonen". -->
-						<NcCheckboxRadioSwitch
-							v-else-if="filter.type === 'switch'"
-							type="switch"
-							class="cn-index-sidebar__filter-switch"
-							:modelValue="isChecked(filter, true)"
-							:data-testid="`cn-index-sidebar-switch-${filter.key}`"
-							@update:modelValue="onTextChange(filter.key, $event === true ? 'true' : '')">
-							{{ filter.switchLabel }}
-						</NcCheckboxRadioSwitch>
+				<!-- The library's own sections mount once the sidebar has been
+				     open: a closed sidebar shows none of them, and on a list page
+				     they were ~40% of the boot's component instances. The
+				     consumer slots stay mounted. -->
+				<template v-if="hasBeenOpen">
+					<div class="cn-index-sidebar__section">
+						<!-- The board look names the field by its hint, as the list's
+						     own search field, with the magnifier (DqZakenSorteren). -->
 						<NcTextField
-							v-else-if="filter.type === 'text'"
-							class="cn-index-sidebar__filter-text"
-							:modelValue="getTextValue(filter)"
-							:label="filter.label"
-							:placeholder="filter.label"
-							@update:modelValue="onTextChange(filter.key, $event)" />
-						<!-- The board look: a short field as checkbox rows with counts. -->
-						<fieldset
-							v-else-if="checklistOptions(filter)"
-							class="cn-index-sidebar__checklist"
-							:data-testid="`cn-index-sidebar-checklist-${filter.key}`">
-							<legend class="hidden-visually">
-								{{ filter.label }}
-							</legend>
-							<label
-								v-for="option in checklistOptions(filter)"
-								:key="`${filter.key}-${option.id}`"
-								class="cn-index-sidebar__checklist-row"
-								data-testid="cn-index-sidebar-checklist-row">
-								<input
-									type="checkbox"
-									:checked="isChecked(filter, option.id)"
-									@change="onChecklistToggle(filter, option.id, $event.target.checked)">
-								<span class="cn-index-sidebar__checklist-label">{{ option.label }}</span>
-								<span v-if="option.count !== null" class="cn-index-sidebar__checklist-count">{{ option.count }}</span>
-							</label>
-						</fieldset>
+							:modelValue="searchValue || ''"
+							:placeholder="searchPlaceholder"
+							:label="isBoardLook ? searchPlaceholder : searchLabel"
+							@update:modelValue="$emit('search', $event)">
+							<template v-if="isBoardLook" #icon>
+								<Magnify :size="18" />
+							</template>
+						</NcTextField>
+					</div>
+
+					<!-- Sort (list, card and map views; the table sorts by its headers):
+					     the field, the direction and the order the list has now. -->
+					<div v-if="sortOptions.length > 0" class="cn-index-sidebar__section cn-index-sidebar__sort" data-testid="cn-index-sidebar-sort">
+						<h3>{{ t('nextcloud-vue', 'Sort') }}</h3>
 						<NcSelect
-							v-else
-							class="cn-index-sidebar__select"
-							:modelValue="getSelectedFilterOptions(filter)"
-							:options="getFilterOptions(filter)"
-							:loading="isLoadingOptions(filter)"
-							placeholder="Select..."
-							:inputLabel="filter.label"
-							:multiple="filter.multiple !== false"
-							:keepOpen="filter.multiple !== false"
-							:clearable="true"
-							@update:modelValue="onFilterChange(filter.key, $event)" />
-						<!-- `facetNote`: what the filter reads, under it. -->
-						<p v-if="filter.note"
-							class="cn-index-sidebar__filter-note"
-							:data-testid="`cn-index-sidebar-note-${filter.key}`">
-							{{ filter.note }}
+							:modelValue="sortSelected"
+							:options="sortOptions"
+							label="label"
+							:clearable="false"
+							:inputLabel="t('nextcloud-vue', 'Sort by')"
+							@update:modelValue="onSortField" />
+						<template v-if="isBoardLook">
+							<h4 :id="sortDirectionLabelId" class="cn-index-sidebar__sort-direction-label">
+								{{ t('nextcloud-vue', 'Direction') }}
+							</h4>
+							<CnSegmentedControl
+								class="cn-index-sidebar__sort-direction-segments"
+								data-testid="cn-index-sidebar-sort-direction-segments"
+								stretch
+								:options="sortDirectionOptions"
+								:modelValue="sortDirection"
+								:ariaLabelledby="sortDirectionLabelId"
+								@update:modelValue="onSortDirection">
+								<template #option="{ option }">
+									<ArrowUp v-if="option.value === 'asc'" :size="16" />
+									<ArrowDown v-else :size="16" />
+									<span class="cn-segmented-control__label">{{ option.label }}</span>
+								</template>
+							</CnSegmentedControl>
+						</template>
+						<div v-else
+							class="cn-index-sidebar__sort-direction"
+							role="radiogroup"
+							:aria-label="t('nextcloud-vue', 'Direction')">
+							<NcCheckboxRadioSwitch
+								type="radio"
+								name="cn-index-sidebar-sort-direction"
+								value="asc"
+								:modelValue="sortDirection"
+								:disabled="!sortSelected || sortSelected.fixed === true"
+								@update:modelValue="onSortDirection">
+								{{ t('nextcloud-vue', 'Ascending') }}
+							</NcCheckboxRadioSwitch>
+							<NcCheckboxRadioSwitch
+								type="radio"
+								name="cn-index-sidebar-sort-direction"
+								value="desc"
+								:modelValue="sortDirection"
+								:disabled="!sortSelected || sortSelected.fixed === true"
+								@update:modelValue="onSortDirection">
+								{{ t('nextcloud-vue', 'Descending') }}
+							</NcCheckboxRadioSwitch>
+						</div>
+						<p class="cn-index-sidebar__sort-current" data-testid="cn-index-sidebar-sort-current">
+							{{ currentSortText }}
 						</p>
 					</div>
-				</div>
+
+					<div v-if="hasActiveFilters && !isBoardLook" class="cn-index-sidebar__section">
+						<NcButton variant="tertiary" @click="onClearAll">
+							<template #icon>
+								<FilterRemoveOutline :size="20" />
+							</template>
+							{{ clearAllLabel }}
+						</NcButton>
+					</div>
+
+					<div v-if="schemaFilters.length > 0" class="cn-index-sidebar__section">
+						<!-- The board look: "Alles wissen" beside the heading (DqZakenSorteren). -->
+						<div v-if="isBoardLook" class="cn-index-sidebar__filters-head" data-testid="cn-index-sidebar-filters-head">
+							<h3>{{ filtersLabel }}</h3>
+							<button
+								v-if="hasActiveFilters"
+								type="button"
+								class="cn-index-sidebar__filters-clear"
+								@click="onClearAll">
+								{{ clearAllLabel }}
+							</button>
+						</div>
+						<h3 v-else>
+							{{ filtersLabel }}
+						</h3>
+						<div
+							v-for="filter in schemaFilters"
+							:key="filter.key"
+							class="cn-index-sidebar__filter-group">
+							<div class="cn-index-sidebar__filter-header">
+								<span class="cn-index-sidebar__filter-label">{{ filter.label }}</span>
+								<NcPopover v-if="filter.description" popupRole="dialog">
+									<template #trigger>
+										<NcButton
+											variant="tertiary-no-background"
+											:aria-label="filter.label + ' info'"
+											class="cn-index-sidebar__info-btn">
+											<template #icon>
+												<InformationOutline :size="16" />
+											</template>
+										</NcButton>
+									</template>
+									<p class="cn-index-sidebar__filter-description">
+										{{ filter.description }}
+									</p>
+								</NcPopover>
+							</div>
+							<!-- A window, not a list of values: two bounds and a
+							     preset, emitted as the `{ from, to }` the range
+							     filters upstream are already spelled in. -->
+							<!-- Mounted once the sidebar has been open: each picker reads
+							     the page width on mount, a forced style recalculation,
+							     and a closed sidebar shows none of them. -->
+							<template v-if="filter.type === 'date-range'">
+								<CnDateRangePicker
+									v-if="hasBeenOpen"
+									class="cn-index-sidebar__date-range"
+									:modelValue="getRangeValue(filter)"
+									:presets="filter.presets || rangePresets"
+									:fromLabel="filter.fromLabel || fromLabel"
+									:toLabel="filter.toLabel || toLabel"
+									:presetLabel="filter.label"
+									@update:modelValue="onRangeChange(filter.key, $event)" />
+							</template>
+							<!-- One on/off question (`inputControl: "switch"`): DqZaken
+							     "Ook concepten van anderen tonen". -->
+							<NcCheckboxRadioSwitch
+								v-else-if="filter.type === 'switch'"
+								type="switch"
+								class="cn-index-sidebar__filter-switch"
+								:modelValue="isChecked(filter, true)"
+								:data-testid="`cn-index-sidebar-switch-${filter.key}`"
+								@update:modelValue="onTextChange(filter.key, $event === true ? 'true' : '')">
+								{{ filter.switchLabel }}
+							</NcCheckboxRadioSwitch>
+							<NcTextField
+								v-else-if="filter.type === 'text'"
+								class="cn-index-sidebar__filter-text"
+								:modelValue="getTextValue(filter)"
+								:label="filter.label"
+								:placeholder="filter.label"
+								@update:modelValue="onTextChange(filter.key, $event)" />
+							<!-- The board look: a short field as checkbox rows with counts. -->
+							<fieldset
+								v-else-if="checklistOptions(filter)"
+								class="cn-index-sidebar__checklist"
+								:data-testid="`cn-index-sidebar-checklist-${filter.key}`">
+								<legend class="hidden-visually">
+									{{ filter.label }}
+								</legend>
+								<label
+									v-for="option in checklistOptions(filter)"
+									:key="`${filter.key}-${option.id}`"
+									class="cn-index-sidebar__checklist-row"
+									data-testid="cn-index-sidebar-checklist-row">
+									<input
+										type="checkbox"
+										:checked="isChecked(filter, option.id)"
+										@change="onChecklistToggle(filter, option.id, $event.target.checked)">
+									<span class="cn-index-sidebar__checklist-label">{{ option.label }}</span>
+									<span v-if="option.count !== null" class="cn-index-sidebar__checklist-count">{{ option.count }}</span>
+								</label>
+							</fieldset>
+							<NcSelect
+								v-else
+								class="cn-index-sidebar__select"
+								:modelValue="getSelectedFilterOptions(filter)"
+								:options="getFilterOptions(filter)"
+								:loading="isLoadingOptions(filter)"
+								placeholder="Select..."
+								:inputLabel="filter.label"
+								:multiple="filter.multiple !== false"
+								:keepOpen="filter.multiple !== false"
+								:clearable="true"
+								@update:modelValue="onFilterChange(filter.key, $event)" />
+							<!-- `facetNote`: what the filter reads, under it. -->
+							<p v-if="filter.note"
+								class="cn-index-sidebar__filter-note"
+								:data-testid="`cn-index-sidebar-note-${filter.key}`">
+								{{ filter.note }}
+							</p>
+						</div>
+					</div>
+				</template>
 
 				<slot name="search-extra" />
 			</div>
@@ -235,134 +246,136 @@
 			</template>
 
 			<div class="cn-index-sidebar__tab-content">
-				<div class="cn-sidebar-columns">
-					<h3>{{ columnsHeading }}</h3>
-					<p class="cn-sidebar-columns__description">
-						{{ columnsDescription }}
-					</p>
+				<template v-if="hasBeenOpen">
+					<div class="cn-sidebar-columns">
+						<h3>{{ columnsHeading }}</h3>
+						<p class="cn-sidebar-columns__description">
+							{{ columnsDescription }}
+						</p>
 
-					<!-- Order and pin the visible columns. Drag and the Move buttons
-					     call the same method (moveColumn); the table header is not a drag target. -->
-					<div
-						v-if="personalColumns && orderedVisible.length > 0"
-						class="cn-sidebar-columns__order"
-						data-testid="cn-sidebar-columns-order">
-						<h4>{{ t('nextcloud-vue', 'Order and pin') }}</h4>
-						<ol class="cn-sidebar-columns__order-list">
-							<li
-								v-for="(item, index) in orderedVisible"
-								:key="item.key"
-								class="cn-sidebar-columns__order-item"
-								:class="{ 'cn-sidebar-columns__order-item--pinned': index < pinnedCount }"
-								draggable="true"
-								data-testid="cn-sidebar-columns-order-item"
-								@dragstart="dragFrom = index"
-								@dragover.prevent
-								@drop.prevent="onDropColumn(index)">
-								<DragVertical :size="18" class="cn-sidebar-columns__handle" aria-hidden="true" />
-								<span class="cn-sidebar-columns__order-label">{{ item.label }}</span>
-								<NcButton
-									variant="tertiary"
-									:disabled="index === 0 || index === pinnedCount"
-									:aria-label="t('nextcloud-vue', 'Move {column} up', { column: item.label })"
-									data-testid="cn-sidebar-columns-up"
-									@click="moveColumn(index, index - 1)">
-									<template #icon>
-										<ChevronUp :size="18" />
-									</template>
-								</NcButton>
-								<NcButton
-									variant="tertiary"
-									:disabled="index === orderedVisible.length - 1 || index === pinnedCount - 1"
-									:aria-label="t('nextcloud-vue', 'Move {column} down', { column: item.label })"
-									data-testid="cn-sidebar-columns-down"
-									@click="moveColumn(index, index + 1)">
-									<template #icon>
-										<ChevronDown :size="18" />
-									</template>
-								</NcButton>
-								<NcButton
-									variant="tertiary"
-									:aria-pressed="String(index < pinnedCount)"
-									:aria-label="index < pinnedCount ? t('nextcloud-vue', 'Unpin {column}', { column: item.label }) : t('nextcloud-vue', 'Pin {column}', { column: item.label })"
-									data-testid="cn-sidebar-columns-pin"
-									@click="togglePin(index)">
-									<template #icon>
-										<Pin v-if="index < pinnedCount" :size="18" />
-										<PinOutline v-else :size="18" />
-									</template>
-								</NcButton>
-							</li>
-						</ol>
-						<NcButton
-							variant="tertiary"
-							data-testid="cn-sidebar-columns-reset"
-							@click="$emit('columns-reset')">
-							{{ t('nextcloud-vue', 'Reset columns') }}
-						</NcButton>
-					</div>
-
-					<template v-if="allColumns.length > 0 || allGroups.length > 0">
-						<!-- Schema properties group (collapsible) -->
-						<div v-if="allColumns.length > 0" class="cn-sidebar-columns__group cn-sidebar-columns__group--collapsible">
-							<div class="cn-sidebar-columns__group-header" @click="propertiesExpanded = !propertiesExpanded">
-								<ChevronDown v-if="propertiesExpanded" :size="20" />
-								<ChevronRight v-else :size="20" />
-								<h4>{{ resolvedPropertiesLabel }}</h4>
-								<NcCheckboxRadioSwitch
-									:modelValue="isGroupAllVisible(allColumns)"
-									class="cn-sidebar-columns__select-all"
-									@click.stop
-									@update:modelValue="toggleGroupAll(allColumns)">
-									All
-								</NcCheckboxRadioSwitch>
-							</div>
-							<div v-if="propertiesExpanded" class="cn-sidebar-columns__group-content">
-								<NcCheckboxRadioSwitch
-									v-for="col in allColumns"
-									:key="col.key"
-									:modelValue="isColumnVisible(col.key)"
-									@update:modelValue="toggleColumn(col.key)">
-									{{ col.label }}
-								</NcCheckboxRadioSwitch>
-							</div>
-						</div>
-
-						<!-- Extra column groups (built-in Metadata + external) -->
+						<!-- Order and pin the visible columns. Drag and the Move buttons
+						     call the same method (moveColumn); the table header is not a drag target. -->
 						<div
-							v-for="group in allGroups"
-							:key="group.id"
-							class="cn-sidebar-columns__group cn-sidebar-columns__group--collapsible">
-							<div class="cn-sidebar-columns__group-header" @click="toggleGroup(group.id)">
-								<ChevronDown v-if="expandedGroups[group.id]" :size="20" />
-								<ChevronRight v-else :size="20" />
-								<h4 :lang="langOf(group.label)">
-									{{ shown(group.label) }}
-								</h4>
-								<NcCheckboxRadioSwitch
-									:modelValue="isGroupAllVisible(group.columns)"
-									class="cn-sidebar-columns__select-all"
-									@click.stop
-									@update:modelValue="toggleGroupAll(group.columns)">
-									All
-								</NcCheckboxRadioSwitch>
-							</div>
-							<div v-if="expandedGroups[group.id]" class="cn-sidebar-columns__group-content">
-								<NcCheckboxRadioSwitch
-									v-for="col in group.columns"
-									:key="col.key"
-									:modelValue="isColumnVisible(col.key)"
-									@update:modelValue="toggleColumn(col.key)">
-									{{ shown(col.label) }}
-								</NcCheckboxRadioSwitch>
-							</div>
+							v-if="personalColumns && orderedVisible.length > 0"
+							class="cn-sidebar-columns__order"
+							data-testid="cn-sidebar-columns-order">
+							<h4>{{ t('nextcloud-vue', 'Order and pin') }}</h4>
+							<ol class="cn-sidebar-columns__order-list">
+								<li
+									v-for="(item, index) in orderedVisible"
+									:key="item.key"
+									class="cn-sidebar-columns__order-item"
+									:class="{ 'cn-sidebar-columns__order-item--pinned': index < pinnedCount }"
+									draggable="true"
+									data-testid="cn-sidebar-columns-order-item"
+									@dragstart="dragFrom = index"
+									@dragover.prevent
+									@drop.prevent="onDropColumn(index)">
+									<DragVertical :size="18" class="cn-sidebar-columns__handle" aria-hidden="true" />
+									<span class="cn-sidebar-columns__order-label">{{ item.label }}</span>
+									<NcButton
+										variant="tertiary"
+										:disabled="index === 0 || index === pinnedCount"
+										:aria-label="t('nextcloud-vue', 'Move {column} up', { column: item.label })"
+										data-testid="cn-sidebar-columns-up"
+										@click="moveColumn(index, index - 1)">
+										<template #icon>
+											<ChevronUp :size="18" />
+										</template>
+									</NcButton>
+									<NcButton
+										variant="tertiary"
+										:disabled="index === orderedVisible.length - 1 || index === pinnedCount - 1"
+										:aria-label="t('nextcloud-vue', 'Move {column} down', { column: item.label })"
+										data-testid="cn-sidebar-columns-down"
+										@click="moveColumn(index, index + 1)">
+										<template #icon>
+											<ChevronDown :size="18" />
+										</template>
+									</NcButton>
+									<NcButton
+										variant="tertiary"
+										:aria-pressed="String(index < pinnedCount)"
+										:aria-label="index < pinnedCount ? t('nextcloud-vue', 'Unpin {column}', { column: item.label }) : t('nextcloud-vue', 'Pin {column}', { column: item.label })"
+										data-testid="cn-sidebar-columns-pin"
+										@click="togglePin(index)">
+										<template #icon>
+											<Pin v-if="index < pinnedCount" :size="18" />
+											<PinOutline v-else :size="18" />
+										</template>
+									</NcButton>
+								</li>
+							</ol>
+							<NcButton
+								variant="tertiary"
+								data-testid="cn-sidebar-columns-reset"
+								@click="$emit('columns-reset')">
+								{{ t('nextcloud-vue', 'Reset columns') }}
+							</NcButton>
 						</div>
-					</template>
 
-					<p v-else class="cn-sidebar-columns__empty">
-						No columns available. Provide a schema to auto-generate columns.
-					</p>
-				</div>
+						<template v-if="allColumns.length > 0 || allGroups.length > 0">
+							<!-- Schema properties group (collapsible) -->
+							<div v-if="allColumns.length > 0" class="cn-sidebar-columns__group cn-sidebar-columns__group--collapsible">
+								<div class="cn-sidebar-columns__group-header" @click="propertiesExpanded = !propertiesExpanded">
+									<ChevronDown v-if="propertiesExpanded" :size="20" />
+									<ChevronRight v-else :size="20" />
+									<h4>{{ resolvedPropertiesLabel }}</h4>
+									<NcCheckboxRadioSwitch
+										:modelValue="isGroupAllVisible(allColumns)"
+										class="cn-sidebar-columns__select-all"
+										@click.stop
+										@update:modelValue="toggleGroupAll(allColumns)">
+										All
+									</NcCheckboxRadioSwitch>
+								</div>
+								<div v-if="propertiesExpanded" class="cn-sidebar-columns__group-content">
+									<NcCheckboxRadioSwitch
+										v-for="col in allColumns"
+										:key="col.key"
+										:modelValue="isColumnVisible(col.key)"
+										@update:modelValue="toggleColumn(col.key)">
+										{{ col.label }}
+									</NcCheckboxRadioSwitch>
+								</div>
+							</div>
+
+							<!-- Extra column groups (built-in Metadata + external) -->
+							<div
+								v-for="group in allGroups"
+								:key="group.id"
+								class="cn-sidebar-columns__group cn-sidebar-columns__group--collapsible">
+								<div class="cn-sidebar-columns__group-header" @click="toggleGroup(group.id)">
+									<ChevronDown v-if="expandedGroups[group.id]" :size="20" />
+									<ChevronRight v-else :size="20" />
+									<h4 :lang="langOf(group.label)">
+										{{ shown(group.label) }}
+									</h4>
+									<NcCheckboxRadioSwitch
+										:modelValue="isGroupAllVisible(group.columns)"
+										class="cn-sidebar-columns__select-all"
+										@click.stop
+										@update:modelValue="toggleGroupAll(group.columns)">
+										All
+									</NcCheckboxRadioSwitch>
+								</div>
+								<div v-if="expandedGroups[group.id]" class="cn-sidebar-columns__group-content">
+									<NcCheckboxRadioSwitch
+										v-for="col in group.columns"
+										:key="col.key"
+										:modelValue="isColumnVisible(col.key)"
+										@update:modelValue="toggleColumn(col.key)">
+										{{ shown(col.label) }}
+									</NcCheckboxRadioSwitch>
+								</div>
+							</div>
+						</template>
+
+						<p v-else class="cn-sidebar-columns__empty">
+							No columns available. Provide a schema to auto-generate columns.
+						</p>
+					</div>
+				</template>
 
 				<slot name="columns-extra" />
 			</div>
@@ -742,6 +755,8 @@ export default {
 	data() {
 		return {
 			internalOpen: this.open,
+			/** Whether the sidebar has been open; the date-range pickers mount from then on. */
+			hasBeenOpen: this.open !== false,
 			internalActiveTab: this.defaultTab,
 			/** Index of the column being dragged in the Order and pin list, or -1. */
 			dragFrom: -1,
@@ -1033,6 +1048,9 @@ export default {
 		},
 
 		internalOpen(val) {
+			if (val) {
+				this.hasBeenOpen = true
+			}
 			this.$emit('update:open', val)
 		},
 
@@ -1437,13 +1455,15 @@ export default {
 					})
 					const response = await axios.get(url, { params: { _limit: source.limit || 200 } })
 					const rows = response?.data?.results || response?.data || []
-					const valueField = source.valueField || '@self.uuid'
 					const labelField = source.labelField || 'title'
 					const options = rows
-						.map((row) => ({
-							id: this.readPath(row, valueField),
-							label: String(this.readPath(row, labelField) ?? this.readPath(row, valueField) ?? ''),
-						}))
+						.map((row) => {
+							const id = this.referenceOptionValue(row, source)
+							return {
+								id,
+								label: String(this.readPath(row, labelField) ?? id ?? ''),
+							}
+						})
 						.filter((option) => option.id !== null && option.id !== undefined && option.id !== '')
 						.sort((a, b) => a.label.localeCompare(b.label))
 					this.referenceOptions = { ...this.referenceOptions, [filter.key]: options }
@@ -1455,6 +1475,34 @@ export default {
 					this.referenceLoading = { ...this.referenceLoading, [filter.key]: false }
 				}
 			}))
+		},
+
+		/**
+		 * The value a reference option carries: the referenced object's uuid.
+		 *
+		 * `optionsSource.valueField` names it when declared. Otherwise the row's
+		 * own `id`, which is where OpenRegister puts the uuid, then `@self.id`,
+		 * then the older `@self.uuid`. The default used to be `@self.uuid` alone,
+		 * a key OpenRegister rows no longer carry, so every option of an
+		 * undeclared source was dropped and the picker said "No results"
+		 * (dossiq Tasks › Case, measured 30 Nov 2026). The v2 manifest schema
+		 * already documents `id` as the default.
+		 *
+		 * @param {object} row The row from the source list.
+		 * @param {object} source The filter's `optionsSource`.
+		 * @return {string|number|undefined} The value, or undefined when the row names none.
+		 */
+		referenceOptionValue(row, source) {
+			if (source && source.valueField) {
+				return this.readPath(row, source.valueField)
+			}
+			for (const path of ['id', '@self.id', '@self.uuid']) {
+				const value = this.readPath(row, path)
+				if (value !== null && value !== undefined && value !== '') {
+					return value
+				}
+			}
+			return undefined
 		},
 
 		/**

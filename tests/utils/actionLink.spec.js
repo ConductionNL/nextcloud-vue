@@ -89,6 +89,26 @@ describe('actionLink (actionsDispatcher)', () => {
 			.toEqual({ href: '#/cases/9', to: '/cases/9', external: false })
 	})
 
+	it('links a page of the instance to its own path, never through the router', () => {
+		const router = makeRouter()
+		const link = actionLink(
+			{ type: 'navigate', target: '/index.php/apps/filinq/api/digitisation/projects/@objectId/separators?box=117' },
+			{ router, tokenCtx: { objectId: 'p1' } },
+		)
+		expect(link).toEqual({
+			href: '/index.php/apps/filinq/api/digitisation/projects/p1/separators?box=117',
+			to: null,
+			external: true,
+			pageLoad: true,
+		})
+		expect(router.resolve).not.toHaveBeenCalled()
+	})
+
+	it('marks neither an in-app nor an external target as a page load', () => {
+		expect(actionLink({ type: 'navigate', target: 'https://a.test/index.php/x' }).pageLoad).toBeUndefined()
+		expect(actionLink({ type: 'navigate', target: '/index' }, { router: makeRouter() }).pageLoad).toBeUndefined()
+	})
+
 	it('links an open-page to its named route', () => {
 		expect(actionLink({ type: 'open-page', target: 'CaseIndex' }, { router: makeRouter() }))
 			.toEqual({ href: '#/CaseIndex', to: { name: 'CaseIndex' }, external: false })

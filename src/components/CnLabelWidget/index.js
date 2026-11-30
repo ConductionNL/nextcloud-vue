@@ -5,6 +5,7 @@ const LazyCnLabelWidgetForm = lazyComponent(() => import('../CnLabelWidgetForm/C
 const LazyCnLabelWidget = lazyComponent(() => import('./CnLabelWidget.vue'), 'CnLabelWidget')
 
 registerDashboardWidget('label', {
+	placeholder: 'heading',
 	renderer: LazyCnLabelWidget,
 	form: LazyCnLabelWidgetForm,
 	defaultContent: {
@@ -16,6 +17,7 @@ registerDashboardWidget('label', {
 		textAlign: 'center',
 	},
 	displayName: 'Label',
+	translatable: ['text'],
 	icon: 'FormatTitle',
 })
 

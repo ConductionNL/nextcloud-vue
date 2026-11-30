@@ -6,7 +6,7 @@
  *
  * @spec openspec/changes/tree-view-reorder/specs/tree-view-reorder/spec.md
  */
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import CnTreeView from '../../src/components/CnTreeView/CnTreeView.vue'
 
@@ -164,8 +164,10 @@ describe('CnTreeView reorderable', () => {
 		expect(w.props('nodes')[0].kids[0].kids.map((node) => node.name)).toEqual(['D', 'C'])
 	})
 
-	it('renders through the real vuedraggable, with the tree role', () => {
+	it('renders through the real vuedraggable, with the tree role', async () => {
 		const w = mountTree({}, { Draggable: false })
+		// vuedraggable loads on first use (lazyDraggable.js).
+		await flushPromises()
 		expect(w.find('ul.cn-tree-view__root').attributes('role')).toBe('tree')
 		expect(w.find('ul.cn-tree-node__children').attributes('role')).toBe('group')
 		expect(w.findAll('.cn-tree-node')).toHaveLength(6)

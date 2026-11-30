@@ -5,8 +5,13 @@
  * `@conduction/nextcloud-vue/testing/performance`: the fleet's page budget
  * (hydra ADR-124, "Speed is a test").
  *
- * Every main page of an app must be usable within 300 ms, warm. An app lists
- * its main pages in `tests/performance/budget.json` and adds one spec:
+ * The speed rule (Ruben, 27 Nov 2026, replacing the flat 300 ms): a main page
+ * of an app may add at most 150 ms to the Nextcloud floor for a full page
+ * load, warm (page total <= floor + 150 ms), and its first useful content (the
+ * largest contentful paint inside the page's main region) appears within
+ * 300 ms. The floor is the bare Nextcloud Dashboard, measured in the same run
+ * on the same stack. An app lists its main pages in
+ * `tests/performance/budget.json` and adds one spec:
  *
  * ```ts
  * // tests/e2e/performance.spec.ts
@@ -17,17 +22,41 @@
  * ```
  *
  * Each page is loaded once to prime the caches, then loaded
- * `PERF_PAGE_RUNS` times (default 3). The verdict is the median of the
- * measured loads against `PERF_PAGE_BUDGET_MS` (default 300; the shared CI
+ * `PERF_PAGE_RUNS` times (default 3); the floor page the same way, once per
+ * worker. The verdict is the median of the measured loads. The 150 ms
+ * allowance and the 300 ms first-content target scale with
+ * `PERF_PAGE_BUDGET_MS / 300` (default 300, so factor 1; the shared CI
  * workflow sets 1000 on pull requests and pushes, because its runners are
- * shared and slower).
+ * shared and slower). `PERF_FLOOR_PATH` names another floor page;
+ * `PERF_FLOOR_MS` supplies a floor measured elsewhere (for example on the
+ * same stack with every Conduction app disabled) instead of measuring one.
+ *
+ * A page may name its own floor page with `"floor"` in budget.json (Ruben,
+ * 28 Nov 2026): an app's admin settings page is held to a core Nextcloud
+ * settings page measured in the same run (`/index.php/settings/admin/sharing`),
+ * not the Dashboard, so it is judged on what the app adds to a settings page.
+ * That floor is always measured; `PERF_FLOOR_PATH` and `PERF_FLOOR_MS` keep
+ * standing for the Dashboard floor of every other page.
+ *
+ * A core Nextcloud page an app restyles (Files under a house style) names the
+ * app with `"floorWithout": "<app id>"` (Ruben, 28 Nov 2026): its floor is the
+ * same page (or its `"floor"` page) with that app switched off, measured in
+ * the same run. The app is switched off and on again through Nextcloud's
+ * provisioning API as the admin (`PERF_ADMIN_USER` / `PERF_ADMIN_PASS`, else
+ * `NC_ADMIN_USER` / `NC_ADMIN_PASS`, else admin/admin).
+ *
+ * A page with its own floor (`"floor"` or `"floorWithout"`) is held to that
+ * floor for its first useful content too: at most the floor page's own first
+ * content plus 150 ms (scaled), and never less than the 300 ms target. It is
+ * judged on what the app adds, as its total is.
  *
  * "Usable" is measured from the start of the navigation to the moment all of
  * these hold, and stay true for a quiet window:
  *  - the document has loaded, so every bundle has run;
  *  - the page's ready selector (default: its `main` landmark) is visible;
  *  - no fetch or XHR request is in flight;
- *  - no loading indicator is visible.
+ *  - no loading indicator is visible in the viewport (one below the fold, such
+ *    as a lazy widget waiting to mount on scroll or idle, does not count).
  *
  * Like `testing/playwright`, this module imports nothing from Playwright and
  * is CommonJS, so it loads from `node_modules` in the runner it targets.
@@ -39,8 +68,21 @@ const fs = require('fs')
 const path = require('path')
 const { seedFirstVisitOverlaysSeen } = require('./playwright.js')
 
-/** Target for a page, in ms, warm. */
+/**
+ * The scale the run budget is expressed in: `PERF_PAGE_BUDGET_MS / PAGE_TARGET_MS`
+ * is the factor every page target is multiplied by in a run. Also the flat
+ * page target used when no floor is known.
+ */
 const PAGE_TARGET_MS = 300
+
+/** What a page may add to the Nextcloud floor for a full load, in ms, warm. */
+const FLOOR_ALLOWANCE_MS = 150
+
+/** Target for the first useful content (main-region LCP), in ms from navigation. */
+const FIRST_CONTENT_TARGET_MS = 300
+
+/** The floor page: the bare Nextcloud Dashboard. */
+const FLOOR_PATH = '/index.php/apps/dashboard/'
 
 /** Target for an API request, in ms of server time. */
 const API_TARGET_MS = 100
@@ -157,6 +199,12 @@ function validateBudget(budget) {
 		if (page.ready !== undefined && (typeof page.ready !== 'string' || page.ready.trim() === '')) {
 			problems.push(where + ' ("' + page.name + '") has an empty "ready" selector')
 		}
+		if (page.floor !== undefined && (typeof page.floor !== 'string' || !page.floor.startsWith('/'))) {
+			problems.push(where + ' ("' + page.name + '") has a "floor" that is not a path starting with /')
+		}
+		if (page.floorWithout !== undefined && (typeof page.floorWithout !== 'string' || !/^[a-z0-9_]+$/.test(page.floorWithout))) {
+			problems.push(where + ' ("' + page.name + '") has a "floorWithout" that is not an app id')
+		}
 	})
 	const exceptions = budget.exceptions === undefined ? [] : budget.exceptions
 	if (!Array.isArray(exceptions)) {
@@ -207,31 +255,53 @@ function loadBudget(options = {}) {
 }
 
 /**
- * The limit one page is held to in this run.
+ * The limits one page is held to in this run.
  *
- * The run's budget is `PERF_PAGE_BUDGET_MS`. An unexpired exception replaces
- * the 300 ms target with its own `budgetMs`, scaled by the same factor the run
- * applies (1000 / 300 in CI), so an exception means the same thing locally and
- * in CI. An expired exception no longer applies.
+ * With a floor (`options.floorMs`, the median full load of the floor page in
+ * this run) the page's total may be at most `floorMs + allowanceMs`, where
+ * the allowance is 150 ms scaled by the run's factor
+ * (`PERF_PAGE_BUDGET_MS / 300`, so 500 ms in CI). An unexpired exception
+ * replaces the 150 ms allowance with its own `budgetMs` (ms over the floor, at
+ * target scale), scaled the same way. An expired exception no longer applies.
+ *
+ * Without a floor the page is held to the flat run budget (or the exception's
+ * scaled `budgetMs`) as before.
+ *
+ * The first useful content is held to 300 ms scaled by the same factor; an
+ * exception does not change that. A page with its own floor passes
+ * `options.floorFirstContentMs` (the floor page's first content in this run):
+ * its first content may then be at most that plus the 150 ms allowance,
+ * scaled, and never less than the 300 ms target.
  *
  * @param {object} budget Loaded budget.
  * @param {string} pageName Page name.
  * @param {object} [options] Options.
  * @param {object} [options.env] Environment map.
  * @param {Date} [options.now] Clock.
- * @return {{limitMs: number, runBudgetMs: number, exception: object|null, expired: object|null}}
+ * @param {number|null} [options.floorMs] The floor measured in this run.
+ * @param {number|null} [options.floorFirstContentMs] The own floor page's first content in this run.
+ * @return {{limitMs: number, runBudgetMs: number, floorMs: number|null, allowanceMs: number|null, firstContentLimitMs: number, floorFirstContentMs: number|null, exception: object|null, expired: object|null}}
  */
 function pageLimit(budget, pageName, options = {}) {
 	const env = options.env || process.env
 	const today = isoDay(options.now || new Date())
 	const runBudgetMs = envInt(env, 'PERF_PAGE_BUDGET_MS', PAGE_TARGET_MS)
+	const factor = runBudgetMs / PAGE_TARGET_MS
 	const matches = (budget.exceptions || []).filter((e) => e.page === pageName)
 	const exception = matches.find((e) => e.expires >= today) || null
 	const expired = exception ? null : (matches[0] || null)
-	const limitMs = exception
-		? Math.round(exception.budgetMs * runBudgetMs / PAGE_TARGET_MS)
-		: runBudgetMs
-	return { limitMs, runBudgetMs, exception, expired }
+	const floorMs = Number.isFinite(options.floorMs) ? options.floorMs : null
+	const targetFirstContentMs = Math.round(FIRST_CONTENT_TARGET_MS * factor)
+	if (floorMs === null) {
+		const limitMs = exception ? Math.round(exception.budgetMs * factor) : runBudgetMs
+		return { limitMs, runBudgetMs, floorMs: null, allowanceMs: null, firstContentLimitMs: targetFirstContentMs, floorFirstContentMs: null, exception, expired }
+	}
+	const allowanceMs = Math.round((exception ? exception.budgetMs : FLOOR_ALLOWANCE_MS) * factor)
+	const floorFirstContentMs = Number.isFinite(options.floorFirstContentMs) ? options.floorFirstContentMs : null
+	const firstContentLimitMs = floorFirstContentMs === null
+		? targetFirstContentMs
+		: Math.max(targetFirstContentMs, floorFirstContentMs + Math.round(FLOOR_ALLOWANCE_MS * factor))
+	return { limitMs: floorMs + allowanceMs, runBudgetMs, floorMs, allowanceMs, firstContentLimitMs, floorFirstContentMs, exception, expired }
 }
 
 /**
@@ -262,6 +332,80 @@ function isTracked(request) {
 }
 
 /**
+ * Installed before every document of a measured page: records each
+ * largest-contentful-paint candidate with its element, so the first useful
+ * content can be read for the page's main region after the load.
+ */
+const PAINT_RECORDER = `(() => {
+	if (window.__cnPerfPaint) return
+	const store = window.__cnPerfPaint = { lcp: [] }
+	try {
+		new PerformanceObserver((list) => {
+			for (const e of list.getEntries()) store.lcp.push({ t: e.renderTime || e.loadTime || e.startTime, el: e.element || null })
+		}).observe({ type: 'largest-contentful-paint', buffered: true })
+	} catch (e) {}
+})()`
+
+/** Pages that already carry the paint recorder. */
+const recording = new WeakSet()
+
+/**
+ * Install the paint recorder on a page once. A page without `addInitScript`
+ * (a test double, a non-Playwright runner) reports no paint times.
+ *
+ * @param {object} page Playwright `Page`.
+ * @return {Promise<void>}
+ */
+async function recordPaints(page) {
+	if (recording.has(page) || typeof page.addInitScript !== 'function') {
+		return
+	}
+	recording.add(page)
+	await page.addInitScript(PAINT_RECORDER)
+}
+
+/**
+ * Read the paint times of the loaded document, in ms from navigation start.
+ * `firstContentMs` is the last LCP candidate inside the visible ready root
+ * (the main region), else the last LCP candidate of the page
+ * (`firstContentSource` says which); null when the browser reports no LCP
+ * (not Chromium) or the recorder is absent. LCP only considers text and
+ * images, so a main region holding neither falls back to the page's LCP.
+ *
+ * @param {object} page Playwright `Page`.
+ * @param {string} ready Ready selector.
+ * @return {Promise<{firstContentMs: number|null, lcpMs: number|null, fcpMs: number|null}>}
+ */
+async function readPaints(page, ready) {
+	const none = { firstContentMs: null, lcpMs: null, fcpMs: null }
+	if (typeof page.addInitScript !== 'function') {
+		return none
+	}
+	const paints = await page.evaluate((readySelector) => {
+		const store = window.__cnPerfPaint
+		const fcp = performance.getEntriesByName('first-contentful-paint')[0]
+		const fcpMs = fcp ? Math.round(fcp.startTime) : null
+		if (!store || store.lcp.length === 0) {
+			return { firstContentMs: null, lcpMs: null, fcpMs }
+		}
+		const visible = (el) => {
+			const box = el.getBoundingClientRect()
+			return box.width > 0 && box.height > 0
+		}
+		const root = Array.from(document.querySelectorAll(readySelector)).find(visible)
+		const inMain = root ? store.lcp.filter((e) => e.el && root.contains(e.el)) : []
+		const last = (list) => Math.round(list[list.length - 1].t)
+		return {
+			firstContentMs: inMain.length ? last(inMain) : last(store.lcp),
+			firstContentSource: inMain.length ? 'main' : 'page',
+			lcpMs: last(store.lcp),
+			fcpMs,
+		}
+	}, ready).catch(() => none)
+	return paints || none
+}
+
+/**
  * Load one URL and measure when it becomes usable.
  *
  * @param {object} page Playwright `Page`.
@@ -271,8 +415,10 @@ function isTracked(request) {
  * @param {number} [options.timeoutMs] Give up after this long.
  * @param {number} [options.quietMs] Settled window.
  * @param {() => number} [options.clock] Millisecond clock.
- * @return {Promise<{usableMs: number|null, requests: object[], pending: string[]}>}
- *   `usableMs` is null when the page did not become usable within the timeout.
+ * @return {Promise<{usableMs: number|null, firstContentMs: number|null, lcpMs: number|null, fcpMs: number|null, requests: object[], pending: string[]}>}
+ *   `usableMs` (the total full load) is null when the page did not become
+ *   usable within the timeout. The paint times are null when the browser
+ *   reports none; see {@link readPaints}.
  */
 async function measureLoad(page, url, options = {}) {
 	const clock = options.clock || (() => Date.now())
@@ -301,11 +447,17 @@ async function measureLoad(page, url, options = {}) {
 	page.on('requestfinished', onDone)
 	page.on('requestfailed', onDone)
 
+	await recordPaints(page)
 	const start = clock()
 	lastSettled = start
 	let usableAt = null
+	let paints = { firstContentMs: null, lcpMs: null, fcpMs: null }
 	try {
 		await page.goto(url, { waitUntil: 'commit', timeout: timeoutMs })
+		// A request the previous document sent while this navigation ran is torn down
+		// with that document and never reports finished or failed, so it would hold
+		// the load open until the timeout. This document's requests start after commit.
+		inflight.clear()
 		let settledSince = null
 		let lookedReady = false
 		while (clock() - start < timeoutMs) {
@@ -314,8 +466,15 @@ async function measureLoad(page, url, options = {}) {
 					const box = el.getBoundingClientRect()
 					return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== 'hidden'
 				}
+				// A loading indicator counts only while it is on screen: content below the fold
+				// may load on scroll or idle (lazy widgets show a waiting state until then)
+				// without holding up what the user sees.
+				const onScreen = (el) => {
+					const box = el.getBoundingClientRect()
+					return box.bottom > 0 && box.right > 0 && box.top < window.innerHeight && box.left < window.innerWidth
+				}
 				const root = Array.from(document.querySelectorAll(readySelector)).find(visible)
-				const busy = Array.from(document.querySelectorAll(busySelector)).some(visible)
+				const busy = Array.from(document.querySelectorAll(busySelector)).some((el) => visible(el) && onScreen(el))
 				// Before `load` the bundles are still parsing: nothing has had a chance to fetch yet.
 				return { ready: Boolean(root) && document.readyState === 'complete', busy }
 			}, [ready, BUSY_SELECTOR]).catch(() => ({ ready: false, busy: true }))
@@ -334,6 +493,9 @@ async function measureLoad(page, url, options = {}) {
 			lookedReady = looksReady
 			await page.waitForTimeout(10)
 		}
+		if (usableAt !== null) {
+			paints = await readPaints(page, ready)
+		}
 	} finally {
 		page.off('request', onRequest)
 		page.off('requestfinished', onDone)
@@ -341,6 +503,7 @@ async function measureLoad(page, url, options = {}) {
 	}
 	return {
 		usableMs: usableAt === null ? null : usableAt - start,
+		...paints,
 		requests,
 		pending: Array.from(inflight.keys()).map((request) => request.method() + ' ' + request.url()),
 	}
@@ -352,7 +515,9 @@ async function measureLoad(page, url, options = {}) {
  * @param {object} page Playwright `Page`.
  * @param {object} target Page entry from `budget.json`.
  * @param {object} [options] Options for {@link measureLoad}, plus `runs`.
- * @return {Promise<{name: string, path: string, loads: number[], medianMs: number|null, failure: string|null, slowest: object[]}>}
+ * @return {Promise<{name: string, path: string, loads: number[], medianMs: number|null, firstContent: number[], firstContentMs: number|null, failure: string|null, slowest: object[]}>}
+ *   `medianMs` is the median total full load; `firstContentMs` the median
+ *   first useful content, null when the browser reported none.
  */
 async function measurePage(page, target, options = {}) {
 	const runs = options.runs ?? 3
@@ -363,11 +528,14 @@ async function measurePage(page, target, options = {}) {
 			path: target.path,
 			loads: [],
 			medianMs: null,
+			firstContent: [],
+			firstContentMs: null,
 			failure: 'never became usable on the priming load; still pending: ' + (prime.pending.join(', ') || 'none (ready selector "' + (target.ready || DEFAULT_READY) + '" not visible, or a loading indicator stayed up)'),
 			slowest: slowest(prime.requests),
 		}
 	}
 	const loads = []
+	const firstContent = []
 	const seen = []
 	for (let i = 0; i < runs; i++) {
 		const result = await measureLoad(page, target.path, { ...options, ready: target.ready })
@@ -378,13 +546,27 @@ async function measurePage(page, target, options = {}) {
 				path: target.path,
 				loads,
 				medianMs: null,
+				firstContent,
+				firstContentMs: null,
 				failure: 'not usable on warm load ' + (i + 1) + '; still pending: ' + (result.pending.join(', ') || 'none'),
 				slowest: slowest(seen),
 			}
 		}
 		loads.push(result.usableMs)
+		if (Number.isFinite(result.firstContentMs)) {
+			firstContent.push(result.firstContentMs)
+		}
 	}
-	return { name: target.name, path: target.path, loads, medianMs: median(loads), failure: null, slowest: slowest(seen) }
+	return {
+		name: target.name,
+		path: target.path,
+		loads,
+		medianMs: median(loads),
+		firstContent,
+		firstContentMs: firstContent.length === loads.length ? median(firstContent) : null,
+		failure: null,
+		slowest: slowest(seen),
+	}
 }
 
 /**
@@ -399,22 +581,248 @@ function slowest(requests, count = 8) {
 }
 
 /**
- * The failure message for a page over its limit, with its request table.
+ * Whether a measured page meets its limits.
+ *
+ * @param {object} result From {@link measurePage}.
+ * @param {object} limit From {@link pageLimit}.
+ * @return {boolean}
+ */
+function withinLimits(result, limit) {
+	if (result.failure || result.medianMs === null || result.medianMs > limit.limitMs) {
+		return false
+	}
+	return !(limit.floorMs !== null && limit.floorMs !== undefined
+		&& Number.isFinite(result.firstContentMs) && result.firstContentMs > limit.firstContentLimitMs)
+}
+
+/**
+ * One line per page in the report: floor, total, total minus floor and first
+ * useful content, each against its limit.
+ *
+ * @param {object} result From {@link measurePage}.
+ * @param {object} limit From {@link pageLimit}.
+ * @return {string}
+ */
+function formatSummary(result, limit) {
+	if (result.medianMs === null) {
+		return result.name + ': not usable'
+	}
+	const content = Number.isFinite(result.firstContentMs)
+		? result.firstContentMs + ' ms (limit ' + limit.firstContentLimitMs + ')'
+		: 'not reported'
+	if (limit.floorMs === null || limit.floorMs === undefined) {
+		return result.name + ': ' + result.medianMs + ' ms of ' + limit.limitMs + ' ms, first useful content ' + content
+	}
+	const over = result.medianMs - limit.floorMs
+	return result.name + ': floor ' + limit.floorMs + ' ms, total ' + result.medianMs + ' ms, total - floor '
+		+ (over >= 0 ? '+' : '') + over + ' ms (limit +' + limit.allowanceMs + '), first useful content ' + content
+}
+
+/**
+ * The failure message for a page over its limits, with its request table.
  *
  * @param {object} result From {@link measurePage}.
  * @param {object} limit From {@link pageLimit}.
  * @return {string}
  */
 function formatFailure(result, limit) {
-	const head = result.failure
-		? result.name + ' (' + result.path + ') ' + result.failure
-		: result.name + ' (' + result.path + ') was usable in ' + result.medianMs + ' ms (median of '
-			+ result.loads.join(', ') + ' ms), over its ' + limit.limitMs + ' ms budget'
+	const loadsText = '(median of ' + result.loads.join(', ') + ' ms)'
+	const hasFloor = limit.floorMs !== null && limit.floorMs !== undefined
+	const problems = []
+	if (!result.failure && hasFloor) {
+		const over = result.medianMs - limit.floorMs
+		if (result.medianMs > limit.limitMs) {
+			problems.push('loaded in ' + result.medianMs + ' ms ' + loadsText + ', ' + over + ' ms over the '
+				+ limit.floorMs + ' ms Nextcloud floor; a page may add at most ' + limit.allowanceMs + ' ms')
+		}
+		if (Number.isFinite(result.firstContentMs) && result.firstContentMs > limit.firstContentLimitMs) {
+			problems.push('showed its first useful content at ' + result.firstContentMs + ' ms (median of '
+				+ result.firstContent.join(', ') + ' ms), over the ' + limit.firstContentLimitMs + ' ms target'
+				+ (Number.isFinite(limit.floorFirstContentMs) ? ' (the floor page showed its own at ' + limit.floorFirstContentMs + ' ms)' : ''))
+		}
+	}
+	let head
+	if (result.failure) {
+		head = result.name + ' (' + result.path + ') ' + result.failure
+	} else if (hasFloor) {
+		head = result.name + ' (' + result.path + ') ' + problems.join('; and ')
+	} else {
+		head = result.name + ' (' + result.path + ') was usable in ' + result.medianMs + ' ms ' + loadsText
+			+ ', over its ' + limit.limitMs + ' ms budget'
+	}
 	const rows = result.slowest.map((r) => '  ' + String(r.ms).padStart(6) + ' ms  ' + r.method + ' ' + r.url)
 	const note = limit.expired
 		? '\nAn exception for this page expired on ' + limit.expired.expires + ' and no longer applies.'
 		: ''
 	return head + note + (rows.length ? '\nSlowest requests during the warm loads:\n' + rows.join('\n') : '')
+}
+
+/** Floor measurements of this worker, by floor path: one per run, shared by every page test. */
+const floors = new Map()
+
+/**
+ * Where a run keeps its floor, so a worker Playwright restarts after a failed
+ * test reuses it instead of measuring again. Null without a cache directory.
+ *
+ * @param {string|undefined} cacheDir Directory that lives for one run (the project's output dir).
+ * @param {string} floorPath Floor page.
+ * @return {string|null}
+ */
+function floorCacheFile(cacheDir, floorPath) {
+	return cacheDir ? path.join(cacheDir, '.perf-floor-' + floorPath.replace(/[^a-z0-9]+/gi, '_') + '.json') : null
+}
+
+/**
+ * Switch an app on or off through Nextcloud's provisioning API, as the admin.
+ *
+ * @param {object} page Playwright `Page` (its `request` carries the base URL).
+ * @param {string} appId App id.
+ * @param {boolean} enabled True to switch it on.
+ * @param {object} env Environment map.
+ * @return {Promise<void>}
+ * @throws {Error} When Nextcloud refuses.
+ */
+async function setAppEnabled(page, appId, enabled, env) {
+	const user = env.PERF_ADMIN_USER || env.NC_ADMIN_USER || 'admin'
+	const pass = env.PERF_ADMIN_PASS || env.NC_ADMIN_PASS || 'admin'
+	const headers = {
+		'OCS-APIREQUEST': 'true',
+		Accept: 'application/json',
+		Authorization: 'Basic ' + Buffer.from(user + ':' + pass).toString('base64'),
+	}
+	const url = '/ocs/v2.php/cloud/apps/' + encodeURIComponent(appId) + '?format=json'
+	const response = enabled ? await page.request.post(url, { headers }) : await page.request.delete(url, { headers })
+	if (!response.ok()) {
+		throw new Error('Nextcloud refused to switch ' + appId + (enabled ? ' on' : ' off') + ' for the floor (HTTP ' + response.status() + ')')
+	}
+}
+
+/**
+ * The Nextcloud floor for this run: `PERF_FLOOR_MS` when set, else the floor
+ * page (`PERF_FLOOR_PATH`, default the Dashboard) primed and measured like an
+ * app page, once per run. Within a worker the measurement is shared in
+ * memory; across workers (Playwright starts a new one after every failed
+ * test) through `options.cacheDir`, which must live for one run only.
+ *
+ * @param {object} page Playwright `Page`.
+ * @param {object} [options] Options.
+ * @param {object} [options.env] Environment map.
+ * @param {number} [options.runs] Warm loads.
+ * @param {number} [options.timeoutMs] Per-load timeout.
+ * @param {() => number} [options.clock] Millisecond clock.
+ * @param {string} [options.cacheDir] Run-scoped directory to share the floor through.
+ * @param {string} [options.floorPath] A page's own floor page (budget.json `floor`); always measured.
+ * @param {string} [options.withoutApp] Measure the floor page with this app switched off (budget.json
+ *   `floorWithout`); the app is switched on again afterwards, also when the measurement fails.
+ * @return {Promise<{path: string, medianMs: number|null, loads: number[], firstContentMs: number|null, source: string, failure: string|null, withoutApp?: string}>}
+ */
+function measureFloor(page, options = {}) {
+	const env = options.env || process.env
+	const withoutApp = typeof options.withoutApp === 'string' && options.withoutApp !== '' ? options.withoutApp : null
+	if (withoutApp) {
+		return measureFloorWithout(page, withoutApp, { ...options, env })
+	}
+	const own = typeof options.floorPath === 'string' && options.floorPath.trim() !== ''
+	const given = own ? 0 : envInt(env, 'PERF_FLOOR_MS', 0)
+	const floorPath = own ? options.floorPath.trim() : (String(env.PERF_FLOOR_PATH || '').trim() || FLOOR_PATH)
+	if (given > 0) {
+		return Promise.resolve({ path: floorPath, medianMs: given, loads: [], firstContentMs: null, source: 'PERF_FLOOR_MS', failure: null })
+	}
+	if (floors.has(floorPath)) {
+		return floors.get(floorPath)
+	}
+	const file = floorCacheFile(options.cacheDir, floorPath)
+	if (file) {
+		try {
+			const stored = JSON.parse(fs.readFileSync(file, 'utf8'))
+			if (stored && Number.isFinite(stored.medianMs) && !stored.failure) {
+				const shared = Promise.resolve(stored)
+				floors.set(floorPath, shared)
+				return shared
+			}
+		} catch {
+			// Not measured yet in this run.
+		}
+	}
+	const pending = measurePage(page, { name: 'Nextcloud floor', path: floorPath }, { runs: options.runs, timeoutMs: options.timeoutMs, clock: options.clock })
+		.then((result) => ({ path: floorPath, medianMs: result.medianMs, loads: result.loads, firstContentMs: result.firstContentMs, source: 'measured', failure: result.failure }))
+	floors.set(floorPath, pending)
+	pending.then((floor) => {
+		if (floor.failure) {
+			// A failed floor is not kept: the next page test tries again.
+			floors.delete(floorPath)
+			return
+		}
+		if (file) {
+			try {
+				fs.mkdirSync(path.dirname(file), { recursive: true })
+				fs.writeFileSync(file, JSON.stringify(floor))
+			} catch {
+				// Sharing is an optimisation; the in-memory floor still holds.
+			}
+		}
+	}, () => floors.delete(floorPath))
+	return pending
+}
+
+/**
+ * The floor of a restyled core page: the same page with the app switched off,
+ * measured in this run (once per worker, shared in memory and through the
+ * cache directory like {@link measureFloor}).
+ *
+ * @param {object} page Playwright `Page`.
+ * @param {string} appId App to switch off while the floor is measured.
+ * @param {object} options See {@link measureFloor}; `floorPath` is required.
+ * @return {Promise<object>} As {@link measureFloor}, with `withoutApp` set.
+ */
+function measureFloorWithout(page, appId, options) {
+	const floorPath = String(options.floorPath || '').trim()
+	if (!floorPath) {
+		return Promise.reject(new Error('A floor without ' + appId + ' needs the floor page path'))
+	}
+	const key = floorPath + '#without-' + appId
+	if (floors.has(key)) {
+		return floors.get(key)
+	}
+	const file = floorCacheFile(options.cacheDir, key)
+	if (file) {
+		try {
+			const stored = JSON.parse(fs.readFileSync(file, 'utf8'))
+			if (stored && Number.isFinite(stored.medianMs) && !stored.failure) {
+				const shared = Promise.resolve(stored)
+				floors.set(key, shared)
+				return shared
+			}
+		} catch {
+			// Not measured yet in this run.
+		}
+	}
+	const pending = (async () => {
+		await setAppEnabled(page, appId, false, options.env)
+		let result
+		try {
+			result = await measurePage(page, { name: 'Nextcloud floor without ' + appId, path: floorPath }, { runs: options.runs, timeoutMs: options.timeoutMs, clock: options.clock })
+		} finally {
+			await setAppEnabled(page, appId, true, options.env)
+		}
+		return { path: floorPath, withoutApp: appId, medianMs: result.medianMs, loads: result.loads, firstContentMs: result.firstContentMs, source: 'measured', failure: result.failure }
+	})()
+	floors.set(key, pending)
+	pending.then((floor) => {
+		if (floor.failure) {
+			floors.delete(key)
+			return
+		}
+		if (file) {
+			try {
+				fs.mkdirSync(path.dirname(file), { recursive: true })
+				fs.writeFileSync(file, JSON.stringify(floor))
+			} catch {
+				// Sharing is an optimisation; the in-memory floor still holds.
+			}
+		}
+	}, () => floors.delete(key))
+	return pending
 }
 
 /**
@@ -431,25 +839,60 @@ function definePerformanceSpec(test, options = {}) {
 	const budget = loadBudget(options)
 	const runs = envInt(env, 'PERF_PAGE_RUNS', 3)
 
+	// No trace while measuring. A Playwright trace (the fleet configs use
+	// 'retain-on-failure') snapshots the DOM on every action, and the
+	// measurement polls the page every few milliseconds, so the recorder's
+	// cost grows with the page's DOM and lands in the number: thematiq's
+	// Theming settings page (101 KB of HTML) read ~200 ms slower than with
+	// tracing off, the Sharing floor page next to it hardly moved
+	// (done-thematiq, 29 Nov 2026). A failure still has its message, the
+	// slowest requests and the attached JSON. Playwright takes `trace` only
+	// at the top level of a test file ("Cannot use({ trace }) in a describe
+	// group, because it forces a new worker"), which is where the spec file
+	// calls this function, so it is set here, before the describe block.
+	if (typeof test.use === 'function') {
+		test.use({ trace: 'off' })
+	}
 	test.describe('performance budget (ADR-124)', () => {
 		for (const target of budget.pages) {
 			test(target.name + ' is usable within its budget', async ({ page }, testInfo) => {
-				const limit = pageLimit(budget, target.name, { env })
-				const timeoutMs = Math.max(10000, limit.limitMs * 10)
-				test.setTimeout(timeoutMs * (runs + 2))
+				const runLimit = pageLimit(budget, target.name, { env })
+				const timeoutMs = Math.max(10000, runLimit.limitMs * 10)
+				test.setTimeout(timeoutMs * (2 * runs + 4))
 				await seedFirstVisitOverlaysSeen(page, budget.app).catch(() => {})
-				const result = await measurePage(page, target, { runs, timeoutMs })
-				testInfo.annotations.push({
-					type: 'performance',
-					description: result.medianMs === null
-						? target.name + ': not usable'
-						: target.name + ': ' + result.medianMs + ' ms of ' + limit.limitMs + ' ms',
+				const ownFloor = Boolean(target.floor || target.floorWithout)
+				const floor = await measureFloor(page, {
+					env,
+					runs,
+					timeoutMs,
+					cacheDir: testInfo.project && testInfo.project.outputDir,
+					floorPath: target.floorWithout ? (target.floor || target.path) : target.floor,
+					withoutApp: target.floorWithout,
 				})
+				if (floor.failure || floor.medianMs === null) {
+					throw new Error('The Nextcloud floor page (' + floor.path + ') ' + (floor.failure || 'was not measured')
+						+ '; without it no page can be judged. Set PERF_FLOOR_PATH or PERF_FLOOR_MS.')
+				}
+				const limit = pageLimit(budget, target.name, {
+					env,
+					floorMs: floor.medianMs,
+					floorFirstContentMs: ownFloor ? floor.firstContentMs : null,
+				})
+				const result = await measurePage(page, target, { runs, timeoutMs })
+				testInfo.annotations.push({ type: 'performance', description: formatSummary(result, limit) })
 				await testInfo.attach('performance-' + target.name + '.json', {
-					body: JSON.stringify({ ...result, limitMs: limit.limitMs, exception: limit.exception }, null, 2),
+					body: JSON.stringify({
+						...result,
+						floor,
+						overFloorMs: result.medianMs === null ? null : result.medianMs - floor.medianMs,
+						limitMs: limit.limitMs,
+						allowanceMs: limit.allowanceMs,
+						firstContentLimitMs: limit.firstContentLimitMs,
+						exception: limit.exception,
+					}, null, 2),
 					contentType: 'application/json',
 				})
-				if (result.medianMs === null || result.medianMs > limit.limitMs) {
+				if (!withinLimits(result, limit)) {
 					throw new Error(formatFailure(result, limit))
 				}
 			})
@@ -460,6 +903,9 @@ function definePerformanceSpec(test, options = {}) {
 
 module.exports = {
 	PAGE_TARGET_MS,
+	FLOOR_ALLOWANCE_MS,
+	FIRST_CONTENT_TARGET_MS,
+	FLOOR_PATH,
 	API_TARGET_MS,
 	BUDGET_FILE,
 	DEFAULT_READY,
@@ -473,6 +919,9 @@ module.exports = {
 	isTracked,
 	measureLoad,
 	measurePage,
+	measureFloor,
+	withinLimits,
+	formatSummary,
 	formatFailure,
 	definePerformanceSpec,
 }

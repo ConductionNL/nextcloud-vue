@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 8 direct references, 126 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 8 direct references, 128 files reached through imports.
 
 Through: `CnActionDialog`, `CnAnalyticsReportPicker`, `CnAssignDialog`, `CnAuditTrailCard`, `CnBookmarkPicker`, `CnBulkJobProgress`, `CnCalendarEventCreate`, `CnCalendarEventPicker`, `CnCellRenderer`, `CnChildRecordsField`, `CnCollectivePageCreate`, `CnCollectivePagePicker`, `CnContactPicker`, `CnCospendCreate`, `CnCospendPicker`, `CnDataTable`, `CnDeckCardCreate`, `CnDeckCardPicker`, `CnEmailPicker`, `CnFilesBrowser`, `CnFilesCard`, `CnFkResolveCell`, `CnFlowOperationPicker`, `CnIndexPage`, `CnMapPoiPicker`, `CnNoteComposer`, `CnNotesCard`, `CnObjectSidebar`, `CnOpenProjectCreate`, `CnOpenProjectPicker`, `CnPartyPicker`, `CnPhotoAlbumPicker`, `CnPollPicker`, `CnResourceSelect`, `CnTagsCard`, `CnTalkRoomPicker`, `CnTasksCard`, `CnTimeTrackerCreate`, `CnTimeTrackerPicker`, `CnVersionHistory`, `CnXwikiPageCreate`, `CnXwikiPagePicker`.
 
@@ -52,7 +52,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | ------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `close`       | —           | Emitted when the dialog should close: the user dismissed it, or a successful save auto-closed it.                                                                                                                                                                                                            |
 | `confirm`     | `undefined` | Emitted when the user confirms the form. Payload: form data object. Includes `id` when editing. A second argument carries the data-driven answers (`{ answers, declarations }`) when the schema declares `x-openregister-extends-form`; it is `null` otherwise, which is every schema that declares nothing. |
-| `draft-saved` | —           | Emitted when the user asks to store the record as a draft. Payload: the form data with the draft field set. The host saves it and calls `setResult()` as it would for a confirm.                                                                                                                             |
+| `draft-saved` | —           | Emitted when the user asks to store the record as a draft. Payload: the form data with the draft field set and `@self.status` set to `draft`. The host saves it and calls `setResult()` as it would for a confirm.                                                                                           |
 
 ### Slots
 

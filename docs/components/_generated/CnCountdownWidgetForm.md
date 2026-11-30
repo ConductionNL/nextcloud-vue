@@ -8,12 +8,14 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name      | Type                                                                                         | Required | Default | Description                                                        |
-| --------- | -------------------------------------------------------------------------------------------- | -------- | ------- | ------------------------------------------------------------------ |
-| `content` | `{ field?: string, label?: string, icon?: string, thresholds?: object, showDate?: boolean }` |          | `\{\}`  | The stored config: `{ field, label, icon, thresholds, showDate }`. |
+| Name            | Type                                                                                         | Required | Default | Description                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `content`       | `{ field?: string, label?: string, icon?: string, thresholds?: object, showDate?: boolean }` |          | `\{\}`  | The stored config: `{ field, label, icon, thresholds, showDate }`.                                                     |
+| `value`         | `union`                                                                                      |          | `null`  | The config as `CnAddWidgetModal` hands it to a sub-form; read when `content` is empty.                                 |
+| `editingWidget` | `{content?: object}&#124;null`                                                               |          | `null`  | The placement being edited (`CnAddWidgetModal` edit mode); its `content` is read when `content` and `value` are empty. |
 
 ### Events
 
-| Name             | Payload | Description                          |
-| ---------------- | ------- | ------------------------------------ |
-| `update:content` | —       | Emitted with the edited config blob. |
+| Name             | Payload | Description |
+| ---------------- | ------- | ----------- |
+| `update:content` | —       |             |

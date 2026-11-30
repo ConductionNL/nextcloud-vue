@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**medium**: this component relies on OpenRegister for part of what it does. 2 direct references, 3 files reached through imports.
+**medium**: this component relies on OpenRegister for part of what it does. 2 direct references, 4 files reached through imports.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 
@@ -11,3 +11,9 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | Name      | Type                                                                                           | Required | Default | Description                   |
 | --------- | ---------------------------------------------------------------------------------------------- | -------- | ------- | ----------------------------- |
 | `content` | `{endpoint?: string, queryParam?: string, bindTo?: string, minChars?: number, limit?: number}` |          | `\{\}`  | Persisted configuration blob. |
+
+### Events
+
+| Name     | Payload | Description                                                                                                                      |
+| -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `loaded` | —       | The widget's first load has settled (items, empty or error), so its host can swap the placeholder for the content. Emitted once. |

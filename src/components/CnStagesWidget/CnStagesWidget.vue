@@ -112,6 +112,7 @@
 						{{ stage.label }}
 					</component>
 					<span v-if="stage.state === 'current'" class="cn-stages-widget__list-note">{{ tr('you are here') }}</span>
+					<span v-else-if="stage.state === 'missed'" class="cn-stages-widget__list-note cn-stages-widget__list-note--missed">{{ tr('Missed') }}</span>
 					<span v-else-if="stage.subtitle" class="cn-stages-widget__list-note">{{ stage.subtitle }}</span>
 					<span
 						v-if="stage.reason"
@@ -148,6 +149,9 @@
 					</span>
 					<span v-if="stage.subtitle" class="cn-timeline-stages__subtitle">
 						{{ stage.subtitle }}
+					</span>
+					<span v-if="stage.missed" class="cn-timeline-stages__subtitle cn-timeline-stages__missed" data-testid="cn-stages-widget-missed">
+						{{ tr('Missed') }}
 					</span>
 					<!-- What the move says about itself, or why the stage cannot be
 					     chosen.
@@ -252,6 +256,7 @@ import {
 	hasUnresolvedTokens,
 	resolveFilterTokens,
 } from '../../utils/resolveFilterTokens.js'
+import { missedWhenSkipped, stepStates } from '../../utils/stepProgress.js'
 import { normalizeStages, stageSavePayload } from './stagesModel.js'
 
 // The stepper's look lives in the global timeline stylesheet. Imported here
@@ -922,12 +927,14 @@ export default {
 		 * @return {Array<object>} The timeline stages.
 		 */
 		timelineStages() {
-			return this.stages.map((stage) => {
+			const states = this.stageStateList
+			return this.stages.map((stage, index) => {
 				const access = this.stageAccess(stage)
 				return {
 					id: stage.id,
 					label: stage.label,
 					subtitle: stage.subtitle,
+					missed: states[index] === 'missed',
 					...access,
 					// The hover route to a reason that is no longer printed
 					// beside the stage. Only where the stage cannot be chosen: a
@@ -980,21 +987,45 @@ export default {
 		 * @return {Array<object>}
 		 */
 		barStages() {
-			const current = this.stages.findIndex((s) => s.id === this.currentStageId)
+			const states = this.stageStateList
 			return this.timelineStages.map((stage, index) => {
-				let state = 'todo'
-				if (current >= 0 && index < current) {
-					state = 'done'
-				} else if (index === current) {
-					state = 'current'
-				}
+				const state = states[index]
+				const date = this.barDate(this.stageDates[stage.id] || this.stages[index]?.date || '', state)
 				return {
 					...stage,
-					date: this.barDate(this.stageDates[stage.id] || this.stages[index]?.date || '', state),
+					date: date || (state === 'missed' ? this.tr('Missed') : ''),
 					state,
 					clickable: this.interactive && state !== 'current',
 				}
 			})
+		},
+
+		/**
+		 * Each stage's state, in stage order: `done`, `current`, `missed` or
+		 * `todo` (utils/stepProgress). A stage is missed when its row says so
+		 * (`missedField`), when its `deadlineField` passed before it was
+		 * reached, or, with `content.missedWhenSkipped`, when it lies before
+		 * the current stage without a reached date.
+		 *
+		 * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-the-stages-widget-shows-a-missed-step
+		 * @return {Array<'done'|'current'|'missed'|'todo'>}
+		 */
+		stageStateList() {
+			const stages = this.stages.map((stage) => ({ ...stage, date: this.stageDates[stage.id] || stage.date || '' }))
+			return stepStates(stages, this.currentStageId, { missedWhenSkipped: this.skippedIsMissed })
+				.map((stage) => stage.state)
+		},
+
+		/**
+		 * Whether a skipped stage reads as missed: `content.missedWhenSkipped`
+		 * is `true`, or a dot path into the `stagesEndpoint` response whose value
+		 * is true (`caseType.stepProgress`), so the record's own type decides.
+		 *
+		 * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-the-stages-widget-shows-a-missed-step
+		 * @return {boolean}
+		 */
+		skippedIsMissed() {
+			return missedWhenSkipped(this.content.missedWhenSkipped, this.stagesBody)
 		},
 
 		/** @return {'horizontal'|'vertical'} The layout direction. */
@@ -1740,6 +1771,15 @@ export default {
 	box-shadow: 0 0 0 3px var(--color-primary-element-light);
 }
 
+.cn-stages-widget__list-step--missed .cn-stages-widget__list-marker {
+	border-color: var(--cn-stages-missed, var(--color-error));
+	background: var(--cn-stages-missed, var(--color-error));
+}
+
+.cn-stages-widget__list-note--missed {
+	color: var(--color-error-text, var(--color-error));
+}
+
 .cn-stages-widget__list-label {
 	padding: 0;
 	border: 0;
@@ -1796,6 +1836,18 @@ button.cn-stages-widget__list-label {
 
 .cn-stages-widget__bar-step--current .cn-stages-widget__bar {
 	background: var(--cn-stages-bar-current, var(--color-error));
+}
+
+.cn-stages-widget__bar-step--missed .cn-stages-widget__bar {
+	background: var(--cn-stages-bar-missed, var(--color-error));
+}
+
+.cn-stages-widget__bar-step--missed .cn-stages-widget__bar-label {
+	color: var(--color-main-text);
+}
+
+.cn-stages-widget__bar-step--missed .cn-stages-widget__bar-date {
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-stages-widget__bar-label {

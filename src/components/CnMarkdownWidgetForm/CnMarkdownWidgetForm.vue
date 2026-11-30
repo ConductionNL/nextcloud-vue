@@ -4,18 +4,20 @@
 -->
 <template>
 	<div class="cn-markdown-widget-form">
-		<label class="cn-markdown-widget-form__label" :for="inputId">{{ t('nextcloud-vue', 'Markdown') }}</label>
-		<textarea
-			:id="inputId"
-			v-model="markdown"
+		<CnTranslatableTextField
+			:modelValue="markdown"
+			as="textarea"
+			:rows="10"
+			:label="t('nextcloud-vue', 'Markdown')"
 			class="cn-markdown-widget-form__text"
-			rows="10"
-			@input="emitContent" />
+			@update:modelValue="markdown = $event; emitContent()" />
 	</div>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
+import { asWidgetText, hasWidgetText } from '../../utils/widgetText.js'
 
 let uid = 0
 
@@ -26,6 +28,10 @@ let uid = 0
  */
 export default {
 	name: 'CnMarkdownWidgetForm',
+
+	components: {
+		CnTranslatableTextField,
+	},
 
 	props: {
 		/**
@@ -62,7 +68,7 @@ export default {
 	data() {
 		uid += 1
 		const initial = (this.editingWidget && this.editingWidget.content) || this.value || {}
-		return { markdown: typeof initial.markdown === 'string' ? initial.markdown : '', inputId: `cn-markdown-widget-form-${uid}` }
+		return { markdown: asWidgetText(initial.markdown), inputId: `cn-markdown-widget-form-${uid}` }
 	},
 
 	methods: {
@@ -79,7 +85,7 @@ export default {
 		 * @return {string[]} The validation errors.
 		 */
 		validate() {
-			return this.markdown.trim() === '' ? [t('nextcloud-vue', 'Write some text')] : []
+			return hasWidgetText(this.markdown) ? [] : [t('nextcloud-vue', 'Write some text')]
 		},
 	},
 }

@@ -15,6 +15,8 @@
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
+import { fetchAutocompleteNow } from './autocompleteNow.js'
+import { recallName, rememberName } from './rememberedNames.js'
 
 /**
  * The signed-in user as a picker option, or null when nobody is signed in.
@@ -206,7 +208,111 @@ export async function resolveNextcloudUser(uid) {
 	if (me && me.id === String(uid)) {
 		return me
 	}
-	const results = await searchNextcloudUsers(String(uid))
-	const match = results.find((opt) => opt.id === String(uid))
-	return match || fallback
+	const remembered = rememberedUserOption(String(uid))
+	if (remembered) {
+		return remembered
+	}
+	return lookUpUser(String(uid), fallback)
+}
+
+/**
+ * The option for a uid whose name this tab resolved in the last minutes, or
+ * null.
+ *
+ * @spec openspec/changes/display-names-remembered-per-tab/specs/data-display/spec.md#requirement-a-resolved-display-name-is-remembered-in-the-tab-for-five-minutes
+ * @param {string} uid The user id.
+ * @return {{id: string, label: string, displayName: string, subline: string}|null} The option.
+ */
+function rememberedUserOption(uid) {
+	const name = recallName('user', uid)
+	return name ? { id: uid, label: name, displayName: name, subline: '' } : null
+}
+
+/**
+ * The lookups of `resolveNextcloudUser` still running, by uid.
+ *
+ * @type {Map<string, Promise<{id: string, label: string}>>}
+ */
+const USER_LOOKUPS_IN_FLIGHT = new Map()
+
+/**
+ * Look a uid up through the autocomplete endpoint, sharing a lookup of the
+ * same uid that is still running.
+ *
+ * A record page names the same person in several places at once (the header
+ * meta line, a data card, an assignee field), each resolving the name on its
+ * own; a case page asked `core/autocomplete/get?search=<uid>` twice per open.
+ * A lookup is shared only while it runs: once it settles the uid is forgotten,
+ * so a later lookup asks again.
+ *
+ * @param {string} uid The user id.
+ * @param {{id: string, label: string}} fallback The answer when no user matches.
+ * @return {Promise<{id: string, label: string}>} The resolved option.
+ * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-a-user-name-lookup-that-is-running-is-shared
+ */
+function lookUpUser(uid, fallback) {
+	if (USER_LOOKUPS_IN_FLIGHT.has(uid)) {
+		return USER_LOOKUPS_IN_FLIGHT.get(uid)
+	}
+	return shareLookup(uid, searchNextcloudUsers(uid).then((results) => results.find((opt) => opt.id === uid) || fallback))
+}
+
+/**
+ * Resolve a uid like {@link resolveNextcloudUser}, but send the request now,
+ * in the calling task, so it runs beside a render that is about to show the
+ * user (a list page calls this when its rows arrive, before the cells
+ * mount). A lookup of the same uid already running is shared, and the cells'
+ * own lookups share this one while it runs.
+ *
+ * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-a-user-name-lookup-that-is-running-is-shared
+ * @param {string} uid The stored user UID.
+ * @return {Promise<{id: string, label: string}>} The resolved option.
+ */
+export function primeNextcloudUser(uid) {
+	const fallback = { id: String(uid), label: String(uid) }
+	if (uid === undefined || uid === null || uid === '') {
+		return Promise.resolve(fallback)
+	}
+	const id = String(uid)
+	const me = currentUserOption()
+	if (me && me.id === id) {
+		return Promise.resolve(me)
+	}
+	const remembered = rememberedUserOption(id)
+	if (remembered) {
+		return Promise.resolve(remembered)
+	}
+	if (USER_LOOKUPS_IN_FLIGHT.has(id)) {
+		return USER_LOOKUPS_IN_FLIGHT.get(id)
+	}
+	const lookup = fetchAutocompleteNow(id, 0).then(
+		(list) => list.map(toUserOption).find((opt) => opt !== null && opt.id === id) || fallback,
+		() => fallback,
+	)
+	return shareLookup(id, lookup)
+}
+
+/**
+ * Keep a running lookup of `uid` for other callers until it settles, and
+ * remember the name it finds for the tab (a uid fallback is not kept).
+ *
+ * @spec openspec/changes/display-names-remembered-per-tab/specs/data-display/spec.md#requirement-a-resolved-display-name-is-remembered-in-the-tab-for-five-minutes
+ * @param {string} uid The user id.
+ * @param {Promise<{id: string, label: string}>} lookup The lookup.
+ * @return {Promise<{id: string, label: string}>} The same lookup.
+ */
+function shareLookup(uid, lookup) {
+	USER_LOOKUPS_IN_FLIGHT.set(uid, lookup)
+	lookup.then((option) => {
+		if (option && typeof option.label === 'string') {
+			rememberName('user', uid, option.label)
+		}
+	}, () => {})
+	const forget = () => {
+		if (USER_LOOKUPS_IN_FLIGHT.get(uid) === lookup) {
+			USER_LOOKUPS_IN_FLIGHT.delete(uid)
+		}
+	}
+	lookup.then(forget, forget)
+	return lookup
 }

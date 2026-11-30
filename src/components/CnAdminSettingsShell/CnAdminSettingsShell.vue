@@ -342,6 +342,39 @@ function writeTabToAddress(key, id) {
 }
 
 /**
+ * The tab the address fragment names (`#<id>`), or '' without one.
+ *
+ * @return {string} The tab id.
+ */
+function readTabFromFragment() {
+	if (typeof window === 'undefined') {
+		return ''
+	}
+	const hash = window.location.hash || ''
+	try {
+		return decodeURIComponent(hash.replace(/^#/, ''))
+	} catch {
+		return hash.replace(/^#/, '')
+	}
+}
+
+/**
+ * Put a tab the reader picked in the address fragment as a new history
+ * entry, so Back returns to the tab open before it.
+ *
+ * @param {string} id The tab's id.
+ * @return {void}
+ */
+function writeTabToFragment(id) {
+	if (typeof window === 'undefined' || !window.history?.pushState) {
+		return
+	}
+	const url = new URL(window.location.href)
+	url.hash = id
+	window.history.pushState(window.history.state, '', url.toString())
+}
+
+/**
  * CnAdminSettingsShell — the canonical chrome for a Conduction app's Nextcloud
  * admin settings page.
  *
@@ -540,6 +573,22 @@ export default {
 		},
 
 		/**
+		 * Keep the open tab in the address fragment (`#<id>`) instead of a
+		 * query parameter, and follow the fragment when it changes (Back,
+		 * Forward, a link to `#<id>`). The fleet admin page pattern (hydra
+		 * ADR-004 Settings) uses this: a link to a tab stays a plain fragment
+		 * that Nextcloud's settings router leaves alone. `tabQueryKey` is
+		 * ignored while it is on; `tabStorageKey` still fills in when the
+		 * fragment names no tab.
+		 *
+		 * @spec openspec/changes/admin-settings-tab-in-fragment/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
+		 */
+		tabInFragment: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * The query parameter that holds the open tab inside the open tab
 		 * (`tabs[].tabs`).
 		 *
@@ -680,10 +729,10 @@ export default {
 			default: false,
 		},
 
-		/** Version card heading. */
+		/** Version card heading. Empty: the card's own "Version information", translated at render. */
 		versionTitle: {
 			type: String,
-			default: () => t('nextcloud-vue', 'Version information'),
+			default: '',
 		},
 
 		/** Version card description. Defaults to "Information about the current <appName> installation". */
@@ -867,7 +916,9 @@ export default {
 			reimporting: false,
 			setupWizardOpen: false,
 			// The open tab's id; empty until a tab is picked or the address names one.
-			chosenTabId: readTabFromAddress(this.tabQueryKey) || readStoredTab(this.tabStorageKey),
+			chosenTabId: this.readTabFromOwnAddress() || readStoredTab(this.tabStorageKey),
+			// The tab open when the page was loaded; Back to the address without a fragment returns to it.
+			landingTabId: '',
 			// The open tab inside each tab, by tab id; the address names the one of the open tab.
 			chosenSubTabs: this.initialSubTabs(),
 		}
@@ -1092,9 +1143,49 @@ export default {
 		if (this.tabItems.length > 0 && this.activeTabId !== this.tabItems[0].id) {
 			this.$emit('tab-change', this.activeTabId)
 		}
+		this.landingTabId = this.activeTabId
+		if (this.tabInFragment && typeof window !== 'undefined') {
+			window.addEventListener('hashchange', this.onFragmentChange)
+		}
+	},
+
+	beforeUnmount() {
+		if (typeof window !== 'undefined') {
+			window.removeEventListener('hashchange', this.onFragmentChange)
+		}
 	},
 
 	methods: {
+		/**
+		 * The tab the address names: the fragment with `tabInFragment`, else
+		 * the `tabQueryKey` query parameter.
+		 *
+		 * @return {string} The tab id, or ''.
+		 * @spec openspec/changes/admin-settings-tab-in-fragment/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
+		 */
+		readTabFromOwnAddress() {
+			return this.tabInFragment ? readTabFromFragment() : readTabFromAddress(this.tabQueryKey)
+		},
+
+		/**
+		 * Open the tab the fragment now names (Back, Forward, a link to
+		 * `#<id>`); an empty fragment (Back to the address the page was
+		 * loaded on) opens the tab that was open on landing; a fragment that
+		 * names no tab leaves the open one.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/admin-settings-tab-in-fragment/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
+		 */
+		onFragmentChange() {
+			const id = readTabFromFragment() || this.landingTabId || this.tabItems[0]?.id || ''
+			if (!id || id === this.chosenTabId || !this.tabItems.some((tab) => tab.id === id)) {
+				return
+			}
+			this.chosenTabId = id
+			storeTab(this.tabStorageKey, id)
+			this.$emit('tab-change', id)
+		},
+
 		/**
 		 * The open tab inside the tab the address names, read once from
 		 * `?<subTabQueryKey>=`.
@@ -1103,7 +1194,7 @@ export default {
 		 */
 		initialSubTabs() {
 			const sub = readTabFromAddress(this.subTabQueryKey)
-			const tab = readTabFromAddress(this.tabQueryKey) || readStoredTab(this.tabStorageKey)
+			const tab = this.readTabFromOwnAddress() || readStoredTab(this.tabStorageKey)
 			return sub && tab ? { [tab]: sub } : {}
 		},
 
@@ -1156,7 +1247,9 @@ export default {
 
 		/**
 		 * A tab was picked in the strip: remember it, put it in the address
-		 * (replacing the entry, so Back leaves the page) and tell the app.
+		 * (a new entry in the fragment, so Back returns to the previous tab;
+		 * replacing the entry in the query, so Back leaves the page) and tell
+		 * the app.
 		 *
 		 * @param {number} index The picked tab's index.
 		 * @return {void}
@@ -1168,7 +1261,11 @@ export default {
 				return
 			}
 			this.chosenTabId = tab.id
-			writeTabToAddress(this.tabQueryKey, tab.id)
+			if (this.tabInFragment) {
+				writeTabToFragment(tab.id)
+			} else {
+				writeTabToAddress(this.tabQueryKey, tab.id)
+			}
 			storeTab(this.tabStorageKey, tab.id)
 			/**
 			 * @event tab-change Emitted when the reader opens another tab. Payload: its `id`.
@@ -1255,7 +1352,12 @@ export default {
 	font-size: 14px;
 }
 
-.cn-support-info a {
+/* The support addresses sit in running text: underlined, so they are not told
+   apart by colour alone (WCAG 1.4.1, axe link-in-text-block). */
+.cn-support-info a,
+.cn-version-info__value a,
+.cn-admin-settings-shell__support-line a {
 	color: var(--color-primary-element);
+	text-decoration: underline;
 }
 </style>

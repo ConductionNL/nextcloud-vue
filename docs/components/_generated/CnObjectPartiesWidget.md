@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 6 direct references, 13 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 6 direct references, 14 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`, `CnPartyPicker`.
 
@@ -19,6 +19,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name     | Payload | Description                                                        |
-| -------- | ------- | ------------------------------------------------------------------ |
-| `header` | —       | The card's title-row actions, `{ actions }`, for the host to draw. |
+| Name     | Payload | Description                                                                                                                      |
+| -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `loaded` | —       | The widget's first load has settled (items, empty or error), so its host can swap the placeholder for the content. Emitted once. |
+| `header` | —       | The card's title-row actions, `{ actions }`, for the host to draw.                                                               |

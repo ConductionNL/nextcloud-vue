@@ -39,17 +39,18 @@
 			placeholder="TaskDetail"
 			@update:value="updateField('rowRoute', $event)" />
 
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="emptyText"
 			:label="t('nextcloud-vue', 'Text when the inbox is empty')"
 			placeholder="No open tasks"
-			@update:value="updateField('emptyText', $event)" />
+			@update:modelValue="updateField('emptyText', $event)" />
 	</div>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcSelect, NcTextField } from '@nextcloud/vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 
 const DEFAULT_CONTENT = Object.freeze({
 	scope: 'assigned',
@@ -74,7 +75,7 @@ const DEFAULT_CONTENT = Object.freeze({
 export default {
 	name: 'CnTasksWidgetForm',
 
-	components: { NcSelect, NcTextField },
+	components: { CnTranslatableTextField, NcSelect, NcTextField },
 
 	props: {
 		/**

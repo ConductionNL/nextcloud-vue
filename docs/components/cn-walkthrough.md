@@ -65,6 +65,23 @@ dismissed) the tour mounts and a qualifying tour starts, or resumes where it was
 }
 ```
 
+## Keyboard line and anchor
+
+A step can carry a keyboard line under its body. `keys` lists the parts in order: a `key` is drawn as a key cap, a `text` as plain text, and both go through `translate`.
+
+```jsonc
+{ "id": "open", "title": "Open the apps menu", "body": "...",
+  "keys": [{ "key": "Enter" }, { "text": "opens the menu with focus inside it," }, { "key": "Escape" }, { "text": "closes it" }],
+  "target": { "kind": "element", "ref": "apps-menu-button" }, "placement": "bottom" }
+```
+
+`anchor` names an element the card is set beside instead of the target, resolved like `target`. The ring stays on the target. With `placement: "right"` the card clears the anchor's right edge and keeps the target's top, so a step on one menu entry can put its card beside the whole menu:
+
+```jsonc
+{ "id": "reorder", "target": { "kind": "element", "ref": "apps-menu-first-entry" },
+  "anchor": { "kind": "element", "ref": "apps-menu-panel" }, "placement": "right" }
+```
+
 ## Where a tour starts
 
 An auto-start tour whose first step spotlights a page or nav item opens only on that route. A tour whose first step is centered spotlights nothing, so it opens wherever the user lands.

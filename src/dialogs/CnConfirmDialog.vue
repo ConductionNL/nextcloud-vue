@@ -7,10 +7,12 @@
 		:look="look"
 		:width="width"
 		defaultWidth="confirm"
+		:kicker="kicker"
 		:eyebrow="eyebrow"
 		:subtitle="subtitle"
 		:name="dialogTitle"
 		size="small"
+		:variant="isDanger ? 'danger' : 'default'"
 		:noClose="loading"
 		@closing="$emit('close')">
 		<!-- Result phase -->
@@ -38,7 +40,7 @@
 				data-testid="cn-confirm-sentence">
 				{{ message }}
 			</p>
-			<NcNoteCard v-else :type="variant === 'error' ? 'warning' : 'info'">
+			<NcNoteCard v-else :type="isDanger ? 'warning' : 'info'">
 				{{ message }}
 			</NcNoteCard>
 			<!-- @slot default Extra body content below the message in the confirm phase, such as a checkbox, a list or a note. -->
@@ -50,12 +52,15 @@
 		</div>
 
 		<template #actions>
-			<NcButton :disabled="loading" @click="$emit('close')">
+			<NcButton :disabled="loading"
+				data-cn-dialog-cancel
+				data-testid="cn-confirm-dialog-cancel"
+				@click="$emit('close')">
 				{{ result !== null ? closeLabel : cancelLabel }}
 			</NcButton>
 			<NcButton
 				v-if="result === null"
-				:variant="variant"
+				:variant="buttonVariant"
 				:class="{ 'cn-dialog__confirm-pending': confirmValuePending }"
 				:disabled="loading || confirmValuePending"
 				:aria-disabled="confirmValuePending ? 'true' : undefined"
@@ -152,14 +157,22 @@ export default {
 		},
 
 		/**
-		 * Visual variant of the primary confirm button. Use `error` for
-		 * destructive operations (delete) — the confirm-phase note card then
-		 * renders as a warning instead of an info note.
+		 * Visual variant of the primary confirm button. Use `danger` (or
+		 * `error`, read as it) for destructive operations (delete): the primary
+		 * takes the danger fill, Cancel gets the focus when the dialog opens,
+		 * and the confirm-phase note card renders as a warning instead of an
+		 * info note.
 		 */
 		variant: {
 			type: String,
 			default: 'primary',
-			validator: (v) => ['primary', 'error', 'warning', 'success'].includes(v),
+			validator: (v) => ['primary', 'error', 'danger', 'warning', 'success'].includes(v),
+		},
+
+		/** Context line above the title, such as the dashboard's name (dialog-shell REQ-DG-023). */
+		kicker: {
+			type: String,
+			default: '',
 		},
 
 		/**
@@ -207,6 +220,29 @@ export default {
 			/** Auto-close timer handle for the success result phase. */
 			closeTimeout: null,
 		}
+	},
+
+	computed: {
+		/**
+		 * Whether this confirm is destructive: `danger`, or `error` read as it
+		 * (dialog-shell REQ-DG-026).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 */
+		isDanger() {
+			return this.variant === 'danger' || this.variant === 'error'
+		},
+
+		/**
+		 * The confirm button's NcButton variant: `error` for a danger confirm.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 */
+		buttonVariant() {
+			return this.isDanger ? 'error' : this.variant
+		},
 	},
 
 	beforeUnmount() {
