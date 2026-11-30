@@ -774,6 +774,8 @@
     "Remove rule": "Regel verwijderen",
     "Required": "Verplicht",
     "Restrictive schema:": "Beperkend schema:",
+    "Join": "Deelnemen",
+    "Join {title}": "Deelnemen aan {title}",
     "Retry": "Opnieuw proberen",
     "Not found": "Niet gevonden",
     "This item does not exist or has been deleted.": "Dit item bestaat niet of is verwijderd.",
