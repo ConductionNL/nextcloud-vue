@@ -3068,6 +3068,9 @@
     "1 entry waiting to be sent": "1 entry waiting to be sent",
     "{count} entries waiting to be sent": "{count} entries waiting to be sent",
     "The time could not be kept on this device. The timer is paused; try Stop again.": "The time could not be kept on this device. The timer is paused; try Stop again.",
+    "This widget can only be shown on the Nextcloud dashboard itself.": "This widget can only be shown on the Nextcloud dashboard itself.",
+    "No widget selected": "No widget selected",
+    "No items available": "No items available",
     "Do not disturb": "Do not disturb",
     "Offline": "Offline",
     "Present": "Present"

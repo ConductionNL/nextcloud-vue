@@ -139,9 +139,10 @@ quicklinks `links[].label`; menu `title` and `items[].label` to three levels; ba
 `reason`; divider `headingText`; container `title`; tabs `tabs[].label`, `ariaLabel`; image `alt`; notepad `title`;
 stat `label`, `caption`; gauge and delta `label`; countdown `label`; tasks `emptyText`; dash tile `title`; calendar
 and Nextcloud dashboard widget (`nc-widget`) `title`, `headerLink.label`; chart `props.categories[]`, `props.labels[]`,
-`props.series[].name`. Not translatable: URLs, file ids, colours, icons, register and schema names, numbers, dates,
-layout and visibility. The items an `nc-widget` lists come from its app, which translates them. Calendar, nc-widget
-and the chart's static labels have no form field for these paths: a host writes them in the content, and the
+`props.series[].name`; object list (`object-list`, `table`) `title`, `headerLink.label`, `addLabel`, `emptyText`,
+`columns[].label`. Not translatable: URLs, file ids, colours, icons, register and schema names, numbers, dates,
+layout and visibility. The items an `nc-widget` lists come from its app, which translates them. Calendar, nc-widget,
+the object list and the chart's static labels have no form field for these paths: a host writes them in the content, and the
 resolver still hands the renderer plain strings.
 
 #### Scenario: Every declared path has a form field
