@@ -32,7 +32,6 @@
  */
 
 import { getCapabilities } from '@nextcloud/capabilities'
-import axiosLib from 'axios'
 import { buildHeaders, prefixUrl } from './headers.js'
 
 /**
@@ -247,9 +246,14 @@ export function lowerCaseHeaders(headers) {
 }
 
 /**
- * An axios adapter that answers a list GET from the batch when it can, else with the client's own adapter.
+ * An axios adapter that answers a list GET from the batch when it can, else
+ * by sending the request again through the client, unbatched.
  *
- * @param {object} client The axios client (for `getUri` and its default adapter).
+ * The fallback goes through the client itself (marked `cnObjectReadBatch:
+ * false`), so the GET is sent by the client's own adapter with its own
+ * interceptors, and its answer or error is the caller's.
+ *
+ * @param {object} client The axios client.
  * @return {function(object): Promise<object>} The adapter.
  */
 export function batchingAdapter(client) {
@@ -257,14 +261,14 @@ export function batchingAdapter(client) {
 		const read = listReadOf(config, (c) => client.getUri(c))
 		const answer = read === null ? undefined : await batchedObjectRead(read)
 		if (answer === undefined) {
-			const adapter = axiosLib.getAdapter(config.cnDefaultAdapter ?? client.defaults?.adapter ?? axiosLib.defaults.adapter)
-			return adapter(config)
+			const { adapter, ...unbatched } = config
+			return client.request({ ...unbatched, adapter: config.cnDefaultAdapter, cnObjectReadBatch: false })
 		}
 		return {
 			data: answer.data,
 			status: answer.status,
 			statusText: 'OK',
-			headers: axiosLib.AxiosHeaders.from(lowerCaseHeaders(answer.headers)),
+			headers: lowerCaseHeaders(answer.headers),
 			config,
 			request: null,
 		}
@@ -292,6 +296,7 @@ export function applyOpenRegisterReadBatching(client) {
 	const adapter = batchingAdapter(client)
 	interceptors.use((config) => {
 		if (config && typeof config.url === 'string' && config.url.includes('/apps/openregister/api/')
+			&& config.cnObjectReadBatch !== false
 			&& (config.method || 'get').toLowerCase() === 'get'
 			&& (typeof config.adapter !== 'function' || config.adapter === client.defaults?.adapter)) {
 			config.cnDefaultAdapter = config.adapter
