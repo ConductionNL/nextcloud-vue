@@ -1613,6 +1613,10 @@ export default {
 			cnWidgetTitleSource: (widgetId) => this.getWidgetTitleSource(widgetId),
 			// The page id, for widgets that key per-person state by dashboard (notepad).
 			cnDashboardPageId: () => this.resolvedPageId,
+			// The page's one `descriptionSource` read, shared with a header
+			// component that needs the same answer (pipelinq's availability
+			// toggle reads the same state endpoint): null for any other url.
+			cnDescriptionSourceRead: (url) => this.sharedDescriptionRead(url),
 			// Widget titles sit one level under the page title: h1 in the board
 			// look, h2 in the Nextcloud look and as the hidden title.
 			[HEADING_LEVEL]: () => (this.showHeader && this.title && this.isBoardLook ? 2 : 3),
@@ -2572,6 +2576,8 @@ export default {
 			viewportQuery: null,
 			/** The description `descriptionSource` answered; '' until then. */
 			fetchedDescription: '',
+			/** The `descriptionSource` read in flight or answered (a Promise of the body); null until asked. */
+			descriptionRead: null,
 			/**
 			 * This user's arranged layout, when `userLayout` is on.
 			 *
@@ -3787,13 +3793,13 @@ export default {
 		this.loadUserLayout()
 		this.watchViewport()
 		this.loadDescription()
-		subscribe(DESCRIPTION_REFRESH_EVENT, this.loadDescription)
+		subscribe(DESCRIPTION_REFRESH_EVENT, this.refreshDescription)
 		this.startAutoRefresh()
 	},
 
 	beforeUnmount() {
 		this.stopAutoRefresh()
-		unsubscribe(DESCRIPTION_REFRESH_EVENT, this.loadDescription)
+		unsubscribe(DESCRIPTION_REFRESH_EVENT, this.refreshDescription)
 		if (this.viewportQuery && typeof this.viewportQuery.removeEventListener === 'function') {
 			this.viewportQuery.removeEventListener('change', this.onViewportChange)
 		}
@@ -3957,6 +3963,63 @@ export default {
 		},
 
 		/**
+		 * The page's `descriptionSource` body, read once per load and shared:
+		 * the description and any header component asking the same url get
+		 * the same request.
+		 *
+		 * @spec openspec/changes/dashboard-description-read-shared/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @return {Promise<object>} The endpoint's answer body.
+		 */
+		readDescriptionSource() {
+			if (this.descriptionRead === null) {
+				this.descriptionRead = (async () => {
+					const [{ default: axios }, { generateUrl }] = await Promise.all([
+						import('@nextcloud/axios'),
+						import('@nextcloud/router'),
+					])
+					const sourceUrl = this.descriptionSource.url
+					const url = /^https?:/.test(sourceUrl) ? sourceUrl : generateUrl(sourceUrl.replace(/^\/index\.php/, ''))
+					const { data } = await axios.get(url)
+					return data
+				})()
+			}
+			return this.descriptionRead
+		},
+
+		/**
+		 * The shared `descriptionSource` read for a component that asks the
+		 * same url (an app path, with or without `/index.php`); null when the
+		 * page has no source or another one, so the caller reads on its own.
+		 *
+		 * @spec openspec/changes/dashboard-description-read-shared/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @param {string} url The url the component would read.
+		 * @return {Promise<object>|null} The shared read, or null.
+		 */
+		sharedDescriptionRead(url) {
+			const source = this.descriptionSource
+			if (!source || typeof source.url !== 'string' || source.url === '' || typeof url !== 'string') {
+				return null
+			}
+			const bare = (path) => path.replace(/^\/index\.php/, '')
+			if (bare(source.url) !== bare(url)) {
+				return null
+			}
+			return this.readDescriptionSource()
+		},
+
+		/**
+		 * Something on the page changed what the description says (the
+		 * availability toggle saved): read the source again.
+		 *
+		 * @spec openspec/changes/dashboard-description-read-shared/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @return {Promise<void>}
+		 */
+		refreshDescription() {
+			this.descriptionRead = null
+			return this.loadDescription()
+		},
+
+		/**
 		 * Read the description from `descriptionSource`, once.
 		 *
 		 * @spec openspec/changes/dashboard-description-source/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
@@ -3968,12 +4031,7 @@ export default {
 				return
 			}
 			try {
-				const [{ default: axios }, { generateUrl }] = await Promise.all([
-					import('@nextcloud/axios'),
-					import('@nextcloud/router'),
-				])
-				const url = /^https?:/.test(source.url) ? source.url : generateUrl(source.url.replace(/^\/index\.php/, ''))
-				const { data } = await axios.get(url)
+				const data = await this.readDescriptionSource()
 				const text = String(source.path || 'text').split('.').reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), data)
 				if (typeof text === 'string') {
 					this.fetchedDescription = text
