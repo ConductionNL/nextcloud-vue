@@ -1390,6 +1390,8 @@ const CHART_PROP_KEYS = [
 	'barMax',
 	'barValueAtEnd',
 	'barListWide',
+	'barListFilter',
+	'barListTotal',
 	'matrixLabelWidth',
 	'footnote',
 	'highlight',
