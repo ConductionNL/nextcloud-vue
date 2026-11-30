@@ -1836,6 +1836,11 @@ export default {
 		cnTranslate: { default: () => (key) => key },
 		/** The app's look, provided by CnAppRoot or CnPageRenderer (`nextcloud` or `board`). */
 		cnLook: { default: 'nextcloud' },
+		/**
+		 * The tab title's record part, provided by CnPageRenderer (REQ-PGT-002).
+		 * Null outside a renderer: then this page leaves the title alone.
+		 */
+		cnDocumentTitle: { default: null },
 	},
 
 	/**
@@ -6455,6 +6460,18 @@ export default {
 	},
 
 	watch: {
+		/**
+		 * Name the record in the tab title once it has loaded (WCAG 2.4.2).
+		 *
+		 * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-a-detail-page-names-its-record-req-pgt-002
+		 */
+		objectDisplayName: {
+			immediate: true,
+			handler(name) {
+				this.cnDocumentTitle?.setRecord?.(name)
+			},
+		},
+
 		// A body `tabs` widget took the address over: the sidebar lets go of it.
 		bodyTabsOwnAddress() {
 			this.syncSidebarState()
@@ -6768,6 +6785,8 @@ export default {
 	},
 
 	beforeUnmount() {
+		// The record leaves the tab title with its page (REQ-PGT-002).
+		this.cnDocumentTitle?.setRecord?.('')
 		if (this._onPageRefresh) {
 			unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
 			this._onPageRefresh = null
