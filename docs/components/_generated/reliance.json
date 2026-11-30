@@ -3780,7 +3780,7 @@
 			"page": "cn-object-list"
 		},
 		"CnObjectListWidget": {
-			"direct": 10,
+			"direct": 11,
 			"transitive": 131,
 			"tier": "heavy",
 			"via": [

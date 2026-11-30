@@ -1550,6 +1550,7 @@ import {
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
+import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
@@ -1581,7 +1582,7 @@ import { getDotted } from '../../utils/propertySourceFill.js'
 import { propertyTitle } from '../../utils/propertyTitle.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveDeepTokens, resolveFilterTokens, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveRowActions } from '../../utils/resolveRowActions.js'
-import { heldDefaultFilters, resolveFilterMap } from '../../utils/routeFilters.js'
+import { heldDefaultFilters, resolveFilterMap, resolveQueryFilters } from '../../utils/routeFilters.js'
 import { availableRowActions, DEFAULT_ROW_ACTION_FIELD, refusalReasonFor, undeclaredRowActions, withoutViewWhenRowOpensDetail } from '../../utils/rowActionAvailability.js'
 import { isRowActionVisible, rowActionPayload } from '../../utils/rowActionItem.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
@@ -11577,13 +11578,14 @@ export default {
 				}
 				request = build()
 			}
-			const counts = await fetchFilterCounts({
+			const counts = await countAskingOnlyNew(this, {
 				register: this.register,
 				schema,
+				requestKey,
 				...request,
 				// The chips count what the list shows: the list's own request.
 				via: 'list',
-			})
+			}, fetchFilterCounts)
 			if (requestKey !== this.countRequestKey) {
 				return
 			}
@@ -15107,9 +15109,10 @@ export default {
 		 * query implicitly resets `_page` to 1.
 		 *
 		 * @param {object} view The View API object to apply.
-		 * @param {{keepSavedViewKey?: boolean}} [options] Keep `?savedView=<id>` in the address, as a menu entry's link does.
+		 * @param {{keepSavedViewKey?: boolean, narrowBy?: object}} [options] Keep `?savedView=<id>` in the address, as a menu entry's link does; `narrowBy` holds the filters the address carries beside the view, laid over the view's own.
+		 * @spec openspec/changes/saved-view-link-narrows/tasks.md#task-1
 		 */
-		onApplySavedView(view, { keepSavedViewKey = false } = {}) {
+		onApplySavedView(view, { keepSavedViewKey = false, narrowBy = null } = {}) {
 			this.appliedSavedViewId = view && (view.id || view.slug) ? String(view.id || view.slug) : ''
 			this.lensChosenByHand = false
 			const state = extractViewState(view)
@@ -15117,7 +15120,7 @@ export default {
 			// and an optional one that answers nothing (no team) is dropped. A
 			// `@myTeam` still being read applies the view once it is known.
 			if (usesMyTeam(state.filters) && peekMyTeam() === null) {
-				loadMyTeam().then(() => this.onApplySavedView(view, { keepSavedViewKey }))
+				loadMyTeam().then(() => this.onApplySavedView(view, { keepSavedViewKey, narrowBy }))
 				return
 			}
 			// An opened view is unchanged until the reader changes it.
@@ -15126,6 +15129,11 @@ export default {
 			})
 			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
 			state.filters = dropOptionalUnresolved(resolveFilterTokens(state.filters, ctx))
+			// The address's own filters narrow the view (applySavedViewFromRoute);
+			// on a shared key the address wins, as the reader followed that link.
+			if (narrowBy && typeof narrowBy === 'object') {
+				state.filters = { ...state.filters, ...narrowBy }
+			}
 			this.appliedViewFiltersKey = this.viewFiltersKey(state.filters)
 			// A view that carries columns wins while it is applied; one without leaves the person's own layout.
 			const viewColumns = view && view.query && Array.isArray(view.query.columns) ? view.query.columns.map(String) : []
@@ -15414,10 +15422,18 @@ export default {
 		 * Apply the saved view the address names (`?savedView=<id>`, what a
 		 * menu entry links to), once the list holding it has loaded.
 		 *
+		 * A filter the same address carries beside the view narrows it: a deep
+		 * link such as `/cases?savedView=default:team-queue&caseType=<id>` opens
+		 * the view limited to that case type, as the link without the view
+		 * would limit the list. A menu entry's link names the view alone, so it
+		 * opens the view as saved.
+		 *
 		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/saved-view-link-narrows/tasks.md#task-1
 		 */
 		applySavedViewFromRoute() {
-			const id = this.$route && this.$route.query ? this.$route.query.savedView : undefined
+			const query = this.$route && this.$route.query ? this.$route.query : {}
+			const id = query.savedView
 			if (typeof id !== 'string' || id === '' || id === this.appliedSavedViewId) {
 				return
 			}
@@ -15425,7 +15441,8 @@ export default {
 			// menu entry or a shared link may name either.
 			const view = this.viewsForControl.find((v) => String(v.id) === id || String(v.slug) === id || (v.uuid !== undefined && String(v.uuid) === id))
 			if (view) {
-				this.onApplySavedView(view, { keepSavedViewKey: true })
+				const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
+				this.onApplySavedView(view, { keepSavedViewKey: true, narrowBy: resolveQueryFilters(query, ctx) })
 			}
 		},
 

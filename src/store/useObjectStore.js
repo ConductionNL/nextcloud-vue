@@ -124,6 +124,63 @@ function sharedSchemaReads() {
 	return reads
 }
 
+/**
+ * Read a schema through the store's shared schema reads, for a component that
+ * reads it outside a store (CnObjectListWidget): a read in flight for the same
+ * register and schema is reused, and this read is shared with the store's own
+ * `fetchSchema` (pipelinq's Sales dashboard read schemas/ticket once from a
+ * list widget and again from a form widget). The caller gets its read's own
+ * answer or rejection; the store sees null for a failed read, which is not kept.
+ *
+ * @spec openspec/changes/options-and-schema-reads-shared/specs/object-store/spec.md#requirement-a-schema-read-outside-the-store-is-shared-with-it
+ * @param {string} register The register slug ('' when none).
+ * @param {string} schema The schema slug.
+ * @param {function(): Promise<object|null>} read Reads the schema.
+ * @return {Promise<object|null>} The schema (or the read's rejection).
+ */
+export function readSchemaShared(register, schema, read) {
+	const reads = sharedSchemaReads()
+	const key = `${schema}|${register || ''}|`
+	const shared = reads.get(key)
+	if (shared && shared.settledAt === null) {
+		return shared.raw || shared.promise
+	}
+	const entry = { promise: null, settledAt: null, raw: null }
+	entry.raw = Promise.resolve().then(read)
+	entry.promise = entry.raw
+		.catch(() => null)
+		.then((answer) => {
+			entry.settledAt = Date.now()
+			const found = answer && typeof answer === 'object' ? answer : null
+			if (!found && reads.get(key) === entry) {
+				reads.delete(key)
+			}
+			return found
+		})
+	reads.set(key, entry)
+	return entry.raw
+}
+
+// Whole-row options reads in flight, per pinia, by type config and params:
+// two components asking the same list at once share one request.
+const _optionsReadsShared = new WeakMap()
+
+/**
+ * The shared options reads of a store's pinia (or of the store itself, outside one).
+ *
+ * @param {object} store The store.
+ * @return {Map<string, Promise<Array>>} Reads by key.
+ */
+function sharedOptionsReadsOf(store) {
+	const scope = store._p || getActivePinia() || store
+	let reads = _optionsReadsShared.get(scope)
+	if (!reads) {
+		reads = new Map()
+		_optionsReadsShared.set(scope, reads)
+	}
+	return reads
+}
+
 // ── Base state ──────────────────────────────────────────────────────────
 
 function baseState(baseUrl = DEFAULT_BASE_URL) {
@@ -961,6 +1018,40 @@ const baseActions = {
 	 * @return {Promise<Array>} The fetched results, never written to store state
 	 */
 	async fetchCollectionForOptions(type, params = {}) {
+		// The same list asked again while it runs shares that request.
+		let shareKey = null
+		try {
+			const config = this._getTypeConfig(type)
+			shareKey = `${this.baseUrl || ''}|${config.register || ''}|${config.schema || ''}|${config.schemaFallback || ''}|${JSON.stringify(params || {})}`
+		} catch {
+			shareKey = null
+		}
+		if (shareKey) {
+			const shared = sharedOptionsReadsOf(this)
+			const running = shared.get(shareKey)
+			if (running) {
+				return running.then((rows) => (Array.isArray(rows) ? [...rows] : rows))
+			}
+			const read = this._readCollectionForOptions(type, params)
+			shared.set(shareKey, read)
+			read.finally(() => {
+				if (shared.get(shareKey) === read) {
+					shared.delete(shareKey)
+				}
+			})
+			return read.then((rows) => (Array.isArray(rows) ? [...rows] : rows))
+		}
+		return this._readCollectionForOptions(type, params)
+	},
+
+	/**
+	 * `fetchCollectionForOptions` without the sharing: the request itself.
+	 *
+	 * @param {string} type The registered type slug
+	 * @param {object} [params] Query parameters
+	 * @return {Promise<Array>} The fetched results
+	 */
+	async _readCollectionForOptions(type, params = {}) {
 		// A whole-row read is announced while it runs (see knownRowsSettled).
 		let settle = null
 		if (!params || !params._fields) {

@@ -858,6 +858,7 @@ export default {
 		 *
 		 * @param {object} step The active step.
 		 * @return {Element|null} The resolved element.
+		 * @spec openspec/changes/cn-walkthrough-engine/specs/manifest-walkthrough/spec.md#requirement-req-walk-man-002-step-targeting-is-declarative-and-stable
 		 */
 		resolveTarget(step) {
 			const tgt = step.target || {}
@@ -879,6 +880,19 @@ export default {
 			const byId = q(`[data-walkthrough-id="${esc(ref)}"]`) || q(`[data-testid="${esc(ref)}"]`)
 			if (byId) {
 				return byId
+			}
+			// Several menu entries can open the same route: dossiq's Queue,
+			// Assigned to me, All cases and Workflow board all open `Cases`
+			// with a different query, and the first of them in the DOM is
+			// Queue, so `[data-cn-route]` alone put the "All cases" step's
+			// spotlight on Queue. Among the entries for the route, the one
+			// whose menu id is the ref itself (CnAppNav stamps
+			// `cn-nav-entry-<menu id>`) is the entry the step names.
+			if (tgt.kind === 'nav-item') {
+				const named = q(`[data-cn-route="${esc(ref)}"][data-testid="cn-nav-entry-${esc(ref)}"]`)
+				if (named) {
+					return named
+				}
 			}
 			if (tgt.kind === 'nav-item' || tgt.kind === 'page') {
 				return q(`[data-cn-route="${esc(ref)}"]`) || q(`a[href$="#/${esc(ref)}"]`) || q(`[data-route="${esc(ref)}"]`)
