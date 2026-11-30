@@ -8,6 +8,6 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name      | Type                                                                                           | Required | Default | Description                   |
-| --------- | ---------------------------------------------------------------------------------------------- | -------- | ------- | ----------------------------- |
-| `content` | `{endpoint?: string, queryParam?: string, bindTo?: string, minChars?: number, limit?: number, suggestFrom?: (string\|object\|Array<string\|object>), suggestLimit?: number, suggestCaption?: string, suggestSnippets?: boolean}` |          | `\{\}`  | Persisted configuration blob. |
+| Name      | Type    | Required | Default | Description                   |
+| --------- | ------- | -------- | ------- | ----------------------------- |
+| `content` | `union` |          | `\{\}`  | Persisted configuration blob. |
