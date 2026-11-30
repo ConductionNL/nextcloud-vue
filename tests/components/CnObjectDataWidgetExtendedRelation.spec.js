@@ -10,8 +10,8 @@
  * label, and the field printed the client as JSON (pipelinq contact page).
  */
 
-import { shallowMount, flushPromises } from '@vue/test-utils'
 import axios from '@nextcloud/axios'
+import { flushPromises, shallowMount } from '@vue/test-utils'
 import CnObjectDataWidget from '../../src/components/CnObjectDataWidget/CnObjectDataWidget.vue'
 
 jest.mock('@nextcloud/axios', () => ({
