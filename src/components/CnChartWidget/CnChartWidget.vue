@@ -3481,6 +3481,7 @@ export default {
 .cn-chart-widget__bar-total {
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
+	line-height: 1.2;
 	margin: 0;
 }
 
@@ -3489,14 +3490,24 @@ export default {
 }
 
 /* `barListFilter`: LpDemoDrilldown's filter list. Rows 32px tall, 4px apart;
-   the chosen row bold with a darker bar, no ring. */
+   the chosen row bold with a darker bar, no ring. The widget takes its card's
+   height, so the footnote sits at the card's foot; rows that do not fit
+   scroll inside the list instead of pushing the footnote out of the card. */
+.cn-chart-widget:has(> .cn-chart-widget__html > .cn-chart-widget__bar-list--filter) {
+	height: 100%;
+}
+
 .cn-chart-widget__html:has(> .cn-chart-widget__bar-list--filter) {
 	gap: 4px;
-	min-height: 100%;
+	height: 100%;
+	min-height: 0;
 }
 
 .cn-chart-widget__bar-list--filter {
+	flex: 1 1 auto;
 	gap: 4px;
+	min-height: 0;
+	overflow-y: auto;
 }
 
 .cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line {
