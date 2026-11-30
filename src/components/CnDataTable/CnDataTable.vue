@@ -2022,10 +2022,13 @@ export default {
 		 * @return {void}
 		 */
 		observeScrollOverflow() {
-			this.measureScrollOverflow()
 			if (typeof ResizeObserver === 'undefined') {
+				this.measureScrollOverflow()
 				return
 			}
+			// No measure here: reading scrollWidth while the page is still mounting
+			// forces a layout of the whole page. The observer's first callback
+			// reports after the frame's own layout, before paint.
 			this._scrollObserver = new ResizeObserver(() => this.measureScrollOverflow())
 			const el = this.$refs.scrollEl
 			if (el) {

@@ -55,3 +55,55 @@ describe('CnDataTable: overflow measured once per frame', () => {
 		expect(global.cancelAnimationFrame).toHaveBeenCalledTimes(1)
 	})
 })
+
+describe('CnDataTable: no forced layout while mounting', () => {
+	let observers
+
+	beforeEach(() => {
+		observers = []
+		global.ResizeObserver = class {
+			constructor(cb) {
+				this.cb = cb
+				this.observed = []
+				observers.push(this)
+			}
+
+			observe(el) {
+				this.observed.push(el)
+			}
+
+			disconnect() {}
+		}
+	})
+
+	afterEach(() => {
+		delete global.ResizeObserver
+		jest.restoreAllMocks()
+	})
+
+	it('leaves the first measurement to the observer, which reports after layout', () => {
+		const measure = jest.spyOn(CnDataTable.methods, 'measureScrollOverflow')
+		const w = mount(CnDataTable, {
+			props: { rows: [{ id: '1', title: 'A' }], columns: [{ key: 'title', label: 'Title' }], rowKey: 'id' },
+			global: { stubs: { CnCellRenderer: CellStub } },
+		})
+
+		expect(measure).not.toHaveBeenCalled()
+		expect(observers).toHaveLength(1)
+		expect(observers[0].observed.length).toBeGreaterThan(0)
+
+		observers[0].cb([])
+		expect(measure).toHaveBeenCalledTimes(1)
+		w.unmount()
+	})
+
+	it('still measures at once where there is no ResizeObserver', () => {
+		delete global.ResizeObserver
+		const measure = jest.spyOn(CnDataTable.methods, 'measureScrollOverflow')
+		mount(CnDataTable, {
+			props: { rows: [{ id: '1', title: 'A' }], columns: [{ key: 'title', label: 'Title' }], rowKey: 'id' },
+			global: { stubs: { CnCellRenderer: CellStub } },
+		})
+		expect(measure).toHaveBeenCalled()
+	})
+})
