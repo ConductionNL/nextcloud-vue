@@ -786,10 +786,19 @@ export default {
 			return 'center'
 		},
 
-		/** Inline style applying the resolved text colour. */
+		/**
+		 * Inline style applying the resolved text colour. On a band the header
+		 * paints itself the colour is marked important, so a theme's heading
+		 * colour (thematiq sets every h2 with !important) cannot put dark text
+		 * on the band.
+		 *
+		 * @return {object}
+		 */
 		textStyle() {
+			const content = this.content || {}
+			const ownGround = !this.isPlain || this.hasBackgroundImage || Boolean(content.backgroundColor) || Boolean(content.textColor)
 			return {
-				color: this.textColor,
+				color: ownGround ? `${this.textColor} !important` : this.textColor,
 				margin: 0,
 			}
 		},
