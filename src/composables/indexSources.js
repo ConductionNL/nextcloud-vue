@@ -827,6 +827,12 @@ function tasksSource() {
 			dueAt: { range: ['dueAfter', 'dueBefore'] },
 		},
 
+		// The page's search box sends its term as `_search`, so the inbox
+		// narrows in the datastore to the tasks whose title or description
+		// holds it. Without this the term never left the page and the list
+		// stayed as it was (found live on a task list, 30 Nov 2026).
+		searchParam: '_search',
+
 		// The column headers filter through these same search fields: a column
 		// with a field behind it gets a funnel, the others none.
 		headerFilters: 'searchFields',
