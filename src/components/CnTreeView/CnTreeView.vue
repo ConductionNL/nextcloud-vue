@@ -96,8 +96,8 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import Draggable from 'vuedraggable'
 import CnTreeNode from './CnTreeNode.vue'
+import Draggable from './lazyDraggable.js'
 
 /**
  * CnTreeView — Recursive hierarchical tree widget. Renders nested

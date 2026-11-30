@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- **A read-only tree no longer loads vuedraggable (`CnTreeView`).** `CnTreeView` and its `CnTreeNode` imported vuedraggable (with sortablejs, ~97 KB minified) at module load, though they draw it only with `reorderable`; an app that registers `CnTreeView` as a widget (opencatalogi's `tree-view`) carried it in its eager chunk. It now loads on first use of a `reorderable` tree (`lazyDraggable.js`). Measured on opencatalogi development: eager `opencatalogi-shared-nc-vue.js` 2,796,079 -> 2,698,997 bytes; vuedraggable is its own 99 KB chunk. **Consumer impact:** a `reorderable` tree draws its rows once that chunk has loaded (one tick when cached); props, events and slots are unchanged.
+
 ### Fixed
 - **Back from the first picked admin tab returns to the tab the page opened on (`CnAdminSettingsShell` `tabInFragment`).** Picking a tab on `/settings/admin/<app>` and going Back left the picked tab open, because the empty fragment was read as a fragment that names no tab. An empty fragment now opens the tab that was open on landing (the first tab, or the remembered one); a fragment that names no tab still leaves the open tab. Found by stackiq's live run of its `admin-settings-tabs` scenarios. OpenSpec: `admin-settings-tab-in-fragment`. **Consumer impact:** none without `tabInFragment`.
 
