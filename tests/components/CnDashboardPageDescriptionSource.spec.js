@@ -54,4 +54,30 @@ describe('CnDashboardPage: a description from an endpoint', () => {
 		const wrapper = await mountWith({ description: 'Your work', descriptionSource: { url: '/apps/pipelinq/api/worklist/summary' } })
 		expect(wrapper.vm.subtitleText).toBe('Your work')
 	})
+
+	it('shares its one read with a component asking the same url', async () => {
+		axios.get.mockResolvedValue({ data: { availabilityLine: 'You are available', agentProfile: { isAvailable: true } } })
+		const wrapper = await mountWith({ descriptionSource: { url: '/apps/pipelinq/api/kcc-werkplek/state', path: 'availabilityLine' } })
+		const shared = wrapper.vm.sharedDescriptionRead('/index.php/apps/pipelinq/api/kcc-werkplek/state')
+		await expect(shared).resolves.toEqual({ availabilityLine: 'You are available', agentProfile: { isAvailable: true } })
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(wrapper.vm.subtitleText).toBe('You are available')
+	})
+
+	it('answers null for another url or a page without a source', async () => {
+		axios.get.mockResolvedValue({ data: { text: 'x' } })
+		const wrapper = await mountWith({ descriptionSource: { url: '/apps/pipelinq/api/worklist/summary' } })
+		expect(wrapper.vm.sharedDescriptionRead('/apps/pipelinq/api/kcc-werkplek/state')).toBeNull()
+		const bare = await mountWith({ description: 'Plain' })
+		expect(bare.vm.sharedDescriptionRead('/apps/pipelinq/api/kcc-werkplek/state')).toBeNull()
+	})
+
+	it('reads the source again on a refresh', async () => {
+		axios.get.mockResolvedValueOnce({ data: { text: 'Unavailable' } }).mockResolvedValueOnce({ data: { text: 'Available' } })
+		const wrapper = await mountWith({ descriptionSource: { url: '/apps/pipelinq/api/kcc-werkplek/state' } })
+		expect(wrapper.vm.subtitleText).toBe('Unavailable')
+		await wrapper.vm.refreshDescription()
+		expect(axios.get).toHaveBeenCalledTimes(2)
+		expect(wrapper.vm.subtitleText).toBe('Available')
+	})
 })
