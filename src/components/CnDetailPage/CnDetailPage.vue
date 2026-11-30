@@ -8283,6 +8283,7 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
+		 * @spec openspec/changes/detail-ref-label-from-row/specs/object-store/spec.md#requirement-a-label-lookup-reuses-a-whole-row-read-in-flight
 		 */
 		async refreshVisibilityRows() {
 			const key = this.visibilityRefsKey
@@ -8302,7 +8303,15 @@ export default {
 			if (!this._visibilityRowCache) {
 				this._visibilityRowCache = new Map()
 			}
-			const rows = await fetchVisibilityRows(refs, this._visibilityRowCache)
+			// A label lookup of the same record (a resolve pill) waits for this read.
+			let store = null
+			try {
+				store = this.objectStore || useObjectStore()
+			} catch {
+				store = null
+			}
+			const track = store && typeof store.trackWholeRowRead === 'function' ? (read) => store.trackWholeRowRead(read) : null
+			const rows = await fetchVisibilityRows(refs, this._visibilityRowCache, track)
 			if (seq !== this.visibilityRowsSeq) {
 				return
 			}
