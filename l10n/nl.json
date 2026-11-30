@@ -3318,7 +3318,11 @@
     "You are offline. Showing {count} records downloaded at {time}.": "Je bent offline. {count} records getoond, gedownload om {time}.",
     "You are offline. Downloaded at {time}.": "Je bent offline. Gedownload om {time}.",
     "The records on this device have expired. Connect to download them again.": "De records op dit apparaat zijn verlopen. Maak verbinding om ze opnieuw te downloaden.",
-    "Not available offline.": "Niet beschikbaar offline."
+    "Not available offline.": "Niet beschikbaar offline.",
+    "Step {current} of {total}, current step: {name}": "Stap {current} van {total}, huidige stap: {name}",
+    "{count} missed": "{count} gemist",
+    "missed: {names}": "gemist: {names}",
+    "Missed": "Gemist"
   },
   "plurals": {
     "{count} member": [

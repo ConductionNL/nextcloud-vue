@@ -3018,7 +3018,11 @@
     "Delete \"{name}\"?": "Delete \"{name}\"?",
     "Name of the view": "Name of the view",
     "The view could not be saved.": "The view could not be saved.",
-    "The view could not be deleted.": "The view could not be deleted."
+    "The view could not be deleted.": "The view could not be deleted.",
+    "Step {current} of {total}, current step: {name}": "Step {current} of {total}, current step: {name}",
+    "{count} missed": "{count} missed",
+    "missed: {names}": "missed: {names}",
+    "Missed": "Missed"
   },
   "plurals": {
     "{count} member": [

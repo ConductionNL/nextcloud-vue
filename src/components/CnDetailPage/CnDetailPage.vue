@@ -163,8 +163,8 @@
 						<!-- Identifying field chips (manifest `config.headerFields`):
 						     number, status, assignee, deadline. Absent without the key. -->
 						<CnDetailHeaderChips
-							v-if="headerFields.length > 0 && !isBoard"
-							:fields="headerFields"
+							v-if="shownHeaderFields.length > 0 && !isBoard"
+							:fields="shownHeaderFields"
 							:object="resolvedObject"
 							:schema="currentSchema"
 							:register="register" />
@@ -536,13 +536,13 @@
 					:separator="breadcrumbSeparator || '/'"
 					data-testid="cn-detail-page-breadcrumbs" />
 				<CnDetailHeaderChips
-					v-if="headerFields.length > 0"
-					:fields="headerFields"
+					v-if="shownHeaderFields.length > 0"
+					:fields="shownHeaderFields"
 					:object="resolvedObject"
 					:schema="currentSchema"
 					:register="register" />
 				<span
-					v-if="(breadcrumbCrumbs.length > 0 || headerFields.length > 0) && headerMetaText"
+					v-if="(breadcrumbCrumbs.length > 0 || shownHeaderFields.length > 0) && headerMetaText"
 					class="cn-detail-page__header-dot"
 					aria-hidden="true"
 					data-testid="cn-detail-page-header-dot">&middot;</span>
@@ -4032,7 +4032,7 @@ export default {
 		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
 		 */
 		hasHeaderMeta() {
-			return this.headerMetaText !== '' || this.headerFields.length > 0
+			return this.headerMetaText !== '' || this.shownHeaderFields.length > 0
 		},
 
 		/**
@@ -5649,6 +5649,19 @@ export default {
 		 */
 		widgetVisibilityData() {
 			return widgetConditionData(this.resolvedObject, this.visibilityRows)
+		},
+
+		/**
+		 * The header chips whose own `visibleWhen` holds for the record, read
+		 * like a widget's (`@context.caseType.stepProgress`). An entry without
+		 * one always shows.
+		 *
+		 * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-a-header-chip-can-show-the-step-progress
+		 * @return {Array<string|object>}
+		 */
+		shownHeaderFields() {
+			return (this.headerFields || []).filter((entry) => !entry || typeof entry !== 'object' || !entry.visibleWhen
+				|| detailWidgetVisible({ visibleWhen: entry.visibleWhen }, this.widgetVisibilityData))
 		},
 
 		/**
