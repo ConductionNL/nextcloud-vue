@@ -115,6 +115,38 @@ export function menuLinkAttrs(url, router) {
 }
 
 /**
+ * Anchor attributes for a menu item: those of its URL, and a new tab with
+ * `rel="noopener noreferrer"` when the item has `openInNewTab` (REQ-MENU-001).
+ *
+ * @param {object} item the menu item.
+ * @param {object} [router] the host router, for internal route hrefs.
+ * @return {object} the `href`, plus `target` / `rel` for a new tab.
+ */
+export function menuItemLinkAttrs(item, router) {
+	const attrs = menuLinkAttrs(item?.url, router)
+	if (item?.openInNewTab === true) {
+		return { ...attrs, target: '_blank', rel: 'noopener noreferrer' }
+	}
+	return attrs
+}
+
+/**
+ * Whether any item of a tree carries a group restriction (a non-empty
+ * `groupVisibility`), or the server said the full tree had one
+ * (`hasGroupItems`, set when it filtered the items for the reader).
+ *
+ * @param {object} content the widget content.
+ * @return {boolean} true when the reader may see only part of the menu.
+ */
+export function menuHasGroupItems(content) {
+	if (content?.hasGroupItems === true) {
+		return true
+	}
+	const walk = (list) => Array.isArray(list) && list.some((item) => (Array.isArray(item?.groupVisibility) && item.groupVisibility.length > 0) || walk(item?.children))
+	return walk(content?.items)
+}
+
+/**
  * Whether a path is the current path or a path below it.
  *
  * @param {string} itemPath the item's path.

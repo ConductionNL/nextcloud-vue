@@ -9,7 +9,7 @@
 			{{ t('nextcloud-vue', 'Value') }}
 		</h4>
 
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="label"
 			:label="t('nextcloud-vue', 'Label')"
 			placeholder="Pipeline coverage"
@@ -117,6 +117,7 @@ import { NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
 import CnFieldPicker from '../CnFieldPicker/CnFieldPicker.vue'
 import CnFilterRowsEditor from '../CnFilterRowsEditor/CnFilterRowsEditor.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { fetchSchemaProperties } from '../../utils/fetchSchemaProperties.js'
 import { filterToRows, rowsToFilter } from '../CnFilterRowsEditor/filterRows.js'
 
@@ -140,7 +141,7 @@ const DEFAULT_CONTENT = Object.freeze({
 export default {
 	name: 'CnGaugeWidgetForm',
 
-	components: { NcTextField, NcSelect, NcCheckboxRadioSwitch, CnFilterRowsEditor, CnFieldPicker, CnRegisterSchemaSelect },
+	components: { CnTranslatableTextField, NcTextField, NcSelect, NcCheckboxRadioSwitch, CnFilterRowsEditor, CnFieldPicker, CnRegisterSchemaSelect },
 
 	props: {
 		/**

@@ -146,7 +146,7 @@
 			:bulkCancel="Boolean(viewBulkBand && viewBulkBand.cancel === true)"
 			:pagination="effectivePagination"
 			:objectCount="effectiveObjects.length"
-			:selectable="selectable"
+			:selectable="selectable && !takeAlongActive"
 			:selectedIds="internalSelectedIds"
 			:addLabel="resolvedAddLabel"
 			:addIcon="resolvedIcon"
@@ -169,6 +169,7 @@
 			:showMap="showMapSegment"
 			:mapLabel="mapLabel"
 			:mapIcon="mapIcon"
+			:customViewSegments="customViewSegments"
 			:listIcon="listIcon"
 			:showSearch="search !== false && (inlineSearch || isBoardLook) && !sourceRefusal"
 			:searchPlacement="searchPlacement"
@@ -682,6 +683,7 @@
 				:draftField="draftField"
 				:templateSource="recordTemplates && !rowFormTarget && !editItem ? { register: copyRegisterSlug, schema: copySchemaSlug } : null"
 				@confirm="onFormConfirm"
+				@draftSaved="onFormConfirm"
 				@close="closeFormDialog">
 				<template v-if="$slots['form-fields']" #form="scope">
 					<slot name="form-fields" v-bind="scope" />
@@ -826,8 +828,16 @@
 					{{ sourceNote }}
 				</p>
 
+				<!-- Offline: the rows downloaded to this device, and when (manifest offline.takeAlong). -->
+				<p v-if="takeAlongActive"
+					class="cn-index-page__offline-status"
+					role="status"
+					data-testid="cn-index-page-offline">
+					{{ takeAlongText }}
+				</p>
+
 				<!-- Loading state — initial fetch only; a background refresh keeps the table visible -->
-				<div v-if="showInitialLoader" class="cn-index-page__loading">
+				<div v-if="showInitialLoader && !takeAlongActive" class="cn-index-page__loading">
 					<!-- name gives NcLoadingIcon a non-empty aria-label (WCAG role-img-alt); empty name ships an unlabeled role="img" -->
 					<NcLoadingIcon :size="32" :name="loadingText" />
 				</div>
@@ -866,7 +876,7 @@
 				</div>
 
 				<!-- Error state: the latest self-fetch failed (e.g. a search term the server rejects) -->
-				<div v-else-if="(selfFetchFailed && !searchRefusalAsNotice) || sourceFailed"
+				<div v-else-if="((selfFetchFailed && !searchRefusalAsNotice) || sourceFailed) && !takeAlongActive"
 					class="cn-index-page__empty"
 					role="status"
 					data-testid="cn-index-page-fetch-error">
@@ -909,7 +919,7 @@
 					:sortKey="effectiveSortKey"
 					:sortOrder="effectiveSortOrder"
 					:sortKeys="effectiveSortKeys"
-					:selectable="selectable"
+					:selectable="selectable && !takeAlongActive"
 					:hideHeader="hideTableHeader"
 					:rowClickToView="rowClickOpens"
 					:rowClickRoute="rowLinkRoute"
@@ -1097,7 +1107,7 @@
 					:statusField="boardColumnField"
 					:columnKeyOf="boardColumnKeyOf"
 					:wrapColumns="board.wrap === true"
-					:selectable="selectable"
+					:selectable="selectable && !takeAlongActive"
 					:selectedIds="internalSelectedIds"
 					:allowedMoves="boardAllowedMoves"
 					:cardFields="board.cardFields || []"
@@ -1122,6 +1132,21 @@
 					@cardAuxClick="onRowAuxClick"
 					@moved="onBoardMoved"
 					@cardAction="onRowAction" />
+
+				<!--
+					A view of the page's own (`customViews`): the component the
+					app names gets the whole filtered list, as the other views
+					draw it, and opens a row the way they do.
+				-->
+				<component
+					:is="activeCustomView.component"
+					v-else-if="activeCustomView"
+					:rows="displayObjects"
+					:schema="effectiveSchema"
+					:loading="effectiveLoading"
+					:rowKey="rowKey"
+					:data-testid="'cn-index-custom-view-' + activeCustomView.id"
+					@rowClick="onRowClick" />
 
 				<!--
 					Date axis. Reads only: nothing here reschedules, because a
@@ -1163,7 +1188,7 @@
 					:objects="displayObjects"
 					:schema="effectiveSchema"
 					:config="renderedListConfig"
-					:selectable="selectable"
+					:selectable="selectable && !takeAlongActive"
 					:selectedIds="internalSelectedIds"
 					:rowKey="rowKey"
 					:emptyText="emptyText"
@@ -1237,7 +1262,7 @@
 					v-else
 					:objects="displayObjects"
 					:schema="effectiveSchema"
-					:selectable="selectable"
+					:selectable="selectable && !takeAlongActive"
 					:clickToView="rowClickOpens"
 					:cardFields="resolvedCardFields"
 					:cardLayout="cardLayout"
@@ -1337,9 +1362,11 @@
 					</NcButton>
 				</div>
 
-				<!-- Pagination -->
+				<!-- Pagination. Also mounted for a non-empty one-page list with a
+				     footer note: CnPagination then draws the note alone in the
+				     default look (footer-note-in-the-default-look). -->
 				<CnPagination
-					v-else-if="effectivePagination && (effectivePagination.pages > 1 || (isBoardLook && effectivePagination.total > 0))"
+					v-else-if="paginationMounted"
 					:variant="isBoardLook ? 'board' : ''"
 					:footerNote="effectiveFooterNote"
 					:pagerOnOnePage="pagerOnOnePage"
@@ -1440,7 +1467,7 @@
 			:searchValue="effectiveSearchValue"
 			:visibleColumns="effectiveVisibleColumns"
 			:activeFilters="effectiveActiveFilters"
-			:columnGroups="resolvedSidebar.columnGroups || []"
+			:columnGroups="sidebarColumnGroups"
 			:filterFields="resolvedSidebar.fields || null"
 			:facetData="effectiveFacetData"
 			:showMetadata="resolvedSidebar.showMetadata !== false"
@@ -1485,7 +1512,6 @@ import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import Tune from 'vue-material-design-icons/Tune.vue'
 import ViewColumnOutline from 'vue-material-design-icons/ViewColumnOutline.vue'
 import CnConfirmDialog from '../../dialogs/CnConfirmDialog.vue'
-import CnQuickEditDialog from '../../dialogs/CnQuickEditDialog.vue'
 import CnBuildiqEditButton from '../CnBuildiqEditButton/CnBuildiqEditButton.vue'
 import CnCardNotices from '../CnCardNotices/CnCardNotices.vue'
 import CnEmptyContent from '../CnEmptyContent/CnEmptyContent.vue'
@@ -1498,9 +1524,11 @@ import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnIndexHeaderMenu from './CnIndexHeaderMenu.vue'
 import CnIndexPageWidgets from './CnIndexPageWidgets.vue'
 import { useContextMenu } from '../../composables/index.js'
+import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useLook } from '../../composables/useLook.js'
 import { actionLabelText, fetchSelectionActions, runSelectionAction } from '../../composables/useObjectActions.js'
 import { copyKindsOf } from '../../composables/useObjectCopy.js'
+import { searchAndSortLocally, takeAlongIndexText, useOfflineTakeAlong } from '../../composables/useOfflineTakeAlong.js'
 import { createRefLabelResolver } from '../../composables/useRefLabels.js'
 import { useSavedViewsApi } from '../../composables/useSavedViewsApi.js'
 import { METADATA_COLUMNS } from '../../constants/metadata.js'
@@ -1523,18 +1551,21 @@ import {
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
+import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
-import { fetchFilterCounts, fetchListTotal } from '../../utils/fetchFilterCounts.js'
+import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { listText, rangeChipText, rangeEnds, relativeRangeText } from '../../utils/filterRangeLabel.js'
+import { filterTokenWords, isFilterToken } from '../../utils/filterTokenWords.js'
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { labelsByField } from '../../utils/labelsByField.js'
+import { lazyComponent } from '../../utils/lazyComponent.js'
 import { lensUnavailableText } from '../../utils/lensAvailability.js'
 import { isModifiedClick, openRowTarget } from '../../utils/linkNavigation.js'
 import { resolveClaimedTeams, resolveClaimTokens, splitViewsIntoTabs, viewAsTab, viewIdOf } from '../../utils/listLenses.js'
@@ -1547,11 +1578,12 @@ import { fetchGroups } from '../../utils/nextcloudDirectory.js'
 import { OBJECTS_CHANGED_EVENT } from '../../utils/objectSignals.js'
 import { objectUrlOf, patchObject } from '../../utils/objectWrite.js'
 import { withPersonalLenses } from '../../utils/personalLenses.js'
+import { primeCellNameLookups } from '../../utils/primeCellNames.js'
 import { getDotted } from '../../utils/propertySourceFill.js'
 import { propertyTitle } from '../../utils/propertyTitle.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveDeepTokens, resolveFilterTokens, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveRowActions } from '../../utils/resolveRowActions.js'
-import { heldDefaultFilters, resolveFilterMap } from '../../utils/routeFilters.js'
+import { heldDefaultFilters, resolveFilterMap, resolveQueryFilters } from '../../utils/routeFilters.js'
 import { availableRowActions, DEFAULT_ROW_ACTION_FIELD, refusalReasonFor, undeclaredRowActions, withoutViewWhenRowOpensDetail } from '../../utils/rowActionAvailability.js'
 import { isRowActionVisible, rowActionPayload } from '../../utils/rowActionItem.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
@@ -1573,38 +1605,23 @@ import { evaluateVisibleWhen } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 import { CnActionsBar } from '../CnActionsBar/index.js'
-import { CnAdvancedFormDialog } from '../CnAdvancedFormDialog/index.js'
-import { CnBoardView } from '../CnBoardView/index.js'
 import { CnCardGrid } from '../CnCardGrid/index.js'
 import { CnContextMenu } from '../CnContextMenu/index.js'
-import { CnCopyDialog } from '../CnCopyDialog/index.js'
 import { CnDataTable } from '../CnDataTable/index.js'
-import { CnDateAxisView } from '../CnDateAxisView/index.js'
-import { CnDeleteDialog } from '../CnDeleteDialog/index.js'
 import { CnExpandableRow } from '../CnExpandableRow/index.js'
 import { CnFolderSidebar } from '../CnFolderSidebar/index.js'
-import { CnFormDialog } from '../CnFormDialog/index.js'
 import { CnIcon } from '../CnIcon/index.js'
 import { CnIndexSidebar } from '../CnIndexSidebar/index.js'
-import { CnMapWidget } from '../CnMapWidget/index.js'
-import { CnMassCopyDialog } from '../CnMassCopyDialog/index.js'
-import { CnMassDeleteDialog } from '../CnMassDeleteDialog/index.js'
-import { CnMassExportDialog } from '../CnMassExportDialog/index.js'
-import { CnMassImportDialog } from '../CnMassImportDialog/index.js'
-import { CnObjectCalendar } from '../CnObjectCalendar/index.js'
 import { CnObjectList } from '../CnObjectList/index.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
 import { CnPagination } from '../CnPagination/index.js'
 import { CnQuickFilterBar } from '../CnQuickFilterBar/index.js'
 import { CnRowActions } from '../CnRowActions/index.js'
-import { CnSavedViewEditDialog } from '../CnSavedViewEditDialog/index.js'
-import { CnSavedViewPresentationDialog } from '../CnSavedViewPresentationDialog/index.js'
 import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
-import { CnSavedViewShareDialog } from '../CnSavedViewShareDialog/index.js'
-import { CnSaveViewDialog } from '../CnSaveViewDialog/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { buildDefaultActions } from './defaultActions.js'
+import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
 import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
@@ -1613,6 +1630,26 @@ import { createSelfModeActions, resolveRowTarget } from './selfModeActions.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
 import { BOARD_PAGE_SIZE, mapPlotAllLimitOf, resolveInitialQuickFilterIndex, useSelfFetchList } from './useSelfFetchList.js'
+
+// Dialogs and the alternate list views render only once opened or chosen, so
+// they load on first render instead of riding in the index page's chunk.
+const CnAdvancedFormDialog = lazyComponent(() => import('../CnAdvancedFormDialog/CnAdvancedFormDialog.vue'), 'CnAdvancedFormDialog')
+const CnBoardView = lazyComponent(() => import('../CnBoardView/CnBoardView.vue'), 'CnBoardView')
+const CnCopyDialog = lazyComponent(() => import('../CnCopyDialog/CnCopyDialog.vue'), 'CnCopyDialog')
+const CnDateAxisView = lazyComponent(() => import('../CnDateAxisView/CnDateAxisView.vue'), 'CnDateAxisView')
+const CnDeleteDialog = lazyComponent(() => import('../CnDeleteDialog/CnDeleteDialog.vue'), 'CnDeleteDialog')
+const CnFormDialog = lazyComponent(() => import('../CnFormDialog/CnFormDialog.vue'), 'CnFormDialog')
+const CnMapWidget = lazyComponent(() => import('../CnMapWidget/CnMapWidget.vue'), 'CnMapWidget')
+const CnMassCopyDialog = lazyComponent(() => import('../CnMassCopyDialog/CnMassCopyDialog.vue'), 'CnMassCopyDialog')
+const CnMassDeleteDialog = lazyComponent(() => import('../CnMassDeleteDialog/CnMassDeleteDialog.vue'), 'CnMassDeleteDialog')
+const CnMassExportDialog = lazyComponent(() => import('../CnMassExportDialog/CnMassExportDialog.vue'), 'CnMassExportDialog')
+const CnMassImportDialog = lazyComponent(() => import('../CnMassImportDialog/CnMassImportDialog.vue'), 'CnMassImportDialog')
+const CnObjectCalendar = lazyComponent(() => import('../CnObjectCalendar/CnObjectCalendar.vue'), 'CnObjectCalendar')
+const CnQuickEditDialog = lazyComponent(() => import('../../dialogs/CnQuickEditDialog.vue'), 'CnQuickEditDialog')
+const CnSaveViewDialog = lazyComponent(() => import('../CnSaveViewDialog/CnSaveViewDialog.vue'), 'CnSaveViewDialog')
+const CnSavedViewEditDialog = lazyComponent(() => import('../CnSavedViewEditDialog/CnSavedViewEditDialog.vue'), 'CnSavedViewEditDialog')
+const CnSavedViewPresentationDialog = lazyComponent(() => import('../CnSavedViewPresentationDialog/CnSavedViewPresentationDialog.vue'), 'CnSavedViewPresentationDialog')
+const CnSavedViewShareDialog = lazyComponent(() => import('../CnSavedViewShareDialog/CnSavedViewShareDialog.vue'), 'CnSavedViewShareDialog')
 
 /** Rows fetched for one month in calendar mode. */
 const CALENDAR_PAGE_SIZE = 200
@@ -2236,6 +2273,22 @@ export default {
 		},
 
 		/**
+		 * An endpoint whose answer fills `{source}` in `headerMeta` (manifest
+		 * `config.headerMetaSource`): `{ url, method?, params?, responsePath? }`,
+		 * the request grammar of a widget's `endpointSource`. For a line the
+		 * list cannot count, such as "Bijgewerkt uit Magister om 07.00, 3
+		 * wijzigingen". While it reads, after a failed read or for an empty
+		 * value the note is left out.
+		 *
+		 * @type {{url: string, method?: string, params?: object, responsePath?: string}|null}
+		 * @spec openspec/changes/index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
+		 */
+		headerMetaSource: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Tabs to sibling pages above the toolbar (manifest `config.pageTabs`),
 		 * each `{ id?, label, route?, params?, query?, href?, countFrom?: {
 		 * register, schema, filter? }, adminOnly?, permission? }`: DqPrivacy's
@@ -2434,6 +2487,20 @@ export default {
 		 * @spec openspec/changes/applied-view-lights-its-lens/specs/applied-view-lights-its-lens/spec.md
 		 */
 		savedViewCountText: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * The delete-saved-view confirm's sentence on what stays, in the app's
+		 * own words (manifest `config.savedViewDeleteStays`), such as "The cases
+		 * themselves stay." (DqFilterVerwijderen "De zaken zelf blijven staan.").
+		 * Translated through the app's catalogue; "This cannot be undone." follows
+		 * it. Empty (the default) keeps "The items themselves stay."
+		 *
+		 * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
+		 */
+		savedViewDeleteStays: {
 			type: String,
 			default: '',
 		},
@@ -3299,7 +3366,8 @@ export default {
 		viewMode: {
 			type: String,
 			default: 'table',
-			validator: (v) => ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar'].includes(v),
+			// A page's own view (`customViews`) is named by its id, so any id passes here.
+			validator: (v) => typeof v === 'string' && v !== '',
 		},
 
 		/**
@@ -3356,6 +3424,24 @@ export default {
 		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar'>}
 		 */
 		viewModes: {
+			type: Array,
+			default: null,
+		},
+
+		/**
+		 * Views of the page's own, each drawing the whole filtered list:
+		 * `[{ id, label, icon?, component }]`. `component` names a component
+		 * in the registry or customComponents; it gets `rows` (the filtered
+		 * rows the other views draw), `schema`, `loading` and `rowKey`, and
+		 * emits `rowClick` with a row to open it. Each view is a segment of the
+		 * view switch after the built-in ones and opens with `?_view=<id>`.
+		 * Fed from the manifest as `pages[].config.customViews`. An id that is
+		 * a built-in mode, or a component that does not resolve, is left out.
+		 *
+		 * @type {Array<{id: string, label: string, icon?: string, component: string}>}
+		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+		 */
+		customViews: {
 			type: Array,
 			default: null,
 		},
@@ -4273,7 +4359,8 @@ export default {
 		 * section offers the sortable columns.
 		 *
 		 * An option may name an endpoint `source` (`{ url, params?, rowsPath?,
-		 * rowPath?, carry?, idPath?, annotate?, searchFields?, failedNote? }`)
+		 * rowPath?, carry?, idPath?, annotate?, annotateParams?, searchFields?,
+		 * failedNote? }`)
 		 * for an order the server cannot sort by: choosing it lists that
 		 * endpoint's rows in their order, and the page's search, sidebar
 		 * filters and pager run over them in the browser. `default: true` opens
@@ -4282,7 +4369,11 @@ export default {
 		 * endpoint fails the list falls back to the option's `order` and shows
 		 * `failedNote`. `carry` copies entry fields onto each row (a tier a
 		 * card's head pill reads); with `annotate` they also reach the rows of
-		 * every other order, matched on `idPath` (`id` by default). The option
+		 * every other order, matched on `idPath` (`id` by default). While the
+		 * option is not chosen the page reads the source only for those
+		 * fields, with `annotateParams` added to `params` (an endpoint can
+		 * then answer ids and carried fields instead of whole rows); choosing
+		 * the option reads it again without them. The option
 		 * is chosen by its value (`selectSortOption`), as a saved view's
 		 * `sortOption` does.
 		 *
@@ -4807,6 +4898,17 @@ export default {
 		},
 
 		/**
+		 * Whether the manifest takes this page's register and schema along
+		 * (`offline.takeAlong`; CnPageRenderer sets it). Offline, the page then
+		 * shows the downloaded rows with their download time, searched and
+		 * sorted on the device. False: the offline database is never opened.
+		 */
+		offlineTakeAlong: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Optional name of a consumer-provided card component (registered
 		 * in the `customComponents` registry on `CnAppRoot`) to render in
 		 * place of the default `CnObjectCard` when the page is in
@@ -4996,6 +5098,13 @@ export default {
 		// `cnLook` CnAppRoot (or the page renderer) provides.
 		const { isBoard: isBoardLook, lookClass } = useLook(props)
 
+		// manifest-offline-block D5: the downloaded rows while offline.
+		const takeAlong = useOfflineTakeAlong({
+			register: () => props.register,
+			schema: () => (typeof props.schema === 'string' ? props.schema : (props.schema && props.schema.slug) || ''),
+			enabled: () => props.offlineTakeAlong,
+		})
+
 		const {
 			isOpen: contextMenuOpen,
 			targetItem: contextMenuRow,
@@ -5051,6 +5160,9 @@ export default {
 			isBoard: isBoardLook,
 			isBoardLook,
 			lookClass,
+			takeAlongActive: takeAlong.active,
+			takeAlongSet: takeAlong.set,
+			markTakeAlongOffline: takeAlong.markOffline,
 			isNamedSource,
 			namedSource,
 			namedRows,
@@ -5097,7 +5209,9 @@ export default {
 			 * their state ('idle' | 'loading' | 'ready' | 'failed') and the page
 			 * shown. The value is '' while an ordinary order is chosen.
 			 */
-			sortSource: { value: '', rows: [], state: 'idle', page: 1 },
+			sortSource: { value: '', rows: [], state: 'idle', page: 1, slim: false },
+			/** How many sort source reads were started; only the latest one's answer is kept. */
+			sortSourceReads: 0,
 			currentViewMode: this.viewMode,
 			/** Whether `?_view=` names a mode the page did not offer yet, to open once it does. */
 			routeViewPending: false,
@@ -5123,6 +5237,8 @@ export default {
 			refLabels: {},
 			/** Colour and icon names of the records badge columns point at: `{ [columnKey]: { [id]: { color, icon } } }`. */
 			refLooks: {},
+			/** Whether the list's first load is over, so a change of its total is a real one (onlyFirstTotalArrived). */
+			countsFirstLoadDone: false,
 			/** Count per tab-strip index, for the entries that asked for one; null = none. */
 			tabCounts: null,
 			countValueResults: {},
@@ -5132,6 +5248,8 @@ export default {
 			pageTabCounts: {},
 			/** The `headerMetaCounts` totals, by name; a failed one is null. */
 			headerMetaCountValues: {},
+			/** The value `headerMetaSource` answered, or null (index-header-meta-from-endpoint). */
+			headerMetaSourceValue: null,
 			/** The row the pointer is on in the map list, by key; '' for none. */
 			activeMapKey: '',
 			/** The rows `mapConfig.markerColor.source` points at, or null before they load. */
@@ -5655,6 +5773,16 @@ export default {
 		},
 
 		/**
+		 * The offline status bar's sentence, or '' while online.
+		 *
+		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
+		 * @return {string}
+		 */
+		takeAlongText() {
+			return this.takeAlongActive ? takeAlongIndexText({ ...this.takeAlongSet, rows: this.effectiveObjects }) : ''
+		},
+
+		/**
 		 * The failed fetch as a refused search, or null when it is not one.
 		 *
 		 * @spec openspec/changes/index-search-refusal/specs/index-search-refusal/spec.md#requirement-a-refused-search-is-said-where-it-was-typed
@@ -5767,6 +5895,9 @@ export default {
 		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 */
 		effectiveObjects() {
+			if (this.takeAlongActive) {
+				return searchAndSortLocally(this.takeAlongSet.rows, { search: this.effectiveSearchValue, sortKey: this.effectiveSortKey, sortOrder: this.effectiveSortOrder })
+			}
 			if (this.isNamedSource) {
 				const sortsRows = !!(this.namedSource && this.namedSource.sortsRows === true)
 				const key = sortsRows && this.namedSort ? this.namedSort.key : ''
@@ -6157,9 +6288,11 @@ export default {
 		 * @return {Array<string>} The ordered toggle segments minus 'map'.
 		 */
 		effectiveToggleModes() {
-			const list = (Array.isArray(this.viewModes) && this.viewModes.length)
-				? this.viewModes
-				: this.availableViewModes
+			const custom = this.customViewEntries.map((view) => view.id)
+			const list = [
+				...((Array.isArray(this.viewModes) && this.viewModes.length) ? this.viewModes : this.availableViewModes),
+				...custom,
+			].filter((mode, index, all) => all.indexOf(mode) === index)
 
 			// 🔴 A SEGMENT ONLY WHEN THE MODE CAN ACTUALLY WORK. A board needs
 			// a status field to build its columns from and a date axis needs
@@ -6181,6 +6314,46 @@ export default {
 				}
 				return true
 			})
+		},
+
+		/**
+		 * The page's own views that can open: a valid id that is no built-in
+		 * mode, a label, and a component that resolves.
+		 *
+		 * @return {Array<{id: string, label: string, icon: string, component: object}>}
+		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+		 */
+		customViewEntries() {
+			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar']
+			const views = Array.isArray(this.customViews) ? this.customViews : []
+			return views.flatMap((view) => {
+				const id = typeof view?.id === 'string' ? view.id : ''
+				const component = typeof view?.component === 'string' ? this.resolveNamedComponent(view.component) : null
+				if (!/^[a-z][a-zA-Z0-9-]*$/.test(id) || builtIn.includes(id) || !component) {
+					return []
+				}
+				return [{ id, label: this.cnTranslate(view.label || id), icon: typeof view.icon === 'string' ? view.icon : '', component }]
+			})
+		},
+
+		/**
+		 * The page's own view that is open, or null.
+		 *
+		 * @return {object|null}
+		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+		 */
+		activeCustomView() {
+			return this.customViewEntries.find((view) => view.id === this.currentViewMode) || null
+		},
+
+		/**
+		 * The view-switch segments of the page's own views, for CnActionsBar.
+		 *
+		 * @return {Array<{mode: string, label: string, icon: string}>}
+		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+		 */
+		customViewSegments() {
+			return this.customViewEntries.map((view) => ({ mode: view.id, label: view.label, icon: view.icon }))
 		},
 
 		/**
@@ -8417,7 +8590,12 @@ export default {
 		/**
 		 * Confirmation message for the delete-saved-view dialog.
 		 *
+		 * The sentence names the view in both looks, as board DqFilterVerwijderen
+		 * draws it (bold in the board, under the subtitle that names it too).
+		 * What stays is the page's own `savedViewDeleteStays` when it gives one.
+		 *
 		 * @return {string}
+		 * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
 		 */
 		deleteViewMessage() {
 			if (!this.viewPendingDelete) {
@@ -8429,7 +8607,11 @@ export default {
 			if (audience.length > 0) {
 				parts.push(t('nextcloud-vue', 'It is shared with {names}; it leaves their lists too.', { names: audience.join(', ') }))
 			}
-			parts.push(t('nextcloud-vue', 'The items themselves stay. This cannot be undone.'))
+			if (this.savedViewDeleteStays) {
+				parts.push(this.cnTranslate(this.savedViewDeleteStays), t('nextcloud-vue', 'This cannot be undone.'))
+			} else {
+				parts.push(t('nextcloud-vue', 'The items themselves stay. This cannot be undone.'))
+			}
 			return parts.join(' ')
 		},
 
@@ -8597,9 +8779,37 @@ export default {
 					defs.push(...METADATA_COLUMNS)
 				}
 			}
-			const groups = this.resolvedSidebar.columnGroups || []
-			groups.forEach((g) => defs.push(...(g.columns || [])))
+			this.sidebarColumnGroups.forEach((g) => defs.push(...(g.columns || [])))
 			return defs
+		},
+
+		/**
+		 * The column groups the sidebar's Columns tab offers beyond the
+		 * schema's properties and Metadata: the manifest's `columnGroups`,
+		 * and, on a page with no schema, the page's own declared columns as
+		 * the first group. A named source (the task engine, flows) or a
+		 * page with a hand-written `columns` list has no schema to derive
+		 * switches from, so without this the tab said "No columns
+		 * available" under a table that showed six (dossiq Tasks,
+		 * REQ-CSL-COL-01: a switch per shown column). Columns a manifest
+		 * group already names are not offered twice.
+		 *
+		 * @return {Array<{id: string, label: string, columns: Array<{key: string, label: string}>}>}
+		 */
+		sidebarColumnGroups() {
+			const groups = this.resolvedSidebar.columnGroups || []
+			if (this.effectiveSchema) {
+				return groups
+			}
+			const named = new Set(groups.flatMap((g) => (g.columns || []).map((c) => c.key)))
+			const own = (this.declaredColumns || [])
+				.map((c) => (typeof c === 'string' ? { key: c, label: c } : c))
+				.filter((c) => c && typeof c.key === 'string' && c.key !== '' && !named.has(c.key))
+				.map((c) => ({ key: c.key, label: c.label || c.key }))
+			if (own.length === 0) {
+				return groups
+			}
+			return [{ id: 'page-columns', label: (typeof this.shownTitle === 'string' && this.shownTitle) || 'Columns', columns: own, expanded: true }, ...groups]
 		},
 
 		/**
@@ -9006,6 +9216,31 @@ export default {
 				return source.tabCounts()
 			}
 			return this.tabCounts
+		},
+
+		/**
+		 * Whether the footer (CnPagination) is mounted under the list: when
+		 * the list is paged, in the board look on a non-empty list, and on a
+		 * non-empty list with a footer note, which the default look shows
+		 * alone when no pager is needed. Before, a default-look list on one
+		 * page never mounted the footer, so its note was never drawn.
+		 *
+		 * @spec openspec/changes/footer-note-in-the-default-look/specs/index-list-board-look/spec.md#requirement-the-default-look-shows-its-footer-note
+		 * @return {boolean} True when the footer is mounted.
+		 */
+		paginationMounted() {
+			const pagination = this.effectivePagination
+			if (!pagination) {
+				return false
+			}
+			if (pagination.pages > 1) {
+				return true
+			}
+			const total = pagination.total || 0
+			if (total <= 0) {
+				return false
+			}
+			return this.isBoardLook || Boolean(this.effectiveFooterNote)
 		},
 
 		/**
@@ -9621,7 +9856,8 @@ export default {
 		barShowsSavedViews() {
 			// Under the board look the saved views stay in the toolbar as chips
 			// even when the header carries the buttons.
-			return Boolean(this.allowSavedViews) && (!this.headerButtonsShown || this.isBoardLook)
+			// Offline the saved views cannot load or save: hidden.
+			return Boolean(this.allowSavedViews) && !this.takeAlongActive && (!this.headerButtonsShown || this.isBoardLook)
 		},
 
 		/**
@@ -9668,6 +9904,14 @@ export default {
 				.replace('{shown}', () => onCount(this.effectiveObjects.length))
 				.replace('{total}', () => (typeof total === 'number' ? onCount(total) : ''))
 				.replace(/\{rows:([\w.-]+)\}/g, (match, field) => onCount(rows.filter((row) => isSet(field.split('.').reduce((at, key) => (at && typeof at === 'object' ? at[key] : undefined), row))).length))
+				.replace(/\{source\}/g, () => {
+					const value = this.headerMetaSourceValue
+					if ((typeof value !== 'string' && typeof value !== 'number') || value === '') {
+						missing = true
+						return ''
+					}
+					return String(value)
+				})
 				.replace(/\{count:([\w-]+)\}/g, (match, name) => {
 					const value = this.headerMetaCountValues[name]
 					if (typeof value !== 'number') {
@@ -9710,6 +9954,22 @@ export default {
 			const sources = this.headerMetaCounts && typeof this.headerMetaCounts === 'object' ? this.headerMetaCounts : {}
 			const valid = Object.entries(sources).filter(([, from]) => from && from.register && from.schema)
 			return valid.length > 0 ? JSON.stringify(valid) : ''
+		},
+
+		/**
+		 * What the header note's endpoint value depends on: the resolved
+		 * request, '' without one.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
+		 */
+		headerMetaSourceKey() {
+			const source = this.headerMetaSource
+			if (!source || typeof source !== 'object' || typeof source.url !== 'string' || source.url === '') {
+				return ''
+			}
+			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
+			return JSON.stringify(resolveEndpointRequest(source, ctx))
 		},
 
 		/**
@@ -10013,7 +10273,7 @@ export default {
 				searchValue: this.effectiveSearchValue,
 				visibleColumns: this.effectiveVisibleColumns,
 				activeFilters: this.effectiveActiveFilters,
-				columnGroups: this.resolvedSidebar.columnGroups || [],
+				columnGroups: this.sidebarColumnGroups,
 				filterFields: this.resolvedSidebar.fields || null,
 				facetData: this.effectiveFacetData,
 				showMetadata: this.resolvedSidebar.showMetadata !== false,
@@ -10073,6 +10333,20 @@ export default {
 	},
 
 	watch: {
+		/**
+		 * A list request that failed without any answer counts as offline
+		 * (manifest-offline-block D4): show the downloaded rows instead.
+		 *
+		 * @param {boolean} failed Whether the latest self-fetch failed.
+		 * @return {void}
+		 */
+		selfFetchFailed(failed) {
+			const error = failed ? this.list.error?.value : null
+			if (error && this.offlineTakeAlong && !error.response) {
+				this.markTakeAlongOffline()
+			}
+		},
+
 		actionsFrom: {
 			immediate: true,
 			handler() {
@@ -10094,6 +10368,12 @@ export default {
 		 * @param {boolean} loading Whether the list is loading.
 		 */
 		effectiveLoading(loading) {
+			// The list's first load is over once this flush has run (see onlyFirstTotalArrived).
+			if (!loading && !this.countsFirstLoadDone) {
+				this.$nextTick(() => {
+					this.countsFirstLoadDone = true
+				})
+			}
 			if (loading || this.pendingScanOpen === null) {
 				return
 			}
@@ -10128,10 +10408,15 @@ export default {
 			if (JSON.stringify(now) === JSON.stringify(before) || !this.isSelfFetchMode) {
 				return
 			}
-			const option = this.activeSortSource || this.sourceSortOptions.find((o) => o.source.annotate === true)
-			if (option) {
+			if (this.activeSortSource) {
 				this.resetSortSourcePage()
-				this.loadSortSource(option)
+				this.loadSortSource(this.activeSortSource)
+				return
+			}
+			const annotating = this.sourceSortOptions.find((o) => o.source.annotate === true)
+			if (annotating) {
+				this.resetSortSourcePage()
+				this.loadSortSource(annotating, { annotateOnly: true })
 			}
 		},
 
@@ -10205,6 +10490,11 @@ export default {
 		effectiveObjects: {
 			immediate: true,
 			handler(rows) {
+				// Runs before this update renders the rows: the table's group and
+				// user name lookups go out now and run beside that render.
+				if (this.currentViewMode === 'table') {
+					primeCellNameLookups(rows, this.renderedColumns)
+				}
 				if (!this.collectionUrl || !this.isSelfFetchMode || !Array.isArray(rows)) {
 					return
 				}
@@ -10266,6 +10556,13 @@ export default {
 			},
 		},
 
+		headerMetaSourceKey: {
+			immediate: true,
+			handler() {
+				this.loadHeaderMetaSource()
+			},
+		},
+
 		pageTabCountKey: {
 			immediate: true,
 			/** @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs */
@@ -10292,8 +10589,15 @@ export default {
 
 		countRequestKey: {
 			immediate: true,
-			/** @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views */
-			handler() {
+			/**
+			 * @param {string} now The new count key.
+			 * @param {string} before The previous count key.
+			 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+			 */
+			handler(now, before) {
+				if (this.onlyFirstTotalArrived(now, before)) {
+					return
+				}
 				this.loadFilterCounts()
 			},
 		},
@@ -10492,6 +10796,7 @@ export default {
 		this.loadManualOrder()
 		this.startLive()
 		this.loadPersonalColumns()
+		this.startScrollMemory()
 		this.publishHoistedSidebar()
 		this.pushAiContext()
 		this.maybeOpenCreateFromQuery()
@@ -10551,6 +10856,7 @@ export default {
 	beforeUnmount() {
 		unsubscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
 		this.stopLive()
+		this.keepScrollForBack()
 		if (typeof window !== 'undefined') {
 			window.removeEventListener('resize', this.measureSplitViewport)
 			window.removeEventListener(OBJECTS_CHANGED_EVENT, this.onObjectsChanged)
@@ -10726,7 +11032,7 @@ export default {
 			}
 			const annotating = this.sourceSortOptions.find((o) => o.source.annotate === true)
 			if (annotating) {
-				this.loadSortSource(annotating)
+				this.loadSortSource(annotating, { annotateOnly: true })
 			}
 		},
 
@@ -10734,22 +11040,40 @@ export default {
 		 * Read a source option's rows. A failure while that option is chosen
 		 * orders the self-fetched list by the option's `order` instead.
 		 *
+		 * With `annotateOnly` the rows only annotate the other orders, so the
+		 * source's `annotateParams` join the request and the rows are marked
+		 * slim: a later read for the chosen option drops them first, so they
+		 * are never listed. Only the latest read's answer is kept.
+		 *
 		 * @param {object} option The sort option.
+		 * @param {{annotateOnly?: boolean}} [opts] Read only for the carried fields.
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
 		 */
-		async loadSortSource(option) {
+		async loadSortSource(option, { annotateOnly = false } = {}) {
 			const source = option.source
-			this.sortSource = { ...this.sortSource, state: 'loading' }
+			const extra = annotateOnly && source.annotateParams && typeof source.annotateParams === 'object' ? source.annotateParams : {}
+			const slim = Object.keys(extra).length > 0
+			this.sortSourceReads += 1
+			const read = this.sortSourceReads
+			const rows = this.sortSource.slim && !slim ? [] : this.sortSource.rows
+			this.sortSource = { ...this.sortSource, rows, slim: rows.length > 0 && this.sortSource.slim, state: 'loading' }
 			try {
 				const [{ default: axios }, { generateUrl }] = await Promise.all([
 					import('@nextcloud/axios'),
 					import('@nextcloud/router'),
 				])
-				const res = await axios.get(generateUrl(source.url), { params: { ...(source.params || {}), ...this.lensSourceParams } })
-				this.sortSource = { ...this.sortSource, rows: rowsFromSourceBody(res ? res.data : null, source), state: 'ready' }
+				const res = await axios.get(generateUrl(source.url), { params: { ...(source.params || {}), ...extra, ...this.lensSourceParams } })
+				if (read !== this.sortSourceReads) {
+					return
+				}
+				this.sortSource = { ...this.sortSource, rows: rowsFromSourceBody(res ? res.data : null, source), slim, state: 'ready' }
 			} catch (error) {
-				this.sortSource = { ...this.sortSource, rows: [], state: 'failed' }
+				if (read !== this.sortSourceReads) {
+					return
+				}
+				this.sortSource = { ...this.sortSource, rows: [], slim: false, state: 'failed' }
 				// eslint-disable-next-line no-console
 				console.error(`[CnIndexPage] the sort option "${option.value}" could not load ${source.url}`, error)
 				if (this.sortSource.value === String(option.value)) {
@@ -11014,10 +11338,31 @@ export default {
 		},
 
 		/**
-		 * Read the totals of the lists `headerMetaCounts` names, one list
-		 * request each. A failed count is null and leaves the note out.
+		 * Read the value `headerMetaSource` answers for `{source}`. A failed
+		 * read is null and leaves the note out.
 		 *
 		 * @return {Promise<void>}
+		 * @spec openspec/changes/index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
+		 */
+		async loadHeaderMetaSource() {
+			const key = this.headerMetaSourceKey
+			if (key === '') {
+				this.headerMetaSourceValue = null
+				return
+			}
+			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
+			const value = await fetchEndpointSource(this.headerMetaSource, ctx).catch(() => null)
+			if (key === this.headerMetaSourceKey) {
+				this.headerMetaSourceValue = value
+			}
+		},
+
+		/**
+		 * Read the totals of the lists `headerMetaCounts` names, all in one
+		 * batch count request. A failed count is null and leaves the note out.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 */
 		async loadHeaderMetaCounts() {
 			const key = this.headerMetaCountKey
@@ -11026,21 +11371,24 @@ export default {
 				return
 			}
 			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
+			const entries = JSON.parse(key)
+			const totals = await fetchListTotals(entries.map(([, from]) => ({ register: from.register, schema: from.schema, filter: from.filter || {} })), ctx)
 			const values = {}
-			await Promise.all(JSON.parse(key).map(async ([name, from]) => {
-				values[name] = await fetchListTotal(from.register, from.schema, from.filter || {}, ctx).catch(() => null)
-			}))
+			entries.forEach(([name], index) => {
+				values[name] = totals[index]
+			})
 			if (key === this.headerMetaCountKey) {
 				this.headerMetaCountValues = values
 			}
 		},
 
 		/**
-		 * Count the lists behind the manifest page tabs (`countFrom`), one list
-		 * request each. A failed count shows no number.
+		 * Count the lists behind the manifest page tabs (`countFrom`), all in
+		 * one batch count request. A failed count shows no number.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
+		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 */
 		async loadPageTabCounts() {
 			const key = this.pageTabCountKey
@@ -11049,13 +11397,14 @@ export default {
 				return
 			}
 			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
+			const counted = this.pageTabs
+				.map((tab, index) => ({ index, from: tab && tab.countFrom }))
+				.filter(({ from }) => from && from.register && from.schema)
+			const totals = await fetchListTotals(counted.map(({ from }) => ({ register: from.register, schema: from.schema, filter: from.filter || {} })), ctx)
 			const counts = {}
-			await Promise.all(this.pageTabs.map(async (tab, index) => {
-				const from = tab && tab.countFrom
-				if (from && from.register && from.schema) {
-					counts[index] = await fetchListTotal(from.register, from.schema, from.filter || {}, ctx).catch(() => null)
-				}
-			}))
+			counted.forEach(({ index }, position) => {
+				counts[index] = totals[position]
+			})
 			if (key === this.pageTabCountKey) {
 				this.pageTabCounts = counts
 			}
@@ -11183,6 +11532,33 @@ export default {
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
 		 */
+		/**
+		 * Whether the count key changed only because the list's first answer
+		 * brought its total. The counts asked at mount already hold; only a
+		 * later change of the total (a record added or removed) asks again.
+		 *
+		 * @param {string} now The new count key.
+		 * @param {string} before The previous count key.
+		 * @return {boolean} True when the change needs no new counts.
+		 */
+		onlyFirstTotalArrived(now, before) {
+			if (this.countsFirstLoadDone || typeof now !== 'string' || typeof before !== 'string' || now === '' || before === '') {
+				return false
+			}
+			let next
+			let prev
+			try {
+				next = JSON.parse(now)
+				prev = JSON.parse(before)
+			} catch {
+				return false
+			}
+			if (prev.t !== 0 || next.t === 0) {
+				return false
+			}
+			return JSON.stringify({ ...next, t: 0 }) === JSON.stringify({ ...prev, t: 0 })
+		},
+
 		async loadFilterCounts() {
 			const requestKey = this.countRequestKey
 			if (this.isNamedSource) {
@@ -11196,24 +11572,42 @@ export default {
 				return
 			}
 			const params = (this.$route && this.$route.params) || {}
-			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
-			const counts = await fetchFilterCounts({
+			const build = () => {
+				const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
+				return {
+					// A quick filter counts within the list as filtered (the
+					// active filters, its own field its own); a saved view counts
+					// its own query.
+					entries: this.countEntries.map((entry) => ({
+						key: entry.key,
+						filter: entry.key.startsWith('tab:')
+							? { ...(this.effectiveActiveFilters || {}), ...resolveFilterMap(entry.filter, params, ctx) }
+							: resolveFilterMap(entry.filter, params, ctx),
+					})),
+
+					baseFilter: resolveFilterMap(this.filter, params, ctx),
+					ctx,
+				}
+			}
+			let request = build()
+			// A `@myTeam` filter counted before the team is in would go out as the
+			// literal token: wait for the team (its arrival usually changes the key,
+			// and that newer load counts instead).
+			if (usesMyTeam(request.entries) || usesMyTeam(request.baseFilter)) {
+				await loadMyTeam().catch(() => null)
+				if (requestKey !== this.countRequestKey) {
+					return
+				}
+				request = build()
+			}
+			const counts = await countAskingOnlyNew(this, {
 				register: this.register,
 				schema,
-				// A quick filter counts within the list as filtered (the
-				// active filters, its own field its own); a saved view counts
-				// its own query.
-				entries: this.countEntries.map((entry) => ({
-					key: entry.key,
-					filter: entry.key.startsWith('tab:')
-						? { ...(this.effectiveActiveFilters || {}), ...resolveFilterMap(entry.filter, params, ctx) }
-						: resolveFilterMap(entry.filter, params, ctx),
-				})),
-				baseFilter: resolveFilterMap(this.filter, params, ctx),
-				ctx,
+				requestKey,
+				...request,
 				// The chips count what the list shows: the list's own request.
 				via: 'list',
-			})
+			}, fetchFilterCounts)
 			if (requestKey !== this.countRequestKey) {
 				return
 			}
@@ -11283,6 +11677,56 @@ export default {
 			if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth)) {
 				this.splitViewportWidth = window.innerWidth
 			}
+		},
+
+		/**
+		 * Start following this list's address for its scroll memory, and on
+		 * a Back or forward put the list where the reader left it.
+		 *
+		 * The address is followed while the page stays the same route (a
+		 * filter or page change rewrites the query), so the key is still
+		 * the list's own when the page unmounts, by which time `$route`
+		 * already names the record being opened.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+		 */
+		startScrollMemory() {
+			const route = this.$route
+			if (!route || typeof route.fullPath !== 'string') {
+				return
+			}
+			this.scrollMemoryRoute = route.name
+			this.scrollMemoryKey = route.fullPath
+			this.stopScrollMemoryWatch = this.$watch(() => this.$route && this.$route.fullPath, () => {
+				if (this.$route && this.$route.name === this.scrollMemoryRoute) {
+					this.scrollMemoryKey = this.$route.fullPath
+				}
+			})
+			if (arrivedByHistoryStep()) {
+				const top = recallListScroll(this.scrollMemoryKey)
+				this.stopScrollRestore = restoreListScroll(() => scrollerOf(this.$el), top)
+			}
+		},
+
+		/**
+		 * Keep where the list is scrolled to for the way back.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+		 */
+		keepScrollForBack() {
+			if (typeof this.stopScrollRestore === 'function') {
+				this.stopScrollRestore()
+			}
+			if (typeof this.stopScrollMemoryWatch === 'function') {
+				this.stopScrollMemoryWatch()
+			}
+			if (!this.scrollMemoryKey) {
+				return
+			}
+			const el = scrollerOf(this.$el)
+			rememberListScroll(this.scrollMemoryKey, el ? el.scrollTop : 0)
 		},
 
 		/**
@@ -12937,6 +13381,13 @@ export default {
 			if (bucket && typeof bucket.label === 'string' && bucket.label !== '' && bucket.label !== id) {
 				return this.cnTranslate(bucket.label)
 			}
+			// A token or operator (`@myTeam`, `IS NULL`) is said in words and never
+			// looked up as a user or group name.
+			const tokenWords = filterTokenWords(id)
+			if (tokenWords !== null) {
+				return tokenWords
+			}
+			const token = isFilterToken(id)
 			const prop = this.effectiveSchema?.properties?.[key]
 			// The reader on a user filter is "me" (DqFilterInMenu "Behandelaar: ik").
 			const menuField = (Array.isArray(this.filterMenuFields) ? this.filterMenuFields : []).find((entry) => entry && entry.key === key)
@@ -12944,10 +13395,10 @@ export default {
 			if (userField && id === (getCurrentUser()?.uid ?? '')) {
 				return t('nextcloud-vue', 'me')
 			}
-			if (userField) {
+			if (userField && !token) {
 				return userDisplayName(id) || id
 			}
-			if (prop && prop.referenceType === 'nextcloud-group') {
+			if (prop && prop.referenceType === 'nextcloud-group' && !token) {
 				const name = groupDisplayName(id)
 				if (name === null) {
 					loadGroupDisplayName(id)
@@ -14680,9 +15131,10 @@ export default {
 		 * query implicitly resets `_page` to 1.
 		 *
 		 * @param {object} view The View API object to apply.
-		 * @param {{keepSavedViewKey?: boolean}} [options] Keep `?savedView=<id>` in the address, as a menu entry's link does.
+		 * @param {{keepSavedViewKey?: boolean, narrowBy?: object}} [options] Keep `?savedView=<id>` in the address, as a menu entry's link does; `narrowBy` holds the filters the address carries beside the view, laid over the view's own.
+		 * @spec openspec/changes/saved-view-link-narrows/tasks.md#task-1
 		 */
-		onApplySavedView(view, { keepSavedViewKey = false } = {}) {
+		onApplySavedView(view, { keepSavedViewKey = false, narrowBy = null } = {}) {
 			this.appliedSavedViewId = view && (view.id || view.slug) ? String(view.id || view.slug) : ''
 			this.lensChosenByHand = false
 			const state = extractViewState(view)
@@ -14690,7 +15142,7 @@ export default {
 			// and an optional one that answers nothing (no team) is dropped. A
 			// `@myTeam` still being read applies the view once it is known.
 			if (usesMyTeam(state.filters) && peekMyTeam() === null) {
-				loadMyTeam().then(() => this.onApplySavedView(view, { keepSavedViewKey }))
+				loadMyTeam().then(() => this.onApplySavedView(view, { keepSavedViewKey, narrowBy }))
 				return
 			}
 			// An opened view is unchanged until the reader changes it.
@@ -14699,6 +15151,11 @@ export default {
 			})
 			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
 			state.filters = dropOptionalUnresolved(resolveFilterTokens(state.filters, ctx))
+			// The address's own filters narrow the view (applySavedViewFromRoute);
+			// on a shared key the address wins, as the reader followed that link.
+			if (narrowBy && typeof narrowBy === 'object') {
+				state.filters = { ...state.filters, ...narrowBy }
+			}
 			this.appliedViewFiltersKey = this.viewFiltersKey(state.filters)
 			// A view that carries columns wins while it is applied; one without leaves the person's own layout.
 			const viewColumns = view && view.query && Array.isArray(view.query.columns) ? view.query.columns.map(String) : []
@@ -14987,10 +15444,18 @@ export default {
 		 * Apply the saved view the address names (`?savedView=<id>`, what a
 		 * menu entry links to), once the list holding it has loaded.
 		 *
+		 * A filter the same address carries beside the view narrows it: a deep
+		 * link such as `/cases?savedView=default:team-queue&caseType=<id>` opens
+		 * the view limited to that case type, as the link without the view
+		 * would limit the list. A menu entry's link names the view alone, so it
+		 * opens the view as saved.
+		 *
 		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/saved-view-link-narrows/tasks.md#task-1
 		 */
 		applySavedViewFromRoute() {
-			const id = this.$route && this.$route.query ? this.$route.query.savedView : undefined
+			const query = this.$route && this.$route.query ? this.$route.query : {}
+			const id = query.savedView
 			if (typeof id !== 'string' || id === '' || id === this.appliedSavedViewId) {
 				return
 			}
@@ -14998,7 +15463,8 @@ export default {
 			// menu entry or a shared link may name either.
 			const view = this.viewsForControl.find((v) => String(v.id) === id || String(v.slug) === id || (v.uuid !== undefined && String(v.uuid) === id))
 			if (view) {
-				this.onApplySavedView(view, { keepSavedViewKey: true })
+				const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
+				this.onApplySavedView(view, { keepSavedViewKey: true, narrowBy: resolveQueryFilters(query, ctx) })
 			}
 		},
 

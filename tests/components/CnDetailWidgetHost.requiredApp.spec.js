@@ -21,6 +21,7 @@
  */
 import { mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'
+import { integrations } from '../../src/integrations/registry.js'
 import { __resetAppInstalledCacheForTests } from '../../src/utils/appInstalled.js'
 
 /** A schema the `data` widget will accept, so it renders when NOT guarded. */
@@ -141,6 +142,31 @@ describe('CnDetailWidgetHost — requiredApp', () => {
 			const w = mountHost({ id: 'case-core', type: 'data', title: 'Core case data' })
 			expect(w.findComponent({ name: 'CnObjectDataWidget' }).exists()).toBe(true)
 			expect(w.find('.NcEmptyContent').exists()).toBe(false)
+		})
+	})
+
+	describe('an integration widget that names no requiredApp', () => {
+		const leaf = { name: 'TestCalendarLeaf', template: '<div class="calendar-leaf">No meetings</div>' }
+		const widget = { id: 'mi-calendar', type: 'integration', integrationId: 'test-calendar-leaf', title: 'Meeting calendar' }
+		beforeEach(() => integrations.register({ id: 'test-calendar-leaf', label: 'Calendar', requiredApp: 'calendar', tab: leaf, widget: leaf }))
+		afterEach(() => integrations.unregister('test-calendar-leaf'))
+		const mountLeaf = () => mount(CnDetailWidgetHost, {
+			props: { widget, objectId: 'meeting-1', object: {} },
+			global: { stubs: { CnIcon: true } },
+		})
+
+		it('takes it from its registry leaf: a disabled app shows the set-up state, not the leaf', () => {
+			// An installed-but-disabled app is missing from OC.appswebroots.
+			const w = mountLeaf()
+			expect(w.find('.calendar-leaf').exists()).toBe(false)
+			expect(setupState(w).name).toBe('Calendar is not installed')
+		})
+
+		it('mounts the leaf when the app is present', () => {
+			installApps('calendar')
+			const w = mountLeaf()
+			expect(w.find('.NcEmptyContent').exists()).toBe(false)
+			expect(w.find('.calendar-leaf').exists()).toBe(true)
 		})
 	})
 })

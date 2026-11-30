@@ -670,6 +670,7 @@ import { resolveHeaderLink, widgetHeaderLink } from '../../utils/contentHeaderLi
 import { pickDeclaredProps } from '../../utils/declaredProps.js'
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
 import { isActivityWidget } from '../../utils/headerMeta.js'
+import { resolveLazyComponent } from '../../utils/lazyComponent.js'
 import { createActionState, listAddActions, listCreateAction } from '../../utils/listCreateAction.js'
 import { PANEL_ACTION_SINK } from '../../utils/panelActions.js'
 import { resolveDeepTokens } from '../../utils/resolveFilterTokens.js'
@@ -1108,7 +1109,12 @@ export default {
 		 *
 		 * Read from the widget definition first and its `content` second, so a
 		 * manifest may put it wherever the rest of that widget's config lives.
+		 * An integration widget that names none leans on its registry leaf's
+		 * `requiredApp`: without it a detail page mounted the leaf of an app
+		 * that is installed but disabled, which showed an empty list ("No
+		 * meetings") where the set-up state belongs.
 		 *
+		 * @spec openspec/changes/integration-widget-mounts-leaves/specs/integration-widget-mounts-leaves/spec.md#requirement-an-absent-leaf-says-it-is-not-available
 		 * @return {string} A Nextcloud app id, or ''.
 		 */
 		requiredApp() {
@@ -1117,7 +1123,11 @@ export default {
 			// test that it must not throw for one. This computed runs in the
 			// render path BEFORE the branches that tolerate a missing widget, so
 			// it is the one that has to survive it.
-			return (this.widget || {}).requiredApp || this.content.requiredApp || ''
+			const declared = (this.widget || {}).requiredApp || this.content.requiredApp || ''
+			if (declared !== '' || !this.isIntegration) {
+				return declared
+			}
+			return (this.integrationProvider && this.integrationProvider.requiredApp) || ''
 		},
 
 		/**
@@ -1278,7 +1288,7 @@ export default {
 			if (!this.wrapsSelfTitledWidget || !this.renderer) {
 				return false
 			}
-			const declared = this.renderer.props
+			const declared = resolveLazyComponent(this.renderer)?.props
 			return Array.isArray(declared) ? declared.includes('headerActions') : Boolean(declared && Object.hasOwn(declared, 'headerActions'))
 		},
 
@@ -1846,7 +1856,7 @@ export default {
 			}
 			// Only a renderer that takes a `title` prop: on any other the value
 			// would land on its root element as a tooltip.
-			const declared = this.renderer && this.renderer.props
+			const declared = resolveLazyComponent(this.renderer)?.props
 			const takesTitle = Array.isArray(declared) ? declared.includes('title') : Boolean(declared && Object.hasOwn(declared, 'title'))
 			if (!takesTitle) {
 				return ''

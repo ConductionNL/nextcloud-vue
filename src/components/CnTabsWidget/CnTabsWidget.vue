@@ -96,7 +96,7 @@
 				:overflow="entry.overflow"
 				:disabled="entry.pending"
 				lazy
-				@click="activeIndex = index">
+				@click="chooseTab(index)">
 				<template #title>
 					<span class="cn-tabs-widget__title">
 						<CnIcon
@@ -231,11 +231,12 @@ import CnTabs from '../CnTabs/CnTabs.vue'
 import CnWidgetHeaderActionButtons from '../CnWidgetWrapper/CnWidgetHeaderActionButtons.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
+import { isAppInstalled } from '../../utils/appInstalled.js'
 import { auditExclusionParams, keepAuditEntries } from '../../utils/auditEntries.js'
 import { headerLinkTarget, resolveHeaderLink, widgetHeaderLink } from '../../utils/contentHeaderLink.js'
 import { resolveTabCount } from '../../utils/detailActionModel.js'
 import { detailWidgetVisible } from '../../utils/detailWidgetVisibility.js'
-import { fetchListTotal } from '../../utils/fetchFilterCounts.js'
+import { fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { isActivityWidget } from '../../utils/headerMeta.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { PANEL_ACTION_SINK } from '../../utils/panelActions.js'
@@ -408,6 +409,12 @@ export default {
 		 * follow the tab (a side entry's `tabs`). Null on any other page.
 		 */
 		cnDetailReportTab: { default: null },
+		/**
+		 * CnDetailPage's address channel for the open tab (`tabInAddress`):
+		 * `{ enabled, requested(), report(id, canonicalising), claim() }`.
+		 * Null on any other page.
+		 */
+		cnDetailTabAddress: { default: null },
 	},
 
 	props: {
@@ -809,7 +816,7 @@ export default {
 		 */
 		countSourcesKey() {
 			const tabs = Array.isArray(this.content?.tabs) ? this.content.tabs : []
-			return JSON.stringify(tabs.map((tab) => this.countSourceOf(tab)))
+			return JSON.stringify(tabs.map((tab, index) => this.shownCountSourceOf(tab, index)))
 		},
 
 		/** @return {string} The source-mode conditions, serialised, to re-evaluate when they change. */
@@ -857,6 +864,27 @@ export default {
 		 */
 		activeTab() {
 			return this.resolvedTabs[this.activeIndex] || null
+		},
+
+		/**
+		 * Whether this strip keeps its open tab in the page address: it sits
+		 * on a detail page that declares `tabInAddress`.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
+		 */
+		keepsTabInAddress() {
+			return Boolean(this.cnDetailTabAddress && this.cnDetailTabAddress.enabled)
+		},
+
+		/**
+		 * The tab the address names (`_tab`), or null.
+		 *
+		 * @return {string|null}
+		 * @spec openspec/changes/body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
+		 */
+		addressTab() {
+			return this.keepsTabInAddress ? this.cnDetailTabAddress.requested() : null
 		},
 
 		/**
@@ -934,6 +962,13 @@ export default {
 	},
 
 	watch: {
+		// Back and forward walk the tabs the reader opened.
+		addressTab(id) {
+			if (id && id !== this.activeTab?.id) {
+				this.openTabById(id)
+			}
+		},
+
 		activeIndex(index) {
 			this.activeKey = this.resolvedTabs[index]?.key || ''
 		},
@@ -1023,7 +1058,10 @@ export default {
 		// A route hash naming a tab opens that tab. One naming a hidden tab is
 		// ignored, without an error; one naming a tab still pending is honoured
 		// once its condition answers.
-		const wanted = this.currentHash()
+		if (this.keepsTabInAddress) {
+			this.cnDetailTabAddress.claim()
+		}
+		const wanted = this.currentHash() || this.addressTab || ''
 		const named = wanted === '' ? -1 : this.resolvedTabs.findIndex((tab) => tab.id === wanted)
 		if (named >= 0 && !this.resolvedTabs[named].pending) {
 			this.activeIndex = named
@@ -1512,6 +1550,12 @@ export default {
 		 * @spec openspec/changes/screens-tab-counts-parity/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
 		 */
 		countSourceOf(tab) {
+			// A tab shown only with another app installed counts nothing without it:
+			// its list lives in that app, and asking would answer 404.
+			const needs = tab && typeof tab === 'object' && tab.visibleWhen ? tab.visibleWhen.appInstalled : null
+			if (typeof needs === 'string' && needs !== '' && !isAppInstalled(needs)) {
+				return null
+			}
 			const from = tab && typeof tab === 'object' ? tab.countFrom : null
 			let source = null
 			if (from === 'widget') {
@@ -1544,34 +1588,80 @@ export default {
 		},
 
 		/**
+		 * What a tab counts, unless its own condition already rules it out:
+		 * a tab whose record condition is false, or not decidable yet because
+		 * the record is still loading, counts nothing until it shows.
+		 *
+		 * @param {object|string} tab   The `content.tabs[]` entry.
+		 * @param {number}        index Its index in `content.tabs`.
+		 * @return {object|null} The count source, or null.
+		 * @spec openspec/changes/screens-tab-counts-parity/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
+		 */
+		shownCountSourceOf(tab, index) {
+			const cond = tab && typeof tab === 'object' ? tab.visibleWhen : null
+			if (cond && isLocallyDecidableVisibleWhen(cond) && this.tabVisibility(tab, index) !== 'visible') {
+				return null
+			}
+			return this.countSourceOf(tab)
+		},
+
+		/**
 		 * Count the list behind every tab with `countFrom`: once on mount,
-		 * when the record changes and after a refresh. A tab keeps its last
-		 * total while the new one is on its way; a failed count shows none.
+		 * when the record changes and after a refresh. Calls in the same tick
+		 * share one round. A tab keeps its last total while the new one is on
+		 * its way; a failed count shows none.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/screens-tab-counts-parity/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
 		 */
-		async refreshWidgetCounts() {
+		refreshWidgetCounts() {
+			if (!this._countsQueued) {
+				this._countsQueued = Promise.resolve().then(() => {
+					this._countsQueued = null
+					return this.countTabs()
+				})
+			}
+			return this._countsQueued
+		},
+
+		/**
+		 * One counting round: every `{ register, schema, filter }` list goes
+		 * out in one batch count request, endpoint and history counts on
+		 * their own.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/screens-tab-counts-parity/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
+		 */
+		async countTabs() {
 			const tabs = Array.isArray(this.content?.tabs) ? this.content.tabs : []
 			const seq = ++this.countSeq
 			const ctx = { objectId: this.objectId, object: this.objectData || undefined }
-			await Promise.all(tabs.map(async (tab, index) => {
-				const source = this.countSourceOf(tab)
+			const store = (totals) => {
+				if (seq === this.countSeq) {
+					this.widgetCounts = { ...this.widgetCounts, ...totals }
+				}
+			}
+			const lists = []
+			const jobs = []
+			tabs.forEach((tab, index) => {
+				const source = this.shownCountSourceOf(tab, index)
 				if (!source) {
 					return
 				}
-				let total
 				if (source.auditTrail) {
-					total = await this.countAuditTrail(source)
+					jobs.push(this.countAuditTrail(source).then((total) => store({ [index]: total })))
 				} else if (source.endpoint) {
-					total = await this.countEndpoint(source, ctx)
+					jobs.push(this.countEndpoint(source, ctx).then((total) => store({ [index]: total })))
 				} else {
-					total = await fetchListTotal(source.register, source.schema, source.filter, ctx).catch(() => null)
+					lists.push({ index, source })
 				}
-				if (seq === this.countSeq) {
-					this.widgetCounts = { ...this.widgetCounts, [index]: total }
-				}
-			}))
+			})
+			if (lists.length > 0) {
+				jobs.push(fetchListTotals(lists.map(({ source }) => source), ctx)
+					.catch(() => [])
+					.then((totals) => store(Object.fromEntries(lists.map(({ index }, i) => [index, typeof totals[i] === 'number' ? totals[i] : null])))))
+			}
+			await Promise.all(jobs)
 		},
 
 		/**
@@ -1640,6 +1730,9 @@ export default {
 		 */
 		syncHash() {
 			const id = this.activeTab?.id
+			if (this.keepsTabInAddress && id && this.addressTab) {
+				this.cnDetailTabAddress.report(id, true)
+			}
 			const route = this.$route
 			if (!id || !route || !route.hash || !this.$router || typeof this.$router.replace !== 'function') {
 				return
@@ -1698,7 +1791,24 @@ export default {
 		 */
 		onTabChange(index) {
 			if (typeof index === 'number' && index >= 0) {
-				this.activeIndex = index
+				this.chooseTab(index)
+			}
+		},
+
+		/**
+		 * The reader opened a tab: show it and, on a page that keeps the tab
+		 * in the address, write it there as a step Back can return to.
+		 *
+		 * @param {number} index The tab's index.
+		 * @return {void}
+		 * @spec openspec/changes/body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
+		 */
+		chooseTab(index) {
+			this.activeIndex = index
+			const id = this.resolvedTabs[index]?.id
+			// The strip echoes a selection back through update:activeIndex.
+			if (this.keepsTabInAddress && id && id !== this.addressTab) {
+				this.cnDetailTabAddress.report(id, false)
 			}
 		},
 
@@ -1715,7 +1825,7 @@ export default {
 			if (index < 0) {
 				return
 			}
-			this.activeIndex = index
+			this.chooseTab(index)
 			this.$nextTick(() => {
 				const button = this.$el?.querySelector?.('[role="tab"][aria-selected="true"]')
 				if (button && typeof button.focus === 'function') {

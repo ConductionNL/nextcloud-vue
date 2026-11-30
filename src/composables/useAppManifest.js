@@ -1,6 +1,7 @@
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { ref, shallowRef } from 'vue'
+import { forgetPass, hasRememberedPass, manifestFingerprint, passedBefore, rememberPass } from '../utils/manifestVerdict.js'
 import { mergeManifestDelta } from '../utils/mergeManifestDelta.js'
 import { resolveManifestSentinels } from '../utils/resolveManifestSentinels.js'
 
@@ -221,6 +222,13 @@ function loadFromBackend(appId, bundledManifest, options) {
 	const fetcher = options.fetcher ?? ((url) => axios.get(url))
 
 	;(async () => {
+		// The validator chunk loads beside the backend fetch rather than after
+		// it, so its download and evaluation overlap the server's answer. A
+		// failed load is reported where the validator is awaited.
+		// When a pass is remembered for this app (utils/manifestVerdict.js) the
+		// same manifest is likely again, and the chunk loads only on a miss.
+		const startValidatorLoad = () => loadValidator().then((validate) => ({ validate }), (error) => ({ error }))
+		let validatorLoad = hasRememberedPass(appId) ? null : startValidatorLoad()
 		try {
 			// Phase 1: optional backend merge. The fetch is best-effort —
 			// most apps DON'T serve `/api/manifest` (Nextcloud returns the
@@ -267,11 +275,27 @@ function loadFromBackend(appId, bundledManifest, options) {
 			})
 			unresolvedSentinels.value = unresolved
 
+			// Nothing merged and nothing substituted: the bundled manifest is
+			// already published, so there is nothing to validate or swap.
+			if (resolved === bundledManifest) {
+				return
+			}
+
 			// Phase 3: validation. On failure, keep the bundled manifest
-			// (informational policy — never replace with an invalid doc).
-			const validateManifest = await loadValidator()
-			const result = validateManifest(resolved)
+			// (informational policy: never replace with an invalid doc). The
+			// same resolved manifest passed before (same library build): publish it.
+			const fingerprint = manifestFingerprint(resolved)
+			if (passedBefore(appId, fingerprint)) {
+				manifest.value = resolved
+				return
+			}
+			const loaded = await (validatorLoad || (validatorLoad = startValidatorLoad()))
+			if (loaded.error) {
+				throw loaded.error
+			}
+			const result = loaded.validate(resolved)
 			if (!result.valid) {
+				forgetPass(appId)
 				validationErrors.value = result.errors
 				// eslint-disable-next-line no-console
 				console.warn(
@@ -284,6 +308,7 @@ function loadFromBackend(appId, bundledManifest, options) {
 			// bundled input (sentinels substituted and/or backend merged).
 			// The shallowRef reassignment is what re-renders consumers; the new
 			// object stays shallow (not deep-observed) unless CnAppRoot upgrades it.
+			rememberPass(appId, fingerprint)
 			manifest.value = resolved
 		} catch (error) {
 			// Any unexpected error leaves the bundled manifest in place, so

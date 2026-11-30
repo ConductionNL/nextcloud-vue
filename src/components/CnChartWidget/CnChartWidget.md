@@ -99,6 +99,7 @@ Fallback slot — shown when ApexCharts is not available:
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `selectable` | Boolean | `false` | A slice, bar or bar-list row click emits `select` `{ field, value, label, index }` with the grouped field and the category's raw key. |
+| `selected` | Array | `[]` | The raw keys of the categories to show as selected: a ringed, pressed bar-list row or an outlined bar or slice. |
 | `width` | Number\|String | `'100%'` | Chart width (fills container by default) |
 | `options` | Object | `{}` | Custom ApexCharts options deep-merged with the built-in defaults |
 | `colors` | Array | `[]` | Custom color palette (defaults to Nextcloud theme colors) |
@@ -109,6 +110,8 @@ Fallback slot — shown when ApexCharts is not available:
 | `legendPosition` | String | `''` | Legend placement override (`top`/`bottom`/`left`/`right`); empty keeps the automatic placement |
 | `legendValues` | Boolean | `false` | Write each slice's value after its name in a pie or donut legend ("Afval 18"), in the value format of the chart. |
 | `barListWide` | Boolean | `false` | The wide `bar-list` of a share per category: a 220px label column, a 90px value column and 12px bars 12px apart. False keeps the compact list. |
+| `barListFilter` | Boolean | `false` | The `bar-list` of a filtering dashboard (LpDemoDrilldown "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px apart, the chosen row bold with a darker bar instead of a ring, the footnote under a rule. False keeps the compact list. |
+| `barListTotal` | String | `''` | A line over a `bar-list` that sums its rows, in the host's words with `{total}` for the bold sum (`'Totaal {total} meldingen'`). With `groupBy.limit` the sum still covers every group. Empty draws no line. |
 | `barMax` | Number | `null` | `bar-list`: the value a full track stands for (100 for percentages); null takes the largest value |
 | `matrixLabelWidth` | Number | `null` | `matrix`: the row-label column's width in px; a long label wraps (DqProcesanalyse "Dagen per fase": 240). Null sizes the column to its longest label, at least 120px |
 | `footnote` | String | `''` | A line under the chart, through the host's translate: under the rows of a `bar-list` or `matrix`, under the plot of a `line`, `area` or `bar` chart |
@@ -126,6 +129,10 @@ Fallback slot — shown when ApexCharts is not available:
 | `views` | Array | `[]` | In-widget display switcher (Wave 3, #91): `[{ key, label?, series?, valueFormat? }]` — 2+ entries render a pill row; the active view's `series` names filter the rendered cartesian series and its `valueFormat` overrides the widget-level one. Pure display, no arithmetic. |
 
 The `dataSource` OBJECT-form `aggregate` (Wave 3, #91) — `{ groupBy, metric?: 'count'|'sum', sumField?, topN?, otherBucket?, labelResolve?: { register?, schema, labelField?, colorField? } }` — groups the schema's objects via OpenRegister's `/grouped` facet (client-side collection fallback when unavailable), folds the post-`topN` remainder into a translated "Other" slice when `otherBucket: true`, and resolves reference keys to labels/colours through the shared object store (fkResolve pattern). A sibling `drilldown: { route, filterParam }` navigates on segment/bar click with the RAW category key in the query (`/`-prefixed routes are paths, others route names; the Other bucket never navigates).
+
+## Styling the chart
+
+ApexCharts is drawn inside the canvas box's shadow root (`.cn-chart-widget__canvas`). Every ApexCharts redraw measures each label it writes, and in the light DOM each of those measurements also re-checked the page's `:has()` rules, which made a filter step on a full board-look dashboard take seconds. Theme tokens, fonts and text colour still inherit into the chart. Page stylesheets do not reach ApexCharts' own markup (`.apexcharts-*`): style the chart through its props and `options`. A test that queries chart internals with `document.querySelector` reads them through `box.shadowRoot`. Playwright locators pierce the shadow root by themselves.
 
 ## Slots
 

@@ -33,6 +33,25 @@ describe('CnLinksWidget renderer', () => {
 		expect(wrapper.find('.cn-links-widget__section-title').text()).toBe('Tools')
 		expect(wrapper.vm.columns).toBe(4)
 	})
+
+	it('draws card-row links with the label over the description, else the short address', () => {
+		const wrapper = mount(CnLinksWidget, {
+			propsData: {
+				content: {
+					linkLayout: 'card-row',
+					sections: [{ title: 'FAQ', links: [
+						{ label: 'Paspoort', url: 'https://www.zuiddrecht.nl/paspoort/' },
+						{ label: 'Melding', url: 'https://kennisbank.zuiddrecht.nl/melding', description: 'kennisbank.zuiddrecht.nl' },
+					] }],
+				},
+			},
+		})
+		const links = wrapper.findAll('.cn-links-widget__link--card-row')
+		expect(links.length).toBe(2)
+		expect(links[0].find('.cn-links-widget__label').text()).toBe('Paspoort')
+		expect(links[0].find('.cn-links-widget__description').text()).toBe('zuiddrecht.nl/paspoort')
+		expect(links[1].find('.cn-links-widget__description').text()).toBe('kennisbank.zuiddrecht.nl')
+	})
 })
 
 describe('CnLinksWidgetForm', () => {
@@ -56,7 +75,7 @@ describe('CnLinksWidgetForm', () => {
 	it('validate rejects an empty link URL', () => {
 		const wrapper = mount(CnLinksWidgetForm)
 		wrapper.vm.addSection()
-		// The new section starts with one empty link → invalid.
+		wrapper.vm.addLink(0)
 		expect(wrapper.vm.validate().length).toBeGreaterThan(0)
 	})
 })

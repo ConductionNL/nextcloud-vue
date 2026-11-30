@@ -43,9 +43,9 @@
 				:gs-x="item.gridX"
 				:gs-y="scaledRow(item.gridY)"
 				:gs-w="item.gridWidth"
-				:gs-h="scaledRow(item.gridHeight)"
-				:gs-min-w="minWidth"
-				:gs-min-h="minRows(item)"
+				:gs-h="startRows(item, startHeldRows)"
+				:gs-min-w="itemMinWidth(item)"
+				:gs-min-h="heldMinRows(item, startHeldRows)"
 				:gs-size-to-content="sizeToContentAttr(item)"
 				:data-cn-track="item.track === 'main' || item.track === 'side' ? item.track : undefined"
 				:data-cn-weighted="weightStyle(item) ? '' : undefined"
@@ -132,10 +132,95 @@ function hasFitCell(layout) {
 		&& (item.sizeToContent === true || (Number.isFinite(item.sizeToContent) && item.sizeToContent > 0)))
 }
 
+/** How long no size-to-content cell may change before held heights are released, in ms. */
+const HELD_QUIET_MS = 500
+
+/** Held heights are released this long after the grid was built at the latest, in ms. */
+const HELD_MAX_MS = 4000
+
+/** Wait this long after the last change before remembering the heights, in ms. */
+const HEIGHT_SAVE_DELAY_MS = 1000
+
+/** Where remembered heights are kept in localStorage, before the grid's key. */
+const HEIGHT_STORAGE_PREFIX = 'cn-grid-heights:'
+
+/** A loading indicator inside a size-to-content cell: its widget has not loaded yet. */
+const HELD_BUSY_SELECTOR = ['[aria-busy="true"]', '.loading-icon', '.icon-loading', '.icon-loading-small']
+	.map((busy) => `.grid-stack-item[gs-size-to-content] ${busy}`)
+	.join(', ')
+
+/**
+ * The viewport width bucket remembered heights hold for: a cell's content
+ * height depends on its width, which follows the viewport.
+ *
+ * @return {number} The width in 100px steps, or 0 without a window.
+ */
+function viewportBucket() {
+	return typeof window !== 'undefined' && Number.isFinite(window.innerWidth) ? Math.round(window.innerWidth / 100) : 0
+}
+
+/**
+ * The remembered heights (grid rows by item id) of a grid's size-to-content
+ * cells, when they were saved for the same row split and viewport width.
+ *
+ * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+ * @param {string} key The grid's `heightMemoryKey`.
+ * @param {boolean} editable Whether the grid starts in edit mode.
+ * @param {number} rowSplit The row split the grid starts with.
+ * @param {Array<object>} layout The layout items.
+ * @return {object|null} The rows by item id, or null.
+ */
+export function readHeldRows(key, editable, rowSplit, layout) {
+	if (!key || editable || !hasFitCell(layout)) {
+		return null
+	}
+	let saved
+	try {
+		saved = JSON.parse(window.localStorage.getItem(HEIGHT_STORAGE_PREFIX + key) || 'null')
+	} catch {
+		return null
+	}
+	if (!saved || saved.rowSplit !== rowSplit || saved.width !== viewportBucket() || !saved.heights || typeof saved.heights !== 'object') {
+		return null
+	}
+	const rows = {}
+	for (const item of layout) {
+		const h = item ? saved.heights[String(item.id)] : undefined
+		if (Number.isInteger(h) && h > 0) {
+			rows[String(item.id)] = h
+		}
+	}
+	return Object.keys(rows).length > 0 ? rows : null
+}
+
+/**
+ * Remember a grid's size-to-content cell heights (`readHeldRows` reads them).
+ * A reflowed grid (fewer columns than its own) is not remembered.
+ *
+ * @param {string} key The grid's `heightMemoryKey`.
+ * @param {{rowSplit: number, columns: number, heights: object}} state The heights and what they hold for.
+ * @param {number} ownColumns The grid's own column count.
+ * @return {void}
+ */
+export function writeHeights(key, state, ownColumns) {
+	if (!key || state.columns !== ownColumns || Object.keys(state.heights).length === 0) {
+		return
+	}
+	try {
+		window.localStorage.setItem(HEIGHT_STORAGE_PREFIX + key, JSON.stringify({ rowSplit: state.rowSplit, width: viewportBucket(), heights: state.heights }))
+	} catch {
+		// Storage full or blocked: the next visit starts unsized, as before.
+	}
+}
+
 /**
  * The row tracks of a grid that fills its height (`fillHeight`): `auto` for
  * a row whose items all set `fitRows`, or that no item covers, and an equal
- * share of the free height (`minmax(0, 1fr)`) for every other row.
+ * share of the free height (`minmax(0, 1fr)`) for every other row. A row
+ * that a `fitRows` item covers is also `auto` when each other item on it
+ * reaches into a row that no `fitRows` item covers: that item takes its
+ * share of the height there (LpVandaag: three rows of app tiles at their own
+ * size beside the agenda, which runs on to the bottom of the screen).
  *
  * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
  * @param {Array<object>} layout The layout items.
@@ -146,10 +231,24 @@ export function fillRowTracks(layout) {
 	const top = (item) => (Number.isFinite(item.gridY) ? item.gridY : 0)
 	const height = (item) => (Number.isFinite(item.gridHeight) ? item.gridHeight : 1)
 	const rows = items.reduce((max, item) => Math.max(max, top(item) + height(item)), 0)
+	const covers = (item, row) => row >= top(item) && row < top(item) + height(item)
+	const fitRow = []
+	for (let row = 0; row < rows; row++) {
+		fitRow.push(items.some((item) => item.fitRows === true && covers(item, row)))
+	}
+	const stretchesElsewhere = (item) => {
+		for (let row = top(item); row < top(item) + height(item); row++) {
+			if (!fitRow[row]) {
+				return true
+			}
+		}
+		return false
+	}
 	const tracks = []
 	for (let row = 0; row < rows; row++) {
-		const covering = items.filter((item) => row >= top(item) && row < top(item) + height(item))
-		const fits = covering.every((item) => item.fitRows === true)
+		const covering = items.filter((item) => covers(item, row))
+		const others = covering.filter((item) => item.fitRows !== true)
+		const fits = others.length === 0 || (fitRow[row] && others.every(stretchesElsewhere))
 		tracks.push(fits ? 'auto' : 'minmax(0, 1fr)')
 	}
 	return tracks
@@ -191,11 +290,71 @@ export function fillRowTracks(layout) {
  * interactive content rendered inside the `#widget` slot keeps its own
  * key handling untouched.
  */
+/** Elements a keyboard user can already reach inside a cell. */
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]'
+
+/**
+ * Make a grid cell a tab stop while its content scrolls and holds nothing
+ * focusable, so a keyboard user can scroll it (WCAG 2.1.1, axe
+ * `scrollable-region-focusable`). The stop is removed again once the content
+ * fits, and a tabindex the cell did not get from here is left alone.
+ *
+ * @spec openspec/changes/detail-cells-code-and-pills-pass-axe/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
+ * @param {HTMLElement} content A `.grid-stack-item-content` element.
+ * @return {boolean} Whether the cell is now a scroll stop.
+ */
+export function markScrollableCell(content) {
+	return applyScrollStop(content, needsScrollStop(content))
+}
+
+/**
+ * Mark several cells: every cell is measured before any tab stop is written,
+ * so a batch forces one layout instead of one per cell.
+ *
+ * @spec openspec/changes/detail-cells-code-and-pills-pass-axe/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
+ * @param {HTMLElement[]} contents `.grid-stack-item-content` elements.
+ * @return {boolean[]} Per cell, whether it is now a scroll stop.
+ */
+export function markScrollableCells(contents) {
+	const wanted = contents.map((content) => needsScrollStop(content))
+	return contents.map((content, i) => applyScrollStop(content, wanted[i]))
+}
+
+/**
+ * Whether a cell's content scrolls while holding nothing focusable.
+ *
+ * @param {HTMLElement} content A `.grid-stack-item-content` element.
+ * @return {boolean} True when the cell needs a tab stop.
+ */
+function needsScrollStop(content) {
+	const scrolls = content.scrollHeight > content.clientHeight + 1 || content.scrollWidth > content.clientWidth + 1
+	return scrolls && !content.querySelector(FOCUSABLE)
+}
+
+/**
+ * Add or remove the tab stop a cell needs; a tabindex the cell did not get
+ * from here is left alone.
+ *
+ * @param {HTMLElement} content A `.grid-stack-item-content` element.
+ * @param {boolean} needsStop Whether the cell needs a tab stop.
+ * @return {boolean} Whether the cell is now a scroll stop.
+ */
+function applyScrollStop(content, needsStop) {
+	if (needsStop && !content.hasAttribute('tabindex')) {
+		content.setAttribute('tabindex', '0')
+		content.setAttribute('data-cn-scroll-stop', '')
+	} else if (!needsStop && content.hasAttribute('data-cn-scroll-stop')) {
+		content.removeAttribute('tabindex')
+		content.removeAttribute('data-cn-scroll-stop')
+	}
+	return content.hasAttribute('data-cn-scroll-stop')
+}
+
 export default {
 	name: 'CnDashboardGrid',
 
 	props: {
-		/** Array of layout items: { id, gridX, gridY, gridWidth, gridHeight, ...extra } */
+		/** Array of layout items: { id, gridX, gridY, gridWidth, gridHeight, minHeight?, ...extra }. An item's `minHeight` (layout rows) replaces the grid's own for that item. */
 		layout: {
 			type: Array,
 			required: true,
@@ -398,6 +557,19 @@ export default {
 			type: Number,
 			default: 960,
 		},
+
+		/**
+		 * Remember the settled height of each size-to-content cell in the
+		 * browser (localStorage) under this key, and start the cells at that
+		 * height on the next visit, held there while their widgets load. The
+		 * cards under a growing cell then no longer move down in steps as the
+		 * data arrives (layout shift). Use one key per user, page and grid.
+		 * Empty (the default) remembers nothing. Not used in edit mode.
+		 */
+		heightMemoryKey: {
+			type: String,
+			default: '',
+		},
 	},
 
 	emits: [
@@ -421,6 +593,7 @@ export default {
 		return {
 			grid: null,
 			contentObserver: null,
+			scrollObserver: null,
 			/** True while the grid moves an item to where the layout put it. */
 			applyingLayout: false,
 			domId: `cn-dashboard-grid-${++domIdCounter}`,
@@ -443,6 +616,18 @@ export default {
 			/** The grid's width in pixels, measured for `fillHeight`. */
 			containerWidth: 0,
 			sizeObserver: null,
+			/**
+			 * The remembered height of each size-to-content cell (by item id, in
+			 * grid rows) that the cells start at and are held at while their
+			 * widgets load (`heightMemoryKey`); null once released.
+			 */
+			heldRows: null,
+			/**
+			 * `heldRows` as the grid was rendered with them. The template keeps
+			 * reading these after the release: the attributes GridStack sized
+			 * must not be patched back to the layout height on a later render.
+			 */
+			startHeldRows: null,
 		}
 	},
 
@@ -637,7 +822,12 @@ export default {
 	},
 
 	watch: {
-		editable() {
+		editable(editing) {
+			if (editing && this.heldRows) {
+				clearTimeout(this.heldReleaseTimer)
+				this.heldRows = null
+				this.heldSince = 0
+			}
 			this.syncInteractivity()
 		},
 
@@ -670,14 +860,21 @@ export default {
 			deep: true,
 			handler(newLayout) {
 				if (this.grid) {
+					this.syncMinRow()
 					this.syncGridItems(newLayout)
 				}
 			},
 		},
 	},
 
+	created() {
+		this.heldRows = readHeldRows(this.heightMemoryKey, this.editable, this.rowSplit, this.layout)
+		this.startHeldRows = this.heldRows
+	},
+
 	mounted() {
 		this.observeContainerWidth()
+		this.$nextTick(() => this.observeScrollableCells())
 		if (this.filling) {
 			return
 		}
@@ -686,11 +883,17 @@ export default {
 	},
 
 	beforeUnmount() {
+		clearTimeout(this.heldReleaseTimer)
+		clearTimeout(this.heightSaveTimer)
 		if (this.sizeObserver) {
 			this.sizeObserver.disconnect()
 			this.sizeObserver = null
 		}
 		this.disconnectContentObserver()
+		if (this.scrollObserver) {
+			this.scrollObserver.disconnect()
+			this.scrollObserver = null
+		}
 		if (this.grid) {
 			this.grid.destroy(false)
 		}
@@ -750,8 +953,210 @@ export default {
 		},
 
 		/**
-		 * The smallest height an item may take, in grid rows: `minHeight`
-		 * layout rows, except for a size-to-content cell on split rows, which
+		 * The smallest height an item may take, in layout rows: the item's own
+		 * `minHeight` (a divider may be one row), else the grid's.
+		 *
+		 * @param {object} item The layout item.
+		 * @return {number} The minimum height in layout rows.
+		 */
+		itemMinHeight(item) {
+			const own = item && item.minHeight
+			return Number.isFinite(own) && own >= 1 ? Math.floor(own) : this.minHeight
+		},
+
+		/**
+		 * The fewest columns an item may take: its own `minWidth` when it
+		 * sets one (an app tile of one cell), else the grid's.
+		 *
+		 * @param {object} item The layout item.
+		 * @return {number} The minimum width in columns.
+		 */
+		itemMinWidth(item) {
+			const own = item && item.minWidth
+			return Number.isFinite(own) && own >= 1 ? Math.floor(own) : this.minWidth
+		},
+
+		/**
+		 * Turn GridStack's move animation on two frames after the grid was
+		 * built, when the cards have been drawn at their places, so only later
+		 * moves (a drag, a card that grows) animate.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-the-cards-are-drawn-at-their-places-on-load
+		 * @return {void}
+		 */
+		animateOnceDrawn() {
+			const grid = this.grid ? toRaw(this.grid) : null
+			if (!grid || typeof grid.setAnimation !== 'function') {
+				return
+			}
+			const frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (run) => setTimeout(run, 16)
+			frame(() => frame(() => {
+				if (this.grid && toRaw(this.grid) === grid && grid.opts) {
+					grid.setAnimation(true)
+				}
+			}))
+		},
+
+		/**
+		 * The height an item starts at, in grid rows: its remembered height
+		 * while that is held (`heightMemoryKey`), else its layout height.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @param {object} item The layout item.
+		 * @param {object|null} [held] The held rows to read, `heldRows` by default.
+		 * @return {number} The rows.
+		 */
+		startRows(item, held = this.heldRows) {
+			return this.heldRowsOf(item, held) || this.scaledRow(item.gridHeight)
+		},
+
+		/**
+		 * `minRows`, raised to the remembered height while that is held, so
+		 * neither GridStack nor `contentFit` shrinks the cell to a loading state.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @param {object} item The layout item.
+		 * @param {object|null} [held] The held rows to read, `heldRows` by default.
+		 * @return {number} The rows.
+		 */
+		heldMinRows(item, held = this.heldRows) {
+			return Math.max(this.minRows(item), this.heldRowsOf(item, held))
+		},
+
+		/**
+		 * The held height of a size-to-content item, in grid rows, or 0.
+		 *
+		 * @param {object} item The layout item.
+		 * @param {object|null} [held] The held rows to read, `heldRows` by default.
+		 * @return {number} The rows.
+		 */
+		heldRowsOf(item, held = this.heldRows) {
+			if (!held || !item || this.sizeToContentAttr(item) === undefined) {
+				return 0
+			}
+			const rows = held[String(item.id)]
+			return Number.isInteger(rows) && rows > 0 ? rows : 0
+		},
+
+		/**
+		 * Release the held heights once the grid is quiet: no size-to-content
+		 * cell changed its content for HELD_QUIET_MS and none shows a loading
+		 * indicator, or HELD_MAX_MS after the grid was built at the latest.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-held-height-is-released-once-the-widgets-have-loaded
+		 * @return {void}
+		 */
+		scheduleHeldRelease() {
+			if (!this.heldRows) {
+				this.scheduleHeightSave()
+				return
+			}
+			if (!this.heldSince) {
+				this.heldSince = Date.now()
+			}
+			clearTimeout(this.heldReleaseTimer)
+			this.heldReleaseTimer = setTimeout(() => {
+				const busy = this.$refs.gridContainer && this.$refs.gridContainer.querySelector(HELD_BUSY_SELECTOR)
+				if (busy && Date.now() - this.heldSince < HELD_MAX_MS) {
+					this.scheduleHeldRelease()
+					return
+				}
+				this.releaseHeldRows()
+			}, HELD_QUIET_MS)
+		},
+
+		/**
+		 * Note that a size-to-content cell's content changed: keep holding
+		 * (`scheduleHeldRelease`), or, once released, remember the heights.
+		 *
+		 * @return {void}
+		 */
+		noteFitContentChange() {
+			if (this.heldRows) {
+				if (Date.now() - (this.heldSince || 0) < HELD_MAX_MS) {
+					this.scheduleHeldRelease()
+				}
+				return
+			}
+			this.scheduleHeightSave()
+		},
+
+		/**
+		 * Give the held cells their own minimum back and size them to their
+		 * content, every measure before any write. A cell whose content is
+		 * shorter than it was last time shrinks here, once.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-held-height-is-released-once-the-widgets-have-loaded
+		 * @return {void}
+		 */
+		releaseHeldRows() {
+			clearTimeout(this.heldReleaseTimer)
+			const held = this.heldRows
+			this.heldRows = null
+			this.heldSince = 0
+			const grid = this.grid ? toRaw(this.grid) : null
+			if (!held || !grid || !this.$refs.gridContainer) {
+				return
+			}
+			const cells = []
+			for (const item of this.layout) {
+				if (!held[String(item.id)]) {
+					continue
+				}
+				const el = this.$refs.gridContainer.querySelector(`.grid-stack-item[gs-id="${item.id}"]`)
+				if (el && el.gridstackNode) {
+					el.gridstackNode.minH = this.minRows(item)
+					el.setAttribute('gs-min-h', String(this.minRows(item)))
+					cells.push(el)
+				}
+			}
+			if (cells.length > 0 && typeof grid.resizeToContent === 'function') {
+				this.resizeCellsMeasuredFirst(cells)
+			}
+			this.scheduleHeightSave()
+		},
+
+		/**
+		 * Remember the size-to-content cells' heights a moment after they last
+		 * changed (`heightMemoryKey`).
+		 *
+		 * @return {void}
+		 */
+		scheduleHeightSave() {
+			if (!this.heightMemoryKey || this.editable) {
+				return
+			}
+			clearTimeout(this.heightSaveTimer)
+			this.heightSaveTimer = setTimeout(() => this.saveHeights(), HEIGHT_SAVE_DELAY_MS)
+		},
+
+		/**
+		 * Write the size-to-content cells' current heights under
+		 * `heightMemoryKey`, with the row split and column count they hold for.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @return {void}
+		 */
+		saveHeights() {
+			if (!this.heightMemoryKey || this.editable || this.heldRows || !this.grid) {
+				return
+			}
+			const heights = {}
+			for (const item of this.layout) {
+				if (this.sizeToContentAttr(item) === undefined) {
+					continue
+				}
+				const node = this.gridNode(item.id)
+				if (node && Number.isInteger(node.h) && node.h > 0) {
+					heights[String(item.id)] = node.h
+				}
+			}
+			writeHeights(this.heightMemoryKey, { rowSplit: this.rowSplit, columns: this.effectiveColumns, heights }, this.columns)
+		},
+
+		/**
+		 * The smallest height an item may take, in grid rows: its minimum
+		 * height in layout rows, except for a size-to-content cell on split rows, which
 		 * may shrink to its content down to one grid row. The minimum is for
 		 * resizing by hand, and that only happens on whole rows in edit mode.
 		 *
@@ -763,7 +1168,7 @@ export default {
 			if (this.rowSplit !== 1 && this.sizeToContentAttr(item) !== undefined) {
 				return 1
 			}
-			return this.minHeight * this.rowSplit
+			return this.itemMinHeight(item) * this.rowSplit
 		},
 
 		/**
@@ -814,7 +1219,7 @@ export default {
 				if (!el) {
 					continue
 				}
-				for (const [name, value] of [['gs-x', item.gridX], ['gs-w', item.gridWidth], ['gs-y', this.scaledRow(item.gridY)], ['gs-h', this.scaledRow(item.gridHeight)], ['gs-min-h', this.minRows(item)], ['gs-size-to-content', this.sizeToContentAttr(item)]]) {
+				for (const [name, value] of [['gs-x', item.gridX], ['gs-w', item.gridWidth], ['gs-y', this.scaledRow(item.gridY)], ['gs-h', this.startRows(item)], ['gs-min-w', this.itemMinWidth(item)], ['gs-min-h', this.heldMinRows(item)], ['gs-size-to-content', this.sizeToContentAttr(item)]]) {
 					if (value === undefined || value === null) {
 						el.removeAttribute(name)
 					} else {
@@ -954,20 +1359,46 @@ export default {
 				document.documentElement.style.setProperty(this.cellHeightCssVar, `${this.cellHeight}px`)
 			}
 			const el = this.$refs.gridContainer.querySelector('.grid-stack')
+			// GridStack sizes each size-to-content cell while it adds it: one forced
+			// style recalculation per cell. Added unsized, they are measured together below.
+			const fitCells = Array.from(el.querySelectorAll(':scope > .grid-stack-item[gs-size-to-content]'))
+				.map((item) => [item, item.getAttribute('gs-size-to-content')])
+			fitCells.forEach(([item]) => item.removeAttribute('gs-size-to-content'))
 			this.grid = GridStack.init({
 				column: this.columns,
 				cellHeight: this.cellHeight / this.rowSplit,
 				margin: this.margin,
 				...(this.marginBottom !== null ? { marginBottom: this.marginBottom } : {}),
+				// GridStack 14 replaced `float` with `mode`; 12 and 13 read `float`.
 				float: this.float,
-				animate: true,
+				mode: this.float ? 'float' : 'top',
+				// With a minRow GridStack does not read the grid's CSS min-height
+				// while it adds the items; syncMinRow below reads it once, after
+				// GridStack has written every item, so one style pass covers both.
+				...(this.layout.length > 0 ? { minRow: 1 } : {}),
+				// Off while GridStack writes the first places: with its transition
+				// already on, every card slid in from the grid's top-left corner
+				// (dossiq Dashboard, layout shift ~0.8). Turned on once drawn.
+				animate: false,
 				disableDrag: !this.editable,
 				disableResize: !this.editable,
 				removable: false,
-				...(this.columnOpts ? { columnOpts: this.columnOpts } : {}),
 			}, el)
+			// The breakpoints go in once the items are on the grid: GridStack
+			// applies a breakpoint's layout only to items it already holds, so a
+			// grid that mounts narrow would otherwise clamp each item into the
+			// narrow columns, overlapping, instead of reflowing them.
+			if (this.columnOpts) {
+				this.grid.updateOptions({ columnOpts: this.columnOpts })
+			}
+			// A rebuilt grid can have another cell height: read the CSS minimum again.
+			this.cssMinRows = undefined
+			this.syncMinRow()
 			this.keepOrderOnGrowth()
+			this.sizeAddedFitCells(fitCells)
 			this.matchRowHeights()
+			this.scheduleHeldRelease()
+			this.animateOnceDrawn()
 			this.placeClearRows()
 
 			this.grid.on('change', (_event, items) => {
@@ -978,6 +1409,28 @@ export default {
 			// it, so the handles have to be judged here and not only on a later
 			// change.
 			this.syncInteractivity()
+		},
+
+		/**
+		 * Give the size-to-content cells that were added to GridStack unsized their
+		 * mark back and size them to their content, every measure before any write
+		 * (`resizeCellsMeasuredFirst`), top to bottom so a growing cell moves the
+		 * cards under it down in their order.
+		 *
+		 * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+		 * @param {Array<[HTMLElement, string]>} fitCells Each cell with its `gs-size-to-content` value.
+		 * @return {void}
+		 */
+		sizeAddedFitCells(fitCells) {
+			for (const [item, value] of fitCells) {
+				item.setAttribute('gs-size-to-content', value)
+				if (item.gridstackNode) {
+					item.gridstackNode.sizeToContent = value === 'true' ? true : parseInt(value, 10)
+				}
+			}
+			if (fitCells.length > 0 && typeof toRaw(this.grid).resizeToContent === 'function') {
+				this.resizeCellsMeasuredFirst(fitCells.map(([item]) => item))
+			}
 		},
 
 		/**
@@ -1012,17 +1465,188 @@ export default {
 			const resize = grid.resizeToContent.bind(grid)
 			const growing = new Set()
 			grid.resizeToContent = (el) => {
+				// GridStack measures every card `update()` moves; a card this grid
+				// only moves down keeps its content height, so it is not measured.
+				if (this.movingCardsOnly) {
+					return
+				}
 				if (this.pendingSizes) {
 					if (!this.pendingSizes.includes(el)) {
 						this.pendingSizes.push(el)
 					}
 					return
 				}
-				this.matchRowHeights()
+				this.matchRowHeightsOncePerRun()
 				this.resizeKeepingOrder(grid, resize, growing, el)
 				if (growing.size === 0) {
 					this.placeClearRows()
 				}
+			}
+		},
+
+		/**
+		 * `matchRowHeights` once for a run of `resizeToContent` calls made in
+		 * one go (GridStack's own resize pass, the content observer's frame),
+		 * not once per cell: each match clears and re-sets every card's
+		 * min-height and so forces a full style recalculation, ~40 per
+		 * dossiq Dashboard load. A card whose height changes during the run
+		 * is caught by the content observer, which matches again a frame later.
+		 *
+		 * @return {void}
+		 */
+		matchRowHeightsOncePerRun() {
+			if (this.rowHeightsMatchedThisRun) {
+				return
+			}
+			this.matchRowHeights()
+			this.markRowHeightsMatched()
+		},
+
+		/**
+		 * Note that the row heights were matched in this run (matchRowHeightsOncePerRun).
+		 *
+		 * @return {void}
+		 */
+		markRowHeightsMatched() {
+			this.rowHeightsMatchedThisRun = true
+			Promise.resolve().then(() => {
+				this.rowHeightsMatchedThisRun = false
+			})
+		},
+
+		/**
+		 * Run position-only moves without GridStack measuring each moved card
+		 * to its content again: `update()` does that for every card it moves,
+		 * and each measure forced a style recalculation (a growing cell moved
+		 * the cards under it, which were measured, which moved the cards under
+		 * them). A moved card's height does not change with its row; a change
+		 * of its content still reaches the content observer.
+		 *
+		 * @param {function(): void} moves The moves.
+		 * @return {void}
+		 */
+		moveCardsOnly(moves) {
+			const before = this.movingCardsOnly
+			this.movingCardsOnly = true
+			try {
+				moves()
+			} finally {
+				this.movingCardsOnly = before
+			}
+		},
+
+		/**
+		 * Give GridStack a `minRow` while the grid holds cards, so it stops
+		 * reading the grid's CSS min-height (`getComputedStyle`) after every
+		 * move: each read forced a full style recalculation, ~20 per dossiq
+		 * Dashboard load. The value is what that read would give (the CSS
+		 * min-height in rows, read once here) and at least 1, which a grid
+		 * with cards always has, so the grid's height is unchanged. An empty
+		 * grid keeps GridStack's own check.
+		 *
+		 * @return {void}
+		 */
+		syncMinRow() {
+			const grid = this.grid ? toRaw(this.grid) : null
+			if (!grid || !grid.opts || !grid.el) {
+				return
+			}
+			if (this.cssMinRows === undefined) {
+				const minHeight = typeof getComputedStyle === 'function' ? getComputedStyle(grid.el).minHeight : ''
+				const px = parseFloat(minHeight)
+				const unit = grid.opts.cellHeightUnit || 'px'
+				const cell = Number(grid.opts.cellHeight)
+				this.cssMinRows = px > 0 && cell > 0 && String(minHeight).endsWith(unit) ? Math.floor(px / cell) : 0
+			}
+			grid.opts.minRow = this.layout.length > 0 ? Math.max(1, this.cssMinRows) : 0
+		},
+
+		/**
+		 * Size the cells of one content-observer frame to their content with
+		 * every measure before any write. GridStack's `resizeToContent` reads a
+		 * cell right after the previous cell was resized, so each cell cost a
+		 * forced style recalculation; here the reads share one. The rows and
+		 * the `size-to-content-max` mark are GridStack's own arithmetic
+		 * (`contentFit`), applied with its `moveNode`, and a growing cell still
+		 * moves the cards under it down first (`planGrowth`). A single cell,
+		 * a sub-grid, or a cell outside the grid goes to `resizeToContent`.
+		 *
+		 * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+		 * @param {Iterable<HTMLElement>} cells The cells.
+		 * @return {void}
+		 */
+		resizeCellsMeasuredFirst(cells) {
+			const grid = toRaw(this.grid)
+			const list = Array.from(cells)
+			const nodes = grid.engine && Array.isArray(grid.engine.nodes) ? grid.engine.nodes : null
+			if (list.length < 2 || !nodes || this.pendingSizes || typeof grid.moveNode !== 'function' || typeof grid.update !== 'function') {
+				for (const cell of list) {
+					grid.resizeToContent(cell)
+				}
+				return
+			}
+			const measured = []
+			const rest = []
+			for (const el of list) {
+				const node = el.gridstackNode
+				if (!node || node.subGrid || node.subGridOpts?.children?.length || el.parentElement !== grid.el) {
+					rest.push(el)
+					continue
+				}
+				el.classList.remove('size-to-content-max')
+				measured.push({ el, node })
+			}
+			// The cells are measured in the same layout matchRowHeights reads, so a
+			// frame forces one style recalculation, not two; a stretched card's
+			// height is what its stretch makes it (fitWithStretch).
+			let reads = null
+			const readCells = () => {
+				reads = measured.map((entry) => this.contentFitReads(entry.el, entry.node))
+			}
+			let stretched = null
+			if (!this.rowHeightsMatchedThisRun) {
+				stretched = this.matchRowHeights(readCells)
+				this.markRowHeightsMatched()
+			}
+			if (!reads) {
+				readCells()
+			}
+			measured.forEach((entry, index) => {
+				entry.fit = this.contentFit(entry.el, entry.node, reads[index], stretched)
+			})
+			for (const { el, node, fit } of measured) {
+				if (!fit) {
+					continue
+				}
+				if (fit.capped) {
+					el.classList.add('size-to-content-max')
+				}
+				if (fit.rows === node.h) {
+					continue
+				}
+				const plan = planGrowth(nodes, node, fit.rows)
+				const batching = Boolean(grid.engine.batchMode)
+				this.moveCardsOnly(() => {
+					if (plan.length > 0 && !batching) {
+						grid.batchUpdate()
+					}
+					try {
+						for (const step of plan) {
+							grid.update(step.node.el, { y: step.y })
+						}
+						grid._ignoreLayoutsNodeChange = true
+						grid.moveNode(node, { h: fit.rows })
+					} finally {
+						delete grid._ignoreLayoutsNodeChange
+						if (plan.length > 0 && !batching) {
+							grid.batchUpdate(false)
+						}
+					}
+				})
+			}
+			this.placeClearRows()
+			for (const el of rest) {
+				grid.resizeToContent(el)
 			}
 		},
 
@@ -1056,9 +1680,11 @@ export default {
 				if (!batching) {
 					grid.batchUpdate()
 				}
-				for (const step of plan) {
-					grid.update(step.node.el, { y: step.y })
-				}
+				this.moveCardsOnly(() => {
+					for (const step of plan) {
+						grid.update(step.node.el, { y: step.y })
+					}
+				})
 				resize(el)
 				if (!batching) {
 					grid.batchUpdate(false)
@@ -1091,12 +1717,13 @@ export default {
 		 * every card at its own height.
 		 *
 		 * @spec openspec/changes/dashboard-row-same-height/specs/dashboard-grid/spec.md
-		 * @return {void}
+		 * @param {(() => void)|null} [alsoRead] Runs right after the natural heights are read, before any stretch is written, so its measures share that layout.
+		 * @return {Map<HTMLElement, number>|null} The min-height in px given to each stretched card, or null when nothing was matched.
 		 */
-		matchRowHeights() {
+		matchRowHeights(alsoRead = null) {
 			const container = this.$el && typeof this.$el.querySelectorAll === 'function' ? this.$el : null
 			if (!container || this.matchingRowHeights) {
-				return
+				return null
 			}
 			const byId = new Map(this.layout.map((item) => [String(item.id), item]))
 			const cards = []
@@ -1108,9 +1735,10 @@ export default {
 				}
 			}
 			if (cards.length === 0) {
-				return
+				return null
 			}
 			this.matchingRowHeights = true
+			const stretched = new Map()
 			try {
 				for (const card of cards) {
 					if (card.fit) {
@@ -1118,17 +1746,24 @@ export default {
 					}
 				}
 				if (this.editable || this.reflowed) {
-					return
+					return null
 				}
-				const heights = planSameHeights(cards.map((card) => ({ row: card.row, height: card.child.getBoundingClientRect().height })))
+				const natural = cards.map((card) => ({ row: card.row, height: card.child.getBoundingClientRect().height }))
+				// The caller's own measures share this layout, before the writes below.
+				if (typeof alsoRead === 'function') {
+					alsoRead()
+				}
+				const heights = planSameHeights(natural)
 				cards.forEach((card, index) => {
 					if (card.fit && heights[index] !== null) {
 						card.child.style.minHeight = `${heights[index]}px`
+						stretched.set(card.child, heights[index])
 					}
 				})
 			} finally {
 				this.matchingRowHeights = false
 			}
+			return stretched
 		},
 
 		/**
@@ -1160,9 +1795,11 @@ export default {
 				if (!batching && typeof grid.batchUpdate === 'function') {
 					grid.batchUpdate()
 				}
-				for (const step of plan) {
-					grid.update(step.node.node.el, { y: step.y })
-				}
+				this.moveCardsOnly(() => {
+					for (const step of plan) {
+						grid.update(step.node.node.el, { y: step.y })
+					}
+				})
 				if (!batching && typeof grid.batchUpdate === 'function') {
 					grid.batchUpdate(false)
 				}
@@ -1183,17 +1820,74 @@ export default {
 		 * @return {number|null} The rows, or null when it cannot be measured.
 		 */
 		contentRows(el, node) {
-			const cell = this.grid.getCellHeight(true)
+			const fit = this.contentFit(el, node)
+			return fit ? fit.rows : null
+		},
+
+		/**
+		 * `contentRows`, and whether the size-to-content row maximum capped it
+		 * (GridStack then marks the cell `size-to-content-max` so it scrolls).
+		 *
+		 * @param {HTMLElement} el The cell.
+		 * @param {object} node Its GridStack node.
+		 * @param {object|null} [reads] Its contentFitReads, when already read.
+		 * @param {Map<HTMLElement, number>|null} [stretched] matchRowHeights' stretch per child.
+		 * @return {{rows: number, capped: boolean}|null} The fit, or null when it cannot be measured.
+		 */
+		contentFit(el, node, reads = undefined, stretched = null) {
+			return this.fitWithStretch(reads === undefined ? this.contentFitReads(el, node) : reads, node, stretched)
+		},
+
+		/**
+		 * Everything contentFit reads from the DOM for a cell, read in one go.
+		 *
+		 * @param {HTMLElement} el The cell.
+		 * @param {object} node Its GridStack node.
+		 * @return {object|null} The reads, or null when the cell cannot be measured.
+		 */
+		contentFitReads(el, node) {
+			const cell = typeof this.grid.getCellHeight === 'function' ? this.grid.getCellHeight(true) : 0
 			const item = el.querySelector('.grid-stack-item-content')
 			const child = item && item.firstElementChild
 			if (!el.clientHeight || !cell || !child || !Number.isFinite(node.h)) {
 				return null
 			}
-			const padding = el.clientHeight - item.clientHeight
+			let boxExtra = 0
+			if (typeof getComputedStyle === 'function') {
+				const style = getComputedStyle(child)
+				if (style && style.boxSizing !== 'border-box') {
+					boxExtra = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
+						.reduce((sum, key) => sum + (parseFloat(style[key]) || 0), 0)
+				}
+			}
+			return { cell, child, padding: el.clientHeight - item.clientHeight, height: child.getBoundingClientRect().height, boxExtra }
+		},
+
+		/**
+		 * contentFit's arithmetic on the reads of contentFitReads. A child that
+		 * matchRowHeights stretched to `stretched.get(child)` px of min-height
+		 * measures that much (plus its padding and border when it is not
+		 * border-box) unless its content is taller.
+		 *
+		 * @param {object|null} reads From contentFitReads.
+		 * @param {object} node The cell's GridStack node.
+		 * @param {Map<HTMLElement, number>|null} stretched The stretch per child.
+		 * @return {{rows: number, capped: boolean}|null} The fit.
+		 */
+		fitWithStretch(reads, node, stretched) {
+			if (!reads) {
+				return null
+			}
+			const { cell, child, padding, boxExtra } = reads
+			let height = reads.height
+			if (stretched && stretched.has(child)) {
+				height = Math.max(height, stretched.get(child) + boxExtra)
+			}
 			const itemHeight = node.h * cell - padding
-			const wanted = child.getBoundingClientRect().height || itemHeight
+			const wanted = height || itemHeight
 			let rows = Math.ceil((node.h * cell + wanted - itemHeight) / cell)
-			if (Number.isInteger(node.sizeToContent) && rows > node.sizeToContent) {
+			const capped = Number.isInteger(node.sizeToContent) && node.sizeToContent > 0 && rows > node.sizeToContent
+			if (capped) {
 				rows = node.sizeToContent
 			}
 			if (node.minH && rows < node.minH) {
@@ -1201,7 +1895,7 @@ export default {
 			} else if (node.maxH && rows > node.maxH) {
 				rows = node.maxH
 			}
-			return rows
+			return { rows, capped }
 		},
 
 		/**
@@ -1227,10 +1921,14 @@ export default {
 			if (!this.grid || typeof this.grid.enable !== 'function') {
 				return
 			}
+			// On the raw grid: enabled through Vue's proxy, GridStack binds its
+			// drag handlers to the proxy and a drop never ends, so the move is
+			// shown but no `change` follows.
+			const grid = toRaw(this.grid)
 			if (this.editable && !this.reflowed) {
-				this.grid.enable()
+				grid.enable()
 			} else {
-				this.grid.disable()
+				grid.disable()
 			}
 		},
 
@@ -1248,9 +1946,30 @@ export default {
 			if (!this.grid || typeof this.grid.getColumn !== 'function') {
 				return false
 			}
-			const authored = Number.isFinite(this.columnOpts?.columnMax) ? this.columnOpts.columnMax : this.columns
 			const live = this.grid.getColumn()
-			return Number.isFinite(live) && live > 0 && live !== authored
+			return Number.isFinite(live) && live > 0 && live !== this.authoredColumns()
+		},
+
+		/**
+		 * The authored column count: `columnOpts.columnMax` when there is one,
+		 * else the `columns` prop.
+		 *
+		 * @return {number} The column count the layout is written in.
+		 */
+		authoredColumns() {
+			return Number.isFinite(this.columnOpts?.columnMax) ? this.columnOpts.columnMax : this.columns
+		},
+
+		/**
+		 * The layout GridStack uses when it narrows to a column count: that
+		 * breakpoint's own `layout`, else `columnOpts.layout`, else move and scale.
+		 *
+		 * @param {number} column The column count.
+		 * @return {string|Function} The GridStack column layout.
+		 */
+		layoutForColumn(column) {
+			const point = (this.columnOpts?.breakpoints || []).find((b) => b.c === column)
+			return point?.layout || this.columnOpts?.layout || 'moveScale'
 		},
 
 		handleGridChange(items) {
@@ -1415,12 +2134,13 @@ export default {
 		 * edge instead of pushing it into negative coordinates.
 		 *
 		 * @param {{x: number, y: number, w: number, h: number}} rect the candidate.
+		 * @param {object} [item] the layout item, whose own `minHeight` applies.
 		 * @return {{x: number, y: number, w: number, h: number}} the clamped rectangle.
 		 */
-		clampRect(rect) {
+		clampRect(rect, item) {
 			const cols = this.effectiveColumns
-			const w = Math.min(Math.max(rect.w, this.minWidth), cols)
-			const h = Math.max(rect.h, this.minHeight)
+			const w = Math.min(Math.max(rect.w, item ? this.itemMinWidth(item) : this.minWidth), cols)
+			const h = Math.max(rect.h, item ? this.itemMinHeight(item) : this.minHeight)
 			return {
 				x: Math.min(Math.max(rect.x, 0), Math.max(cols - w, 0)),
 				y: Math.max(rect.y, 0),
@@ -1453,7 +2173,7 @@ export default {
 			}
 
 			const current = this.currentRect(item)
-			const next = this.clampRect({ ...current, ...patch })
+			const next = this.clampRect({ ...current, ...patch }, item)
 
 			if (next.x === current.x && next.y === current.y
 				&& next.w === current.w && next.h === current.h) {
@@ -1463,7 +2183,7 @@ export default {
 				return true
 			}
 
-			this.grid.update(el, next)
+			toRaw(this.grid).update(el, next)
 
 			this.announce(kind === 'resize'
 				? t('nextcloud-vue', '{label} resized to {width} columns by {height} rows', {
@@ -1592,6 +2312,7 @@ export default {
 		 * @return {void}
 		 */
 		observeContentSizes() {
+			this.observeScrollableCells()
 			this.disconnectContentObserver()
 			if (typeof ResizeObserver === 'undefined' || !this.$refs.gridContainer) {
 				return
@@ -1617,9 +2338,8 @@ export default {
 					if (!this.contentObserver || !this.grid || typeof this.grid.resizeToContent !== 'function') {
 						return
 					}
-					for (const cell of cells) {
-						this.grid.resizeToContent(cell)
-					}
+					this.resizeCellsMeasuredFirst(cells)
+					this.noteFitContentChange()
 				})
 			})
 
@@ -1628,6 +2348,47 @@ export default {
 				const measured = cell.querySelector('.grid-stack-item-content')?.firstElementChild
 				if (measured) {
 					this.contentObserver.observe(measured)
+				}
+			}
+		},
+
+		/**
+		 * Watch each cell's content box and its widget, so a cell whose widget
+		 * outgrows it becomes reachable by keyboard (see markScrollableCell).
+		 *
+		 * @spec openspec/changes/detail-cells-code-and-pills-pass-axe/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
+		 * @return {void}
+		 */
+		observeScrollableCells() {
+			if (this.scrollObserver) {
+				this.scrollObserver.disconnect()
+				this.scrollObserver = null
+			}
+			const container = this.$refs.gridContainer
+			if (!container) {
+				return
+			}
+			const contents = Array.from(container.querySelectorAll('.grid-stack-item-content'))
+			if (typeof ResizeObserver === 'undefined') {
+				markScrollableCells(contents)
+				return
+			}
+			// A ResizeObserver reports every observed box once after layout, so
+			// the first marking runs there instead of forcing a layout now.
+			this.scrollObserver = new ResizeObserver((entries) => {
+				const cells = new Set()
+				for (const entry of entries) {
+					const content = entry.target.closest('.grid-stack-item-content')
+					if (content) {
+						cells.add(content)
+					}
+				}
+				markScrollableCells([...cells])
+			})
+			for (const content of contents) {
+				this.scrollObserver.observe(content)
+				if (content.firstElementChild) {
+					this.scrollObserver.observe(content.firstElementChild)
 				}
 			}
 		},
@@ -1671,6 +2432,14 @@ export default {
 			const grid = toRaw(this.grid)
 			const queued = []
 			this.pendingSizes = queued
+			// On a reflowed grid the cards are added at the authored column
+			// count and the grid then narrows again, so GridStack runs the
+			// breakpoint's layout over them instead of clamping each card into
+			// the narrow columns as it arrives.
+			const narrow = this.isReflowed() ? grid.getColumn() : null
+			if (narrow !== null) {
+				grid.column(this.authoredColumns(), 'none')
+			}
 			try {
 				for (const el of els) {
 					grid.makeWidget(el)
@@ -1678,8 +2447,55 @@ export default {
 			} finally {
 				this.pendingSizes = null
 			}
+			if (narrow !== null) {
+				grid.column(narrow, this.layoutForColumn(narrow))
+			}
 			for (const el of queued) {
 				grid.resizeToContent(el)
+			}
+		},
+
+		/**
+		 * An empty skyline: the first free row of every grid column.
+		 *
+		 * @param {object} grid The raw GridStack.
+		 * @return {number[]} One 0 per column.
+		 */
+		newSkyline(grid) {
+			const columns = typeof grid.getColumn === 'function' ? grid.getColumn() : this.columns
+			return new Array(Math.max(1, Number(columns) || this.columns || 12)).fill(0)
+		},
+
+		/**
+		 * The first row under every card the skyline holds over columns
+		 * `x` to `x + w`.
+		 *
+		 * @param {number[]} skyline The skyline.
+		 * @param {number} x First column.
+		 * @param {number} w Width in columns.
+		 * @return {number} The row.
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-card-moved-up-by-the-layout-stops-under-the-cards-above-it
+		 */
+		skylineOver(skyline, x, w) {
+			let row = 0
+			for (let c = Math.max(0, x); c < Math.min(skyline.length, x + w); c++) {
+				row = Math.max(row, skyline[c])
+			}
+			return row
+		},
+
+		/**
+		 * Record a card ending at row `bottom` over columns `x` to `x + w`.
+		 *
+		 * @param {number[]} skyline The skyline.
+		 * @param {number} x First column.
+		 * @param {number} w Width in columns.
+		 * @param {number} bottom The first row under the card.
+		 * @return {void}
+		 */
+		raiseSkyline(skyline, x, w, bottom) {
+			for (let c = Math.max(0, x); c < Math.min(skyline.length, x + w); c++) {
+				skyline[c] = Math.max(skyline[c], bottom)
 			}
 		},
 
@@ -1695,16 +2511,23 @@ export default {
 				if (!this.grid || !this.$refs.gridContainer) {
 					return
 				}
+				const grid = toRaw(this.grid)
 				const added = []
+				const skyline = this.newSkyline(grid)
 				for (const item of this.itemsInRowOrder) {
 					const el = this.$refs.gridContainer.querySelector(`[gs-id="${item.id}"]`)
 					if (!el) {
 						continue
 					}
-					const node = this.grid.engine.nodes.find((n) => String(n.id) === String(item.id))
+					const node = grid.engine.nodes.find((n) => String(n.id) === String(item.id))
 					if (!node) {
 						added.push(el)
 					} else if (node.el === el) {
+						// On a reflowed grid the cards stand where the narrow
+						// layout put them, not at their authored place.
+						if (this.isReflowed()) {
+							continue
+						}
 						// The layout MOVED an item the grid already tracks: the
 						// page re-compacts its display layout when a widget's
 						// condition hides it, and the item below was given a new
@@ -1712,25 +2535,47 @@ export default {
 						// where the hidden widget had been. A drag reports the
 						// grid's own position back, which matches and does
 						// nothing here.
+						// A width or height the layout changed (a form, an
+						// undo) is synced the same way. A size-to-content cell
+						// keeps the height its content gave it.
 						const x = item.gridX ?? node.x
-						const y = Number.isFinite(item.gridY) ? item.gridY * this.rowSplit : node.y
-						if (x !== node.x || y !== node.y) {
+						const w = Number.isFinite(item.gridWidth) ? item.gridWidth : node.w
+						const h = Number.isFinite(item.gridHeight) && this.sizeToContentAttr(item) === undefined
+							? item.gridHeight * this.rowSplit
+							: node.h
+						let y = Number.isFinite(item.gridY) ? item.gridY * this.rowSplit : node.y
+						// The page compacts with the AUTHORED heights, but a
+						// size-to-content cell above may have grown past them;
+						// moving a card up into it made GridStack push that cell
+						// below everything (decidiq's greeting landed at the
+						// bottom). A card moving up stops under the cards above it.
+						if (y < node.y) {
+							y = Math.min(node.y, Math.max(y, this.skylineOver(skyline, x, w)))
+						}
+						if (x !== node.x || y !== node.y || w !== node.w || h !== node.h) {
 							// The layout said where it goes; GridStack's `change`
 							// for it is not a user's arrangement and is not
 							// reported back (it would write the display-only
 							// compaction into the authored layout).
 							this.applyingLayout = true
 							try {
-								this.grid.update(el, { x, y })
+								// GridStack measures every size-to-content cell it updates; at
+								// the same width its content keeps its height, so a move is not measured.
+								if (w === node.w) {
+									this.moveCardsOnly(() => grid.update(el, { x, y, w, h }))
+								} else {
+									grid.update(el, { x, y, w, h })
+								}
 							} finally {
 								this.applyingLayout = false
 							}
 						}
+						this.raiseSkyline(skyline, x, w, y + h)
 					} else {
 						// Drop the stale node without touching its detached DOM,
 						// then adopt the new element so GridStack sizes/places it.
-						this.grid.removeWidget(node.el, false, false)
-						this.grid.makeWidget(el)
+						grid.removeWidget(node.el, false, false)
+						grid.makeWidget(el)
 					}
 				}
 				this.addWidgetsInOrder(added)
@@ -1742,7 +2587,7 @@ export default {
 			for (const node of toRemove) {
 				const el = this.$refs.gridContainer.querySelector(`[gs-id="${node.id}"]`)
 				if (el) {
-					this.grid.removeWidget(el, false)
+					toRaw(this.grid).removeWidget(el, false)
 				}
 			}
 

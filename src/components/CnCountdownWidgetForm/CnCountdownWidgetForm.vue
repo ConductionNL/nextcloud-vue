@@ -9,14 +9,14 @@
 			{{ t('nextcloud-vue', 'Countdown widget') }}
 		</h4>
 
-		<NcTextField
-			:modelValue="content.label || ''"
+		<CnTranslatableTextField
+			:modelValue="draft.label || ''"
 			:label="t('nextcloud-vue', 'Title')"
 			:placeholder="t('nextcloud-vue', 'Time left')"
 			@update:modelValue="updateField('label', $event)" />
 
 		<NcTextField
-			:modelValue="content.field || ''"
+			:modelValue="draft.field || ''"
 			:label="t('nextcloud-vue', 'Date property')"
 			placeholder="deadline"
 			@update:modelValue="updateField('field', $event)" />
@@ -40,7 +40,7 @@
 		</p>
 
 		<NcCheckboxRadioSwitch
-			:modelValue="content.showDate !== false"
+			:modelValue="draft.showDate !== false"
 			type="switch"
 			@update:modelValue="updateField('showDate', $event)">
 			{{ t('nextcloud-vue', 'Show the date under the countdown') }}
@@ -51,6 +51,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 
 /**
  * CnCountdownWidgetForm — the config sub-form for a `countdown` widget
@@ -63,6 +64,7 @@ export default {
 	name: 'CnCountdownWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		NcCheckboxRadioSwitch,
 		NcTextField,
 	},
@@ -77,26 +79,89 @@ export default {
 			type: Object,
 			default: () => ({}),
 		},
+
+		/**
+		 * The config as `CnAddWidgetModal` hands it to a sub-form; read when
+		 * `content` is empty.
+		 *
+		 * @type {object|null}
+		 */
+		value: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The placement being edited (`CnAddWidgetModal` edit mode); its
+		 * `content` is read when `content` and `value` are empty.
+		 *
+		 * @type {{content?: object}|null}
+		 */
+		editingWidget: {
+			type: Object,
+			default: null,
+		},
 	},
 
 	emits: ['update:content'],
 
+	data() {
+		return {
+			draft: this.initialDraft(),
+		}
+	},
+
 	computed: {
 		/** @return {string} The warn threshold as an input value. */
 		warnValue() {
-			const v = this.content?.thresholds?.warn
+			const v = this.draft.thresholds?.warn
 			return Number.isFinite(v) ? String(v) : ''
 		},
 
 		/** @return {string} The danger threshold as an input value. */
 		dangerValue() {
-			const v = this.content?.thresholds?.danger
+			const v = this.draft.thresholds?.danger
 			return Number.isFinite(v) ? String(v) : ''
+		},
+	},
+
+	watch: {
+		/**
+		 * Follow a host that drives the form through `content`.
+		 *
+		 * @return {void}
+		 */
+		content() {
+			this.draft = this.initialDraft()
 		},
 	},
 
 	methods: {
 		t,
+
+		/**
+		 * The config the form starts from: `content`, else `value`, else the
+		 * edited placement's content.
+		 *
+		 * @return {object} A copy of the starting config.
+		 */
+		initialDraft() {
+			const filled = (c) => c && typeof c === 'object' && Object.keys(c).length > 0
+			const source = [this.content, this.value, this.editingWidget?.content].find(filled) || {}
+			return { ...source }
+		},
+
+		/**
+		 * The errors that keep the widget from being saved: a countdown needs the
+		 * date property it counts down to.
+		 *
+		 * @return {string[]} The validation errors; empty when the config can be saved.
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		validate() {
+			const field = typeof this.draft.field === 'string' ? this.draft.field.trim() : ''
+			return field === '' ? [t('nextcloud-vue', 'Enter the date property to count down to.')] : []
+		},
 
 		/**
 		 * Set one top-level config field.
@@ -118,7 +183,7 @@ export default {
 		 * @return {void}
 		 */
 		updateThreshold(key, raw) {
-			const thresholds = { ...(this.content?.thresholds || {}) }
+			const thresholds = { ...(this.draft.thresholds || {}) }
 			const parsed = Number(raw)
 			if (raw === '' || raw === null || !Number.isFinite(parsed)) {
 				delete thresholds[key]
@@ -139,7 +204,8 @@ export default {
 			 * @event update:content Emitted with the edited config blob.
 			 * @type {object}
 			 */
-			this.$emit('update:content', { ...this.content, ...patch })
+			this.draft = { ...this.draft, ...patch }
+			this.$emit('update:content', { ...this.draft })
 		},
 	},
 }

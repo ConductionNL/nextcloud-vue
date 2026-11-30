@@ -48,6 +48,21 @@ describe('look-board-index.css: the board index sidebar', () => {
 		expect(bodyOf(`${SIDEBAR} .app-sidebar__close`)).toMatch(/border-radius: 50%;/)
 	})
 
+	it('leaves width, subtitle, tab padding and close to thematiq under its light layout', () => {
+		const at = css.indexOf('@container not style(--thematiq-light-layout: 1)')
+		expect(at).toBeGreaterThan(-1)
+		const block = css.slice(at, css.indexOf('\n}\n', at))
+		for (const selector of [
+			`${SIDEBAR} {`,
+			`${SIDEBAR} .app-sidebar-header__subname`,
+			`${SIDEBAR} .cn-index-sidebar__section`,
+			`${SIDEBAR} .app-sidebar__close`,
+		]) {
+			expect(block).toContain(selector)
+			expect(css.indexOf(selector)).toBeGreaterThan(at)
+		}
+	})
+
 	it('leaves the title and the tab row to the panel rules', () => {
 		expect(css).not.toContain(`${SIDEBAR} .app-sidebar-tabs__`)
 		expect(css).not.toContain(`${SIDEBAR} .app-sidebar-header__mainname`)

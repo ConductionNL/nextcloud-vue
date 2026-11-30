@@ -292,6 +292,7 @@ import CnIcon from '../CnIcon/CnIcon.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useRefLabels } from '../../composables/useRefLabels.js'
+import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
 import { formatBoardDate, formatTimeOfDay } from '../../utils/boardDate.js'
@@ -480,6 +481,8 @@ export default {
 	name: 'CnFactsWidget',
 
 	components: { Check, CnActionButtons, CnIcon, CnStatusBadge, ContentCopy, EyeOutline, NcLoadingIcon, NcNoteCard },
+
+	mixins: [widgetLoaded],
 
 	inject: {
 		cnTranslate: { default: () => (key) => key },
@@ -783,14 +786,19 @@ export default {
 
 		/**
 		 * Whether the empty line shows: when the card declares facts or actions
-		 * for the empty case. A card that is only a link says nothing without one.
+		 * for the empty case. A card that is only a link says nothing without
+		 * one, and says its `emptyText` only while the link has nowhere to go
+		 * (DqZaak Werkinstructie on a case type without a page).
 		 *
 		 * @return {boolean}
 		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
 		 */
 		showsEmpty() {
 			const fields = this.content?.fields
-			return (Array.isArray(fields) && fields.length > 0) || this.emptyActions.length > 0 || (typeof this.content?.emptyText === 'string' && this.content.emptyText !== '')
+			if ((Array.isArray(fields) && fields.length > 0) || this.emptyActions.length > 0) {
+				return true
+			}
+			return typeof this.content?.emptyText === 'string' && this.content.emptyText !== '' && !this.link
 		},
 
 		/**

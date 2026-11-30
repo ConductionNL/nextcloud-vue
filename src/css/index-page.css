@@ -232,6 +232,14 @@
 
 /* The selected folder's heading above the list. */
 /* A sort option whose endpoint failed: the note above the fallen-back list. */
+.cn-index-page__offline-status {
+	margin: 0 0 8px;
+	padding: 8px 12px;
+	border-radius: var(--border-radius-large, 8px);
+	background: var(--color-background-dark);
+	color: var(--color-main-text);
+}
+
 .cn-index-page__sort-source-note {
 	margin: 0 0 8px;
 	color: var(--color-text-maxcontrast);
@@ -508,7 +516,8 @@
    side panel taller than the toolbar never opens a gap under the toolbar.
    Below 1024px the panel moves above the toolbar. A board page's open record
    (`--split-side`) takes the same second column. */
-:is(.cn-index-page--with-side-panel, .cn-index-page--split-side) {
+.cn-index-page--with-side-panel,
+.cn-index-page--split-side {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) var(--cn-index-side-panel-width, 300px);
 	grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr) auto;
@@ -564,7 +573,8 @@
 }
 
 @media (max-width: 1024px) {
-	:is(.cn-index-page--with-side-panel, .cn-index-page--split-side) {
+	.cn-index-page--with-side-panel,
+	.cn-index-page--split-side {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-areas:
 			"head"

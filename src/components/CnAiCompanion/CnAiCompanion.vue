@@ -10,6 +10,8 @@
   When probe succeeds:
   - Renders CnAiFloatingButton ALWAYS — it toggles the window rather than only
     opening it, and stays visible while the window is open.
+  - Loads and mounts CnAiChatPanel on the first open (always when embedded): its
+    reads (agents, conversations, speech) wait for a user who opens it.
   - Renders CnAiChatPanel (when isPanelOpen) as a floating window anchored to the
     same corner as the hex, offset clear of it so both stay clickable.
 
@@ -48,6 +50,7 @@
 			:position="position"
 			@click="togglePanel" />
 		<CnAiChatPanel
+			v-if="embedded || panelMounted"
 			ref="panel"
 			:visible="embedded || isPanelOpen"
 			:embedded="embedded"
@@ -58,6 +61,7 @@
 			:approvalWording="approvalWording"
 			:streamState="stream.state"
 			:chatAppId="chatAppId"
+			:defaultAgent="defaultAgent"
 			:context="effectiveContext"
 			:position="position"
 			:fabRef="$refs.fabButton"
@@ -72,12 +76,12 @@
 <script>
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
-import CnAiChatPanel from './CnAiChatPanel.vue'
 import CnAiFloatingButton from './CnAiFloatingButton.vue'
 import { chatHealthUrl, DEFAULT_CHAT_APP_ID } from '../../composables/aiChatConfig.js'
 import { useAiChatStream } from '../../composables/useAiChatStream.js'
 import { ensureTranslations } from '../../l10n/index.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
+import { lazyComponent } from '../../utils/lazyComponent.js'
 
 const HEALTH_TIMEOUT = 5000
 
@@ -104,6 +108,61 @@ const COMPANION_SINGLETON_KEY = '__cnAiCompanionPrimary'
  * DOMContentLoaded, short enough that a user never sees two hexes settle.
  */
 const LEGACY_SIBLING_DELAY = 1200
+
+// The window loads, and mounts, on the first open: its created() reads the agents,
+// the conversations and the speech capabilities, which a closed companion on every
+// page of every app never needs.
+const CnAiChatPanel = lazyComponent(() => import('./CnAiChatPanel.vue'), 'CnAiChatPanel')
+
+/** Window key of the page's health probes, one per chat app, shared by every companion bundle on the page. */
+const HEALTH_PROBES_KEY = '__cnAiCompanionHealthProbes'
+
+/**
+ * Probe the chat backend's health once per page and chat app.
+ *
+ * A page can carry two companions from two bundles (an app's own in CnAppRoot
+ * and hermiq's standalone mount), and each probed on its own: two requests in
+ * the page's boot burst, the later one often the page's last. The answer is kept
+ * on `window`, so every companion built with this library shares one probe.
+ *
+ * Retries before giving up: "slow" is normal under load (see runHealthProbe).
+ *
+ * @param {string} chatAppId The chat backend app id.
+ * @return {Promise<boolean>} Whether the backend answered 2xx.
+ */
+function sharedHealthProbe(chatAppId) {
+	const scope = typeof window !== 'undefined' ? window : null
+	const appId = chatAppId || DEFAULT_CHAT_APP_ID
+	if (scope && scope[HEALTH_PROBES_KEY] && scope[HEALTH_PROBES_KEY][appId]) {
+		return scope[HEALTH_PROBES_KEY][appId]
+	}
+	const probe = (async () => {
+		for (let attempt = 1; attempt <= HEALTH_PROBE_ATTEMPTS; attempt++) {
+			try {
+				const response = await axios.get(chatHealthUrl(appId), {
+					timeout: HEALTH_TIMEOUT,
+					validateStatus: (status) => status >= 200 && status < 300,
+				})
+				return response.status >= 200 && response.status < 300
+			} catch {
+				if (attempt < HEALTH_PROBE_ATTEMPTS) {
+					await new Promise((resolve) => {
+						setTimeout(resolve, HEALTH_RETRY_DELAY * attempt)
+					})
+				}
+			}
+		}
+		// eslint-disable-next-line no-console
+		console.info(`[CnAiCompanion] chat backend "${appId}" health probe did not return 2xx `
+			+ `after ${HEALTH_PROBE_ATTEMPTS} attempts — widget hidden`)
+		return false
+	})()
+	if (scope) {
+		scope[HEALTH_PROBES_KEY] = scope[HEALTH_PROBES_KEY] || {}
+		scope[HEALTH_PROBES_KEY][appId] = probe
+	}
+	return probe
+}
 
 export default {
 	name: 'CnAiCompanion',
@@ -198,6 +257,16 @@ export default {
 			default: false,
 		},
 
+		/**
+		 * The agent to start on, by uuid or name; see CnAiChatPanel `defaultAgent`.
+		 *
+		 * @type {string}
+		 */
+		defaultAgent: {
+			type: String,
+			default: '',
+		},
+
 		/** An embedded chat in a card that draws its title; see CnAiChatPanel `titled`. */
 		titled: {
 			type: Boolean,
@@ -245,6 +314,8 @@ export default {
 		return {
 			probeSucceeded: false,
 			isPanelOpen: false,
+			/** Whether the window has been opened once (it mounts then, and stays). */
+			panelMounted: false,
 			isPrimaryCompanion: false,
 			// Cleared on unmount so a torn-down companion cannot stand itself
 			// down after the fact.
@@ -503,32 +574,14 @@ export default {
 				return
 			}
 
-			for (let attempt = 1; attempt <= HEALTH_PROBE_ATTEMPTS; attempt++) {
-				try {
-					const response = await axios.get(chatHealthUrl(this.chatAppId), {
-						timeout: HEALTH_TIMEOUT,
-						validateStatus: (status) => status >= 200 && status < 300,
-					})
-					this.probeSucceeded = response.status >= 200 && response.status < 300
-					// Contend for the page's single slot only now, with a
-					// backend that answered. See claimSingleton().
-					this.claimSingleton()
-					// A companion built against an older version of this library
-					// cannot read the flag above, so look for one shortly.
-					this.yieldToACompanionThatCannotYield()
-					return
-				} catch {
-					if (attempt < HEALTH_PROBE_ATTEMPTS) {
-						await new Promise((resolve) => {
-							setTimeout(resolve, HEALTH_RETRY_DELAY * attempt)
-						})
-						continue
-					}
-					// eslint-disable-next-line no-console
-					console.info(`[CnAiCompanion] chat backend "${this.chatAppId}" health probe did not return 2xx `
-						+ `after ${HEALTH_PROBE_ATTEMPTS} attempts — widget hidden`)
-					this.probeSucceeded = false
-				}
+			this.probeSucceeded = await sharedHealthProbe(this.chatAppId)
+			if (this.probeSucceeded) {
+				// Contend for the page's single slot only now, with a
+				// backend that answered. See claimSingleton().
+				this.claimSingleton()
+				// A companion built against an older version of this library
+				// cannot read the flag above, so look for one shortly.
+				this.yieldToACompanionThatCannotYield()
 			}
 		},
 
@@ -550,11 +603,15 @@ export default {
 		},
 
 		openPanel() {
+			this.panelMounted = true
 			this.isPanelOpen = true
-			this.$nextTick(() => {
-				if (this.$refs.panel && this.$refs.panel.$refs.input) {
-					this.$refs.panel.$refs.input.focus()
-				}
+			// The window loads on the first open; focus its input once it is there.
+			Promise.resolve(CnAiChatPanel.__cnLazy.load()).then(() => {
+				this.$nextTick(() => {
+					if (this.$refs.panel && this.$refs.panel.$refs && this.$refs.panel.$refs.input) {
+						this.$refs.panel.$refs.input.focus()
+					}
+				})
 			})
 		},
 
@@ -562,8 +619,8 @@ export default {
 			this.isPanelOpen = false
 		},
 
-		onSend(text, agentUuid, attachments) {
-			this.stream.send(text, { agentUuid, attachments }).catch((err) => {
+		onSend(text, agentUuid, attachments, scope = null) {
+			this.stream.send(text, { agentUuid, attachments, scope }).catch((err) => {
 				// Stream errors are tracked in stream.state.error — no extra handling needed
 				// eslint-disable-next-line no-console
 				console.info('[CnAiCompanion] send error:', err?.message)

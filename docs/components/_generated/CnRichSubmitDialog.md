@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 11 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 12 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -42,3 +42,9 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | --------- | ------- | ------------------------------------------------------------------------- |
 | `close`   | —       | Emitted when the dialog should close.                                     |
 | `confirm` | —       | Emitted when the user clicks Submit. Payload: `{ reason, notes, files }`. |
+
+### Slots
+
+| Name           | Bindings   | Description |
+| -------------- | ---------- | ----------- |
+| `file-sources` | `addFiles` |             |

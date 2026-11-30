@@ -597,6 +597,14 @@ export default {
 	width: 100%;
 }
 
+/* Inline, the grid is part of the surface that holds it and scrolls with it:
+   no scroll box of its own inside a dialog body. The grid shows
+   at most `maxResults` icons, so its height stays bounded. */
+.cn-icon-browser--inline :deep(.cn-icon-browser-panel__grid) {
+	max-height: none;
+	overflow: visible;
+}
+
 .cn-icon-browser__field-label {
 	display: block;
 	margin-bottom: 4px;

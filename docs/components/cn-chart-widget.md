@@ -176,6 +176,14 @@ With `selectable` a slice, bar or bar-list row click emits `select` with `{ fiel
 <CnChartWidget type="donut" selectable :dataSource="{ register: 'crm', schema: 'request', aggregate: { groupBy: 'status' } }" @select="({ field, value }) => bus.publish({ dimension: field, operator: 'eq', value })" />
 ```
 
+### Showing the selection (`selected`)
+
+`selected` takes the raw keys of the categories to show as picked, usually the filter a host made from an earlier `select`. A selected bar-list row gets a ring in the text colour, a bold label and `aria-pressed="true"`. A selected bar or slice gets an outline in the text colour, drawn by the chart's shadow-root rules, so it keeps its contrast in light, dark and high-contrast themes (`Highlight` under forced colours). The chart puts the outline back after every redraw. On a `selectable` chart the host owns the selection: ApexCharts' own click darkening and slice expansion are off, so clearing `selected` clears the mark. Area and line charts show no selection.
+
+```vue
+<CnChartWidget type="bar-list" selectable :selected="['GM0355']" :dataSource="source" @select="onSelect" />
+```
+
 ## `endpointSource` — endpoint-bound series/labels (Wave 2, #91)
 
 Binds the chart to an arbitrary app REST endpoint through the shared [`useEndpointSource`](../utilities/composables/use-endpoint-source.md) engine (token-resolved `params`, request dedup + short-TTL cache, `cn:page:refresh` wiring; the chart's own `refresh()` / `cn:widget:refresh` handler force-refetches it too). **Exactly one of `dataSource` | `endpointSource`** (validator-enforced).
@@ -198,6 +206,12 @@ endpointSource: {
   labelsPath: 'labels',                        // → payload.labels (array)
   series: [{ name: 'Open value', path: 'open' }], // → payload.open (number array)
 }
+```
+
+An endpoint that answers an object of label: value pairs (pipelinq's `/api/rapportage/channels` → `{ distribution: { telefoon: 1203, email: 487 } }`) is read with `entries: true`: one category per key, in the order sent, named through `entryLabels`, the values as one series named `entriesName`:
+
+```json
+"endpointSource": { "url": "/apps/pipelinq/api/rapportage/channels", "responsePath": "distribution", "entries": true, "entriesName": "Contacts", "entryLabels": { "telefoon": "Phone", "email": "Email" } }
 ```
 
 Pie-family charts (`pie` / `donut` / `radialBar`) flatten the FIRST mapped series into the flat value array ApexCharts expects. `params` re-resolve + the chart refetches when the dashboard date range changes (the page publishes `dateFrom` / `dateTo` / `datePreset` into the workspace context).
@@ -350,6 +364,10 @@ Reach for `'fit'` when the series genuinely lives far from zero — a percentage
 { "type": "chart", "props": { "chartKind": "line", "valueAxisBaseline": "fit" } }
 ```
 
+## Telling the host what it shows (`data`)
+
+The chart emits `data` with `{ series, categories, labels, total }` once its series are known and on every change; `total` is the sum of its first series. A host that derives values from the chart (a dashboard's calculated fields, an export) listens to it instead of fetching the same data again. Nothing is emitted before there is a series.
+
 ## Theming
 
 The chart follows the Nextcloud theme in both light and dark mode, with no configuration. Everything drawn inside the SVG is themed through chart options (`foreColor`, grid, legend and axis label colours all read `var(--color-*)`), and apexcharts' HTML chrome — the hover tooltip, the crosshair axis tooltips, the toolbar menu and its icons — is restyled from the same tokens in the component's stylesheet.
@@ -362,6 +380,7 @@ That override is why `options.tooltip.theme` has no visible effect: both apexcha
 |------|------|---------|-------------|
 | `type` | String | `'area'` | Chart type: `'area'`, `'line'`, `'bar'`, `'pie'`, `'donut'`, `'radialBar'`, `'bar-list'`, `'matrix'` |
 | `selectable` | Boolean | `false` | A slice, bar or bar-list row click emits `select` `{ field, value, label, index }` with the grouped field and the category's raw key. |
+| `selected` | Array | `[]` | The raw keys of the categories to show as selected: a ringed, pressed bar-list row or an outlined bar or slice. |
 | `series` | Array | `[]` | Data series. Format: `[{ name, data[] }]` for cartesian charts; `number[]` for pie/donut |
 | `categories` | Array | `[]` | X-axis category labels (line, area, bar charts) |
 | `labels` | Array | `[]` | Segment labels (pie, donut charts) |
@@ -414,6 +433,8 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 | `widgetId` | String | `''` | Matches `cn:widget:refresh` event-bus events (broadcast by CnWidgetWrapper's Refresh); on a matching id the chart re-queries its `dataSource`. |
 | `barValueAtEnd` | Boolean | `false` | A `bar-list` without a track: each bar as long as its share and its value right after the bar's end (DqProcesanalyse "Doorlooptijd per status"). False keeps the track and the value column. |
 | `barListWide` | Boolean | `false` | The wide `bar-list` of a share per category: a 220px label column, a 90px value column, 12px bars 12px apart, and on a subtitled board dashboard card right under the header (DqTermijnen "Op tijd beslist per zaaktype"). False keeps the compact list. |
+| `barListFilter` | Boolean | `false` | The `bar-list` of a filtering dashboard (LpDemoDrilldown "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px apart, the chosen row bold with a darker bar instead of a ring, the footnote under a rule. False keeps the compact list. |
+| `barListTotal` | String | `''` | A line over a `bar-list` that sums its rows, in the host's words with `{total}` for the bold sum (`'Totaal {total} meldingen'`). With `groupBy.limit` the sum still covers every group. Empty draws no line. |
 
 The chart also subscribes to `cn:page:refresh`, the channel the **page-level** Refresh action broadcasts on (`CnDashboardPage` / `CnDetailPage`). That one carries no widget id — a page refresh refreshes everything on the page — so a chart placed without a `widgetId` still reloads.
 

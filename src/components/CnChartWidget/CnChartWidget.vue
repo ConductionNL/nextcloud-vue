@@ -65,13 +65,18 @@
 		     share of `barMax` (default the largest value), the value at the
 		     end. Rows navigate when the source declares a drilldown. -->
 		<div v-else-if="type === 'bar-list'" class="cn-chart-widget__html" data-testid="cn-chart-widget-bar-list">
-			<ul class="cn-chart-widget__bar-list" :class="{ 'cn-chart-widget__bar-list--value-at-end': barValueAtEnd, 'cn-chart-widget__bar-list--wide': barListWide }">
+			<p v-if="barListTotalParts" class="cn-chart-widget__bar-total" data-testid="cn-chart-widget-bar-total">
+				{{ barListTotalParts.before }}<strong>{{ barListTotalParts.value }}</strong>{{ barListTotalParts.after }}
+			</p>
+			<ul class="cn-chart-widget__bar-list" :class="{ 'cn-chart-widget__bar-list--value-at-end': barValueAtEnd, 'cn-chart-widget__bar-list--wide': barListWide, 'cn-chart-widget__bar-list--filter': barListFilter }">
 				<li v-for="row in barListRows" :key="row.index" class="cn-chart-widget__bar-row">
 					<component
 						:is="row.drill ? 'button' : 'div'"
 						:type="row.drill ? 'button' : null"
 						class="cn-chart-widget__bar-line"
-						:class="{ 'cn-chart-widget__bar-line--drill': row.drill }"
+						:class="{ 'cn-chart-widget__bar-line--drill': row.drill, 'cn-chart-widget__bar-line--selected': row.selected }"
+						:aria-pressed="row.drill ? String(row.selected) : null"
+						:data-selected="row.selected ? 'true' : null"
 						data-testid="cn-chart-widget-bar-row"
 						@click="row.drill ? onDataPointSelection(null, null, { dataPointIndex: row.index }) : null">
 						<span class="cn-chart-widget__bar-label">{{ row.label }}</span>
@@ -88,7 +93,7 @@
 					</component>
 				</li>
 			</ul>
-			<p v-if="footnote" class="cn-chart-widget__footnote">
+			<p v-if="footnote" class="cn-chart-widget__footnote" :class="{ 'cn-chart-widget__footnote--ruled': barListFilter }">
 				{{ hostTranslate(footnote) }}
 			</p>
 		</div>
@@ -130,15 +135,18 @@
 				{{ hostTranslate(footnote) }}
 			</p>
 		</div>
-		<div v-else-if="chartComponent" class="cn-chart-widget__canvas">
-			<component
-				:is="chartComponent"
-				ref="chart"
-				:type="type"
-				:height="computedHeight"
-				:width="computedWidth"
-				:options="mergedOptions"
-				:series="plottedSeries" />
+		<div v-else-if="chartComponent" :ref="setCanvasBox" class="cn-chart-widget__canvas">
+			<!-- The chart is drawn inside the box's shadow root (see chartShadow.js). -->
+			<Teleport v-if="chartTarget" :to="chartTarget">
+				<component
+					:is="chartComponent"
+					ref="chart"
+					:type="type"
+					:height="computedHeight"
+					:width="computedWidth"
+					:options="apexOptions"
+					:series="apexSeries" />
+			</Teleport>
 		</div>
 		<div v-else class="cn-chart-widget__fallback">
 			<!-- @slot Rendered when the ApexCharts peer dependency is not available (defaults to the unavailableLabel text). -->
@@ -174,9 +182,10 @@ import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { NcNoteCard } from '@nextcloud/vue'
 import { inject, markRaw, ref } from 'vue'
-import VueApexCharts from 'vue3-apexcharts'
 import { useDataSource } from '../../composables/useDataSource.js'
 import { getByPath, useEndpointSource } from '../../composables/useEndpointSource.js'
+import widgetData, { seriesTotal } from '../../mixins/widgetData.js'
+import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
 import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
@@ -186,6 +195,9 @@ import { cellsFromRecord, pivotCells } from '../../utils/matrixCells.js'
 import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { userLocale } from '../../utils/userLocale.js'
 import { CnEndpointNotice } from '../CnEndpointNotice/index.js'
+import { loadApexCharts, loadedApexCharts } from './apexChartsLoader.js'
+import { hostSelectionOptions, markSelectedMarks, redrawHooks, selectedIndicesOf } from './chartSelection.js'
+import { attachChartShadow, createChartContainer, keepSvgMeasurerInShadow } from './chartShadow.js'
 
 /**
  * Nice-ceiling ladder. Deliberately fine-grained: a coarse one (1 / 2 / 5 / 10)
@@ -433,6 +445,8 @@ export default {
 
 	components: { CnEndpointNotice, NcNoteCard },
 
+	mixins: [widgetData, widgetLoaded],
+
 	inject: {
 		/**
 		 * Reactive date-range provided by an ancestor `CnDashboardPage`.
@@ -466,6 +480,20 @@ export default {
 		selectable: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * The raw keys of the categories to show as selected, such as the
+		 * filter a host made from an earlier `select`. A selected bar-list
+		 * row is ringed and pressed; a selected bar or slice is outlined.
+		 * Area and line charts show no selection.
+		 *
+		 * @type {Array<string|number>}
+		 * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+		 */
+		selected: {
+			type: Array,
+			default: () => [],
 		},
 
 		/**
@@ -517,6 +545,34 @@ export default {
 		barListWide: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * The `bar-list` of a filtering dashboard (LpDemoDrilldown
+		 * "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px
+		 * apart, the chosen row bold with a darker bar instead of a ring,
+		 * and the footnote under a rule at the card's foot. False, the
+		 * default, keeps the compact list.
+		 *
+		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-be-drawn-as-a-filter-list
+		 */
+		barListFilter: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * A line over a `bar-list` that sums its rows, in the host's words
+		 * with `{total}` where the sum goes, bold ('Totaal {total}
+		 * meldingen'). With a `groupBy.limit` the sum still covers every
+		 * group: the list is cut after the read. Empty, the default, draws
+		 * no line.
+		 *
+		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
+		 */
+		barListTotal: {
+			type: String,
+			default: '',
 		},
 
 		/**
@@ -1009,7 +1065,7 @@ export default {
 			}
 			return ds
 		}
-		const { data, refetch } = useDataSource(dsForGraphql, { range })
+		const { data, loading: dsLoading, refetch } = useDataSource(dsForGraphql, { range })
 
 		// Endpoint binding (Wave 2, #91): the shared useEndpointSource engine
 		// resolves `params` tokens against the page-level workspace context
@@ -1041,7 +1097,7 @@ export default {
 			() => props.endpointSource,
 			{ ctx: chartTokenCtx },
 		)
-		return { dsData: data, dsRefetch: refetch, epData: ep.data, epBody: ep.body, epError: ep.error, epRefused: ep.refused, epTruncated: ep.truncated, epBlocked: ep.blocked, epAwaitingRequest: ep.awaitingRequest, epRequest: ep.request, epRefetch: ep.refetch, chartTokenCtx }
+		return { dsData: data, dsLoading, dsRefetch: refetch, epData: ep.data, epLoading: ep.loading, epBody: ep.body, epError: ep.error, epRefused: ep.refused, epTruncated: ep.truncated, epBlocked: ep.blocked, epAwaitingRequest: ep.awaitingRequest, epRequest: ep.request, epRefetch: ep.refetch, chartTokenCtx }
 	},
 
 	data() {
@@ -1067,6 +1123,9 @@ export default {
 			// The record a `cellSource` with `cellsPath` read its cells from, for
 			// `@source.<field>` in the notice.
 			cellRecord: null,
+			// The REST sources (group-by, time bucket, aggregate, cells) whose
+			// first fetch, started on mount, has not settled yet (`loading`).
+			restFirstPending: 0,
 			// Active `views[]` switcher key (null = the first view). Local
 			// UI state only — never persisted.
 			activeViewKey: null,
@@ -1074,10 +1133,35 @@ export default {
 			// once at creation (data, not computed — matches the dashboard
 			// date-chip convention).
 			viewsGroupLabel: t('nextcloud-vue', 'Chart view'),
+			// What the apexcharts wrapper is bound to: one raw object and one raw
+			// array, kept equal to `mergedOptions` / `plottedSeries` by filling
+			// them in place. The wrapper builds a chart from them (on mount and
+			// on its own type / size rebuilds) but never sees them change, so
+			// its watchers never fire; `updateChart` updates the live chart.
+			apexOptions: markRaw({}),
+			apexSeries: markRaw([]),
+			// The element ApexCharts is mounted in, moved into the canvas box's
+			// shadow root when the box enters the DOM.
+			chartTarget: null,
 		}
 	},
 
 	computed: {
+		/**
+		 * Whether the chart's first load is still open: a first REST fetch
+		 * started on mount, the GraphQL `dataSource` or the `endpointSource`.
+		 * The `widgetLoaded` mixin emits `loaded` once, the first time this
+		 * turns back to false, whatever the outcome (series, empty or error).
+		 * A chart with static `series` starts no load and is loaded with its
+		 * first render.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
+		 */
+		loading() {
+			return this.restFirstPending > 0 || this.dsLoading === true || this.epLoading === true
+		},
+
 		/**
 		 * Whether `height` asks the chart to fit its container (a percentage)
 		 * rather than pin a pixel height. Switches the root to a flex column
@@ -1128,6 +1212,9 @@ export default {
 			let mapped
 			if (es.rowsPath) {
 				return this.endpointRows(payload, es)
+			}
+			if (es.entries === true) {
+				return this.endpointEntries(payload, es)
 			}
 			if (Array.isArray(payload)) {
 				if (es.labelsPath) {
@@ -1180,6 +1267,24 @@ export default {
 			}
 			const fromDs = this.dsData?.series
 			return fromDs !== undefined ? fromDs : this.series
+		},
+
+		/**
+		 * What the chart shows, for the `data` event: its series, categories,
+		 * labels and the total of its first series; null until it has a series.
+		 *
+		 * @return {{series: Array, categories: Array, labels: Array, total: number|null}|null}
+		 * @spec openspec/changes/widget-data-event/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
+		 */
+		widgetData() {
+			const series = this.resolvedSeries
+			if (!Array.isArray(series) || series.length === 0) {
+				return null
+			}
+			const categories = Array.isArray(this.resolvedCategories) ? this.resolvedCategories : []
+			const rest = this.aggregateData || this.bucketData || this.groupByData
+			const labels = Array.isArray(rest?.labels) ? rest.labels : (Array.isArray(this.labels) ? this.labels : categories)
+			return { series, categories, labels, total: seriesTotal(series) }
 		},
 
 		resolvedCategories() {
@@ -1664,7 +1769,45 @@ export default {
 				share: max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0,
 				text: this.formatPlain(value),
 				drill: drill && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY,
+				selected: this.selectedIndices.includes(index),
 			}))
+		},
+
+		/**
+		 * The `barListTotal` line split around its bold sum, or null when
+		 * there is no line or nothing to sum.
+		 *
+		 * @return {{before: string, value: string, after: string}|null}
+		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
+		 */
+		barListTotalParts() {
+			if (!this.barListTotal) {
+				return null
+			}
+			const series = Array.isArray(this.plottedSeries) ? this.plottedSeries[0] : null
+			if (!Array.isArray(series?.data) || series.data.length === 0) {
+				return null
+			}
+			const own = this.groupByData && Number.isFinite(this.groupByData.total) ? this.groupByData.total : null
+			const total = own !== null ? own : series.data.reduce((sum, v) => sum + (Number(v) || 0), 0)
+			const words = this.hostTranslate(this.barListTotal)
+			const at = words.indexOf('{total}')
+			const value = this.formatPlain(total)
+			if (at === -1) {
+				return { before: words + ' ', value, after: '' }
+			}
+			return { before: words.slice(0, at), value, after: words.slice(at + '{total}'.length) }
+		},
+
+		/**
+		 * The indices of the categories `selected` names, matched on their
+		 * raw keys.
+		 *
+		 * @return {number[]}
+		 * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+		 */
+		selectedIndices() {
+			return selectedIndicesOf(this.drilldownKeys, this.selected, OTHER_BUCKET_KEY)
 		},
 
 		/**
@@ -1863,6 +2006,22 @@ export default {
 			})
 		},
 
+		/**
+		 * The options and series the chart draws, as one value, so a data
+		 * change that moves both reaches the chart as one update.
+		 *
+		 * @return {Array} `[mergedOptions, plottedSeries]`.
+		 */
+		chartPayload() {
+			return [this.mergedOptions, this.plottedSeries]
+		},
+
+		/**
+		 * The ApexCharts options: the component's defaults deep-merged with `options`.
+		 *
+		 * @return {object}
+		 * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+		 */
 		mergedOptions() {
 			const isPieType = ['pie', 'donut', 'radialBar'].includes(this.type)
 
@@ -1953,7 +2112,10 @@ export default {
 							event.target.style.cursor = 'pointer'
 						}
 					},
+
+					...redrawHooks(this.markSelection),
 				}
+				Object.assign(defaults, hostSelectionOptions(isPieType))
 			}
 
 			// Add categories for cartesian charts
@@ -2032,6 +2194,12 @@ export default {
 	},
 
 	watch: {
+		selectedIndices: 'markSelection',
+
+		chartPayload() {
+			this.updateChart()
+		},
+
 		groupByKey() {
 			this.fetchGroupBy()
 		},
@@ -2050,15 +2218,32 @@ export default {
 	},
 
 	created() {
-		// markRaw: `data()` is deeply reactive and would proxy the component.
-		this.chartComponent = markRaw(VueApexCharts)
+		// ApexCharts is loaded with the first chart, not with the bundle that
+		// imports the widget. markRaw: `data()` is deeply reactive and would
+		// proxy the component.
+		const apexCharts = loadedApexCharts()
+		if (apexCharts) {
+			this.chartComponent = markRaw(apexCharts)
+		} else {
+			loadApexCharts().then((component) => {
+				if (component) {
+					this.chartComponent = markRaw(component)
+				}
+			})
+		}
+		const container = createChartContainer()
+		this.chartTarget = container ? markRaw(container) : null
+		keepSvgMeasurerInShadow()
+		this.syncChartBinding()
 	},
 
 	mounted() {
-		this.fetchGroupBy()
-		this.fetchTimeBucket()
-		this.fetchAggregateSource()
-		this.fetchCells()
+		this.trackFirstLoad([
+			this.fetchGroupBy(),
+			this.fetchTimeBucket(),
+			this.fetchAggregateSource(),
+			this.fetchCells(),
+		])
 		// Subscribe to the widget Refresh bus (B3 event-bus opt-in mode)
 		// FIRST, before the ResizeObserver early-return — environments
 		// without ResizeObserver (jsdom) must still get the subscription.
@@ -2186,6 +2371,55 @@ export default {
 		},
 
 		/**
+		 * Move the chart's container into the canvas box's shadow root when the
+		 * box enters the DOM.
+		 *
+		 * @param {HTMLElement|null} el The canvas box, or null when it unmounts.
+		 * @return {void}
+		 */
+		setCanvasBox(el) {
+			if (el) {
+				attachChartShadow(el, this.chartTarget)
+			}
+		},
+
+		/**
+		 * Fill the wrapper's bound options and series with the current ones,
+		 * in place, so a chart the wrapper (re)builds starts from them.
+		 *
+		 * @return {void}
+		 */
+		syncChartBinding() {
+			const options = this.apexOptions
+			for (const key of Object.keys(options)) {
+				delete options[key]
+			}
+			Object.assign(options, this.mergedOptions)
+			const series = this.plottedSeries
+			this.apexSeries.splice(0, this.apexSeries.length, ...(Array.isArray(series) ? series : []))
+		},
+
+		/**
+		 * Show new options and series in the live chart as one in-place,
+		 * unanimated `updateOptions`, instead of the wrapper's
+		 * `updateOptions` + `updateSeries` pair: every ApexCharts update clears
+		 * and redraws the whole SVG and measures each label again, which on a
+		 * full dashboard page costs far more than the data change itself. The
+		 * entry animation on first draw is unaffected. ApexCharts skips a
+		 * payload identical to the last one.
+		 *
+		 * @return {void}
+		 */
+		updateChart() {
+			this.syncChartBinding()
+			const apex = this.$refs.chart?.chart
+			if (typeof apex?.updateOptions !== 'function') {
+				return
+			}
+			apex.updateOptions({ ...this.mergedOptions, series: this.plottedSeries }, false, false)
+		},
+
+		/**
 		 * Re-measure and redraw the chart after its box changed size, without
 		 * rebuilding it.
 		 *
@@ -2235,6 +2469,23 @@ export default {
 				this.fetchAggregateSource(),
 				this.fetchCells(),
 			])
+		},
+
+		/**
+		 * Hold `loading` until the first REST fetches started on mount have
+		 * settled. A fetch that has nothing to read returns at once; one that
+		 * fails settles too (its error is the content), so a failed chart
+		 * never stays in its placeholder.
+		 *
+		 * @param {Array<Promise<void>|void>} fetches The first fetches.
+		 * @return {Promise<void>} Resolves once all of them settled.
+		 * @spec openspec/changes/widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
+		 */
+		trackFirstLoad(fetches) {
+			this.restFirstPending += 1
+			return Promise.allSettled(fetches).then(() => {
+				this.restFirstPending -= 1
+			})
 		},
 
 		/**
@@ -2402,7 +2653,8 @@ export default {
 				if (gb.sort === 'asc' || gb.sort === 'desc') {
 					params.sort = gb.sort
 				}
-				if (gb.limit) {
+				// A total line sums every group, so the list is cut after the read.
+				if (gb.limit && !this.barListTotal) {
 					params.limit = gb.limit
 				}
 				const _f = resolveFilterTokens(ds.filter || {}, this.chartTokenCtx())
@@ -2429,6 +2681,7 @@ export default {
 				// `otherBucket`: what falls past `limit` is one "Other" slice, as
 				// `aggregate.otherBucket` does, so a donut keeps its total.
 				let other = null
+				const total = groups.reduce((sum, g) => sum + (Number(g.value) || 0), 0)
 				if (gb.limit) {
 					if (gb.otherBucket === true && groups.length > gb.limit) {
 						other = groups.slice(gb.limit).reduce((sum, g) => sum + (Number(g.value) || 0), 0)
@@ -2462,7 +2715,7 @@ export default {
 				if (['pie', 'donut', 'radialBar'].includes(this.type)) {
 					this.groupByData = { series: values, labels: keys, categories: keys, rawKeys }
 				} else {
-					this.groupByData = { series: [{ name: gb.metricField || gb.metric || 'count', data: values }], categories: keys, labels: keys, rawKeys }
+					this.groupByData = { series: [{ name: gb.metricField || gb.metric || 'count', data: values }], categories: keys, labels: keys, rawKeys, total }
 				}
 			} catch {
 				if (requestKey === this.groupByKey) {
@@ -2779,12 +3032,13 @@ export default {
 				const res = await axios.get(url)
 				return (res && res.data) || null
 			}
+			const batched = await this.readAggregateRefsBatched(store, type, keys)
 			return Promise.all(keys.map(async (id) => {
 				if (!id) {
 					return { label: '', color: '' }
 				}
 				try {
-					const cached = store && store.objects && store.objects[type] && store.objects[type][id]
+					const cached = (store && store.objects && store.objects[type] && store.objects[type][id]) || batched.get(id)
 					const obj = cached || (store ? await store.fetchObject(type, id) : await fetchViaAxios(id))
 					if (!obj || typeof obj !== 'object') {
 						return { label: '', color: '' }
@@ -2802,6 +3056,45 @@ export default {
 		},
 
 		/**
+		 * Read the referenced objects the shared store does not hold yet in ONE
+		 * `_ids` request, instead of one GET per slice. An id the read does not
+		 * return (failed read, deleted or hidden object) is left out, so the
+		 * caller reads it on its own exactly as before; a single id keeps the
+		 * store's own per-id read (and its in-flight dedup).
+		 *
+		 * @param {object|null} store The shared object store, or null.
+		 * @param {string|null} type  The store's object type for the referenced schema.
+		 * @param {string[]}    keys  The raw group keys ('' entries skip).
+		 * @return {Promise<Map<string, object>>} Row by id.
+		 * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-3
+		 */
+		async readAggregateRefsBatched(store, type, keys) {
+			const rows = new Map()
+			if (!store || !type || typeof store.fetchCollectionForOptions !== 'function') {
+				return rows
+			}
+			const held = (store.objects && store.objects[type]) || {}
+			const wanted = [...new Set(keys.filter((id) => id && !held[id]).map(String))]
+			if (wanted.length < 2) {
+				return rows
+			}
+			let result
+			try {
+				result = await store.fetchCollectionForOptions(type, { _ids: wanted.join(','), _limit: wanted.length })
+			} catch {
+				result = []
+			}
+			const list = Array.isArray(result) ? result : []
+			list.forEach((row) => {
+				const id = row && (row.id ?? row.uuid ?? (row['@self'] && row['@self'].id))
+				if (id !== undefined && id !== null && wanted.includes(String(id))) {
+					rows.set(String(id), row)
+				}
+			})
+			return rows
+		},
+
+		/**
 		 * A value as a `bar-list` or `matrix` cell reads it: through
 		 * `valueFormat` when set, else as a localised number.
 		 *
@@ -2813,6 +3106,29 @@ export default {
 				return String(this.valueFormatterFn(value))
 			}
 			return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
+		},
+
+		/**
+		 * Map an endpoint payload that is an object of label: value pairs
+		 * (`entries: true`), such as pipelinq's channel distribution
+		 * `{ telefoon: 12, email: 4 }`: one category per key, in the order
+		 * sent, named through `entryLabels`, and one series of the values.
+		 *
+		 * @param {unknown} payload The plucked payload.
+		 * @param {object} es The `endpointSource` block.
+		 * @return {{series: Array, categories: Array<string>, labels: Array<string>}} The chart data.
+		 * @spec openspec/changes/reports-page-widgets-section/specs/reports-page/spec.md#requirement-a-chart-reads-an-object-of-label-value-pairs
+		 */
+		endpointEntries(payload, es) {
+			const pairs = payload && typeof payload === 'object' && !Array.isArray(payload) ? Object.entries(payload) : []
+			const names = es.entryLabels && typeof es.entryLabels === 'object' ? es.entryLabels : {}
+			const labels = pairs.map(([key]) => (typeof names[key] === 'string' && names[key] !== '' ? this.hostTranslate(names[key]) : String(key)))
+			const data = pairs.map(([, value]) => Number(value) || 0)
+			const name = typeof es.entriesName === 'string' && es.entriesName !== '' ? this.hostTranslate(es.entriesName) : ''
+			if (['pie', 'donut', 'radialBar'].includes(this.type)) {
+				return { series: data, categories: labels, labels }
+			}
+			return { series: [{ name, data }], categories: labels, labels }
 		},
 
 		/**
@@ -2851,6 +3167,17 @@ export default {
 				}
 			})
 			return { series, categories: labels, labels }
+		},
+
+		/**
+		 * Mark the drawn bars and slices of the `selected` categories with
+		 * `data-cn-selected`, which the chart's shadow rules outline.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+		 */
+		markSelection() {
+			markSelectedMarks(this.chartTarget, this.selectedIndices)
 		},
 
 		/**
@@ -3041,20 +3368,6 @@ export default {
 	overflow: hidden;
 }
 
-/* apexcharts writes an inline `width` onto its own wrapper from its measured
-   minimum, which beats the container when the container is narrower. Cap the
-   painted box so the inline width cannot push past the widget's border. */
-.cn-chart-widget :deep(.apexcharts-canvas),
-.cn-chart-widget :deep(.apexcharts-canvas svg) {
-	max-width: 100%;
-}
-
-/* The SVG is a block: as an inline box it sits on a line and adds the line's
-   descender space under the chart. */
-.cn-chart-widget :deep(.apexcharts-canvas svg) {
-	display: block;
-}
-
 /* `flex: 1 1 0` (not `1 1 auto`) is load-bearing: with an `auto` basis the box
    would grow to its content, i.e. to the chart, and the percentage height would
    resolve against a box the chart itself defined. `overflow: hidden` keeps a
@@ -3114,6 +3427,15 @@ export default {
 	text-decoration: underline;
 }
 
+.cn-chart-widget__bar-line--selected {
+	border-radius: var(--border-radius-small, 4px);
+	box-shadow: 0 0 0 2px var(--color-main-text);
+}
+
+.cn-chart-widget__bar-line--selected .cn-chart-widget__bar-label {
+	font-weight: 700;
+}
+
 .cn-chart-widget__bar-label {
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -3153,6 +3475,62 @@ export default {
 .cn-chart-widget__bar-list--wide .cn-chart-widget__bar-track {
 	height: 12px;
 	border-radius: 6px;
+}
+
+/* `barListTotal`: the sum over the rows. */
+.cn-chart-widget__bar-total {
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+	margin: 0;
+}
+
+.cn-chart-widget__bar-total strong {
+	color: var(--color-main-text);
+}
+
+/* `barListFilter`: LpDemoDrilldown's filter list. Rows 32px tall, 4px apart;
+   the chosen row bold with a darker bar, no ring. */
+.cn-chart-widget__html:has(> .cn-chart-widget__bar-list--filter) {
+	gap: 4px;
+	min-height: 100%;
+}
+
+.cn-chart-widget__bar-list--filter {
+	gap: 4px;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line {
+	font-size: 14px;
+	gap: 10px;
+	grid-template-columns: 150px minmax(0, 1fr) 64px;
+	line-height: 22px;
+	padding: 5px 0;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-track {
+	border-radius: 4px;
+	height: 18px;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-value {
+	font-variant-numeric: tabular-nums;
+	font-weight: 400;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line--selected {
+	box-shadow: none;
+	font-weight: 700;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line--selected .cn-chart-widget__bar-fill {
+	background: color-mix(in srgb, var(--color-primary-element) 66%, #000);
+}
+
+.cn-chart-widget__footnote.cn-chart-widget__footnote--ruled {
+	border-top: 1px solid var(--color-border);
+	font-size: 12px;
+	margin-top: auto;
+	padding-top: 8px;
 }
 
 /* `barValueAtEnd`: no track; the bar takes its share of the row and gives way
@@ -3333,113 +3711,6 @@ export default {
 	border-color: var(--color-primary-element, #0082c9);
 }
 
-/* ─── ApexCharts HTML chrome ───────────────────────────────────────────────
-   Everything apexcharts draws INSIDE the SVG takes its colour from
-   `mergedOptions` (foreColor, grid.borderColor, legend.labels.colors, axis
-   label styles), so it already follows the Nextcloud theme. Its HTML chrome —
-   the hover tooltip, the crosshair axis tooltips, the toolbar menu — does not:
-   apexcharts styles those from a stylesheet it injects itself at chart-create
-   time (`<style id="apexcharts-css">`) using hardcoded hex values. In dark mode
-   the hover tooltip stayed a white box while its text inherited the near-white
-   `--color-main-text` — white on white, unreadable.
-
-   `tooltip.theme` is not the fix: both apexcharts themes are hardcoded
-   palettes, neither of them Nextcloud's, and choosing between them would need
-   JS theme detection that a themed or nldesign install would still get wrong.
-   Restyling with tokens means ONE rule set that is correct in light, dark,
-   high-contrast and custom themes, because the tokens flip themselves. Both
-   theme classes are listed so an `options.tooltip.theme` override cannot drop
-   a consumer back onto a hardcoded palette.
-
-   The specificity is deliberate. apexcharts injects its stylesheet when the
-   first chart is created, so it lands AFTER the app's CSS and wins every tie —
-   each override below therefore carries one more class than the apexcharts rule
-   it replaces, and holds even without the scope attribute this block compiles
-   with. */
-.cn-chart-widget :deep(.apexcharts-tooltip.apexcharts-theme-light),
-.cn-chart-widget :deep(.apexcharts-tooltip.apexcharts-theme-dark) {
-	background: var(--color-main-background);
-	border: 1px solid var(--color-border);
-	color: var(--color-main-text);
-	box-shadow: 0 1px 5px var(--color-box-shadow, rgba(0, 0, 0, 0.2));
-}
-
-/* The title row is the date/category header ("Aug 26"). Its own background is
-   what made it unreadable rather than merely off-theme. */
-.cn-chart-widget :deep(.apexcharts-tooltip.apexcharts-theme-light .apexcharts-tooltip-title),
-.cn-chart-widget :deep(.apexcharts-tooltip.apexcharts-theme-dark .apexcharts-tooltip-title) {
-	background: var(--color-background-hover);
-	border-bottom: 1px solid var(--color-border);
-	color: var(--color-main-text);
-}
-
-/* Crosshair axis tooltips. apexcharts puts light hex values on the BASE class
-   here and only overrides them for its dark theme, so the base rule has to be
-   replaced too — not just the theme variants. */
-.cn-chart-widget :deep(.apexcharts-xaxistooltip),
-.cn-chart-widget :deep(.apexcharts-yaxistooltip) {
-	background: var(--color-main-background);
-	border: 1px solid var(--color-border);
-	color: var(--color-main-text);
-}
-
-/* Their pointer arrows are two stacked triangles: `::before` paints the border
-   edge, `::after` the fill. Both need the tokens the box above uses, or the
-   arrow keeps the old palette and reads as a stray light wedge. */
-.cn-chart-widget :deep(.apexcharts-xaxistooltip-bottom)::after,
-.cn-chart-widget :deep(.apexcharts-xaxistooltip-top)::after {
-	border-bottom-color: var(--color-main-background);
-	border-top-color: var(--color-main-background);
-}
-
-.cn-chart-widget :deep(.apexcharts-xaxistooltip-bottom)::before,
-.cn-chart-widget :deep(.apexcharts-xaxistooltip-top)::before {
-	border-bottom-color: var(--color-border);
-	border-top-color: var(--color-border);
-}
-
-.cn-chart-widget :deep(.apexcharts-yaxistooltip-left)::after,
-.cn-chart-widget :deep(.apexcharts-yaxistooltip-right)::after {
-	border-left-color: var(--color-main-background);
-	border-right-color: var(--color-main-background);
-}
-
-.cn-chart-widget :deep(.apexcharts-yaxistooltip-left)::before,
-.cn-chart-widget :deep(.apexcharts-yaxistooltip-right)::before {
-	border-left-color: var(--color-border);
-	border-right-color: var(--color-border);
-}
-
-/* Toolbar menu — only reachable with `toolbar: true`, but the same defect: a
-   hardcoded `#fff` panel under inherited near-white text. */
-.cn-chart-widget :deep(.apexcharts-menu) {
-	background: var(--color-main-background);
-	border: 1px solid var(--color-border);
-	color: var(--color-main-text);
-}
-
-.cn-chart-widget :deep(.apexcharts-menu .apexcharts-menu-item:hover) {
-	background: var(--color-background-hover);
-}
-
-/* Toolbar icons: `#6e8192` at rest and `#333` on hover, i.e. the hover state
-   vanishes against a dark background. One selector per icon class, matching
-   apexcharts' own list, to clear its (0,3,1) hover rules. */
-.cn-chart-widget :deep(.apexcharts-toolbar .apexcharts-menu-icon svg),
-.cn-chart-widget :deep(.apexcharts-toolbar .apexcharts-reset-icon svg),
-.cn-chart-widget :deep(.apexcharts-toolbar .apexcharts-selection-icon svg),
-.cn-chart-widget :deep(.apexcharts-toolbar .apexcharts-zoom-icon svg),
-.cn-chart-widget :deep(.apexcharts-toolbar .apexcharts-zoomin-icon svg),
-.cn-chart-widget :deep(.apexcharts-toolbar .apexcharts-zoomout-icon svg) {
-	fill: var(--color-text-maxcontrast);
-}
-
-.cn-chart-widget :deep(.apexcharts-toolbar .apexcharts-menu-icon:hover svg),
-.cn-chart-widget :deep(.apexcharts-toolbar .apexcharts-reset-icon:hover svg),
-.cn-chart-widget :deep(.apexcharts-toolbar .apexcharts-selection-icon:hover svg),
-.cn-chart-widget :deep(.apexcharts-toolbar .apexcharts-zoom-icon:hover svg),
-.cn-chart-widget :deep(.apexcharts-toolbar .apexcharts-zoomin-icon:hover svg),
-.cn-chart-widget :deep(.apexcharts-toolbar .apexcharts-zoomout-icon:hover svg) {
-	fill: var(--color-main-text);
-}
+/* ApexCharts' own markup is styled inside the chart's shadow root: see
+   chartShadow.js. */
 </style>

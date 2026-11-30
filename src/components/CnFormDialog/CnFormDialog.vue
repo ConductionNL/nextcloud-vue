@@ -7,7 +7,7 @@
 		:subtitle="subtitle"
 		:name="resolvedTitle"
 		:size="size"
-		:noClose="loading"
+		:noClose="loading || noClose"
 		@closing="$emit('close')">
 		<!-- Result phase -->
 		<div v-if="result !== null"
@@ -993,6 +993,9 @@
 				aria-live="polite"
 				data-testid="cn-form-dialog-draft-state">{{ draftIndicatorLabel }}</span>
 			<NcButton @click="$emit('close')">
+				<template v-if="cancelIcon" #icon>
+					<CnIcon :name="cancelIcon" :size="20" data-testid="cn-form-dialog-cancel-icon" />
+				</template>
 				{{ result !== null ? closeLabel : cancelLabel }}
 			</NcButton>
 			<NcButton
@@ -1002,6 +1005,17 @@
 				@click="saveDraft">
 				{{ t('nextcloud-vue', 'Save draft') }}
 			</NcButton>
+			<!-- Save is disabled while a required field is empty: say which, and
+			     take the person to the first one, which may sit below the fold. -->
+			<button
+				v-if="result === null && !loading && missingRequiredLabel"
+				type="button"
+				class="cn-form-dialog__missing-required"
+				aria-live="polite"
+				data-testid="cn-form-dialog-missing-required"
+				@click="goToFirstMissingField">
+				{{ missingRequiredLabel }}
+			</button>
 			<NcButton
 				v-if="result === null"
 				variant="primary"
@@ -1088,6 +1102,7 @@ import { readPath } from '../../utils/readPath.js'
 import { resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { fieldsFromSchema, isTenantProperty } from '../../utils/schema.js'
+import { resolveSemanticType } from '../../utils/semanticResolve.js'
 import { resolveNextcloudUser, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
 
 /**
@@ -1138,17 +1153,6 @@ const BUILT_IN_WIDGETS = new Set([
 
 /** Largest file carried inline in the saved payload; bigger ones upload after save. */
 const INLINE_FILE_CAP = 1024 * 1024
-
-/**
- * OpenRegister semantic-type discovery endpoint (ADR-048). Resolves a
- * canonical semantic-type URI to the provider schema that implements it.
- * Returns HTTP 200 with `{ resolved, registerSlug, schemaSlug, appId }` even
- * when nothing implements the URI (`resolved: false`). The exact route path
- * is still being finalised on the OpenRegister side — this path is the small,
- * single point of truth; a 404 (route absent) degrades to `resolved: false`
- * (see `resolveSemanticReference`), never a crash.
- */
-const SEMANTIC_RESOLVE_ENDPOINT = '/apps/openregister/api/schemas/resolve-by-implements'
 
 /**
  * CnFormDialog — Create/edit dialog with auto-generated form from schema.
@@ -1483,6 +1487,22 @@ export default {
 		},
 
 		/**
+		 * Definition records the caller has already read, per driving field,
+		 * so the form does not read them again when it opens:
+		 * `{ caseType: { value: '<uuid>', records: [...] } }`. They are used
+		 * only while the field holds exactly that `value`; any other value is
+		 * read as usual. Pass the records the field's
+		 * `x-openregister-extends-form` query answers, unchanged.
+		 *
+		 * @type {object}
+		 * @spec openspec/changes/preloaded-form-definitions/specs/preloaded-form-definitions/spec.md#requirement-a-form-takes-definitions-its-caller-already-read
+		 */
+		preloadedDefinitions: {
+			type: Object,
+			default: () => ({}),
+		},
+
+		/**
 		 * Field keys rendered read-only (disabled) and immutable — typically the
 		 * parent reference seeded via `initialData` so the user can't repoint a
 		 * child away from the record it was created under.
@@ -1685,6 +1705,23 @@ export default {
 		confirmDisabled: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Leave the dialog only through its buttons: no header close button,
+		 * and Escape or a backdrop click does nothing. For a host whose dialog
+		 * was an `NcDialog` with `no-close`. Off, the dialog blocks closing
+		 * only while it saves.
+		 */
+		noClose: {
+			type: Boolean,
+			default: false,
+		},
+
+		/** MDI icon name on the Cancel / Close button (`Cancel`). Empty draws no icon, as before. */
+		cancelIcon: {
+			type: String,
+			default: '',
 		},
 	},
 
@@ -1937,20 +1974,44 @@ export default {
 			return t('nextcloud-vue', '{title} saved successfully.', { title: this.schemaTitle })
 		},
 
-		/** Whether all required fields have a non-empty value (hidden fields are skipped) */
-		requiredFieldsFilled() {
+		/**
+		 * The visible required fields that are still empty, in form order
+		 * (hidden fields are skipped). Save stays disabled while any is left, and
+		 * the footer names them, so a field below the fold does not leave a
+		 * disabled Save unexplained.
+		 *
+		 * @return {object[]} The field definitions.
+		 */
+		missingRequiredFields() {
 			return this.visibleFields
 				.filter((f) => f.required)
-				.every((f) => {
+				.filter((f) => {
 					const val = this.formData[f.key]
 					if (val === null || val === undefined || val === '') {
-						return false
+						return true
 					}
-					if (Array.isArray(val) && val.length === 0) {
-						return false
-					}
-					return true
+					return Array.isArray(val) && val.length === 0
 				})
+		},
+
+		/** Whether all required fields have a non-empty value (hidden fields are skipped) */
+		requiredFieldsFilled() {
+			return this.missingRequiredFields.length === 0
+		},
+
+		/**
+		 * The footer line naming the empty required fields, or '' when there is
+		 * nothing to name. The labels are already translated by the caller or the
+		 * schema; Vue escapes them when rendering.
+		 *
+		 * @return {string}
+		 */
+		missingRequiredLabel() {
+			if (this.missingRequiredFields.length === 0) {
+				return ''
+			}
+			const fields = this.missingRequiredFields.map((f) => f.label || f.key).join(', ')
+			return t('nextcloud-vue', 'Fill in: {fields}', { fields }, undefined, { escape: false })
 		},
 
 		/** Whether every `json` widget currently parses successfully */
@@ -2107,6 +2168,7 @@ export default {
 						include: this.includeFields,
 						overrides: this.fieldOverrides,
 						hideTenant: true,
+						form: true,
 						translate: this.cnTranslate,
 						language: getLanguage(),
 					}).concat(this.dynamicFields)
@@ -2286,6 +2348,14 @@ export default {
 		 */
 		item: {
 			immediate: true,
+			/**
+			 * Re-seed the form from the record now bound.
+			 *
+			 * @param {object|null} newItem The record now bound.
+			 * @param {object|null} oldItem The record previously bound.
+			 * @return {void}
+			 * @spec openspec/changes/dynamic-answers-on-edit/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
+			 */
 			handler(newItem, oldItem) {
 				// Scoped to the record the values were typed into. Swapping
 				// the dialog to a DIFFERENT record starts from that record,
@@ -2294,6 +2364,7 @@ export default {
 					? this.pendingUserEdits()
 					: null
 				this.initFormData(newItem)
+				this.reseedDynamicAnswers()
 				this.restoreUserEdits(pending)
 			},
 		},
@@ -2628,37 +2699,18 @@ export default {
 		},
 
 		/**
-		 * Call the OpenRegister discovery endpoint for one semantic-type URI.
-		 * Degrades to `{ resolved: false }` on any error (including a 404 when
-		 * the route isn't present yet) — never crashes the form.
+		 * Resolve one semantic-type URI through the page-wide answer
+		 * (`utils/semanticResolve.js`). Degrades to `{ resolved: false }` on
+		 * any error (including a 404 when the route isn't present yet) —
+		 * never crashes the form.
 		 *
+		 * @spec openspec/changes/semantic-resolve-once-per-page/specs/semantic-resolve-once-per-page/spec.md#requirement-a-semantic-type-is-resolved-once-per-page
 		 * @param {string} uri The canonical semantic-type URI.
 		 * @return {Promise<{resolved: boolean, registerSlug: string|null, schemaSlug: string|null, appId: string|null}>}
 		 */
-		async resolveSemanticReference(uri) {
-			const empty = { resolved: false, registerSlug: null, schemaSlug: null, appId: null }
-			try {
-				const [{ default: axios }, { generateUrl }] = await Promise.all([
-					import('@nextcloud/axios'),
-					import('@nextcloud/router'),
-				])
-				const url = generateUrl(SEMANTIC_RESOLVE_ENDPOINT)
-				const res = await axios.get(url, { params: { uri } })
-				const data = (res && res.data) || {}
-				if (data.resolved === true && data.registerSlug && data.schemaSlug) {
-					return {
-						resolved: true,
-						registerSlug: String(data.registerSlug),
-						schemaSlug: String(data.schemaSlug),
-						appId: data.appId !== null && data.appId !== undefined ? String(data.appId) : null,
-					}
-				}
-				return empty
-			} catch (err) {
-				// eslint-disable-next-line no-console
-				console.error(`CnFormDialog: semantic reference resolve failed for "${uri}":`, err)
-				return empty
-			}
+		resolveSemanticReference(uri) {
+			// One request per URI per page, shared by every form (semanticResolve.js).
+			return resolveSemanticType(uri)
 		},
 
 		/**
@@ -3825,6 +3877,37 @@ export default {
 		},
 
 		/**
+		 * Bring the first empty required field into view and focus its control,
+		 * opening its section first when that section is folded away.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async goToFirstMissingField() {
+			const field = this.missingRequiredFields[0]
+			if (!field) {
+				return
+			}
+			if (this.isInFoldedSection(field)) {
+				this.toggleSection(field.section)
+				await this.$nextTick()
+			}
+			// The dialog is teleported to <body>, so look in the document; a key is
+			// a property name, so only a quote or backslash needs escaping.
+			const key = String(field.key).replace(/["\\]/g, '\\$&')
+			const wrapper = document.querySelector(`[data-cn-field="${key}"]`)
+			if (!wrapper) {
+				return
+			}
+			if (typeof wrapper.scrollIntoView === 'function') {
+				wrapper.scrollIntoView({ block: 'center', behavior: 'smooth' })
+			}
+			const control = wrapper.querySelector('input:not([type="hidden"]), textarea, select, [tabindex]:not([tabindex="-1"]), button')
+			if (control && typeof control.focus === 'function') {
+				control.focus({ preventScroll: true })
+			}
+		},
+
+		/**
 		 * Fold a section away, or open it.
 		 *
 		 * @param {string} section The section's name.
@@ -4673,6 +4756,26 @@ export default {
 		},
 
 		/**
+		 * The definition records the caller handed over for a driving field,
+		 * when the field holds the value they were read for; null otherwise.
+		 *
+		 * @param {string} key The driving field.
+		 * @return {Array<object>|null} The records, or null to read them.
+		 * @spec openspec/changes/preloaded-form-definitions/specs/preloaded-form-definitions/spec.md#requirement-a-form-takes-definitions-its-caller-already-read
+		 */
+		preloadedRecordsFor(key) {
+			const preloaded = this.preloadedDefinitions && this.preloadedDefinitions[key]
+			if (!preloaded || typeof preloaded !== 'object' || !Array.isArray(preloaded.records)) {
+				return null
+			}
+			const value = this.dynamicDriverValue(preloaded.value)
+			if (value === '' || value !== this.dynamicDriverValue(this.formData[key])) {
+				return null
+			}
+			return preloaded.records
+		},
+
+		/**
 		 * Fetch and install the extra fields the current driving values ask
 		 * for. A driver that is unset clears them; a fetch that fails leaves
 		 * them cleared rather than half-populated, because a form missing a
@@ -4721,7 +4824,8 @@ export default {
 						this.dynamicDriverValue(this.formData[key]),
 						this.formData,
 					)
-					const records = await store.fetchCollectionForOptions(slug, params)
+					const records = this.preloadedRecordsFor(key)
+						|| await store.fetchCollectionForOptions(slug, params)
 					// Kept for the confirm payload. Array-mode declarations
 					// store the definition's NAME beside its value on the
 					// parent, and the answers alone carry only ids.
@@ -4756,6 +4860,29 @@ export default {
 			this.dynamicRequired = required
 			this.dynamicOwners = owners
 			this.dynamicLoading = false
+			this.seedStoredAnswers(active, properties)
+			this.seedDynamicDefaults(properties)
+		},
+
+		/**
+		 * Put the stored answers and defaults back after the record was
+		 * seeded again. The data-driven fields load once per driving value,
+		 * so a record read again with the same driver (the detail page does
+		 * so once it holds the edit lock) would otherwise leave them empty.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/dynamic-answers-on-edit/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
+		 */
+		reseedDynamicAnswers() {
+			if (this.dynamicLoading || this.dynamicToken !== this.dynamicDriverToken) {
+				return
+			}
+			const properties = this.dynamicProperties || {}
+			if (Object.keys(properties).length === 0) {
+				return
+			}
+			const active = this.extendsDeclarations
+				.filter(({ key }) => this.dynamicDriverValue(this.formData[key]) !== '')
 			this.seedStoredAnswers(active, properties)
 			this.seedDynamicDefaults(properties)
 		},
@@ -5018,9 +5145,12 @@ export default {
 		/**
 		 * Resolve a single reference UUID to its `{ id, label }` option,
 		 * fetching the object by id when its label isn't cached yet (edit mode).
+		 * An object the store already holds (a caller read it before the form
+		 * opened) gives the label without a second read.
 		 *
 		 * @param {object} field The field definition.
 		 * @param {string} uuid The stored UUID.
+		 * @spec openspec/changes/reference-label-from-the-store-cache/specs/reference-label-from-the-store-cache/spec.md#requirement-a-reference-label-comes-from-the-stores-cached-object-first
 		 */
 		async resolveReferenceLabel(field, uuid) {
 			const register = this.referenceRegister(field)
@@ -5036,7 +5166,8 @@ export default {
 				if (!store.objectTypeRegistry[slug]) {
 					store.registerObjectType(slug, field.reference.schema, register)
 				}
-				const obj = await store.fetchObject(slug, uuid)
+				const cached = typeof store.getCachedObject === 'function' ? store.getCachedObject(slug, uuid) : null
+				const obj = cached && cached.id ? cached : await store.fetchObject(slug, uuid)
 				if (obj && obj.id) {
 					this.referenceLabels = { ...this.referenceLabels, [obj.id]: this.displayLabel(obj) }
 				}
@@ -5618,16 +5749,30 @@ export default {
 			// that ignores the second argument therefore still posts a clean
 			// payload rather than losing declared fields to undeclared ones.
 			// Publishing a draft runs the full validation above and clears the marker.
-			const submit = this.buildSubmitPayload()
-			if (this.isDraftRecord) {
-				submit[this.draftField] = false
+			//
+			// Building the payload runs before any listener sees it. If it
+			// throws, nothing is sent and only `setResult` would ever clear
+			// `loading`, so Save would spin forever with the dialog locked open
+			// (`no-close` is bound to `loading`). Show the reason instead.
+			let base
+			let answers
+			try {
+				const submit = this.buildSubmitPayload()
+				if (this.isDraftRecord) {
+					submit[this.draftField] = false
+				}
+				const split = splitDynamicFormData(submit)
+				base = split.base
+				answers = split.answers.map((answer) => ({
+					...answer,
+					declarationKey: this.dynamicOwners[DYNAMIC_KEY_PREFIX + answer.definitionId] || '',
+				}))
+				this.foldStoredAnswers(base, answers)
+			} catch (error) {
+				this.loading = false
+				this.formError = t('nextcloud-vue', 'The form could not be saved: {message}', { message: (error && error.message) || String(error) })
+				return
 			}
-			const { base, answers: raw } = splitDynamicFormData(submit)
-			const answers = raw.map((answer) => ({
-				...answer,
-				declarationKey: this.dynamicOwners[DYNAMIC_KEY_PREFIX + answer.definitionId] || '',
-			}))
-			this.foldStoredAnswers(base, answers)
 			/**
 			 * @event confirm Emitted when the user confirms the form.
 			 * Payload: form data object. Includes `id` when editing. A second
@@ -5686,9 +5831,14 @@ export default {
 			this.formError = null
 			this.loading = true
 			const payload = { ...this.buildSubmitPayload(), [this.draftField]: true }
+			// OpenRegister keeps a draft as the object itself in lifecycle
+			// status `draft` (decision 180): only that status excuses the empty
+			// required fields, so the marker alone is refused as incomplete.
+			const self = payload['@self'] && typeof payload['@self'] === 'object' ? payload['@self'] : {}
+			payload['@self'] = { ...self, status: 'draft' }
 
 			/**
-			 * @event draft-saved Emitted when the user asks to store the record as a draft. Payload: the form data with the draft field set. The host saves it and calls `setResult()` as it would for a confirm.
+			 * @event draft-saved Emitted when the user asks to store the record as a draft. Payload: the form data with the draft field set and `@self.status` set to `draft`. The host saves it and calls `setResult()` as it would for a confirm.
 			 */
 			this.$emit('draft-saved', payload)
 		},
@@ -6025,6 +6175,21 @@ export default {
 	border-inline-start: 3px solid var(--color-warning);
 	background: var(--color-background-hover);
 	color: var(--color-main-text);
+}
+
+.cn-form-dialog__missing-required {
+	all: unset;
+	cursor: pointer;
+	margin-inline-end: auto;
+	color: var(--color-text-maxcontrast);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.cn-form-dialog__missing-required:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: 2px;
+	border-radius: var(--border-radius);
 }
 
 .cn-form-dialog__field-hint {

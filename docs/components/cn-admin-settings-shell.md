@@ -60,6 +60,8 @@ With a real up-to-date check (when the backend reports a configured version):
 | `breadcrumbNote` | String | `''` | Board look: a note after the path, behind a dot ("geldt voor de hele organisatie"). |
 | `tabs` | Array | `[]` | A tab strip under the header, as `[{ id, label, count? }]`. Each tab's panel is the `tab-<id>` slot; the version card, the credential broker and the default slot show on the first tab only. See [Tabs](#tabs). |
 | `tabQueryKey` | String | `'tab'` | The query parameter that holds the open tab's `id`. |
+| `tabInFragment` | Boolean | `false` | Keep the open tab in the address fragment (`#<id>`) instead of `tabQueryKey`, and follow the fragment on Back, Forward and a link to `#<id>`. The fleet admin page uses this. See [The fleet admin page](#the-fleet-admin-page). |
+| `subTabQueryKey` | String | `'subtab'` | The query parameter that holds the open tab inside the open tab (`tabs[].tabs`). |
 | `tabStorageKey` | String | `''` | A browser storage key under which the shell remembers the last opened tab, so the page opens on it again when the address names no tab. The address still wins. Empty remembers nothing. |
 | `lazyTabs` | Boolean | `false` | Mount a tab's `tab-<id>` slot only while that tab is open, and unmount it when another tab opens. Off, every panel stays mounted and only the open one shows. See [Tabs](#tabs). |
 | `tabsVariant` | `'line' \| 'underline'` | `'line'` | How the `tabs` strip is drawn: `line`, the folder tabs, or `underline`, plain labels on a rule with the open one underlined in the primary colour (board LpBeheerAlgemeen). Passed to CnTabs as its `variant`. |
@@ -74,7 +76,7 @@ With a real up-to-date check (when the backend reports a configured version):
 | `inlineUpToDate` | Boolean | `false` | Board look: the version card reads the up-to-date state in its configured version row instead of a disabled button. Dossiq's boards pass `true`. |
 | `showOrganisationCredentials` | Boolean | `false` | Render the organisation credential broker (`CnCredentials scope="organisation"`) on this admin page. Opt-in — only an app that actually brokers org-wide secrets should surface it. This is the broker's home since ADR-079 Step 2: it previously lived in a generic `manifest.adminSettings[]` modal on `CnAppRoot`, gated on app ownership, which no app ever declared — so it was unreachable everywhere. Here the access decision is Nextcloud's, made server-side for `/settings/admin/<app>`. |
 | `appCredentials` | Array | `[]` | The app's manifest `credentials[]` declarations, forwarded to the broker to drive its informational "apps requesting credentials" list. Only read when `showOrganisationCredentials` is true. |
-| `versionTitle` | String | `'Version information'` | Version card heading |
+| `versionTitle` | String | `''` | Version card heading. Empty: the card's own "Version information", translated at render |
 | `versionDescription` | String | `''` | Version card description. Defaults to `"Information about the current <appName> installation"` |
 | `configuredVersion` | String | `''` | Configured version. When omitted, read from `loadState(appId, 'configuredVersion', '')` (AppHost stamps it on each config import) |
 | `isUpToDate` | Boolean | `null` | Whether the install is up to date. When `null`, the shell reads the **real** value from `loadState(appId, 'isUpToDate', true)` (AppHost's GenericAdminSettings compares running vs imported config version). Pass an explicit boolean to override |
@@ -94,6 +96,7 @@ With a real up-to-date check (when the backend reports a configured version):
 | `reimported` | `object` | Configuration was re-imported successfully (AppHost response payload) |
 | `reimport-error` | `Error` | Configuration re-import failed |
 | `tab-change` | `string` | The reader opened another tab; the payload is its `id` |
+| `sub-tab-change` | `{ tab, subTab }` | The reader opened a tab inside a tab; the payload holds both ids |
 
 ## First-time setup actions (ADR-042)
 
@@ -117,6 +120,7 @@ Two optional actions surface the [`CnSetupWizard`](./cn-setup-wizard.md) and the
 |------|-------------|
 | default | The app's own settings sections, rendered below the version card (with `tabs`: on the first tab) |
 | `tab-<id>` | The panel of the tab with that `id` in `tabs` |
+| `tab-<id>-<subId>` | The panel of a tab inside the tab `id` (`tabs[].tabs`) |
 | `actions` | Extra action buttons next to the update / re-import buttons |
 | `footer` | Replaces the default support / SLA footer |
 | `version-items` | Extra key/value rows inside the version card details |
@@ -158,6 +162,17 @@ unmounts it when another tab opens: each visit mounts the panel afresh, and the
 page loads one tab at a time. The panel element itself stays, so the strip and
 its keyboard behaviour are the same either way.
 
+A tab can hold its own strip, as PqBeheerPortaal draws "Portalen 3 | Auditlog 1284" inside a Klantportaal tab:
+
+```js
+tabs: [
+  { id: 'general', label: 'Algemeen' },
+  { id: 'portal', label: 'Klantportaal', tabs: [{ id: 'portals', label: 'Portalen', count: 3 }, { id: 'audit', label: 'Auditlog', count: 1284 }] },
+]
+```
+
+The inner strip sits in the tab's panel, under its `tab-portal` slot, and each inner panel is the `tab-portal-portals` / `tab-portal-audit` slot. The address keeps the open inner tab (`?subtab=audit`), and `lazyTabs` mounts only the open inner panel.
+
 ```vue
 <CnAdminSettingsShell app-id="launchpad" app-name="Launchpad" :tabs="tabs" lazy-tabs>
   <template #tab-templates><TemplatesPage /></template>
@@ -165,9 +180,29 @@ its keyboard behaviour are the same either way.
 </CnAdminSettingsShell>
 ```
 
+## The fleet admin page
+
+Every Conduction app's admin page (`/settings/admin/<app>`) is this shell with the same four tab props (Ruben, 29 Nov 2026; hydra change `admin-settings-tabs`, ADR-004 Settings). A page with more than one section puts each group of sections on a tab; the version card and the default slot are the first tab. Copy this and fill in the tabs:
+
+```vue
+<CnAdminSettingsShell
+  app-id="myapp"
+  app-name="My app"
+  look="board"
+  :tabs="tabs"
+  tabs-variant="underline"
+  tab-in-fragment
+  lazy-tabs>
+  <GeneralSettings />
+  <template #tab-connections><ConnectionsTab /></template>
+</CnAdminSettingsShell>
+```
+
+With `tabInFragment` the open tab is `/settings/admin/myapp#connections`: a link opens it, a reload keeps it, and Back and Forward move between the tabs a reader opened. The fragment is read once on mount, written with a new history entry per picked tab and followed on `hashchange`; Back to the address the page was loaded on (no fragment) opens the tab that was open on landing; a fragment that names no tab leaves the open tab as it is. `tabQueryKey` is not used while it is on; `tabStorageKey` still fills in when the fragment is empty. Sub-tabs (`tabs[].tabs`) keep `subTabQueryKey`.
+
 ## Board look
 
-Under the board look the title is an h1 of 28px with the description under it, a labelled "Documentation" button (when `docUrl` is set) sits before the buildiq square, no documentation icon is drawn, and the sections lay out as cards in a two-column grid as wide as the content area. The `look` prop overrides the `cnLook` that `CnAppRoot` provides. A shell given `look="board"` itself carries the board class, so an admin page that no `CnAppRoot` wraps (Nextcloud mounts admin settings on their own) still takes the board look. With `breadcrumbs`, the path line ("Beheerinstellingen / Launchpad / Algemeen · geldt voor de hele organisatie") replaces the description. A `wide` section spans the grid and is not capped at NcSettingsSection's 900px.
+Under the board look the title is an h1 of 28px with the description under it, a labelled "Documentation" button (when `docUrl` is set) sits on the title row (admin pages draw no buildiq square), no documentation icon is drawn, and the sections lay out as cards in a two-column grid as wide as the content area. The `look` prop overrides the `cnLook` that `CnAppRoot` provides. A shell given `look="board"` itself carries the board class, so an admin page that no `CnAppRoot` wraps (Nextcloud mounts admin settings on their own) still takes the board look. With `breadcrumbs`, the path line ("Beheerinstellingen / Launchpad / Algemeen · geldt voor de hele organisatie") replaces the description. A `wide` section spans the grid and is not capped at NcSettingsSection's 900px.
 
 An element that wraps sections takes no box of its own under the board look, so its sections become cards of the shell's grid. Give it the class `cn-settings-cards` when it lays out its own cards, such as two cards side by side on a one-column page.
 

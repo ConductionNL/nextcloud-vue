@@ -102,8 +102,14 @@ describe('the board dialog container (tasks 1 and 4)', () => {
 		expect(dialogEl(w).attributes('noclose')).toBeDefined()
 	})
 
-	it('draws no header in the Nextcloud look', () => {
+	it('draws the same shell header in the Nextcloud look (dialog-shell REQ-DG-022)', () => {
 		const w = mount(CnDialog, { props: { name: 'T' } })
+		expect(w.find('[data-testid="cn-dialog-header"]').exists()).toBe(true)
+		expect(w.find('[data-testid="cn-dialog-title"]').text()).toBe('T')
+	})
+
+	it('draws no header when headless', () => {
+		const w = mount(CnDialog, { props: { name: 'T', headless: true } })
 		expect(w.find('[data-testid="cn-dialog-header"]').exists()).toBe(false)
 	})
 })
@@ -119,18 +125,21 @@ describe('eyebrow and subtitle (task 3)', () => {
 		expect(w.find('[data-testid="cn-dialog-subtitle"]').text()).toBe('Event permit for the street party')
 	})
 
-	it('keeps the accessible name to the title: NcDialog gets the title only', () => {
+	it('keeps the accessible name to the title: NcDialog gets the title only, the visible title is the one h2', () => {
 		const w = mount(CnDialog, { ...board, props })
 		expect(dialogEl(w).attributes('name')).toBe('Convert ticket')
-		// The visible title is presentational, so it is not announced twice.
-		expect(w.find('[data-testid="cn-dialog-title"]').attributes('aria-hidden')).toBe('true')
-		expect(w.find('h1,h2,h3,h4').exists()).toBe(false)
+		const title = w.find('[data-testid="cn-dialog-title"]')
+		expect(title.element.tagName).toBe('H2')
+		expect(title.attributes('aria-hidden')).toBeUndefined()
+		expect(title.attributes('id')).toMatch(/^cn-dialog-title-\d+$/)
+		// The kicker is not a heading and not part of the name.
+		expect(w.findAll('h1,h2,h3,h4')).toHaveLength(1)
 	})
 
-	it('ignores both in the Nextcloud look', () => {
+	it('renders both in the Nextcloud look too (dialog-shell REQ-DG-022)', () => {
 		const w = mount(CnDialog, { props })
-		expect(w.find('[data-testid="cn-dialog-eyebrow"]').exists()).toBe(false)
-		expect(w.find('[data-testid="cn-dialog-subtitle"]').exists()).toBe(false)
+		expect(w.find('[data-testid="cn-dialog-eyebrow"]').text()).toBe('Convert · PQ-2026-0417')
+		expect(w.find('[data-testid="cn-dialog-subtitle"]').text()).toBe('Event permit for the street party')
 	})
 
 	it('reaches the header from a Cn* dialog', () => {

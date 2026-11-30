@@ -1,0 +1,2 @@
+- [x] CnDashboardPage reads `descriptionSource` once and provides `cnDescriptionSourceRead(url)`; the refresh event reads again
+- [x] jest CnDashboardPageDescriptionSource: shared read, null for another url, refresh

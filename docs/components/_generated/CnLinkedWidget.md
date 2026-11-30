@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 108 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 110 files reached through imports.
 
 Through: `CnActionDialog`, `CnAnalyticsReportPicker`, `CnAssignDialog`, `CnAuditTrailCard`, `CnBookmarkPicker`, `CnBulkJobProgress`, `CnCalendarEventCreate`, `CnCalendarEventPicker`, `CnCellRenderer`, `CnCollectivePageCreate`, `CnCollectivePagePicker`, `CnContactPicker`, `CnCospendCreate`, `CnCospendPicker`, `CnDeckCardCreate`, `CnDeckCardPicker`, `CnEmailPicker`, `CnFilesBrowser`, `CnFilesCard`, `CnFkResolveCell`, `CnFlowOperationPicker`, `CnIndexPage`, `CnMapPoiPicker`, `CnNoteComposer`, `CnNotesCard`, `CnObjectSidebar`, `CnOpenProjectCreate`, `CnOpenProjectPicker`, `CnPhotoAlbumPicker`, `CnPollPicker`, `CnTagsCard`, `CnTalkRoomPicker`, `CnTasksCard`, `CnTimeTrackerCreate`, `CnTimeTrackerPicker`, `CnVersionHistory`, `CnXwikiPageCreate`, `CnXwikiPagePicker`.
 
@@ -10,9 +10,9 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name       | Type                 | Required | Default | Description                                                                                             |
-| ---------- | -------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------- |
-| `content`  | `object`             |          | `\{\}`  | `{ leaves: Array&lt;string\|object&gt; }`: integration ids or record leaves, in the order to list them. |
-| `objectId` | `string&#124;number` |          | `''`    | The record's id.                                                                                        |
-| `register` | `string`             |          | `''`    | The record's register.                                                                                  |
-| `schema`   | `string`             |          | `''`    | The record's schema.                                                                                    |
+| Name       | Type                 | Required | Default | Description                                                                                                                                                               |
+| ---------- | -------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content`  | `object`             |          | `\{\}`  | `{ leaves: Array&lt;string\|object&gt;, emptyText?: string }`: integration ids or record leaves, in the order to list them, and the line for a card with nothing to list. |
+| `objectId` | `string&#124;number` |          | `''`    | The record's id.                                                                                                                                                          |
+| `register` | `string`             |          | `''`    | The record's register.                                                                                                                                                    |
+| `schema`   | `string`             |          | `''`    | The record's schema.                                                                                                                                                      |

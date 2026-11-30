@@ -162,6 +162,84 @@ describe('a named source supplies its columns to the table', () => {
 	})
 })
 
+describe('a page without a schema offers its own columns in the Columns tab', () => {
+	/**
+	 * dossiq Tasks (entitySource tasks) drew six columns while its Columns tab
+	 * said "No columns available": the tab built its switches from a schema
+	 * only (REQ-CSL-COL-01 asks for a switch per shown column). These call the
+	 * component's own computeds, like the block above.
+	 *
+	 * @param {object} ctx Fields merged over the default `this`.
+	 * @return {object} The page `this` with the column computeds filled in.
+	 */
+	const page = (ctx) => {
+		const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
+		const self = {
+			register: null,
+			effectiveVisibleColumns: null,
+			folderSidebar: null,
+			effectiveSchema: null,
+			resolvedSidebar: {},
+			shownTitle: 'Tasks',
+			columns: [],
+			isNamedSource: false,
+			namedSource: null,
+			...ctx,
+		}
+		self.activeScopeLayout = CnIndexPage.computed.activeScopeLayout.call(self)
+		self.declaredColumns = CnIndexPage.computed.declaredColumns.call(self)
+		self.sidebarColumnGroups = CnIndexPage.computed.sidebarColumnGroups.call(self)
+		self.governedColumns = CnIndexPage.computed.governedColumns.call(self)
+		self.sidebarGovernedColumnKeys = CnIndexPage.computed.sidebarGovernedColumnKeys.call(self)
+		self.tableColumns = CnIndexPage.computed.tableColumns.call(self)
+		return self
+	}
+
+	it('hands the named source columns to the sidebar as the first group', () => {
+		const { indexSources } = require('../../src/composables/indexSources.js')
+		const source = indexSources.tasks()
+		const self = page({ isNamedSource: true, namedSource: source })
+
+		expect(self.sidebarColumnGroups).toHaveLength(1)
+		expect(self.sidebarColumnGroups[0].id).toBe('page-columns')
+		expect(self.sidebarColumnGroups[0].label).toBe('Tasks')
+		expect(self.sidebarColumnGroups[0].columns.map((c) => c.key)).toEqual(source.columns.map((c) => c.key))
+	})
+
+	it('hides a declared column the reader switched off, and keeps the others', () => {
+		const columns = [{ key: 'title', label: 'Task' }, { key: 'state', label: 'State' }, { key: 'dueAt', label: 'Due' }]
+		const self = page({ columns, effectiveVisibleColumns: ['title', 'dueAt'] })
+
+		expect(self.tableColumns.map((c) => c.key)).toEqual(['title', 'dueAt'])
+	})
+
+	it('does not offer a column twice when a manifest group already names it', () => {
+		const columns = [{ key: 'title', label: 'Task' }, 'state']
+		const self = page({
+			columns,
+			resolvedSidebar: { columnGroups: [{ id: 'extra', label: 'Extra', columns: [{ key: 'state', label: 'State' }] }] },
+		})
+
+		expect(self.sidebarColumnGroups.map((g) => g.id)).toEqual(['page-columns', 'extra'])
+		expect(self.sidebarColumnGroups[0].columns).toEqual([{ key: 'title', label: 'Task' }])
+	})
+
+	it('leaves a schema page to the schema properties', () => {
+		const groups = [{ id: 'extra', label: 'Extra', columns: [{ key: 'x', label: 'X' }] }]
+		const self = page({
+			effectiveSchema: { properties: { title: { type: 'string' } } },
+			columns: [{ key: 'title', label: 'Title' }],
+			resolvedSidebar: { columnGroups: groups },
+		})
+
+		expect(self.sidebarColumnGroups).toBe(groups)
+	})
+
+	it('offers nothing extra for a page with neither schema nor columns', () => {
+		expect(page({}).sidebarColumnGroups).toEqual([])
+	})
+})
+
 describe('a named source supplies its row actions', () => {
 	/**
 	 * THE THIRD FIELD OF THIS ADAPTER TO BE WIRED LATE. `columns` was unread,

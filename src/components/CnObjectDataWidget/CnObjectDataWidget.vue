@@ -277,6 +277,7 @@
 					<!-- Display mode -->
 					<div
 						v-else
+						:id="isEditable(field) ? editValueId(field) : undefined"
 						class="cn-object-data-widget__value"
 						:class="{
 							'cn-object-data-widget__value--editable': isEditable(field),
@@ -284,7 +285,7 @@
 						}"
 						:tabindex="isEditable(field) ? 0 : -1"
 						:role="isEditable(field) ? 'button' : undefined"
-						:aria-label="isEditable(field) ? t('nextcloud-vue', 'Edit {title}', { title: field.label }) : undefined"
+						:aria-labelledby="isEditable(field) ? editValueId(field) + ' ' + editHintId(field) : undefined"
 						@click="isEditable(field) && startEdit(field)"
 						@keydown.enter="isEditable(field) && startEdit(field)">
 						<!-- Per-field display slot override -->
@@ -354,8 +355,8 @@
 								:title="userIdsOf(field).join(', ')">
 								{{ userIdsOf(field).map((uid) => personLabel(field, uid)).join(', ') }}
 							</span>
-							<img v-else-if="isImageField(field) && rawOf(field)"
-								:src="rawOf(field)"
+							<img v-else-if="isImageField(field) && imageSrcOf(field)"
+								:src="imageSrcOf(field)"
 								:alt="field.label"
 								class="cn-object-data-widget__image">
 							<!-- Relation name still resolving: a quiet skeleton bar,
@@ -375,7 +376,7 @@
 									<thead>
 										<tr>
 											<th v-for="col in objectArrayColumns(rawOf(field))" :key="col" scope="col">
-												{{ col }}
+												{{ objectArrayColumnLabel(field, col) }}
 											</th>
 										</tr>
 									</thead>
@@ -438,6 +439,14 @@
 							class="cn-object-data-widget__edit-icon"
 							:size="14" />
 					</div>
+					<!-- The button is named by the value people see, then this hint
+					     (aria-labelledby). An aria-label of only "Edit {title}" left the
+					     visible value out of the name (WCAG 2.5.3 Label in Name). -->
+					<span
+						v-if="isEditable(field) && editingField !== field.key"
+						:id="editHintId(field)"
+						class="hidden-visually"
+						data-testid="cn-object-data-widget-edit-hint">{{ t('nextcloud-vue', 'Edit {title}', { title: field.label }) }}</span>
 					<span v-if="hintFor(field)" class="cn-object-data-widget__hint">{{ hintFor(field) }}</span>
 				</div>
 			</div>
@@ -491,7 +500,6 @@ import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue
 import InformationOutline from 'vue-material-design-icons/InformationOutline.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import CnGroupNameCell from '../CnCellRenderer/CnGroupNameCell.vue'
-import CnFormDialog from '../CnFormDialog/CnFormDialog.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { useObjectStore } from '../../store/index.js'
@@ -502,8 +510,11 @@ import { parseDateValue } from '../../utils/dateVariant.js'
 import { foldDottedFields, isDottedKey, spreadDottedFields } from '../../utils/dottedFields.js'
 import { groupDisplayName, loadGroupDisplayName, searchNextcloudGroups } from '../../utils/groupAutocomplete.js'
 import { humaniseKey } from '../../utils/humaniseKey.js'
+import { lazyComponent } from '../../utils/lazyComponent.js'
+import { isOptionsFrom, loadOptionsFrom } from '../../utils/optionsFrom.js'
 import { PANEL_ACTION_SINK } from '../../utils/panelActions.js'
 import { readPath } from '../../utils/readPath.js'
+import { readRelatedOnce } from '../../utils/readRelatedOnce.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { saveEdited } from '../../utils/saveEdited.js'
 import { fieldsFromSchema, formatValue } from '../../utils/schema.js'
@@ -511,8 +522,12 @@ import { schemaRefSlug } from '../../utils/schemaRefSlug.js'
 import { resolveNextcloudUser, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
 import { evaluateVisibleWhenLocal, isLocallyDecidableVisibleWhen } from '../../utils/visibleWhen.js'
 import { CnIcon } from '../CnIcon/index.js'
+import { fileHref } from '../CnMapWidget/imageLayerSource.js'
 import { CnObjectMetadataModal } from '../CnObjectMetadataModal/index.js'
 import { CnWidgetWrapper } from '../CnWidgetWrapper/index.js'
+
+// The form renders only once opened, so it loads on first render.
+const CnFormDialog = lazyComponent(() => import('../CnFormDialog/CnFormDialog.vue'), 'CnFormDialog')
 
 // Widgets whose value the inline text fallback would corrupt.
 const STRUCTURED_WIDGETS = ['json', 'code', 'file', 'sub-objects', 'child-records']
@@ -788,6 +803,9 @@ export default {
 		 * - `tagPills` (boolean) — With `widget: "tags"`: the value reads as pills, each with a
 		 *   remove button that saves at once, and an add button (`addTagLabel`, default "+ Label")
 		 *   that opens the tags editor; both only while the field is editable
+		 * - `optionsFrom` (object) — Read the picker's options, in their order, and the value's
+		 *   label from a source (`{ url, responsePath?, valueField?, labelField? }` or
+		 *   `{ register, schema }`, as on a form field); the schema's enum is the fallback
 		 * - `widget` (string) — Override the widget type for editing
 		 * - `formatter` (string) — Display the value through the formatter
 		 *   registered under this id on CnAppRoot (`cnFormatters`), called as
@@ -974,6 +992,8 @@ export default {
 			saving: false,
 			/** Resolved display labels for related-object fields, keyed by field key */
 			relatedLabels: {},
+			/** Options an `optionsFrom` field read from its source, by field key ({ id, label }[]), in the source's order. */
+			sourcedOptions: {},
 			/** Name-labeled picker options per relation field key ({ id, label }[]). */
 			relationOptions: {},
 			/** Whether relation picker options are being fetched. */
@@ -1113,6 +1133,16 @@ export default {
 		},
 
 		/**
+		 * The keys of the fields whose options come from a source (`optionsFrom`).
+		 *
+		 * @return {string} The keys, joined, so the watcher fires only when the set changes.
+		 * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+		 */
+		sourcedFieldKeys() {
+			return this.resolvedFields.filter((field) => isOptionsFrom(field.optionsFrom)).map((field) => field.key).join('|')
+		},
+
+		/**
 		 * The translated display label for an enum value, or null when the field
 		 * is not an enum (or the value is absent) and normal formatting applies.
 		 *
@@ -1127,6 +1157,11 @@ export default {
 			return (field, raw) => {
 				if (raw === null || raw === undefined || raw === '') {
 					return null
+				}
+				// A source's label wins: the source names the value as the reader sees it.
+				const sourced = this.sourcedOptionFor(field, raw)
+				if (sourced !== null) {
+					return sourced.label
 				}
 				const values = Array.isArray(field.enum) ? field.enum : null
 				if (values === null || !values.includes(raw)) {
@@ -1285,6 +1320,13 @@ export default {
 	watch: {
 		'resolvedFields.length': function() {
 			this.scheduleFit()
+		},
+
+		sourcedFieldKeys: {
+			immediate: true,
+			handler() {
+				this.loadSourcedOptions()
+			},
 		},
 
 		collapsedFields() {
@@ -1497,6 +1539,21 @@ export default {
 		},
 
 		/**
+		 * The `<img src>` of an image field: a string as stored, a file
+		 * object's `downloadUrl`, `accessUrl` or `url`, or the first file of a
+		 * list. An OpenRegister file property holds the file object, which
+		 * would otherwise render as `src="[object Object]"`.
+		 *
+		 * @param {object} field The field descriptor (from `fieldsFromSchema`).
+		 * @return {string} The URL, or '' when the value has none.
+		 *
+		 * @spec openspec/changes/data-widget-file-image/specs/data-widget/spec.md#requirement-an-image-field-holding-a-file-shows-the-file
+		 */
+		imageSrcOf(field) {
+			return fileHref(this.rawOf(field))
+		},
+
+		/**
 		 * Classify a field's raw value for display so the template can pick a
 		 * legible renderer (ADR-062: a structured value must never render as
 		 * "[object Object]"). Relation fields are excluded here — their
@@ -1535,6 +1592,24 @@ export default {
 		 * @param {Array<object>} raw The array value.
 		 * @return {string[]} Up to five column keys.
 		 */
+		/**
+		 * The header of one column of an array-of-objects table: the title the
+		 * schema gives the item property (`items.properties[col].title`),
+		 * through the host translate like every field label, or the key when
+		 * the schema has none (a key is not a translatable string).
+		 *
+		 * @param {object} field The field.
+		 * @param {string} col The column key.
+		 * @return {string} The header.
+		 */
+		objectArrayColumnLabel(field, col) {
+			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const title = prop && prop.items && prop.items.properties && prop.items.properties[col]
+				? prop.items.properties[col].title
+				: ''
+			return typeof title === 'string' && title.trim() !== '' ? this.cnTranslate(title) : col
+		},
+
 		objectArrayColumns(raw) {
 			if (!Array.isArray(raw)) {
 				return []
@@ -1756,7 +1831,10 @@ export default {
 		 * @return {string} Resolved name(s), '…' while loading.
 		 */
 		relationLabel(raw) {
-			const one = (v) => this.relatedLabels[v] || '…'
+			const one = (v) => {
+				const id = this.relationIdOf(v)
+				return this.relatedLabels[id] || this.inlineRelationLabel(v) || '…'
+			}
 			return Array.isArray(raw) ? raw.map(one).join(', ') : one(raw)
 		},
 
@@ -1773,8 +1851,46 @@ export default {
 				return false
 			}
 			const raw = this.fieldValues[field.key]
-			const ids = Array.isArray(raw) ? raw : (raw ? [raw] : [])
-			return ids.some((id) => id && !(id in this.relatedLabels))
+			const values = Array.isArray(raw) ? raw : (raw ? [raw] : [])
+			return values.some((v) => {
+				const id = this.relationIdOf(v)
+				return id && !(id in this.relatedLabels) && this.inlineRelationLabel(v) === null
+			})
+		},
+
+		/**
+		 * The id of a relation value. A page that reads its object with
+		 * `_extend[]=<field>` gets the referenced object inline instead of its
+		 * uuid; its id is that object's `@self.id` or `id`.
+		 *
+		 * @param {string|number|object} v A relation value: an id or an inlined object.
+		 * @return {string|number|null} The id, or null when an inlined object carries none.
+		 * @spec openspec/changes/data-widget-extended-relation/specs/data-widget/spec.md#requirement-an-extended-relation-shows-its-name
+		 */
+		relationIdOf(v) {
+			if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
+				const self = (v['@self'] && typeof v['@self'] === 'object') ? v['@self'] : {}
+				const id = self.id || v.id || v.uuid
+				return (id === undefined || id === null || id === '') ? null : id
+			}
+			return v
+		},
+
+		/**
+		 * The display name of an inlined (extended) relation object, read from the
+		 * object itself so no lookup is needed; null for a plain id.
+		 *
+		 * @param {string|number|object} v A relation value.
+		 * @return {string|null} The name, or null.
+		 * @spec openspec/changes/data-widget-extended-relation/specs/data-widget/spec.md#requirement-an-extended-relation-shows-its-name
+		 */
+		inlineRelationLabel(v) {
+			if (v === null || typeof v !== 'object' || Array.isArray(v)) {
+				return null
+			}
+			const id = this.relationIdOf(v)
+			const name = this.objectDisplayName(v, id === null ? '' : String(id))
+			return name || null
 		},
 
 		/**
@@ -1894,7 +2010,7 @@ export default {
 		 * @return {object|null} `{ id, label }` or null when unset.
 		 */
 		relationSelectedOption(field) {
-			const v = this.editData[field.key]
+			const v = this.relationIdOf(this.editData[field.key])
 			if (!v) {
 				return null
 			}
@@ -1915,7 +2031,13 @@ export default {
 			this.updateField(field.key, opt ? opt.id : null)
 		},
 
-		/** Fetch related objects' display names into relatedLabels. */
+		/**
+		 * Fetch related objects' display names into relatedLabels. The read of
+		 * each related record is shared with the other widgets on the page.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/related-record-read-once/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
+		 */
 		async resolveRelations() {
 			// Collect every unresolved (target, id) pair first, then fetch them
 			// ALL in parallel — sequential lookups made names trail the page by
@@ -1933,9 +2055,16 @@ export default {
 					continue
 				}
 				const raw = this.fieldValues[key]
-				const ids = Array.isArray(raw) ? raw : (raw ? [raw] : [])
-				for (const id of ids) {
+				const values = Array.isArray(raw) ? raw : (raw ? [raw] : [])
+				for (const value of values) {
+					const id = this.relationIdOf(value)
 					if (!id || (id in this.relatedLabels) || jobs.some((j) => j.id === id)) {
+						continue
+					}
+					// An inlined (extended) object names itself: no read needed.
+					const inline = this.inlineRelationLabel(value)
+					if (inline !== null) {
+						this.relatedLabels[id] = inline
 						continue
 					}
 					jobs.push({ reg: parts[0], sch: parts[1], id })
@@ -1944,8 +2073,8 @@ export default {
 			await Promise.all(jobs.map(async ({ reg, sch, id }) => {
 				try {
 					const url = generateUrl('/apps/openregister/api/objects/{reg}/{sch}/{id}', { reg, sch, id })
-					const res = await axios.get(url)
-					const d = (res && res.data) ? res.data : {}
+					const body = await readRelatedOnce(`${reg}/${sch}/${id}`, async () => (await axios.get(url)).data)
+					const d = body || {}
 					const obj = (d.results && d.results[0]) ? d.results[0] : d
 					this.relatedLabels[id] = this.objectDisplayName(obj, id)
 				} catch {
@@ -2014,6 +2143,26 @@ export default {
 				return null
 			}
 			return this.cnTranslate(words)
+		},
+
+		/**
+		 * The id of an editable value, which names its button together with the edit hint.
+		 *
+		 * @param {object} field - Resolved field definition from resolvedFields
+		 * @return {string}
+		 */
+		editValueId(field) {
+			return `cn-object-data-widget-${this._uid}-${String(field.key).replace(/[^A-Za-z0-9_-]/g, '-')}-value`
+		},
+
+		/**
+		 * The id of the visually hidden "Edit {title}" hint that completes an editable value's name.
+		 *
+		 * @param {object} field - Resolved field definition from resolvedFields
+		 * @return {string}
+		 */
+		editHintId(field) {
+			return `cn-object-data-widget-${this._uid}-${String(field.key).replace(/[^A-Za-z0-9_-]/g, '-')}-hint`
 		},
 
 		/**
@@ -2391,7 +2540,50 @@ export default {
 			return { id: val, label: String(val) }
 		},
 
+		/**
+		 * Read the options of every `optionsFrom` field once. A failed read
+		 * gives none, and the picker falls back to the schema's enum.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+		 */
+		async loadSourcedOptions() {
+			const fields = this.resolvedFields.filter((field) => isOptionsFrom(field.optionsFrom) && !(field.key in this.sourcedOptions))
+			await Promise.all(fields.map(async (field) => {
+				// Claimed before the read, so a second change of the field set reads it once.
+				this.sourcedOptions = { ...this.sourcedOptions, [field.key]: [] }
+				let options
+				try {
+					options = await loadOptionsFrom(field.optionsFrom, {})
+				} catch {
+					options = []
+				}
+				this.sourcedOptions = { ...this.sourcedOptions, [field.key]: options }
+			}))
+		},
+
+		/**
+		 * The option a source gave for a value, or null.
+		 *
+		 * @param {object} field The resolved field.
+		 * @param {unknown} raw The stored value.
+		 * @return {{id: (string|number), label: string}|null}
+		 * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+		 */
+		sourcedOptionFor(field, raw) {
+			const options = this.sourcedOptions[field.key]
+			if (!Array.isArray(options) || options.length === 0) {
+				return null
+			}
+			return options.find((option) => String(option.id) === String(raw)) || null
+		},
+
 		getSelectOptions(field) {
+			// A source's options, in the source's order, win over the enum.
+			const sourced = this.sourcedOptions[field.key]
+			if (Array.isArray(sourced) && sourced.length > 0) {
+				return sourced.map((option) => ({ id: option.id, label: option.label }))
+			}
 			if (field.enum) {
 				return field.enum.map((val) => this._normalizeOption(val))
 			}

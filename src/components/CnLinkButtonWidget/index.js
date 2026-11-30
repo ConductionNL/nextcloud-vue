@@ -6,13 +6,16 @@
  * the shared dashboardWidgetRegistry at module load.
  */
 
-import CnLinkButtonWidgetForm from '../CnLinkButtonWidgetForm/CnLinkButtonWidgetForm.vue'
-import CnLinkButtonWidget from './CnLinkButtonWidget.vue'
+import { lazyComponent } from '../../utils/lazyComponent.js'
 import { registerDashboardWidget } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
 
+const LazyCnLinkButtonWidgetForm = lazyComponent(() => import('../CnLinkButtonWidgetForm/CnLinkButtonWidgetForm.vue'), 'CnLinkButtonWidgetForm')
+const LazyCnLinkButtonWidget = lazyComponent(() => import('./CnLinkButtonWidget.vue'), 'CnLinkButtonWidget')
+
 registerDashboardWidget('link', {
-	renderer: CnLinkButtonWidget,
-	form: CnLinkButtonWidgetForm,
+	placeholder: 'block',
+	renderer: LazyCnLinkButtonWidget,
+	form: LazyCnLinkButtonWidgetForm,
 	defaultContent: {
 		label: '',
 		url: '',
@@ -26,8 +29,9 @@ registerDashboardWidget('link', {
 		links: [],
 	},
 	displayName: 'Link Button',
+	translatable: ['label', 'links[].label'],
 	icon: 'LinkVariant',
 })
 
-export { CnLinkButtonWidget }
-export default CnLinkButtonWidget
+export { default as CnLinkButtonWidget } from './CnLinkButtonWidget.vue'
+export { default } from './CnLinkButtonWidget.vue'

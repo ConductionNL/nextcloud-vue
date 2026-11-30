@@ -41,6 +41,50 @@ import {
 import { useAiContext } from './useAiContext.js'
 
 /**
+ * Window event fired when the agent starts a tool call.
+ *
+ * `detail`: `{ toolId, arguments, conversationUuid }`.
+ *
+ * @type {string}
+ */
+export const AI_TOOL_CALL_EVENT = 'cn-ai:tool-call'
+
+/**
+ * Window event fired when a tool call answers.
+ *
+ * `detail`: `{ toolId, arguments, result, isError, conversationUuid }`.
+ *
+ * The companion is often mounted on a page some other script owns (an office
+ * editor, the Files list). A tool whose answer has to be applied ON that page
+ * (an edit the open editor must make) is handled by a script of the app that
+ * owns the tool, listening for this event; the companion stays generic and
+ * never knows what any tool means.
+ *
+ * @type {string}
+ */
+export const AI_TOOL_RESULT_EVENT = 'cn-ai:tool-result'
+
+/**
+ * Tell the page about a tool step, as a window event.
+ *
+ * A listener that throws must not break the chat, so the dispatch is guarded.
+ *
+ * @param {string} name {@link AI_TOOL_CALL_EVENT} or {@link AI_TOOL_RESULT_EVENT}.
+ * @param {object} detail The event detail.
+ * @return {void}
+ */
+export function announceToolEvent(name, detail) {
+	if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') {
+		return
+	}
+	try {
+		window.dispatchEvent(new CustomEvent(name, { detail }))
+	} catch {
+		// A listener's failure is the listener's; the conversation goes on.
+	}
+}
+
+/**
  * Factory that creates and returns a reactive AI chat stream state object.
  *
  * This follows the Vue 2 "factory composable" pattern — it returns a plain
@@ -159,14 +203,27 @@ export function useAiChatStream(contextInstance, options = {}) {
 					result: undefined,
 					isError: false,
 				})
+				announceToolEvent(AI_TOOL_CALL_EVENT, {
+					toolId: parsed.toolId,
+					arguments: parsed.arguments,
+					conversationUuid: state.conversationUuid,
+				})
 				break
 
 			case 'tool_result': {
-				const entry = state.toolCalls.find((tc) => tc.toolId === parsed.toolId)
+				const entry = state.toolCalls.find((tc) => tc.toolId === parsed.toolId && tc.result === undefined)
+					|| state.toolCalls.find((tc) => tc.toolId === parsed.toolId)
 				if (entry) {
 					entry.result = parsed.result
 					entry.isError = Boolean(parsed.isError)
 				}
+				announceToolEvent(AI_TOOL_RESULT_EVENT, {
+					toolId: parsed.toolId,
+					arguments: entry ? entry.arguments : undefined,
+					result: parsed.result,
+					isError: Boolean(parsed.isError),
+					conversationUuid: state.conversationUuid,
+				})
 				break
 			}
 
@@ -226,6 +283,10 @@ export function useAiChatStream(contextInstance, options = {}) {
 		if (Array.isArray(extras?.attachmentNotices)) {
 			assistantMessage.attachmentNotices = extras.attachmentNotices
 		}
+		// The sources the answer cites, in citation order: marker [n] is sources[n-1].
+		if (Array.isArray(extras?.sources) && extras.sources.length > 0) {
+			assistantMessage.sources = extras.sources
+		}
 		state.messages.push(assistantMessage)
 		if (typeof conversationUuid === 'string' && conversationUuid !== '') {
 			state.conversationUuid = conversationUuid
@@ -278,6 +339,19 @@ export function useAiChatStream(contextInstance, options = {}) {
 			// shows tool steps and approvals exactly as the streaming one does.
 			if (Array.isArray(data?.toolCalls)) {
 				state.toolCalls = data.toolCalls
+				// The fallback has no stream, so the page hears every answered
+				// tool step at once, in order, as the stream would have told it.
+				for (const step of data.toolCalls) {
+					if (step && step.result !== undefined) {
+						announceToolEvent(AI_TOOL_RESULT_EVENT, {
+							toolId: step.toolId,
+							arguments: step.arguments,
+							result: step.result,
+							isError: Boolean(step.isError),
+							conversationUuid: data?.conversation || data?.conversationUuid || state.conversationUuid,
+						})
+					}
+				}
 			}
 			if (Array.isArray(data?.pendingApprovals)) {
 				state.pendingApprovals = data.pendingApprovals
@@ -308,6 +382,9 @@ export function useAiChatStream(contextInstance, options = {}) {
 	 *   `attachmentsUrl()`), to be read by the backend from `body.attachments`.
 	 *   Omitted from the request body entirely when empty so existing backends
 	 *   that don't yet read the key see no change to the payload shape.
+	 * @param {{type: string, fileId: number}|null} [options.scope] - What the turn is
+	 *   about: one document (`type: 'file'`) or one folder (`type: 'folder'`). Sent
+	 *   as `body.scope` only when given, so an unscoped turn keeps its shape.
 	 * @returns {Promise<void>} Resolves on "final", rejects on "error" or abort
 	 */
 	function send(content, options = {}) {
@@ -360,6 +437,9 @@ export function useAiChatStream(contextInstance, options = {}) {
 		// unaffected) for the common no-attachment turn.
 		if (Array.isArray(options.attachments) && options.attachments.length > 0) {
 			body.attachments = options.attachments
+		}
+		if (options.scope && typeof options.scope === 'object' && options.scope.fileId) {
+			body.scope = { type: options.scope.type, fileId: options.scope.fileId }
 		}
 
 		abortController = new AbortController()
@@ -504,11 +584,17 @@ export function useAiChatStream(contextInstance, options = {}) {
 			const messages = Array.isArray(data.results)
 				? data.results
 				: (Array.isArray(data.messages) ? data.messages : [])
-			state.messages = messages.map((m) => ({
-				role: m.role || 'assistant',
-				content: m.content || '',
-				toolCalls: m.toolCalls || m.tool_calls || [],
-			}))
+			state.messages = messages.map((m) => {
+				const message = {
+					role: m.role || 'assistant',
+					content: m.content || '',
+					toolCalls: m.toolCalls || m.tool_calls || [],
+				}
+				if (Array.isArray(m.sources) && m.sources.length > 0) {
+					message.sources = m.sources
+				}
+				return message
+			})
 			state.pendingApprovals = Array.isArray(data.pendingApprovals) ? data.pendingApprovals : []
 			// Don't force a new thread — resume this conversation, and remember its
 			// uuid so the next send() continues it instead of starting a new one.

@@ -70,6 +70,18 @@ function newKey() {
 	return `w-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 }
 
+let lastSeq = 0
+
+/**
+ * A rising sequence number that keeps the order of writes made in the same millisecond.
+ *
+ * @return {number}
+ */
+function nextSeq() {
+	lastSeq = Math.max(Date.now(), lastSeq + 0.001)
+	return lastSeq
+}
+
 /**
  * An offline write queue.
  *
@@ -147,7 +159,7 @@ export function useOfflineQueue(name, { idb = (typeof window !== 'undefined' ? w
 	 */
 	const enqueue = async ({ method = 'POST', url, body = null, key } = {}) => {
 		const id = key || newKey()
-		await inStore(await db(), 'readwrite', (store) => store.put({ id, queue: name, method: String(method).toUpperCase(), url, body, seq: Date.now() + Math.random() }))
+		await inStore(await db(), 'readwrite', (store) => store.put({ id, queue: name, method: String(method).toUpperCase(), url, body, seq: nextSeq() }))
 		await recount()
 		if (typeof navigator === 'undefined' || navigator.onLine !== false) {
 			await flush()
@@ -155,8 +167,18 @@ export function useOfflineQueue(name, { idb = (typeof window !== 'undefined' ? w
 		return id
 	}
 
+	/**
+	 * Flush without letting a missing or refused IndexedDB escape as an
+	 * unhandled rejection: the queue then stays as it is, and `enqueue()`
+	 * still rejects so its caller can say the write was not kept.
+	 *
+	 * @return {Promise<number>} How many writes are still waiting, as last counted.
+	 * @spec openspec/changes/time-capture-widget/specs/time-capture-widget/spec.md#requirement-stop-books-the-time-once-also-without-a-connection
+	 */
+	const quietFlush = () => flush().catch(() => pendingCount.value)
+
 	const onOnline = () => {
-		flush()
+		quietFlush()
 	}
 
 	/** Flush now and on every `online` event. */
@@ -164,7 +186,7 @@ export function useOfflineQueue(name, { idb = (typeof window !== 'undefined' ? w
 		if (typeof window !== 'undefined') {
 			window.addEventListener('online', onOnline)
 		}
-		return flush()
+		return quietFlush()
 	}
 
 	/** Stop listening for `online`. */

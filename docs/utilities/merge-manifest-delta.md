@@ -32,6 +32,11 @@ function mergeManifestDelta(base: object, delta: object): {
 
 - Plain objects merge recursively; scalars and **non-keyed** arrays are
   replaced (delta wins) — preserving today's deep-merge behaviour.
+- Only the objects on the paths the delta touches are new. Every page, menu
+  entry or subtree the delta does not touch is the **base's own object**
+  (shared, not copied), so consumers of an untouched page see no change and
+  applying a small delta to a large manifest costs no full copy. Values taken
+  from the delta are copied.
 - In a keyed array (`pages` / `widgets` / `menu` / a menu entry's `children`),
   a delta entry whose key **matches** a base entry is merged into it; a delta
   entry whose key is **new** is appended. This nesting is what lets a backend

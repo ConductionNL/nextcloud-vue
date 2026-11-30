@@ -70,6 +70,6 @@ describe('CnDataTable — fixedLayout', () => {
 			],
 		})
 		expect(wrapper.findAll('thead th').map((w) => w.attributes('style')))
-			.toEqual(['width: 14%;', 'width: 9%;', 'width: 77%;'])
+			.toEqual(['width: 14%; max-width: 14%;', 'width: 9%; max-width: 9%;', 'width: 77%; max-width: 77%;'])
 	})
 })

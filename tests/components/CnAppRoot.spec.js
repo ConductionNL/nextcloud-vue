@@ -35,6 +35,7 @@ const { getCapabilities } = require('@nextcloud/capabilities')
 const { __resetAppStatusCacheForTests } = require('../../src/composables/useAppStatus.js')
 const { clearScopedThemeCache, SCOPE_ATTR } = require('../../src/composables/useScopedTheme.js')
 const CnAppRoot = require('../../src/components/CnAppRoot/CnAppRoot.vue').default
+const { __resetAppInstalledCacheForTests } = require('../../src/utils/appInstalled.js')
 
 const baseManifest = {
 	version: '1.0.0',
@@ -955,9 +956,24 @@ describe('CnAppRoot', () => {
 			expect(wrapper.find('.cn-ai-companion-stub').exists()).toBe(false)
 		})
 
-		it('mounts the AI companion when aiCompanion is true', () => {
+		it('mounts the AI companion when aiCompanion is true and its chat backend is installed', () => {
+			__resetAppInstalledCacheForTests()
+			const before = global.OC
+			global.OC = { ...(before || {}), appswebroots: { hermiq: '/apps/hermiq' } }
 			const wrapper = mountWithCompanion(true)
 			expect(wrapper.find('.cn-ai-companion-stub').exists()).toBe(true)
+			global.OC = before
+			__resetAppInstalledCacheForTests()
+		})
+
+		it('does NOT mount (nor load) the AI companion when its chat backend is not installed', () => {
+			__resetAppInstalledCacheForTests()
+			const before = global.OC
+			global.OC = { ...(before || {}), appswebroots: { myapp: '/apps/myapp' } }
+			const wrapper = mountWithCompanion(true)
+			expect(wrapper.find('.cn-ai-companion-stub').exists()).toBe(false)
+			global.OC = before
+			__resetAppInstalledCacheForTests()
 		})
 	})
 

@@ -51,8 +51,10 @@ import { translate as t } from '@nextcloud/l10n'
 import { parseDispositionFilename, triggerBlobDownload } from '../components/CnIndexPage/selfModeIO.js'
 import { interpolateUrlTokens } from '../composables/useEndpointSource.js'
 import { routeHref } from './actionLink.js'
+import { actionNeedsResolve, resolveActionRecord } from './actionResolve.js'
 import { resolveModalEntry } from './builtInModals.js'
 import { noticeFromOutcome } from './cardNotices.js'
+import { readPath } from './readPath.js'
 import {
 	dropOptionalUnresolved,
 	dropOptionalUnresolvedDeep,
@@ -114,6 +116,19 @@ export function isExternalActionTarget(target) {
 		return false
 	}
 	return /^\/\//.test(target) || /^(https?|mailto|tel|geo):/i.test(target)
+}
+
+/**
+ * Whether a `navigate` target is a page of this instance outside the app's
+ * router: a path under `/index.php/` (another app's page, a download
+ * endpoint). It is loaded, not routed, in the same tab.
+ *
+ * @param {unknown} target The resolved target.
+ * @return {boolean} True for a `/index.php/...` path.
+ * @spec openspec/changes/instance-page-action-links/specs/actions/spec.md
+ */
+export function isInstancePageTarget(target) {
+	return typeof target === 'string' && target.startsWith('/index.php/')
 }
 
 /**
@@ -369,7 +384,11 @@ function interpolateActionString(str, ctx) {
 	if (typeof str !== 'string') {
 		return str
 	}
-	const braced = str.replace(/\{objectId\}/g, () => {
+	const withResolved = str.replace(/@resolved\.([A-Za-z0-9_.]+)/g, (_, path) => {
+		const v = ctx.resolved ? readPath(ctx.resolved, path) : undefined
+		return (v === undefined || v === null || typeof v === 'object') ? '' : String(v)
+	})
+	const braced = withResolved.replace(/\{objectId\}/g, () => {
 		const id = ctx.objectId
 		return (id === undefined || id === null) ? '' : String(id)
 	})
@@ -393,7 +412,7 @@ export function interpolateActionTarget(target, ctx) {
 }
 
 // The tokens interpolateActionString resolves; a bare `@` or `{` is not one.
-const ACTION_TARGET_TOKEN = /@(?:objectId|object\.|page\.|workspace\.|config\.|range\.)|\{objectId\}/
+const ACTION_TARGET_TOKEN = /@(?:objectId|object\.|page\.|workspace\.|config\.|range\.|resolved\.)|\{objectId\}/
 
 /**
  * Whether an action target carries a token that interpolation would resolve,
@@ -415,10 +434,16 @@ export function hasActionTargetTokens(target) {
  *
  * `to` is what a plain click hands the router (null for an external URL,
  * which the browser opens in a new tab like the dispatcher's `window.open`).
+ * A page of the instance outside this app (`/index.php/...`, e.g. a download
+ * endpoint) is not a route either: it answers its own path as `href`, `to`
+ * null, `external` true and `pageLoad` true, so a surface renders a plain
+ * link that loads the page in the same tab, as the dispatcher does. Through
+ * the router it rendered as `/index.php/apps/<app>/index.php/...`.
  *
  * @param {object} action The manifest action.
  * @param {{router?: object, tokenCtx?: object}} [context] The dispatch context.
- * @return {{href: string, to: (string|object|null), external: boolean}|null} The link, or null.
+ * @return {{href: string, to: (string|object|null), external: boolean, pageLoad?: boolean}|null} The link, or null.
+ * @spec openspec/changes/instance-page-action-links/specs/actions/spec.md
  */
 export function actionLink(action, context = {}) {
 	if (!action || typeof action !== 'object' || action.confirm) {
@@ -431,6 +456,9 @@ export function actionLink(action, context = {}) {
 		}
 		if (isExternalActionTarget(target)) {
 			return { href: target, to: null, external: true }
+		}
+		if (isInstancePageTarget(target)) {
+			return { href: target, to: null, external: true, pageLoad: true }
 		}
 		const href = routeHref(target, context.router)
 		return href ? { href, to: target, external: false } : null
@@ -936,11 +964,40 @@ export async function postRunNode(action, context, config = {}) {
  *   a promise of `{ ok, data?, error? }` (toasts + refresh already handled). All other types
  *   return undefined.
  */
+/**
+ * Run an action with a `resolve` block: look its record up, then dispatch it
+ * with the record as `@resolved` in its token context. Without a record the
+ * action does not run and the reader is told why (`resolve.reason`).
+ *
+ * @param {object} action The action.
+ * @param {object} context The dispatch context.
+ * @return {Promise<unknown>} What the dispatch returns, or `{ ok: false }` without a record.
+ * @spec openspec/changes/screens-action-resolve/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
+ */
+async function dispatchResolved(action, context) {
+	const tokenCtx = context.tokenCtx || {}
+	const record = await resolveActionRecord(action.resolve, tokenCtx)
+	if (!record) {
+		const dialogs = await import('@nextcloud/dialogs')
+		if (typeof dialogs.showError === 'function') {
+			dialogs.showError(translateMessage(action.resolve.reason, context) || t('nextcloud-vue', 'Nothing to act on.'))
+		}
+		return { ok: false, error: new Error('resolve found no record') }
+	}
+	return dispatchAction(action, { ...context, resolvedRecord: record, tokenCtx: { ...tokenCtx, resolved: record } })
+}
+
 export function dispatchAction(action, context = {}) {
 	if (!action || typeof action !== 'object') {
 		// eslint-disable-next-line no-console
 		console.warn('[dispatchAction] Received invalid action:', action)
 		return
+	}
+
+	// An action with a `resolve` block looks its record up first, every time
+	// it runs, so it never acts on a record that closed since the page drew.
+	if (actionNeedsResolve(action) && !context.resolvedRecord) {
+		return dispatchResolved(action, context)
 	}
 
 	// Missing type is treated as "handler" for v1 backward compatibility
@@ -1023,7 +1080,7 @@ export function dispatchAction(action, context = {}) {
 			}
 			// A page of the instance outside this app (`/index.php/apps/...`)
 			// is a page load; the app's router does not know it.
-			if (typeof target === 'string' && target.startsWith('/index.php/')) {
+			if (isInstancePageTarget(target)) {
 				window.open(target, '_self')
 				break
 			}

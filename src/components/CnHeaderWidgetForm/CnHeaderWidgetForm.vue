@@ -5,14 +5,14 @@
 
 <template>
 	<div class="cn-header-widget-form">
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="title"
 			:label="t('nextcloud-vue', 'Title')"
 			:placeholder="t('nextcloud-vue', 'Header title')"
 			required
 			@update:modelValue="updateField('title', $event)" />
 
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="subtitle"
 			:label="t('nextcloud-vue', 'Subtitle (optional)')"
 			:placeholder="t('nextcloud-vue', 'Optional subtitle')"
@@ -84,7 +84,7 @@
 		</label>
 
 		<NcSelect
-			:modelValue="overlayMode"
+			:modelValue="effectiveOverlayMode"
 			:options="overlayModeOptions"
 			:inputLabel="t('nextcloud-vue', 'Overlay mode')"
 			:reduce="(option) => option.value"
@@ -92,7 +92,7 @@
 			:clearable="false"
 			@update:modelValue="updateField('overlayMode', $event)" />
 
-		<label v-if="overlayMode !== 'none'" class="cn-header-widget-form__color-label">
+		<label v-if="effectiveOverlayMode !== 'none'" class="cn-header-widget-form__color-label">
 			{{ t('nextcloud-vue', 'Overlay color') }}
 			<CnColorPicker
 				:value="overlayColor"
@@ -101,7 +101,7 @@
 				@clear="updateField('overlayColor', '')" />
 		</label>
 
-		<label v-if="overlayMode === 'tint'" class="cn-header-widget-form__field">
+		<label v-if="effectiveOverlayMode === 'tint'" class="cn-header-widget-form__field">
 			<span class="cn-header-widget-form__label">
 				{{ t('nextcloud-vue', 'Overlay opacity') }} ({{ overlayOpacity.toFixed(2) }})
 			</span>
@@ -142,17 +142,28 @@
 			:clearable="false"
 			@update:modelValue="updateField('verticalAlign', $event)" />
 
-		<!-- The banner fills its dashboard grid cell, so a fixed Height preset
-		     no longer changes anything — resize the widget on the grid instead.
-		     (The `height` field is kept in the saved content for back-compat
-		     but is no longer surfaced as a control.) -->
+		<!-- The banner fills its grid cell, so the preset only sets the
+		     starting height of a new header; afterwards it is resized on the
+		     grid, and the control is not offered when editing. -->
+		<NcSelect
+			v-if="!editingWidget"
+			:modelValue="height"
+			:options="heightOptions"
+			:inputLabel="t('nextcloud-vue', 'Height')"
+			:reduce="(option) => option.value"
+			label="label"
+			:clearable="false"
+			@update:modelValue="updateField('height', $event)" />
+		<p v-if="!editingWidget" class="cn-header-widget-form__hint">
+			{{ t('nextcloud-vue', 'The starting height. Resize the header on the dashboard afterwards.') }}
+		</p>
 
 		<fieldset class="cn-header-widget-form__fieldset">
 			<legend class="cn-header-widget-form__legend">
 				{{ t('nextcloud-vue', 'Call-to-action button (optional)') }}
 			</legend>
 
-			<NcTextField
+			<CnTranslatableTextField
 				:modelValue="ctaLabel"
 				:label="t('nextcloud-vue', 'Button text')"
 				:placeholder="t('nextcloud-vue', 'Sign up')"
@@ -180,6 +191,8 @@
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
 import CnColorPicker from '../CnColorPicker/CnColorPicker.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
+import { asWidgetText, hasWidgetText, trimWidgetText } from '../../utils/widgetText.js'
 import { embedAsDataUrl, extractTransportUrl, readFileAsDataUrl, warnUploadFnDeprecated } from '../../utils/widgetUpload.js'
 
 const ALLOWED_OVERLAY_MODES = ['none', 'tint', 'gradient-bottom']
@@ -194,7 +207,6 @@ const DEFAULT_CONTENT = Object.freeze({
 	backgroundImageUrl: '',
 	backgroundImageFileId: null,
 	backgroundColor: '',
-	overlayMode: 'none',
 	overlayColor: '',
 	overlayOpacity: 0.4,
 	textColor: '',
@@ -203,6 +215,28 @@ const DEFAULT_CONTENT = Object.freeze({
 	height: 'medium',
 	cta: null,
 })
+
+/**
+ * The content keys this form edits. Every other key of the stored content
+ * (a renderer option the form has no field for, such as `banner`,
+ * `showWeek`, `greetingLine`, `kicker` or `emblem`) is kept as it was, so
+ * editing a header never turns it back into a plain one.
+ */
+const FORM_KEYS = Object.freeze([...Object.keys(DEFAULT_CONTENT), 'greeting', 'showDate', 'plain', 'overlayMode'])
+
+/**
+ * The stored content keys the form has no field for.
+ *
+ * @param {object} content The stored content blob.
+ * @return {object} The keys outside `FORM_KEYS`, unchanged.
+ * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+ */
+function keptContent(content) {
+	if (!content || typeof content !== 'object' || Array.isArray(content)) {
+		return {}
+	}
+	return Object.fromEntries(Object.entries(content).filter(([key]) => !FORM_KEYS.includes(key)))
+}
 
 /**
  * CnHeaderWidgetForm — the `CnAddWidgetModal` sub-form for creating or editing
@@ -219,6 +253,7 @@ export default {
 	name: 'CnHeaderWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		NcTextField,
 		NcSelect,
 		NcButton,
@@ -297,8 +332,8 @@ export default {
 		const initial = (this.editingWidget && this.editingWidget.content) || this.value || {}
 		const cta = (initial.cta && typeof initial.cta === 'object') ? initial.cta : null
 		return {
-			title: typeof initial.title === 'string' ? initial.title : DEFAULT_CONTENT.title,
-			subtitle: typeof initial.subtitle === 'string' ? initial.subtitle : DEFAULT_CONTENT.subtitle,
+			title: asWidgetText(initial.title, DEFAULT_CONTENT.title),
+			subtitle: asWidgetText(initial.subtitle, DEFAULT_CONTENT.subtitle),
 			greeting: initial.greeting === true || initial.greeting === 'full' || initial.greeting === 'first',
 			// `"full"` (whole display name) is a manifest choice; kept as written.
 			greetingMode: initial.greeting === 'full' ? 'full' : true,
@@ -316,9 +351,11 @@ export default {
 				? initial.backgroundColor
 				: DEFAULT_CONTENT.backgroundColor,
 
+			// Empty until chosen: an unset mode is stored as no value, so the
+			// renderer keeps its default (`tint` over an image, else `none`).
 			overlayMode: ALLOWED_OVERLAY_MODES.includes(initial.overlayMode)
 				? initial.overlayMode
-				: DEFAULT_CONTENT.overlayMode,
+				: '',
 
 			overlayColor: typeof initial.overlayColor === 'string'
 				? initial.overlayColor
@@ -344,7 +381,7 @@ export default {
 				? initial.height
 				: DEFAULT_CONTENT.height,
 
-			ctaLabel: cta && typeof cta.label === 'string' ? cta.label : '',
+			ctaLabel: cta ? asWidgetText(cta.label) : '',
 			ctaUrl: cta && typeof cta.url === 'string' ? cta.url : '',
 			ctaStyle: (cta && ALLOWED_CTA_STYLES.includes(cta.style)) ? cta.style : 'primary',
 			uploading: false,
@@ -352,10 +389,25 @@ export default {
 			// The picked-but-not-yet-uploaded file. Upload is deferred to commit()
 			// so nothing is written on selection.
 			pendingFile: null,
+			// Stored keys the form has no field for, written back unchanged.
+			keptContent: keptContent(initial),
 		}
 	},
 
 	computed: {
+		/**
+		 * The overlay mode the select shows and the overlay fields follow: the
+		 * chosen one, else the renderer's default (`tint` over an image).
+		 *
+		 * @return {string} `none`, `tint` or `gradient-bottom`.
+		 */
+		effectiveOverlayMode() {
+			if (this.overlayMode) {
+				return this.overlayMode
+			}
+			return this.backgroundImageUrl || this.backgroundImageFileId !== null || this.pendingFile ? 'tint' : 'none'
+		},
+
 		/** Overlay-mode select options. */
 		overlayModeOptions() {
 			return [
@@ -404,7 +456,7 @@ export default {
 
 		/** The assembled CTA object, or null when both fields are empty. */
 		ctaPayload() {
-			const label = typeof this.ctaLabel === 'string' ? this.ctaLabel.trim() : ''
+			const label = trimWidgetText(this.ctaLabel)
 			const url = typeof this.ctaUrl === 'string' ? this.ctaUrl.trim() : ''
 			if (label === '' && url === '') {
 				return null
@@ -438,19 +490,21 @@ export default {
 		},
 
 		/**
-		 * The full content blob assembled from the current field values.
+		 * The full content blob assembled from the current field values, on
+		 * top of the stored keys the form has no field for (`keptContent`).
 		 *
 		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		assembledContent() {
 			return {
+				...this.keptContent,
 				...this.greetingContent,
 				title: this.title,
 				subtitle: this.subtitle,
 				backgroundImageUrl: this.backgroundImageUrl,
 				backgroundImageFileId: this.backgroundImageFileId,
 				backgroundColor: this.backgroundColor,
-				overlayMode: this.overlayMode,
+				...(this.overlayMode ? { overlayMode: this.overlayMode } : {}),
 				overlayColor: this.overlayColor,
 				overlayOpacity: this.overlayOpacity,
 				textColor: this.textColor,
@@ -591,7 +645,7 @@ export default {
 		validate() {
 			const errors = []
 			// A greeting is the heading, so a greeting header needs no title.
-			if (!this.greeting && (typeof this.title !== 'string' || this.title.trim() === '')) {
+			if (!this.greeting && !hasWidgetText(this.title)) {
 				errors.push(t('nextcloud-vue', 'Title is required'))
 			}
 			if (typeof this.backgroundImageUrl === 'string'
@@ -599,7 +653,7 @@ export default {
 				&& /^(https?:\/\/|data:|blob:|\/)/i.test(this.backgroundImageUrl.trim()) === false) {
 				errors.push(t('nextcloud-vue', 'Background image must be a URL or an uploaded image'))
 			}
-			const labelEmpty = typeof this.ctaLabel !== 'string' || this.ctaLabel.trim() === ''
+			const labelEmpty = !hasWidgetText(this.ctaLabel)
 			const urlEmpty = typeof this.ctaUrl !== 'string' || this.ctaUrl.trim() === ''
 			if (labelEmpty !== urlEmpty) {
 				errors.push(t('nextcloud-vue', 'Call-to-action requires both label and URL'))
@@ -687,6 +741,12 @@ export default {
 
 .cn-header-widget-form__range {
 	width: 100%;
+}
+
+.cn-header-widget-form__hint {
+	margin: -4px 0 0;
+	font-size: 13px;
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-header-widget-form__fieldset {

@@ -981,8 +981,13 @@ export default {
 				return
 			}
 			try {
+				// The CommonJS build, not '@mdi/js': an import() of the package uses
+				// every export of its module, and webpack shares that module with the
+				// app's own `import { mdiX } from '@mdi/js'`, so the whole pack (2.5 MB)
+				// landed in the app's main bundle. A separate file keeps the app's
+				// imports tree-shaken; the full set loads only here.
 				const [mdi, adapters] = await Promise.all([
-					import(/* webpackChunkName: "cn-icons-mdi" */ '@mdi/js'),
+					import(/* webpackChunkName: "cn-icons-mdi" */ '@mdi/js/commonjs/mdi.js'),
 					import('../CnIconPicker/iconCatalogues.js'),
 				])
 				this.mdiCatalogue = adapters.fromMdiJs(mdi)
@@ -1367,7 +1372,17 @@ export default {
 	grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
 	gap: 4px;
 	max-height: 260px;
+	overflow-x: hidden;
 	overflow-y: auto;
+}
+
+/* The cells wrap to the grid's columns. A theme's button rule (thematiq's
+   nldesign: `min-width: max-content`, 8px 16px padding) outranks the cell's
+   own class and made every cell wider than its column, so the grid scrolled
+   sideways; naming the grid raises the cell's rule above it. */
+.cn-icon-browser-panel__grid > .cn-icon-browser-panel__cell {
+	min-width: 0;
+	padding: 6px;
 }
 
 .cn-icon-browser-panel__cell {

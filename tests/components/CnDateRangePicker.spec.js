@@ -218,7 +218,9 @@ describe('CnDateRangePicker', () => {
 			stubs,
 		})
 		const fromPicker = wrapper.findAllComponents({ name: 'NcDateTimePicker' }).at(0)
-		fromPicker.vm.$emit('change', new Date('2026-03-15T08:30:00Z'))
+		// NcDateTimePicker's Vue-3 line emits `update:modelValue` and no
+		// `change`: a listener on `change` never ran, so a typed date was lost.
+		fromPicker.vm.$emit('update:modelValue', new Date('2026-03-15T08:30:00Z'))
 		await wrapper.vm.$nextTick()
 		const event = wrapper.emitted('input')[0][0]
 		expect(event.preset).toBe('custom')
@@ -232,12 +234,25 @@ describe('CnDateRangePicker', () => {
 			stubs,
 		})
 		const toPicker = wrapper.findAllComponents({ name: 'NcDateTimePicker' }).at(1)
-		toPicker.vm.$emit('change', new Date('2026-03-20T08:30:00Z'))
+		toPicker.vm.$emit('update:modelValue', new Date('2026-03-20T08:30:00Z'))
 		await wrapper.vm.$nextTick()
 		const event = wrapper.emitted('input')[0][0]
 		expect(event.preset).toBe('custom')
 		expect(event.from).toBe(baseValue.from)
 		expect(event.to).toBe('2026-03-20T23:59:59.999Z')
+	})
+
+	it('a cleared from-picker emits a null from and keeps the to end', async () => {
+		const wrapper = mount(CnDateRangePicker, {
+			propsData: { value: baseValue },
+			stubs,
+		})
+		const fromPicker = wrapper.findAllComponents({ name: 'NcDateTimePicker' }).at(0)
+		fromPicker.vm.$emit('update:modelValue', null)
+		await wrapper.vm.$nextTick()
+		const event = wrapper.emitted('input')[0][0]
+		expect(event.from).toBe(null)
+		expect(event.to).toBe(baseValue.to)
 	})
 
 	it('disabled prop forwards to both pickers and the preset select', () => {

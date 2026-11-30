@@ -14,6 +14,7 @@
  */
 
 import { cnFetchJson } from './cnFetch.js'
+import { readRelatedOnce } from './readRelatedOnce.js'
 import { evaluateVisibleWhenLocal, isLocallyDecidableVisibleWhen, isWorkspaceCondition } from './visibleWhen.js'
 
 /**
@@ -66,10 +67,12 @@ export function visibilityContextRefs(context, record) {
  *
  * @param {Array<{key: string, register: string, schema: string, id: string}>} refs From {@link visibilityContextRefs}.
  * @param {Map<string, object|null>} [cache] Rows already read, by `register/schema/id`.
+ * @param {function(Promise): void} [track] Told of each read while it runs (the object store's `trackWholeRowRead`).
  * @return {Promise<object>} `{ <name>: row | null }`.
  * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
+ * @spec openspec/changes/related-record-read-once/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
  */
-export async function fetchVisibilityRows(refs, cache) {
+export async function fetchVisibilityRows(refs, cache, track = null) {
 	const rows = {}
 	await Promise.all((refs || []).map(async (ref) => {
 		if (!ref.id) {
@@ -83,7 +86,12 @@ export async function fetchVisibilityRows(refs, cache) {
 		}
 		let row
 		try {
-			const body = await cnFetchJson(`/apps/openregister/api/objects/${encodeURIComponent(ref.register)}/${encodeURIComponent(ref.schema)}/${encodeURIComponent(ref.id)}`)
+			// Shared with the data cards of the page, which name the same records.
+			const read = readRelatedOnce(cacheKey, () => cnFetchJson(`/apps/openregister/api/objects/${encodeURIComponent(ref.register)}/${encodeURIComponent(ref.schema)}/${encodeURIComponent(ref.id)}`))
+			if (typeof track === 'function') {
+				track(read)
+			}
+			const body = await read
 			row = body && typeof body === 'object' ? body : null
 		} catch {
 			row = null

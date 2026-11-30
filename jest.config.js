@@ -75,7 +75,9 @@ module.exports = {
 		// runnable here. `marked` is the same story: from 16 on it ships ESM
 		// only (`lib/marked.esm.js`), so the markdown suites fail to load
 		// against the marked 18 the fleet installs unless it is transformed.
-		'/node_modules/(?!(@nextcloud|@vueuse|vue-material-design-icons|pinia|nostics|@vue/devtools-api|@vue/devtools-kit|@vue/devtools-shared|perfect-debounce|birpc|hookable|vue-codemirror6|codemirror|@codemirror|@ckpack|marked)/)',
+		// `gridstack` ships ESM; `import 'gridstack'` stays on the mock below,
+		// while a spec that imports `gridstack/dist/...` runs the real engine.
+		'/node_modules/(?!(@nextcloud|@vueuse|vue-material-design-icons|pinia|nostics|@vue/devtools-api|@vue/devtools-kit|@vue/devtools-shared|perfect-debounce|birpc|hookable|vue-codemirror6|codemirror|@codemirror|@ckpack|marked|gridstack)/)',
 	],
 	moduleNameMapper: {
 		// pinia >= 4 loads @vue/devtools-api, which registers a devtools backend
@@ -96,12 +98,15 @@ module.exports = {
 		'^vue$': '<rootDir>/tests/support/vueSingleton.js',
 		'\\.(css)$': 'jest-transform-stub',
 		'^@toast-ui/editor$': '<rootDir>/tests/__mocks__/toast-ui-editor.js',
-		'^@mdi/js$': '<rootDir>/tests/__mocks__/mdi-js.js',
+		'^@mdi/js(/commonjs/mdi\\.js)?$': '<rootDir>/tests/__mocks__/mdi-js.js',
 		'^vue-codemirror6$': '<rootDir>/tests/__mocks__/vue-codemirror6.js',
 		'^@codemirror/lang-json$': '<rootDir>/tests/__mocks__/codemirror-lang-json.js',
 		'^@codemirror/lang-xml$': '<rootDir>/tests/__mocks__/codemirror-lang-xml.js',
 		'^@codemirror/lang-html$': '<rootDir>/tests/__mocks__/codemirror-lang-html.js',
 		'^@nextcloud/vue$': '<rootDir>/tests/__mocks__/nextcloud-vue.js',
+		// Components loaded on demand by their own path.
+		'^@nextcloud/vue/components/NcDateTimePicker$': '<rootDir>/tests/__mocks__/nextcloud-vue-component.js',
+		'^@nextcloud/vue/components/NcRichContenteditable$': '<rootDir>/tests/__mocks__/nextcloud-vue-rich-contenteditable.js',
 		'^@nextcloud/axios$': '<rootDir>/tests/__mocks__/nextcloud-axios.js',
 		// `@nextcloud/files` 4.x ships ESM only, with an `import` condition and
 		// no `require`, so jest's CommonJS resolver cannot load it. The mock

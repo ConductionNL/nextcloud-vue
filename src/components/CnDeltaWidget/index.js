@@ -9,25 +9,31 @@
  * `CnWidgetStyleEditorModal`.
  */
 
-import CnDeltaWidgetForm from '../CnDeltaWidgetForm/CnDeltaWidgetForm.vue'
-import CnDeltaWidget from './CnDeltaWidget.vue'
+import { lazyComponent } from '../../utils/lazyComponent.js'
 import { registerDashboardWidget } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
 
+const LazyCnDeltaWidgetForm = lazyComponent(() => import('../CnDeltaWidgetForm/CnDeltaWidgetForm.vue'), 'CnDeltaWidgetForm')
+const LazyCnDeltaWidget = lazyComponent(() => import('./CnDeltaWidget.vue'), 'CnDeltaWidget')
+
 registerDashboardWidget('delta', {
-	renderer: CnDeltaWidget,
-	form: CnDeltaWidgetForm,
+	placeholder: 'counter',
+	renderer: LazyCnDeltaWidget,
+	form: LazyCnDeltaWidgetForm,
 	defaultContent: {
 		label: '',
 		icon: 'Cash',
 		format: { style: 'number', currency: 'EUR', decimals: 0 },
 		source: { register: '', schema: '', metric: 'count', field: '', goodDirection: 'up', current: { filter: {} }, previous: { filter: {} } },
 	},
+	// What a widget picker's miniature draws with `preview` set.
+	sampleContent: { label: 'Requests this week', icon: 'TrendingUp', format: { style: 'number', decimals: 0 }, source: { goodDirection: 'up' }, sampleValue: 18, samplePrevious: 14 },
 	displayName: 'Comparison / delta',
+	translatable: ['label'],
 	icon: 'TrendingUp',
 	// Self-contained card surface — rendered flush and centred (no inner
 	// scrollbar). See CnDashboardPage.isCardWidget.
 	card: true,
 })
 
-export { CnDeltaWidget }
-export default CnDeltaWidget
+export { default as CnDeltaWidget } from './CnDeltaWidget.vue'
+export { default } from './CnDeltaWidget.vue'

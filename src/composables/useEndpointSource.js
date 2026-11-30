@@ -215,6 +215,33 @@ export function invalidateEndpointSourceCache() {
 }
 
 /**
+ * Remember a GET answer another reader just received, as if this cache had read it.
+ *
+ * A `visibleWhen` endpoint condition reads its url before the widget it gates
+ * mounts, and a widget whose `endpointSource` names the same url then read it
+ * again (pipelinq My work: `my-work/team` twice per load). The condition's
+ * answer is handed here when it arrives, so the widget's first read is served
+ * from it. It never replaces an entry: a read in flight or a cached answer
+ * stays as it is.
+ *
+ * @param {string} url The app-relative url, as the endpointSource writes it (tokens resolved, no params).
+ * @param {unknown} body The parsed JSON answer.
+ * @return {void}
+ * @spec openspec/changes/condition-reads-shared-with-endpoint-sources/specs/visible-when-reads/spec.md#requirement-a-condition-read-serves-the-same-endpoint-source-read
+ */
+export function rememberEndpointResponse(url, body) {
+	if (typeof url !== 'string' || url === '') {
+		return
+	}
+	const key = endpointCacheKey({ method: 'GET', url, params: {} })
+	const entry = responseCache.get(key)
+	if (entry && (entry.pending || (Date.now() - entry.timestamp) < ENDPOINT_SOURCE_TTL_MS)) {
+		return
+	}
+	responseCache.set(key, { promise: Promise.resolve(body), timestamp: Date.now(), refresh: null, pending: false })
+}
+
+/**
  * Fetch the shared response body for a resolved request, deduping concurrent
  * identical requests and caching for {@link ENDPOINT_SOURCE_TTL_MS}. An
  * errored fetch drops its cache entry so the next call retries.
@@ -442,7 +469,11 @@ export function useEndpointSource(source, options) {
 	 *
 	 * @param {boolean} [force] Bypass the shared cache (refresh semantics).
 	 * @param {object} [refresh] The refresh event's payload, shared by its widgets.
-	 * @return {Promise<void>}
+	 * @return {Promise<boolean|undefined>} `true` when the read answered, `false`
+	 *   when it failed, `undefined` when there was nothing to read or a newer
+	 *   read took over. A page refresh (`autoRefresh`) reads this through
+	 *   `waitUntil` to tell a failing page from a quiet one.
+	 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-says-when-its-data-may-be-outdated
 	 */
 	async function load(force, refresh) {
 		const cfg = read(source)
@@ -481,6 +512,7 @@ export function useEndpointSource(source, options) {
 			data.value = payload === undefined ? null : payload
 			body.value = answer === undefined ? null : answer
 			truncated.value = isTruncatedBody(answer)
+			return true
 		} catch (e) {
 			if (seq !== fetchSeq) {
 				return
@@ -490,6 +522,7 @@ export function useEndpointSource(source, options) {
 			refusal.value = refused.value ? endpointServerMessage(e) : ''
 			data.value = null
 			body.value = null
+			return false
 		} finally {
 			if (seq === fetchSeq) {
 				// Forced refetches hold `loading` to MIN_FORCED_LOADING_MS so

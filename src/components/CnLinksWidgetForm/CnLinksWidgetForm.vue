@@ -12,12 +12,13 @@
 				:key="sIdx"
 				class="cn-links-form__section">
 				<div class="cn-links-form__section-header">
-					<input
-						type="text"
+					<CnTranslatableTextField
+						as="input"
 						class="cn-links-form__section-title"
-						:value="section.title"
+						:modelValue="section.title"
+						:label="t('nextcloud-vue', 'Section title')"
 						:placeholder="t('nextcloud-vue', 'Section title')"
-						@input="updateSectionTitle(sIdx, $event.target.value)">
+						@update:modelValue="updateSectionTitle(sIdx, $event)" />
 					<div class="cn-links-form__section-actions">
 						<button
 							type="button"
@@ -51,12 +52,13 @@
 						:key="lIdx"
 						class="cn-links-form__link-row"
 						:class="{ 'cn-links-form__link-row--invalid': linkErrors[sIdx] && linkErrors[sIdx][lIdx] }">
-						<input
-							type="text"
+						<CnTranslatableTextField
+							as="input"
 							class="cn-links-form__input"
-							:value="link.label"
+							:modelValue="link.label"
+							:label="t('nextcloud-vue', 'Label')"
 							:placeholder="t('nextcloud-vue', 'Label')"
-							@input="updateLink(sIdx, lIdx, 'label', $event.target.value)">
+							@update:modelValue="updateLink(sIdx, lIdx, 'label', $event)" />
 						<input
 							type="text"
 							class="cn-links-form__input"
@@ -68,13 +70,14 @@
 							:value="link.icon"
 							allowUrl
 							@input="updateLink(sIdx, lIdx, 'icon', $event)" />
-						<input
+						<CnTranslatableTextField
 							v-if="showLinkDescriptions"
-							type="text"
+							as="input"
 							class="cn-links-form__input"
-							:value="link.description"
+							:modelValue="link.description"
+							:label="t('nextcloud-vue', 'Description (optional)')"
 							:placeholder="t('nextcloud-vue', 'Description (optional)')"
-							@input="updateLink(sIdx, lIdx, 'description', $event.target.value)">
+							@update:modelValue="updateLink(sIdx, lIdx, 'description', $event)" />
 						<button
 							type="button"
 							class="cn-links-form__btn cn-links-form__btn--small"
@@ -125,8 +128,14 @@
 					max="6"
 					:value="columns"
 					class="cn-links-form__input cn-links-form__input--narrow"
-					@input="updateOption('columns', clampColumns($event.target.value))">
+					@input="onColumnsInput($event)">
 			</label>
+			<p
+				v-if="columnsNotice"
+				class="cn-links-form__notice"
+				role="alert">
+				{{ columnsNotice }}
+			</p>
 
 			<label class="cn-links-form__option">
 				<span>{{ t('nextcloud-vue', 'Layout') }}</span>
@@ -135,6 +144,7 @@
 					class="cn-links-form__input"
 					@change="updateOption('linkLayout', $event.target.value)">
 					<option value="card">{{ t('nextcloud-vue', 'Card') }}</option>
+					<option value="card-row">{{ t('nextcloud-vue', 'Card with address') }}</option>
 					<option value="inline">{{ t('nextcloud-vue', 'Inline') }}</option>
 					<option value="icon-only">{{ t('nextcloud-vue', 'Icon only') }}</option>
 				</select>
@@ -187,9 +197,12 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { isPrototypeKey } from '../../utils/prototypeKeys.js'
+import { asWidgetText, hasWidgetText } from '../../utils/widgetText.js'
+import { isSafeRelativePath } from '../../utils/widgetUrl.js'
 
-const VALID_LAYOUTS = Object.freeze(['card', 'inline', 'icon-only'])
+const VALID_LAYOUTS = Object.freeze(['card', 'card-row', 'inline', 'icon-only'])
 const VALID_SIZES = Object.freeze(['small', 'medium', 'large'])
 
 const DEFAULT_CONTENT = Object.freeze({
@@ -212,16 +225,17 @@ function makeEmptyLink() {
 }
 
 /**
- * Build an empty section with one link.
+ * Build an empty section with no links; the user adds rows with Add link.
  *
  * @return {{title: string, links: object[]}} the empty section.
  */
 function makeEmptySection() {
-	return { title: '', links: [makeEmptyLink()] }
+	return { title: '', links: [] }
 }
 
 /**
- * URL sanitiser — accepts http(s) and root-relative URLs (without `..`).
+ * URL sanitiser — accepts http(s) URLs and safe relative paths: root-relative
+ * without `..`, or a single leading `../` step.
  *
  * @param {string} url the candidate URL.
  * @return {string|null} an error message, or `null` when valid.
@@ -231,10 +245,7 @@ function validateUrl(url) {
 		return t('nextcloud-vue', 'Link URL is required')
 	}
 	const trimmed = url.trim()
-	if (trimmed.startsWith('/')) {
-		if (trimmed.includes('..')) {
-			return t('nextcloud-vue', 'Invalid URL — use HTTP(S) or relative paths.')
-		}
+	if (isSafeRelativePath(trimmed)) {
 		return null
 	}
 	if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
@@ -258,6 +269,7 @@ export default {
 	name: 'CnLinksWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		CnIconBrowser,
 	},
 
@@ -305,6 +317,7 @@ export default {
 			showLinkDescriptions: initial.showLinkDescriptions === undefined ? DEFAULT_CONTENT.showLinkDescriptions : Boolean(initial.showLinkDescriptions),
 			linkErrors: [],
 			firstError: '',
+			columnsNotice: '',
 		}
 	},
 
@@ -336,13 +349,13 @@ export default {
 		 */
 		cloneSections(sections) {
 			return sections.map((section) => ({
-				title: typeof section?.title === 'string' ? section.title : '',
+				title: asWidgetText(section?.title),
 				links: Array.isArray(section?.links)
 					? section.links.map((link) => ({
-							label: typeof link?.label === 'string' ? link.label : '',
+							label: asWidgetText(link?.label),
 							url: typeof link?.url === 'string' ? link.url : '',
 							icon: typeof link?.icon === 'string' ? link.icon : '',
-							description: typeof link?.description === 'string' ? link.description : '',
+							description: asWidgetText(link?.description),
 						}))
 					: [],
 			}))
@@ -360,6 +373,29 @@ export default {
 				return DEFAULT_CONTENT.columns
 			}
 			return Math.max(1, Math.min(6, Math.round(num)))
+		},
+
+		/**
+		 * Columns input handler: an out-of-range number is clamped to 1–6, the
+		 * field shows the clamped value and a notice says what changed. An
+		 * empty field waits for the user to type a number.
+		 *
+		 * @param {InputEvent} event the input event.
+		 * @return {void}
+		 */
+		onColumnsInput(event) {
+			const raw = String(event.target.value ?? '').trim()
+			if (raw === '') {
+				return
+			}
+			const clamped = this.clampColumns(raw)
+			if (Number(raw) === clamped) {
+				this.columnsNotice = ''
+			} else {
+				this.columnsNotice = t('nextcloud-vue', 'Columns run from 1 to 6, so {typed} became {clamped}.', { typed: raw, clamped })
+				event.target.value = String(clamped)
+			}
+			this.updateOption('columns', clamped)
 		},
 
 		/**
@@ -530,7 +566,7 @@ export default {
 					return
 				}
 				section.links.forEach((link, lIdx) => {
-					if (typeof link.label !== 'string' || link.label.trim() === '') {
+					if (!hasWidgetText(link.label)) {
 						const msg = t('nextcloud-vue', 'Link label is required')
 						sectionErrors[lIdx] = msg
 						errors.push(msg)
@@ -556,6 +592,12 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
+}
+
+.cn-links-form__notice {
+	margin: 0;
+	color: var(--color-warning-text, var(--color-main-text));
+	font-size: 13px;
 }
 
 .cn-links-form__sections {

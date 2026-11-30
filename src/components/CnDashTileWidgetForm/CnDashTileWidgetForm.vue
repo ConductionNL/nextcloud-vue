@@ -5,7 +5,7 @@
 
 <template>
 	<div class="cn-dash-tile-form">
-		<NcTextField
+		<CnTranslatableTextField
 			:modelValue="title"
 			:label="t('nextcloud-vue', 'Title')"
 			:placeholder="t('nextcloud-vue', 'Tile title')"
@@ -66,7 +66,9 @@ import { translate as t } from '@nextcloud/l10n'
 import { NcSelect, NcTextField } from '@nextcloud/vue'
 import CnColorPicker from '../CnColorPicker/CnColorPicker.vue'
 import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
+import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { isSvgPath } from '../../utils/iconUtils.js'
+import { hasWidgetText } from '../../utils/widgetText.js'
 import { isCustomIconUrl } from '../CnWidgetGrid/widgetIcons.js'
 
 const DEFAULT_CONTENT = Object.freeze({
@@ -97,6 +99,7 @@ export default {
 	name: 'CnDashTileWidgetForm',
 
 	components: {
+		CnTranslatableTextField,
 		NcTextField,
 		NcSelect,
 		CnIconBrowser,
@@ -247,7 +250,7 @@ export default {
 		 */
 		validate() {
 			const errors = []
-			if (typeof this.title !== 'string' || this.title.trim() === '') {
+			if (!hasWidgetText(this.title)) {
 				errors.push(t('nextcloud-vue', 'Tile title is required'))
 			}
 			if (typeof this.linkValue !== 'string' || this.linkValue.trim() === '') {

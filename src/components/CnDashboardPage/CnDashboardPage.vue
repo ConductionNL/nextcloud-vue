@@ -117,6 +117,19 @@
 				</p>
 			</div>
 			<div class="cn-dashboard-page__header-actions">
+				<!-- `download: true`: save the figures the page shows as CSV
+				     (dashboard-download-csv). Disabled until they are read. -->
+				<NcButton
+					v-if="download"
+					variant="secondary"
+					:disabled="!downloadReady"
+					data-testid="cn-dashboard-download"
+					@click="saveDownload">
+					<template #icon>
+						<Download :size="20" />
+					</template>
+					{{ t('nextcloud-vue', 'Download') }}
+				</NcButton>
 				<!-- The page's view switch (`views`), unless a greeting header
 				     widget on the page draws it. Its options control the view
 				     region below the grid. -->
@@ -151,6 +164,43 @@
 					v-else-if="boardSecondaryHeaderActions.length"
 					:actions="boardSecondaryHeaderActions"
 					data-testid="cn-dashboard-page-header-actions-secondary" />
+				<!-- `notificationsBadge`: the user's unread notifications of the
+				     app, as a count that opens their list; nothing at 0. -->
+				<CnNotificationsBadge
+					v-if="notificationsBadgeAppId"
+					:appId="notificationsBadgeAppId" />
+				<!-- `autoRefresh`: a refresh button in the header that reads
+				     every widget again at once; it spins while they read. -->
+				<NcButton
+					v-if="autoRefreshConfig && autoRefreshConfig.button && !(headerActionsOffViewport && showActionsMenu && showRefresh)"
+					variant="tertiary"
+					class="cn-dashboard-page__refresh"
+					:class="{ 'cn-dashboard-page__refresh--busy': autoRefreshBusy }"
+					:aria-label="refreshLabel"
+					:title="refreshLabel"
+					:aria-busy="autoRefreshBusy ? 'true' : 'false'"
+					:disabled="autoRefreshBusy"
+					data-testid="cn-dashboard-page-refresh"
+					@click="runPageRefresh">
+					<template #icon>
+						<Refresh :size="20" />
+					</template>
+				</NcButton>
+				<!-- `layoutPanel`: opens the side panel where the user shows,
+				     hides and reorders the page's sections. -->
+				<NcButton
+					v-if="layoutPanel && !phoneMenuItemsShown"
+					ref="layoutPanelButton"
+					variant="secondary"
+					:aria-pressed="layoutPanelOpen ? 'true' : 'false'"
+					:aria-expanded="layoutPanelOpen ? 'true' : 'false'"
+					data-testid="cn-dashboard-page-layout-panel-button"
+					@click="setLayoutPanel(!layoutPanelOpen)">
+					<template #icon>
+						<ViewDashboardEditOutline :size="20" />
+					</template>
+					{{ t('nextcloud-vue', 'Arrange page') }}
+				</NcButton>
 				<NcButton
 					v-if="allowEdit"
 					:variant="isEditing ? 'primary' : 'secondary'"
@@ -206,10 +256,63 @@
 					<!-- @slot action-items Additional NcActionButton-family
 					     items appended inside the page-level overflow menu,
 					     after Refresh / Documentation / Request a feature. -->
-					<template v-if="hasActionItemsSlot" #action-items>
+					<template v-if="hasActionItemsSlot || phoneMenuItemsShown" #action-items>
+						<!-- On a phone, where `headerActionsViewport: "wide"` keeps
+						     the header to its title and this menu, the header
+						     actions and Arrange page are items of this menu
+						     (PqMobiel: one Actions button). -->
+						<template v-if="phoneMenuItemsShown">
+							<template v-for="entry in phoneHeaderEntries">
+								<NcActionLink
+									v-if="entry.href"
+									:key="`${entry.id}-link`"
+									:href="entry.href"
+									:target="entry.linkTarget || undefined"
+									:data-testid="entry.testid">
+									<template v-if="entry.iconName || entry.iconClass" #icon>
+										<CnIcon v-if="entry.iconName" :name="entry.iconName" :size="20" />
+										<span v-else :class="entry.iconClass" />
+									</template>
+									{{ entry.label }}
+								</NcActionLink>
+								<NcActionButton
+									v-else
+									:key="entry.id"
+									:data-testid="entry.testid"
+									:disabled="entry.disabled"
+									:aria-pressed="entry.pressed === null || entry.pressed === undefined ? null : String(entry.pressed)"
+									:closeAfterClick="true"
+									@click="entry.run()">
+									<template v-if="entry.iconName || entry.iconClass" #icon>
+										<CnIcon v-if="entry.iconName" :name="entry.iconName" :size="20" />
+										<span v-else :class="entry.iconClass" />
+									</template>
+									{{ entry.label }}
+								</NcActionButton>
+							</template>
+							<NcActionButton
+								v-if="layoutPanel"
+								key="cn-dashboard-page-layout-panel-item"
+								data-testid="cn-dashboard-page-layout-panel-item"
+								:closeAfterClick="true"
+								@click="setLayoutPanel(true)">
+								<template #icon>
+									<ViewDashboardEditOutline :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Arrange page') }}
+							</NcActionButton>
+						</template>
 						<slot name="action-items" />
 					</template>
 				</CnActionsMenu>
+				<!-- The header actions folded into the menu above own their
+				     dialogs here and draw nothing themselves. -->
+				<CnActionButtons
+					v-if="foldedHeaderActions.length"
+					:actions="foldedHeaderActions"
+					display="menu"
+					data-testid="cn-dashboard-page-header-actions-folded"
+					@entries="phoneHeaderEntries = $event" />
 				<!-- Board look: the row reads the secondary header actions, Edit
 				     layout, Actions, the buildiq square, then the primary header
 				     actions rightmost (screens-dashboard-parity). -->
@@ -224,6 +327,33 @@
 				</template>
 			</div>
 		</div>
+
+		<!-- `autoRefresh`: the reads keep failing and what the page shows
+		     is older than `staleAfterSeconds`. The widgets stay as they are. -->
+		<div
+			v-if="autoRefreshStale"
+			class="cn-dashboard-page__stale"
+			role="status"
+			data-testid="cn-dashboard-page-stale">
+			<span>{{ staleText }}</span>
+			<NcButton
+				variant="secondary"
+				:disabled="autoRefreshBusy"
+				data-testid="cn-dashboard-page-stale-retry"
+				@click="runPageRefresh">
+				{{ t('nextcloud-vue', 'Retry') }}
+			</NcButton>
+		</div>
+
+		<!-- The layout panel (`layoutPanel`): a side panel at the right
+		     edge, over the page, that lists the grid's sections. -->
+		<CnDashboardLayoutPanel
+			v-if="layoutPanel && layoutPanelOpen"
+			class="cn-dashboard-page__layout-panel"
+			:items="layoutPanelItems"
+			@close="setLayoutPanel(false)"
+			@reset="resetLayout"
+			@save="saveLayoutPanel" />
 
 		<!-- The switch row (screens-dashboard-greeting-header): in the board
 		     look the page's view switch sits under the header, left, and the
@@ -425,12 +555,10 @@
 		<!-- Loading state -->
 		<NcLoadingIcon v-if="loading" />
 
-		<!-- Widget predicates still settling: hold the grid's first paint
-		     so a conditional widget is present or absent from the first
-		     frame instead of popping in after load and reflowing the page.
-		     Edit mode skips the gate — it renders the authored layout with
-		     every widget regardless of conditions. -->
-		<NcLoadingIcon v-else-if="!widgetConditionsSettled && !gridEditable" />
+		<!-- Widget predicates still settling no longer hold the grid: every
+		     card renders at once and a conditional widget whose verdict is
+		     not in yet shows its own loading state in its cell
+		     (isPendingWidget), so no widget holds up the first render. -->
 
 		<!-- Empty state. Suppressed when the page renders declarative body
 		     sections (before-grid / after-grid / end): a page can legitimately
@@ -477,7 +605,9 @@
 		     in the emitted layout. -->
 		<CnKpiGrid
 			v-if="gridSectionsShown && kpiRowItems.length > 0"
+			ref="kpiRow"
 			:columns="kpiColumns"
+			:style="kpiRowHeldPx ? { minHeight: `${kpiRowHeldPx}px` } : undefined"
 			class="cn-dashboard-page__kpi-row"
 			data-testid="cn-dashboard-page-kpi-row">
 			<div
@@ -485,8 +615,35 @@
 				:key="`kpi-${item.widgetId}`"
 				class="cn-dashboard-page__kpi-cell"
 				:data-testid="`cn-dashboard-page-kpi-${item.widgetId}`">
+				<!-- The requiresApp gate of the grid below holds in the KPI row
+				     too: a tile on another app's data says "Install …" while
+				     that app is absent, instead of an empty value. -->
 				<CnWidgetWrapper
-					v-if="isStatsBlock(item)"
+					v-if="missingRequiredApp(item)"
+					:widgetId="item.widgetId"
+					:title="getWidgetTitle(item)"
+					:eyebrow="getWidgetEyebrow(item)"
+					:titleTone="getWidgetTitleTone(item)"
+					:subtitle="getWidgetSubtitle(item)"
+					:showTitle="widgetShowTitle(item)"
+					:showRefresh="false">
+					<div class="cn-dashboard-page__requires-app cn-requires-app cn-requires-app--compact"
+						data-testid="cn-requires-app">
+						<p class="cn-requires-app__description">
+							{{ t('nextcloud-vue', 'This widget shows data from another app that isn\'t installed yet.') }}
+						</p>
+						<NcButton
+							variant="primary"
+							:href="appInstallUrl(missingRequiredApp(item))">
+							<template #icon>
+								<Download :size="18" />
+							</template>
+							{{ installAppLabel(missingRequiredApp(item)) }}
+						</NcButton>
+					</div>
+				</CnWidgetWrapper>
+				<CnWidgetWrapper
+					v-else-if="isStatsBlock(item)"
 					v-bind="kpiWrapperProps(item)"
 					@refresh="onWidgetRefresh(item)"
 					@requestFeature="onWidgetRequestFeature(item)">
@@ -575,6 +732,7 @@
 			:float="gridFloat"
 			:sideColumn="section.sideColumn"
 			:columnWeights="section.columnWeights"
+			:heightMemoryKey="gridHeightMemoryKey(section)"
 			@layoutChange="section.view ? onViewLayoutChange($event) : onLayoutChange($event)">
 			<template #widget="{ item }">
 				<!-- In-app edit overlay (ADR-041): a single launchpad-style
@@ -595,8 +753,27 @@
 				     fleet data lives in OpenRegister, an app can surface
 				     another app's data; this keeps the tile honest when the
 				     owning app is absent instead of showing an empty value. -->
+				<!-- A conditional widget whose verdict is not in yet keeps its
+				     cell with a loading state; it leaves (or shows) once the
+				     verdict arrives, without holding up the other widgets. -->
 				<CnWidgetWrapper
-					v-if="missingRequiredApp(item)"
+					v-if="isPendingWidget(item)"
+					:title="getWidgetTitle(item)"
+					:eyebrow="getWidgetEyebrow(item)"
+					:titleTone="getWidgetTitleTone(item)"
+					:subtitle="getWidgetSubtitle(item)"
+					:showTitle="widgetShowTitle(item)"
+					:showRefresh="false">
+					<div
+						class="cn-dashboard-page__pending"
+						role="status"
+						aria-busy="true"
+						data-testid="cn-dashboard-widget-pending">
+						<NcLoadingIcon :size="24" :name="t('nextcloud-vue', 'Loading…')" />
+					</div>
+				</CnWidgetWrapper>
+				<CnWidgetWrapper
+					v-else-if="missingRequiredApp(item)"
 					:title="getWidgetTitle(item)"
 					:eyebrow="getWidgetEyebrow(item)"
 					:titleTone="getWidgetTitleTone(item)"
@@ -638,6 +815,8 @@
 				<template v-else-if="hasWidgetSlot(item.widgetId)">
 					<CnWidgetWrapper
 						:widgetId="item.widgetId"
+						:collapsible="isWidgetCollapsible(item)"
+						:collapsed="isWidgetCollapsed(item)"
 						:title="getWidgetTitle(item)"
 						:eyebrow="getWidgetEyebrow(item)"
 						:titleTone="getWidgetTitleTone(item)"
@@ -658,6 +837,7 @@
 						:showActions="widgetShowActions(item)"
 						:documentationUrl="getWidgetDocumentationUrl(item)"
 						:docsAnchor="getWidgetDocsAnchor(item)"
+						@toggleCollapse="onWidgetToggleCollapse(item, $event)"
 						@refresh="onWidgetRefresh(item)"
 						@requestFeature="onWidgetRequestFeature(item)">
 						<!-- @slot widget-{widgetId}-title-icon Per-widget custom title icon (e.g. `#widget-my-work-title-icon`). Scope: `{ item, widget }`. -->
@@ -722,6 +902,8 @@
 				<template v-else-if="isChart(item)">
 					<CnWidgetWrapper
 						:widgetId="item.widgetId"
+						:collapsible="isWidgetCollapsible(item)"
+						:collapsed="isWidgetCollapsed(item)"
 						:class="{ 'cn-dashboard-page__chart-fit': isChartFitted(item) }"
 						:title="getWidgetTitle(item)"
 						:eyebrow="getWidgetEyebrow(item)"
@@ -743,6 +925,7 @@
 						:showRefresh="getWidgetShowRefresh(item)"
 						:documentationUrl="getWidgetDocumentationUrl(item)"
 						:docsAnchor="getWidgetDocsAnchor(item)"
+						@toggleCollapse="onWidgetToggleCollapse(item, $event)"
 						@refresh="onWidgetRefresh(item)"
 						@requestFeature="onWidgetRequestFeature(item)">
 						<template v-if="dateRangeEnabled && (item.dateChip === true || formatChartDateRange(item))" #title-meta>
@@ -805,6 +988,8 @@
 				<template v-else-if="isStatsBlock(item)">
 					<CnWidgetWrapper
 						:widgetId="item.widgetId"
+						:collapsible="isWidgetCollapsible(item)"
+						:collapsed="isWidgetCollapsed(item)"
 						:title="getWidgetTitle(item)"
 						:eyebrow="getWidgetEyebrow(item)"
 						:titleTone="getWidgetTitleTone(item)"
@@ -822,6 +1007,7 @@
 						:styleConfig="item.styleConfig || {}"
 						:documentationUrl="getWidgetDocumentationUrl(item)"
 						:docsAnchor="getWidgetDocsAnchor(item)"
+						@toggleCollapse="onWidgetToggleCollapse(item, $event)"
 						@refresh="onWidgetRefresh(item)"
 						@requestFeature="onWidgetRequestFeature(item)">
 						<CnStatsBlockWidget
@@ -836,6 +1022,8 @@
 				<template v-else-if="isIntegration(item)">
 					<CnWidgetWrapper
 						:widgetId="item.widgetId"
+						:collapsible="isWidgetCollapsible(item)"
+						:collapsed="isWidgetCollapsed(item)"
 						:title="getWidgetTitle(item)"
 						:eyebrow="getWidgetEyebrow(item)"
 						:titleTone="getWidgetTitleTone(item)"
@@ -856,6 +1044,7 @@
 						:showRefresh="getWidgetShowRefresh(item)"
 						:documentationUrl="getWidgetDocumentationUrl(item)"
 						:docsAnchor="getWidgetDocsAnchor(item)"
+						@toggleCollapse="onWidgetToggleCollapse(item, $event)"
 						@refresh="onWidgetRefresh(item)"
 						@requestFeature="onWidgetRequestFeature(item)">
 						<!-- Mount-mode integration leaf (openregister#2127):
@@ -879,6 +1068,8 @@
 				<template v-else-if="isNcWidget(item)">
 					<CnWidgetWrapper
 						:widgetId="item.widgetId"
+						:collapsible="isWidgetCollapsible(item)"
+						:collapsed="isWidgetCollapsed(item)"
 						:title="getWidgetTitle(item)"
 						:eyebrow="getWidgetEyebrow(item)"
 						:titleTone="getWidgetTitleTone(item)"
@@ -894,6 +1085,7 @@
 						:showRefresh="getWidgetShowRefresh(item)"
 						:documentationUrl="getWidgetDocumentationUrl(item)"
 						:docsAnchor="getWidgetDocsAnchor(item)"
+						@toggleCollapse="onWidgetToggleCollapse(item, $event)"
 						@refresh="onWidgetRefresh(item)"
 						@requestFeature="onWidgetRequestFeature(item)">
 						<CnWidgetRenderer
@@ -908,6 +1100,8 @@
 				<template v-else-if="registryRenderer(item)">
 					<CnWidgetWrapper
 						:widgetId="item.widgetId"
+						:collapsible="isWidgetCollapsible(item)"
+						:collapsed="isWidgetCollapsed(item)"
 						:title="getWidgetTitle(item)"
 						:eyebrow="getWidgetEyebrow(item)"
 						:titleTone="getWidgetTitleTone(item)"
@@ -927,6 +1121,7 @@
 						:styleConfig="item.styleConfig || {}"
 						:documentationUrl="getWidgetDocumentationUrl(item)"
 						:docsAnchor="getWidgetDocsAnchor(item)"
+						@toggleCollapse="onWidgetToggleCollapse(item, $event)"
 						@refresh="onWidgetRefresh(item)"
 						@requestFeature="onWidgetRequestFeature(item)">
 						<!-- Opt-in per-widget date chip (`layout[].dateChip: true`) for
@@ -1077,16 +1272,18 @@
 
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
-import { subscribe, unsubscribe } from '@nextcloud/event-bus'
+import { emit as emitOnBus, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionInput, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
-import { inject, provide, ref, watch } from 'vue'
+import { NcActionButton, NcActionInput, NcActionLink, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { defineAsyncComponent, getCurrentInstance, inject, provide, ref, watch } from 'vue'
 import CalendarRange from 'vue-material-design-icons/CalendarRange.vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
 import Download from 'vue-material-design-icons/Download.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
+import Refresh from 'vue-material-design-icons/Refresh.vue'
 import Restore from 'vue-material-design-icons/Restore.vue'
+import ViewDashboardEditOutline from 'vue-material-design-icons/ViewDashboardEditOutline.vue'
 import ViewDashboardOutline from 'vue-material-design-icons/ViewDashboardOutline.vue'
 import CnWidgetStyleEditorModal from '../../dialogs/CnWidgetStyleEditorModal.vue'
 import CnBodySections from '../CnBodySections/CnBodySections.vue'
@@ -1114,7 +1311,9 @@ import { mergeUserLayout, resolveUserLayoutApi } from '../../store/plugins/dashb
 import { headerActionAsLink } from '../../utils/actionLink.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
+import { normalizeAutoRefresh } from '../../utils/autoRefresh.js'
 import { widgetHeaderLink } from '../../utils/contentHeaderLink.js'
+import { downloadFileName, downloadPlanEntry, readDownloadRows, saveTextFile, toCsv } from '../../utils/dashboardDownload.js'
 import { pickDeclaredProps } from '../../utils/declaredProps.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
@@ -1123,9 +1322,12 @@ import { isOptionalUnresolved, resolveFilterValue } from '../../utils/resolveFil
 import { userLocale } from '../../utils/userLocale.js'
 import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, readVisibleWhenValue } from '../../utils/visibleWhen.js'
 import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
+import { getTranslatableContentPaths, readWidgetReaderLanguage, resolveWidgetContent, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
+import { workspaceDefaults } from '../../utils/workspaceDefaults.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
+import { CnIcon } from '../CnIcon/index.js'
 import { CnLeafMountHost } from '../CnLeafMountHost/index.js'
 import { BUILT_IN_WIDGETS } from '../CnWidgetGrid/builtInWidgets.js'
 import { getWidgetTypeEntry } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
@@ -1135,6 +1337,11 @@ import { getWidgetTypeEntry } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
 import '../CnWidgetGrid/registerDashboardWidgets.js'
 
 /** Surfaces understood by the pluggable integration registry (AD-19). */
+// The layout panel loads when the user first opens it (`layoutPanel`).
+const CnDashboardLayoutPanel = defineAsyncComponent(() => import('../CnDashboardLayoutPanel/CnDashboardLayoutPanel.vue').then((m) => m.default))
+// The notifications badge loads on a page that asks for it (`notificationsBadge`).
+const CnNotificationsBadge = defineAsyncComponent(() => import('../CnNotificationsBadge/CnNotificationsBadge.vue').then((m) => m.default))
+
 const INTEGRATION_SURFACES = ['user-dashboard', 'app-dashboard', 'detail-page', 'single-entity']
 
 /**
@@ -1183,6 +1390,8 @@ const CHART_PROP_KEYS = [
 	'barMax',
 	'barValueAtEnd',
 	'barListWide',
+	'barListFilter',
+	'barListTotal',
 	'matrixLabelWidth',
 	'footnote',
 	'highlight',
@@ -1321,6 +1530,67 @@ function filledContent(content, config) {
  */
 const DESCRIPTION_REFRESH_EVENT = 'cn:dashboard:description-refresh'
 
+/** Longest a page refresh (`autoRefresh`) waits on its widgets' reads. */
+const AUTO_REFRESH_MAX_WAIT_MS = 15000
+
+/** The KPI row is held at most this long while its widgets load, in ms. */
+const KPI_ROW_HOLD_MS = 4000
+
+/** How often the held KPI row checks whether its widgets have drawn, in ms. */
+const KPI_ROW_CHECK_MS = 50
+
+/** Wait this long after the release before remembering the KPI row's height, in ms. */
+const KPI_ROW_SAVE_DELAY_MS = 1500
+
+/** Where KPI row heights are kept in localStorage, before the page's key. */
+const KPI_ROW_STORAGE_PREFIX = 'cn-kpi-row-height:'
+
+/**
+ * The viewport width bucket a remembered KPI row height holds for.
+ *
+ * @return {number} The width in 100px steps, or 0 without a window.
+ */
+function kpiViewportBucket() {
+	return typeof window !== 'undefined' && Number.isFinite(window.innerWidth) ? Math.round(window.innerWidth / 100) : 0
+}
+
+/**
+ * The remembered KPI row height for a page, when saved at the same viewport width.
+ *
+ * @spec openspec/changes/kpi-row-keeps-its-height/specs/dashboard-page/spec.md#requirement-the-kpi-row-starts-at-its-remembered-height
+ * @param {string} key The page key (empty: none).
+ * @return {number|null} The height in px, or null.
+ */
+export function readKpiRowHeight(key) {
+	if (!key) {
+		return null
+	}
+	try {
+		const saved = JSON.parse(window.localStorage.getItem(KPI_ROW_STORAGE_PREFIX + key) || 'null')
+		return saved && saved.width === kpiViewportBucket() && Number.isFinite(saved.height) && saved.height > 0 ? Math.round(saved.height) : null
+	} catch {
+		return null
+	}
+}
+
+/**
+ * Remember a page's KPI row height (`readKpiRowHeight` reads it).
+ *
+ * @param {string} key The page key (empty: none).
+ * @param {number} height The height in px.
+ * @return {void}
+ */
+export function writeKpiRowHeight(key, height) {
+	if (!key || !Number.isFinite(height) || height <= 0) {
+		return
+	}
+	try {
+		window.localStorage.setItem(KPI_ROW_STORAGE_PREFIX + key, JSON.stringify({ width: kpiViewportBucket(), height: Math.round(height) }))
+	} catch {
+		// Storage full or blocked: the next visit starts unheld, as before.
+	}
+}
+
 export default {
 	name: 'CnDashboardPage',
 
@@ -1329,6 +1599,8 @@ export default {
 		CnStatusBadge,
 		NcActions,
 		NcActionButton,
+		NcActionLink,
+		CnIcon,
 		NcActionInput,
 		NcActionSeparator,
 		NcButton,
@@ -1341,8 +1613,12 @@ export default {
 		Cog,
 		CalendarRange,
 		ViewDashboardOutline,
+		Refresh,
+		ViewDashboardEditOutline,
 		Download,
 		CnDashboardGrid,
+		CnDashboardLayoutPanel,
+		CnNotificationsBadge,
 		CnWidgetWrapper,
 		CnWidgetRenderer,
 		CnTileWidget,
@@ -1382,6 +1658,8 @@ export default {
 		 * widget overrides a built-in of the same name).
 		 */
 		cnRegistry: { default: () => ({}) },
+		/** The reader's language and the dashboard's primary language, from the host. */
+		cnWidgetReaderLanguage: { from: WIDGET_READER_LANGUAGE, default: null },
 		/**
 		 * The page's action dispatcher, provided by CnPageRenderer: a card's
 		 * header action runs through it, so `open-modal` reaches the app's
@@ -1425,6 +1703,10 @@ export default {
 			cnWidgetTitleSource: (widgetId) => this.getWidgetTitleSource(widgetId),
 			// The page id, for widgets that key per-person state by dashboard (notepad).
 			cnDashboardPageId: () => this.resolvedPageId,
+			// The page's one `descriptionSource` read, shared with a header
+			// component that needs the same answer (pipelinq's availability
+			// toggle reads the same state endpoint): null for any other url.
+			cnDescriptionSourceRead: (url) => this.sharedDescriptionRead(url),
 			// Widget titles sit one level under the page title: h1 in the board
 			// look, h2 in the Nextcloud look and as the hidden title.
 			[HEADING_LEVEL]: () => (this.showHeader && this.title && this.isBoardLook ? 2 : 3),
@@ -1785,6 +2067,24 @@ export default {
 			default: false,
 		},
 
+		/**
+		 * Offer a "Download" button in the header that saves the figures of the
+		 * page's stat tiles, grouped charts and object tables as CSV
+		 * (`widget,label,value`). Disabled until the figures are read.
+		 *
+		 * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+		 */
+		download: {
+			type: Boolean,
+			default: false,
+		},
+
+		/** The file name of the download, before `-<yyyy-mm-dd>.csv`; "dashboard" when empty. */
+		downloadName: {
+			type: String,
+			default: '',
+		},
+
 		/** Whether to show the edit toggle button */
 		allowEdit: {
 			type: Boolean,
@@ -1980,8 +2280,10 @@ export default {
 
 		/**
 		 * Where the header actions and the buildiq square draw: `"wide"` keeps
-		 * them off a phone (under 640px, PqMobiel's My work header holds only
-		 * the title), `"narrow"` off a wider window. Empty draws them always.
+		 * them off a phone (under 640px), `"narrow"` off a wider window. Empty
+		 * draws them always. Off their viewport the header actions and Arrange
+		 * page are items of the Actions menu (PqMobiel's My work header holds
+		 * the title and one Actions button).
 		 *
 		 * @spec openspec/changes/dashboard-header-actions-viewport/specs/dashboard-header-actions-viewport/spec.md
 		 */
@@ -2157,6 +2459,67 @@ export default {
 		},
 
 		/**
+		 * A "Arrange page" header button that opens a side panel where the
+		 * user shows, hides and reorders the page's sections (manifest
+		 * `config.layoutPanel: true`, board PqMijnWerkIndelen). The result
+		 * is stored per user as with `userLayout`, which this turns on.
+		 *
+		 * @spec openspec/changes/dashboard-layout-panel/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
+		 * @type {boolean}
+		 */
+		layoutPanel: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Widget ids the layout panel lists but does not let the user hide
+		 * (manifest `config.layoutPanelLocked`): the page's main list, say.
+		 * They can still be moved, and a stored layout that hid one before
+		 * it was locked draws it all the same.
+		 *
+		 * @spec openspec/changes/dashboard-layout-panel-locked/specs/dashboard-page/spec.md#requirement-a-section-the-page-locks-stays-shown
+		 * @type {Array<string>}
+		 */
+		layoutPanelLocked: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
+		 * Read the page's widgets again on a timer, with a refresh button in
+		 * the header (manifest `config.autoRefresh`). `true` takes the
+		 * defaults; an object sets `intervalSeconds` (default 300),
+		 * `staleAfterSeconds` (default 600) and `button` (default true).
+		 * Every tick, and the button, fire `cn:page:refresh`, which the data
+		 * widgets read again on in place: no reload, the scroll position
+		 * stays. When the reads keep failing and the last good one is older
+		 * than `staleAfterSeconds`, a warning names its time and offers Retry.
+		 * `null` (the default) adds nothing.
+		 *
+		 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+		 * @type {boolean|{intervalSeconds?: number, staleAfterSeconds?: number, button?: boolean}|null}
+		 */
+		autoRefresh: {
+			type: [Boolean, Object],
+			default: null,
+		},
+
+		/**
+		 * A badge in the header with the signed-in user's unread Nextcloud
+		 * notifications of an app (manifest `config.notificationsBadge`):
+		 * `true` for this page's app (`appId`), or another app id. It opens
+		 * their list; opening one marks it read. Nothing shows at 0.
+		 *
+		 * @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
+		 * @type {boolean|string}
+		 */
+		notificationsBadge: {
+			type: [Boolean, String],
+			default: false,
+		},
+
+		/**
 		 * The Nextcloud app id the user layout is stored under.
 		 *
 		 * Required for `userLayout` to do anything: a preference has to be
@@ -2255,7 +2618,12 @@ export default {
 		// `@workspace.selectedClient`). Provided ALWAYS — like cnDashboardDateRange — so
 		// descendants can `inject('cnWorkspaceContext')` without a fallback dance;
 		// the bag starts empty and stays inert for dashboards that don't use it.
-		const workspaceContext = ref({})
+		// It starts with the values the page's workspace filters will hold
+		// (their defaults or address values), so widgets that read a key fetch
+		// with it the first time instead of once empty and again when the lazy
+		// filter mounts (workspaceDefaults).
+		const route = getCurrentInstance()?.proxy?.$route
+		const workspaceContext = ref(workspaceDefaults(props.widgets, (route && route.query) || {}))
 		provide('cnWorkspaceContext', workspaceContext)
 
 		// Page-level APP CONFIG — exposed to declarative widget / section config
@@ -2294,11 +2662,19 @@ export default {
 	data() {
 		return {
 			isEditing: false,
+			/** The KPI row's remembered height in px, held while its widgets load; null once released. */
+			kpiRowHeldPx: null,
+			/** The CSV rows of `download`, or null until they are read. */
+			downloadRows: null,
+			/** Whether the CSV rows are being read. */
+			downloadReading: false,
 			/** Whether the window is phone-wide (under 640px), for a widget's `viewport`. */
 			narrowViewport: false,
 			viewportQuery: null,
 			/** The description `descriptionSource` answered; '' until then. */
 			fetchedDescription: '',
+			/** The `descriptionSource` read in flight or answered (a Promise of the body); null until asked. */
+			descriptionRead: null,
 			/**
 			 * This user's arranged layout, when `userLayout` is on.
 			 *
@@ -2312,6 +2688,30 @@ export default {
 			 * @type {Array<object>|null}
 			 */
 			userLayoutItems: null,
+			/** Whether the layout panel (`layoutPanel`) is open. */
+			layoutPanelOpen: false,
+			/**
+			 * The header actions as menu entries (`entries` of the folded
+			 * CnActionButtons), shown in the Actions menu on a phone.
+			 *
+			 * @type {Array<object>}
+			 */
+			phoneHeaderEntries: [],
+			/** Whether a page refresh (`autoRefresh`) is reading. */
+			autoRefreshBusy: false,
+			/** When the widgets last read without an error (ms). */
+			autoRefreshLastGoodAt: Date.now(),
+			/** Whether the last page refresh had a read that failed. */
+			autoRefreshFailing: false,
+			/** When the last page refresh ended (ms): the clock the stale check reads. */
+			autoRefreshCheckedAt: Date.now(),
+			/** The `autoRefresh` interval timer. */
+			autoRefreshTimer: null,
+			/**
+			 * Folded state the user set in this session, by widget id
+			 * (`collapsible` widgets), over what the stored layout says.
+			 */
+			collapsedOverrides: {},
 			/** Whether a stored record has been asked for yet. */
 			userLayoutLoaded: false,
 			/** Whether this edit session changed anything worth saving. */
@@ -2396,6 +2796,102 @@ export default {
 
 	computed: {
 		/**
+		 * The `autoRefresh` prop with its defaults, or null when off.
+		 *
+		 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+		 * @return {{intervalSeconds: number, staleAfterSeconds: number, button: boolean}|null}
+		 */
+		autoRefreshConfig() {
+			return normalizeAutoRefresh(this.autoRefresh)
+		},
+
+		/**
+		 * The app whose notifications the header badge counts, or '' for no badge.
+		 *
+		 * @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
+		 * @return {string}
+		 */
+		notificationsBadgeAppId() {
+			if (typeof this.notificationsBadge === 'string') {
+				return this.notificationsBadge.trim()
+			}
+			return this.notificationsBadge === true ? String(this.appId || '') : ''
+		},
+
+		/**
+		 * Whether the page says its data may be outdated: the last refresh
+		 * failed and the last good read is older than `staleAfterSeconds`.
+		 *
+		 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-says-when-its-data-may-be-outdated
+		 * @return {boolean}
+		 */
+		autoRefreshStale() {
+			const cfg = this.autoRefreshConfig
+			if (!cfg || !this.autoRefreshFailing) {
+				return false
+			}
+			return this.autoRefreshCheckedAt - this.autoRefreshLastGoodAt > cfg.staleAfterSeconds * 1000
+		},
+
+		/**
+		 * "Data may be outdated. Last updated: 14:05".
+		 *
+		 * @return {string}
+		 */
+		staleText() {
+			const time = new Date(this.autoRefreshLastGoodAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+			return t('nextcloud-vue', 'Data may be outdated. Last updated: {time}', { time })
+		},
+
+		/**
+		 * What each widget on the page contributes to the download, in the
+		 * order the page shows them: the KPI row, then the grid.
+		 *
+		 * @return {Array<object>} Plan entries (`utils/dashboardDownload.js`).
+		 * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+		 */
+		downloadPlan() {
+			if (!this.download) {
+				return []
+			}
+			const grid = Array.isArray(this.renderedLayout) ? this.renderedLayout : []
+			const items = [...(this.kpiRowItems || []), ...grid]
+			const seen = new Set()
+			const plan = []
+			for (const item of items) {
+				if (!item || seen.has(item.widgetId)) {
+					continue
+				}
+				seen.add(item.widgetId)
+				const entry = downloadPlanEntry(this.getWidgetDef(item.widgetId), this.getWidgetTitle(item), this.effectiveTranslate)
+				if (entry) {
+					plan.push(entry)
+				}
+			}
+			return plan
+		},
+
+		/**
+		 * The plan as a string, so a re-render that builds an equal plan does
+		 * not read the figures again.
+		 *
+		 * @return {string}
+		 */
+		downloadPlanKey() {
+			return JSON.stringify(this.downloadPlan)
+		},
+
+		/**
+		 * Whether "Download" can be pressed: the page has loaded and every
+		 * figure has been read.
+		 *
+		 * @return {boolean}
+		 */
+		downloadReady() {
+			return this.download && !this.loading && !this.downloadReading && Array.isArray(this.downloadRows)
+		},
+
+		/**
 		 * Whether the `#actions` slot leads the board header row.
 		 *
 		 * @return {boolean}
@@ -2429,6 +2925,17 @@ export default {
 			if (this.headerActionsOffViewport) {
 				return []
 			}
+			return this.resolvedHeaderActions
+		},
+
+		/**
+		 * The header actions with their `href` tokens filled in, wherever
+		 * they draw.
+		 *
+		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @return {Array<object>}
+		 */
+		resolvedHeaderActions() {
 			const workspace = Object.fromEntries(Object.entries(this.workspaceContext || {})
 				.map(([key, value]) => [key, (value === undefined || value === null) ? value : encodeURIComponent(String(value))]))
 			return (this.headerActions || [])
@@ -2436,6 +2943,32 @@ export default {
 					? { ...entry, href: interpolateUrlTokens(entry.href, { workspace }) }
 					: entry))
 				.map(headerActionAsLink)
+		},
+
+		/**
+		 * The header actions that `headerActionsViewport` keeps off the
+		 * header on this window: they become items of the Actions menu.
+		 *
+		 * @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/dashboard-header-actions-viewport/spec.md#requirement-off-viewport-header-actions-fold-into-the-actions-menu
+		 * @return {Array<object>}
+		 */
+		foldedHeaderActions() {
+			if (!this.headerActionsOffViewport || !this.showActionsMenu) {
+				return []
+			}
+			return this.resolvedHeaderActions
+		},
+
+		/**
+		 * Whether the Actions menu carries the folded header actions and
+		 * Arrange page.
+		 *
+		 * @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/dashboard-header-actions-viewport/spec.md#requirement-off-viewport-header-actions-fold-into-the-actions-menu
+		 * @return {boolean}
+		 */
+		phoneMenuItemsShown() {
+			return this.headerActionsOffViewport && Boolean(this.showActionsMenu)
+				&& (this.phoneHeaderEntries.length > 0 || Boolean(this.layoutPanel))
 		},
 
 		/**
@@ -2679,7 +3212,7 @@ export default {
 
 		/** @return {boolean} Whether the grid shows this user's arrangement. */
 		showsUserLayout() {
-			return this.userLayout && !this.editingBody && Array.isArray(this.userLayoutItems)
+			return this.keepsUserLayout && !this.editingBody && Array.isArray(this.userLayoutItems)
 		},
 
 		/**
@@ -2742,12 +3275,45 @@ export default {
 		renderedLayout() {
 			const fromWorkspace = this.editingBody ? null : this.layoutFromWorkspace()
 			const base = fromWorkspace || (this.showsUserLayout ? this.userLayoutItems : this.layout)
-			// The KPI row is not part of the grid.
-			if (Array.isArray(this.kpiRow) && this.kpiRow.length > 0 && Array.isArray(base)) {
-				return base.filter((item) => !this.kpiRow.includes(item.widgetId))
+			if (!Array.isArray(base)) {
+				return base
+			}
+			// The KPI row is not part of the grid, and a widget the user hid
+			// is not drawn.
+			const kpi = Array.isArray(this.kpiRow) ? this.kpiRow : []
+			if (kpi.length === 0 && !base.some((item) => item && item.hidden === true)) {
+				return base
 			}
 
-			return base
+			return base.filter((item) => !kpi.includes(item.widgetId) && (item.hidden !== true || this.isLayoutLocked(item.widgetId)))
+		},
+
+		/**
+		 * Whether the page keeps a per-user layout: `userLayout`, or the
+		 * layout panel, which stores what the user arranges.
+		 *
+		 * @return {boolean}
+		 */
+		keepsUserLayout() {
+			return this.userLayout || this.layoutPanel
+		},
+
+		/**
+		 * The sections the layout panel lists: the grid's widgets in reading
+		 * order (top to bottom, then left to right), hidden ones included,
+		 * the KPI row left out.
+		 *
+		 * @spec openspec/changes/dashboard-layout-panel/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
+		 * @return {Array<{id: string, label: string, hidden: boolean}>}
+		 */
+		layoutPanelItems() {
+			const kpi = Array.isArray(this.kpiRow) ? this.kpiRow : []
+			return this.panelBaseLayout()
+				.filter((item) => item && !kpi.includes(item.widgetId))
+				.map((item) => {
+					const locked = this.isLayoutLocked(item.widgetId)
+					return { id: String(item.widgetId), label: this.getWidgetTitle(item) || String(item.widgetId), hidden: !locked && item.hidden === true, locked }
+				})
 		},
 
 		/**
@@ -3084,14 +3650,15 @@ export default {
 
 		/**
 		 * Whether the grid sections render at all: not while loading, not
-		 * while the widget predicates settle, not on the empty page and not
-		 * on a widget-ref content page.
+		 * on the empty page and not on a widget-ref content page. Widget
+		 * predicates that are still settling do not hold the grid; each such
+		 * widget shows its own loading state (isPendingWidget).
 		 *
 		 * @return {boolean}
 		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-page-declares-views-that-each-hold-a-widget-grid
 		 */
 		gridSectionsShown() {
-			if (this.loading || (!this.widgetConditionsSettled && !this.gridEditable)) {
+			if (this.loading) {
 				return false
 			}
 			if (!this.hasWidgets && !this.hasBodyWidgets && !this.hasViews) {
@@ -3285,6 +3852,13 @@ export default {
 	},
 
 	watch: {
+		downloadPlanKey: {
+			immediate: true,
+			handler() {
+				this.readDownload()
+			},
+		},
+
 		/**
 		 * Re-evaluate the widget predicates when the defs change — the
 		 * in-app editor (ADR-041) mutates widget defs in place and "Add
@@ -3316,11 +3890,19 @@ export default {
 		this.loadUserLayout()
 		this.watchViewport()
 		this.loadDescription()
-		subscribe(DESCRIPTION_REFRESH_EVENT, this.loadDescription)
+		subscribe(DESCRIPTION_REFRESH_EVENT, this.refreshDescription)
+		this.startAutoRefresh()
+		this.kpiRowHeldPx = readKpiRowHeight(this.kpiRowMemoryKey())
+	},
+
+	mounted() {
+		this.holdKpiRowUntilDrawn()
 	},
 
 	beforeUnmount() {
-		unsubscribe(DESCRIPTION_REFRESH_EVENT, this.loadDescription)
+		clearTimeout(this.kpiRowTimer)
+		this.stopAutoRefresh()
+		unsubscribe(DESCRIPTION_REFRESH_EVENT, this.refreshDescription)
 		if (this.viewportQuery && typeof this.viewportQuery.removeEventListener === 'function') {
 			this.viewportQuery.removeEventListener('change', this.onViewportChange)
 		}
@@ -3332,6 +3914,182 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The key under which the KPI row remembers its height: the page's grid
+		 * key for a `kpi-row` section, empty while editing.
+		 *
+		 * @return {string} The key.
+		 */
+		kpiRowMemoryKey() {
+			return this.gridHeightMemoryKey({ key: 'kpi-row', editable: this.gridEditable })
+		},
+
+		/**
+		 * Hold the KPI row at its remembered height until every KPI cell has
+		 * drawn its widget (a lazily loaded widget draws nothing at first: on
+		 * pipelinq My work the row was 2px, then 128px, and moved the grid under
+		 * it), at most KPI_ROW_HOLD_MS, then remember the height it settles at.
+		 *
+		 * @spec openspec/changes/kpi-row-keeps-its-height/specs/dashboard-page/spec.md#requirement-the-kpi-row-starts-at-its-remembered-height
+		 * @return {void}
+		 */
+		holdKpiRowUntilDrawn() {
+			const started = Date.now()
+			const check = () => {
+				const row = this.$refs.kpiRow && this.$refs.kpiRow.$el
+				if (!row || typeof row.querySelectorAll !== 'function') {
+					this.kpiRowHeldPx = null
+					return
+				}
+				const contents = Array.from(row.querySelectorAll('.cn-dashboard-page__kpi-cell .cn-widget-wrapper__content'))
+				const drawn = contents.every((content) => content.firstElementChild !== null)
+				if (!drawn && Date.now() - started < KPI_ROW_HOLD_MS) {
+					this.kpiRowTimer = setTimeout(check, KPI_ROW_CHECK_MS)
+					return
+				}
+				this.kpiRowHeldPx = null
+				this.kpiRowTimer = setTimeout(() => {
+					const settled = this.$refs.kpiRow && this.$refs.kpiRow.$el
+					if (settled && typeof settled.getBoundingClientRect === 'function') {
+						writeKpiRowHeight(this.kpiRowMemoryKey(), settled.getBoundingClientRect().height)
+					}
+				}, KPI_ROW_SAVE_DELAY_MS)
+			}
+			check()
+		},
+
+		/**
+		 * The key under which a grid section remembers its size-to-content
+		 * cell heights (CnDashboardGrid `heightMemoryKey`): per user, app,
+		 * page and section, so the cards start at the height they settled at
+		 * last time instead of growing in steps as the data arrives. The page
+		 * is named by its `pageId`, else the address. Empty while editing.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @param {{key: string, editable: boolean}} section The grid section.
+		 * @return {string} The key.
+		 */
+		gridHeightMemoryKey(section) {
+			if (!section || section.editable) {
+				return ''
+			}
+			const here = typeof window !== 'undefined' && window.location ? window.location.pathname + window.location.hash : ''
+			const pageName = this.pageId || here
+			if (!pageName) {
+				return ''
+			}
+			let user
+			try {
+				user = getCurrentUser()
+			} catch {
+				user = null
+			}
+			return [user && user.uid ? user.uid : '', this.appId, pageName, section.key].join(':')
+		},
+
+		/**
+		 * Start the `autoRefresh` timer, once.
+		 *
+		 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+		 * @return {void}
+		 */
+		startAutoRefresh() {
+			const cfg = this.autoRefreshConfig
+			if (!cfg || this.autoRefreshTimer) {
+				return
+			}
+			this.autoRefreshTimer = setInterval(() => {
+				this.runPageRefresh()
+			}, cfg.intervalSeconds * 1000)
+		},
+
+		/**
+		 * Clear the `autoRefresh` timer.
+		 *
+		 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+		 * @return {void}
+		 */
+		stopAutoRefresh() {
+			if (this.autoRefreshTimer) {
+				clearInterval(this.autoRefreshTimer)
+				this.autoRefreshTimer = null
+			}
+		},
+
+		/**
+		 * Read every widget again: fire `cn:page:refresh` and wait (15 s at
+		 * most) for the reads the widgets hand to `waitUntil`. A read that
+		 * answers `false` failed; any failure marks the page as failing,
+		 * otherwise the time becomes the last good read.
+		 *
+		 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-says-when-its-data-may-be-outdated
+		 * @return {Promise<void>}
+		 */
+		async runPageRefresh() {
+			if (this.autoRefreshBusy) {
+				return
+			}
+			this.autoRefreshBusy = true
+			const work = []
+			const waitUntil = (promise) => {
+				work.push(Promise.resolve(promise))
+			}
+			emitOnBus('cn:page:refresh', { widgetId: this.resolvedPageId, title: this.title, waitUntil })
+			let ceiling
+			const timedOut = Symbol('timeout')
+			const settled = await Promise.race([
+				Promise.allSettled(work),
+				new Promise((resolve) => {
+					ceiling = setTimeout(() => resolve(timedOut), AUTO_REFRESH_MAX_WAIT_MS)
+				}),
+			])
+			clearTimeout(ceiling)
+			const failed = settled === timedOut
+				|| settled.some((result) => result.status === 'rejected' || result.value === false)
+			const now = Date.now()
+			this.autoRefreshFailing = failed
+			if (!failed) {
+				this.autoRefreshLastGoodAt = now
+			}
+			this.autoRefreshCheckedAt = now
+			this.autoRefreshBusy = false
+		},
+
+		/**
+		 * Read the figures of the download. A newer read wins over an older one.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+		 */
+		async readDownload() {
+			if (!this.download) {
+				this.downloadRows = null
+				return
+			}
+			const run = (this._downloadRun || 0) + 1
+			this._downloadRun = run
+			this.downloadReading = true
+			const rows = await readDownloadRows(this.downloadPlan)
+			if (this._downloadRun !== run) {
+				return
+			}
+			this.downloadRows = rows
+			this.downloadReading = false
+		},
+
+		/**
+		 * Save the figures as `<downloadName>-<yyyy-mm-dd>.csv`.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+		 */
+		saveDownload() {
+			if (!this.downloadReady) {
+				return
+			}
+			saveTextFile(toCsv(this.downloadRows), downloadFileName(this.downloadName))
+		},
+
 		/**
 		 * Follow the phone breakpoint (640px, where the board grid stacks to
 		 * one column), so a widget declared for one `viewport` shows only
@@ -3352,6 +4110,63 @@ export default {
 		},
 
 		/**
+		 * The page's `descriptionSource` body, read once per load and shared:
+		 * the description and any header component asking the same url get
+		 * the same request.
+		 *
+		 * @spec openspec/changes/dashboard-description-read-shared/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @return {Promise<object>} The endpoint's answer body.
+		 */
+		readDescriptionSource() {
+			if (this.descriptionRead === null) {
+				this.descriptionRead = (async () => {
+					const [{ default: axios }, { generateUrl }] = await Promise.all([
+						import('@nextcloud/axios'),
+						import('@nextcloud/router'),
+					])
+					const sourceUrl = this.descriptionSource.url
+					const url = /^https?:/.test(sourceUrl) ? sourceUrl : generateUrl(sourceUrl.replace(/^\/index\.php/, ''))
+					const { data } = await axios.get(url)
+					return data
+				})()
+			}
+			return this.descriptionRead
+		},
+
+		/**
+		 * The shared `descriptionSource` read for a component that asks the
+		 * same url (an app path, with or without `/index.php`); null when the
+		 * page has no source or another one, so the caller reads on its own.
+		 *
+		 * @spec openspec/changes/dashboard-description-read-shared/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @param {string} url The url the component would read.
+		 * @return {Promise<object>|null} The shared read, or null.
+		 */
+		sharedDescriptionRead(url) {
+			const source = this.descriptionSource
+			if (!source || typeof source.url !== 'string' || source.url === '' || typeof url !== 'string') {
+				return null
+			}
+			const bare = (path) => path.replace(/^\/index\.php/, '')
+			if (bare(source.url) !== bare(url)) {
+				return null
+			}
+			return this.readDescriptionSource()
+		},
+
+		/**
+		 * Something on the page changed what the description says (the
+		 * availability toggle saved): read the source again.
+		 *
+		 * @spec openspec/changes/dashboard-description-read-shared/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @return {Promise<void>}
+		 */
+		refreshDescription() {
+			this.descriptionRead = null
+			return this.loadDescription()
+		},
+
+		/**
 		 * Read the description from `descriptionSource`, once.
 		 *
 		 * @spec openspec/changes/dashboard-description-source/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
@@ -3363,12 +4178,7 @@ export default {
 				return
 			}
 			try {
-				const [{ default: axios }, { generateUrl }] = await Promise.all([
-					import('@nextcloud/axios'),
-					import('@nextcloud/router'),
-				])
-				const url = /^https?:/.test(source.url) ? source.url : generateUrl(source.url.replace(/^\/index\.php/, ''))
-				const { data } = await axios.get(url)
+				const data = await this.readDescriptionSource()
 				const text = String(source.path || 'text').split('.').reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), data)
 				if (typeof text === 'string') {
 					this.fetchedDescription = text
@@ -4086,7 +4896,7 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async loadUserLayout() {
-			if (!this.userLayout || !this.appId) {
+			if (!this.keepsUserLayout || !this.appId) {
 				return
 			}
 
@@ -4109,7 +4919,7 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async saveUserLayout() {
-			if (!this.userLayout || !this.appId || !this.userLayoutDirty) {
+			if (!this.keepsUserLayout || !this.appId || !this.userLayoutDirty) {
 				return
 			}
 
@@ -4139,12 +4949,165 @@ export default {
 		},
 
 		/**
+		 * Whether a widget can fold to its header: `collapsible: true` on its
+		 * layout entry or its widget definition.
+		 *
+		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @param {object} item Layout item.
+		 * @return {boolean}
+		 */
+		isWidgetCollapsible(item) {
+			if (!item) {
+				return false
+			}
+			const def = this.getWidgetDef(item.widgetId)
+			const value = item.collapsible !== undefined ? item.collapsible : def?.collapsible
+			return value === true
+		},
+
+		/**
+		 * Whether a collapsible widget is folded: what the user chose in this
+		 * session, else what their stored layout says. A widget starts open.
+		 *
+		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-folded-widget-stays-folded-for-that-user
+		 * @param {object} item Layout item.
+		 * @return {boolean}
+		 */
+		isWidgetCollapsed(item) {
+			if (!this.isWidgetCollapsible(item)) {
+				return false
+			}
+			const id = String(item.widgetId)
+			if (Object.hasOwn(this.collapsedOverrides, id)) {
+				return this.collapsedOverrides[id] === true
+			}
+			const stored = Array.isArray(this.userLayoutItems)
+				? this.userLayoutItems.find((entry) => entry && String(entry.widgetId) === id)
+				: null
+			return (stored || item).collapsed === true
+		},
+
+		/**
+		 * Fold or open a collapsible widget, and store it with the user's
+		 * layout when the page keeps one (`userLayout` / `layoutPanel`), so
+		 * it is still folded after a reload. Without a user layout the state
+		 * lasts for this visit.
+		 *
+		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-folded-widget-stays-folded-for-that-user
+		 * @param {object} item Layout item.
+		 * @param {boolean} collapsed The state asked for.
+		 * @return {Promise<void>}
+		 */
+		async onWidgetToggleCollapse(item, collapsed) {
+			const id = String(item.widgetId)
+			const next = collapsed === true
+			this.collapsedOverrides = { ...this.collapsedOverrides, [id]: next }
+			if (!this.keepsUserLayout || !this.appId) {
+				return
+			}
+			const base = Array.isArray(this.userLayoutItems) ? this.userLayoutItems : mergeUserLayout(this.layout, null)
+			this.userLayoutItems = base.map((entry) => {
+				if (!entry || String(entry.widgetId) !== id) {
+					return entry
+				}
+				const updated = { ...entry }
+				if (next) {
+					updated.collapsed = true
+				} else {
+					delete updated.collapsed
+				}
+				return updated
+			})
+			this.userLayoutDirty = true
+			await this.saveUserLayout()
+		},
+
+		/**
+		 * Whether a widget is one the layout panel may not hide
+		 * (`layoutPanelLocked`).
+		 *
+		 * @spec openspec/changes/dashboard-layout-panel-locked/specs/dashboard-page/spec.md#requirement-a-section-the-page-locks-stays-shown
+		 * @param {string} widgetId The widget id.
+		 * @return {boolean}
+		 */
+		isLayoutLocked(widgetId) {
+			return Array.isArray(this.layoutPanelLocked) && this.layoutPanelLocked.map(String).includes(String(widgetId))
+		},
+
+		/**
+		 * The page's own grid in reading order: the user's arrangement when
+		 * there is one, else the manifest layout.
+		 *
+		 * @return {Array<object>}
+		 */
+		panelBaseLayout() {
+			const base = Array.isArray(this.userLayoutItems) ? this.userLayoutItems : mergeUserLayout(this.layout, null)
+			return [...base].sort((a, b) => ((a.gridY || 0) - (b.gridY || 0)) || ((a.gridX || 0) - (b.gridX || 0)))
+		},
+
+		/**
+		 * Open or close the layout panel; closing returns focus to its button.
+		 *
+		 * @param {boolean} open Whether the panel opens.
+		 */
+		setLayoutPanel(open) {
+			this.layoutPanelOpen = open
+			if (!open) {
+				this.$nextTick(() => {
+					const button = this.$refs.layoutPanelButton
+					const el = button && (button.$el || button)
+					if (el && typeof el.focus === 'function') {
+						el.focus()
+					}
+				})
+			}
+		},
+
+		/**
+		 * Store what the user arranged in the layout panel. The sections
+		 * swap places: the n-th section in the new order takes the place
+		 * (column, row, width) of the n-th section in the old one, keeping
+		 * its own height, so the page keeps its shape.
+		 *
+		 * @spec openspec/changes/dashboard-layout-panel/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
+		 * @param {Array<{id: string, hidden: boolean}>} entries The sections in their new order.
+		 * @return {Promise<void>}
+		 */
+		async saveLayoutPanel(entries) {
+			const kpi = Array.isArray(this.kpiRow) ? this.kpiRow : []
+			const all = this.panelBaseLayout()
+			const sections = all.filter((item) => !kpi.includes(item.widgetId))
+			const slots = sections.map((item) => ({ gridX: item.gridX, gridY: item.gridY, gridWidth: item.gridWidth }))
+			const byId = new Map(sections.map((item) => [String(item.widgetId), item]))
+			const ordered = (Array.isArray(entries) ? entries : []).filter((entry) => byId.has(String(entry.id)))
+			const arranged = ordered.map((entry, index) => {
+				const item = { ...byId.get(String(entry.id)), ...slots[index] }
+				if (entry.hidden === true && !this.isLayoutLocked(entry.id)) {
+					item.hidden = true
+				} else {
+					delete item.hidden
+				}
+				return item
+			})
+			const placed = new Set(ordered.map((entry) => String(entry.id)))
+			const rest = all.filter((item) => !placed.has(String(item.widgetId)))
+			this.userLayoutItems = [...arranged, ...rest]
+			this.userLayoutDirty = true
+			await this.saveUserLayout()
+			/**
+			 * @event layout-change Emitted with the user's arranged layout after a change.
+			 */
+			this.$emit('layout-change', this.userLayoutItems)
+			this.setLayoutPanel(false)
+		},
+
+		/**
 		 * Drop this user's arrangement and return to the manifest.
 		 *
 		 * @return {Promise<void>}
 		 */
 		async resetUserLayout() {
-			if (!this.userLayout || !this.appId) {
+			if (!this.keepsUserLayout || !this.appId) {
 				return
 			}
 
@@ -4157,6 +5120,7 @@ export default {
 
 			this.userLayoutDirty = false
 			this.userLayoutItems = mergeUserLayout(this.layout, null)
+			this.collapsedOverrides = {}
 			/**
 			 * @event user-layout-reset Emitted when the user drops their own arrangement and the page returns to the manifest layout.
 			 */
@@ -4335,10 +5299,40 @@ export default {
 				return !evaluateWorkspaceCondition(visibleWhen, this.workspaceContext)
 			}
 			const outcome = this.widgetConditionOutcome[item.widgetId]
+			if (!outcome && this.isPendingWidget(item)) {
+				return false
+			}
 			if (outcome && outcome.failed === true && layout === 'attention' && this.isBannerDef(def)) {
 				return false
 			}
 			return !outcome || outcome.met !== true
+		},
+
+		/**
+		 * Whether a layout item is a conditional widget whose first verdict
+		 * is not in yet. It keeps its cell with a loading state instead of
+		 * holding up the whole grid; once its verdict arrives it shows, or
+		 * leaves and the rest close up. Edit mode shows every widget, so
+		 * nothing is pending there. A workspace condition is answered at once
+		 * and is never pending.
+		 *
+		 * @param {object} item Layout item.
+		 * @return {boolean} true while the widget's verdict is awaited.
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-conditional-widget-waits-in-its-own-cell
+		 */
+		isPendingWidget(item) {
+			if (this.gridEditable || this.widgetConditionsSettled) {
+				return false
+			}
+			if (this.widgetConditionOutcome[item.widgetId]) {
+				return false
+			}
+			const def = this.getWidgetDef(item.widgetId)
+			if (!def || !def.type) {
+				return false
+			}
+			const { visibleWhen } = this.widgetDisplayConfig(def)
+			return Boolean(visibleWhen) && !isWorkspaceCondition(visibleWhen)
 		},
 
 		/**
@@ -4405,8 +5399,15 @@ export default {
 				let outcome
 				try {
 					// `sink` keeps the first row of a source query, for a banner that names it.
-					if (isComposition(cond)) {
+					// `appInstalled` is a precondition: on its own it is the whole
+					// condition, which readVisibleWhenValue() cannot read (it has no
+					// endpoint, source or field), so it goes to evaluateVisibleWhen()
+					// like a composition; next to a query it gates that query.
+					const needsApp = typeof cond.appInstalled === 'string' && cond.appInstalled !== ''
+					if (isComposition(cond) || (needsApp && !cond.endpoint && !cond.source && !cond.field)) {
 						outcome = { met: await evaluateVisibleWhen(cond), value: null }
+					} else if (needsApp && !isAppInstalled(cond.appInstalled)) {
+						outcome = { met: false, value: null }
 					} else {
 						const sink = {}
 						const value = await readVisibleWhenValue(cond, undefined, sink)
@@ -4458,13 +5459,43 @@ export default {
 		 * @return {object}
 		 */
 		registryWidgetBindings(item) {
-			const content = filledContent(this.collectionContent(this.getWidgetContent(item)), this.appConfigRef || {})
 			const def = this.getWidgetDef(item.widgetId)
+			const content = this.readerContent(def, filledContent(this.collectionContent(this.getWidgetContent(item)), this.appConfigRef || {}))
 			if (!this.isBannerDef(def)) {
 				return content
 			}
 			const outcome = this.widgetConditionOutcome[item.widgetId]
 			return outcome ? { ...content, conditionOutcome: outcome } : content
+		},
+
+		/**
+		 * The content with every translatable text of its type resolved to the
+		 * reader's language, so a renderer never receives a language map.
+		 *
+		 * @param {object|null} def The widget definition.
+		 * @param {object} content The widget content.
+		 * @return {object} The content for the reader.
+		 * @spec openspec/changes/translatable-widget-text-fields/specs/translatable-widget-text-fields/spec.md#requirement-one-resolver-for-every-renderer-req-twt-005
+		 */
+		readerContent(def, content) {
+			const type = def?.type
+			if (!type) {
+				return content
+			}
+			const entry = getWidgetTypeEntry(type) ? type : canonicalWidgetType(type)
+			const { language, primary } = readWidgetReaderLanguage(this.cnWidgetReaderLanguage)
+			return resolveWidgetContent(content, getTranslatableContentPaths(entry), language, primary)
+		},
+
+		/**
+		 * The text of a placement's or definition's custom title for the reader.
+		 *
+		 * @param {unknown} value A plain string or a language map.
+		 * @return {string}
+		 */
+		readerTitle(value) {
+			const { language, primary } = readWidgetReaderLanguage(this.cnWidgetReaderLanguage)
+			return resolveWidgetText(value, language, primary)
 		},
 
 		/**
@@ -5013,8 +6044,8 @@ export default {
 			// back into the widget definition on save.
 			// A placement's own `title` (manifest-authored, so translated) titles
 			// the card in that layout only, e.g. an in-call layout.
-			const title = item.customTitle
-				|| def?.customTitle
+			const title = this.readerTitle(item.customTitle)
+				|| this.readerTitle(def?.customTitle)
 				|| (typeof item.title === 'string' && item.title !== '' ? this.effectiveTranslate(item.title) : '')
 				|| (def?.title ? this.effectiveTranslate(def.title) : '')
 				|| item.widgetId
@@ -5032,7 +6063,7 @@ export default {
 		 */
 		titleHoldsCount(item) {
 			const def = this.getWidgetDef(item.widgetId)
-			const raw = item.customTitle || def?.customTitle || item.title || def?.title || ''
+			const raw = this.readerTitle(item.customTitle) || this.readerTitle(def?.customTitle) || item.title || def?.title || ''
 			return typeof raw === 'string' && raw.includes('{count}')
 		},
 
@@ -5710,6 +6741,37 @@ export default {
 </script>
 
 <style scoped>
+/* `autoRefresh`: the header button turns while the widgets read. */
+.cn-dashboard-page__refresh--busy :deep(.material-design-icon) {
+	animation: cn-dashboard-page-spin 1s linear infinite;
+}
+
+@keyframes cn-dashboard-page-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cn-dashboard-page__refresh--busy :deep(.material-design-icon) {
+		animation: none;
+	}
+}
+
+/* `autoRefresh`: the outdated-data warning above the grid. */
+.cn-dashboard-page__stale {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: calc(2 * var(--default-grid-baseline, 4px));
+	margin: 0 0 calc(3 * var(--default-grid-baseline, 4px));
+	padding: calc(2 * var(--default-grid-baseline, 4px)) calc(3 * var(--default-grid-baseline, 4px));
+	border-radius: var(--border-radius-large);
+	border-inline-start: 4px solid var(--color-warning);
+	background: var(--color-background-hover);
+	color: var(--color-main-text);
+}
+
 .cn-dashboard-page {
 	padding: 20px;
 	max-width: 1800px;
@@ -5767,6 +6829,19 @@ export default {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
+}
+
+/* The layout panel: a side panel at the right edge, under the Nextcloud
+   header, over the page; full width on a phone. */
+.cn-dashboard-page__layout-panel {
+	position: fixed;
+	z-index: 1000;
+	top: calc(var(--header-height, 50px) + 12px);
+	inset-inline-end: 12px;
+	width: min(360px, calc(100vw - 24px));
+	max-height: calc(100vh - var(--header-height, 50px) - 24px);
+	overflow-y: auto;
+	box-sizing: border-box;
 }
 
 /* Board look (screens-dashboard-parity): h1 28/700, a 15px grey subtitle 6px
@@ -5929,6 +7004,11 @@ export default {
 	gap: 8px;
 	flex-wrap: wrap;
 	flex-shrink: 0;
+	/* Never wider than the header: without it the box keeps its one-line width
+	   (flex-shrink: 0) and its own wrap never happens, so on a phone the actions
+	   run off the screen (decidiq MyActions and two report pages at 360 pixels). */
+	max-width: 100%;
+	min-width: 0;
 	/* Keeps the actions hard right even when a wide action set (pipelinq's six
 	   buttons) wraps onto its own line. The header's `justify-content:
 	   space-between` only distributes items WITHIN a line, so once the actions
@@ -6101,6 +7181,15 @@ export default {
 .cn-dashboard-page__card-fit :deep(.cn-delta-widget) {
 	min-width: 0;
 	max-width: 100%;
+}
+
+.cn-dashboard-page__pending {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	min-height: 24px;
 }
 
 .cn-dashboard-page__unknown {

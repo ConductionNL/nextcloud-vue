@@ -30,13 +30,13 @@ function mountShell(props = {}, slots = {}) {
 }
 
 describe('CnAdminSettingsShell: the board header', () => {
-	it('draws an h1, the description, Documentation, then the buildiq square, and no NcSettingsSection header', () => {
+	it('draws an h1, the description, Documentation and no buildiq square, and no NcSettingsSection header', () => {
 		const w = mountShell({ look: 'board' })
 		expect(w.find('h1.cn-admin-settings-shell__title').text()).toBe('Pipelinq Settings')
 		expect(w.find('.cn-admin-settings-shell__description').text()).toBe('Configure your Pipelinq installation')
 		const row = w.find('.cn-admin-settings-shell__header-buttons')
 		const kids = Array.from(row.element.children)
-		expect(kids.map((el) => (el.classList.contains('square') ? 'square' : el.textContent.trim()))).toEqual(['Documentation', 'square'])
+		expect(kids.map((el) => (el.classList.contains('square') ? 'square' : el.textContent.trim()))).toEqual(['Documentation'])
 		expect(w.find('[data-testid="cn-admin-settings-documentation"]').attributes('href')).toBe('https://docs.example/pipelinq')
 		expect(w.find('[data-testid="cn-admin-settings-header"] .settings-section__name').exists()).toBe(false)
 	})
