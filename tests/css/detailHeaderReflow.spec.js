@@ -67,3 +67,50 @@ describe('board detail header at 320px', () => {
 		expect(text).toMatch(/overflow:\s*hidden/)
 	})
 })
+
+/**
+ * Every `@media (max-width: 512px)` block of a stylesheet, joined.
+ *
+ * @param {string} text CSS text without comments.
+ * @return {string} The blocks' inner text.
+ */
+function phoneBlocks(text) {
+	const blocks = []
+	let from = 0
+	for (;;) {
+		const start = text.indexOf('@media (max-width: 512px)', from)
+		if (start === -1) {
+			return blocks.join('\n')
+		}
+		let depth = 0
+		for (let i = text.indexOf('{', start); i < text.length; i++) {
+			if (text[i] === '{') {
+				depth++
+			} else if (text[i] === '}') {
+				depth--
+				if (depth === 0) {
+					blocks.push(text.slice(text.indexOf('{', start) + 1, i))
+					from = i
+					break
+				}
+			}
+		}
+	}
+}
+
+describe('board index header at 320px (REQ-DHR-002)', () => {
+	const index = phoneBlocks(readFileSync(resolve(__dirname, '../../src/css/look-board-index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''))
+
+	it('puts the header buttons on the row under the title', () => {
+		const block = declarationsFor(index, '.cn-look-board .cn-index-page .cn-page-header .cn-index-page__header-buttons')
+		expect(block).toMatch(/grid-column:\s*1 \/ -1/)
+		expect(block).toMatch(/grid-row:\s*2/)
+		expect(declarationsFor(index, '.cn-look-board .cn-index-page .cn-page-header .cn-header-trail')).toMatch(/grid-row:\s*3/)
+	})
+
+	it('lets the view controls wrap', () => {
+		const block = declarationsFor(index, '.cn-look-board .cn-actions-bar--board .cn-actions-bar__view-controls')
+		expect(block).toMatch(/flex-wrap:\s*wrap/)
+		expect(block).toMatch(/max-width:\s*100%/)
+	})
+})
