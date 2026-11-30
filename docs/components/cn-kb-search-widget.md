@@ -58,6 +58,8 @@ createApp(App).use(...).provide(...) // or:
     "placeholder": "Search the knowledge base", // board look only
     "suggestFrom": "@object.topic",  // or { register, schema, filter?, sort?, path }
     "suggestLimit": 2,
+    "suggestCaption": "Found on the subjects of this conversation",
+    "suggestSnippets": true,
     "unavailableFallback": "Knowledge base is not configured."
   }
 }
@@ -75,6 +77,13 @@ the page record (`@object.<path>`, `@context.<name>.<path>`), or the field at
 matches (2 by default) show under the empty field. Without a text, a match or
 a knowledge base nothing shows. Client page "Kennisbank": the subject of the
 client's most recent open ticket or contact moment.
+
+`suggestFrom` can also be a list of sources, such as the subjects of a contact moment
+(`["@object.subject", "@object.secondSubject"]`). Every source with a text is searched; the matches are merged one
+subject at a time (the first match of each, then the second, ...), each article once, up to `suggestLimit`. When a
+value an `@object.<path>` source reads changes, the widget suggests again, so the articles follow the subject the agent
+saves during a call. `suggestCaption` is a line above the suggestions, through the host app's translate ("Found on the
+subjects of this conversation"); `suggestSnippets: true` shows each suggestion's snippet under its title.
 
 `externalOpen` defaults to the provider's own `externalOpen` flag and is
 overridable per widget. `unavailableFallback` replaces the default
