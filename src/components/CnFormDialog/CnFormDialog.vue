@@ -5831,9 +5831,14 @@ export default {
 			this.formError = null
 			this.loading = true
 			const payload = { ...this.buildSubmitPayload(), [this.draftField]: true }
+			// OpenRegister keeps a draft as the object itself in lifecycle
+			// status `draft` (decision 180): only that status excuses the empty
+			// required fields, so the marker alone is refused as incomplete.
+			const self = payload['@self'] && typeof payload['@self'] === 'object' ? payload['@self'] : {}
+			payload['@self'] = { ...self, status: 'draft' }
 
 			/**
-			 * @event draft-saved Emitted when the user asks to store the record as a draft. Payload: the form data with the draft field set. The host saves it and calls `setResult()` as it would for a confirm.
+			 * @event draft-saved Emitted when the user asks to store the record as a draft. Payload: the form data with the draft field set and `@self.status` set to `draft`. The host saves it and calls `setResult()` as it would for a confirm.
 			 */
 			this.$emit('draft-saved', payload)
 		},
