@@ -42,6 +42,16 @@ Configure exactly one of three sources.
 
 The read goes through the shared [`useEndpointSource`](../utilities/composables/use-endpoint-source.md) engine, so two widgets reading one endpoint issue one request, and both refetch on `cn:page:refresh`.
 
+## Missed stages
+
+A stage can be **missed**: drawn red, with "Missed" beside it, so the colour is not the only signal. A stage is missed when
+
+- its row says so: `missedField` on `stagesEndpoint` or `stagesSource` names a flag;
+- its deadline passed before it was reached: `deadlineField` names a date on the row (a date without a time runs to the end of that day);
+- it was skipped: with `content.missedWhenSkipped`, a stage before the current one without a reached date (`dateField` or `datesSource`). `true` turns it on for every record; a dot path into the `stagesEndpoint` response (`caseType.stepProgress`) turns it on where that value is true.
+
+The current stage is never missed. Theme the colour with `--cn-stages-bar-missed` (bars) or `--cn-stages-missed` (dots and list), both defaulting to `--color-error`.
+
 ## Which stages can be reached
 
 `GET /apps/openregister/api/objects/{id}/available-actions`, the same endpoint `CnLifecycleActions` reads. It answers `{ actions: [{ action, to, requires, description, inputs?, blocked? }] }` already filtered to the record's current state, so a stage is reachable exactly when an action leads to it.
