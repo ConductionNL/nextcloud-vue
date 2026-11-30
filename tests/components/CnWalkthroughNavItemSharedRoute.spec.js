@@ -19,7 +19,7 @@ const CnWalkthrough = require('../../src/components/CnWalkthrough/CnWalkthrough.
 
 const resolveTarget = (step) => CnWalkthrough.methods.resolveTarget.call({}, step)
 
-describe('CnWalkthrough.resolveTarget — nav-item on a shared route', () => {
+describe('CnWalkthrough.resolveTarget: nav-item on a shared route', () => {
 	afterEach(() => {
 		document.body.innerHTML = ''
 	})
