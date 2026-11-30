@@ -703,6 +703,7 @@
 			:float="gridFloat"
 			:sideColumn="section.sideColumn"
 			:columnWeights="section.columnWeights"
+			:heightMemoryKey="gridHeightMemoryKey(section)"
 			@layoutChange="section.view ? onViewLayoutChange($event) : onLayoutChange($event)">
 			<template #widget="{ item }">
 				<!-- In-app edit overlay (ADR-041): a single launchpad-style
@@ -3804,6 +3805,35 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The key under which a grid section remembers its size-to-content
+		 * cell heights (CnDashboardGrid `heightMemoryKey`): per user, app,
+		 * page and section, so the cards start at the height they settled at
+		 * last time instead of growing in steps as the data arrives. The page
+		 * is named by its `pageId`, else the address. Empty while editing.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @param {{key: string, editable: boolean}} section The grid section.
+		 * @return {string} The key.
+		 */
+		gridHeightMemoryKey(section) {
+			if (!section || section.editable) {
+				return ''
+			}
+			const here = typeof window !== 'undefined' && window.location ? window.location.pathname + window.location.hash : ''
+			const pageName = this.pageId || here
+			if (!pageName) {
+				return ''
+			}
+			let user
+			try {
+				user = getCurrentUser()
+			} catch {
+				user = null
+			}
+			return [user && user.uid ? user.uid : '', this.appId, pageName, section.key].join(':')
+		},
+
 		/**
 		 * Start the `autoRefresh` timer, once.
 		 *
