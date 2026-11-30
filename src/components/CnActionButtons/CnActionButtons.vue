@@ -266,9 +266,9 @@ const CnConfirmDialog = defineAsyncComponent(() => import('../../dialogs/CnConfi
 const CnRunNodeDialog = defineAsyncComponent(() => import('../../dialogs/CnRunNodeDialog.vue').then((m) => m.default))
 const CnAdvancedFormDialog = defineAsyncComponent(() => import('../CnAdvancedFormDialog/CnAdvancedFormDialog.vue').then((m) => m.default))
 const CnFormDialog = defineAsyncComponent(() => import('../CnFormDialog/CnFormDialog.vue').then((m) => m.default))
+const CnTransitionInputDialog = defineAsyncComponent(() => import('../../dialogs/CnTransitionInputDialog.vue').then((m) => m.default))
 /** The page-level refresh signal every endpoint-bound widget listens to. */
 const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
-const CnTransitionInputDialog = defineAsyncComponent(() => import('../../dialogs/CnTransitionInputDialog.vue').then((m) => m.default))
 
 /**
  * CnActionButtons — declarative header-actions surface (#91 Wave 3).
@@ -374,7 +374,7 @@ function recordReadKey(objectCtx, actions) {
 export default {
 	name: 'CnActionButtons',
 
-	components: { NcActions, NcActionButton, NcActionLink, NcButton, CnIcon, CnConfirmDialog, CnFormDialog, CnAdvancedFormDialog, CnRunNodeDialog },
+	components: { NcActions, NcActionButton, NcActionLink, NcButton, CnIcon, CnConfirmDialog, CnFormDialog, CnAdvancedFormDialog, CnRunNodeDialog, CnTransitionInputDialog },
 
 	inject: {
 		/** Detail-page object context (`{ objectId, object, register, schema }`). */
