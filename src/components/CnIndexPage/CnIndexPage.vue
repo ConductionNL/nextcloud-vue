@@ -1466,7 +1466,7 @@
 			:searchValue="effectiveSearchValue"
 			:visibleColumns="effectiveVisibleColumns"
 			:activeFilters="effectiveActiveFilters"
-			:columnGroups="resolvedSidebar.columnGroups || []"
+			:columnGroups="sidebarColumnGroups"
 			:filterFields="resolvedSidebar.fields || null"
 			:facetData="effectiveFacetData"
 			:showMetadata="resolvedSidebar.showMetadata !== false"
@@ -8777,9 +8777,37 @@ export default {
 					defs.push(...METADATA_COLUMNS)
 				}
 			}
-			const groups = this.resolvedSidebar.columnGroups || []
-			groups.forEach((g) => defs.push(...(g.columns || [])))
+			this.sidebarColumnGroups.forEach((g) => defs.push(...(g.columns || [])))
 			return defs
+		},
+
+		/**
+		 * The column groups the sidebar's Columns tab offers beyond the
+		 * schema's properties and Metadata: the manifest's `columnGroups`,
+		 * and, on a page with no schema, the page's own declared columns as
+		 * the first group. A named source (the task engine, flows) or a
+		 * page with a hand-written `columns` list has no schema to derive
+		 * switches from, so without this the tab said "No columns
+		 * available" under a table that showed six (dossiq Tasks,
+		 * REQ-CSL-COL-01: a switch per shown column). Columns a manifest
+		 * group already names are not offered twice.
+		 *
+		 * @return {Array<{id: string, label: string, columns: Array<{key: string, label: string}>}>}
+		 */
+		sidebarColumnGroups() {
+			const groups = this.resolvedSidebar.columnGroups || []
+			if (this.effectiveSchema) {
+				return groups
+			}
+			const named = new Set(groups.flatMap((g) => (g.columns || []).map((c) => c.key)))
+			const own = (this.declaredColumns || [])
+				.map((c) => (typeof c === 'string' ? { key: c, label: c } : c))
+				.filter((c) => c && typeof c.key === 'string' && c.key !== '' && !named.has(c.key))
+				.map((c) => ({ key: c.key, label: c.label || c.key }))
+			if (own.length === 0) {
+				return groups
+			}
+			return [{ id: 'page-columns', label: (typeof this.shownTitle === 'string' && this.shownTitle) || 'Columns', columns: own, expanded: true }, ...groups]
 		},
 
 		/**
@@ -10222,7 +10250,7 @@ export default {
 				searchValue: this.effectiveSearchValue,
 				visibleColumns: this.effectiveVisibleColumns,
 				activeFilters: this.effectiveActiveFilters,
-				columnGroups: this.resolvedSidebar.columnGroups || [],
+				columnGroups: this.sidebarColumnGroups,
 				filterFields: this.resolvedSidebar.fields || null,
 				facetData: this.effectiveFacetData,
 				showMetadata: this.resolvedSidebar.showMetadata !== false,

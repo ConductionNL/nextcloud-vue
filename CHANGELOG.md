@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Fixed
+- **A page without a schema offers its own columns in the Columns tab (`CnIndexPage`).** A named source (the task engine, flows) or a hand-written `columns` list has no schema to derive switches from, so the sidebar said "No columns available. Provide a schema to auto-generate columns." under a table that showed every column. The page's declared columns are now the Columns tab's first group, titled after the page; switching one off hides it, and a column a manifest `columnGroups` entry already names is not offered twice. Found by dossiq's live run of `lists-let-the-reader-choose-columns` on its Tasks page (REQ-CSL-COL-01, dossiq#7412). **Consumer impact:** on a page without a schema, a saved view or personal layout that leaves a declared column out now hides it, as it already did on schema pages.
 - **Back from the first picked admin tab returns to the tab the page opened on (`CnAdminSettingsShell` `tabInFragment`).** Picking a tab on `/settings/admin/<app>` and going Back left the picked tab open, because the empty fragment was read as a fragment that names no tab. An empty fragment now opens the tab that was open on landing (the first tab, or the remembered one); a fragment that names no tab still leaves the open tab. Found by stackiq's live run of its `admin-settings-tabs` scenarios. OpenSpec: `admin-settings-tab-in-fragment`. **Consumer impact:** none without `tabInFragment`.
 
 ### Added
