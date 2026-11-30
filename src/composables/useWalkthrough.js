@@ -7,6 +7,7 @@ import axios from '@nextcloud/axios'
 import { loadState } from '@nextcloud/initial-state'
 import { generateUrl } from '@nextcloud/router'
 import { computed, ref } from 'vue'
+import { takeCarriedPreference } from './useUserPreferences.js'
 
 /**
  * Per-`appId` cache so all consumers of one app share a single walkthrough
@@ -136,24 +137,31 @@ function isPlainObject(value) {
  * each the stored value `GET /api/preferences/{key}` answers (a string, or
  * null when unset). Each comes back in that endpoint's `{ value }` shape, to
  * hand to {@link loadWalkthroughSeenVersion} / {@link loadWalkthroughProgress}
- * as `options.preloaded`; a part the page does not carry is null, so its
- * loader asks the endpoint as before.
+ * as `options.preloaded`. A part `walkthrough_preferences` does not carry is
+ * taken from the page's `user_preferences` snapshot when `configKey` is given
+ * (see `takeCarriedPreference`); else it is null, so its loader asks the
+ * endpoint as before.
  *
  * @param {string} appId The Nextcloud app id.
+ * @param {string} [configKey] `manifest.walkthrough.completionConfigKey`, to read the `user_preferences` snapshot.
  * @return {{seen: ({value: (string|null)}|null), progress: ({value: (string|null)}|null)}} The carried preferences.
  * @spec openspec/changes/setup-and-walkthrough-from-initial-state/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
+ * @spec openspec/changes/user-preferences-from-initial-state/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-users-preferences
  */
-export function readPreloadedWalkthroughPreferences(appId) {
+export function readPreloadedWalkthroughPreferences(appId, configKey = '') {
 	let carried
 	try {
 		carried = loadState(appId, 'walkthrough_preferences', null)
 	} catch {
 		carried = null
 	}
-	const part = (name) => (isPlainObject(carried) && Object.hasOwn(carried, name)
-		? { value: carried[name] }
-		: null)
-	return { seen: part('seen'), progress: part('progress') }
+	const part = (name, key) => {
+		if (isPlainObject(carried) && Object.hasOwn(carried, name)) {
+			return { value: carried[name] }
+		}
+		return key ? takeCarriedPreference(appId, key) : null
+	}
+	return { seen: part('seen', configKey), progress: part('progress', walkthroughProgressKey(configKey)) }
 }
 
 /**

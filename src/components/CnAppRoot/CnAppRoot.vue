@@ -4272,8 +4272,8 @@ export default {
 			}
 			try {
 				// A page that carries both preferences in its initial state
-				// (`walkthrough_preferences`) needs neither GET.
-				const preloaded = readPreloadedWalkthroughPreferences(this.appId)
+				// (`walkthrough_preferences`, or the `user_preferences` snapshot) needs neither GET.
+				const preloaded = readPreloadedWalkthroughPreferences(this.appId, this.walkthroughConfigKey)
 				const [seen, progress] = await Promise.all([
 					loadWalkthroughSeenVersion(this.appId, this.walkthroughConfigKey, { preloaded: preloaded.seen }),
 					loadWalkthroughProgress(this.appId, this.walkthroughConfigKey, { preloaded: preloaded.progress }),

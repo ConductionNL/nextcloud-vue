@@ -29,6 +29,7 @@
  */
 
 import axios from '@nextcloud/axios'
+import { loadState } from '@nextcloud/initial-state'
 import { generateUrl } from '@nextcloud/router'
 import { computed, ref } from 'vue'
 
@@ -111,6 +112,68 @@ function isSet(value) {
 }
 
 /**
+ * The app's preferences the page carries as `user_preferences` initial state,
+ * read once per app: `{ key: storedValue }` for every key the user has set.
+ *
+ * @type {Map<string, object|null>}
+ */
+const carriedSnapshots = new Map()
+
+/**
+ * Keys already taken from (or written past) the carried snapshot, per app.
+ *
+ * @type {Map<string, Set<string>>}
+ */
+const carriedTaken = new Map()
+
+/**
+ * Take one preference from the page's `user_preferences` initial state.
+ *
+ * Each key is taken once per page: the snapshot is what the server held when
+ * the page rendered, so a second read (another component, or after a write)
+ * asks the endpoint instead of answering from a stale copy.
+ *
+ * @param {string} appId The Nextcloud app id.
+ * @param {string} key The preference key.
+ * @return {{value: (string|null)}|null} The endpoint-shaped answer (`value` null when unset), or null when the page carries no snapshot or the key was already taken.
+ * @spec openspec/changes/user-preferences-from-initial-state/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-users-preferences
+ */
+export function takeCarriedPreference(appId, key) {
+	if (!appId || !key) {
+		return null
+	}
+	if (!carriedSnapshots.has(appId)) {
+		let carried
+		try {
+			carried = loadState(appId, 'user_preferences', null)
+		} catch {
+			carried = null
+		}
+		// PHP sends a user with no preferences as `[]`, not `{}`.
+		const empty = Array.isArray(carried) && carried.length === 0
+		carriedSnapshots.set(appId, empty ? {} : (isPlainObject(carried) ? carried : null))
+		carriedTaken.set(appId, new Set())
+	}
+	const snapshot = carriedSnapshots.get(appId)
+	const taken = carriedTaken.get(appId)
+	if (snapshot === null || taken.has(key)) {
+		return null
+	}
+	taken.add(key)
+	return { value: Object.hasOwn(snapshot, key) ? snapshot[key] : null }
+}
+
+/**
+ * Forget the carried snapshots, for tests.
+ *
+ * @return {void}
+ */
+export function resetCarriedPreferences() {
+	carriedSnapshots.clear()
+	carriedTaken.clear()
+}
+
+/**
  * Read one preference for the current user.
  *
  * Falls back to the per-browser mirror, then to the given fallback, so a
@@ -125,6 +188,7 @@ function isSet(value) {
  * @param {object} [options.storage] A localStorage-shaped store, for tests.
  * @return {Promise<string|number|boolean|Array|object|null|undefined>} The stored value, or the fallback.
  * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/changes/user-preferences-from-initial-state/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-users-preferences
  */
 export async function readUserPreference(appId, key, fallback = null, options = {}) {
 	const local = readLocal(appId, key, options.storage)
@@ -133,7 +197,9 @@ export async function readUserPreference(appId, key, fallback = null, options = 
 	}
 	const http = options.http || axios
 	try {
-		const { data } = await http.get(userPreferenceUrl(appId, key))
+		// A page that carries the user's preferences answers the first read of each key.
+		const carried = takeCarriedPreference(appId, key)
+		const { data } = carried ? { data: carried } : await http.get(userPreferenceUrl(appId, key))
 		// An HTML string is the SPA shell from an app that does not serve this
 		// route, not a stored value. Reading it as one would overwrite a real
 		// preference with a page of markup.
@@ -168,6 +234,8 @@ export async function writeUserPreference(appId, key, value, options = {}) {
 	if (!appId || !key) {
 		return false
 	}
+	// Taking the key retires it: a read after this write asks the endpoint.
+	takeCarriedPreference(appId, key)
 	const http = options.http || axios
 	try {
 		await http.put(userPreferenceUrl(appId, key), { value: JSON.stringify(value) })

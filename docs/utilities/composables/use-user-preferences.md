@@ -81,6 +81,36 @@ Render the options as unavailable, with `disabledReason` beside them. Accepting 
 }
 ```
 
+## Carrying the preferences with the page
+
+Every read is a `GET /apps/{appId}/api/preferences/{key}`, a full Nextcloud
+request for about a millisecond of work. A list page reads four or five of them
+(saved-view menu, walkthrough, row order, personal columns) in its boot burst.
+
+A page can send them along instead: provide `user_preferences` as initial state
+of the app, an object of **every** preference key the user has set to its
+stored string (the value the GET answers). `readUserPreference` (and so
+`useUserPreferences().read`, the saved-view menu, manual row order, personal
+columns, page views and dashboard layouts) and CnAppRoot's walkthrough loaders
+then answer the first read of each key from it, without a request. A key the
+object does not hold is unset. Each key is taken once per page; a second read,
+or a read after a write of that key, asks the endpoint as before. A page that
+carries nothing behaves as before.
+
+```php
+// PageController / a BeforeTemplateRenderedEvent listener of the app
+$prefs = [];
+foreach ($this->config->getUserKeys($uid, 'myapp') as $key) {
+    if (str_starts_with($key, 'pref_')) {
+        $prefs[substr($key, 5)] = $this->config->getUserValue($uid, 'myapp', $key);
+    }
+}
+$this->initialState->provideInitialState('user_preferences', $prefs);
+```
+
+`walkthrough_preferences`, when the page carries it, still wins for the two
+walkthrough keys.
+
 ## Next
 
 Render a date the way this person reads dates with [`formatDateForDisplay`](../format-date-for-display.md), which never lets a relative date hide the date.
