@@ -162,7 +162,7 @@ caller's running case. `@resolved.<path>` fills its `props`, and the record is l
 `{resolved.<path>}` in any resolved action's label is filled after translation ("Note on case {resolved.reference}");
 without a record the token is left out.
 
-`requires` checks the reader's rights before the action writes. `true` takes the action's own `register` and
+`requires` checks the reader's rights before the action writes. Its `register` and `schema` take `@config.<key>` and `@object.<field>` (a register the app only knows at runtime; while one has no value the action is refused). `true` takes the action's own `register` and
 `schema` with action `create`; a block names them: `{ register, schema, action?, whenDenied? }` (`action` is one of
 `create`, `read`, `update`, `delete`, `list`; `whenDenied` is `disable`, the default, or `hide`). The answer comes from
 OpenRegister's effective scopes (`/apps/openregister/api/scopes?register=&schema=`), once per pair while the page is
