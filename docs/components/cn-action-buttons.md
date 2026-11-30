@@ -155,6 +155,35 @@ current record without extra wiring.
 
 An `api-call` or `navigate` action can act on a record it looks up first, such as a programme's open cycle (board PqProject, "Close cycle"). `resolve` names the register, schema and filter (filter values take the token grammar, so `@objectId` is the page's record); the first match is `@resolved.<field>` in `url`, `target` and `payload`. Schema 2.188.0.
 
+### Quick actions into another app
+
+An `open-form` takes `resolve` too, so a create form can be seeded from a record the page does not hold: a note on the
+caller's running case. `@resolved.<path>` fills its `props`, and the record is looked up again when the form opens.
+`{resolved.<path>}` in any resolved action's label is filled after translation ("Note on case {resolved.reference}");
+without a record the token is left out.
+
+`requires` checks the reader's rights before the action writes. `true` takes the action's own `register` and
+`schema` with action `create`; a block names them: `{ register, schema, action?, whenDenied? }` (`action` is one of
+`create`, `read`, `update`, `delete`, `list`; `whenDenied` is `disable`, the default, or `hide`). The answer comes from
+OpenRegister's effective scopes (`/apps/openregister/api/scopes?register=&schema=`), once per pair while the page is
+open, and again, uncached, when the action is pressed. Refused, the action is disabled with `requiresReason` as its
+title; a press shows the reason and opens or posts nothing. A failed read counts as refused. The server still decides
+every write; the check spares the reader a form they cannot save. Schema 2.205.0.
+
+```json
+{
+  "id": "note-on-case",
+  "type": "open-form",
+  "label": "Note on case {resolved.reference}",
+  "register": "cases",
+  "schema": "note",
+  "resolve": { "register": "cases", "schema": "case", "filter": { "client": "@object.client", "status": "open" }, "unresolved": "hide" },
+  "props": { "case": "@resolved.id" },
+  "requires": true,
+  "requiresReason": "You may not add notes to cases."
+}
+```
+
 ```json
 { "id": "close-cycle", "label": "Close cycle", "type": "api-call", "confirm": true,
   "url": "/apps/pipelinq/api/cycles/@resolved.id/close",

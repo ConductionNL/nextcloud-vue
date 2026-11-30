@@ -3833,7 +3833,8 @@
     "Step {current} of {total}, current step: {name}": "Stap {current} van {total}, huidige stap: {name}",
     "{count} missed": "{count} gemist",
     "missed: {names}": "gemist: {names}",
-    "Missed": "Gemist"
+    "Missed": "Gemist",
+    "You do not have permission to do this.": "Je hebt geen recht om dit te doen."
   },
   "plurals": {
     "{count} member": [

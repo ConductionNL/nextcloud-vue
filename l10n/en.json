@@ -3074,7 +3074,8 @@
     "Step {current} of {total}, current step: {name}": "Step {current} of {total}, current step: {name}",
     "{count} missed": "{count} missed",
     "missed: {names}": "missed: {names}",
-    "Missed": "Missed"
+    "Missed": "Missed",
+    "You do not have permission to do this.": "You do not have permission to do this."
   },
   "plurals": {
     "{count} member": [
