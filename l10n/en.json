@@ -1716,6 +1716,7 @@
     "Opening the run": "Opening the run",
     "Zoom out": "Zoom out",
     "Reset zoom": "Reset zoom",
+    "Reset zoom from {percent}%": "Reset zoom from {percent}%",
     "Zoom in": "Zoom in",
     "Show the flow controls": "Show the flow controls",
     "A field this step asks for is no longer available in the schema.": "A field this step asks for is no longer available in the schema.",
