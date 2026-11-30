@@ -221,7 +221,10 @@
 						</th>
 
 						<!-- Actions column -->
-						<th v-if="$slots['row-actions']" scope="col" class="cn-table-col--actions">
+						<th v-if="$slots['row-actions']"
+							scope="col"
+							class="cn-table-col--actions"
+							:style="actionsColumnStyle">
 							<!-- The board look names the column for assistive tech; the menu buttons below it are the only thing drawn. -->
 							<span v-if="isBoardLook" class="hidden-visually">{{ actionsColumnLabel }}</span>
 							<!-- @slot Header cell content above the row-actions column (blank by default). -->
@@ -1319,6 +1322,11 @@ export default {
 			dragOverIndex: -1,
 			/** Left offsets (px) of the leading pinned cells, measured from the header. */
 			pinOffsets: [],
+			/**
+			 * Width (px) the row-actions column needs for its widest cell, or
+			 * null while the stylesheet's width holds every cell's actions.
+			 */
+			actionsColumnWidth: null,
 			/** Key of the column whose filter panel is open, or ''. */
 			openFilterKey: '',
 			/** The open filter button's bounding rect, to place the panel. */
@@ -1376,6 +1384,21 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The row-actions header cell's width when its cells need more than
+		 * the stylesheet gives (see `measureActionsColumn`).
+		 *
+		 * @return {object|undefined} An inline width and min-width, or nothing.
+		 * @spec openspec/changes/index-row-inline-actions/specs/index-row-inline-actions/spec.md#requirement-the-actions-column-holds-its-inline-buttons
+		 */
+		actionsColumnStyle() {
+			if (this.actionsColumnWidth === null) {
+				return undefined
+			}
+			const width = `${this.actionsColumnWidth}px`
+			return { width, minWidth: width }
+		},
+
 		/**
 		 * The leading icon tile's tone, one the board look draws.
 		 *
@@ -2148,6 +2171,7 @@ export default {
 		 */
 		measureScrollOverflow() {
 			this.measurePins()
+			this.measureActionsColumn()
 			const el = this.$refs.scrollEl
 			// 1px of tolerance: sub-pixel layout rounding otherwise reports a
 			// table that visually fits as scrollable, which would put a tab
@@ -2155,6 +2179,55 @@ export default {
 			const next = !!el && (el.scrollWidth - el.clientWidth) > 1
 			if (next !== this.isScrollable) {
 				this.isScrollable = next
+			}
+		},
+
+		/**
+		 * Widen the row-actions column to its widest cell's actions.
+		 *
+		 * The stylesheet sizes the column for one menu button (66px on the
+		 * board look). A row that shows its first actions as buttons
+		 * (`rowInlineActions`) needs more, and under the board index's fixed
+		 * layout the column cannot grow by itself: the buttons painted past
+		 * the column and the card's edge (pipelinq walk-in queue, two inline
+		 * buttons in a 66px column at 1280px). Measured from the cells'
+		 * content, so the header cell sets the width the fixed layout keeps.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/index-row-inline-actions/specs/index-row-inline-actions/spec.md#requirement-the-actions-column-holds-its-inline-buttons
+		 */
+		measureActionsColumn() {
+			const el = this.$refs.scrollEl
+			const cells = el ? el.querySelectorAll('tbody td.cn-table-col--actions') : []
+			let needed = 0
+			cells.forEach((cell) => {
+				const style = typeof getComputedStyle === 'function' ? getComputedStyle(cell) : null
+				const padding = style ? (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) : 0
+				let content = 0
+				Array.from(cell.children).forEach((child) => {
+					content = Math.max(content, child.scrollWidth || 0, child.getBoundingClientRect ? child.getBoundingClientRect().width : 0)
+				})
+				if (content > 0) {
+					needed = Math.max(needed, Math.ceil(content + padding))
+				}
+			})
+			if (needed === 0) {
+				if (this.actionsColumnWidth !== null) {
+					this.actionsColumnWidth = null
+				}
+				return
+			}
+			if (this.actionsColumnWidth === null) {
+				const th = el.querySelector('thead th.cn-table-col--actions')
+				const current = th ? th.getBoundingClientRect().width : 0
+				// 1px of tolerance for sub-pixel rounding, as for the overflow.
+				if (needed > current + 1) {
+					this.actionsColumnWidth = needed
+				}
+				return
+			}
+			if (needed !== this.actionsColumnWidth) {
+				this.actionsColumnWidth = needed
 			}
 		},
 
