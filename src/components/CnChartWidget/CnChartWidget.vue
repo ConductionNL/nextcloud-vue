@@ -69,7 +69,12 @@
 				{{ barListTotalParts.before }}<strong>{{ barListTotalParts.value }}</strong>{{ barListTotalParts.after }}
 			</p>
 			<ul class="cn-chart-widget__bar-list" :class="{ 'cn-chart-widget__bar-list--value-at-end': barValueAtEnd, 'cn-chart-widget__bar-list--wide': barListWide, 'cn-chart-widget__bar-list--filter': barListFilter }">
-				<li v-for="row in barListRows" :key="row.index" class="cn-chart-widget__bar-row">
+				<li
+					v-for="row in barListRows"
+					:key="row.index"
+					class="cn-chart-widget__bar-row"
+					:class="{ [`cn-chart-widget__bar-row--over-norm cn-chart-widget__bar-row--${barNormTone}`]: row.overNorm }"
+					:data-over-norm="row.overNorm ? 'true' : null">
 					<component
 						:is="row.drill ? 'button' : 'div'"
 						:type="row.drill ? 'button' : null"
@@ -87,6 +92,11 @@
 						<template v-else>
 							<span class="cn-chart-widget__bar-track" aria-hidden="true">
 								<span class="cn-chart-widget__bar-fill" :style="{ width: `${row.share}%` }" />
+								<span
+									v-if="barNormShare !== null"
+									class="cn-chart-widget__bar-norm"
+									data-testid="cn-chart-widget-bar-norm"
+									:style="{ insetInlineStart: `${barNormShare}%` }" />
 							</span>
 							<span class="cn-chart-widget__bar-value">{{ row.text }}</span>
 						</template>
@@ -576,6 +586,22 @@ export default {
 		},
 
 		/**
+		 * A norm for a `bar-list`: `{ value?, valuePath?, direction?, tone? }`.
+		 * A row past the norm (above it, or below it with `direction:
+		 * 'below'`) draws its bar and value in the `tone` colour (`warning`,
+		 * the default, or `error`), and a thin mark on each track shows where
+		 * the norm lies. `valuePath` reads the norm from the endpoint answer,
+		 * as a reference line does. Null, the default, draws no norm.
+		 *
+		 * @type {{value?: number, valuePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error'}|null}
+		 * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
+		 */
+		barNorm: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * A `matrix`'s row-label column width in px. Null, the default, sizes
 		 * the column to its longest label (at least 120px); a width wraps a
 		 * long label instead (DqProcesanalyse "Dagen per fase": 240).
@@ -989,8 +1015,10 @@ export default {
 		 *
 		 * `series[].namePath` names a series from the whole response (before
 		 * `responsePath`), for an endpoint that says what its numbers measure.
+		 * `series[].scale` multiplies each value (0.125 turns working hours
+		 * into eight-hour working days).
 		 *
-		 * @type {{url: string, method?: string, params?: object, responsePath?: string, labelsPath?: string, series?: Array<{name?: string, namePath?: string, path: string}>}|null}
+		 * @type {{url: string, method?: string, params?: object, responsePath?: string, labelsPath?: string, series?: Array<{name?: string, namePath?: string, path: string, scale?: number}>}|null}
 		 */
 		endpointSource: {
 			type: Object,
@@ -1225,7 +1253,7 @@ export default {
 				}
 				mapped = seriesDefs.map((s) => ({
 					name: this.endpointSeriesName(s),
-					data: payload.map((pt) => Number(getByPath(pt, s.path)) || 0),
+					data: payload.map((pt) => this.scaledSeriesValue(s, getByPath(pt, s.path))),
 				}))
 			} else {
 				const rawLabels = es.labelsPath ? getByPath(payload, es.labelsPath) : undefined
@@ -1236,7 +1264,7 @@ export default {
 					const values = getByPath(payload, s.path)
 					return {
 						name: this.endpointSeriesName(s),
-						data: Array.isArray(values) ? values.map((v) => Number(v) || 0) : [],
+						data: Array.isArray(values) ? values.map((v) => this.scaledSeriesValue(s, v)) : [],
 					}
 				})
 			}
@@ -1761,9 +1789,12 @@ export default {
 			const series = Array.isArray(this.plottedSeries) ? this.plottedSeries[0] : null
 			const values = Array.isArray(series?.data) ? series.data.map((v) => Number(v) || 0) : []
 			const labels = Array.isArray(this.resolvedCategories) ? this.resolvedCategories : []
-			const max = Number.isFinite(this.barMax) && this.barMax > 0 ? this.barMax : Math.max(0, ...values)
+			const max = this.barListMax
 			const drill = Boolean(this.drilldownDef && this.$router) || this.selectable
+			const norm = this.barNormValue
+			const below = this.barNorm && this.barNorm.direction === 'below'
 			return values.map((value, index) => ({
+				overNorm: norm !== null && (below ? value < norm : value > norm),
 				index,
 				label: String(labels[index] ?? ''),
 				share: max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0,
@@ -1771,6 +1802,62 @@ export default {
 				drill: drill && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY,
 				selected: this.selectedIndices.includes(index),
 			}))
+		},
+
+		/**
+		 * The value a full `bar-list` track stands for: `barMax`, else the
+		 * largest value or the norm, whichever is larger, so the norm mark
+		 * always lies on the track.
+		 *
+		 * @return {number} The track's full value, 0 when nothing is drawn.
+		 */
+		barListMax() {
+			if (Number.isFinite(this.barMax) && this.barMax > 0) {
+				return this.barMax
+			}
+			const series = Array.isArray(this.plottedSeries) ? this.plottedSeries[0] : null
+			const values = Array.isArray(series?.data) ? series.data.map((v) => Number(v) || 0) : []
+			const norm = this.barNormValue
+			return Math.max(0, ...values, norm === null ? 0 : norm)
+		},
+
+		/**
+		 * The `barNorm` value, read from the endpoint answer when it names a
+		 * `valuePath`; null when there is no usable norm.
+		 *
+		 * @return {number|null}
+		 * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
+		 */
+		barNormValue() {
+			if (!this.barNorm || typeof this.barNorm !== 'object') {
+				return null
+			}
+			const hasValue = this.barNorm.value !== null && this.barNorm.value !== undefined && this.barNorm.value !== ''
+			const value = hasValue || this.barNorm.valuePath ? this.referenceValue(this.barNorm) : NaN
+			return Number.isFinite(value) ? value : null
+		},
+
+		/**
+		 * Where the norm mark sits on a track, as a percentage; null without
+		 * a norm or with the value-at-end look, which has no track.
+		 *
+		 * @return {number|null}
+		 */
+		barNormShare() {
+			const norm = this.barNormValue
+			if (norm === null || this.barValueAtEnd || this.barListMax <= 0) {
+				return null
+			}
+			return Math.min(100, Math.max(0, (norm / this.barListMax) * 100))
+		},
+
+		/**
+		 * The colour a row past the norm takes: `warning` or `error`.
+		 *
+		 * @return {string}
+		 */
+		barNormTone() {
+			return this.barNorm && this.barNorm.tone === 'error' ? 'error' : 'warning'
 		},
 
 		/**
@@ -1978,13 +2065,7 @@ export default {
 		referenceAnnotations() {
 			// A line with `valuePath` reads its value from the endpoint answer
 			// (DqDoorlooptijd's norm); one without a usable value is not drawn.
-			const valueOf = (line) => {
-				if (typeof line.valuePath === 'string' && line.valuePath !== '') {
-					const raw = this.epData ? getByPath(this.epData, line.valuePath) : null
-					return raw === null || raw === undefined || raw === '' ? NaN : Number(raw)
-				}
-				return Number(line.value)
-			}
+			const valueOf = (line) => this.referenceValue(line)
 			const lines = (Array.isArray(this.referenceLines) ? this.referenceLines : [])
 				.filter((line) => line && Number.isFinite(valueOf(line)))
 			if (lines.length === 0) {
@@ -2323,6 +2404,35 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The value of a reference line or norm: its `value`, or the number at
+		 * its `valuePath` in the endpoint answer. NaN when neither holds one.
+		 *
+		 * @param {{value?: number, valuePath?: string}} line The line or norm.
+		 * @return {number}
+		 */
+		referenceValue(line) {
+			if (typeof line.valuePath === 'string' && line.valuePath !== '') {
+				const raw = this.epData ? getByPath(this.epData, line.valuePath) : null
+				return raw === null || raw === undefined || raw === '' ? NaN : Number(raw)
+			}
+			return Number(line.value)
+		},
+
+		/**
+		 * An endpoint series value as a number, times the series' `scale`
+		 * (hours to working days: 0.125).
+		 *
+		 * @param {{scale?: number}} def The series definition.
+		 * @param {*} raw The value read from the answer.
+		 * @return {number}
+		 */
+		scaledSeriesValue(def, raw) {
+			const value = Number(raw) || 0
+			const scale = Number(def && def.scale)
+			return Number.isFinite(scale) && scale !== 0 ? value * scale : value
+		},
+
 		/**
 		 * A manifest-authored label through the host translate function.
 		 *
@@ -3460,6 +3570,37 @@ export default {
 	font-weight: 600;
 	text-align: end;
 	white-space: nowrap;
+}
+
+/* `barNorm`: a row past the norm in the tone colour, a mark at the norm. */
+.cn-chart-widget__bar-list .cn-chart-widget__bar-track {
+	position: relative;
+}
+
+.cn-chart-widget__bar-norm {
+	background: var(--color-main-text);
+	display: block;
+	height: 100%;
+	inset-block-start: 0;
+	opacity: 0.6;
+	position: absolute;
+	width: 2px;
+}
+
+.cn-chart-widget__bar-row--warning .cn-chart-widget__bar-fill {
+	background: var(--color-warning);
+}
+
+.cn-chart-widget__bar-row--warning .cn-chart-widget__bar-value {
+	color: var(--color-warning-text, var(--color-warning));
+}
+
+.cn-chart-widget__bar-row--error .cn-chart-widget__bar-fill {
+	background: var(--color-error);
+}
+
+.cn-chart-widget__bar-row--error .cn-chart-widget__bar-value {
+	color: var(--color-error-text, var(--color-error));
 }
 
 /* `barListWide`: the boards' wide share list (DqTermijnen "Op tijd beslist
