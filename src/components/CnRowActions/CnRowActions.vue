@@ -31,7 +31,32 @@
 			:menuName="menuName"
 			@action="$emit('action', $event)" />
 	</div>
+	<!-- A closed menu nobody has reached for yet is only its trigger: a table of
+	     rows otherwise mounts a popover per row. The real menu replaces it on the
+	     first pointer, focus or click (a click opens it). -->
+	<div v-else-if="defersMenu"
+		class="action-item action-item--default-popover cn-row-actions__trigger"
+		:class="[`action-item--${triggerVariant}`, { 'cn-row-actions--board': isBoardLook }]"
+		data-testid="cn-row-actions"
+		@pointerenter="armMenu(false)"
+		@focusin="armMenu(false, true)">
+		<NcButton
+			class="action-item__menutoggle"
+			:variant="triggerVariant"
+			:aria-label="menuName ? null : (isBoardLook ? boardMenuLabel : defaultMenuLabel)"
+			aria-haspopup="menu"
+			aria-expanded="false"
+			@click="armMenu(true)">
+			<template #icon>
+				<DotsHorizontal :size="isBoardLook ? 18 : 20" />
+			</template>
+			<template v-if="menuName">
+				{{ menuName }}
+			</template>
+		</NcButton>
+	</div>
 	<NcActions v-else
+		v-model:open="menuOpen"
 		:forceMenu="isBoardLook || visibleActions.length > 3"
 		:primary="primary"
 		:variant="isBoardLook ? 'secondary' : undefined"
@@ -224,7 +249,52 @@ export default {
 
 	emits: ['action'],
 
+	data() {
+		return {
+			/** Whether the real menu has replaced the light trigger (first pointer, focus or click). */
+			menuArmed: false,
+			/** The menu's open state, so a click on the light trigger opens the real menu. */
+			menuOpen: false,
+		}
+	},
+
 	computed: {
+		/**
+		 * Whether the row shows only the menu's trigger for now: the menu is a
+		 * collapsed one (NcActions draws a single action as its own button) and
+		 * nobody has reached for it yet.
+		 *
+		 * @return {boolean}
+		 */
+		defersMenu() {
+			if (this.menuArmed) {
+				return false
+			}
+			const count = this.visibleActions.length
+			return count > 1 || (count === 1 && this.isBoardLook)
+		},
+
+		/**
+		 * The trigger's button variant, as NcActions picks it.
+		 *
+		 * @return {string}
+		 */
+		triggerVariant() {
+			if (this.isBoardLook) {
+				return 'secondary'
+			}
+			return this.primary ? 'primary' : (this.menuName ? 'secondary' : 'tertiary')
+		},
+
+		/**
+		 * The trigger's accessible name outside the board look (NcActions' own default).
+		 *
+		 * @return {string}
+		 */
+		defaultMenuLabel() {
+			return t('nextcloud-vue', 'Actions')
+		},
+
 		/**
 		 * Whether the row menu is the board look's single menu button.
 		 *
@@ -293,6 +363,32 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Put the real menu in place of the light trigger.
+		 *
+		 * @param {boolean} open Open it at once (the trigger was clicked).
+		 * @param {boolean} [refocus] Hand keyboard focus to the real trigger.
+		 */
+		armMenu(open, refocus = false) {
+			if (open) {
+				this.menuOpen = true
+			}
+			if (this.menuArmed) {
+				return
+			}
+			this.menuArmed = true
+			if (refocus) {
+				this.$nextTick(() => {
+					const trigger = this.$el && typeof this.$el.querySelector === 'function'
+						? this.$el.querySelector('.action-item__menutoggle')
+						: null
+					if (trigger && typeof trigger.focus === 'function') {
+						trigger.focus()
+					}
+				})
+			}
+		},
+
 		/**
 		 * Resolve disabled state for an action — supports both boolean and function.
 		 *
@@ -414,6 +510,11 @@ export default {
 <style scoped>
 .cn-row-action--destructive {
 	color: var(--color-error) !important;
+}
+
+.cn-row-actions__trigger {
+	position: relative;
+	display: inline-block;
 }
 
 .cn-row-actions-inline {
