@@ -6,10 +6,12 @@
  * (dossiq admin #system read /api/settings five times per load).
  *
  * @spec openspec/changes/settings-reads-shared-across-sections/specs/settings-reads-shared-across-sections/spec.md
+ * @spec openspec/changes/settings-reads-seeded-from-the-page/specs/settings-reads-seeded-from-the-page/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
 import CnSettingsFieldsSection from '../../src/components/CnSettingsFieldsSection/CnSettingsFieldsSection.vue'
+import { seedSettingsReads } from '../../src/utils/sharedSettingsRead.js'
 
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), request: jest.fn() } }))
 
@@ -56,6 +58,16 @@ describe('CnSettingsFieldsSection shared reads', () => {
 		release()
 		await flushPromises()
 		expect(wrappers.map((w) => w.vm.form[Object.keys(w.vm.form)[0]])).toEqual(['A', 'B', 'C', 'D', 'E'])
+	})
+
+	it('sections on a target the page seeded send no GET and fill from the seed', async () => {
+		seedSettingsReads({ '/apps/seeded/api/settings': { a: 'boot-a', b: 'boot-b' } })
+		const a = section('a', 'seeded')
+		const b = section('b', 'seeded')
+		await flushPromises()
+		expect(getsTo('/apps/seeded/api/settings')).toBe(0)
+		expect(a.vm.form.a).toBe('boot-a')
+		expect(b.vm.form.b).toBe('boot-b')
 	})
 
 	it('a section mounted after the first read answered reads again', async () => {
