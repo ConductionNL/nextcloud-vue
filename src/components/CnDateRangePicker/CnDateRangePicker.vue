@@ -36,7 +36,7 @@
 			:aria-label="fromLabel"
 			:placeholder="fromLabel"
 			data-testid="cn-date-range-picker-from"
-			@change="onFromChange" />
+			@update:modelValue="onFromChange" />
 		<span class="cn-date-range-picker__separator" aria-hidden="true">→</span>
 		<NcDateTimePicker
 			class="cn-date-range-picker__to"
@@ -46,7 +46,7 @@
 			:aria-label="toLabel"
 			:placeholder="toLabel"
 			data-testid="cn-date-range-picker-to"
-			@change="onToChange" />
+			@update:modelValue="onToChange" />
 	</div>
 </template>
 
@@ -451,6 +451,10 @@ export default {
 		 * either picker switches the preset id to `custom` so the
 		 * parent / dashboard knows the user dialled in a bespoke
 		 * window.
+		 *
+		 * Bound to the picker's `update:modelValue`: @nextcloud/vue's Vue-3
+		 * NcDateTimePicker emits no `change`, so a `@change` listener never
+		 * ran and a typed or picked date never reached the consumer.
 		 *
 		 * @param {Date|null} date The new date.
 		 */
