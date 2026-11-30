@@ -17,12 +17,11 @@ const key = (self, section) => CnDashboardPage.methods.gridHeightMemoryKey.call(
 describe('CnDashboardPage: grid height memory key', () => {
 	it('names the reader, app, page and section', () => {
 		expect(key({ pageId: 'Dashboard', appId: 'dossiq' }, { key: 'page', editable: false })).toBe('admin:dossiq:Dashboard:page')
-		expect(key({ pageId: '', appId: 'dossiq', $route: { path: '/termijn' } }, { key: 'view-a', editable: false })).toBe('admin:dossiq:/termijn:view-a')
+		expect(key({ pageId: '', appId: 'dossiq' }, { key: 'view-a', editable: false })).toBe('admin:dossiq:' + window.location.pathname + ':view-a')
 	})
 
-	it('is empty while editing or without a page to name', () => {
+	it('is empty while editing', () => {
 		expect(key({ pageId: 'Dashboard', appId: 'dossiq' }, { key: 'page', editable: true })).toBe('')
-		expect(key({ pageId: '', appId: 'dossiq' }, { key: 'page', editable: false })).toBe('')
 	})
 
 	it('still keys the page when the user cannot be read', () => {

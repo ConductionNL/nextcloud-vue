@@ -3809,8 +3809,8 @@ export default {
 		 * The key under which a grid section remembers its size-to-content
 		 * cell heights (CnDashboardGrid `heightMemoryKey`): per user, app,
 		 * page and section, so the cards start at the height they settled at
-		 * last time instead of growing in steps as the data arrives. Empty
-		 * while editing, or without a page id or route to name the page by.
+		 * last time instead of growing in steps as the data arrives. The page
+		 * is named by its `pageId`, else the address. Empty while editing.
 		 *
 		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
 		 * @param {{key: string, editable: boolean}} section The grid section.
@@ -3820,7 +3820,8 @@ export default {
 			if (!section || section.editable) {
 				return ''
 			}
-			const pageName = this.pageId || (this.$route && this.$route.path) || ''
+			const here = typeof window !== 'undefined' && window.location ? window.location.pathname + window.location.hash : ''
+			const pageName = this.pageId || here
 			if (!pageName) {
 				return ''
 			}

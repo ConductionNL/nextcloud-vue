@@ -25,7 +25,7 @@ CnDashboardGrid SHALL build its GridStack grid with the move animation off and S
 
 ### Requirement: A size-to-content cell starts at its remembered height
 
-With `heightMemoryKey` set and the grid not in edit mode, CnDashboardGrid SHALL remember the height each size-to-content cell settled at (in the browser, under that key, with the row split and the viewport width in 100px steps) and SHALL start each such cell at its remembered height on the next mount, holding that height as the cell's minimum while the hold lasts. A remembered height SHALL be used only for the same row split and viewport width bucket; a grid reflowed to fewer columns than its own SHALL NOT be remembered. Storage that is blocked or full SHALL leave the grid as it was without the key. CnDashboardPage SHALL give each grid section a key of the reader's user id, the app id, the page id (or the route path) and the section, and no key while editing.
+With `heightMemoryKey` set and the grid not in edit mode, CnDashboardGrid SHALL remember the height each size-to-content cell settled at (in the browser, under that key, with the row split and the viewport width in 100px steps) and SHALL start each such cell at its remembered height on the next mount, holding that height as the cell's minimum while the hold lasts. A remembered height SHALL be used only for the same row split and viewport width bucket; a grid reflowed to fewer columns than its own SHALL NOT be remembered. Storage that is blocked or full SHALL leave the grid as it was without the key. CnDashboardPage SHALL give each grid section a key of the reader's user id, the app id, the page id (or the address: path and hash) and the section, and no key while editing.
 
 #### Scenario: a returning reader opens the dossiq Dashboard
 
