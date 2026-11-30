@@ -1,0 +1,381 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * batchedObjectReads: the OpenRegister object list reads a page asks together share ONE request.
+ *
+ * A dashboard asks OpenRegister one object list per widget
+ * (`GET /api/objects/{register}/{schema}?_limit=3&...`), each its own request
+ * into the same php-fpm pool: the dossiq Dashboard fires ten of them in one
+ * wave, each 350-820 ms in the page while the same read inside one PHP
+ * process takes 2-24 ms. Every such GET sent through the app's
+ * `@nextcloud/axios` client in the same task is collected and, when there are
+ * two or more and the instance's OpenRegister advertises the batch
+ * (`openregister.platform.objectReadBatch`), sent as ONE
+ * `POST /api/objects/reads`, each read carrying the query string its GET
+ * would send. OpenRegister answers each read through the same `index()`
+ * action, as the same caller, so the caller gets the same body. Reads are
+ * grouped by the parameters OpenRegister reads below that action
+ * ({@link REQUEST_READ_PARAMS}, `_lang` above all): each group is its own
+ * batch request carrying those values in its URL.
+ *
+ * A read that is alone, carries a header of its own (other than the ones the
+ * batch request carries too), has an abort signal or a non-JSON response
+ * type, is not answered 2xx by the batch (a refusal, a read the batch sends
+ * back with `batchable: false`), every read of a batch that fails, and every
+ * read on an OpenRegister without the batch go out as their own GET, exactly
+ * as before, so their errors are the GET's errors.
+ *
+ * Installed on the app's client by {@link applyOpenRegisterReadBatching}
+ * (registerTranslations() calls it). It sets a per-request axios adapter, so
+ * every other request is untouched.
+ *
+ * @module utils/batchedObjectReads
+ * @spec openspec/changes/object-list-reads-in-one-request/specs/object-list-reads/spec.md#requirement-object-list-reads-asked-together-go-out-as-one-request
+ */
+
+import { getCapabilities } from '@nextcloud/capabilities'
+import { buildHeaders, prefixUrl } from './headers.js'
+
+/**
+ * A list read's path: `/apps/openregister/api[/v1]/objects/{register}/{schema}`, nothing after it.
+ *
+ * @type {RegExp}
+ */
+export const LIST_READ_PATH = /\/apps\/openregister\/api\/(?:v1\/)?objects\/([^/?#]+)\/([^/?#]+)\/?$/
+
+/**
+ * Path segments that name an action, not a schema: `/objects/{register}/{segment}` reads of these are not lists.
+ *
+ * @type {string[]}
+ */
+const NOT_A_SCHEMA = ['reads', 'counts', 'aggregations', 'batch']
+
+/**
+ * Request headers the batch request carries itself (or that do not change a read's answer).
+ *
+ * @type {string[]}
+ */
+const CARRIED_HEADERS = ['accept', 'content-type', 'requesttoken', 'x-requested-with', 'ocs-apirequest']
+
+/**
+ * Query parameters OpenRegister reads from the request below the list action.
+ *
+ * The batch request is what that code sees, so a read carrying one is batched
+ * only with reads carrying the same values, and the batch request carries
+ * them itself (`POST /api/objects/reads?_lang=nl`). Every list widget sends
+ * `_lang`, so without this none of them would batch.
+ *
+ * @type {string[]}
+ */
+export const REQUEST_READ_PARAMS = ['_translations', '_translationMeta', '_lang', 'language', '_purpose', '_validate', 'recurrenceOccurrences']
+
+let pending = null
+let served
+
+/**
+ * The request-read parameters of a read's query, as the query string its batch request carries.
+ *
+ * A read naming one of them twice or in a bracket form cannot be carried
+ * (key `!`): it goes out as its own GET.
+ *
+ * @param {string} query The read's query string.
+ * @return {string} The batch request's query (`_lang=nl`), '' when it carries none, or '!' when it cannot be carried.
+ */
+export function carriedQueryOf(query) {
+	const params = new URLSearchParams(query || '')
+	const carried = new URLSearchParams()
+	for (const name of REQUEST_READ_PARAMS) {
+		const values = params.getAll(name)
+		const bracketed = [...params.keys()].some((key) => key !== name && key.startsWith(name + '['))
+		if (values.length > 1 || bracketed) {
+			return '!'
+		}
+		if (values.length === 1) {
+			carried.append(name, values[0])
+		}
+	}
+	return carried.toString()
+}
+
+/**
+ * Whether the instance's OpenRegister serves the object read batch. Read once
+ * per page; a page without capabilities is asked again on the next call.
+ *
+ * @return {boolean} True when the batch may be posted.
+ */
+export function objectReadBatchServed() {
+	if (served !== undefined) {
+		return served
+	}
+	let capabilities
+	try {
+		capabilities = getCapabilities()
+	} catch {
+		return false
+	}
+	if (!capabilities || typeof capabilities !== 'object') {
+		return false
+	}
+	served = capabilities.openregister?.platform?.objectReadBatch === true
+	return served
+}
+
+/**
+ * Forget what was read from the capabilities and drop a collecting batch. For tests.
+ *
+ * @return {void}
+ */
+export function resetObjectReadBatch() {
+	served = undefined
+	pending = null
+}
+
+/**
+ * Whether every header of the request is one the batch request carries too.
+ *
+ * @param {object} headers The request's headers (AxiosHeaders or a plain object).
+ * @return {boolean} True when dropping them does not change the read.
+ */
+export function onlyCarriedHeaders(headers) {
+	if (!headers || typeof headers !== 'object') {
+		return true
+	}
+	const plain = typeof headers.toJSON === 'function' ? headers.toJSON() : headers
+	for (const [name, value] of Object.entries(plain)) {
+		if (value === undefined || value === null || value === false) {
+			continue
+		}
+		const lower = name.toLowerCase()
+		if (!CARRIED_HEADERS.includes(lower)) {
+			return false
+		}
+		if (lower === 'accept' && !/json|\*\/\*/i.test(String(value))) {
+			return false
+		}
+	}
+	return true
+}
+
+/**
+ * The batch read of an axios request config, or null when it is not a plain list GET.
+ *
+ * @param {object} config The axios request config (after the request interceptors).
+ * @param {function(object): string} getUri Builds the request's full URI, query included (the client's `getUri`).
+ * @return {{register: string, schema: string, query: string}|null} The read.
+ */
+export function listReadOf(config, getUri) {
+	if (!config || typeof config.url !== 'string') {
+		return null
+	}
+	if ((config.method || 'get').toLowerCase() !== 'get' || config.signal || config.cancelToken) {
+		return null
+	}
+	if (config.responseType && config.responseType !== 'json') {
+		return null
+	}
+	if (!onlyCarriedHeaders(config.headers)) {
+		return null
+	}
+	let uri
+	try {
+		uri = getUri(config)
+	} catch {
+		return null
+	}
+	if (typeof uri !== 'string') {
+		return null
+	}
+	const queryAt = uri.indexOf('?')
+	const path = (queryAt === -1 ? uri : uri.slice(0, queryAt)).split('#')[0]
+	const match = path.match(LIST_READ_PATH)
+	if (!match || NOT_A_SCHEMA.includes(match[2])) {
+		return null
+	}
+	let register
+	let schema
+	try {
+		register = decodeURIComponent(match[1])
+		schema = decodeURIComponent(match[2])
+	} catch {
+		return null
+	}
+	const query = queryAt === -1 ? '' : uri.slice(queryAt + 1).split('#')[0]
+	return { register, schema, query }
+}
+
+/**
+ * Send one collected batch, and settle each caller.
+ *
+ * @param {Array<{read: object, resolve: function(object=): void}>} batch The collected reads.
+ * @return {Promise<void>}
+ */
+async function flush(batch) {
+	const groups = new Map()
+	batch.forEach((entry) => {
+		const carried = carriedQueryOf(entry.read.query)
+		if (!groups.has(carried)) {
+			groups.set(carried, [])
+		}
+		groups.get(carried).push(entry)
+	})
+	await Promise.all([...groups.entries()].map(([carried, group]) => (
+		carried === '!' ? settleAsGets(group) : flushGroup(group, carried)
+	)))
+}
+
+/**
+ * Tell every caller of a group to send its own GET.
+ *
+ * @param {Array<{resolve: function(object=): void}>} group The reads.
+ * @return {void}
+ */
+function settleAsGets(group) {
+	group.forEach(({ resolve }) => resolve(undefined))
+}
+
+/**
+ * Send the reads that share their request-read parameters as one batch request.
+ *
+ * @param {Array<{read: object, resolve: function(object=): void}>} batch The reads of one group.
+ * @param {string} carried The query string the batch request carries (`_lang=nl`, or '').
+ * @return {Promise<void>}
+ */
+async function flushGroup(batch, carried) {
+	if (batch.length < 2) {
+		settleAsGets(batch)
+		return
+	}
+	const reads = []
+	const slotOf = new Map()
+	const slots = batch.map(({ read }) => {
+		const key = JSON.stringify(read)
+		if (!slotOf.has(key)) {
+			slotOf.set(key, reads.length)
+			reads.push(read)
+		}
+		return slotOf.get(key)
+	})
+	let answers = null
+	try {
+		const path = '/apps/openregister/api/objects/reads' + (carried === '' ? '' : '?' + carried)
+		const response = await fetch(prefixUrl(path), {
+			method: 'POST',
+			headers: buildHeaders(),
+			body: JSON.stringify({ reads }),
+		})
+		if (response.ok) {
+			const data = await response.json()
+			if (data && Array.isArray(data.results) && data.results.length === reads.length) {
+				answers = data.results.map((result) => (
+					result && typeof result.status === 'number' && result.status >= 200 && result.status < 300
+						? result
+						: undefined
+				))
+			}
+		}
+	} catch {
+		answers = null
+	}
+	batch.forEach(({ resolve }, index) => resolve(answers === null ? undefined : answers[slots[index]]))
+}
+
+/**
+ * Ask one list read, sharing one request with the other list reads asked in the same task.
+ *
+ * @param {{register: string, schema: string, query: string}} read The read.
+ * @return {Promise<{status: number, data: (object|Array|string|number|boolean|null), headers: object}|undefined>} The answer, or undefined when the caller must send its own GET.
+ */
+export function batchedObjectRead(read) {
+	if (!read || !objectReadBatchServed()) {
+		return Promise.resolve(undefined)
+	}
+	return new Promise((resolve) => {
+		if (pending === null) {
+			pending = []
+			setTimeout(() => {
+				const batch = pending
+				pending = null
+				flush(batch)
+			}, 0)
+		}
+		pending.push({ read, resolve })
+	})
+}
+
+/**
+ * A batched read's headers as the XHR adapter would give them: lower-case names, JSON content type.
+ *
+ * @param {object} [headers] The read's headers from the batch answer.
+ * @return {object} The headers.
+ */
+export function lowerCaseHeaders(headers) {
+	const out = { 'content-type': 'application/json' }
+	for (const [name, value] of Object.entries(headers && typeof headers === 'object' ? headers : {})) {
+		out[name.toLowerCase()] = value
+	}
+	return out
+}
+
+/**
+ * An axios adapter that answers a list GET from the batch when it can, else
+ * by sending the request again through the client, unbatched.
+ *
+ * The fallback goes through the client itself (marked `cnObjectReadBatch:
+ * false`), so the GET is sent by the client's own adapter with its own
+ * interceptors, and its answer or error is the caller's.
+ *
+ * @param {object} client The axios client.
+ * @return {function(object): Promise<object>} The adapter.
+ */
+export function batchingAdapter(client) {
+	return async function cnObjectReadBatchAdapter(config) {
+		const read = listReadOf(config, (c) => client.getUri(c))
+		const answer = read === null ? undefined : await batchedObjectRead(read)
+		if (answer === undefined) {
+			const { adapter, ...unbatched } = config
+			return client.request({ ...unbatched, adapter: config.cnDefaultAdapter, cnObjectReadBatch: false })
+		}
+		return {
+			data: answer.data,
+			status: answer.status,
+			statusText: 'OK',
+			headers: lowerCaseHeaders(answer.headers),
+			config,
+			request: null,
+		}
+	}
+}
+
+/**
+ * Send the app's OpenRegister list GETs of one task as one batch request.
+ *
+ * Adds a request interceptor that gives a GET to an OpenRegister objects
+ * path the batching adapter (only when the caller did not choose an adapter
+ * other than the client's default). Idempotent per client.
+ *
+ * @param {object} client The axios client (the app's `@nextcloud/axios`).
+ * @return {boolean} True when the batching is installed.
+ */
+export function applyOpenRegisterReadBatching(client) {
+	const interceptors = client && client.interceptors && client.interceptors.request
+	if (!interceptors || typeof interceptors.use !== 'function' || typeof client.getUri !== 'function') {
+		return false
+	}
+	if (client.__cnOpenRegisterReadBatching === true) {
+		return true
+	}
+	const adapter = batchingAdapter(client)
+	interceptors.use((config) => {
+		if (config && typeof config.url === 'string' && config.url.includes('/apps/openregister/api/')
+			&& config.cnObjectReadBatch !== false
+			&& (config.method || 'get').toLowerCase() === 'get'
+			&& (typeof config.adapter !== 'function' || config.adapter === client.defaults?.adapter)) {
+			config.cnDefaultAdapter = config.adapter
+			config.adapter = adapter
+		}
+		return config
+	})
+	Object.defineProperty(client, '__cnOpenRegisterReadBatching', { value: true, enumerable: false })
+	return true
+}

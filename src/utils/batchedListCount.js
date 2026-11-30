@@ -17,8 +17,9 @@
  * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 
-import { countFilterParams } from './fetchFilterCounts.js'
+import { countFilterParams, fetchListTotal } from './fetchFilterCounts.js'
 import { buildHeaders, prefixUrl } from './headers.js'
+import { resolveFilterTokens } from './resolveFilterTokens.js'
 
 let pending = null
 
@@ -108,4 +109,29 @@ export function batchedListCount(register, schema, filter) {
 		}
 		pending.push({ entry, resolve })
 	})
+}
+
+/**
+ * The total of a list, read through the shared count batch when it can be.
+ *
+ * Resolves the filter's tokens with `ctx` and asks {@link batchedListCount}
+ * first, so the counts asked in the same task (by every widget instance on
+ * the page) go out as one `POST /api/objects/counts`, identical ones once.
+ * A count the batch cannot answer is read as before, with its own one-record
+ * list request ({@link fetchListTotal}), whose errors it keeps.
+ *
+ * @param {string} register The register slug.
+ * @param {string} schema The schema slug.
+ * @param {object} filter The filter map (may carry tokens).
+ * @param {object} [ctx] Token-resolution context for the filter.
+ * @return {Promise<number|null>} The total, or null when the list answer carries none.
+ * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ */
+export async function sharedListTotal(register, schema, filter, ctx) {
+	const resolved = resolveFilterTokens(filter || {}, ctx || {})
+	const count = await batchedListCount(register, schema, resolved)
+	if (count !== undefined) {
+		return count
+	}
+	return fetchListTotal(register, schema, filter || {}, ctx)
 }

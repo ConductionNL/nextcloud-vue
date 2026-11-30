@@ -1925,6 +1925,7 @@
     "Opening the run": "De uitvoering openen",
     "Zoom out": "Uitzoomen",
     "Reset zoom": "Zoom herstellen",
+    "Reset zoom from {percent}%": "Zoom herstellen vanaf {percent}%",
     "Zoom in": "Inzoomen",
     "Show the flow controls": "Toon de knoppen van de flow",
     "A field this step asks for is no longer available in the schema.": "Een veld dat deze stap vraagt, staat niet meer in het schema.",
