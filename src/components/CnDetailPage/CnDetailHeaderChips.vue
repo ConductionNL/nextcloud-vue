@@ -26,26 +26,33 @@
 			class="cn-detail-header-chips__chip"
 			:class="[`cn-detail-header-chips__chip--${chip.format}`, `cn-detail-header-chips__chip--${chip.variant}`]"
 			:data-testid="`cn-detail-header-chip-${chip.key}`">
-			<span class="hidden-visually">{{ chip.title }}: </span>
-			<CnStatusBadge
-				v-if="chip.format === 'badge'"
-				:label="chip.text"
-				:variant="chip.variant"
-				size="small" />
-			<NcUserBubble
-				v-else-if="chip.format === 'user' && chip.userId"
-				:user="chip.userId"
-				:displayName="chip.text"
-				:showUserStatus="false" />
-			<time
-				v-else-if="chip.format === 'date'"
-				class="cn-detail-header-chips__value"
-				:datetime="chip.iso"
-				:title="chip.fullDate">{{ chip.text }}</time>
-			<span
-				v-else
-				class="cn-detail-header-chips__value"
-				:class="{ 'cn-detail-header-chips__value--mono': chip.mono }">{{ chip.text }}</span>
+			<CnStepProgress
+				v-if="chip.format === 'steps'"
+				:record="object"
+				:config="chip.config"
+				inline />
+			<template v-else>
+				<span class="hidden-visually">{{ chip.title }}: </span>
+				<CnStatusBadge
+					v-if="chip.format === 'badge'"
+					:label="chip.text"
+					:variant="chip.variant"
+					size="small" />
+				<NcUserBubble
+					v-else-if="chip.format === 'user' && chip.userId"
+					:user="chip.userId"
+					:displayName="chip.text"
+					:showUserStatus="false" />
+				<time
+					v-else-if="chip.format === 'date'"
+					class="cn-detail-header-chips__value"
+					:datetime="chip.iso"
+					:title="chip.fullDate">{{ chip.text }}</time>
+				<span
+					v-else
+					class="cn-detail-header-chips__value"
+					:class="{ 'cn-detail-header-chips__value--mono': chip.mono }">{{ chip.text }}</span>
+			</template>
 		</li>
 	</ul>
 </template>
@@ -54,6 +61,7 @@
 import { getCanonicalLocale } from '@nextcloud/l10n'
 import { NcUserBubble } from '@nextcloud/vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
+import CnStepProgress from '../CnStepProgress/CnStepProgress.vue'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
 import { isEmptyChipValue, isPastDate, normalizeHeaderFields, pickRefLabel, variantForColor } from '../../utils/headerFieldChips.js'
@@ -68,7 +76,7 @@ const DAY_MS = 86400000
 export default {
 	name: 'CnDetailHeaderChips',
 
-	components: { CnStatusBadge, NcUserBubble },
+	components: { CnStatusBadge, CnStepProgress, NcUserBubble },
 
 	props: {
 		/**
@@ -169,11 +177,16 @@ export default {
 		/**
 		 * Build one chip, or null when its value is empty.
 		 *
+		 * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-a-header-chip-can-show-the-step-progress
 		 * @param {object} entry The normalised entry.
 		 * @param {object} obj The object.
 		 * @return {object|null} The chip view model.
 		 */
 		buildChip(entry, obj) {
+			// The steps chip reads its own source; its key names no property.
+			if (entry.format === 'steps') {
+				return { key: entry.key, title: entry.key, format: 'steps', variant: 'default', config: entry.widgetProps }
+			}
 			const raw = obj[entry.key]
 			if (isEmptyChipValue(raw)) {
 				return null

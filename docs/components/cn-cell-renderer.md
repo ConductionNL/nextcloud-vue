@@ -119,6 +119,31 @@ A cell that matched a rule is set in weight 600; under the board look every age 
 | `lowerIsBetter` | Turn the scale around (a risk score). |
 | `badge` | `{ label, dateField?, afterDays, when?, tone? }`: shown when the row's `dateField` (default `@self.updated`) lies `afterDays` or more calendar days back and every `when` field equals its value (an empty field does not block). `label` goes through the host translate function and takes `{days}`. `tone` is `error` (default), `warning` or `success`. |
 
+## Step progress cells
+
+`widget: "steps"` shows where the row stands in its ordered steps, "Step 4 of 5" over a row of small dots (done, current, missed, todo), through [CnStepProgress](./cn-step-progress.md). The `widgetProps` are that component's configuration. The column names no property of its own, so give it a key of its own and `sortable: false`:
+
+```json
+{
+  "key": "step",
+  "label": "Step",
+  "sortable": false,
+  "widget": "steps",
+  "widgetProps": {
+    "stepsSource": {
+      "url": "/apps/myapp/api/case-types/@object.caseType/blueprint?case=@objectId",
+      "path": "statusTypes",
+      "labelField": "name",
+      "orderField": "order",
+      "dateField": "reachedAt",
+      "offPathField": "offPath"
+    },
+    "currentField": "status",
+    "missedWhenSkipped": true
+  }
+}
+```
+
 ## Number cells
 
 `widget: "number"` shows a count with its unit, and a chip with text when a row field says the count is a problem. An empty value is an empty cell, never 0.

@@ -184,6 +184,7 @@ registerDashboardWidget('table', {
 		columns: [],
 	},
 	displayName: 'Table',
+	translatable: ['title', 'headerLink.label', 'addLabel', 'emptyText', 'columns[].label'],
 	icon: 'ClipboardList',
 	surfaces: ['legacy'],
 })
@@ -214,6 +215,7 @@ registerDashboardWidget('object-list', {
 		columns: [],
 	},
 	displayName: 'Object list',
+	translatable: ['title', 'headerLink.label', 'addLabel', 'emptyText', 'columns[].label'],
 	icon: 'ClipboardList',
 	surfaces: ['legacy'],
 })

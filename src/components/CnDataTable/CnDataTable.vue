@@ -2747,16 +2747,18 @@ export default {
 		 * answer in `aggregateValues`: `op: "count"` asks `_limit=0` for the
 		 * total, `op: "max"` asks for the one object with the highest `field`
 		 * (`_limit=1`, sorted descending) and keeps that value, null when there
-		 * is none (shown as `zeroLabel`, else a dash).
+		 * is none (shown as `zeroLabel`, else a dash), `op: "list"` joins the
+		 * `field` of every related object in `sort` order, all rows in one request.
 		 * Batched with `Promise.all`; a per-request failure degrades that one
 		 * cell to `'—'` (logged), never the page. A monotonic request id
 		 * discards a stale batch when `rows` / columns change mid-flight.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/masked-formatter-max-aggregate/specs/index-page/spec.md#requirement-a-column-aggregate-can-take-the-highest-value
+		 * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
 		 */
 		async loadAggregates() {
-			const aggCols = this.effectiveColumns.filter((c) => c && c.aggregate && (isEndpointAggregate(c) || c.aggregate.op === 'count' || (c.aggregate.op === 'max' && c.aggregate.field)))
+			const aggCols = this.effectiveColumns.filter((c) => c && c.aggregate && (isEndpointAggregate(c) || c.aggregate.op === 'count' || ((c.aggregate.op === 'max' || c.aggregate.op === 'list') && c.aggregate.field)))
 			if (aggCols.length === 0) {
 				if (Object.keys(this.aggregateValues).length > 0) {
 					this.aggregateValues = {}
