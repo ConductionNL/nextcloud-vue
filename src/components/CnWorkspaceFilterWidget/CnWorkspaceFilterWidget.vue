@@ -219,7 +219,7 @@ import AccountSearch from 'vue-material-design-icons/AccountSearch.vue'
 import CnResourceSelect from '../CnResourceSelect/CnResourceSelect.vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
-import { fetchListTotal } from '../../utils/fetchFilterCounts.js'
+import { sharedListTotal } from '../../utils/batchedListCount.js'
 import { quarterKey } from '../../utils/periodOptions.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 
@@ -789,11 +789,15 @@ export default {
 
 		/**
 		 * Count the lists behind the options that ask (`countFrom`: a list
-		 * `{ register, schema, filter? }`, or several that are added up). One
-		 * list request each; an option whose count failed shows none.
+		 * `{ register, schema, filter? }`, or several that are added up). The
+		 * counts of one task, every option and every filter instance on the
+		 * page, go out as one `POST /api/objects/counts`, identical ones once
+		 * (`sharedListTotal`); a count the batch cannot answer is its own list
+		 * request; an option whose count failed shows none.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/screens-page-lenses/specs/page-lenses/spec.md#requirement-a-workspace-filter-can-draw-chips-with-counts
+		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 */
 		async loadCounts() {
 			const options = this.displayOptions
@@ -809,7 +813,7 @@ export default {
 				}
 				let total
 				try {
-					const parts = await Promise.all(lists.map((list) => fetchListTotal(list.register, list.schema, list.filter || {}, ctx)))
+					const parts = await Promise.all(lists.map((list) => sharedListTotal(list.register, list.schema, list.filter || {}, ctx)))
 					if (parts.some((part) => part === null)) {
 						throw new Error('no total')
 					}
