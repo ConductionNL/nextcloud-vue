@@ -143,7 +143,8 @@
 
    The cap is a variable: widen it, narrow it, or lift it with
    `--cn-table-cell-max-width: none`. Per-column control is finer still — a
-   declared `width` is an inline style and wins over both.
+   declared `width` is an inline style on both the header and the body cell
+   (as `width` and `max-width`) and wins over both.
 
    IT DOES NOT DECIDE WHO GETS THE SURPLUS, and cannot. `table-layout: auto`
    shares spare width content-blind, and single-line cells give it no signal at
