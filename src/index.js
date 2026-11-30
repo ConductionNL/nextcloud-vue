@@ -756,6 +756,7 @@ export { applyIntegrationsSection, applyMenuLayout, applyMenuRelocations, applyM
 export { buildManifestRoutes } from './utils/buildManifestRoutes.js'
 export { formatDateForDisplay } from './utils/dateDisplay.js'
 export { expandPageTemplates } from './utils/expandPageTemplates.js'
+export { LIBRARY_PAGE_TEMPLATES, organisationDetailTemplate } from './pageTemplates/index.js'
 export { diffManifest } from './utils/diffManifest.js'
 export { createManifestEditHistory } from './utils/manifestEditHistory.js'
 export { resolveSlotColumns } from './utils/resolveSlotColumns.js'
