@@ -1550,6 +1550,7 @@ import {
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
+import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
@@ -11577,13 +11578,14 @@ export default {
 				}
 				request = build()
 			}
-			const counts = await fetchFilterCounts({
+			const counts = await countAskingOnlyNew(this, {
 				register: this.register,
 				schema,
+				requestKey,
 				...request,
 				// The chips count what the list shows: the list's own request.
 				via: 'list',
-			})
+			}, fetchFilterCounts)
 			if (requestKey !== this.countRequestKey) {
 				return
 			}
