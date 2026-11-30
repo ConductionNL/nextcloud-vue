@@ -185,6 +185,7 @@ import widgetData, { seriesTotal } from '../../mixins/widgetData.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { getAggregation } from '../../utils/batchedAggregation.js'
 import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { safeCurrencyCode } from '../../utils/formatMetric.js'
@@ -2505,7 +2506,7 @@ export default {
 						}
 					}
 				}
-				const res = await axios.get(url, { params })
+				const res = await getAggregation(axios, url, { kind: 'timeseries', register: ds.register, schema: ds.schema }, params)
 				if (requestKey !== this.bucketKey) {
 					return
 				}
@@ -2611,7 +2612,7 @@ export default {
 						}
 					}
 				}
-				const res = await axios.get(url, { params })
+				const res = await getAggregation(axios, url, { kind: 'grouped', register: ds.register, schema: ds.schema }, params)
 				if (requestKey !== this.groupByKey) {
 					return
 				}
@@ -2756,7 +2757,7 @@ export default {
 						}
 					}
 				}
-				const res = await axios.get(url, { params })
+				const res = await getAggregation(axios, url, { kind: 'grouped', register: ds.register, schema: ds.schema }, params)
 				groups = (res && res.data && res.data.groups) || []
 			} catch {
 				// Facet endpoint unavailable → client-side fallback aggregation.

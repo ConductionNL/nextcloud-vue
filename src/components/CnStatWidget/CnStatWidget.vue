@@ -202,6 +202,7 @@ import widgetLink from '../../mixins/widgetLink.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { getAggregation } from '../../utils/batchedAggregation.js'
 import { batchedListCount } from '../../utils/batchedListCount.js'
 import { daysUntil } from '../../utils/dateVariant.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
@@ -2184,7 +2185,7 @@ export default {
 				params.field = field
 			}
 			this.flattenFilter(params, filter)
-			const res = await axios.get(url, { params })
+			const res = await getAggregation(axios, url, { kind: 'value', register: s.register, schema: s.schema }, params)
 			return res?.data?.value ?? null
 		},
 
