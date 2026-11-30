@@ -43,9 +43,9 @@
 				:gs-x="item.gridX"
 				:gs-y="scaledRow(item.gridY)"
 				:gs-w="item.gridWidth"
-				:gs-h="scaledRow(item.gridHeight)"
+				:gs-h="startRows(item, startHeldRows)"
 				:gs-min-w="itemMinWidth(item)"
-				:gs-min-h="minRows(item)"
+				:gs-min-h="heldMinRows(item, startHeldRows)"
 				:gs-size-to-content="sizeToContentAttr(item)"
 				:data-cn-track="item.track === 'main' || item.track === 'side' ? item.track : undefined"
 				:data-cn-weighted="weightStyle(item) ? '' : undefined"
@@ -130,6 +130,87 @@ const ROW_SPLIT = 80
 function hasFitCell(layout) {
 	return Array.isArray(layout) && layout.some((item) => item
 		&& (item.sizeToContent === true || (Number.isFinite(item.sizeToContent) && item.sizeToContent > 0)))
+}
+
+/** How long no size-to-content cell may change before held heights are released, in ms. */
+const HELD_QUIET_MS = 500
+
+/** Held heights are released this long after the grid was built at the latest, in ms. */
+const HELD_MAX_MS = 4000
+
+/** Wait this long after the last change before remembering the heights, in ms. */
+const HEIGHT_SAVE_DELAY_MS = 1000
+
+/** Where remembered heights are kept in localStorage, before the grid's key. */
+const HEIGHT_STORAGE_PREFIX = 'cn-grid-heights:'
+
+/** A loading indicator inside a size-to-content cell: its widget has not loaded yet. */
+const HELD_BUSY_SELECTOR = ['[aria-busy="true"]', '.loading-icon', '.icon-loading', '.icon-loading-small']
+	.map((busy) => `.grid-stack-item[gs-size-to-content] ${busy}`)
+	.join(', ')
+
+/**
+ * The viewport width bucket remembered heights hold for: a cell's content
+ * height depends on its width, which follows the viewport.
+ *
+ * @return {number} The width in 100px steps, or 0 without a window.
+ */
+function viewportBucket() {
+	return typeof window !== 'undefined' && Number.isFinite(window.innerWidth) ? Math.round(window.innerWidth / 100) : 0
+}
+
+/**
+ * The remembered heights (grid rows by item id) of a grid's size-to-content
+ * cells, when they were saved for the same row split and viewport width.
+ *
+ * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+ * @param {string} key The grid's `heightMemoryKey`.
+ * @param {boolean} editable Whether the grid starts in edit mode.
+ * @param {number} rowSplit The row split the grid starts with.
+ * @param {Array<object>} layout The layout items.
+ * @return {object|null} The rows by item id, or null.
+ */
+export function readHeldRows(key, editable, rowSplit, layout) {
+	if (!key || editable || !hasFitCell(layout)) {
+		return null
+	}
+	let saved = null
+	try {
+		saved = JSON.parse(window.localStorage.getItem(HEIGHT_STORAGE_PREFIX + key) || 'null')
+	} catch (e) {
+		return null
+	}
+	if (!saved || saved.rowSplit !== rowSplit || saved.width !== viewportBucket() || !saved.heights || typeof saved.heights !== 'object') {
+		return null
+	}
+	const rows = {}
+	for (const item of layout) {
+		const h = item ? saved.heights[String(item.id)] : undefined
+		if (Number.isInteger(h) && h > 0) {
+			rows[String(item.id)] = h
+		}
+	}
+	return Object.keys(rows).length > 0 ? rows : null
+}
+
+/**
+ * Remember a grid's size-to-content cell heights (`readHeldRows` reads them).
+ * A reflowed grid (fewer columns than its own) is not remembered.
+ *
+ * @param {string} key The grid's `heightMemoryKey`.
+ * @param {{rowSplit: number, columns: number, heights: object}} state The heights and what they hold for.
+ * @param {number} ownColumns The grid's own column count.
+ * @return {void}
+ */
+export function writeHeights(key, state, ownColumns) {
+	if (!key || state.columns !== ownColumns || Object.keys(state.heights).length === 0) {
+		return
+	}
+	try {
+		window.localStorage.setItem(HEIGHT_STORAGE_PREFIX + key, JSON.stringify({ rowSplit: state.rowSplit, width: viewportBucket(), heights: state.heights }))
+	} catch (e) {
+		// Storage full or blocked: the next visit starts unsized, as before.
+	}
 }
 
 /**
@@ -476,6 +557,19 @@ export default {
 			type: Number,
 			default: 960,
 		},
+
+		/**
+		 * Remember the settled height of each size-to-content cell in the
+		 * browser (localStorage) under this key, and start the cells at that
+		 * height on the next visit, held there while their widgets load. The
+		 * cards under a growing cell then no longer move down in steps as the
+		 * data arrives (layout shift). Use one key per user, page and grid.
+		 * Empty (the default) remembers nothing. Not used in edit mode.
+		 */
+		heightMemoryKey: {
+			type: String,
+			default: '',
+		},
 	},
 
 	emits: [
@@ -522,6 +616,18 @@ export default {
 			/** The grid's width in pixels, measured for `fillHeight`. */
 			containerWidth: 0,
 			sizeObserver: null,
+			/**
+			 * The remembered height of each size-to-content cell (by item id, in
+			 * grid rows) that the cells start at and are held at while their
+			 * widgets load (`heightMemoryKey`); null once released.
+			 */
+			heldRows: null,
+			/**
+			 * `heldRows` as the grid was rendered with them. The template keeps
+			 * reading these after the release: the attributes GridStack sized
+			 * must not be patched back to the layout height on a later render.
+			 */
+			startHeldRows: null,
 		}
 	},
 
@@ -716,7 +822,12 @@ export default {
 	},
 
 	watch: {
-		editable() {
+		editable(editing) {
+			if (editing && this.heldRows) {
+				clearTimeout(this.heldReleaseTimer)
+				this.heldRows = null
+				this.heldSince = 0
+			}
 			this.syncInteractivity()
 		},
 
@@ -756,6 +867,11 @@ export default {
 		},
 	},
 
+	created() {
+		this.heldRows = readHeldRows(this.heightMemoryKey, this.editable, this.rowSplit, this.layout)
+		this.startHeldRows = this.heldRows
+	},
+
 	mounted() {
 		this.observeContainerWidth()
 		this.$nextTick(() => this.observeScrollableCells())
@@ -767,6 +883,8 @@ export default {
 	},
 
 	beforeUnmount() {
+		clearTimeout(this.heldReleaseTimer)
+		clearTimeout(this.heightSaveTimer)
 		if (this.sizeObserver) {
 			this.sizeObserver.disconnect()
 			this.sizeObserver = null
@@ -859,6 +977,163 @@ export default {
 		},
 
 		/**
+		 * The height an item starts at, in grid rows: its remembered height
+		 * while that is held (`heightMemoryKey`), else its layout height.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @param {object} item The layout item.
+		 * @param {object|null} [held] The held rows to read, `heldRows` by default.
+		 * @return {number} The rows.
+		 */
+		startRows(item, held = this.heldRows) {
+			return this.heldRowsOf(item, held) || this.scaledRow(item.gridHeight)
+		},
+
+		/**
+		 * `minRows`, raised to the remembered height while that is held, so
+		 * neither GridStack nor `contentFit` shrinks the cell to a loading state.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @param {object} item The layout item.
+		 * @param {object|null} [held] The held rows to read, `heldRows` by default.
+		 * @return {number} The rows.
+		 */
+		heldMinRows(item, held = this.heldRows) {
+			return Math.max(this.minRows(item), this.heldRowsOf(item, held))
+		},
+
+		/**
+		 * The held height of a size-to-content item, in grid rows, or 0.
+		 *
+		 * @param {object} item The layout item.
+		 * @param {object|null} [held] The held rows to read, `heldRows` by default.
+		 * @return {number} The rows.
+		 */
+		heldRowsOf(item, held = this.heldRows) {
+			if (!held || !item || this.sizeToContentAttr(item) === undefined) {
+				return 0
+			}
+			const rows = held[String(item.id)]
+			return Number.isInteger(rows) && rows > 0 ? rows : 0
+		},
+
+		/**
+		 * Release the held heights once the grid is quiet: no size-to-content
+		 * cell changed its content for HELD_QUIET_MS and none shows a loading
+		 * indicator, or HELD_MAX_MS after the grid was built at the latest.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-held-height-is-released-once-the-widgets-have-loaded
+		 * @return {void}
+		 */
+		scheduleHeldRelease() {
+			if (!this.heldRows) {
+				this.scheduleHeightSave()
+				return
+			}
+			if (!this.heldSince) {
+				this.heldSince = Date.now()
+			}
+			clearTimeout(this.heldReleaseTimer)
+			this.heldReleaseTimer = setTimeout(() => {
+				const busy = this.$refs.gridContainer && this.$refs.gridContainer.querySelector(HELD_BUSY_SELECTOR)
+				if (busy && Date.now() - this.heldSince < HELD_MAX_MS) {
+					this.scheduleHeldRelease()
+					return
+				}
+				this.releaseHeldRows()
+			}, HELD_QUIET_MS)
+		},
+
+		/**
+		 * Note that a size-to-content cell's content changed: keep holding
+		 * (`scheduleHeldRelease`), or, once released, remember the heights.
+		 *
+		 * @return {void}
+		 */
+		noteFitContentChange() {
+			if (this.heldRows) {
+				if (Date.now() - (this.heldSince || 0) < HELD_MAX_MS) {
+					this.scheduleHeldRelease()
+				}
+				return
+			}
+			this.scheduleHeightSave()
+		},
+
+		/**
+		 * Give the held cells their own minimum back and size them to their
+		 * content, every measure before any write. A cell whose content is
+		 * shorter than it was last time shrinks here, once.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-held-height-is-released-once-the-widgets-have-loaded
+		 * @return {void}
+		 */
+		releaseHeldRows() {
+			clearTimeout(this.heldReleaseTimer)
+			const held = this.heldRows
+			this.heldRows = null
+			this.heldSince = 0
+			const grid = this.grid ? toRaw(this.grid) : null
+			if (!held || !grid || !this.$refs.gridContainer) {
+				return
+			}
+			const cells = []
+			for (const item of this.layout) {
+				if (!held[String(item.id)]) {
+					continue
+				}
+				const el = this.$refs.gridContainer.querySelector(`.grid-stack-item[gs-id="${item.id}"]`)
+				if (el && el.gridstackNode) {
+					el.gridstackNode.minH = this.minRows(item)
+					el.setAttribute('gs-min-h', String(this.minRows(item)))
+					cells.push(el)
+				}
+			}
+			if (cells.length > 0 && typeof grid.resizeToContent === 'function') {
+				this.resizeCellsMeasuredFirst(cells)
+			}
+			this.scheduleHeightSave()
+		},
+
+		/**
+		 * Remember the size-to-content cells' heights a moment after they last
+		 * changed (`heightMemoryKey`).
+		 *
+		 * @return {void}
+		 */
+		scheduleHeightSave() {
+			if (!this.heightMemoryKey || this.editable) {
+				return
+			}
+			clearTimeout(this.heightSaveTimer)
+			this.heightSaveTimer = setTimeout(() => this.saveHeights(), HEIGHT_SAVE_DELAY_MS)
+		},
+
+		/**
+		 * Write the size-to-content cells' current heights under
+		 * `heightMemoryKey`, with the row split and column count they hold for.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @return {void}
+		 */
+		saveHeights() {
+			if (!this.heightMemoryKey || this.editable || this.heldRows || !this.grid) {
+				return
+			}
+			const heights = {}
+			for (const item of this.layout) {
+				if (this.sizeToContentAttr(item) === undefined) {
+					continue
+				}
+				const node = this.gridNode(item.id)
+				if (node && Number.isInteger(node.h) && node.h > 0) {
+					heights[String(item.id)] = node.h
+				}
+			}
+			writeHeights(this.heightMemoryKey, { rowSplit: this.rowSplit, columns: this.effectiveColumns, heights }, this.columns)
+		},
+
+		/**
 		 * The smallest height an item may take, in grid rows: its minimum
 		 * height in layout rows, except for a size-to-content cell on split rows, which
 		 * may shrink to its content down to one grid row. The minimum is for
@@ -923,7 +1198,7 @@ export default {
 				if (!el) {
 					continue
 				}
-				for (const [name, value] of [['gs-x', item.gridX], ['gs-w', item.gridWidth], ['gs-y', this.scaledRow(item.gridY)], ['gs-h', this.scaledRow(item.gridHeight)], ['gs-min-w', this.itemMinWidth(item)], ['gs-min-h', this.minRows(item)], ['gs-size-to-content', this.sizeToContentAttr(item)]]) {
+				for (const [name, value] of [['gs-x', item.gridX], ['gs-w', item.gridWidth], ['gs-y', this.scaledRow(item.gridY)], ['gs-h', this.startRows(item)], ['gs-min-w', this.itemMinWidth(item)], ['gs-min-h', this.heldMinRows(item)], ['gs-size-to-content', this.sizeToContentAttr(item)]]) {
 					if (value === undefined || value === null) {
 						el.removeAttribute(name)
 					} else {
@@ -1098,6 +1373,7 @@ export default {
 			this.keepOrderOnGrowth()
 			this.sizeAddedFitCells(fitCells)
 			this.matchRowHeights()
+			this.scheduleHeldRelease()
 			this.placeClearRows()
 
 			this.grid.on('change', (_event, items) => {
@@ -2038,6 +2314,7 @@ export default {
 						return
 					}
 					this.resizeCellsMeasuredFirst(cells)
+					this.noteFitContentChange()
 				})
 			})
 
