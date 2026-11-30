@@ -1416,7 +1416,8 @@ export default {
 		/**
 		 * Whether to mount the floating AI-chat companion (`CnAiCompanion`).
 		 * Opt-in: `false` (default) keeps the companion off; pass `true` to
-		 * show it. When enabled the companion still self-gates on its own
+		 * show it. Mounted (and its chunk loaded) only when the chat backend app
+		 * (`chatAppId`) is installed. When enabled the companion still self-gates on its own
 		 * backend health probe and hides on chat pages. The companion is an
 		 * AI capability provided by the Hermiq app, so apps opt in explicitly
 		 * rather than every app auto-mounting it whenever a chat backend
