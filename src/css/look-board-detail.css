@@ -251,7 +251,7 @@
 }
 
 /* A crumb longer than the row ends in an ellipsis instead of pushing the row
-   past the page edge (WCAG 1.4.10, pipelinq#4426). The record's crumb repeats
+   past the page edge (WCAG 1.4.10, pipelinq issue 4426). The record's crumb repeats
    the title, which is whole above it.
    @spec openspec/changes/detail-header-reflows/specs/detail-header-reflows/spec.md#requirement-the-board-detail-header-fits-a-320px-viewport-req-dhr-001 */
 .cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .breadcrumb__crumbs,
@@ -1983,7 +1983,7 @@
    In that column the header's `align-items: flex-start` sized the title block
    and the breadcrumb row to their unwrapped text, so at 320px a long record
    name ran off the right edge and the page scrolled sideways (WCAG 1.4.10
-   Reflow, pipelinq#4426). Both now take the column's width and wrap in it.
+   Reflow, pipelinq issue 4426). Both now take the column's width and wrap in it.
    @spec openspec/changes/detail-header-reflows/specs/detail-header-reflows/spec.md#requirement-the-board-detail-header-fits-a-320px-viewport-req-dhr-001 */
 @media (max-width: 768px) {
 	.cn-look-board .cn-detail-page__header--board > :first-child {
