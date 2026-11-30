@@ -858,6 +858,14 @@ export default {
 			}
 		},
 
+		/**
+		 * Store files on the object, then refresh its list; when the object had
+		 * no folder yet, resolve the browser root again, since the upload made it.
+		 *
+		 * @spec openspec/changes/files-browser-openregister-source/specs/files-browser/spec.md#requirement-the-files-tab-reads-an-objects-folder-through-openregister-by-default
+		 * @param {FileList|Array<File>} fileList The files.
+		 * @return {Promise<void>}
+		 */
 		async uploadFiles(fileList) {
 			if (!fileList?.length || !this.register || !this.schema) {
 				return
@@ -889,6 +897,12 @@ export default {
 					return
 				}
 				await this.fetchFiles()
+				// An object without a folder has no browser: the folder only
+				// exists once its first file is stored. Look again now, so the
+				// first upload lands in the browser instead of the legacy list.
+				if (this.browserRoot === null) {
+					await this.resolveBrowserRoot()
+				}
 			} catch (err) {
 				// eslint-disable-next-line no-console
 				console.error('CnFilesTab: Failed to upload file', err)

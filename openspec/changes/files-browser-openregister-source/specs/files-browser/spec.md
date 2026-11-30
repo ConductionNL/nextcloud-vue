@@ -33,6 +33,12 @@ CnFilesTab SHALL accept `source`, `openregister` (default) or `webdav`. With `op
 - **THEN** it SHALL show the files browser on the case folder with the case title on the root crumb
 - @e2e e2e/files-browser-openregister.e2e.js
 
+#### Scenario: The first file on an object without a folder
+- **GIVEN** a files tab on an object whose folder does not exist yet, so it shows its attachments list
+- **WHEN** a file is uploaded through the tab and stored
+- **THEN** it SHALL look for the folder again and show the files browser on it, with the new file listed
+- @e2e exclude {needs a running OpenRegister to create the folder; covered by tests/components/CnFilesTabFirstUpload.spec.js, verified live by dossiq tests/e2e/spec-coverage/document-zaakdossier.spec.ts}
+
 #### Scenario: The tab asked for WebDAV
 - **GIVEN** a files tab with `source: 'webdav'`
 - **WHEN** it opens
