@@ -238,6 +238,10 @@ An endpoint whose every read is recorded (an audit trail per read, say) should n
 
 `series[].namePath` names a series from the endpoint's whole response (before `responsePath`): `{ "name": "Hours", "namePath": "labels.workingHours", "path": "hours" }` reads the series name the endpoint sends, so the legend and tooltip say which clock the numbers are on. `name` is used until the response names one.
 
+### A scaled series (`scale`)
+
+`series[].scale` multiplies each value of that series: `{ "path": "avgWorkingHours", "scale": 0.125 }` draws working hours as eight-hour working days.
+
 ## Bar list and matrix
 
 Two chart kinds are drawn as plain rows instead of an ApexCharts canvas, as the boards draw them.
@@ -435,6 +439,7 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 | `barListWide` | Boolean | `false` | The wide `bar-list` of a share per category: a 220px label column, a 90px value column, 12px bars 12px apart, and on a subtitled board dashboard card right under the header (DqTermijnen "Op tijd beslist per zaaktype"). False keeps the compact list. |
 | `barListFilter` | Boolean | `false` | The `bar-list` of a filtering dashboard (LpDemoDrilldown "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px apart, the chosen row bold with a darker bar instead of a ring, the footnote under a rule. False keeps the compact list. |
 | `barListTotal` | String | `''` | A line over a `bar-list` that sums its rows, in the host's words with `{total}` for the bold sum (`'Totaal {total} meldingen'`). With `groupBy.limit` the sum still covers every group. Empty draws no line. |
+| `barNorm` | Object | `null` | A norm for a `bar-list`: `{ value?, valuePath?, direction?: 'above'\|'below', tone?: 'warning'\|'error' }`. A row past the norm draws its bar and value in the tone colour, and each track gets a mark at the norm. `valuePath` reads the norm from the endpoint answer. Null draws no norm. |
 
 The chart also subscribes to `cn:page:refresh`, the channel the **page-level** Refresh action broadcasts on (`CnDashboardPage` / `CnDetailPage`). That one carries no widget id — a page refresh refreshes everything on the page — so a chart placed without a `widgetId` still reloads.
 
