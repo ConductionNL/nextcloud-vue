@@ -47,7 +47,8 @@ describe('CnFormDialog noClose', () => {
 
 	it('still closes from Cancel when set', async () => {
 		const wrapper = mountDialog({ noClose: true })
-		await wrapper.findAll('.btn').at(0).trigger('click')
+		// The first footer button; the shell header's close button comes first in the DOM.
+		await wrapper.findAll('.btn:not(.cn-dialog-header__close)').at(0).trigger('click')
 		expect(wrapper.emitted('close')).toHaveLength(1)
 	})
 })

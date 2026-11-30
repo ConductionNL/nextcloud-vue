@@ -13,6 +13,12 @@
  * the markup. Authored template comments are stripped too: the library build
  * compiles with `comments: false` (rollup.config.js), so they never reach a
  * consumer. Runtime placeholders such as `<!--v-if-->` stay.
+ *
+ * Re-recorded for dialog-shell (REQ-DG-022/023, 29 Nov 2026): the shell header
+ * (title as h2, close button) now renders in the Nextcloud look too and the
+ * frame carries `cn-dialog cn-dialog--shell`; nothing else in the markup moved.
+ * Then for task 1.4 (REQ-DG-026): CnConfirmDialog's Cancel carries
+ * `data-cn-dialog-cancel` and `data-testid="cn-confirm-dialog-cancel"`.
  */
 
 import { mount } from '@vue/test-utils'

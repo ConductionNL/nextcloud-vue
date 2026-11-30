@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 5 direct references, 18 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 5 direct references, 20 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`, `CnNoteComposer`.
 
@@ -20,3 +20,9 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `headerActions` | `array`  |          | `[]`                       | The manifest `headerActions`, resolved by the detail host (`[{ key, label, icon, variant, run }]`), drawn beside the title. |
 | `content`       | `object` |          | `\{\}`                     | Stored widget content: `{ title, fields, related, auditTrail, timeline, order, manage, entryActions, ... }`.                |
 | `apiBase`       | `string` |          | `'/apps/openregister/api'` | OpenRegister API base.                                                                                                      |
+
+### Events
+
+| Name     | Payload | Description                                                                                                                      |
+| -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `loaded` | —       | The widget's first load has settled (items, empty or error), so its host can swap the placeholder for the content. Emitted once. |

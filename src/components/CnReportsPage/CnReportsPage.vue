@@ -327,11 +327,11 @@
 
 		<!-- `widgets` + `layout`: a grid of dashboard widgets under the cards,
 		     such as a highlighted report with stat tiles and a chart. -->
-		<div v-if="sectionWidgets.length > 0" class="cn-reports-page__widgets" data-testid="cn-reports-widgets">
+		<div v-if="sectionWidgets.length > 0 && widgetsSectionShown" class="cn-reports-page__widgets" data-testid="cn-reports-widgets">
 			<CnDashboardPage
 				:widgets="sectionWidgets"
 				:layout="sectionLayout"
-				:showHeader="false" />
+				v-bind="widgetsSectionProps" />
 		</div>
 	</div>
 </template>
@@ -487,6 +487,23 @@ export default {
 		 */
 		layout: {
 			type: Array,
+			default: null,
+		},
+
+		/**
+		 * The header of the widgets grid (`config.widgetsSection`), for a report
+		 * drawn on the page with its own controls: `{ title?, description?,
+		 * pageFilters?, headerActions?, dateRange?, kpiRow?, kpiColumns?,
+		 * requiresApp? }`. The keys reach the dashboard as its own props, so
+		 * the widgets read the filters as `@page.<key>` and the range as
+		 * `@range.from` / `@range.to`. With a `title` the grid draws its
+		 * header row; without one it stays headerless, as before.
+		 * `requiresApp` hides the whole grid when that app is not installed.
+		 *
+		 * @type {object|null}
+		 */
+		widgetsSection: {
+			type: Object,
 			default: null,
 		},
 
@@ -653,6 +670,7 @@ export default {
 				'emptyLabel',
 				'widgets',
 				'layout',
+				'widgetsSection',
 				'headerButtons',
 				'headerActions',
 				'catalogue',
@@ -677,6 +695,36 @@ export default {
 		sectionWidgets() {
 			const widgets = this.config.widgets
 			return Array.isArray(widgets) ? widgets.filter((w) => w && typeof w === 'object' && w.id) : []
+		},
+
+		/**
+		 * The dashboard props the widgets section declares, the header shown
+		 * only when it has a title.
+		 *
+		 * @return {object} The props for CnDashboardPage.
+		 * @spec openspec/changes/reports-page-widgets-section/specs/reports-page/spec.md#requirement-the-widgets-under-the-cards-can-carry-their-own-header-and-filters
+		 */
+		widgetsSectionProps() {
+			const section = this.config.widgetsSection && typeof this.config.widgetsSection === 'object' ? this.config.widgetsSection : {}
+			const props = { showHeader: typeof section.title === 'string' && section.title !== '' }
+			for (const key of ['title', 'description', 'pageFilters', 'headerActions', 'dateRange', 'kpiRow', 'kpiColumns']) {
+				if (section[key] !== undefined && section[key] !== null) {
+					props[key] = (key === 'title' || key === 'description') ? this.tr(section[key]) : section[key]
+				}
+			}
+			return props
+		},
+
+		/**
+		 * Whether the widgets section may show: the app it names in
+		 * `requiresApp` is installed, or it names none.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/reports-page-widgets-section/specs/reports-page/spec.md#requirement-the-widgets-under-the-cards-can-carry-their-own-header-and-filters
+		 */
+		widgetsSectionShown() {
+			const app = this.config.widgetsSection && this.config.widgetsSection.requiresApp
+			return typeof app !== 'string' || app === '' || isAppInstalled(app)
 		},
 
 		/**

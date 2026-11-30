@@ -142,6 +142,7 @@ import Refresh from 'vue-material-design-icons/Refresh.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnRetentionRecomputeDialog from './CnRetentionRecomputeDialog.vue'
 import innerHeading from '../../mixins/innerHeading.js'
+import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { parseDuration } from '../../utils/isoDuration.js'
 import { readPath } from '../../utils/readPath.js'
 import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
@@ -171,9 +172,13 @@ import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFil
  *   resolved against the record); `fields: { appraisal, period,
  *   selectionListRow }` names their fields; `appraisalLabels` names the
  *   appraisal values; `periodText` writes the period (`{period} after the
- *   decision`); `decidedBy` says who decides. When the candidates agree the
- *   facts show that outcome, otherwise "Depends on the result". A failed
- *   read keeps the plain facts.
+ *   decision`); `decidedBy` says who decides. Each field is judged on its
+ *   own: a value every candidate shares is shown, a field they differ on
+ *   reads "Depends on the result". `selectionListLookup: { url, param,
+ *   label }` resolves an agreed selection list row to words (GET `url` with
+ *   `param` set to the row; `label` such as `{code}, {name}` is filled from
+ *   the answer); without it, or when the lookup fails, the row is shown as
+ *   stored. A failed read keeps the plain facts.
  * - `pendingNote`: the note under the facts of a record not closed yet.
  * - `legalHold: true`: a section with the record's active legal holds
  *   (`@self._retention.legalHold.holds`), or that none applies.
@@ -188,7 +193,7 @@ export default {
 
 	components: { CnRetentionRecomputeDialog, CnStatusBadge, NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, Refresh },
 
-	mixins: [innerHeading],
+	mixins: [widgetLoaded, innerHeading],
 
 	inject: {
 		/** The host app's translate (CnAppRoot `cnTranslate`). */
@@ -249,6 +254,8 @@ export default {
 			busy: false,
 			/** The candidate rules `content.expected` reads, null until read or when unreadable. */
 			expectedRows: null,
+			/** The agreed selection list row in words, from `expected.selectionListLookup`; '' when not resolved. */
+			selectionListLabel: '',
 		}
 	},
 
@@ -335,12 +342,13 @@ export default {
 		},
 
 		/**
-		 * The outcome the record's type expects before it closes: the agreed
-		 * appraisal, period and selection list row of the candidate rules, or
-		 * `mixed` when they disagree; null when nothing was read.
+		 * The outcome the record's type expects before it closes. Each field
+		 * is judged on its own: the value every candidate rule shares, or a
+		 * `depends` flag for a field they differ on. `mixed` says the
+		 * appraisal depends on the result. Null when nothing was read.
 		 *
-		 * @spec openspec/changes/retention-expected-outcome/specs/retention-widget/spec.md#requirement-an-open-record-shows-the-outcome-its-type-expects
-		 * @return {{appraisal: string, period: string, selectionListRow: string, mixed: boolean}|null}
+		 * @spec openspec/changes/retention-expected-per-field/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
+		 * @return {{appraisal: string, period: string, selectionListRow: string, depends: {appraisal: boolean, period: boolean, selectionListRow: boolean}, mixed: boolean}|null}
 		 */
 		expectedOutcome() {
 			const rows = this.expectedRows
@@ -350,14 +358,17 @@ export default {
 			const fields = { appraisal: 'appraisal', period: 'period', selectionListRow: 'selectionListRow', ...(this.content.expected?.fields || {}) }
 			const pick = (row, key) => String(readPath(row, fields[key]) ?? '')
 			const outcomes = rows.map((row) => ({ appraisal: pick(row, 'appraisal'), period: pick(row, 'period'), selectionListRow: pick(row, 'selectionListRow') }))
-			const first = outcomes[0]
-			const agree = outcomes.every((o) => o.appraisal === first.appraisal && o.period === first.period)
-			if (first.appraisal === '' && first.period === '') {
+			if (outcomes.every((o) => o.appraisal === '' && o.period === '')) {
 				return null
 			}
-			return agree
-				? { ...first, selectionListRow: outcomes.every((o) => o.selectionListRow === first.selectionListRow) ? first.selectionListRow : '', mixed: false }
-				: { appraisal: '', period: '', selectionListRow: '', mixed: true }
+			const outcome = { depends: {} }
+			for (const key of ['appraisal', 'period', 'selectionListRow']) {
+				const shared = outcomes.every((o) => o[key] === outcomes[0][key])
+				outcome[key] = shared ? outcomes[0][key] : ''
+				outcome.depends[key] = !shared
+			}
+			outcome.mixed = outcome.depends.appraisal
+			return outcome
 		},
 
 		/**
@@ -381,11 +392,13 @@ export default {
 			const depends = t('nextcloud-vue', 'Depends on the result')
 			const config = this.content.expected || {}
 			const facts = [
-				{ key: 'appraisal', label: t('nextcloud-vue', 'Appraisal'), value: expected.mixed ? depends : this.appraisalLabel(expected.appraisal) },
-				{ key: 'retention-period', label: t('nextcloud-vue', 'Retention period'), value: expected.mixed ? depends : this.periodLabel(expected.period) },
+				{ key: 'appraisal', label: t('nextcloud-vue', 'Appraisal'), value: expected.depends.appraisal ? depends : this.appraisalLabel(expected.appraisal) },
+				{ key: 'retention-period', label: t('nextcloud-vue', 'Retention period'), value: expected.depends.period ? depends : this.periodLabel(expected.period) },
 			]
-			if (expected.selectionListRow) {
-				facts.push({ key: 'selection-list-row', label: t('nextcloud-vue', 'Selection list rule'), value: expected.selectionListRow })
+			if (expected.depends.selectionListRow) {
+				facts.push({ key: 'selection-list-row', label: t('nextcloud-vue', 'Selection list rule'), value: depends })
+			} else if (expected.selectionListRow) {
+				facts.push({ key: 'selection-list-row', label: t('nextcloud-vue', 'Selection list rule'), value: this.selectionListLabel || expected.selectionListRow })
 			}
 			facts.push({ key: 'disposal-date', label: t('nextcloud-vue', 'Destruction date'), value: t('nextcloud-vue', 'Set when it closes') })
 			if (config.decidedBy) {
@@ -533,6 +546,32 @@ export default {
 				this.expectedRows = Array.isArray(data?.results) ? data.results : []
 			} catch {
 				this.expectedRows = null
+			}
+			await this.resolveSelectionListRow()
+		},
+
+		/**
+		 * Resolve the agreed selection list row to words through
+		 * `expected.selectionListLookup`. A row the candidates differ on, no
+		 * lookup or a failed one leaves the row as stored.
+		 *
+		 * @spec openspec/changes/retention-expected-per-field/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
+		 * @return {Promise<void>}
+		 */
+		async resolveSelectionListRow() {
+			this.selectionListLabel = ''
+			const lookup = this.content.expected && this.content.expected.selectionListLookup
+			const row = this.expectedOutcome && !this.expectedOutcome.depends.selectionListRow ? this.expectedOutcome.selectionListRow : ''
+			if (!lookup || !lookup.url || row === '') {
+				return
+			}
+			try {
+				const { data } = await axios.get(generateUrl(lookup.url), { params: { [lookup.param || 'url']: row } })
+				const template = typeof lookup.label === 'string' && lookup.label !== '' ? lookup.label : '{code}, {name}'
+				const label = template.replace(/\{(\w+)\}/g, (match, key) => String(data?.[key] ?? '')).replace(/^[\s,]+|[\s,]+$/g, '')
+				this.selectionListLabel = label
+			} catch {
+				this.selectionListLabel = ''
 			}
 		},
 

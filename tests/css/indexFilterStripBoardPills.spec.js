@@ -39,7 +39,8 @@ const GRID = ':is(.cn-index-page--with-side-panel, .cn-index-page--split-side)'
 
 describe('index-page.css: the filter strip', () => {
 	it('has a row of its own between the toolbar and the list beside a side panel', () => {
-		const [wide, narrow] = bodiesOf(GRID).filter((b) => b.includes('grid-template-areas'))
+		const [wide, narrow] = bodiesOf('.cn-index-page--with-side-panel').filter((b) => b.includes('grid-template-areas'))
+		expect(bodiesOf('.cn-index-page--split-side').filter((b) => b.includes('grid-template-areas'))).toEqual([wide, narrow])
 		expect(wide.replace(/\s+/g, ' ')).toContain('"bar side" "strip side" "body side"')
 		expect(narrow.replace(/\s+/g, ' ')).toContain('"bar" "strip" "body"')
 		for (const body of [wide, narrow]) {

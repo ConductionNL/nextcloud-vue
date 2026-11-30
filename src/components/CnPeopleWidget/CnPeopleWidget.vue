@@ -5,7 +5,7 @@
 
 <template>
 	<div class="cn-people-widget" :class="layoutClass">
-		<header class="cn-people-widget__header">
+		<header v-if="showSearch" class="cn-people-widget__header">
 			<input
 				v-model="search"
 				type="search"
@@ -21,6 +21,10 @@
 				&#x21bb;
 			</button>
 		</header>
+
+		<p v-if="presenceLine" class="cn-people-widget__presence" data-testid="cn-people-presence">
+			{{ presenceLine }}
+		</p>
 
 		<div v-if="(loading || searchPending) && displayedUsers.length === 0" class="cn-people-widget__state">
 			{{ t('nextcloud-vue', 'Loading…') }}
@@ -50,6 +54,7 @@
 		<div
 			v-else
 			class="cn-people-widget__items"
+			:class="{ 'cn-board-ruled-rows': layout === 'list' }"
 			:style="gridStyle"
 			role="list">
 			<div
@@ -79,6 +84,13 @@
 							<span v-if="shows('phone') && user.phone" class="cn-people-widget__sub">{{ user.phone }}</span>
 						</template>
 					</div>
+					<span
+						v-if="showStatus && layout !== 'grid'"
+						class="cn-people-widget__status"
+						:class="`cn-people-widget__status--${statusOf(user).tone}`"
+						data-testid="cn-people-status">
+						{{ statusOf(user).label }}
+					</span>
 				</a>
 				<div v-if="layout !== 'grid' && customFieldsOf(user).length > 0" class="cn-people-widget__fields">
 					<template v-for="field in customFieldsOf(user)" :key="field.key">
@@ -119,7 +131,9 @@
 
 <script>
 import { getLanguage, translate as t } from '@nextcloud/l10n'
+import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { clearPeoplePages, readPeoplePage, storePeoplePage } from './peopleCache.js'
+import { clearUserStatuses, fetchUserStatuses } from './peopleStatus.js'
 
 const ALLOWED_LAYOUTS = ['card', 'grid', 'list']
 const DEFAULT_LAYOUT = 'grid'
@@ -128,6 +142,9 @@ const MIN_SERVER_QUERY = 2
 const SEARCH_DEBOUNCE_MS = 300
 const NEW_SINCE_DEFAULT = 30
 const NEW_UNTIL_DEFAULT = 14
+// A status that counts as present; offline and invisible do not.
+const PRESENT_STATUSES = ['online', 'away', 'dnd', 'busy']
+const STATUS_TONES = { online: 'success', away: 'warning', dnd: 'error', busy: 'error' }
 
 /**
  * A whole number of days inside [min, max], or the default when unset.
@@ -172,6 +189,14 @@ function clampDays(value, fallback, min, max) {
  * `[{key, label, type: 'text'|'tags', values}]`) show unless their key is
  * explicitly `false`. The grid layout shows avatar and name only.
  *
+ * Presence: `showFields.status: true` shows each person's Nextcloud user
+ * status (their own status message, else Present, Away, Do not disturb or
+ * Offline) at the end of the row, in a colour per status.
+ * `content.presenceSummary: true` puts "9 of 11 present" over the list:
+ * present is online, away or do not disturb, out of everyone listed. A
+ * source may answer `fetchStatuses()` itself; otherwise the widget reads the
+ * user_status app, once a minute at most.
+ *
  * Pages are cached in memory for 60 seconds per argument set, across
  * remounts; Refresh drops the cache and fetches again. Pagination is
  * offset-based: each "Load more" appends one {@link PAGE_SIZE} page. A failed
@@ -182,6 +207,8 @@ function clampDays(value, fallback, min, max) {
 export default {
 	name: 'CnPeopleWidget',
 
+	mixins: [widgetLoaded],
+
 	inject: {
 		cnPeopleSource: {
 			default: null,
@@ -191,7 +218,7 @@ export default {
 	props: {
 		/**
 		 * Persisted widget content `{layout, filters, excludeDisabled,
-		 * showBirthdays, sortBy, columns, showFields}`.
+		 * showBirthdays, sortBy, columns, showFields, showSearch}`.
 		 *
 		 * @type {object}
 		 */
@@ -230,6 +257,8 @@ export default {
 			pageSeq: 0,
 			// New colleagues mode: whether a start date field exists (null until asked).
 			newConfigured: null,
+			// Nextcloud user status by user id, once presence is asked for.
+			statuses: null,
 		}
 	},
 
@@ -271,6 +300,42 @@ export default {
 			return this.canSearchServer
 				? t('nextcloud-vue', 'Search by name, email or expertise…')
 				: t('nextcloud-vue', 'Search by name or email…')
+		},
+
+		/**
+		 * Whether each row shows the person's user status (opt-in:
+		 * `showFields.status: true`).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/people-presence/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+		 */
+		showStatus() {
+			return Boolean(this.showFields && this.showFields.status === true)
+		},
+
+		/**
+		 * Whether the widget needs the user statuses at all.
+		 *
+		 * @return {boolean}
+		 */
+		wantsStatuses() {
+			return this.showStatus || this.content?.presenceSummary === true
+		},
+
+		/**
+		 * "9 of 11 present" over the list, or '' when not asked for or not
+		 * known yet.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/people-presence/specs/people-presence/spec.md#requirement-the-people-widget-can-count-who-is-present
+		 */
+		presenceLine() {
+			if (this.content?.presenceSummary !== true || this.statuses === null || this.displayedUsers.length === 0) {
+				return ''
+			}
+			const present = this.displayedUsers.filter((user) => PRESENT_STATUSES.includes(this.statuses[user.uid]?.status)).length
+			const total = Math.max(this.displayedUsers.length, Number(this.total) || 0)
+			return t('nextcloud-vue', '{present} of {total} present', { present, total })
 		},
 
 		/**
@@ -349,6 +414,18 @@ export default {
 		 */
 		showAvatar() {
 			return !(this.showFields && this.showFields.avatar === false)
+		},
+
+		/**
+		 * Whether the search box (and its refresh button) shows: unless
+		 * `content.showSearch` is `false`. A list of new colleagues or of
+		 * birthdays is read, not searched (board LpVandaag).
+		 *
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-widget-can-leave-out-its-search-box
+		 * @return {boolean}
+		 */
+		showSearch() {
+			return !(this.content && this.content.showSearch === false)
 		},
 
 		/**
@@ -465,6 +542,9 @@ export default {
 
 	mounted() {
 		this.fetchPage(0)
+		if (this.wantsStatuses) {
+			this.loadStatuses(false)
+		}
 	},
 
 	beforeUnmount() {
@@ -490,6 +570,49 @@ export default {
 		 * @param {string} field the field name.
 		 * @return {boolean} true when it shows.
 		 */
+		/**
+		 * A person's presence: their status message (with its emoji), else
+		 * the status in words, and the tone it is drawn in.
+		 *
+		 * @param {object} user the user record.
+		 * @return {{label: string, tone: string}}
+		 */
+		statusOf(user) {
+			const entry = this.statuses ? this.statuses[user.uid] : null
+			const status = entry ? entry.status : 'offline'
+			const tone = STATUS_TONES[status] || 'muted'
+			if (entry && entry.message) {
+				return { tone, label: entry.icon ? `${entry.icon} ${entry.message}` : entry.message }
+			}
+			const labels = {
+				online: t('nextcloud-vue', 'Present'),
+				away: t('nextcloud-vue', 'Away'),
+				dnd: t('nextcloud-vue', 'Do not disturb'),
+				busy: t('nextcloud-vue', 'Busy'),
+			}
+			return { tone, label: labels[status] || t('nextcloud-vue', 'Offline') }
+		},
+
+		/**
+		 * Read the user statuses: from the source when it answers
+		 * `fetchStatuses()`, else from the user_status app. A failed read
+		 * leaves everyone offline rather than failing the widget.
+		 *
+		 * @param {boolean} force Bypass the one-minute cache.
+		 * @return {Promise<void>}
+		 */
+		async loadStatuses(force) {
+			try {
+				if (this.source && typeof this.source.fetchStatuses === 'function') {
+					this.statuses = (await this.source.fetchStatuses()) || {}
+				} else {
+					this.statuses = await fetchUserStatuses(force)
+				}
+			} catch {
+				this.statuses = {}
+			}
+		},
+
 		shows(field) {
 			return this.showFields === null || this.showFields[field] === true
 		},
@@ -570,6 +693,10 @@ export default {
 			this.fetchPage(0)
 			if (this.serverQuery) {
 				this.fetchSearch(0)
+			}
+			if (this.wantsStatuses) {
+				clearUserStatuses()
+				this.loadStatuses(true)
 			}
 		},
 
@@ -903,6 +1030,38 @@ export default {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	max-width: 100%;
+}
+
+.cn-people-widget__presence {
+	color: var(--color-text-maxcontrast);
+	flex: 0 0 auto;
+	font-size: 13px;
+	margin: 0 0 4px;
+	text-align: end;
+}
+
+.cn-people-widget__status {
+	flex: 0 0 auto;
+	font-size: 13px;
+	font-weight: 500;
+	margin-inline-start: auto;
+	white-space: nowrap;
+}
+
+.cn-people-widget__status--success {
+	color: var(--color-success-text, var(--color-success));
+}
+
+.cn-people-widget__status--warning {
+	color: var(--color-warning-text, var(--color-warning));
+}
+
+.cn-people-widget__status--error {
+	color: var(--color-error-text, var(--color-error));
+}
+
+.cn-people-widget__status--muted {
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-people-widget__sub {

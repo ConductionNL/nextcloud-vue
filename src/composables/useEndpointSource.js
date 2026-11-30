@@ -215,6 +215,33 @@ export function invalidateEndpointSourceCache() {
 }
 
 /**
+ * Remember a GET answer another reader just received, as if this cache had read it.
+ *
+ * A `visibleWhen` endpoint condition reads its url before the widget it gates
+ * mounts, and a widget whose `endpointSource` names the same url then read it
+ * again (pipelinq My work: `my-work/team` twice per load). The condition's
+ * answer is handed here when it arrives, so the widget's first read is served
+ * from it. It never replaces an entry: a read in flight or a cached answer
+ * stays as it is.
+ *
+ * @param {string} url The app-relative url, as the endpointSource writes it (tokens resolved, no params).
+ * @param {unknown} body The parsed JSON answer.
+ * @return {void}
+ * @spec openspec/changes/condition-reads-shared-with-endpoint-sources/specs/visible-when-reads/spec.md#requirement-a-condition-read-serves-the-same-endpoint-source-read
+ */
+export function rememberEndpointResponse(url, body) {
+	if (typeof url !== 'string' || url === '') {
+		return
+	}
+	const key = endpointCacheKey({ method: 'GET', url, params: {} })
+	const entry = responseCache.get(key)
+	if (entry && (entry.pending || (Date.now() - entry.timestamp) < ENDPOINT_SOURCE_TTL_MS)) {
+		return
+	}
+	responseCache.set(key, { promise: Promise.resolve(body), timestamp: Date.now(), refresh: null, pending: false })
+}
+
+/**
  * Fetch the shared response body for a resolved request, deduping concurrent
  * identical requests and caching for {@link ENDPOINT_SOURCE_TTL_MS}. An
  * errored fetch drops its cache entry so the next call retries.

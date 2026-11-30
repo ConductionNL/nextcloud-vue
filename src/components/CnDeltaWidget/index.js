@@ -16,6 +16,7 @@ const LazyCnDeltaWidgetForm = lazyComponent(() => import('../CnDeltaWidgetForm/C
 const LazyCnDeltaWidget = lazyComponent(() => import('./CnDeltaWidget.vue'), 'CnDeltaWidget')
 
 registerDashboardWidget('delta', {
+	placeholder: 'counter',
 	renderer: LazyCnDeltaWidget,
 	form: LazyCnDeltaWidgetForm,
 	defaultContent: {
@@ -24,7 +25,10 @@ registerDashboardWidget('delta', {
 		format: { style: 'number', currency: 'EUR', decimals: 0 },
 		source: { register: '', schema: '', metric: 'count', field: '', goodDirection: 'up', current: { filter: {} }, previous: { filter: {} } },
 	},
+	// What a widget picker's miniature draws with `preview` set.
+	sampleContent: { label: 'Requests this week', icon: 'TrendingUp', format: { style: 'number', decimals: 0 }, source: { goodDirection: 'up' }, sampleValue: 18, samplePrevious: 14 },
 	displayName: 'Comparison / delta',
+	translatable: ['label'],
 	icon: 'TrendingUp',
 	// Self-contained card surface — rendered flush and centred (no inner
 	// scrollbar). See CnDashboardPage.isCardWidget.

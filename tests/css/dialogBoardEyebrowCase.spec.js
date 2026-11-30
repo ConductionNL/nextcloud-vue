@@ -28,10 +28,11 @@ describe('board dialog eyebrow', () => {
 
 	it('drops the caps tracking on the board', () => {
 		expect(ruleOf('.cn-dialog-board')).toMatch(/--cn-dialog-eyebrow-tracking:\s*0;/)
-		expect(ruleOf('.cn-dialog-header__eyebrow')).toMatch(/letter-spacing:\s*var\(--cn-dialog-eyebrow-tracking,\s*0\.06em\);/)
+		// dialog-shell REQ-DG-023: no capitals in either look, so no caps tracking by default.
+		expect(ruleOf('.cn-dialog-header__eyebrow')).toMatch(/letter-spacing:\s*var\(--cn-dialog-eyebrow-tracking,\s*0\);/)
 	})
 
-	it('still reads the transform hook', () => {
-		expect(ruleOf('.cn-dialog-header__eyebrow')).toMatch(/text-transform:\s*var\(--cn-dialog-eyebrow-transform,\s*uppercase\);/)
+	it('still reads the transform hook, sentence case by default in both looks', () => {
+		expect(ruleOf('.cn-dialog-header__eyebrow')).toMatch(/text-transform:\s*var\(--cn-dialog-eyebrow-transform,\s*none\);/)
 	})
 })

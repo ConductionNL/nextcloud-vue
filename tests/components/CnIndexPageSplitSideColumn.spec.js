@@ -74,8 +74,8 @@ describe('CnIndexPage board split pane as the side column', () => {
 	})
 
 	it('shares the side panel grid', () => {
-		expect(base).toMatch(/:is\(\.cn-index-page--with-side-panel, \.cn-index-page--split-side\)\s*\{[^}]*display: grid;/)
-		expect(board).toMatch(/:is\(\.cn-index-page--with-side-panel, \.cn-index-page--split-side\):not\(\.cn-look-nextcloud \*\)\s*\{[^}]*row-gap: 0;/)
+		expect(base).toMatch(/\.cn-index-page--with-side-panel,\s*\.cn-index-page--split-side\s*\{[^}]*display: grid;/)
+		expect(board).toMatch(/\.cn-index-page--with-side-panel:not\(\.cn-look-nextcloud \*\),\s*\.cn-look-board \.cn-index-page--split-side:not\(\.cn-look-nextcloud \*\)\s*\{[^}]*row-gap: 0;/)
 	})
 
 	it('places the list and the pane as the grid cells, the pane a card in the side column', () => {

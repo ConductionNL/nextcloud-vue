@@ -120,6 +120,7 @@ export { CnBodySections } from './CnBodySections/index.js'
 export { CnDashboardPage } from './CnDashboardPage/index.js'
 export { CnDashboardGrid } from './CnDashboardGrid/index.js'
 export { CnWidgetWrapper } from './CnWidgetWrapper/index.js'
+export { CnWidgetPlaceholder } from './CnWidgetPlaceholder/index.js'
 export { CnWidgetEmptyState } from './CnWidgetEmptyState/index.js'
 export { CnFormWidgetBase } from './CnFormWidgetBase/index.js'
 export { CnWidgetEditCog } from './CnWidgetEditCog/index.js'
@@ -206,8 +207,10 @@ export { CnConversationThread } from './CnConversationThread/index.js'
 export { CnStatsPanel } from './CnStatsPanel/index.js'
 export { CnJsonViewer } from './CnJsonViewer/index.js'
 export { CnColorPicker } from './CnColorPicker/index.js'
+export { CnTranslatableTextField } from './CnTranslatableTextField/index.js'
 export { CnDetailGrid } from './CnDetailGrid/index.js'
 export { CnProgressBar } from './CnProgressBar/index.js'
+export { CnStepProgress } from './CnStepProgress/index.js'
 export { CnChartWidget } from './CnChartWidget/index.js'
 // Dashboard widget library (v2) — renderers + their config forms. Consumed by
 // LaunchPad's widget registry; data-driven widgets take a dataSource /
@@ -456,6 +459,7 @@ export { CnCospendCreate } from './CnCospendCreate/index.js'
 // Time-tracker integration leaf (Tier-2)
 export { CnTimeTrackerPicker } from './CnTimeTrackerPicker/index.js'
 export { CnTimeTrackerCreate } from './CnTimeTrackerCreate/index.js'
+export { CnTimeCapture } from './CnTimeCapture/index.js'
 
 // Buildiq in-app edit shell (ADR-041).
 //

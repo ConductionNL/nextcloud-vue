@@ -86,6 +86,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `lensReasonTexts` | Object \| null | `null` | App wording for an unavailable lens, keyed `<lens>.<reason>` or `<reason>`. |
 | `searchRefusalHint` | String | `''` | Self-fetch only. What to do after a search the server refused for its grammar, through the app's translate; the default explains AND, OR, NOT and quotes. See [A refused search](#a-refused-search). |
 | `rowClass` | Function \| Array | `null` | CSS class(es) for a row: a function `(row) => string`, or (manifest `config.rowClass`) rules `[{ when: { field, op?, value }, class }]`, each adding its class to a row whose field compares to the value with the `visibleWhen` operators; two dates compare as moments, so `{ when: { field: "dueAt", op: "lt", value: "@today" }, class: "cn-row--overdue" }` marks an overdue task (DqTaken). A `when` list holds when every condition holds: `[{ field: "expectedCloseDate", op: "lt", value: "@today" }, { field: "status", value: "open" }]` marks an open lead past its date and not a won one. The class is the app's to style. |
+| `rowGroups` | Object | `null` | The table's rows in sections by one field, each opened by a head that names the group (manifest `config.rowGroups`). Forwarded to CnDataTable `rowGroups`; see [Rows in sections](#rows-in-sections-by-a-field). |
 | `addLabel` | String | `''` | Add button label |
 | `inlineActionCount` | Number | `2` | Number of inline action buttons before overflow menu |
 | `showMassImport` | Boolean | `true` | Show mass import action |
@@ -379,6 +380,32 @@ board, without a second index page on the same schema.
 With `selectable` the board's cards carry a checkbox, so the bulk band works on
 the board as on the table. The column switch emits `board-column-field-change`
 with the field name.
+
+## Rows in sections by a field
+
+`config.rowGroups` splits the table into sections by one field of the rows. Each
+section opens with a head row: the title, description and a meta line of the
+record that describes the group. The records come from `groups` (inline) or one
+GET of `source.url`, any Nextcloud path, so an app endpoint can describe groups
+that are not OpenRegister objects.
+
+```json
+{
+  "rowGroups": {
+    "field": "package",
+    "source": { "url": "/apps/dossiq/api/packages", "path": "results" },
+    "descriptionField": "summary",
+    "metaTemplate": "{count} zaaktypen · versie {version}",
+    "ungroupedTitle": "Eigen zaaktypen"
+  }
+}
+```
+
+Sections follow the order of the records, then groups no record describes
+(titled by their raw value), and the rows without a value come last under
+`ungroupedTitle`. A failed read of `source.url` leaves the heads on the raw
+values. The table stays one `<tbody>`, so columns line up across sections.
+Grouping is off while `reorderable` is on.
 
 ## Saved views: the tree, the labels and what a view is called
 
@@ -1364,6 +1391,7 @@ Some orders the server cannot sort by, such as an urgency it computes per reques
 - `default: true` opens the page on it unless the address carries an `_order`. A column header click in the table view, or another field in the Sort section, leaves it.
 - `rowsPath` names where the entries sit (`results` by default). `rowPath` names where each entry carries its row; entries without one are left out.
 - `carry` copies entry fields onto each row, so `cardLayout.headPill: { field: "deadlineTier" }` draws them. With `annotate: true` they reach the rows of every other order too, matched on `idPath` (`id` by default).
+- While the option is not chosen, an `annotate` source is read only for those fields: `annotateParams` (`{ "rows": "ids" }`) join `params`, so the endpoint can answer ids and carried fields instead of whole rows. Choosing the option reads it again without them; the slim rows are never listed.
 - When the endpoint fails, the list orders by the option's `order` and shows `failedNote` above it.
 - `selectSortOption(value)` chooses an option by its value; a saved view's `sortOption` uses it.
 - A quick filter's `sourceParams` go along with the source request while that lens is selected, beside the source's own `params`, and choosing or leaving the lens reads the source again. A lens's `filter` only narrows the object fetch and the rows already loaded; `sourceParams` changes which rows the endpoint answers (`{ "label": "Including work you cover", "sourceParams": { "covering": "1" } }`, DqAanMijToegewezen).

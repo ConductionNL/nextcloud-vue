@@ -17,6 +17,7 @@ const LazyCnBannerWidgetForm = lazyComponent(() => import('../CnBannerWidgetForm
 const LazyCnBannerWidget = lazyComponent(() => import('./CnBannerWidget.vue'), 'CnBannerWidget')
 
 registerDashboardWidget('banner', {
+	placeholder: 'lines',
 	renderer: LazyCnBannerWidget,
 	form: LazyCnBannerWidgetForm,
 	defaultContent: {
@@ -26,6 +27,7 @@ registerDashboardWidget('banner', {
 		visibleWhen: null,
 	},
 	displayName: 'Banner',
+	translatable: ['text', 'kicker', 'title', 'reason'],
 	icon: 'AlertCircleOutline',
 })
 

@@ -163,6 +163,20 @@
 						@select="onSelect"
 						@sort="onSort"
 						@columnFilter="onHeaderFilter">
+						<!-- `pages[].referencePreview`: the title cell of a row that opens a
+						     detail page shows that record's summary on hover and focus. -->
+						<template v-if="previewColumn" #[`column-${previewColumn.key}`]="{ row, value }">
+							<span class="cn-object-list-widget__reference" @click.stop>
+								<CnReferencePreview
+									:recordId="previewIdOf(row)"
+									:register="previewColumn.register"
+									:schema="previewColumn.schema"
+									:fetchRecord="fetchPreviewRecord"
+									@openRecord="openRowRoute(row)">
+									{{ previewLabelOf(value) }}
+								</CnReferencePreview>
+							</span>
+						</template>
 						<template v-if="mappedRowActions.length > 0" #row-actions="{ row }">
 							<CnRowActions v-if="!row._readOnly" :actions="mappedRowActions" :row="row" />
 						</template>
@@ -198,6 +212,20 @@
 					     CnDataTable only paints the trailing actions column
 					     when this slot is supplied, so a widget without
 					     `rowActions` keeps the column count it had. -->
+					<!-- `pages[].referencePreview`: the title cell of a row that opens a
+					     detail page shows that record's summary on hover and focus. -->
+					<template v-if="previewColumn" #[`column-${previewColumn.key}`]="{ row, value }">
+						<span class="cn-object-list-widget__reference" @click.stop>
+							<CnReferencePreview
+								:recordId="previewIdOf(row)"
+								:register="previewColumn.register"
+								:schema="previewColumn.schema"
+								:fetchRecord="fetchPreviewRecord"
+								@openRecord="openRowRoute(row)">
+								{{ previewLabelOf(value) }}
+							</CnReferencePreview>
+						</span>
+					</template>
 					<template v-if="mappedRowActions.length > 0" #row-actions="{ row }">
 						<CnRowActions v-if="!row._readOnly" :actions="mappedRowActions" :row="row" />
 					</template>
@@ -405,13 +433,17 @@ import CnDataTable from '../CnDataTable/CnDataTable.vue'
 import CnFkResolveCell from '../CnFkResolveCell/CnFkResolveCell.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
 import CnPagination from '../CnPagination/CnPagination.vue'
+import CnReferencePreview from '../CnReferencePreview/CnReferencePreview.vue'
 import CnWidgetEmptyState from '../CnWidgetEmptyState/CnWidgetEmptyState.vue'
 import { endpointErrorMessage, fetchEndpointSource, getByPath, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { createRefLabelResolver } from '../../composables/useRefLabels.js'
 import { useWriteFeedback } from '../../composables/useWriteFeedback.js'
 import innerHeading from '../../mixins/innerHeading.js'
+import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/index.js'
+import { readSchemaShared } from '../../store/useObjectStore.js'
 import { actionLink, dispatchAction, hasActionTargetTokens } from '../../utils/actionsDispatcher.js'
+import { createConfirmationFor } from '../../utils/createConfirmation.js'
 import { fillCountLabel } from '../../utils/fillCountLabel.js'
 import { formatMoney } from '../../utils/formatMetric.js'
 import { headerFilterParams, nextHeaderFilters } from '../../utils/headerFilterState.js'
@@ -432,6 +464,7 @@ import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
 import { HOST_WIDGET_ID, WIDGET_SELECTION } from '../../utils/widgetSelection.js'
 import { getCurrentUserGroups } from '../../utils/widgetVisibility.js'
+import { fetchObjectRecord } from '../CnReferencePreview/fetchObjectRecord.js'
 import { CnRowActions } from '../CnRowActions/index.js'
 
 // The form renders only once opened, so it loads on first render.
@@ -466,15 +499,16 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
  * }
  * ```
  */
+
 /** How long after a 5xx the list reads again (the default poll interval). */
 const UNAVAILABLE_RETRY_MS = 60 * 1000
 
 export default {
 	name: 'CnObjectListWidget',
 
-	components: { CnDataTable, CnFormDialog, CnIcon, CnPagination, CnWidgetEmptyState, CnRowActions, CnFkResolveCell, NcButton, Plus },
+	components: { CnDataTable, CnFormDialog, CnIcon, CnPagination, CnReferencePreview, CnWidgetEmptyState, CnRowActions, CnFkResolveCell, NcButton, Plus },
 
-	mixins: [innerHeading],
+	mixins: [widgetLoaded, innerHeading],
 
 	inject: {
 		/**
@@ -510,6 +544,8 @@ export default {
 		cnRecordEdit: { default: null },
 		/** The host's cell formatters, for a column `toggle`'s `labelFormatter`. */
 		cnFormatters: { default: () => ({}) },
+		/** The page's reference previews (`pages[].referencePreview`, CnPageRenderer): `{ enabled, targetFor(routeName) }`. */
+		cnReferencePreview: { default: null },
 		/**
 		 * Pre-bound `dispatchAction` provided by CnPageRenderer (router,
 		 * registry, handlers and openModal already wired). `rowActions` and
@@ -900,6 +936,31 @@ export default {
 				.map((c) => ({ key: c.key, ...c.widgetProps.resolve }))
 				.filter((r) => typeof r.key === 'string' && r.key !== '' && r.register && r.schema && (r.colorField || r.iconField))
 				.map((r) => ({ key: r.key, register: r.register, schema: r.schema, colorField: r.colorField || '', iconField: r.iconField || '' }))
+		},
+
+		/**
+		 * The column whose cell shows a reference preview of the row's record,
+		 * when the page turns previews on (`pages[].referencePreview`) and the
+		 * rows open one detail page (`content.rowRoute`): the first column,
+		 * unless it draws its cell with a widget or a formatter. Else null.
+		 *
+		 * @return {{key: string, register: string, schema: string}|null}
+		 * @spec openspec/changes/reference-preview-from-page/specs/reference-preview-from-page/spec.md#requirement-an-object-list-row-shows-its-records-summary
+		 */
+		previewColumn() {
+			const preview = this.cnReferencePreview
+			if (!preview || preview.enabled !== true || typeof preview.targetFor !== 'function') {
+				return null
+			}
+			if (this.content.rowRouteField || typeof this.content.rowRoute !== 'string') {
+				return null
+			}
+			const target = preview.targetFor(this.content.rowRoute)
+			const first = this.resolvedColumns[0]
+			if (!target || !first || first.widget || first.formatter) {
+				return null
+			}
+			return { key: first.key, register: target.register, schema: target.schema }
 		},
 
 		resolvedColumns() {
@@ -2703,8 +2764,11 @@ export default {
 			// has one; a backend that does not know the parameter ignores it.
 			const url = generateUrl('/apps/openregister/api/schemas/{sch}', { sch: c.schema })
 			const params = c.register ? { register: c.register } : undefined
-			const res = await axios.get(url, params ? { params } : undefined)
-			return (res && res.data) || null
+			// Lists on one page that show the same schema share the read in flight
+			// (pipelinq's Sales dashboard read schemas/ticket three times at once),
+			// and so do the store's own schema reads (a form widget beside them).
+			return readSchemaShared(c.register || '', c.schema, () => axios.get(url, params ? { params } : undefined)
+				.then((res) => (res && res.data) || null))
 		},
 
 		/**
@@ -2822,6 +2886,32 @@ export default {
 		 * @param {object} formData Confirmed form values.
 		 * @return {Promise<void>}
 		 */
+		/**
+		 * Ask the question `content.confirmCreate` declares for these values,
+		 * if any. True when there is nothing to ask or the user said yes.
+		 *
+		 * @param {object} payload The values the create is about to send.
+		 * @return {Promise<boolean>} Whether the create may go ahead.
+		 */
+		async confirmCreate(payload) {
+			const rule = createConfirmationFor((this.content || {}).confirmCreate, payload)
+			if (rule === null) {
+				return true
+			}
+			const tr = typeof this.cnTranslate === 'function' ? this.cnTranslate : (k) => k
+			try {
+				const { showConfirmation } = await import('@nextcloud/dialogs')
+				return (await showConfirmation({
+					name: this.addLabel || t('nextcloud-vue', 'Create'),
+					text: tr(rule.text),
+					labelConfirm: tr(rule.confirmLabel || '') || t('nextcloud-vue', 'Create'),
+					labelReject: t('nextcloud-vue', 'Cancel'),
+				})) === true
+			} catch {
+				return false
+			}
+		},
+
 		async onCreateConfirm(formData) {
 			const c = this.content || {}
 			try {
@@ -2835,6 +2925,15 @@ export default {
 					if (v && typeof v !== 'object' && (payload[k] === undefined || payload[k] === null || payload[k] === '')) {
 						payload[k] = v
 					}
+				}
+				// `content.confirmCreate`: some values need a yes first (a
+				// document shared with everyone, say). No means back to the
+				// form with the typing intact, not an error.
+				if (await this.confirmCreate(payload) === false) {
+					if (this.$refs.createDialog && typeof this.$refs.createDialog.setValidationErrors === 'function') {
+						this.$refs.createDialog.setValidationErrors({}, null)
+					}
+					return
 				}
 				const endpoint = c.createEndpoint && typeof c.createEndpoint === 'object' && c.createEndpoint.url ? c.createEndpoint : null
 				const url = endpoint ? generateUrl(endpoint.url) : generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: c.register, schema: c.schema })
@@ -2988,6 +3087,42 @@ export default {
 		},
 
 		/**
+		 * The id of the record a row opens: `rowIdField` (or
+		 * `rowRouteIdField`) when set, else the row's own id.
+		 *
+		 * @param {object} row The object row.
+		 * @return {string} The id, or ''.
+		 */
+		previewIdOf(row) {
+			const field = this.content.rowIdField || this.content.rowRouteIdField
+			const raw = field ? readPath(row, field) : row && (row.id || (row['@self'] && row['@self'].id))
+			return typeof raw === 'string' || typeof raw === 'number' ? String(raw) : ''
+		},
+
+		/**
+		 * What a previewed cell reads as: its value, or the empty-cell dash.
+		 *
+		 * @param {unknown} value The cell value.
+		 * @return {string}
+		 */
+		previewLabelOf(value) {
+			if (value === null || value === undefined || value === '') {
+				return '—'
+			}
+			return typeof value === 'object' ? objectDisplayName(value) || '—' : String(value)
+		},
+
+		/**
+		 * Load a previewed record; null when the reader may not read it.
+		 *
+		 * @param {{recordId: string, register: string, schema: string}} ref The reference.
+		 * @return {Promise<object|null>}
+		 */
+		fetchPreviewRecord(ref) {
+			return fetchObjectRecord(ref)
+		},
+
+		/**
 		 * Open `content.rowRoute` for a row: in place, or in a new tab on a
 		 * ctrl/cmd/shift or middle click.
 		 *
@@ -3114,6 +3249,9 @@ export default {
 			const link = actionLink(action, { router: this.$router || null })
 			if (!link) {
 				return {}
+			}
+			if (link.pageLoad) {
+				return { href: link.href }
 			}
 			return link.external ? { href: link.href, linkTarget: '_blank' } : { to: link.to }
 		},

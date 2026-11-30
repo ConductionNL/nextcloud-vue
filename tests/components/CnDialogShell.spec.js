@@ -11,7 +11,8 @@ import { mount } from '@vue/test-utils'
 import { h } from 'vue'
 import CnDialog from '../../src/components/CnDialog/CnDialog.vue'
 
-const close = (w) => w.find('[data-testid="cn-dialog-close"]')
+// The footer's cancel/close button; the header's close button shares the testid.
+const close = (w) => w.find('[data-testid="cn-dialog-close"]:not(.cn-dialog-header__close)')
 const primary = (w) => w.find('[data-testid="cn-dialog-primary"]')
 const errorCard = (w) => w.find('[data-testid="cn-dialog-error"]')
 const successCard = (w) => w.find('[data-testid="cn-dialog-success"]')
@@ -114,7 +115,7 @@ describe('CnDialog shell', () => {
 		})
 		const html = w.html()
 		expect(w.find('.extra').exists()).toBe(true)
-		expect(html.indexOf('class="extra"')).toBeLessThan(html.indexOf('cn-dialog-close'))
+		expect(html.indexOf('class="extra"')).toBeLessThan(html.lastIndexOf('cn-dialog-close'))
 	})
 
 	it('the footer slot replaces the whole footer', () => {

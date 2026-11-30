@@ -1,4 +1,5 @@
 import { generateUrl } from '@nextcloud/router'
+import { openRegisterApiPath } from './openRegisterApiPath.js'
 
 /**
  * Prefix an app-absolute URL path the way `generateUrl()` would: the instance
@@ -19,10 +20,25 @@ import { generateUrl } from '@nextcloud/router'
  * `/ocs/`, `/remote.php` and `/public.php` get the webroot only, as they are
  * never served behind `/index.php`.
  *
+ * A deprecated unversioned OpenRegister API path comes back as its `/api/v1/`
+ * successor when the instance serves one ({@link openRegisterApiPath}), so the
+ * `fetch()` calls wrapped around this move with the axios calls.
+ *
  * @param {string} path URL path (e.g. '/apps/openregister/api/objects')
  * @return {string} The path as the instance routes it
  */
 export function prefixUrl(path) {
+	return openRegisterApiPath(prefixAppPath(path))
+}
+
+/**
+ * The webroot and `/index.php` prefix of {@link prefixUrl}, without the
+ * OpenRegister path mapping.
+ *
+ * @param {string} path URL path
+ * @return {string} The path as the instance routes it
+ */
+function prefixAppPath(path) {
 	if (typeof path !== 'string' || path === '') {
 		return path
 	}

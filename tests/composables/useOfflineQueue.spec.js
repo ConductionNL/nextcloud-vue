@@ -87,3 +87,12 @@ describe('useOfflineQueue', () => {
 		expect(other.pendingCount.value).toBe(0)
 	})
 })
+
+describe('useOfflineQueue without IndexedDB', () => {
+	it('starts quietly and still refuses to keep a write', async () => {
+		const q = useOfflineQueue('time', { idb: undefined })
+		await expect(q.start()).resolves.toBe(0)
+		q.stop()
+		await expect(q.enqueue({ url: '/a' })).rejects.toBeDefined()
+	})
+})

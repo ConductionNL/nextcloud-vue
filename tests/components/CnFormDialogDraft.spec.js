@@ -188,6 +188,9 @@ describe('Save draft', () => {
 		const emitted = wrapper.emitted('draft-saved')
 		expect(emitted).toHaveLength(1)
 		expect(emitted[0][0].isDraft).toBe(true)
+		// OpenRegister excuses the empty required fields only for an object
+		// saved in lifecycle status draft.
+		expect(emitted[0][0]['@self']).toEqual({ status: 'draft' })
 		// And it did NOT take the confirm path, which would have been blocked.
 		expect(wrapper.emitted('confirm')).toBeUndefined()
 	})

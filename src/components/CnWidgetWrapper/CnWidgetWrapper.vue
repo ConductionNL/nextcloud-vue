@@ -20,6 +20,7 @@
 			'cn-widget-wrapper--collapsed': isCollapsed,
 		}"
 		:data-cn-high-contrast="highContrast ? 'true' : undefined"
+		:aria-busy="loading ? 'true' : undefined"
 		:style="wrapperStyles">
 		<!-- Header.
 		     Rendered when a title earns it, or when controls that are actually
@@ -100,7 +101,7 @@
 				     anchor. Sits before the slot and the overflow menu. -->
 				<component
 					:is="headerLinkTag"
-					v-if="headerLinkTag && !headerLinkUnderTitle"
+					v-if="headerLinkInActions"
 					class="cn-widget-wrapper__header-link"
 					data-testid="cn-widget-wrapper-header-link"
 					v-bind="headerLinkAttrs">
@@ -190,10 +191,21 @@
 			v-show="!isCollapsed"
 			:id="contentId"
 			class="cn-widget-wrapper__content"
+			:class="{ 'cn-widget-wrapper__content--loading': loading }"
 			tabindex="0"
 			role="region"
 			:aria-labelledby="titleVisible ? titleId : null"
 			:aria-label="titleVisible ? null : resolvedTitle">
+			<!-- While the widget loads its first content (`loading`), its declared
+			     placeholder lies over the content area. The slot stays mounted
+			     underneath under `visibility: hidden` (out of sight and out of
+			     the accessibility tree, still laid out), because the renderer in
+			     it is what fetches: an unmounted renderer never finishes loading
+			     (widget-placeholder-shape D6). No status of its own: the page
+			     announces loading once (D8). -->
+			<div v-if="loading" class="cn-widget-wrapper__placeholder" data-testid="cn-widget-wrapper-placeholder">
+				<CnWidgetPlaceholder :shape="resolvedPlaceholder.shape" :count="resolvedPlaceholder.count" />
+			</div>
 			<!-- @slot notice The card's state banners, above the body (R1).
 			     Defaults to the `notices` prop, else the notices the detail
 			     host provides for the widget. -->
@@ -208,6 +220,18 @@
 				</slot>
 			</div>
 			<slot />
+		</div>
+
+		<!-- `headerLink.placement: "footer"`: the link at the foot of the card,
+		     under a rule (LpDemo "Mail openen", LpVandaag "Agenda openen"). -->
+		<div v-if="!isCollapsed && headerLinkInFooter" class="cn-widget-wrapper__link-footer">
+			<component
+				:is="headerLinkTag"
+				class="cn-widget-wrapper__header-link cn-widget-wrapper__header-link--footer"
+				data-testid="cn-widget-wrapper-header-link"
+				v-bind="headerLinkAttrs">
+				{{ headerLinkLabel }}
+			</component>
 		</div>
 
 		<!-- Footer -->
@@ -230,13 +254,16 @@ import { translate as t } from '@nextcloud/l10n'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import CnCardNotices from '../CnCardNotices/CnCardNotices.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import CnWidgetHeaderActionButtons from './CnWidgetHeaderActionButtons.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { WIDGET_NOTICES } from '../../utils/cardNotices.js'
 import { headerLinkTarget } from '../../utils/contentHeaderLink.js'
 import { DEFAULT_HEADING_LEVEL, HEADING_LEVEL, headingTag, resolveHeadingLevel } from '../../utils/headingLevel.js'
+import { normalizeWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 import { slotRenders } from '../../utils/slotContent.js'
 import { WIDGET_HEADER_ACTIONS } from '../../utils/widgetHeaderActions.js'
+import { readWidgetReaderLanguage, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
 
 /**
@@ -286,6 +313,7 @@ export default {
 		CnActionsMenu,
 		CnCardNotices,
 		CnWidgetHeaderActionButtons,
+		CnWidgetPlaceholder,
 	},
 
 	/**
@@ -333,12 +361,14 @@ export default {
 		cnHeadingLevel: { from: HEADING_LEVEL, default: DEFAULT_HEADING_LEVEL },
 		/** The app's look; the outline level applies in the board look only, the Nextcloud look keeps h3. */
 		cnLook: { default: 'nextcloud' },
+		/** The reader's language and the dashboard's primary language, from the host. */
+		cnWidgetReaderLanguage: { from: WIDGET_READER_LANGUAGE, default: null },
 	},
 
 	props: {
-		/** Widget title */
+		/** Widget title: a plain string or a language map `{ nl, en }`. */
 		title: {
-			type: String,
+			type: [String, Object],
 			default: () => t('nextcloud-vue', 'Widget'),
 		},
 
@@ -756,6 +786,34 @@ export default {
 		},
 
 		/**
+		 * Whether the widget is loading its first content. While true the
+		 * wrapper draws the `placeholder` shape over its content area, keeps
+		 * the slot mounted but hidden, and carries `aria-busy="true"`. A
+		 * refresh after the first load is not a load: use `refreshing`.
+		 *
+		 * @type {boolean}
+		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+		 */
+		loading: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * The shape to wait in while `loading`: `rows`, `lines`, `block`,
+		 * `tiles`, `counter` or `heading`, or `{ shape, count }`. A host passes
+		 * what `resolveWidgetPlaceholder()` returns; an invalid value waits in
+		 * rows.
+		 *
+		 * @type {string|object}
+		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+		 */
+		placeholder: {
+			type: [String, Object],
+			default: 'rows',
+		},
+
+		/**
 		 * Optional pre-translated label for the Refresh action. Defaults
 		 * to the lib's translation of "Refresh" so callers usually don't
 		 * need to set this.
@@ -842,6 +900,17 @@ export default {
 
 	computed: {
 		/**
+		 * The `placeholder` prop as `{ shape, count }`; an invalid value is rows.
+		 *
+		 * @return {{shape: string, count: (number|null)}}
+		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+		 */
+		resolvedPlaceholder() {
+			const declared = normalizeWidgetPlaceholder(this.placeholder) ?? { shape: 'rows' }
+			return { shape: declared.shape, count: declared.count ?? null }
+		},
+
+		/**
 		 * The provided header actions, unwrapped.
 		 *
 		 * @return {Array<object>} The buttons, or none.
@@ -870,8 +939,19 @@ export default {
 			return Array.isArray(this.headerActions) ? this.headerActions : []
 		},
 
+		/**
+		 * The title as text: a language map resolves to the reader's language.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/translatable-widget-text-fields/specs/translatable-widget-text-fields/spec.md#requirement-one-resolver-for-every-renderer-req-twt-005
+		 */
+		titleText() {
+			const { language, primary } = readWidgetReaderLanguage(this.cnWidgetReaderLanguage)
+			return resolveWidgetText(this.title, language, primary)
+		},
+
 		displayTitle() {
-			return this.title || 'Widget'
+			return this.titleText || 'Widget'
 		},
 
 		/**
@@ -971,6 +1051,28 @@ export default {
 		},
 
 		/**
+		 * Whether the header link sits at the foot of the card, under a rule
+		 * (`placement: "footer"`).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 */
+		headerLinkInFooter() {
+			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'footer'
+		},
+
+		/**
+		 * Whether the header link sits among the header's actions: a usable
+		 * link without a placement elsewhere.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 */
+		headerLinkInActions() {
+			return Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle && !this.headerLinkInFooter
+		},
+
+		/**
 		 * The RENDERED widget title — `displayTitle` run through the host
 		 * translate function. Kept separate from `displayTitle` on purpose:
 		 * `resolvedWidgetId` slugifies the raw title, so identifiers (DOM
@@ -980,7 +1082,7 @@ export default {
 		 * @return {string}
 		 */
 		resolvedTitle() {
-			return this.title ? this.effectiveTranslate(this.title) : this.displayTitle
+			return this.titleText ? this.effectiveTranslate(this.titleText) : this.displayTitle
 		},
 
 		/**
@@ -1277,7 +1379,7 @@ export default {
 		 * @return {boolean} True when the group would hold a visible control.
 		 */
 		actionsAreVisible() {
-			return this.showActions || this.collapsible || this.actionsSlotRenders() || (Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle) || this.declaredHeaderActions.length > 0
+			return this.showActions || this.collapsible || this.actionsSlotRenders() || this.headerLinkInActions || this.declaredHeaderActions.length > 0
 		},
 
 		/**
@@ -1367,6 +1469,27 @@ export default {
 	overflow: auto;
 	min-height: 0;
 	padding: 16px;
+}
+
+/* Loading (widget-placeholder-shape D6): the placeholder lies over the content
+   area and the content keeps its place underneath, mounted but hidden, so the
+   frame does not change size when the content arrives. */
+.cn-widget-wrapper__content--loading {
+	position: relative;
+	overflow: hidden;
+}
+
+.cn-widget-wrapper__content--loading > :deep(:not(.cn-widget-wrapper__placeholder)) {
+	visibility: hidden;
+}
+
+.cn-widget-wrapper__placeholder {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	box-sizing: border-box;
+	padding: 16px;
+	background: inherit;
 }
 
 /* The state banners sit above the body; in a flush card they keep the
@@ -1673,6 +1796,21 @@ export default {
    colour above reaches them; this makes it reach a raw <svg> in the slot too. */
 .cn-widget-wrapper__title-icon :deep(svg) {
 	fill: currentcolor;
+}
+
+/* The header link at the foot of the card: start-aligned under a rule that
+   spans the content's inset, 10px above the label. */
+.cn-widget-wrapper__link-footer {
+	display: flex;
+	flex-shrink: 0;
+	padding: 0 16px 12px;
+}
+
+.cn-widget-wrapper__header-link--footer {
+	flex: 1;
+	align-self: auto;
+	padding: 10px 0 0;
+	border-top: 1px solid var(--color-border);
 }
 
 .cn-widget-wrapper__footer {

@@ -36,7 +36,8 @@ describe('CnSupportDialog', () => {
 
 	it('renders donate + support (tertiary) above the primary + secondary row', () => {
 		const wrapper = mount(CnSupportDialog, { propsData: baseProps, stubs })
-		const buttons = wrapper.findAll('button')
+		// The shell header's close button is not one of the dialog's own buttons.
+		const buttons = wrapper.findAll('button:not(.cn-dialog-header__close)')
 		expect(buttons.length).toBe(4)
 		// Top row: Donate + Business support (tertiary).
 		expect(buttons.at(0).attributes('data-testid')).toBe('cn-support-dialog-donate')

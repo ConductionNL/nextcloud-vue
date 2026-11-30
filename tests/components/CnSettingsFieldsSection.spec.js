@@ -296,7 +296,7 @@ describe('CnSettingsFieldsSection with fields of several apps', () => {
 
 describe('CnSettingsField', () => {
 	it('labels a select through NcSelect and reads sourced options', async () => {
-		global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ results: [{ id: 7, title: 'Register A' }, { id: 8, title: 'Register B' }] }) }))
+		axios.get.mockResolvedValue({ data: { results: [{ id: 7, title: 'Register A' }, { id: 8, title: 'Register B' }] } })
 		const wrapper = mount(CnSettingsField, {
 			props: { field: { key: 'register', label: 'Register', type: 'select', optionsUrl: '/apps/openregister/api/registers', optionLabel: 'title', optionValue: 'id' }, modelValue: 8 },
 			global: { stubs: STUBS },

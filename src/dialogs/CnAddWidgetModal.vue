@@ -4,12 +4,35 @@
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		size="normal"
 		:name="modalTitle"
+		:kicker="kicker"
+		dialogClasses="cn-add-widget-modal"
 		:closeOnClickOutside="true"
 		@closing="onCancel">
+		<!-- Ready-made widgets the page offers (`config.userWidgets[]`): a
+		     widget the app has already configured, added as it is. -->
+		<section
+			v-if="showPresets"
+			class="cn-add-widget-modal__section cn-add-widget-modal__presets"
+			data-testid="cn-add-widget-modal-presets">
+			<h3 class="cn-add-widget-modal__section-title">
+				{{ t('nextcloud-vue', 'Ready-made widgets') }}
+			</h3>
+			<ul class="cn-add-widget-modal__preset-list">
+				<li v-for="preset in availablePresets" :key="preset.id">
+					<NcButton
+						variant="secondary"
+						:data-testid="`cn-add-widget-modal-preset-${preset.id}`"
+						@click="onPresetPick(preset)">
+						{{ preset.label }}
+					</NcButton>
+				</li>
+			</ul>
+		</section>
+
 		<!-- Type selector: shown only in pure-create mode (no preselected
 		     type, no editing widget). -->
 		<div v-if="showTypeSelect" class="cn-add-widget-modal__type">
@@ -73,10 +96,49 @@
 			<slot name="notices" />
 		</div>
 
+		<!-- The language the text fields edit (board LpWidgetInstellen), only
+		     when the dashboard has more than one language. Every other
+		     control is the same for every language. -->
+		<div
+			v-if="showLanguageSwitch"
+			class="cn-add-widget-modal__languages"
+			data-testid="cn-add-widget-modal-languages">
+			<span :id="languageSwitchLabelId" class="cn-add-widget-modal__languages-label">
+				{{ t('nextcloud-vue', 'Language of the texts') }}
+			</span>
+			<div
+				role="group"
+				class="cn-add-widget-modal__languages-switch"
+				:aria-labelledby="languageSwitchLabelId"
+				@keydown="onLanguageKeydown">
+				<button
+					v-for="language in languageOptions"
+					:key="language.code"
+					ref="languageButtons"
+					type="button"
+					class="cn-add-widget-modal__language"
+					:class="{ 'cn-add-widget-modal__language--active': language.code === languageState.active }"
+					:aria-pressed="language.code === languageState.active ? 'true' : 'false'"
+					:tabindex="language.code === languageState.active ? 0 : -1"
+					:data-testid="`cn-add-widget-modal-language-${language.code}`"
+					@click="activeLanguage = language.code">
+					<span class="cn-add-widget-modal__language-name">{{ language.name }}</span>
+					<span class="cn-add-widget-modal__language-meta">{{ language.meta }}</span>
+				</button>
+			</div>
+			<span class="cn-add-widget-modal__languages-help">{{ languageSwitchHelp }}</span>
+		</div>
+
 		<!-- Active per-type sub-form. Driven by `<component :is>` from the
 		     shared registry; sub-forms expose `validate()` and either an
 		     `assembledContent` getter or `@update:content` events. -->
-		<div v-if="activeSubFormComponent" class="cn-add-widget-modal__form">
+		<section
+			v-if="activeSubFormComponent"
+			class="cn-add-widget-modal__section cn-add-widget-modal__form"
+			data-testid="cn-add-widget-modal-content">
+			<h3 class="cn-add-widget-modal__section-title">
+				{{ t('nextcloud-vue', 'Content') }}
+			</h3>
 			<component
 				:is="activeSubFormComponent"
 				ref="activeSubForm"
@@ -86,7 +148,7 @@
 				:fileUploadFn="fileUploadFn"
 				:calendarsFetcher="calendarsFetcher"
 				@update:content="onContentUpdate" />
-		</div>
+		</section>
 		<div v-else class="cn-add-widget-modal__empty">
 			{{ t('nextcloud-vue', 'No widget types available') }}
 		</div>
@@ -95,46 +157,86 @@
 		     every consumer so the add/edit experience is identical across apps
 		     (the chrome rides alongside `content` in the submit payload). A type
 		     registered with `noChrome` (e.g. the divider) has no Appearance. -->
-		<div v-if="activeSubFormComponent && !activeTypeNoChrome" class="cn-add-widget-modal__chrome">
-			<h3 class="cn-add-widget-modal__chrome-title">
+		<section
+			v-if="activeSubFormComponent && !activeTypeNoChrome && !activeTypeOwnsAppearance"
+			class="cn-add-widget-modal__section cn-add-widget-modal__chrome"
+			data-testid="cn-add-widget-modal-appearance">
+			<h3 class="cn-add-widget-modal__section-title cn-add-widget-modal__chrome-title">
 				{{ t('nextcloud-vue', 'Appearance') }}
 			</h3>
-			<!-- Title chrome is hidden for types whose sub-form owns the title
-			     (e.g. the data widget's own Title field) so there aren't two
-			     title inputs. -->
-			<template v-if="!activeTypeOwnsTitle">
+			<!-- Short fields sit two per row from 720 px (board LpWidgetInstellen:
+			     Titel | Kleur); a field marked --full spans both columns. -->
+			<div class="cn-add-widget-modal__grid">
+				<!-- Title chrome is hidden for types whose sub-form owns the title
+				     (e.g. the data widget's own Title field) so there aren't two
+				     title inputs. -->
+				<div v-if="!activeTypeOwnsTitle" data-testid="cn-add-widget-modal-title-field">
+					<CnTranslatableTextField
+						:modelValue="chrome.customTitle"
+						:label="t('nextcloud-vue', 'Title')"
+						@update:modelValue="chrome.customTitle = $event" />
+				</div>
+				<div v-if="!activeTypeOwnsBackground" class="cn-add-widget-modal__chrome-row" data-testid="cn-add-widget-modal-background">
+					<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Color') }}</span>
+					<CnColorPicker
+						:value="chrome.backgroundColor"
+						clearable
+						@input="chrome.backgroundColor = $event.hex"
+						@clear="chrome.backgroundColor = ''" />
+					<span class="cn-add-widget-modal__chrome-value">
+						{{ chrome.backgroundColor || t('nextcloud-vue', 'Default') }}
+					</span>
+				</div>
+				<div
+					v-if="!activeTypeOwnsIcon"
+					class="cn-add-widget-modal__chrome-row cn-add-widget-modal__field--full"
+					data-testid="cn-add-widget-modal-icon">
+					<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Icon') }}</span>
+					<CnIconBrowser
+						:value="chrome.customIcon"
+						:uploadFn="uploadFn"
+						allowUrl
+						clearable
+						@input="chrome.customIcon = $event" />
+				</div>
 				<NcCheckboxRadioSwitch
+					v-if="!activeTypeOwnsTitle"
+					class="cn-add-widget-modal__field--full"
 					:modelValue="chrome.showTitle"
+					data-testid="cn-add-widget-modal-show-title"
 					@update:modelValue="chrome.showTitle = $event">
 					{{ t('nextcloud-vue', 'Show title') }}
 				</NcCheckboxRadioSwitch>
-				<NcTextField
-					v-if="chrome.showTitle"
-					:modelValue="chrome.customTitle"
-					:label="t('nextcloud-vue', 'Custom title')"
-					@update:modelValue="chrome.customTitle = $event" />
-			</template>
-			<div class="cn-add-widget-modal__chrome-row">
-				<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Background') }}</span>
-				<CnColorPicker
-					:value="chrome.backgroundColor"
-					clearable
-					@input="chrome.backgroundColor = $event.hex"
-					@clear="chrome.backgroundColor = ''" />
-				<span class="cn-add-widget-modal__chrome-value">
-					{{ chrome.backgroundColor || t('nextcloud-vue', 'Default') }}
-				</span>
 			</div>
-			<div class="cn-add-widget-modal__chrome-row">
-				<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Icon') }}</span>
-				<CnIconBrowser
-					:value="chrome.customIcon"
-					:uploadFn="uploadFn"
-					allowUrl
-					clearable
-					@input="chrome.customIcon = $event" />
-			</div>
-		</div>
+		</section>
+
+		<!-- Preview: the widget as it will look, for a type whose registry entry
+		     sets `preview` (its renderer draws sample content under the
+		     `preview` prop and sends no request), or the host's `preview` slot. -->
+		<section
+			v-if="activeSubFormComponent && (previewRenderer || $slots.preview)"
+			class="cn-add-widget-modal__section cn-add-widget-modal__preview"
+			data-testid="cn-add-widget-modal-preview">
+			<h3 class="cn-add-widget-modal__section-title">
+				{{ t('nextcloud-vue', 'Preview') }}
+			</h3>
+			<!-- @slot Replaces the drawn preview. Slot props: `type`, `content`, `chrome`. -->
+			<slot name="preview"
+				:type="state.type"
+				:content="state.content"
+				:chrome="chrome">
+				<div class="cn-add-widget-modal__preview-frame" :style="previewStyle">
+					<p v-if="chrome.showTitle && !activeTypeOwnsTitle" class="cn-add-widget-modal__preview-title">
+						{{ previewTitle || typeDisplayName(state.type) }}
+					</p>
+					<component
+						:is="previewRenderer"
+						:key="state.type"
+						:content="previewContent"
+						preview />
+				</div>
+			</slot>
+		</section>
 
 		<template #actions>
 			<NcButton variant="tertiary" :disabled="submitting" @click="onCancel">
@@ -146,19 +248,25 @@
 				:title="firstError || ''"
 				data-testid="add-widget-save"
 				@click="onSubmit">
+				<template v-if="!submitting" #icon>
+					<Check :size="20" />
+				</template>
 				{{ submitLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcNoteCard, NcTextField } from '@nextcloud/vue'
-import { computed, provide } from 'vue'
+import { NcButton, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue'
+import { computed, provide, ref } from 'vue'
+import Check from 'vue-material-design-icons/Check.vue'
 import Close from 'vue-material-design-icons/Close.vue'
 import CnColorPicker from '../components/CnColorPicker/CnColorPicker.vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
+import CnTranslatableTextField from '../components/CnTranslatableTextField/CnTranslatableTextField.vue'
 import CnWidgetIcon from '../components/CnWidgetGrid/CnWidgetIcon.vue'
 import {
 	getWidgetTypeEntry,
@@ -167,6 +275,16 @@ import {
 	userWidgetPresets,
 } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
 import { useWidgetForm } from '../composables/useWidgetForm.js'
+import {
+	baseLanguage,
+	countWidgetTexts,
+	getTranslatableContentPaths,
+	resolveWidgetContent,
+	resolveWidgetText,
+	WIDGET_TEXT_LANGUAGE,
+	widgetLanguageName,
+	widgetTextLeaves,
+} from '../utils/widgetText.js'
 
 let titleIdCounter = 0
 let selectIdCounter = 0
@@ -184,11 +302,12 @@ export default {
 	name: 'CnAddWidgetModal',
 
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
-		NcTextField,
+		CnTranslatableTextField,
 		NcCheckboxRadioSwitch,
 		NcNoteCard,
+		Check,
 		Close,
 		CnIconBrowser,
 		CnColorPicker,
@@ -223,6 +342,31 @@ export default {
 		initialType: {
 			type: String,
 			default: null,
+		},
+
+		/**
+		 * Whether the host lets the user choose the type inside the modal. When
+		 * false the type `<select>` never shows: the host picked the type before
+		 * opening (board LpWidgetInstellen: the type is chosen in the widget
+		 * picker). When true (the default, for hosts without a picker of their
+		 * own) the select shows in create mode unless `preselectedType` pins it.
+		 *
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		typeSelect: {
+			type: Boolean,
+			default: true,
+		},
+
+		/**
+		 * A short line shown above the title, e.g. the name of the dashboard the
+		 * widget is set up on (board LpWidgetInstellen). Empty: no kicker.
+		 *
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		kicker: {
+			type: String,
+			default: '',
 		},
 
 		/**
@@ -324,8 +468,8 @@ export default {
 		},
 
 		/**
-		 * The hosting page's config, read for `userWidgets[]` when
-		 * `userAddableOnly` is on.
+		 * The hosting page's config, read for `userWidgets[]`: its ready-made
+		 * widgets are offered above the type picker in pure-create mode.
 		 *
 		 * @type {object|null}
 		 */
@@ -348,6 +492,19 @@ export default {
 			type: Object,
 			default: null,
 		},
+
+		/**
+		 * The dashboard's languages. With more than one available language the
+		 * window shows a switch that picks which language the text fields edit;
+		 * without it, or with one language, the fields edit plain strings.
+		 *
+		 * @type {{primary: string, available: string[]}|null}
+		 * @spec openspec/changes/translatable-widget-text-fields/specs/translatable-widget-text-fields/spec.md#requirement-the-widget-window-has-a-language-switch-for-the-texts-req-twt-003
+		 */
+		languages: {
+			type: Object,
+			default: null,
+		},
 	},
 
 	emits: [
@@ -367,7 +524,26 @@ export default {
 		// data widget's property editor loads the ACTIVE page's schema, not
 		// whatever ambient context the modal lands next to in the DOM.
 		provide('cnObjectContext', computed(() => props.dataContext || null))
-		return { form }
+		// The language the text fields edit, published to every sub-form's
+		// CnTranslatableTextField. Null without languages: plain fields.
+		const activeLanguage = ref('')
+		const languageState = computed(() => {
+			const primary = baseLanguage(props.languages?.primary)
+			if (primary === '') {
+				return null
+			}
+			const available = [primary]
+			for (const code of Array.isArray(props.languages?.available) ? props.languages.available : []) {
+				const base = baseLanguage(code)
+				if (base !== '' && !available.includes(base)) {
+					available.push(base)
+				}
+			}
+			const active = available.includes(activeLanguage.value) ? activeLanguage.value : primary
+			return { primary, available, active }
+		})
+		provide(WIDGET_TEXT_LANGUAGE, languageState)
+		return { form, activeLanguage, languageState }
 	},
 
 	data() {
@@ -382,6 +558,7 @@ export default {
 			// existing widget only enables Save once something actually changed.
 			initialSnapshot: '',
 			titleId: `cn-add-widget-modal-title-${++titleIdCounter}`,
+			languageSwitchLabelId: `cn-add-widget-modal-languages-${titleIdCounter}`,
 			typeSelectId: `cn-add-widget-modal-type-${++selectIdCounter}`,
 			// Widget chrome (title / background / icon) edited in the same modal
 			// as the per-type content and emitted back under `payload.chrome`.
@@ -424,7 +601,18 @@ export default {
 		 * @return {Array<object>} The offerable presets.
 		 */
 		availablePresets() {
-			return this.userAddableOnly ? userWidgetPresets(this.pageConfig) : []
+			return userWidgetPresets(this.pageConfig)
+		},
+
+		/**
+		 * Whether the ready-made widgets are shown: in pure-create mode, when
+		 * the page offers at least one.
+		 *
+		 * @return {boolean} true when the preset list renders.
+		 * @spec openspec/changes/buildiq-adds-page-presets/specs/buildiq-adds-page-presets/spec.md
+		 */
+		showPresets() {
+			return this.showTypeSelect && this.availablePresets.length > 0
 		},
 
 		/**
@@ -456,7 +644,43 @@ export default {
 		 * @return {boolean} true only in pure-create mode.
 		 */
 		showTypeSelect() {
-			return !this.editingWidget && !this.preselectedType
+			return this.typeSelect && !this.editingWidget && !this.preselectedType
+		},
+
+		/**
+		 * Whether the active type's sub-form draws its own background colour
+		 * (registry `ownsBackground`), so the Appearance section does not repeat it.
+		 *
+		 * @return {boolean} true when the sub-form owns the background.
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		activeTypeOwnsBackground() {
+			const entry = getWidgetTypeEntry(this.state.type)
+			return !!(entry && entry.ownsBackground)
+		},
+
+		/**
+		 * Whether the active type's sub-form draws its own icon (registry
+		 * `ownsIcon`), so the Appearance section does not repeat it.
+		 *
+		 * @return {boolean} true when the sub-form owns the icon.
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		activeTypeOwnsIcon() {
+			const entry = getWidgetTypeEntry(this.state.type)
+			return !!(entry && entry.ownsIcon)
+		},
+
+		/**
+		 * Whether the active type's form draws every shared appearance control
+		 * itself (title, background and icon), so its own appearance part is the
+		 * window's one Appearance section and the modal adds none.
+		 *
+		 * @return {boolean} true when the form owns title, background and icon.
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		activeTypeOwnsAppearance() {
+			return this.activeTypeOwnsTitle && this.activeTypeOwnsBackground && this.activeTypeOwnsIcon
 		},
 
 		/**
@@ -471,28 +695,55 @@ export default {
 		},
 
 		/**
-		 * Modal heading — flips between Add and Edit based on edit mode.
+		 * The renderer drawn in the Preview section: the active type's renderer
+		 * when its registry entry sets `preview`, else null (no section).
 		 *
-		 * @return {string} the localised modal title.
+		 * @return {object|null} the renderer component, or null.
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
 		 */
-		modalTitle() {
-			return this.editingWidget
-				? t('nextcloud-vue', 'Edit Widget')
-				: t('nextcloud-vue', 'Add Widget')
+		previewRenderer() {
+			const entry = getWidgetTypeEntry(this.state.type)
+			return entry && entry.preview === true && entry.renderer ? entry.renderer : null
 		},
 
 		/**
-		 * Submit button label — flips between Add and Save based on edit mode.
+		 * The preview frame's background: the chosen colour, else the default.
+		 *
+		 * @return {object|null} an inline style, or null.
+		 */
+		previewStyle() {
+			return this.chrome.backgroundColor ? { backgroundColor: this.chrome.backgroundColor } : null
+		},
+
+		/**
+		 * Modal heading — "Set up widget: <type name>" in create and edit mode
+		 * alike (board LpWidgetInstellen); "Add Widget" only while no type is
+		 * known yet.
+		 *
+		 * @return {string} the localised modal title.
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 */
+		modalTitle() {
+			const type = this.state.type || this.editingWidget?.type
+			if (!type) {
+				return t('nextcloud-vue', 'Add Widget')
+			}
+			return t('nextcloud-vue', 'Set up widget: {type}', { type: this.typeDisplayName(type) })
+		},
+
+		/**
+		 * Submit button label — "Save" in create and edit mode alike (board
+		 * LpWidgetInstellen: Cancel / Save), "Uploading…" while a commit runs.
 		 *
 		 * @return {string} the localised submit label.
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
 		 */
 		submitLabel() {
 			if (this.submitting) {
 				return t('nextcloud-vue', 'Uploading…')
 			}
-			return this.editingWidget ? t('nextcloud-vue', 'Save') : t('nextcloud-vue', 'Add')
+			return t('nextcloud-vue', 'Save')
 		},
 
 		/**
@@ -543,6 +794,93 @@ export default {
 				return false
 			}
 			return !this.editingWidget || this.isDirty
+		},
+
+		/**
+		 * Whether the window shows the language switch: more than one language.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/translatable-widget-text-fields/specs/translatable-widget-text-fields/spec.md#requirement-the-widget-window-has-a-language-switch-for-the-texts-req-twt-003
+		 */
+		showLanguageSwitch() {
+			return Boolean(this.languageState) && this.languageState.available.length > 1
+		},
+
+		/**
+		 * The line next to the switch: what an empty field shows, and which
+		 * language a reader sees.
+		 *
+		 * @return {string}
+		 */
+		languageSwitchHelp() {
+			return t('nextcloud-vue', 'An empty field shows the {primary} text. Readers see the language of their Nextcloud.', {
+				primary: widgetLanguageName(this.languageState?.primary),
+			})
+		},
+
+		/**
+		 * The content paths of the active type that hold a reader's text.
+		 *
+		 * @return {string[]}
+		 */
+		activeTextPaths() {
+			return getTranslatableContentPaths(this.state.type)
+		},
+
+		/**
+		 * Every text value of the widget being edited: its content texts and,
+		 * when the window shows the title, the chrome title.
+		 *
+		 * @return {Array<unknown>}
+		 */
+		widgetTexts() {
+			void this.validationTick
+			const { content } = this.form.assembleContent(this.$refs.activeSubForm)
+			const leaves = widgetTextLeaves(content, this.activeTextPaths)
+			if (!this.activeTypeNoChrome && !this.activeTypeOwnsTitle) {
+				leaves.push(this.chrome.customTitle)
+			}
+			return leaves
+		},
+
+		/**
+		 * One switch button per language: the primary marked as such, every
+		 * other language with how many of the widget's texts it has.
+		 *
+		 * @return {Array<{code: string, name: string, meta: string}>}
+		 * @spec openspec/changes/translatable-widget-text-fields/specs/translatable-widget-text-fields/spec.md#requirement-the-widget-window-has-a-language-switch-for-the-texts-req-twt-003
+		 */
+		languageOptions() {
+			if (!this.languageState) {
+				return []
+			}
+			const { primary, available } = this.languageState
+			return available.map((code) => {
+				if (code === primary) {
+					return { code, name: widgetLanguageName(code), meta: t('nextcloud-vue', 'primary language') }
+				}
+				const { filled, total } = countWidgetTexts(this.widgetTexts, code, primary)
+				return { code, name: widgetLanguageName(code), meta: t('nextcloud-vue', '{filled} of {total}', { filled, total }) }
+			})
+		},
+
+		/**
+		 * The preview's content in the active language.
+		 *
+		 * @return {object}
+		 */
+		previewContent() {
+			const active = this.languageState?.active || ''
+			return resolveWidgetContent(this.state.content, this.activeTextPaths, active, this.languageState?.primary || '')
+		},
+
+		/**
+		 * The preview's title in the active language.
+		 *
+		 * @return {string}
+		 */
+		previewTitle() {
+			return resolveWidgetText(this.chrome.customTitle, this.languageState?.active || '', this.languageState?.primary || '')
 		},
 
 		/**
@@ -658,6 +996,7 @@ export default {
 		 * @return {void}
 		 */
 		openLifecycle() {
+			this.activeLanguage = this.languageState?.primary || ''
 			if (this.editingWidget) {
 				this.form.loadEditingWidget(this.editingWidget)
 				this.seedChrome(this.editingWidget)
@@ -758,6 +1097,35 @@ export default {
 		},
 
 		/**
+		 * Move between the language buttons with the arrow keys, Home and End.
+		 *
+		 * @param {KeyboardEvent} event The keydown event.
+		 * @return {void}
+		 */
+		onLanguageKeydown(event) {
+			const codes = this.languageOptions.map((option) => option.code)
+			const index = codes.indexOf(this.languageState?.active)
+			const moves = {
+				ArrowRight: index + 1,
+				ArrowDown: index + 1,
+				ArrowLeft: index - 1,
+				ArrowUp: index - 1,
+				Home: 0,
+				End: codes.length - 1,
+			}
+			if (!(event.key in moves) || codes.length === 0) {
+				return
+			}
+			event.preventDefault()
+			const next = (moves[event.key] + codes.length) % codes.length
+			this.activeLanguage = codes[next]
+			this.$nextTick(() => {
+				const buttons = this.$refs.languageButtons || []
+				buttons[next]?.focus?.()
+			})
+		},
+
+		/**
 		 * Mirror a sub-form `update:content` payload into the composable state
 		 * (so `assembleContent()` can fall back to it) and bump the validation
 		 * tick so the submit button enables/disables reactively on input.
@@ -805,6 +1173,33 @@ export default {
 			if (this.show && event.key === 'Escape') {
 				this.$emit('close')
 			}
+		},
+
+		/**
+		 * Add a ready-made widget as the page declares it: its type, content,
+		 * title and icon, in one step. The content is copied, so adding the
+		 * same preset twice does not share one object between two widgets.
+		 *
+		 * @param {{ id: string, kind: string, label: string, widget: object }} preset The picked preset.
+		 * @return {void}
+		 * @spec openspec/changes/buildiq-adds-page-presets/specs/buildiq-adds-page-presets/spec.md
+		 */
+		onPresetPick(preset) {
+			const widget = preset && preset.widget && typeof preset.widget === 'object' ? preset.widget : {}
+			const content = widget.content && typeof widget.content === 'object'
+				? JSON.parse(JSON.stringify(widget.content))
+				: {}
+			this.$emit('submit', {
+				type: widget.type || preset.kind,
+				content,
+				chrome: {
+					showTitle: typeof widget.showTitle === 'boolean' ? widget.showTitle : undefined,
+					customTitle: widget.title || preset.label,
+					customIcon: widget.icon || '',
+					backgroundColor: '',
+				},
+				preset: preset.id,
+			})
 		},
 
 		/**
@@ -876,6 +1271,79 @@ export default {
 </script>
 
 <style scoped>
+.cn-add-widget-modal__languages {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 14px;
+	padding: 12px 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	background: var(--color-background-hover);
+}
+
+.cn-add-widget-modal__languages-label {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.cn-add-widget-modal__languages-switch {
+	display: inline-flex;
+	overflow: hidden;
+	border: 1px solid var(--color-border-maxcontrast);
+	border-radius: var(--border-radius-element, 8px);
+}
+
+.cn-add-widget-modal__language {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 36px;
+	margin: 0;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 0;
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	font-size: 14px;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.cn-add-widget-modal__language + .cn-add-widget-modal__language {
+	border-inline-start: 1px solid var(--color-border-maxcontrast);
+}
+
+.cn-add-widget-modal__language--active {
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+}
+
+.cn-add-widget-modal__language:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: -4px;
+}
+
+.cn-add-widget-modal__language-meta {
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.cn-add-widget-modal__languages-help {
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+}
+
+.cn-add-widget-modal__preset-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
 .cn-add-widget-modal__type {
 	display: flex;
 	flex-direction: column;
@@ -912,10 +1380,11 @@ export default {
 
 .cn-add-widget-modal__form {
 	overflow-y: auto;
-	/* Prefer a roomy ~340px for the type-specific fields (data-driven widgets
-	   carry tall forms — columns, thresholds, data source); still shrinks with
-	   its own scroll on short viewports so the Appearance + actions stay visible. */
-	flex: 1 1 340px;
+	/* The type's fields take their own height, as the set-up boards draw the
+	   whole form (LpWidgetInstellen, LpMenuWidgetInstellen); only when the
+	   window reaches the viewport's height does this part scroll, so the
+	   Appearance and the actions stay visible. */
+	flex: 1 1 auto;
 	min-height: 0;
 }
 
@@ -925,19 +1394,55 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
-.cn-add-widget-modal__chrome {
+.cn-add-widget-modal__section {
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
+}
+
+/* Board LpWidgetInstellen: "Inhoud" / "Opmaak" 16 px bold in the text colour. */
+.cn-add-widget-modal__section-title {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--color-main-text);
+}
+
+.cn-add-widget-modal__chrome,
+.cn-add-widget-modal__preview {
 	border-top: 1px solid var(--color-border);
 	padding-top: 12px;
 }
 
-.cn-add-widget-modal__chrome-title {
-	margin: 0;
-	font-size: 15px;
-	font-weight: 600;
-	color: var(--color-text-maxcontrast);
+.cn-add-widget-modal__preview-frame {
+	padding: 12px 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	background: var(--color-main-background);
+}
+
+.cn-add-widget-modal__preview-title {
+	margin: 0 0 8px;
+	font-weight: 700;
+}
+
+/* One column on a narrow screen; two from a 720 px wide browser window, as the
+   board draws them in its 640 px dialog. */
+.cn-add-widget-modal__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 10px 16px;
+	align-items: center;
+}
+
+@media (min-width: 720px) {
+	.cn-add-widget-modal__grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.cn-add-widget-modal__field--full {
+		grid-column: 1 / -1;
+	}
 }
 
 .cn-add-widget-modal__chrome-row {
@@ -973,5 +1478,19 @@ export default {
 .cn-add-widget-modal__notice-text {
 	flex: 1 1 auto;
 	min-width: 0;
+}
+</style>
+
+<style>
+/* Unscoped: NcDialog renders these elements, so a scoped selector cannot reach
+   them. The window is 640 px as board LpWidgetInstellen draws it. */
+/* Outranks NcModal's scoped `.modal-wrapper--normal > .modal-container` width. */
+.modal-wrapper--normal > .modal-container:has(> .modal-container__content > .cn-add-widget-modal) {
+	width: 640px;
+}
+
+/* 24 px either side of a 592 px body, as drawn (the container adds 12 px left). */
+.modal-container .cn-add-widget-modal .dialog__content {
+	padding-inline: 12px 24px;
 }
 </style>

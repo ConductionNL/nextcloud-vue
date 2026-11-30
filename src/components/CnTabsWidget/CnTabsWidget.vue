@@ -96,7 +96,7 @@
 				:overflow="entry.overflow"
 				:disabled="entry.pending"
 				lazy
-				@click="activeIndex = index">
+				@click="chooseTab(index)">
 				<template #title>
 					<span class="cn-tabs-widget__title">
 						<CnIcon
@@ -409,6 +409,12 @@ export default {
 		 * follow the tab (a side entry's `tabs`). Null on any other page.
 		 */
 		cnDetailReportTab: { default: null },
+		/**
+		 * CnDetailPage's address channel for the open tab (`tabInAddress`):
+		 * `{ enabled, requested(), report(id, canonicalising), claim() }`.
+		 * Null on any other page.
+		 */
+		cnDetailTabAddress: { default: null },
 	},
 
 	props: {
@@ -861,6 +867,27 @@ export default {
 		},
 
 		/**
+		 * Whether this strip keeps its open tab in the page address: it sits
+		 * on a detail page that declares `tabInAddress`.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
+		 */
+		keepsTabInAddress() {
+			return Boolean(this.cnDetailTabAddress && this.cnDetailTabAddress.enabled)
+		},
+
+		/**
+		 * The tab the address names (`_tab`), or null.
+		 *
+		 * @return {string|null}
+		 * @spec openspec/changes/body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
+		 */
+		addressTab() {
+			return this.keepsTabInAddress ? this.cnDetailTabAddress.requested() : null
+		},
+
+		/**
 		 * The active child's id, so the hoisted Refresh reaches THAT child's
 		 * fetch over `cn:widget:refresh` rather than a sibling's.
 		 *
@@ -935,6 +962,13 @@ export default {
 	},
 
 	watch: {
+		// Back and forward walk the tabs the reader opened.
+		addressTab(id) {
+			if (id && id !== this.activeTab?.id) {
+				this.openTabById(id)
+			}
+		},
+
 		activeIndex(index) {
 			this.activeKey = this.resolvedTabs[index]?.key || ''
 		},
@@ -1024,7 +1058,10 @@ export default {
 		// A route hash naming a tab opens that tab. One naming a hidden tab is
 		// ignored, without an error; one naming a tab still pending is honoured
 		// once its condition answers.
-		const wanted = this.currentHash()
+		if (this.keepsTabInAddress) {
+			this.cnDetailTabAddress.claim()
+		}
+		const wanted = this.currentHash() || this.addressTab || ''
 		const named = wanted === '' ? -1 : this.resolvedTabs.findIndex((tab) => tab.id === wanted)
 		if (named >= 0 && !this.resolvedTabs[named].pending) {
 			this.activeIndex = named
@@ -1693,6 +1730,9 @@ export default {
 		 */
 		syncHash() {
 			const id = this.activeTab?.id
+			if (this.keepsTabInAddress && id && this.addressTab) {
+				this.cnDetailTabAddress.report(id, true)
+			}
 			const route = this.$route
 			if (!id || !route || !route.hash || !this.$router || typeof this.$router.replace !== 'function') {
 				return
@@ -1751,7 +1791,24 @@ export default {
 		 */
 		onTabChange(index) {
 			if (typeof index === 'number' && index >= 0) {
-				this.activeIndex = index
+				this.chooseTab(index)
+			}
+		},
+
+		/**
+		 * The reader opened a tab: show it and, on a page that keeps the tab
+		 * in the address, write it there as a step Back can return to.
+		 *
+		 * @param {number} index The tab's index.
+		 * @return {void}
+		 * @spec openspec/changes/body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
+		 */
+		chooseTab(index) {
+			this.activeIndex = index
+			const id = this.resolvedTabs[index]?.id
+			// The strip echoes a selection back through update:activeIndex.
+			if (this.keepsTabInAddress && id && id !== this.addressTab) {
+				this.cnDetailTabAddress.report(id, false)
 			}
 		},
 
@@ -1768,7 +1825,7 @@ export default {
 			if (index < 0) {
 				return
 			}
-			this.activeIndex = index
+			this.chooseTab(index)
 			this.$nextTick(() => {
 				const button = this.$el?.querySelector?.('[role="tab"][aria-selected="true"]')
 				if (button && typeof button.focus === 'function') {

@@ -23,7 +23,12 @@ import { generateUrl } from '@nextcloud/router'
 import { mount } from '@vue/test-utils'
 import CnStatWidget from '../../src/components/CnStatWidget/CnStatWidget.vue'
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+// Two macrotasks: count tiles first wait one task for a shared batch request.
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+async function flush() {
+	await tick()
+	await tick()
+}
 
 const stubs = {
 	NcLoadingIcon: { name: 'NcLoadingIcon', template: '<span class="loading" />' },

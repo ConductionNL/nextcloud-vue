@@ -13,6 +13,37 @@ const stubs = {
 }
 
 describe('CnPropertyValueCell', () => {
+	describe('a text input carries the property name as its accessible name', () => {
+		const mountEditing = (property, extra = {}) => mount(CnPropertyValueCell, {
+			propsData: {
+				propertyKey: 'title',
+				schema: { properties: { title: property } },
+				value: '',
+				isEditable: true,
+				isEditing: true,
+				displayName: 'Title',
+				...extra,
+			},
+			stubs,
+		})
+
+		it('names a single-line field', () => {
+			expect(mountEditing({ type: 'string' }).find('.nc-textfield').attributes('aria-label')).toBe('Title')
+		})
+
+		it('names a multi-line field', () => {
+			expect(mountEditing({ type: 'string', format: 'markdown' }).find('.nc-textarea').attributes('aria-label')).toBe('Title')
+		})
+
+		it('names the text box of a colour field', () => {
+			expect(mountEditing({ type: 'string', format: 'color' }).find('.nc-textfield').attributes('aria-label')).toBe('Title')
+		})
+
+		it('falls back to the property key without a display name', () => {
+			expect(mountEditing({ type: 'string' }, { displayName: '' }).find('.nc-textfield').attributes('aria-label')).toBe('title')
+		})
+	})
+
 	it('renders a single-line text input for format: text', () => {
 		const wrapper = mount(CnPropertyValueCell, {
 			propsData: {

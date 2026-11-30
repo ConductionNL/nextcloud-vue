@@ -148,6 +148,42 @@ describe('parseResponseError', () => {
 		expect(error.message).toContain('modified')
 	})
 
+	// @spec openspec/changes/conflict-shows-server-reason/specs/api-errors/spec.md
+	it('names the server reason for a 409 (a locked record)', async () => {
+		const detail = 'Cannot write to this object: it was frozen by admin on 2026-11-30T09:32:22+00:00. Unfreeze it before changing it.'
+		const response = {
+			status: 409,
+			statusText: 'Conflict',
+			json: () => Promise.resolve({ title: 'Conflict', status: 409, detail, error: detail }),
+		}
+
+		const error = await parseResponseError(response, 'ticket')
+
+		expect(error.message).toBe(detail)
+	})
+
+	it('takes a 409 message over its machine slug', async () => {
+		const response = {
+			status: 409,
+			json: () => Promise.resolve({ error: 'precondition-unmet', message: 'Close the ticket first.' }),
+		}
+
+		const error = await parseResponseError(response, 'ticket')
+
+		expect(error.message).toBe('Close the ticket first.')
+	})
+
+	it('keeps the race text for a 409 that carries only a slug', async () => {
+		const response = {
+			status: 409,
+			json: () => Promise.resolve({ error: 'precondition-unmet' }),
+		}
+
+		const error = await parseResponseError(response, 'client')
+
+		expect(error.message).toBe('This client was modified by another user. Please reload.')
+	})
+
 	it('handles 500 server error', async () => {
 		const response = {
 			status: 500,

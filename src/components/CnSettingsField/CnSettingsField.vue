@@ -312,9 +312,10 @@ import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcSelect, N
 import Close from 'vue-material-design-icons/Close.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import Upload from 'vue-material-design-icons/Upload.vue'
-import { buildHeaders, prefixUrl } from '../../utils/headers.js'
+import { prefixUrl } from '../../utils/headers.js'
 import { readPath } from '../../utils/readPath.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
+import { sharedSettingsRead } from '../../utils/sharedSettingsRead.js'
 
 let fieldUid = 0
 
@@ -791,12 +792,10 @@ export default {
 			}
 			this.optionsLoading = true
 			try {
-				const response = await fetch(prefixUrl(url), { headers: buildHeaders() })
-				if (!response.ok) {
-					this.fetchedOptions = []
-					return
-				}
-				const data = await response.json()
+				// Joins the section's read of the same URL, or the page's seed
+				// for it, instead of sending a second GET for the same answer.
+				const full = prefixUrl(url)
+				const { data } = await sharedSettingsRead(full, () => axios.get(full), { peek: true })
 				const list = this.field.optionsPath ? readPath(data, this.field.optionsPath) : (Array.isArray(data) ? data : data?.results)
 				this.fetchedOptions = (Array.isArray(list) ? list : []).map((item) => {
 					if (!item || typeof item !== 'object') {

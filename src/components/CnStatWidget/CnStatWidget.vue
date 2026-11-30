@@ -32,6 +32,16 @@
 			<CnWidgetIcon :name="resolvedIcon" :size="24" />
 		</div>
 
+		<!-- Board look, `content.iconPlacement: "start"`: the icon in a 40px
+		     rounded square left of the label and the number (LpDemo boards). -->
+		<span
+			v-if="hasStartBadge"
+			class="cn-kpi-card__badge cn-kpi-card__badge--start cn-stat-widget__badge-icon"
+			:class="'cn-kpi-card__badge--' + stateTone"
+			data-testid="cn-stat-widget-icon-start"
+			aria-hidden="true">
+			<CnWidgetIcon :name="resolvedIcon" :size="22" />
+		</span>
 		<div class="cn-kpi-card__body cn-stat-widget__body">
 			<!-- Board look, `content.iconPlacement: "top"`: the icon sits in a
 			     42px circle above the label, tinted by the tile's state
@@ -51,7 +61,7 @@
 				<!-- Board look: the icon is an 18px glyph before the label, and
 				     only when the tile links to a filtered list. -->
 				<span
-					v-if="isBoardLook && isLinked && resolvedIcon && !hasEndBadge && !hasTopBadge"
+					v-if="isBoardLook && isLinked && resolvedIcon && !hasEndBadge && !hasTopBadge && !hasStartBadge"
 					class="cn-kpi-card__glyph cn-stat-widget__glyph"
 					data-testid="cn-stat-widget-glyph"
 					aria-hidden="true">
@@ -104,7 +114,14 @@
 					:requestHint="content.endpointSource.requestHint ? effectiveTranslate(content.endpointSource.requestHint) : ''"
 					:requestDisabled="epBlocked"
 					@request="epRequest" />
-				<NcLoadingIcon v-else-if="displayLoading" :size="22" />
+				<!-- The spinner sits in a box of the number's line height, so the
+				     tile is as tall loading as loaded (no layout shift). -->
+				<span
+					v-else-if="displayLoading"
+					class="cn-kpi-card__value cn-stat-widget__loading"
+					data-testid="cn-stat-widget-loading">
+					<NcLoadingIcon :size="22" />
+				</span>
 				<span v-else-if="displayError" class="cn-stat-widget__error" :title="displayError">—</span>
 				<template v-else>
 					<!-- Badge mode: the value is a state name, so it reads as the
@@ -163,6 +180,16 @@
 				data-testid="cn-stat-widget-caption">
 				{{ resolvedCaption }}
 			</span>
+			<!-- While loading, an invisible line holds the place of the stacked
+			     caption and of the note, so the tile does not grow when they arrive. -->
+			<span
+				v-if="displayLoading && isStacked && captionSourceText"
+				class="cn-kpi-card__label cn-stat-widget__caption cn-kpi-card__caption-line cn-stat-widget__line--placeholder"
+				aria-hidden="true">&nbsp;</span>
+			<span
+				v-if="displayLoading && resolvedNote"
+				class="cn-kpi-card__label cn-stat-widget__note cn-kpi-card__caption-line cn-stat-widget__line--placeholder"
+				aria-hidden="true">&nbsp;</span>
 			<!-- A second caption line (`content.note`), as LpStart's "3
 			     deadlines this week" under the count. Static text for now. -->
 			<span
@@ -189,8 +216,10 @@ import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import { fetchSharedResponse, getByPath, useEndpointSource } from '../../composables/useEndpointSource.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import widgetLink from '../../mixins/widgetLink.js'
+import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { batchedListCount } from '../../utils/batchedListCount.js'
 import { daysUntil } from '../../utils/dateVariant.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { aggFilterParam } from '../../utils/fetchAggregate.js'
@@ -198,6 +227,7 @@ import { fetchListTotal, needsListEndpoint } from '../../utils/fetchFilterCounts
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { formatMetricValue, metricLocale, unwrapAppConfig } from '../../utils/formatMetric.js'
 import { dropOptionalUnresolved, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
+import { sampleNumber } from '../../utils/sampleNumber.js'
 import { STATUS_TEXT_COLORS } from '../../utils/statusColors.js'
 import { evaluateVisibleWhenLocal, readVisibleWhenPath } from '../../utils/visibleWhen.js'
 import { CnEndpointNotice } from '../CnEndpointNotice/index.js'
@@ -257,6 +287,21 @@ const DAY_MS = 86400000
 
 /** The smallest size `fitValue` steps a number down to, in px; below it the number wraps. */
 const MIN_FIT_FONT_SIZE = 14
+
+/**
+ * The font size that makes a number `overflow` px too wide fit, or null.
+ *
+ * @param {number} natural The number's own font size, in px.
+ * @param {number} width The number's width, in px.
+ * @param {number} overflow How far it runs over its row, in px.
+ * @return {number|null} The size, never under MIN_FIT_FONT_SIZE; null when it cannot be worked out.
+ */
+function fitSize(natural, width, overflow) {
+	if (!(width > 0) || !(natural > 0)) {
+		return null
+	}
+	return Math.max(MIN_FIT_FONT_SIZE, Math.floor(natural * ((width - overflow) / width) * 10) / 10)
+}
 
 /**
  * The local calendar day a value names, as a UTC midnight timestamp.
@@ -422,7 +467,7 @@ export default {
 		TrendingNeutral,
 	},
 
-	mixins: [widgetLink],
+	mixins: [widgetLoaded, widgetLink],
 
 	inject: {
 		/**
@@ -556,11 +601,23 @@ export default {
 		 * counted between LOCAL CALENDAR DAYS, not as elapsed milliseconds, so
 		 * the time of day on a deadline never moves the answer.
 		 *
-		 * @type {{label?: string, icon?: string, iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
+		 * @type {{label?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
 		 */
 		content: {
 			type: Object,
 			default: () => ({}),
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it draws its
+		 * `content.sampleValue` and sends no request (no aggregate,
+		 * endpoint, caption, limit or reference lookup).
+		 *
+		 * @type {boolean}
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**
@@ -1599,6 +1656,21 @@ export default {
 		},
 
 		/**
+		 * Whether the board look draws the icon in a tinted 40px rounded
+		 * square left of the label and the number
+		 * (`content.iconPlacement: "start"`), as the LpDemo boards' counters.
+		 * Off without the board look and without an icon.
+		 *
+		 * @spec openspec/changes/showcase-widget-looks/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-square-at-the-start
+		 * @return {boolean}
+		 */
+		hasStartBadge() {
+			return this.isBoardLook
+				&& (this.content || {}).iconPlacement === 'start'
+				&& Boolean(this.resolvedIcon)
+		},
+
+		/**
 		 * The tile's state as a tone name for the end badge: the variant the
 		 * value colour comes from (`success`, `warning`, `error`), else
 		 * `primary`. A custom `valueColor` has no tone and reads as primary.
@@ -1773,7 +1845,7 @@ export default {
 		},
 
 		shownValue() {
-			this.$nextTick(() => this.fitValue())
+			this.scheduleFit()
 		},
 
 		objectFieldRaw: {
@@ -1797,15 +1869,20 @@ export default {
 		}
 		subscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
 		if (typeof ResizeObserver === 'function' && this.$refs.valueRow) {
+			// Its first callback comes after the first layout, so it also does the first fit.
 			this._fitObserver = new ResizeObserver(() => this.fitValue())
 			this._fitObserver.observe(this.$refs.valueRow)
+		} else {
+			this.$nextTick(() => this.fitValue())
 		}
-		this.$nextTick(() => this.fitValue())
 	},
 
 	beforeUnmount() {
 		unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
 		this._fitObserver?.disconnect()
+		if (this._fitFrame) {
+			cancelAnimationFrame(this._fitFrame)
+		}
 	},
 
 	methods: {
@@ -1824,6 +1901,14 @@ export default {
 				this.fitFontSize = null
 				return
 			}
+			if (this.fitFontSize === null) {
+				// Nothing applied: read as it is, so no write invalidates the style the browser just computed.
+				const overflow = row.scrollWidth - row.clientWidth
+				if (overflow > 0.5) {
+					this.fitFontSize = fitSize(parseFloat(getComputedStyle(el).fontSize), el.offsetWidth, overflow)
+				}
+				return
+			}
 			const applied = el.style.fontSize
 			const whiteSpace = el.style.whiteSpace
 			el.style.fontSize = ''
@@ -1833,11 +1918,27 @@ export default {
 			const width = el.offsetWidth
 			el.style.fontSize = applied
 			el.style.whiteSpace = whiteSpace
-			if (!(overflow > 0.5) || !(width > 0) || !(natural > 0)) {
-				this.fitFontSize = null
+			this.fitFontSize = overflow > 0.5 ? fitSize(natural, width, overflow) : null
+		},
+
+		/**
+		 * Fit the value once in the next frame, however often it changes before then.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/stat-value-fits/specs/stat-tile-board-look/spec.md#requirement-a-stat-value-shrinks-instead-of-clipping
+		 */
+		scheduleFit() {
+			if (typeof requestAnimationFrame !== 'function') {
+				this.$nextTick(() => this.fitValue())
 				return
 			}
-			this.fitFontSize = Math.max(MIN_FIT_FONT_SIZE, Math.floor(natural * ((width - overflow) / width) * 10) / 10)
+			if (this._fitFrame) {
+				return
+			}
+			this._fitFrame = requestAnimationFrame(() => {
+				this._fitFrame = null
+				this.fitValue()
+			})
 		},
 
 		/**
@@ -2080,6 +2181,13 @@ export default {
 			// or `via: "list"`) reads the list endpoint's total instead, because
 			// the aggregation endpoint has no null operator.
 			const resolved = this.resolveSourceFilter(filter)
+			if (!metric || metric === 'count') {
+				// Counts of tiles that mount together share one batch request.
+				const batched = await batchedListCount(s.register, s.schema, resolved)
+				if (typeof batched === 'number') {
+					return batched
+				}
+			}
 			const listed = Object.values(resolved).some((v) => Array.isArray(v) || (v && typeof v === 'object' && Object.values(v).some(Array.isArray)))
 			if ((!metric || metric === 'count') && (via === 'list' || listed || needsListEndpoint(resolved))) {
 				return fetchListTotal(s.register, s.schema, resolved, {})
@@ -2240,6 +2348,12 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async fetchValue(refresh) {
+			// A miniature draws its sample and reads nothing.
+			if (this.preview) {
+				this.value = sampleNumber(this.content.sampleValue)
+				this.error = ''
+				return
+			}
 			// The caption's own count and the limit's are read beside the
 			// value, whatever the value's source is.
 			this.fetchCaptionValue()
@@ -2254,8 +2368,9 @@ export default {
 			const s = this.content.source || {}
 			// An `endpoint` source reads an arbitrary app REST endpoint instead
 			// of OpenRegister's per-schema aggregation, so it needs no register/schema.
+			// A tile without a source shows its fixed `content.staticValue`, if any.
 			if (s.kind !== 'endpoint' && (!s.register || !s.schema)) {
-				this.value = null
+				this.value = sampleNumber(this.content.staticValue)
 				this.error = ''
 				return
 			}
@@ -2564,6 +2679,18 @@ export default {
    error dash is literally a `cn-kpi-card__value`, and two components showing
    the same failure at two different sizes is the drift this consolidation
    exists to remove. Only the colour differs: a failure is not a number. */
+/* The loading spinner in a box of the number's line height (no layout shift). */
+.cn-stat-widget__loading {
+	display: inline-flex;
+	align-items: center;
+	min-height: calc(var(--cn-kpi-value-line, 1.1) * 1em);
+}
+
+/* The place of a caption or note line that arrives with the data. */
+.cn-stat-widget__line--placeholder {
+	visibility: hidden;
+}
+
 .cn-stat-widget__error {
 	font-size: var(--cn-kpi-value-size, 2rem);
 	font-weight: var(--cn-kpi-value-weight, 700);

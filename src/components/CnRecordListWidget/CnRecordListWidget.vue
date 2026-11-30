@@ -18,7 +18,7 @@
 	<div
 		v-else
 		class="cn-record-list"
-		:class="[`cn-record-list--${presentation}`, { 'cn-record-list--compact': content.density === 'compact', 'cn-record-list--pill-aside': presentation === 'cards' && content.cardPillAside === true, 'cn-record-list--stacked': content.density === 'stacked', 'cn-record-list--tiles': presentation === 'rows' && content.tiles === true, 'cn-record-list--rule-above': content.ruleAbove === true, 'cn-record-list--strong-title': content.strongTitle === true, 'cn-record-list--meta-beside': presentation === 'rows' && content.metaBeside === true, 'cn-record-list--data-table': presentation === 'table' && content.tableLook === 'data', 'cn-record-list--group-cards': isGrouped && content.groupLook === 'cards', 'cn-record-list--chevron': content.chevron === true }]"
+		:class="[`cn-record-list--${presentation}`, { 'cn-record-list--compact': content.density === 'compact', 'cn-record-list--pill-aside': presentation === 'cards' && content.cardPillAside === true, 'cn-record-list--stacked': content.density === 'stacked', 'cn-record-list--tiles': presentation === 'rows' && content.tiles === true, 'cn-record-list--rule-above': content.ruleAbove === true, 'cn-record-list--strong-title': content.strongTitle === true, 'cn-record-list--meta-beside': presentation === 'rows' && content.metaBeside === true, 'cn-record-list--data-table': presentation === 'table' && content.tableLook === 'data', 'cn-record-list--group-cards': isGrouped && content.groupLook === 'cards', 'cn-record-list--chevron': content.chevron === true, 'cn-record-list--sticky-headings': isGrouped && content.stickyGroupHeadings === true }]"
 		data-testid="cn-record-list">
 		<!-- `introAsHeading`: the intro is the group heading of a section
 		     ("Te laat", "Risico"), dropped with an empty section that says nothing. -->
@@ -399,11 +399,31 @@
 									:label="item.pill.label"
 									:variant="item.pill.variant"
 									size="small" />
-								<span v-if="item.title" class="cn-record-list__title cn-record-list__title--link">{{ item.title }}</span>
+								<CnReferencePreview
+									v-if="item.title && item.preview"
+									class="cn-record-list__title cn-record-list__title--link"
+									:recordId="item.preview.recordId"
+									:register="item.preview.register"
+									:schema="item.preview.schema"
+									:fetchRecord="fetchPreviewRecord"
+									@openRecord="openPreviewed(item.preview.to)">
+									{{ item.title }}
+								</CnReferencePreview>
+								<span v-else-if="item.title" class="cn-record-list__title cn-record-list__title--link">{{ item.title }}</span>
 								<span v-if="item.meta" class="cn-record-list__meta">{{ item.meta }}</span>
 							</span>
 							<template v-else>
-								<span v-if="item.title" class="cn-record-list__title">{{ item.title }}</span>
+								<CnReferencePreview
+									v-if="item.title && item.preview"
+									class="cn-record-list__title"
+									:recordId="item.preview.recordId"
+									:register="item.preview.register"
+									:schema="item.preview.schema"
+									:fetchRecord="fetchPreviewRecord"
+									@openRecord="openPreviewed(item.preview.to)">
+									{{ item.title }}
+								</CnReferencePreview>
+								<span v-else-if="item.title" class="cn-record-list__title">{{ item.title }}</span>
 								<span v-if="item.meta" class="cn-record-list__meta">{{ item.meta }}</span>
 							</template>
 							<span v-if="item.text"
@@ -733,9 +753,11 @@ import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import FilterOutline from 'vue-material-design-icons/FilterOutline.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
+import CnReferencePreview from '../CnReferencePreview/CnReferencePreview.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnRecordNoteRows from './CnRecordNoteRows.vue'
 import { interpolateUrlTokens, useEndpointSource } from '../../composables/useEndpointSource.js'
+import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { actionLink, dispatchAction, interpolateActionTarget } from '../../utils/actionsDispatcher.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
@@ -753,6 +775,7 @@ import { readPath } from '../../utils/readPath.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveDeepTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { cellsOf, fetchRowAggregates, isRowAggregate } from '../../utils/rowAggregate.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
+import { fetchObjectRecord } from '../CnReferencePreview/fetchObjectRecord.js'
 
 const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
 
@@ -847,7 +870,9 @@ const SECTION_FOOTER_KEYS = ['footnote', 'footnoteVariant', 'footerLink', 'foote
 export default {
 	name: 'CnRecordListWidget',
 
-	components: { Check, ChevronDown, ChevronRight, ChevronUp, CnIcon, CnRecordNoteRows, CnStatusBadge, FilterOutline, NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton, NcLoadingIcon },
+	components: { Check, ChevronDown, ChevronRight, ChevronUp, CnIcon, CnRecordNoteRows, CnReferencePreview, CnStatusBadge, FilterOutline, NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton, NcLoadingIcon },
+
+	mixins: [widgetLoaded],
 
 	inject: {
 		/** Detail-page object context (`{ objectId, object, register, schema }`). */
@@ -860,6 +885,8 @@ export default {
 		cnAppConfig: { default: () => ({}) },
 		/** The page's pre-bound action dispatcher (CnPageRenderer), for `rowAction`. */
 		cnDispatchAction: { default: null },
+		/** The page's reference previews (`pages[].referencePreview`, CnPageRenderer): `{ enabled, targetFor(routeName) }`. */
+		cnReferencePreview: { default: null },
 	},
 
 	props: {
@@ -977,7 +1004,10 @@ export default {
 
 	emits: ['header'],
 
-	/** @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer */
+	/**
+	 * @param {object} props The component props.
+	 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer
+	 */
 	setup(props) {
 		const objectCtxRaw = inject('cnObjectContext', null)
 		const workspaceRaw = inject('cnWorkspaceContext', null)
@@ -1488,12 +1518,16 @@ export default {
 				const row = this.withAggregates(scalarRow(raw))
 				const link = this.rowLink(row)
 				const href = link ? '' : this.rowHref(row)
+				// With reference previews on, the title is the reference (it
+				// opens the record) and the row is no link around it.
+				const preview = link ? this.previewOf(link) : null
 				return {
 					key: (row && (row.id || row['@self']?.id)) || `row-${index}`,
 					row,
 					action: this.rowActionOf(row),
-					tag: link ? 'router-link' : (href ? 'a' : 'div'),
-					attrs: link ? { to: link } : (href ? { href } : {}),
+					tag: link && !preview ? 'router-link' : (href ? 'a' : 'div'),
+					attrs: link && !preview ? { to: link } : (href ? { href } : {}),
+					preview,
 					initials: this.initialsFor(row),
 					avatarIcon: this.avatarIconFor(row),
 					avatarTone: this.avatarToneFor(row),
@@ -1532,6 +1566,9 @@ export default {
 		 * `groupTones` (`{ <value>: <tone> }`) tones a group's heading, and
 		 * `groupLook: "cards"` draws each group as its own card under an
 		 * uppercase heading (PqMobiel "TE LAAT" in the error ink).
+		 * `stickyGroupHeadings: true` keeps a group's heading at the top of
+		 * the scroll area while its rows scroll under it, until the next
+		 * group's heading takes its place (PqMobiel, REQ-MW-170).
 		 *
 		 * @spec openspec/changes/record-list-group-headings/specs/record-list/spec.md#requirement-a-record-list-can-group-its-rows-under-headings
 		 * @return {Array<{key: string, value: string, label: string, headingId: string, items: Array<object>}>} The groups.
@@ -2622,6 +2659,9 @@ export default {
 			label = this.translate(label)
 			const link = this.rowActionLink(action, row)
 			if (link) {
+				if (link.pageLoad) {
+					return { label, tag: 'a', attrs: { href: link.href } }
+				}
 				return link.external
 					? { label, tag: 'a', attrs: { href: link.href, target: '_blank', rel: 'noopener' } }
 					: { label, tag: 'router-link', attrs: { to: link.to } }
@@ -2743,6 +2783,46 @@ export default {
 				return ''
 			}
 			return href
+		},
+
+		/**
+		 * The reference preview of a row that opens a detail page, when the
+		 * page turns previews on (`pages[].referencePreview`, provided as
+		 * `cnReferencePreview`), else null.
+		 *
+		 * @param {{name: string, params: {id: string}}} link The row's route.
+		 * @return {{recordId: string, register: string, schema: string, to: object}|null}
+		 * @spec openspec/changes/reference-preview-from-page/specs/reference-preview-from-page/spec.md#requirement-a-page-can-turn-on-reference-previews
+		 */
+		previewOf(link) {
+			const preview = this.cnReferencePreview
+			if (!preview || preview.enabled !== true || typeof preview.targetFor !== 'function') {
+				return null
+			}
+			const target = preview.targetFor(link.name)
+			return target ? { recordId: link.params.id, register: target.register, schema: target.schema, to: link } : null
+		},
+
+		/**
+		 * Load a previewed record from OpenRegister. A record the reader may
+		 * not read answers nothing, and the card shows nothing of it.
+		 *
+		 * @param {{recordId: string, register: string, schema: string}} ref The reference.
+		 * @return {Promise<object|null>}
+		 */
+		fetchPreviewRecord(ref) {
+			return fetchObjectRecord(ref)
+		},
+
+		/**
+		 * Open a previewed record.
+		 *
+		 * @param {object} to The record's route.
+		 */
+		openPreviewed(to) {
+			if (this.$router && to) {
+				this.$router.push(to).catch?.(() => {})
+			}
 		},
 
 		rowLink(row) {
@@ -3801,6 +3881,17 @@ export default {
 	letter-spacing: .06em;
 	line-height: 1.3;
 	text-transform: uppercase;
+}
+
+/* `stickyGroupHeadings`: a group's heading stays at the top of the scroll
+   area while its rows pass under it (PqMobiel's My work on a phone).
+   @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/record-list/spec.md#requirement-a-grouped-record-list-can-keep-its-group-heading-in-view */
+.cn-record-list--sticky-headings .cn-record-list__group-heading {
+	position: sticky;
+	z-index: 1;
+	top: 0;
+	padding: 4px 0;
+	background-color: var(--color-main-background);
 }
 
 .cn-record-list--group-cards .cn-record-list__group-heading--error {

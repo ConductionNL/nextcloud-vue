@@ -1,0 +1,8 @@
+- [x] 1 `typeSelect` and `kicker` props, board title in both modes, Save in both modes (tests/dialogs/CnAddWidgetModalBoard.spec.js)
+- [x] 2 Content and Appearance sections, `ownsBackground` / `ownsIcon`, two-column Appearance grid from 720 px (tests/dialogs/CnAddWidgetModalBoard.spec.js)
+- [x] 3 Strings in en and nl (tests/l10n/catalogueCoversSource.spec.js)
+- [x] 4 Documented in docs/components/cn-add-widget-modal.md
+- [x] 5 The window in the `CnDialog` shell (dialog-shell 2.2 for CnAddWidgetModal): kicker and title from the shell header, close button on the title line (tests/dialogs/CnAddWidgetModalBoard.spec.js)
+- [x] 6 Appearance in the board's order: Title and Colour side by side, Icon, then Show title; no separate Custom title (tests/dialogs/CnAddWidgetModalBoard.spec.js)
+- [x] 7 Preview section for a registry entry with `preview: true`, renderer drawn with `preview`; `preview` slot (tests/dialogs/CnAddWidgetModalBoard.spec.js)
+- [x] 8 CnCountdownWidgetForm `validate()` and the modal's `value` / `editingWidget` props (tests/components/CnCountdownWidgetFormValidate.spec.js)

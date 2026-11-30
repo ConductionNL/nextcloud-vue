@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 5 direct references, 11 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 5 direct references, 12 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -17,3 +17,9 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `register`   | `string&#124;number` |          | `''`    | The record's register (else the bound record's `@self.register`).                             |
 | `schema`     | `union`              |          | `''`    | The record's schema (else the bound record's `@self.schema`); a schema object gives its slug. |
 | `objectId`   | `string&#124;number` |          | `''`    | The record's id (else the bound record's).                                                    |
+
+### Events
+
+| Name     | Payload | Description                                                                                                                      |
+| -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `loaded` | —       | The widget's first load has settled (items, empty or error), so its host can swap the placeholder for the content. Emitted once. |

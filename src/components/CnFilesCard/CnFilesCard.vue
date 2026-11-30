@@ -88,6 +88,7 @@ import CnDetailCard from '../CnDetailCard/CnDetailCard.vue'
 import CnFilePreview from '../CnFilePreview/CnFilePreview.vue'
 import { useFileOpener } from '../../composables/useFileOpener.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
+import { fileViewUrl } from '../../utils/fileViewUrl.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 /**
@@ -138,6 +139,23 @@ export default {
 		addable: { type: Boolean, default: false },
 		/** Pre-translated label of the add button. */
 		addLabel: { type: String, default: () => t('nextcloud-vue', 'Add file') },
+		/**
+		 * The host app's own view path for a file, with `{register}`, `{schema}`,
+		 * `{objectId}` and `{fileId}` placeholders. When set, a file opens only
+		 * there, in a new tab, instead of in the Viewer or the in-page preview, so
+		 * the host sees every opening (an audit, a watermark).
+		 */
+		viewUrl: { type: String, default: '' },
+		/**
+		 * Related records whose files the card lists after the object's own:
+		 * `{ schema, ids }`, the records of `schema` (same register) named by
+		 * `ids` (an array or one id). A manifest writes it as `props.related`,
+		 * `ids` usually a token such as `@object.receiptIds`. Add still
+		 * attaches to the object itself.
+		 *
+		 * @spec openspec/changes/files-card-lists-related-records-files/specs/files-browser/spec.md#requirement-the-files-card-can-list-the-files-of-related-records
+		 */
+		related: { type: Object, default: null },
 	},
 
 	emits: ['show-all', 'uploaded'],
@@ -162,6 +180,25 @@ export default {
 		displayedFiles() {
 			return this.files.slice(0, this.maxDisplay)
 		},
+
+		/**
+		 * The related records to read: schema plus the non-empty ids.
+		 *
+		 * @return {{schema: string, ids: string[]}|null} The records, or null when there are none.
+		 * @spec openspec/changes/files-card-lists-related-records-files/specs/files-browser/spec.md#requirement-the-files-card-can-list-the-files-of-related-records
+		 */
+		relatedRecords() {
+			const schema = String(this.related?.schema || '')
+			const raw = this.related?.ids
+			const list = Array.isArray(raw) ? raw : (raw === undefined || raw === null ? [] : [raw])
+			const ids = [...new Set(list.map((id) => String(id ?? '').trim()).filter((id) => id !== ''))]
+			return schema !== '' && ids.length > 0 ? { schema, ids } : null
+		},
+
+		/** @return {string} A key that changes when the related records change. */
+		relatedKey() {
+			return this.relatedRecords ? `${this.relatedRecords.schema}:${this.relatedRecords.ids.join(',')}` : ''
+		},
 	},
 
 	watch: {
@@ -172,6 +209,12 @@ export default {
 					this.fetchFiles()
 				}
 			},
+		},
+
+		relatedKey(next, previous) {
+			if (next !== previous && this.objectId) {
+				this.fetchFiles()
+			}
 		},
 	},
 
@@ -186,11 +229,19 @@ export default {
 		},
 
 		/**
-		 * Open a file through the shared opener (Viewer, preview, browser, Files).
+		 * Open a file through the shared opener (Viewer, preview, browser, Files),
+		 * or through the host's view path when it names one.
 		 *
 		 * @param {object} file The file row.
+		 * @spec openspec/changes/files-open-through-the-hosts-view-path/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
 		 */
 		openFile(file) {
+			const source = file.cnSource || { schema: this.schema, objectId: this.objectId }
+			const hostUrl = fileViewUrl(this.viewUrl, { register: this.register, schema: source.schema, objectId: source.objectId }, file)
+			if (hostUrl !== '') {
+				window.open(hostUrl, '_blank', 'noopener,noreferrer')
+				return
+			}
 			useFileOpener({ onPreview: this.showPreview }).open(file)
 		},
 
@@ -209,29 +260,70 @@ export default {
 			this.$emit('show-all')
 		},
 
+		/**
+		 * Read the object's files and, with `related`, the related records' files.
+		 *
+		 * @spec openspec/changes/files-card-lists-related-records-files/specs/files-browser/spec.md#requirement-the-files-card-can-list-the-files-of-related-records
+		 */
 		async fetchFiles() {
 			if (!this.register || !this.schema || !this.objectId) {
 				return
 			}
 			this.loading = true
 			try {
+				const own = await this.readFiles(this.schema, this.objectId)
+				const rows = own === null ? [] : own
+				const related = this.relatedRecords
+				if (related !== null) {
+					const lists = await Promise.all(related.ids.map((id) => this.readFiles(related.schema, id)))
+					lists.forEach((list, index) => {
+						for (const file of list || []) {
+							rows.push({ ...file, cnSource: { schema: related.schema, objectId: related.ids[index] } })
+						}
+					})
+				}
+				const seen = new Set()
+				this.files = rows.filter((file) => {
+					const key = file?.id === undefined || file?.id === null ? null : String(file.id)
+					if (key === null) {
+						return true
+					}
+					if (seen.has(key)) {
+						return false
+					}
+					seen.add(key)
+					return true
+				})
+			} finally {
+				this.loading = false
+			}
+		},
+
+		/**
+		 * The files of one record.
+		 *
+		 * @param {string} schema The record's schema.
+		 * @param {string} id The record's id.
+		 * @return {Promise<object[]|null>} The rows, or null when the read failed.
+		 * @spec openspec/changes/files-card-lists-related-records-files/specs/files-browser/spec.md#requirement-the-files-card-can-list-the-files-of-related-records
+		 */
+		async readFiles(schema, id) {
+			try {
 				const params = new URLSearchParams({ limit: String(this.maxDisplay), _page: '1' })
 				const response = await fetch(
-					prefixUrl(`${this.apiBase}/objects/${this.register}/${this.schema}/${this.objectId}/files?${params.toString()}`),
+					prefixUrl(`${this.apiBase}/objects/${this.register}/${schema}/${id}/files?${params.toString()}`),
 					{ headers: buildHeaders() },
 				)
-				if (response.ok) {
-					const data = await response.json()
-					this.files = data.results || data || []
-				} else {
-					this.files = []
+				if (!response.ok) {
+					return null
 				}
+				const data = await response.json()
+				const rows = data.results || data || []
+				return Array.isArray(rows) ? rows : []
 			} catch (err) {
 				// eslint-disable-next-line no-console
 				console.error('[CnFilesCard] failed to fetch files', err)
-				this.files = []
-			} finally {
-				this.loading = false
+				return null
 			}
 		},
 

@@ -24,8 +24,10 @@ multi-compiler array form.
 | `optimization.splitChunks.chunks` | `'all'` | `'initial'` |
 | each cache group with `chunks: 'all'`, set or inherited | takes async chunks too | `chunks: 'initial'` |
 | `@nextcloud/vue`'s `dist/index.mjs` | has side effects (the package declares none) | `sideEffects: false` (rule appended to `module.rules`) |
+| `@nextcloud/vue`'s `NcSelect`, `NcSelectUsers`, `NcProgressBar` chunks | read the body's style tokens per component | read once per page (loader rule appended to `module.rules`) |
+| the app's `import … from '@nextcloud/l10n'` | `translate()` / `t()` / `n()` run DOMPurify on every answer | resolve to the library's lean module (`LeanL10nPlugin` appended to `plugins`; skipped when the library dist is not built) |
 
-Cache groups with `chunks: 'async'`, a function, or `false` are left alone.
+A `chunks` **function** (top level or per group, e.g. "every entry but `leaves`") keeps its own filter and additionally requires an initial chunk (`chunk.canBeInitial()`). Cache groups with `chunks: 'async'` or `false` are left alone.
 The JavaScript `devtool` is not touched: JS source maps stay.
 
 ## Why
@@ -83,3 +85,63 @@ Eager chunk of a one-line app, minified, everything but `vue` bundled:
 | `CnIndexPage` | 3.78 MB | 2.21 MB |
 | `CnDetailPage` | 4.21 MB | 2.37 MB |
 | `CnDashboardPage` | 3.44 MB | 1.89 MB |
+
+## `NcSelect` reads the body style tokens once per page
+
+In `@nextcloud/vue` (9.x up to at least 9.14.1), `NcSelect` and `NcSelectUsers`
+compute an avatar size in every `setup()` by calling
+`window.getComputedStyle(document.body).getPropertyValue(...)` twice: once
+for `--default-clickable-area` and once for `--default-grid-baseline`.
+`NcProgressBar` makes the same reads once, at module level. While the page is
+still being built, each of these reads forces a style recalculation of the
+whole document. Five selects on one page cost ten forced recalculations. On
+the OpenRegister Registers page that was 73-85 ms of the warm load by CPU
+profile (reference stack, 27 Nov 2026).
+
+`withLeanBundles` appends `NEXTCLOUD_VUE_BODY_STYLE_RULE`, which sends exactly
+those three chunks through `webpack/body-style-once-loader.js`. The loader
+rewrites that one expression to a per-page memo (a `Map` on `globalThis`,
+shared by every chunk). The values are theme size tokens that do not change
+while a page is open, so every select renders the same avatar size. A chunk
+without the expression passes through unchanged.
+
+Registers page, 2 interleaved rounds x 7 warm loads: total 1519 / 1466 ms ->
+1314 / 1253 ms, first useful content 1512 / 1424 ms -> 1160 / 1060 ms.
+
+## Translations run DOMPurify only when they hold markup: `LeanL10nPlugin`
+
+`@nextcloud/l10n`'s `translate()` passes every answer through `DOMPurify.sanitize`.
+DOMPurify re-reads its whole configuration on each call and only then notices
+that a string without `<` has nothing to clean, so it returns it unchanged.
+A page that asks for thousands of labels pays that on every load: about
+70 ms per dossiq list page.
+
+`withLeanBundles` appends `LeanL10nPlugin`, which resolves the app's
+`@nextcloud/l10n` imports to the library's `dist/esm/utils/leanL10n.js`.
+The library's own imports go there too. That module re-exports the package
+unchanged except `translate`/`t` and `translatePlural`/`n`. Those ask with
+`sanitize: false` first and ask again, sanitized, when the answer contains `<`
+or is empty, so every answer is the one `@nextcloud/l10n` gives. The module's
+own import of the package and the `@nextcloud/l10n/gettext` subpath are left
+alone. Add the plugin by hand (`new LeanL10nPlugin()`) to a config that does
+not use `withLeanBundles`.
+
+## Link the library stylesheet: `LibraryStylesheetCopy`
+
+`import '@conduction/nextcloud-vue/css/index.css'` in an entry makes style-loader carry the ~1.1 MB sheet as text inside the bundle and insert it on every page load. A **linked** stylesheet stays parsed in the browser cache between loads. On the sandbox reference stack this took ~30-150 ms off warm loads (launchpad Workspace, opencatalogi Search, pipelinq Sales, OpenRegister Registers).
+
+```js
+// webpack.config.js
+const { LibraryStylesheetCopy } = require('@conduction/nextcloud-vue/webpack')
+webpackConfig.plugins.push(new LibraryStylesheetCopy()) // writes css/nextcloud-vue.css after emit
+```
+
+Then, on every page whose entry imported the sheet:
+
+1. link it before the app's own style: `Util::addStyle('<appid>', 'nextcloud-vue');`
+2. remove `import '@conduction/nextcloud-vue/css/index.css'` from that entry;
+3. add `/css/nextcloud-vue.css` to `.gitignore`.
+
+Options: `to` (default `css/nextcloud-vue.css`, relative to the app root) and `from` (default: the file `css/index.css` imports, i.e. the sheet without the board-look block; `enableBoardLookStyle()` still adds that block at runtime). `libraryStylesheetSource()` returns that default path.
+
+Check each page that loads a split shared chunk (admin settings, dashboard widgets): it must link the sheet too, or its library components render unstyled.

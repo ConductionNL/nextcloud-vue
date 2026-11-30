@@ -46,3 +46,11 @@ A source's `carry` fields SHALL be copied onto each of its rows. With `annotate:
 - **GIVEN** a source with `carry: ['deadlineTier']` and `annotate: true`, and a card layout whose head pill reads `deadlineTier`
 - **WHEN** the reader chooses Newest
 - **THEN** each card of a ranked case still shows its tier pill
+
+#### Scenario: Read only for the carried fields while the option is not chosen
+
+- **GIVEN** an annotating source with `annotateParams: { rows: 'ids' }`, on a page that does not open on its option
+- **WHEN** the page reads the source to annotate the other orders
+- **THEN** the request carries `rows=ids` beside the source's `params`, so the endpoint can answer ids and carried fields instead of whole rows
+- **AND WHEN** the reader then chooses the option
+- **THEN** the page reads the source again without `annotateParams`, lists none of the slim rows meanwhile, and drops a slim answer that lands after it

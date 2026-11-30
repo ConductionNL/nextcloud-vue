@@ -443,6 +443,7 @@ import { interpolateUrlTokens } from '../../composables/useEndpointSource.js'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { registerIntegrationIcons } from '../../integrations/icons.js'
 import innerHeading from '../../mixins/innerHeading.js'
+import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/index.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { fillTemplate, firstFilled } from '../../utils/fillTemplate.js'
@@ -588,7 +589,7 @@ export default {
 		CnEmptyContent,
 	},
 
-	mixins: [innerHeading],
+	mixins: [widgetLoaded, innerHeading],
 
 	inject: {
 		/**
@@ -2811,7 +2812,10 @@ export default {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	color: var(--color-primary-element-text-dark, var(--color-main-text));
+	/* Readable primary-tinted text on the page background. Not
+	   --color-primary-element-text-dark: that is text ON a primary fill and
+	   reads 1.17:1 on white (WCAG 1.4.3, pipelinq#4425). */
+	color: var(--color-primary-element-light-text, var(--color-main-text));
 	font-weight: 600;
 	text-decoration: underline;
 }
@@ -2932,7 +2936,10 @@ export default {
 	padding: 0;
 	border: 0;
 	background: none;
-	color: var(--color-primary-element-text-dark, var(--color-primary-element));
+	/* Readable primary-tinted text on the page background. Not
+	   --color-primary-element-text-dark: that is text ON a primary fill and
+	   reads 1.17:1 on white (WCAG 1.4.3, pipelinq#4425). */
+	color: var(--color-primary-element-light-text, var(--color-main-text));
 	font: inherit;
 	font-weight: 600;
 	text-align: start;

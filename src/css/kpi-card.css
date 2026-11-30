@@ -508,6 +508,19 @@ a.cn-kpi-card--stacked:focus-visible {
 	overflow-wrap: break-word;
 }
 
+/* Board look: a caption beside the number wraps to a second line rather than
+   ending in an ellipsis (LpDemoDeBron "bewoners op uw afdeling" at 1440). */
+.cn-kpi-card--board .cn-kpi-card__value-row .cn-kpi-card__label {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	line-height: 1.2;
+	white-space: normal;
+	text-overflow: clip;
+	overflow-wrap: break-word;
+}
+
 /* The source before " · " in a board label is set in bold ink (LpVandaag:
    "dossiq · Cases"). */
 .cn-kpi-card--board .cn-kpi-card__title-source {
@@ -610,6 +623,39 @@ a.cn-kpi-card--board * {
 .cn-kpi-card__badge--top svg {
 	width: 22px;
 	height: 22px;
+}
+
+/* `content.iconPlacement: "start"` (the LpDemo boards' counters): the icon in
+   a 40px square with 8px corners left of the label and the number, 14px from
+   them.
+   @spec openspec/changes/showcase-widget-looks/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-square-at-the-start */
+.cn-kpi-card--board:has(> .cn-kpi-card__badge--start) {
+	flex-direction: row;
+	align-items: center;
+	gap: 14px;
+}
+
+.cn-kpi-card__badge--start {
+	width: 40px;
+	height: 40px;
+	margin-inline-start: 0;
+	border-radius: 8px;
+}
+
+.cn-kpi-card__badge--start svg {
+	width: 22px;
+	height: 22px;
+}
+
+.cn-kpi-card--board:has(> .cn-kpi-card__badge--start) .cn-kpi-card__body {
+	gap: 2px;
+	min-width: 0;
+}
+
+.cn-kpi-card--board:has(> .cn-kpi-card__badge--start) .cn-kpi-card__value {
+	font-size: 28px;
+	line-height: 1.1;
+	color: var(--color-main-text);
 }
 
 .cn-kpi-card__glyph {

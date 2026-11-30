@@ -94,6 +94,23 @@ Under the board look (`look: "board"`) a date cell, the `"date"` widget without 
 
 A cell that matched a rule is set in weight 600; under the board look every age cell is. The full date and time is the tooltip.
 
+## Next action cells
+
+`widget: "nextAction"` draws the step a row asks for next as a small tertiary button ("Rappel sturen"), so a list of records at risk says what to do about each one. `widgetProps.rules` is a list tried in order; the first whose `when` holds for the row names the action. `when` is the local `visibleWhen` grammar (`field`, `op`, `value`, `all`, `any`, `@today`). A rule without `when` always applies, so it works as the last, default entry. Without a matching rule the cell's own value is the label, and an empty value draws nothing.
+
+Each rule (or `widgetProps` itself, as the default for every rule) says where the button goes: `route` + `params` (a manifest page, params map route param to row field, default `{ id: row[rowKey] }`) or `href` with `{field}` tokens filled from the row; an unsafe result (`javascript:`) draws plain text. A label goes through the host's translate and then takes `{field}` tokens. A click does not reach the row.
+
+```json
+{ "key": "nextAction", "label": "Actie", "widget": "nextAction", "widgetProps": {
+  "href": "/apps/dossiq/#/cases/{id}",
+  "rules": [
+    { "when": { "field": "pauseWaitingOn", "op": "notEmpty" }, "label": "Rappel sturen" },
+    { "when": { "field": "deadline", "op": "lt", "value": "@today" }, "label": "Signaal aan het OM" },
+    { "when": { "field": "deadline", "op": "lte", "value": "@today" }, "label": "Voorrang geven" },
+    { "label": "Volgen" }
+  ] } }
+```
+
 ## Progress cells
 
 `widget: "progress"` draws a score or a share as PqLeads' Winkans column does: a 56 x 8 bar, the percentage 8px beside it in bold, both in the bar's tone, and an optional age badge after them.
@@ -118,6 +135,31 @@ A cell that matched a rule is set in weight 600; under the board look every age 
 | `thresholds` | `{ good, warn }`, default `{ good: 60, warn: 30 }`: at or above `good` success, at or above `warn` warning, below error. |
 | `lowerIsBetter` | Turn the scale around (a risk score). |
 | `badge` | `{ label, dateField?, afterDays, when?, tone? }`: shown when the row's `dateField` (default `@self.updated`) lies `afterDays` or more calendar days back and every `when` field equals its value (an empty field does not block). `label` goes through the host translate function and takes `{days}`. `tone` is `error` (default), `warning` or `success`. |
+
+## Step progress cells
+
+`widget: "steps"` shows where the row stands in its ordered steps, "Step 4 of 5" over a row of small dots (done, current, missed, todo), through [CnStepProgress](./cn-step-progress.md). The `widgetProps` are that component's configuration. The column names no property of its own, so give it a key of its own and `sortable: false`:
+
+```json
+{
+  "key": "step",
+  "label": "Step",
+  "sortable": false,
+  "widget": "steps",
+  "widgetProps": {
+    "stepsSource": {
+      "url": "/apps/myapp/api/case-types/@object.caseType/blueprint?case=@objectId",
+      "path": "statusTypes",
+      "labelField": "name",
+      "orderField": "order",
+      "dateField": "reachedAt",
+      "offPathField": "offPath"
+    },
+    "currentField": "status",
+    "missedWhenSkipped": true
+  }
+}
+```
 
 ## Number cells
 
