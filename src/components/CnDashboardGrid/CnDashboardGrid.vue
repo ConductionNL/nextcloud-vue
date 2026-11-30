@@ -977,6 +977,27 @@ export default {
 		},
 
 		/**
+		 * Turn GridStack's move animation on two frames after the grid was
+		 * built, when the cards have been drawn at their places, so only later
+		 * moves (a drag, a card that grows) animate.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-the-cards-are-drawn-at-their-places-on-load
+		 * @return {void}
+		 */
+		animateOnceDrawn() {
+			const grid = this.grid ? toRaw(this.grid) : null
+			if (!grid || typeof grid.setAnimation !== 'function') {
+				return
+			}
+			const frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (run) => setTimeout(run, 16)
+			frame(() => frame(() => {
+				if (this.grid && toRaw(this.grid) === grid && grid.opts) {
+					grid.setAnimation(true)
+				}
+			}))
+		},
+
+		/**
 		 * The height an item starts at, in grid rows: its remembered height
 		 * while that is held (`heightMemoryKey`), else its layout height.
 		 *
@@ -1355,7 +1376,10 @@ export default {
 				// while it adds the items; syncMinRow below reads it once, after
 				// GridStack has written every item, so one style pass covers both.
 				...(this.layout.length > 0 ? { minRow: 1 } : {}),
-				animate: true,
+				// Off while GridStack writes the first places: with its transition
+				// already on, every card slid in from the grid's top-left corner
+				// (dossiq Dashboard, layout shift ~0.8). Turned on once drawn.
+				animate: false,
 				disableDrag: !this.editable,
 				disableResize: !this.editable,
 				removable: false,
@@ -1374,6 +1398,7 @@ export default {
 			this.sizeAddedFitCells(fitCells)
 			this.matchRowHeights()
 			this.scheduleHeldRelease()
+			this.animateOnceDrawn()
 			this.placeClearRows()
 
 			this.grid.on('change', (_event, items) => {
