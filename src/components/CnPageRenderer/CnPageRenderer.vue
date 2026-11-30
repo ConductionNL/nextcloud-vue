@@ -552,6 +552,7 @@ export default {
 					}
 				},
 			},
+
 			// Loaded object for a type:"detail" page (reactive holder). See
 			// data().detailObjectContext. Descendant CnWidgetGrid reads this
 			// to feed `objectData` / `schema` / `objectType` to detail widgets.
