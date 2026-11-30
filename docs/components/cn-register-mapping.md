@@ -77,6 +77,10 @@ OpenRegister register/schema configuration panel. Lets admin users map app objec
 
 This component is typically used in the admin settings page of an app to let administrators configure which OpenRegister registers and schemas map to each entity type.
 
+### Reads at load
+
+The component reads `/apps/openregister/api/registers` and, for each register the configuration maps, `/apps/openregister/api/registers/{id}/schemas` (falling back to `/apps/openregister/api/registers/{id}?_extend[]=schemas` on a 404). Both go through [`sharedSettingsRead`](../utilities/shared-settings-read.md), so a page that already has the answers can hand them over with [`seedSettingsReads`](../utilities/seed-settings-reads.md) under those paths and the component sends neither GET at load.
+
 ## Reference (auto-generated)
 
 The tables below are generated from the SFC source via `vue-docgen-cli`. They reflect what's actually in [`CnRegisterMapping.vue`](https://github.com/ConductionNL/nextcloud-vue/blob/beta/src/components/CnRegisterMapping/CnRegisterMapping.vue) and update automatically whenever the component changes.

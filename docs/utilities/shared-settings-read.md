@@ -37,3 +37,5 @@ const { data } = await sharedSettingsRead(url, () => axios.get(url))
 
 
 A page that already has the answers (from its initial state) can hand them over first with [`seedSettingsReads`](./seed-settings-reads.md).
+
+`CnRegisterMapping` reads OpenRegister's register list and a mapped register's schemas through it as well, so those paths can be seeded too.

@@ -383,6 +383,29 @@ import ContentSave from 'vue-material-design-icons/ContentSave.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { buildHeaders, prefixUrl } from '../../utils/headers.js'
+import { sharedSettingsRead } from '../../utils/sharedSettingsRead.js'
+
+/**
+ * One GET of an OpenRegister path, through the shared settings read: a page
+ * that seeded the path (`seedSettingsReads`) answers it without a request,
+ * and an identical read still in flight is joined.
+ *
+ * @param {string} path The app path, e.g. `/apps/openregister/api/registers`.
+ * @return {Promise<{ok: boolean, status: number, statusText: string, data: unknown}>} The answer; a seed answers ok.
+ * @spec openspec/changes/register-mapping-reads-seeded/specs/register-mapping/spec.md
+ */
+function readOpenRegister(path) {
+	const url = prefixUrl(path)
+	return sharedSettingsRead(url, async () => {
+		const response = await fetch(url, { method: 'GET', headers: buildHeaders() })
+		return {
+			ok: response.ok,
+			status: response.status,
+			statusText: response.statusText,
+			data: response.ok ? await response.json() : null,
+		}
+	}).then((answer) => ({ ok: true, status: 200, statusText: '', ...answer }))
+}
 import { CnSettingsSection } from '../CnSettingsSection/index.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
 
@@ -397,7 +420,10 @@ let mappingCount = 0
  * type rows for manual schema override.
  *
  * Only the registers the configuration maps have their schemas fetched; the
- * register select lists every register without its schemas.
+ * register select lists every register without its schemas. Both reads go
+ * through `sharedSettingsRead`, so a page that seeded them
+ * (`seedSettingsReads` with `/apps/openregister/api/registers` and
+ * `/apps/openregister/api/registers/{id}/schemas`) sends neither GET at load.
  *
  * In the board look one group is open as a type/schema table under a status
  * chip, the other groups are rows with their type count and status, and the
@@ -1083,10 +1109,7 @@ export default {
 
 			try {
 				const [response] = await Promise.all([
-					fetch(prefixUrl('/apps/openregister/api/registers'), {
-						method: 'GET',
-						headers: buildHeaders(),
-					}),
+					readOpenRegister('/apps/openregister/api/registers'),
 					...this.mappedRegisterIds().map((id) => this.loadSchemasForRegister(id)),
 				])
 
@@ -1095,7 +1118,7 @@ export default {
 					return
 				}
 
-				const data = await response.json()
+				const data = response.data || {}
 				const results = data.results || data
 				this.registers = Array.isArray(results) ? results : []
 				this.registersLoaded = true
@@ -1139,21 +1162,15 @@ export default {
 		 */
 		async fetchSchemas(id) {
 			try {
-				let response = await fetch(
-					prefixUrl(`/apps/openregister/api/registers/${encodeURIComponent(id)}/schemas`),
-					{ method: 'GET', headers: buildHeaders() },
-				)
+				let response = await readOpenRegister(`/apps/openregister/api/registers/${encodeURIComponent(id)}/schemas`)
 				if (response.status === 404) {
-					response = await fetch(
-						prefixUrl(`/apps/openregister/api/registers/${encodeURIComponent(id)}?_extend[]=schemas`),
-						{ method: 'GET', headers: buildHeaders() },
-					)
+					response = await readOpenRegister(`/apps/openregister/api/registers/${encodeURIComponent(id)}?_extend[]=schemas`)
 				}
 				if (!response.ok) {
 					return
 				}
 
-				const data = await response.json()
+				const data = response.data || {}
 				const list = data.results || data.schemas || []
 				const schemas = (Array.isArray(list) ? list : []).filter((s) => s && typeof s === 'object' && s.id)
 				this.schemasByRegister = { ...this.schemasByRegister, [id]: schemas }
