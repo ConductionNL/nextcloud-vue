@@ -1,0 +1,73 @@
+/**
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ */
+/**
+ * Count one load's entries, asking the server only for filters it was not
+ * asked for yet. While the register, schema, base filter and the list total
+ * of the count key stay the same, a count already answered (or still on its
+ * way) is reused, so tabs that arrive after the first count (options that load
+ * later) cost one small request instead of a recount of every tab.
+ *
+ * The memo lives on `holder.countMemo` (not reactive; it holds promises).
+ *
+ * @param {object} holder The object that keeps the memo between loads (the index page).
+ * @param {object} options The request.
+ * @param {string} options.register The register slug.
+ * @param {string} options.schema The schema slug.
+ * @param {string} [options.requestKey] The count key of this load; its `t` (list total) scopes the memo.
+ * @param {Array<{key: (string|number), filter: object}>} options.entries The resolved filters to count.
+ * @param {object} [options.baseFilter] The resolved base filter.
+ * @param {object} [options.ctx] Token-resolution context.
+ * @param {string} [options.via] Passed on to the fetcher (see `fetchFilterCounts`).
+ * @param {function(object): Promise<object>} fetcher The count fetcher (`fetchFilterCounts`), passed in by the caller.
+ * @return {Promise<{[key: string]: number}>} The count per entry key; a failed count is left out and asked again next load.
+ * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ */
+export async function countAskingOnlyNew(holder, { register, schema, requestKey = '', entries = [], baseFilter, ctx, via = '' } = {}, fetcher) {
+	let total
+	try {
+		total = Number(JSON.parse(requestKey).t) || 0
+	} catch {
+		total = 0
+	}
+	const scope = JSON.stringify({ r: register, s: schema, b: baseFilter || null, t: total })
+	if (!holder.countMemo || holder.countMemo.scope !== scope) {
+		holder.countMemo = { scope, byFilter: new Map() }
+	}
+	const memo = holder.countMemo.byFilter
+	const signature = (entry) => JSON.stringify(entry.filter || {})
+	const fresh = []
+	const freshSigs = new Set()
+	for (const entry of entries) {
+		const sig = signature(entry)
+		if (!memo.has(sig) && !freshSigs.has(sig)) {
+			freshSigs.add(sig)
+			fresh.push(entry)
+		}
+	}
+	if (fresh.length > 0) {
+		const answer = Promise.resolve()
+			.then(() => fetcher({ register, schema, entries: fresh, baseFilter, ctx, via }))
+			.catch(() => ({}))
+		for (const entry of fresh) {
+			const sig = signature(entry)
+			const pending = answer.then((counts) => {
+				const value = counts[entry.key]
+				if (!Number.isFinite(value) && memo.get(sig) === pending) {
+					memo.delete(sig)
+				}
+				return value
+			})
+			memo.set(sig, pending)
+		}
+	}
+	const values = await Promise.all(entries.map((entry) => memo.get(signature(entry))))
+	const counts = {}
+	entries.forEach((entry, index) => {
+		if (Number.isFinite(values[index])) {
+			counts[entry.key] = values[index]
+		}
+	})
+	return counts
+}
