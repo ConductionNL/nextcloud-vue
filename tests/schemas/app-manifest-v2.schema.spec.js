@@ -1478,7 +1478,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.202.0 lets a dashboard read its widgets again on a timer (autoRefresh; dashboard-auto-refresh).
 		// 2.203.0 lets a dashboard header count the user's unread notifications of an app (notificationsBadge; dashboard-notifications-badge).
 		// 2.204.0 adds the top-level offline block: what an app takes along and which forms work offline (manifest-offline-block).
-		expect(schema.version).toBe('2.204.0')
+		// 2.205.0 lets an action require a permission before it writes, and an open-form act on a looked-up record (requires, requiresReason; cross-app-quick-actions).
+		expect(schema.version).toBe('2.205.0')
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {
@@ -3008,5 +3009,33 @@ describe('app-manifest-v2: the dashboard layout panel (dashboard-layout-panel, 2
 		const schema = require('../../src/schemas/app-manifest-v2.schema.json')
 		expect(schema.$defs.page.properties.config.properties.layoutPanel.type).toBe('boolean')
 		expect(validateManifestV2(page({ layoutPanel: true, userLayout: true })).valid).toBe(true)
+	})
+})
+
+describe('app-manifest-v2: an action that requires a permission (cross-app-quick-actions, 2.205.0)', () => {
+	const withAction = (action) => ({
+		...MINIMAL_V2,
+		pages: [{ id: 'Ticket', route: '/tickets/:id', type: 'detail', title: 'Ticket', config: { register: 'r', schema: 's' }, actions: [action] }],
+	})
+
+	it('accepts requires: true and a requires block on an open-form with resolve', () => {
+		const action = {
+			id: 'note',
+			label: 'Note on case {resolved.reference}',
+			type: 'open-form',
+			register: 'cases',
+			schema: 'note',
+			resolve: { register: 'cases', schema: 'case', filter: { client: '@object.client' }, unresolved: 'hide' },
+			props: { case: '@resolved.id' },
+			requires: true,
+			requiresReason: 'You may not add notes.',
+		}
+		expect(validateManifestV2(withAction(action)).valid).toBe(true)
+		expect(validateManifestV2(withAction({ ...action, requires: { register: 'cases', schema: 'note', action: 'create', whenDenied: 'hide' } })).valid).toBe(true)
+	})
+
+	it('refuses an unknown permission action', () => {
+		const action = { id: 'note', label: 'Note', type: 'open-form', schema: 'note', requires: { action: 'publish' } }
+		expect(validateManifestV2(withAction(action)).valid).toBe(false)
 	})
 })

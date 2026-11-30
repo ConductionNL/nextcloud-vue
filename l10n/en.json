@@ -3018,7 +3018,8 @@
     "Delete \"{name}\"?": "Delete \"{name}\"?",
     "Name of the view": "Name of the view",
     "The view could not be saved.": "The view could not be saved.",
-    "The view could not be deleted.": "The view could not be deleted."
+    "The view could not be deleted.": "The view could not be deleted.",
+    "You do not have permission to do this.": "You do not have permission to do this."
   },
   "plurals": {
     "{count} member": [
