@@ -38,11 +38,11 @@ export async function countAskingOnlyNew(holder, { register, schema, requestKey 
 	const memo = holder.countMemo.byFilter
 	const signature = (entry) => JSON.stringify(entry.filter || {})
 	const fresh = []
-	const freshSigs = new Set()
+	const freshFilterKeys = new Set()
 	for (const entry of entries) {
-		const sig = signature(entry)
-		if (!memo.has(sig) && !freshSigs.has(sig)) {
-			freshSigs.add(sig)
+		const filterKey = signature(entry)
+		if (!memo.has(filterKey) && !freshFilterKeys.has(filterKey)) {
+			freshFilterKeys.add(filterKey)
 			fresh.push(entry)
 		}
 	}
@@ -51,15 +51,15 @@ export async function countAskingOnlyNew(holder, { register, schema, requestKey 
 			.then(() => fetcher({ register, schema, entries: fresh, baseFilter, ctx, via }))
 			.catch(() => ({}))
 		for (const entry of fresh) {
-			const sig = signature(entry)
+			const filterKey = signature(entry)
 			const pending = answer.then((counts) => {
 				const value = counts[entry.key]
-				if (!Number.isFinite(value) && memo.get(sig) === pending) {
-					memo.delete(sig)
+				if (!Number.isFinite(value) && memo.get(filterKey) === pending) {
+					memo.delete(filterKey)
 				}
 				return value
 			})
-			memo.set(sig, pending)
+			memo.set(filterKey, pending)
 		}
 	}
 	const values = await Promise.all(entries.map((entry) => memo.get(signature(entry))))
