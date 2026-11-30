@@ -763,6 +763,32 @@
 	border-bottom: 1px solid var(--color-border);
 }
 
+/* Section head (`rowGroups`): the group's title, description and meta line
+   across the full width, set apart from the section before it. Not a data
+   row: no hover, its text wraps. */
+.cn-data-table .cn-table-group > td {
+	max-width: none;
+	white-space: normal;
+	padding: calc(4 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline)) calc(2 * var(--default-grid-baseline));
+	background: var(--color-main-background);
+	border-top: calc(2 * var(--default-grid-baseline)) solid var(--color-background-dark);
+	border-bottom: 1px solid var(--color-border);
+}
+
+.cn-data-table tbody > .cn-table-group:first-child > td {
+	border-top: none;
+}
+
+.cn-table-group__title {
+	margin: 0;
+}
+
+.cn-table-group__description,
+.cn-table-group__meta {
+	display: block;
+	color: var(--color-text-maxcontrast);
+}
+
 /* Empty State (inside table) */
 .cn-table-empty td {
 	text-align: center;
