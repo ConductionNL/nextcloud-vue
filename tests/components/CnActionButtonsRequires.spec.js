@@ -122,4 +122,26 @@ describe('CnActionButtons quick actions into another app', () => {
 		expect(wrapper.vm.formEntry && wrapper.vm.formEntry.id).toBe('note')
 		expect(wrapper.vm.formInitialValues).toEqual({ case: 'c-2' })
 	})
+
+	it('resolves tokens in the required register and schema, and refuses while one has no value', async () => {
+		checkActionPermission.mockResolvedValue(true)
+		const action = { id: 'case-note', label: 'Note on the case', type: 'api-call', url: '/x', requires: { register: '@config.caseRegister', schema: '@config.caseSchema', action: 'update' } }
+		const wrapper = mount(CnActionButtons, {
+			propsData: { actions: [action] },
+			provide: { cnAppConfig: { caseRegister: 'cases', caseSchema: 'case' } },
+			stubs,
+		})
+		await flush()
+		await flush()
+		expect(checkActionPermission).toHaveBeenCalledWith(expect.objectContaining({ register: 'cases', schema: 'case', action: 'update' }), { force: false })
+		expect(wrapper.find('[data-testid="cn-action-case-note"]').attributes('disabled')).toBeUndefined()
+	})
+
+	it('refuses while a required register token has no value', async () => {
+		checkActionPermission.mockResolvedValue(true)
+		const action = { id: 'case-note', label: 'Note on the case', type: 'api-call', url: '/x', requires: { register: '@config.caseRegister', schema: 'case' } }
+		const wrapper = await mountButtons([action])
+		expect(checkActionPermission).not.toHaveBeenCalled()
+		expect(wrapper.find('[data-testid="cn-action-case-note"]').attributes('disabled')).toBeDefined()
+	})
 })

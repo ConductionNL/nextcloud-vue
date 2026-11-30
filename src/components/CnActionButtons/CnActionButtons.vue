@@ -1259,11 +1259,19 @@ export default {
 		 * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
 		 */
 		async permitFor(action, { force = false, onPress = false } = {}) {
-			const requirement = actionRequirement(action)
-			if (!requirement) {
+			const declared = actionRequirement(action)
+			if (!declared) {
 				return true
 			}
-			const held = await checkActionPermission(requirement, { force })
+			// `@config.<key>` / `@object.<field>` name a register the app only
+			// knows at runtime (where its cases live); unresolved, nothing is held.
+			const requirement = {
+				...declared,
+				register: interpolateActionTarget(declared.register, this.tokenCtx),
+				schema: interpolateActionTarget(declared.schema, this.tokenCtx),
+			}
+			const held = requirement.register !== '' && requirement.schema !== ''
+				&& await checkActionPermission(requirement, { force })
 			if (held) {
 				delete this.denied[action.id]
 				return true
