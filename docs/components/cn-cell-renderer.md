@@ -94,6 +94,23 @@ Under the board look (`look: "board"`) a date cell, the `"date"` widget without 
 
 A cell that matched a rule is set in weight 600; under the board look every age cell is. The full date and time is the tooltip.
 
+## Next action cells
+
+`widget: "nextAction"` draws the step a row asks for next as a small tertiary button ("Rappel sturen"), so a list of records at risk says what to do about each one. `widgetProps.rules` is a list tried in order; the first whose `when` holds for the row names the action. `when` is the local `visibleWhen` grammar (`field`, `op`, `value`, `all`, `any`, `@today`). A rule without `when` always applies, so it works as the last, default entry. Without a matching rule the cell's own value is the label, and an empty value draws nothing.
+
+Each rule (or `widgetProps` itself, as the default for every rule) says where the button goes: `route` + `params` (a manifest page, params map route param to row field, default `{ id: row[rowKey] }`) or `href` with `{field}` tokens filled from the row; an unsafe result (`javascript:`) draws plain text. A label goes through the host's translate and then takes `{field}` tokens. A click does not reach the row.
+
+```json
+{ "key": "nextAction", "label": "Actie", "widget": "nextAction", "widgetProps": {
+  "href": "/apps/dossiq/#/cases/{id}",
+  "rules": [
+    { "when": { "field": "pauseWaitingOn", "op": "notEmpty" }, "label": "Rappel sturen" },
+    { "when": { "field": "deadline", "op": "lt", "value": "@today" }, "label": "Signaal aan het OM" },
+    { "when": { "field": "deadline", "op": "lte", "value": "@today" }, "label": "Voorrang geven" },
+    { "label": "Volgen" }
+  ] } }
+```
+
 ## Progress cells
 
 `widget: "progress"` draws a score or a share as PqLeads' Winkans column does: a 56 x 8 bar, the percentage 8px beside it in bold, both in the bar's tone, and an optional age badge after them.
