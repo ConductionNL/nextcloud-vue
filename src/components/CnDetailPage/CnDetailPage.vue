@@ -398,6 +398,25 @@
 				     button would duplicate it. -->
 				<!-- In-app edit button (ADR-041): icon-only, self-wires from CnAppRoot. -->
 				<CnBuildiqEditButton />
+				<!-- The record's own primary action (`primaryActionFrom`, a
+				     case type's Record finding or Adopt) while a "what now" card
+				     shows: the card keeps the stage's action (Next step) and the
+				     record's primary closes the header row, as the boards draw
+				     both (DqKlachten, DqSubsidie, DqAanbesteding). Without a card
+				     the record's primary is the page's one primary button above. -->
+				<NcButton
+					v-if="headerRecordPrimaryEntry"
+					variant="primary"
+					:href="headerRecordPrimaryEntry.href || undefined"
+					:target="headerRecordPrimaryEntry.href ? (headerRecordPrimaryEntry.linkTarget || undefined) : undefined"
+					:disabled="headerRecordPrimaryEntry.disabled"
+					data-testid="cn-detail-page-record-primary"
+					@click="onRecordPrimaryClick">
+					<template v-if="headerRecordPrimaryEntry.iconName" #icon>
+						<CnIcon :name="headerRecordPrimaryEntry.iconName" :size="20" />
+					</template>
+					{{ headerRecordPrimaryEntry.label }}
+				</NcButton>
 				<CnActionsMenu
 					:showRefresh="menuShowsRefresh"
 					:refreshing="effectiveRefreshing"
@@ -4202,11 +4221,40 @@ export default {
 		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
 		 */
 		stagePrimary() {
-			const fromRecord = this.recordPrimary
-			if (fromRecord && this.menuHeaderActions.some((entry) => entry && entry.id === fromRecord.id)) {
+			const fromRecord = this.recordPrimaryShown
+			if (fromRecord && !this.showsNextStepCard) {
 				return fromRecord
 			}
 			return normalisePinnedAction(stageEntry(this.primaryActionByStage, this.recordStage), 'cn-stage-primary')
+		},
+
+		/**
+		 * The record's named primary action while its own `visibleWhen` shows
+		 * it (the menu lists it), else null.
+		 *
+		 * @return {{id: string, inline: null}|null} The named action, or null.
+		 * @spec openspec/changes/detail-header-row-from-record/specs/detail-page/spec.md#requirement-a-record-can-name-its-primary-action
+		 */
+		recordPrimaryShown() {
+			const fromRecord = this.recordPrimary
+			return fromRecord && this.menuHeaderActions.some((entry) => entry && entry.id === fromRecord.id) ? fromRecord : null
+		},
+
+		/**
+		 * The record's primary action as a header button: only while a "what
+		 * now" card shows, which keeps the stage's own action. Null without a
+		 * card (the record's primary is then the page's primary button), and
+		 * null when the stage names the same action, so it is drawn once.
+		 *
+		 * @return {object|null} The menu entry, or null.
+		 * @spec openspec/changes/record-primary-beside-the-next-step-card/specs/detail-page/spec.md#requirement-the-records-primary-stays-in-the-header-beside-a-next-step-card
+		 */
+		headerRecordPrimaryEntry() {
+			const fromRecord = this.recordPrimaryShown
+			if (!fromRecord || !this.showsNextStepCard || this.stagePrimary?.id === fromRecord.id) {
+				return null
+			}
+			return this.menuHeaderActions.find((entry) => entry && entry.id === fromRecord.id) || null
 		},
 
 		/**
@@ -4272,10 +4320,10 @@ export default {
 		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-quick-actions
 		 */
 		pinnedQuickActions() {
-			const primaryId = this.stagePrimary?.id
+			const primaryIds = [this.stagePrimary?.id, this.showsNextStepCard ? this.recordPrimaryShown?.id : null]
 			return this.effectiveQuickActions
 				.map((entry, index) => normalisePinnedAction(entry, `cn-quick-${index}`))
-				.filter((pinned) => pinned && pinned.id !== primaryId)
+				.filter((pinned) => pinned && !primaryIds.includes(pinned.id))
 				.slice(0, MAX_QUICK_ACTIONS)
 		},
 
@@ -5207,6 +5255,7 @@ export default {
 			// action, is not listed a second time in the menu.
 			const pinned = new Set([
 				...(this.stagePrimaryEntry ? [this.stagePrimaryEntry.id] : []),
+				...(this.headerRecordPrimaryEntry ? [this.headerRecordPrimaryEntry.id] : []),
 				...this.quickActionEntries.map((entry) => entry.id),
 			])
 			const inMenu = pinned.size > 0
@@ -7034,6 +7083,22 @@ export default {
 				return
 			}
 			if (entry.href) {
+				return
+			}
+			this.$emit('primary-action', this.headerActionsById[entry.id] || { id: entry.id, label: entry.label })
+			this.onPinnedActionClick(entry)
+		},
+
+		/**
+		 * The record's primary button in the header was pressed: tell the
+		 * host as the page's primary button does, and run the action.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/record-primary-beside-the-next-step-card/specs/detail-page/spec.md#requirement-the-records-primary-stays-in-the-header-beside-a-next-step-card
+		 */
+		onRecordPrimaryClick() {
+			const entry = this.headerRecordPrimaryEntry
+			if (!entry || entry.href) {
 				return
 			}
 			this.$emit('primary-action', this.headerActionsById[entry.id] || { id: entry.id, label: entry.label })
