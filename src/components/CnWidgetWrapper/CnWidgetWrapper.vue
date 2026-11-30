@@ -101,7 +101,7 @@
 				     anchor. Sits before the slot and the overflow menu. -->
 				<component
 					:is="headerLinkTag"
-					v-if="headerLinkTag && !headerLinkUnderTitle"
+					v-if="headerLinkInActions"
 					class="cn-widget-wrapper__header-link"
 					data-testid="cn-widget-wrapper-header-link"
 					v-bind="headerLinkAttrs">
@@ -220,6 +220,18 @@
 				</slot>
 			</div>
 			<slot />
+		</div>
+
+		<!-- `headerLink.placement: "footer"`: the link at the foot of the card,
+		     under a rule (LpDemo "Mail openen", LpVandaag "Agenda openen"). -->
+		<div v-if="!isCollapsed && headerLinkInFooter" class="cn-widget-wrapper__link-footer">
+			<component
+				:is="headerLinkTag"
+				class="cn-widget-wrapper__header-link cn-widget-wrapper__header-link--footer"
+				data-testid="cn-widget-wrapper-header-link"
+				v-bind="headerLinkAttrs">
+				{{ headerLinkLabel }}
+			</component>
 		</div>
 
 		<!-- Footer -->
@@ -1039,6 +1051,28 @@ export default {
 		},
 
 		/**
+		 * Whether the header link sits at the foot of the card, under a rule
+		 * (`placement: "footer"`).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 */
+		headerLinkInFooter() {
+			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'footer'
+		},
+
+		/**
+		 * Whether the header link sits among the header's actions: a usable
+		 * link without a placement elsewhere.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 */
+		headerLinkInActions() {
+			return Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle && !this.headerLinkInFooter
+		},
+
+		/**
 		 * The RENDERED widget title — `displayTitle` run through the host
 		 * translate function. Kept separate from `displayTitle` on purpose:
 		 * `resolvedWidgetId` slugifies the raw title, so identifiers (DOM
@@ -1345,7 +1379,7 @@ export default {
 		 * @return {boolean} True when the group would hold a visible control.
 		 */
 		actionsAreVisible() {
-			return this.showActions || this.collapsible || this.actionsSlotRenders() || (Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle) || this.declaredHeaderActions.length > 0
+			return this.showActions || this.collapsible || this.actionsSlotRenders() || this.headerLinkInActions || this.declaredHeaderActions.length > 0
 		},
 
 		/**
@@ -1762,6 +1796,21 @@ export default {
    colour above reaches them; this makes it reach a raw <svg> in the slot too. */
 .cn-widget-wrapper__title-icon :deep(svg) {
 	fill: currentcolor;
+}
+
+/* The header link at the foot of the card: start-aligned under a rule that
+   spans the content's inset, 10px above the label. */
+.cn-widget-wrapper__link-footer {
+	display: flex;
+	flex-shrink: 0;
+	padding: 0 16px 12px;
+}
+
+.cn-widget-wrapper__header-link--footer {
+	flex: 1;
+	align-self: auto;
+	padding: 10px 0 0;
+	border-top: 1px solid var(--color-border);
 }
 
 .cn-widget-wrapper__footer {

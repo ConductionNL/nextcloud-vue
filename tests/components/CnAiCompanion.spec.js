@@ -64,6 +64,8 @@ afterEach(() => {
 
 describe('CnAiCompanion', () => {
 	beforeEach(() => {
+		// The health probe is shared per page (window); each test is a new page.
+		delete window.__cnAiCompanionHealthProbes
 		jest.clearAllMocks()
 		// One companion renders per page, and the claim lives on `window` so two
 		// separately-bundled copies can see each other. A test file is one
@@ -173,6 +175,53 @@ describe('CnAiCompanion', () => {
 		}
 	})
 
+	it('sends one health probe for two companions on one page', async () => {
+		axios.get.mockResolvedValue({ status: 200, data: { status: 'ok' } })
+		mountCompanion()
+		mountCompanion()
+		await flushPromises()
+
+		const probes = axios.get.mock.calls.filter(([url]) => /chat\/health/.test(String(url)))
+		expect(probes).toHaveLength(1)
+	})
+
+	describe('the window loads on the first open', () => {
+		it('mounts no window, and sends none of its reads, until the companion is opened', async () => {
+			axios.get.mockResolvedValue({ status: 200, data: { status: 'ok' } })
+			const wrapper = mountCompanion()
+			await flushPromises()
+
+			expect(wrapper.find('.cn-ai-companion').exists()).toBe(true)
+			expect(wrapper.findComponent({ name: 'CnAiChatPanel' }).exists()).toBe(false)
+			const urls = axios.get.mock.calls.map(([url]) => String(url))
+			expect(urls.some((url) => /\/agents|\/conversations|speech/.test(url))).toBe(false)
+		})
+
+		it('mounts the window on open and keeps it mounted when closed again', async () => {
+			axios.get.mockResolvedValue({ status: 200, data: { status: 'ok' } })
+			const wrapper = mountCompanion()
+			await flushPromises()
+
+			wrapper.vm.togglePanel()
+			await flushPromises()
+			expect(wrapper.findComponent({ name: 'CnAiChatPanel' }).exists()).toBe(true)
+			expect(axios.get.mock.calls.map(([url]) => String(url)).some((url) => /\/agents/.test(url))).toBe(true)
+
+			wrapper.vm.togglePanel()
+			await flushPromises()
+			expect(wrapper.vm.isPanelOpen).toBe(false)
+			expect(wrapper.findComponent({ name: 'CnAiChatPanel' }).exists()).toBe(true)
+		})
+
+		it('mounts the window at once when embedded', async () => {
+			axios.get.mockResolvedValue({ status: 200, data: { status: 'ok' } })
+			const wrapper = mount(CnAiCompanion, { props: { embedded: true } })
+			await flushPromises()
+
+			expect(wrapper.findComponent({ name: 'CnAiChatPanel' }).exists()).toBe(true)
+		})
+	})
+
 	it('hides FAB when cnAiContext.pageKind === "chat"', async () => {
 		const Vue = require('vue').default || require('vue')
 		const aiContext = Vue.reactive({ appId: 'test', pageKind: 'chat', route: { path: '/' } })
@@ -245,6 +294,9 @@ describe('CnAiCompanion', () => {
 				await failed.vm.$nextTick()
 			}
 
+			// The page shares one probe per chat app; a later, healthy probe is
+			// what this scenario needs, so forget the failed one.
+			delete window.__cnAiCompanionHealthProbes
 			axios.get.mockResolvedValue({ status: 200, data: { status: 'ok' } })
 			const healthy = mountCompanion()
 			for (let i = 0; i < 8; i++) {
@@ -359,6 +411,8 @@ describe('CnAiCompanion', () => {
 
 			const wrapper = mountCompanion({ aiContext: provided })
 			await flushPromises()
+			wrapper.vm.openPanel()
+			await flushPromises()
 
 			const panel = wrapper.findComponent({ name: 'CnAiChatPanel' })
 			expect(panel.exists()).toBe(true)
@@ -374,6 +428,8 @@ describe('CnAiCompanion', () => {
 				props: { context: explicit },
 				provide: { cnAiContext: injected },
 			})
+			await flushPromises()
+			wrapper.vm.openPanel()
 			await flushPromises()
 
 			const panel = wrapper.findComponent({ name: 'CnAiChatPanel' })

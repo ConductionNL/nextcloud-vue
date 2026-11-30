@@ -86,6 +86,15 @@
 	font-weight: 400;
 }
 
+/* The search field's own border is set above (and on the board look), which
+   outranks Nextcloud's input:focus border, so focus would only add a ring in
+   the page's background colour. A keyboard user sees the field take focus
+   through a main-text outline (WCAG 2.4.7, 1.4.11). */
+.cn-actions-bar__search .cn-actions-bar__search-input:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: 2px;
+}
+
 .cn-actions-bar__view-toggle-icon {
 	display: inline-flex;
 }

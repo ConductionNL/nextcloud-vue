@@ -64,13 +64,18 @@ export function seedSettingsReads(answers) {
  * @param {() => Promise<unknown>} request Sends the GET.
  * @param {object} [options] Options.
  * @param {boolean} [options.fresh] Send a new request even when one is in flight; later readers join this one.
+ * @param {boolean} [options.peek] Answer from the page's seed without using it up, so the read
+ *   that owns the value still gets it; for reads that only list choices, such as a select's options.
  * @return {Promise<unknown>} The response, or the request's rejection.
  * @spec openspec/changes/settings-reads-shared-across-sections/specs/settings-reads-shared-across-sections/spec.md
  * @spec openspec/changes/settings-reads-seeded-from-the-page/specs/settings-reads-seeded-from-the-page/spec.md
  */
-export function sharedSettingsRead(url, request, { fresh = false } = {}) {
+export function sharedSettingsRead(url, request, { fresh = false, peek = false } = {}) {
 	if (!fresh && inFlight.has(url)) {
 		return inFlight.get(url)
+	}
+	if (peek && !fresh && seeds.has(url)) {
+		return Promise.resolve({ data: seeds.get(url) })
 	}
 	let send = request
 	if (seeds.has(url)) {

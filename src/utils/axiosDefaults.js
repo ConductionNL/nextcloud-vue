@@ -4,6 +4,7 @@
  */
 
 import axios from '@nextcloud/axios'
+import { applyOpenRegisterReadBatching } from './batchedObjectReads.js'
 import { openRegisterApiPath } from './openRegisterApiPath.js'
 
 /**
@@ -54,4 +55,16 @@ export function applyOpenRegisterApiVersioning(client = axios) {
 	})
 	Object.defineProperty(client, '__cnOpenRegisterApiVersioning', { value: true, enumerable: false })
 	return true
+}
+
+/**
+ * Send the app client's OpenRegister object list reads of one task as one
+ * batch request when the instance serves it (`openregister.platform.objectReadBatch`).
+ *
+ * @param {object} [client] The axios client; defaults to `@nextcloud/axios`.
+ * @return {boolean} True when the batching is installed.
+ * @spec openspec/changes/object-list-reads-in-one-request/specs/object-list-reads/spec.md#requirement-object-list-reads-asked-together-go-out-as-one-request
+ */
+export function applyOpenRegisterListReadBatching(client = axios) {
+	return applyOpenRegisterReadBatching(client)
 }

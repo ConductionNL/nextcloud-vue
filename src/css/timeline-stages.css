@@ -139,6 +139,23 @@
 	color: var(--color-primary-element-text, #fff);
 }
 
+/* Missed indicator: error red with a white cross. A stage skipped or past its
+   deadline. */
+.cn-timeline-stages__stage--missed .cn-timeline-stages__indicator {
+	background-color: var(--cn-stages-missed, var(--color-error, #e9322d));
+	border-color: var(--cn-stages-missed, var(--color-error, #e9322d));
+	color: var(--color-main-background, #fff);
+}
+
+.cn-timeline-stages__cross {
+	width: 14px;
+	height: 14px;
+}
+
+.cn-timeline-stages__missed {
+	color: var(--color-error-text, var(--color-error, #e9322d));
+}
+
 /* ---------- Checkmark SVG ---------- */
 .cn-timeline-stages__checkmark {
 	width: 16px;

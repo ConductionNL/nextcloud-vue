@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.206.0",
+	"version": "2.209.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -2246,7 +2246,7 @@
 						"query": { "type": "object", "additionalProperties": true },
 						"href": { "type": "string" },
 						"tab": { "type": "string", "minLength": 1 },
-						"placement": { "type": "string", "enum": ["title"], "description": "`title` draws the link under the widget title instead of among the header actions (2.145.0, header-link-under-title; DqDashboard \"Alles bekijken\")." }
+						"placement": { "type": "string", "enum": ["title", "footer"], "description": "`title` draws the link under the widget title instead of among the header actions (2.145.0, header-link-under-title; DqDashboard \"Alles bekijken\"). `footer` draws it at the foot of the card under a rule (2.207.0, header-link-in-footer; LpVandaag \"Agenda openen\")." }
 					}
 				},
 				"showButtons": {
@@ -4504,7 +4504,7 @@
 						},
 						"headerFields": {
 							"type": "array",
-							"description": "Detail pages: fields shown as chips under the title (number, status, assignee, deadline). Each entry is a property key, or an object { key, format, labelField, colorField, warnWhenPast }. `format` is text (default), mono, badge, user or date. A `$ref` value shows `labelField` of the referenced object and falls back to the raw id in mono. An empty value shows no chip; a page without the key shows no row.",
+							"description": "Detail pages: fields shown as chips under the title (number, status, assignee, deadline). Each entry is a property key, or an object { key, format, labelField, colorField, warnWhenPast }. `format` is text (default), mono, badge, user, date, strong, pill or steps (the record's position in its ordered steps, configured by `widgetProps`; its `key` names no property). A `$ref` value shows `labelField` of the referenced object and falls back to the raw id in mono. An empty value shows no chip; a page without the key shows no row.",
 							"items": {
 								"oneOf": [
 									{ "type": "string", "minLength": 1 },
@@ -4514,10 +4514,12 @@
 										"additionalProperties": false,
 										"properties": {
 											"key": { "type": "string", "minLength": 1 },
-											"format": { "enum": ["text", "mono", "badge", "user", "date", "strong", "pill"] },
+											"format": { "enum": ["text", "mono", "badge", "user", "date", "strong", "pill", "steps"] },
 											"labelField": { "type": "string" },
 											"colorField": { "type": "string" },
-											"warnWhenPast": { "type": "boolean" }
+											"warnWhenPast": { "type": "boolean" },
+											"widgetProps": { "type": "object", "description": "`format: steps` only: the step progress configuration, as the `steps` cell's widgetProps ({ stepsSource, currentField, missedWhenSkipped, label, dots })." },
+											"visibleWhen": { "type": "object", "description": "A local visibleWhen condition read off the record (and `@context.<name>` records); the chip shows only while it holds." }
 										}
 									}
 								]
@@ -5201,6 +5203,53 @@
 							"enum": [1, 2],
 							"default": 1,
 							"description": "How many columns the page's built-in Add/Edit form flows its fields into. Pair 2 with formSize 'large', or the two columns are merely two narrow ones. CnFormDialog collapses back to one column below 700px, and a textarea or JSON editor spans both columns regardless. Maps to CnIndexPage / CnDetailPage `formColumns`."
+						},
+						"rowGroups": {
+							"type": "object",
+							"description": "Show the table rows in sections by one field, each opened by a head row naming the group. `field` is the row field to group on. The records that describe the groups come from `groups` (an inline list) or a GET of `source.url` (a Nextcloud path, read at `source.path`, default `results`); each is matched on `keyField` (default `id`) and gives the head its `titleField` (default `title`), `descriptionField` (default `description`) and a `metaTemplate` line filled from the record plus `{count}`. Sections follow the records' order; rows without a value come last under `ungroupedTitle`. Maps to CnIndexPage / CnDataTable `rowGroups`.",
+							"properties": {
+								"field": {
+									"type": "string"
+								},
+								"source": {
+									"type": "object",
+									"properties": {
+										"url": {
+											"type": "string"
+										},
+										"path": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"url"
+									]
+								},
+								"groups": {
+									"type": "array",
+									"items": {
+										"type": "object"
+									}
+								},
+								"keyField": {
+									"type": "string"
+								},
+								"titleField": {
+									"type": "string"
+								},
+								"descriptionField": {
+									"type": "string"
+								},
+								"metaTemplate": {
+									"type": "string"
+								},
+								"ungroupedTitle": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"field"
+							]
 						},
 						"draftAppId": {
 							"type": "string",

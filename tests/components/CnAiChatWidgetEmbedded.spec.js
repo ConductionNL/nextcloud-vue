@@ -44,6 +44,11 @@ afterEach(() => {
 	window.__cnAiCompanionPrimary = null
 })
 
+beforeEach(() => {
+	// The health probe is shared per page (window); each test is a new page.
+	delete window.__cnAiCompanionHealthProbes
+})
+
 describe('CnAiCompanion embedded', () => {
 	it('renders the window open, in the page, without the launcher', async () => {
 		const wrapper = mount(CnAiCompanion, { propsData: { embedded: true }, provide: {} })

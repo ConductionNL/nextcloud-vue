@@ -65,7 +65,10 @@
 		     share of `barMax` (default the largest value), the value at the
 		     end. Rows navigate when the source declares a drilldown. -->
 		<div v-else-if="type === 'bar-list'" class="cn-chart-widget__html" data-testid="cn-chart-widget-bar-list">
-			<ul class="cn-chart-widget__bar-list" :class="{ 'cn-chart-widget__bar-list--value-at-end': barValueAtEnd, 'cn-chart-widget__bar-list--wide': barListWide }">
+			<p v-if="barListTotalParts" class="cn-chart-widget__bar-total" data-testid="cn-chart-widget-bar-total">
+				{{ barListTotalParts.before }}<strong>{{ barListTotalParts.value }}</strong>{{ barListTotalParts.after }}
+			</p>
+			<ul class="cn-chart-widget__bar-list" :class="{ 'cn-chart-widget__bar-list--value-at-end': barValueAtEnd, 'cn-chart-widget__bar-list--wide': barListWide, 'cn-chart-widget__bar-list--filter': barListFilter }">
 				<li v-for="row in barListRows" :key="row.index" class="cn-chart-widget__bar-row">
 					<component
 						:is="row.drill ? 'button' : 'div'"
@@ -90,7 +93,7 @@
 					</component>
 				</li>
 			</ul>
-			<p v-if="footnote" class="cn-chart-widget__footnote">
+			<p v-if="footnote" class="cn-chart-widget__footnote" :class="{ 'cn-chart-widget__footnote--ruled': barListFilter }">
 				{{ hostTranslate(footnote) }}
 			</p>
 		</div>
@@ -542,6 +545,34 @@ export default {
 		barListWide: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * The `bar-list` of a filtering dashboard (LpDemoDrilldown
+		 * "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px
+		 * apart, the chosen row bold with a darker bar instead of a ring,
+		 * and the footnote under a rule at the card's foot. False, the
+		 * default, keeps the compact list.
+		 *
+		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-be-drawn-as-a-filter-list
+		 */
+		barListFilter: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * A line over a `bar-list` that sums its rows, in the host's words
+		 * with `{total}` where the sum goes, bold ('Totaal {total}
+		 * meldingen'). With a `groupBy.limit` the sum still covers every
+		 * group: the list is cut after the read. Empty, the default, draws
+		 * no line.
+		 *
+		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
+		 */
+		barListTotal: {
+			type: String,
+			default: '',
 		},
 
 		/**
@@ -1743,6 +1774,32 @@ export default {
 		},
 
 		/**
+		 * The `barListTotal` line split around its bold sum, or null when
+		 * there is no line or nothing to sum.
+		 *
+		 * @return {{before: string, value: string, after: string}|null}
+		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
+		 */
+		barListTotalParts() {
+			if (!this.barListTotal) {
+				return null
+			}
+			const series = Array.isArray(this.plottedSeries) ? this.plottedSeries[0] : null
+			if (!Array.isArray(series?.data) || series.data.length === 0) {
+				return null
+			}
+			const own = this.groupByData && Number.isFinite(this.groupByData.total) ? this.groupByData.total : null
+			const total = own !== null ? own : series.data.reduce((sum, v) => sum + (Number(v) || 0), 0)
+			const words = this.hostTranslate(this.barListTotal)
+			const at = words.indexOf('{total}')
+			const value = this.formatPlain(total)
+			if (at === -1) {
+				return { before: words + ' ', value, after: '' }
+			}
+			return { before: words.slice(0, at), value, after: words.slice(at + '{total}'.length) }
+		},
+
+		/**
 		 * The indices of the categories `selected` names, matched on their
 		 * raw keys.
 		 *
@@ -2596,7 +2653,8 @@ export default {
 				if (gb.sort === 'asc' || gb.sort === 'desc') {
 					params.sort = gb.sort
 				}
-				if (gb.limit) {
+				// A total line sums every group, so the list is cut after the read.
+				if (gb.limit && !this.barListTotal) {
 					params.limit = gb.limit
 				}
 				const _f = resolveFilterTokens(ds.filter || {}, this.chartTokenCtx())
@@ -2623,6 +2681,7 @@ export default {
 				// `otherBucket`: what falls past `limit` is one "Other" slice, as
 				// `aggregate.otherBucket` does, so a donut keeps its total.
 				let other = null
+				const total = groups.reduce((sum, g) => sum + (Number(g.value) || 0), 0)
 				if (gb.limit) {
 					if (gb.otherBucket === true && groups.length > gb.limit) {
 						other = groups.slice(gb.limit).reduce((sum, g) => sum + (Number(g.value) || 0), 0)
@@ -2656,7 +2715,7 @@ export default {
 				if (['pie', 'donut', 'radialBar'].includes(this.type)) {
 					this.groupByData = { series: values, labels: keys, categories: keys, rawKeys }
 				} else {
-					this.groupByData = { series: [{ name: gb.metricField || gb.metric || 'count', data: values }], categories: keys, labels: keys, rawKeys }
+					this.groupByData = { series: [{ name: gb.metricField || gb.metric || 'count', data: values }], categories: keys, labels: keys, rawKeys, total }
 				}
 			} catch {
 				if (requestKey === this.groupByKey) {
@@ -3416,6 +3475,73 @@ export default {
 .cn-chart-widget__bar-list--wide .cn-chart-widget__bar-track {
 	height: 12px;
 	border-radius: 6px;
+}
+
+/* `barListTotal`: the sum over the rows. */
+.cn-chart-widget__bar-total {
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+	line-height: 1.2;
+	margin: 0;
+}
+
+.cn-chart-widget__bar-total strong {
+	color: var(--color-main-text);
+}
+
+/* `barListFilter`: LpDemoDrilldown's filter list. Rows 32px tall, 4px apart;
+   the chosen row bold with a darker bar, no ring. The widget takes its card's
+   height, so the footnote sits at the card's foot; rows that do not fit
+   scroll inside the list instead of pushing the footnote out of the card. */
+.cn-chart-widget:has(> .cn-chart-widget__html > .cn-chart-widget__bar-list--filter) {
+	height: 100%;
+}
+
+.cn-chart-widget__html:has(> .cn-chart-widget__bar-list--filter) {
+	gap: 4px;
+	height: 100%;
+	min-height: 0;
+}
+
+.cn-chart-widget__bar-list--filter {
+	flex: 1 1 auto;
+	gap: 4px;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line {
+	font-size: 14px;
+	gap: 10px;
+	grid-template-columns: 150px minmax(0, 1fr) 64px;
+	line-height: 22px;
+	padding: 5px 0;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-track {
+	border-radius: 4px;
+	height: 18px;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-value {
+	font-variant-numeric: tabular-nums;
+	font-weight: 400;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line--selected {
+	box-shadow: none;
+	font-weight: 700;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line--selected .cn-chart-widget__bar-fill {
+	background: color-mix(in srgb, var(--color-primary-element) 66%, #000);
+}
+
+.cn-chart-widget__footnote.cn-chart-widget__footnote--ruled {
+	border-top: 1px solid var(--color-border);
+	font-size: 12px;
+	margin-top: auto;
+	padding-top: 8px;
 }
 
 /* `barValueAtEnd`: no track; the bar takes its share of the row and gives way

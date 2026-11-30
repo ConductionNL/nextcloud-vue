@@ -246,9 +246,29 @@
 
 					<!-- Data rows -->
 					<template
-						v-for="(row, rowIndex) in effectiveRows"
+						v-for="(row, rowIndex) in rowSections.rows"
 						v-else
 						:key="row[rowKey]">
+						<!-- The head of a `rowGroups` section, before its first row:
+						     the group's title, description and meta line. -->
+						<tr
+							v-if="rowSections.heads[String(row[rowKey])]"
+							class="cn-table-group"
+							data-testid="cn-table-group">
+							<td :colspan="totalColumns" class="cn-table-group__cell">
+								<component :is="innerHeadingTag"
+									:id="rowSections.heads[String(row[rowKey])].id"
+									class="cn-table-group__title cn-inner-heading">
+									{{ rowSections.heads[String(row[rowKey])].title }}
+								</component>
+								<span v-if="rowSections.heads[String(row[rowKey])].description"
+									class="cn-table-group__description"
+									data-testid="cn-table-group-description">{{ rowSections.heads[String(row[rowKey])].description }}</span>
+								<span v-if="rowSections.heads[String(row[rowKey])].meta"
+									class="cn-table-group__meta"
+									data-testid="cn-table-group-meta">{{ rowSections.heads[String(row[rowKey])].meta }}</span>
+							</td>
+						</tr>
 						<tr
 							:draggable="reorderable ? 'true' : undefined"
 							class="cn-table-row"
@@ -506,6 +526,7 @@ import CnPagination from '../CnPagination/CnPagination.vue'
 import CnColumnFilterPopover from './CnColumnFilterPopover.vue'
 import { useClickDragGuard } from '../../composables/useClickDragGuard.js'
 import { normalizeLook } from '../../composables/useLook.js'
+import innerHeading from '../../mixins/innerHeading.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { clearedColumnFilterParams, columnFilterDef, columnFilterParams, columnFilterState, isColumnFilterActive, isColumnSortable } from '../../utils/columnFilters.js'
 import { fillTemplate, firstFilled, joinTemplateParts } from '../../utils/fillTemplate.js'
@@ -514,9 +535,11 @@ import { lensUnavailableText, readLensReports } from '../../utils/lensAvailabili
 import { followLinkClick, openRowTarget, resolveHref } from '../../utils/linkNavigation.js'
 import { localHeaderRows } from '../../utils/localHeaderRows.js'
 import { nextSortState } from '../../utils/multiColumnSort.js'
+import { readPath } from '../../utils/readPath.js'
 import { cellsOf, fetchRowAggregates } from '../../utils/rowAggregate.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
 import { ruleHolds } from '../../utils/rowClassRules.js'
+import { rowGroupSections } from '../../utils/rowGroupSections.js'
 import { DEFAULT_ROW_INDICATOR_CAP, indicatorApplies, resolveRowIndicators } from '../../utils/rowIndicators.js'
 import { columnsFromSchema } from '../../utils/schema.js'
 import { loadSecondaryRefs, rowWithRefs } from '../../utils/secondaryRefs.js'
@@ -623,6 +646,8 @@ export default {
 		ChevronUp,
 		FilterOutline,
 	},
+
+	mixins: [innerHeading],
 
 	inject: {
 		/**
@@ -1026,6 +1051,27 @@ export default {
 		},
 
 		/**
+		 * Show the rows in sections by one field, each opened by a head row
+		 * that names the group (`config.rowGroups` on an index page):
+		 * `{ field, source?: { url, path? }, groups?, keyField?, titleField?,
+		 * descriptionField?, metaTemplate?, ungroupedTitle? }`. The records
+		 * that describe the groups come from `groups`, or from a GET of
+		 * `source.url` (a Nextcloud path, read at `source.path`, default
+		 * `results`); each is matched on `keyField` (default `id`) and gives
+		 * the head its `titleField` (default `title`), `descriptionField`
+		 * (default `description`) and `metaTemplate` line, filled from the
+		 * record plus `{count}`. Sections follow the records' order; rows
+		 * without a value come last under `ungroupedTitle`.
+		 *
+		 * @spec openspec/changes/table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
+		 * @type {object|null}
+		 */
+		rowGroups: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Hide the column-header row (`<thead>`). Useful for compact dashboard
 		 * list widgets that want a plain bordered-row list without column labels.
 		 */
@@ -1285,6 +1331,8 @@ export default {
 			 * @type {{[rowId: string]: {[colKey: string]: number}}}
 			 */
 			aggregateValues: {},
+			/** The records that describe the `rowGroups` sections, once read. */
+			rowGroupRecords: [],
 			/**
 			 * Records the secondary lines reference, by column key, then alias,
 			 * then id. Populated by `loadSecondaryRefLines()`.
@@ -1454,6 +1502,31 @@ export default {
 				return this.sourceRows.slice((page - 1) * this.pageSize, page * this.pageSize)
 			}
 			return this.limit > 0 ? this.sourceRows.slice(0, this.limit) : this.sourceRows
+		},
+
+		/**
+		 * The rendered rows in `rowGroups` sections, with the head of each
+		 * section by the key of its first row. Without `rowGroups` the rows
+		 * are `effectiveRows` and there are no heads.
+		 *
+		 * @spec openspec/changes/table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
+		 * @return {{rows: Array<object>, heads: object}}
+		 */
+		rowSections() {
+			if (!this.rowGroups || !this.rowGroups.field || this.reorderable) {
+				return { rows: this.effectiveRows, heads: {} }
+			}
+			const config = {
+				...this.rowGroups,
+				ungroupedTitle: this.rowGroups.ungroupedTitle ? this.translateLabel(this.rowGroups.ungroupedTitle) : '',
+			}
+			return rowGroupSections({
+				rows: this.effectiveRows,
+				rowKey: this.rowKey,
+				config,
+				records: this.rowGroupRecords,
+				fill: (template, record) => fillTemplate(this.translateLabel(template), record),
+			})
 		},
 
 		/**
@@ -1684,6 +1757,14 @@ export default {
 	},
 
 	watch: {
+		rowGroups: {
+			handler() {
+				this.loadRowGroupRecords()
+			},
+
+			deep: true,
+		},
+
 		rows: {
 			handler() {
 				this.loadAggregates()
@@ -1719,6 +1800,7 @@ export default {
 	},
 
 	mounted() {
+		this.loadRowGroupRecords()
 		this.loadAggregates()
 		this.loadSecondaryRefLines()
 		// Self-fetch mode: pull rows from OpenRegister when register + schemaId
@@ -2625,21 +2707,58 @@ export default {
 		},
 
 		/**
+		 * Read the records that describe the `rowGroups` sections: the
+		 * declared `groups`, else one GET of `source.url`. A failed read
+		 * leaves the heads on the raw group values.
+		 *
+		 * @spec openspec/changes/table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
+		 * @return {Promise<void>}
+		 */
+		async loadRowGroupRecords() {
+			const config = this.rowGroups
+			if (!config || !config.field) {
+				this.rowGroupRecords = []
+				return
+			}
+			if (Array.isArray(config.groups)) {
+				this.rowGroupRecords = config.groups
+				return
+			}
+			const url = config.source && typeof config.source.url === 'string' ? config.source.url : ''
+			if (url === '') {
+				this.rowGroupRecords = []
+				return
+			}
+			try {
+				const { data } = await axios.get(/^https?:/.test(url) ? url : generateUrl(url))
+				const path = config.source.path || 'results'
+				const records = Array.isArray(data) ? data : readPath(data, path)
+				this.rowGroupRecords = Array.isArray(records) ? records : []
+			} catch (error) {
+				// eslint-disable-next-line no-console
+				console.warn('[CnDataTable] rowGroups source could not be read', error)
+				this.rowGroupRecords = []
+			}
+		},
+
+		/**
 		 * For every column that declares `aggregate`, issue one request per
 		 * visible row against the related OpenRegister collection and cache the
 		 * answer in `aggregateValues`: `op: "count"` asks `_limit=0` for the
 		 * total, `op: "max"` asks for the one object with the highest `field`
 		 * (`_limit=1`, sorted descending) and keeps that value, null when there
-		 * is none (shown as `zeroLabel`, else a dash).
+		 * is none (shown as `zeroLabel`, else a dash), `op: "list"` joins the
+		 * `field` of every related object in `sort` order, all rows in one request.
 		 * Batched with `Promise.all`; a per-request failure degrades that one
 		 * cell to `'—'` (logged), never the page. A monotonic request id
 		 * discards a stale batch when `rows` / columns change mid-flight.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/masked-formatter-max-aggregate/specs/index-page/spec.md#requirement-a-column-aggregate-can-take-the-highest-value
+		 * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
 		 */
 		async loadAggregates() {
-			const aggCols = this.effectiveColumns.filter((c) => c && c.aggregate && (isEndpointAggregate(c) || c.aggregate.op === 'count' || (c.aggregate.op === 'max' && c.aggregate.field)))
+			const aggCols = this.effectiveColumns.filter((c) => c && c.aggregate && (isEndpointAggregate(c) || c.aggregate.op === 'count' || ((c.aggregate.op === 'max' || c.aggregate.op === 'list') && c.aggregate.field)))
 			if (aggCols.length === 0) {
 				if (Object.keys(this.aggregateValues).length > 0) {
 					this.aggregateValues = {}

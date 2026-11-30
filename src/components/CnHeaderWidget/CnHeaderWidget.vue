@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<div class="cn-header-widget" :class="{ 'cn-header-widget--plain': isPlain, 'cn-header-widget--ground': isGround, 'cn-header-widget--with-views': viewOptions.length > 0, 'cn-header-widget--with-emblem': emblem !== null, 'cn-header-widget--greeting-line': isGreetingLine }" :style="wrapperStyle">
+	<div class="cn-header-widget" :class="{ 'cn-header-widget--plain': isPlain, 'cn-header-widget--ground': isGround, 'cn-header-widget--with-views': viewOptions.length > 0, 'cn-header-widget--with-emblem': emblem !== null, 'cn-header-widget--greeting-line': isGreetingLine, 'cn-header-widget--gradient': isGradient }" :style="wrapperStyle">
 		<div
 			v-if="hasOverlay"
 			class="cn-header-widget__overlay"
@@ -403,6 +403,20 @@ export default {
 		},
 
 		/**
+		 * Whether the band runs from the theme's deep primary to its primary
+		 * (`content.gradient`), framed in the deep primary, with a 22px
+		 * heading (LpDemoKcc "Klantcontactcentrum"). Not on the page ground,
+		 * not over an image, not on a background colour of its own.
+		 *
+		 * @spec openspec/changes/header-gradient-band/specs/header-gradient-band/spec.md#requirement-a-header-band-can-run-as-a-gradient
+		 * @return {boolean}
+		 */
+		isGradient() {
+			const content = this.content || {}
+			return content.gradient === true && !this.isPlain && !this.hasBackgroundImage && !content.backgroundColor
+		},
+
+		/**
 		 * The name the greeting uses: the first word of the display name, or
 		 * the whole display name for `greeting: "full"`. '' when unknown.
 		 *
@@ -717,7 +731,7 @@ export default {
 				// and a size-to-content cell can shrink to it.
 				height: this.isGround ? 'auto' : '100%',
 				overflow: 'hidden',
-				'background-color': this.backgroundColor,
+				'background-color': this.isGradient ? 'transparent' : this.backgroundColor,
 			}
 			if (this.hasBackgroundImage) {
 				style['background-image'] = `url("${this.backgroundImageUrl}")`
@@ -768,9 +782,9 @@ export default {
 				// Plain drops the coloured background, not the card padding:
 				// at 0 the greeting sat flush against the card's left edge.
 				// Ground has no card, so it has no padding either.
-				padding: this.isGround ? '0' : (this.isPlain ? '16px' : '16px 24px'),
+				padding: this.isGround ? '0' : (this.isPlain ? '16px' : (this.isGradient ? '18px 24px' : '16px 24px')),
 				'box-sizing': 'border-box',
-				gap: this.isGround ? '6px' : '8px',
+				gap: this.isGround ? '6px' : (this.isGradient ? '4px' : '8px'),
 				'text-align': this.textAlign,
 			}
 		},
@@ -1043,6 +1057,26 @@ export default {
 	margin-top: 2px;
 	font-size: 14px;
 	opacity: 1;
+}
+
+/* The gradient band (`content.gradient`, LpDemoKcc): deep primary to primary,
+   framed in the deep primary, a 22px heading over a 15px line. */
+.cn-header-widget--gradient {
+	min-height: 0;
+	box-sizing: border-box;
+	border: 1px solid var(--cn-header-gradient-deep, var(--color-primary-element-hover, #234a78));
+	border-radius: var(--border-radius-container-large, 12px);
+	background-image: linear-gradient(90deg, var(--cn-header-gradient-deep, var(--color-primary-element-hover, #234a78)), var(--color-primary, #3669a5));
+}
+
+.cn-header-widget--gradient .cn-header-widget__title {
+	font-size: var(--cn-header-gradient-title-size, 22px);
+	line-height: 1.2;
+}
+
+.cn-header-widget--gradient .cn-header-widget__subtitle {
+	font-size: 15px;
+	opacity: 0.92;
 }
 
 .cn-header-widget__date {

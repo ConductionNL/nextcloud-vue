@@ -683,6 +683,7 @@
 				:draftField="draftField"
 				:templateSource="recordTemplates && !rowFormTarget && !editItem ? { register: copyRegisterSlug, schema: copySchemaSlug } : null"
 				@confirm="onFormConfirm"
+				@draftSaved="onFormConfirm"
 				@close="closeFormDialog">
 				<template v-if="$slots['form-fields']" #form="scope">
 					<slot name="form-fields" v-bind="scope" />
@@ -915,6 +916,7 @@
 					:rowIndicators="rowIndicators"
 					:rowIndicatorCap="rowIndicatorCap"
 					:rows="displayObjects"
+					:rowGroups="rowGroups"
 					:sortKey="effectiveSortKey"
 					:sortOrder="effectiveSortOrder"
 					:sortKeys="effectiveSortKeys"
@@ -3152,6 +3154,19 @@ export default {
 		searchHandler: {
 			type: String,
 			default: '',
+		},
+
+		/**
+		 * Show the table rows in sections by one field, each opened by a head
+		 * that names the group (CnDataTable `rowGroups`): `{ field, source?:
+		 * { url, path? }, groups?, keyField?, titleField?, descriptionField?,
+		 * metaTemplate?, ungroupedTitle? }`. Manifest: `config.rowGroups`.
+		 *
+		 * @spec openspec/changes/table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
+		 */
+		rowGroups: {
+			type: Object,
+			default: null,
 		},
 
 		/**

@@ -1275,7 +1275,7 @@ import { getCurrentUser } from '@nextcloud/auth'
 import { emit as emitOnBus, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActionInput, NcActionLink, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
-import { defineAsyncComponent, inject, provide, ref, watch } from 'vue'
+import { defineAsyncComponent, getCurrentInstance, inject, provide, ref, watch } from 'vue'
 import CalendarRange from 'vue-material-design-icons/CalendarRange.vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
@@ -1324,6 +1324,7 @@ import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, is
 import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
 import { getTranslatableContentPaths, readWidgetReaderLanguage, resolveWidgetContent, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
+import { workspaceDefaults } from '../../utils/workspaceDefaults.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
 import { CnIcon } from '../CnIcon/index.js'
@@ -1389,6 +1390,8 @@ const CHART_PROP_KEYS = [
 	'barMax',
 	'barValueAtEnd',
 	'barListWide',
+	'barListFilter',
+	'barListTotal',
 	'matrixLabelWidth',
 	'footnote',
 	'highlight',
@@ -2615,7 +2618,12 @@ export default {
 		// `@workspace.selectedClient`). Provided ALWAYS — like cnDashboardDateRange — so
 		// descendants can `inject('cnWorkspaceContext')` without a fallback dance;
 		// the bag starts empty and stays inert for dashboards that don't use it.
-		const workspaceContext = ref({})
+		// It starts with the values the page's workspace filters will hold
+		// (their defaults or address values), so widgets that read a key fetch
+		// with it the first time instead of once empty and again when the lazy
+		// filter mounts (workspaceDefaults).
+		const route = getCurrentInstance()?.proxy?.$route
+		const workspaceContext = ref(workspaceDefaults(props.widgets, (route && route.query) || {}))
 		provide('cnWorkspaceContext', workspaceContext)
 
 		// Page-level APP CONFIG — exposed to declarative widget / section config

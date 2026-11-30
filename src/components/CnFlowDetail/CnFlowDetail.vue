@@ -150,7 +150,7 @@
 					</template>
 				</NcButton>
 				<NcButton variant="tertiary"
-					:aria-label="t('nextcloud-vue', 'Reset zoom')"
+					:aria-label="t('nextcloud-vue', 'Reset zoom from {percent}%', { percent: Math.round(zoom * 100) })"
 					@click="zoomTo(1)">
 					{{ Math.round(zoom * 100) }}%
 				</NcButton>
