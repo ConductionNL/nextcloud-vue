@@ -3434,6 +3434,25 @@
 					"type": "string",
 					"description": "i18n key resolved by the consuming app's t() function at render time."
 				},
+				"transition": {
+					"oneOf": [
+						{ "type": "string", "minLength": 1 },
+						{ "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+					],
+					"description": "type='transition': the lifecycle action key (or keys) this button takes, as OpenRegister's /available-actions names them. Use `to` instead to name the state the move leads to."
+				},
+				"to": {
+					"type": "string",
+					"minLength": 1,
+					"description": "type='transition': the state the move leads to; the button takes whichever offered move reaches it from the record's current state."
+				},
+				"reason": {
+					"oneOf": [
+						{ "type": "boolean" },
+						{ "type": "object", "properties": { "field": { "type": "string" }, "label": { "type": "string" }, "required": { "type": "boolean" }, "placeholder": { "type": "string" } } }
+					],
+					"description": "type='transition': ask for a reason before moving, sent as the move's `comment` input (or `field`). Inputs the move itself declares (a closing result) are asked as well."
+				},
 				"primaryLabel": {
 					"type": "string",
 					"minLength": 1,
@@ -3441,7 +3460,7 @@
 				},
 				"type": {
 					"type": "string",
-					"enum": ["handler", "open-modal", "open-page", "navigate", "object-op", "export", "open-form", "refresh", "api-call", "agent", "run-node", "toggle", "object-action"],
+					"enum": ["handler", "open-modal", "open-page", "navigate", "object-op", "export", "open-form", "refresh", "api-call", "agent", "run-node", "toggle", "object-action", "transition"],
 					"default": "handler",
 					"description": "Action behaviour discriminator. Defaults to 'handler' when omitted (back-compat with v1.3.0). handler: calls a registry function; open-modal: opens a modal by target id; open-page: navigates to a named route; navigate: navigates to a URL; object-op: dispatches a declarative mutation (patch | delete | create) of an OpenRegister object via the shared object store; export: opens the shared CnMassExportDialog export launcher configured via entities[]/formats[] — the confirm payload ({format, entity?}) routes to the action's `handler` in the manifest actions map (the app's export service does the download). open-form (#91 Wave 3): CnActionButtons opens a schema-driven create dialog (CnAdvancedFormDialog) for the action's register/schema, saves + toasts + refreshes + optionally navigates to onSuccessRoute. refresh (#91 Wave 3): bumps the page-level cn:page:refresh event-bus signal so every endpoint-bound widget refetches. api-call (#91 Wave 3): POST/PUT the token-interpolated url with payload/params (JSON body, payload resolves @-tokens recursively at any depth) + success/error toast + auto page-refresh (unless refresh:false); confirm gating is surface-consumed intent (object-op precedent); download:true requests a binary blob and triggers a browser file download instead (auto-refresh defaults to OFF in that mode). agent (hermiq#41): run a governed hermiq agent against the page object — POSTs { register, schema, objectId, resultField?, skill?, prompt? } to /apps/hermiq/api/agents/{agent}/run-on-object (object-RBAC-scoped; dispatches the governed AgentRunRequestedEvent). register/schema/objectId default to the page's @register/@schema/@objectId object context. A first-class companion to api-call (which remains the fallback for a bespoke body); hermiq is NOT hard-required — an app-level 404 surfaces a graceful 'agent runtime unavailable' toast. toggle (#91 Wave 3): a stateful two-way state button rendered by CnActionButtons (GET stateSource on mount, optimistic write on click) — NOT dispatchable through dispatchAction. object-op declares mutation INTENT only — authority is enforced server-side by OpenRegister RBAC (ADR-022/ADR-023); authorization-shaped fields have no client-side effect and are not accepted here."
 				},
@@ -5065,6 +5084,11 @@
 								{ "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
 							],
 							"description": "type='detail': a field path, read like a `visibleWhen` field, whose list of `headerActions` ids picks this record's quick actions in that order, e.g. `@context.caseType.quickActions` (a case type that names the actions its cases need most). Only declared header actions are taken; an id nobody declares, or an action written out in the data, is dropped. An empty or missing list keeps `quickActions` (2.142.0). A list of paths is read in order and the first that names a declared action wins (detail-header-row-from-record)."
+						},
+						"transitionActionsFrom": {
+							"type": "string",
+							"minLength": 1,
+							"description": "type='detail': a field path, read like a `visibleWhen` field, whose list of transition actions `{ id, label, to | transition, reason?, icon?, successMessage? }` joins this record's header actions as actions of type `transition`, e.g. `@context.caseType.transitionActions` (a case type that declares its own transition buttons). An action is offered only while OpenRegister's `/available-actions` offers its move, disabled with the guard's sentence when that move is blocked, and moves through the same transition endpoint a stage click uses. Its id can be named by `quickActionsFrom` and `primaryActionFrom` (transition-header-action)."
 						},
 						"primaryActionFrom": {
 							"type": "string",
