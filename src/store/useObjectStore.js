@@ -918,7 +918,8 @@ const baseActions = {
 			const facetsApart = Boolean(fetchParams._facets) && !config.collectionUrl
 			const { _facets: facetsAsked, ...withoutFacets } = fetchParams
 			const rowParams = facetsApart ? withoutFacets : fetchParams
-			const facetsRead = facetsApart
+			// A next page of the same query keeps the facets it has: it reads its rows only.
+			const facetsRead = facetsApart && !append
 				? this._readFacets(type, { ...withoutFacets, _facets: facetsAsked, _limit: 1, _page: 1 }, init)
 				: null
 			const response = config.collectionUrl

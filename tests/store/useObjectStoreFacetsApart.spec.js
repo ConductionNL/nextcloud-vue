@@ -122,6 +122,19 @@ describe('useObjectStore: rows and facets read apart', () => {
 		expect(store.facets.case).toEqual({})
 	})
 
+	it('reads only the rows for a next page of the same query', async () => {
+		global.fetch = fakeFetch()
+		await store.fetchCollection('case', { _limit: 1, _page: 1, _facets: 'extend' })
+		global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ results: ROWS.slice(1), total: 2, page: 2, pages: 2 }) }))
+		store.pagination = { ...store.pagination, case: { ...store.pagination.case, page: 1 } }
+
+		await store.fetchCollection('case', { _limit: 1, _page: 2, _facets: 'extend' }, { append: true })
+
+		expect(global.fetch).toHaveBeenCalledTimes(1)
+		expect(decodeURIComponent(String(global.fetch.mock.calls[0][0]))).not.toContain('_facets=')
+		expect(store.facets.case.status).toBeDefined()
+	})
+
 	it('reads once when no facets are asked for', async () => {
 		global.fetch = fakeFetch()
 
