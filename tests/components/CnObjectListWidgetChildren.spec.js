@@ -199,6 +199,22 @@ describe('CnObjectListWidget row action on its row', () => {
 		w.vm.runRowAction(action, { id: 'l2' })
 		expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ target: '/courses/m1/lessons/l2/compose' }))
 	})
+
+	it('links a row to a page of the instance by its own path, in the same tab (instance-page-action-links)', async () => {
+		axios.get.mockReset()
+		axios.get.mockResolvedValue({ data: { results: [], total: 0 } })
+		const tokened = { type: 'navigate', label: 'Print separators', target: '/index.php/apps/filinq/api/digitisation/projects/p1/separators?box=@row.box' }
+		const fixed = { type: 'navigate', label: 'Download all', target: '/index.php/apps/filinq/api/digitisation/projects/p1/separators' }
+		const w = shallowMount(CnObjectListWidget, {
+			propsData: { content: { register: 'filinq', schema: 'paperOriginal', rowActions: [tokened, fixed] } },
+			stubs: { CnDataTable: true },
+		})
+		await flush()
+		const link = w.vm.rowActionLink(tokened)
+		expect(link.href({ box: '117' })).toBe('/index.php/apps/filinq/api/digitisation/projects/p1/separators?box=117')
+		expect(link.to({ box: '117' })).toBeNull()
+		expect(w.vm.rowActionLink(fixed)).toEqual({ href: '/index.php/apps/filinq/api/digitisation/projects/p1/separators' })
+	})
 })
 
 describe('CnDataTable row detail', () => {

@@ -3245,6 +3245,9 @@ export default {
 			if (!link) {
 				return {}
 			}
+			if (link.pageLoad) {
+				return { href: link.href }
+			}
 			return link.external ? { href: link.href, linkTarget: '_blank' } : { to: link.to }
 		},
 

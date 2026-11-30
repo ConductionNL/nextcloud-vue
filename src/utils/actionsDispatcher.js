@@ -119,6 +119,19 @@ export function isExternalActionTarget(target) {
 }
 
 /**
+ * Whether a `navigate` target is a page of this instance outside the app's
+ * router: a path under `/index.php/` (another app's page, a download
+ * endpoint). It is loaded, not routed, in the same tab.
+ *
+ * @param {unknown} target The resolved target.
+ * @return {boolean} True for a `/index.php/...` path.
+ * @spec openspec/changes/instance-page-action-links/specs/actions/spec.md
+ */
+export function isInstancePageTarget(target) {
+	return typeof target === 'string' && target.startsWith('/index.php/')
+}
+
+/**
  * Resolve the object-store type slug for a widget `source` register/schema
  * pair. Reuses an already-registered type whose config matches (so an app's
  * own caches stay coherent); otherwise registers a deterministic
@@ -421,10 +434,16 @@ export function hasActionTargetTokens(target) {
  *
  * `to` is what a plain click hands the router (null for an external URL,
  * which the browser opens in a new tab like the dispatcher's `window.open`).
+ * A page of the instance outside this app (`/index.php/...`, e.g. a download
+ * endpoint) is not a route either: it answers its own path as `href`, `to`
+ * null, `external` true and `pageLoad` true, so a surface renders a plain
+ * link that loads the page in the same tab, as the dispatcher does. Through
+ * the router it rendered as `/index.php/apps/<app>/index.php/...`.
  *
  * @param {object} action The manifest action.
  * @param {{router?: object, tokenCtx?: object}} [context] The dispatch context.
- * @return {{href: string, to: (string|object|null), external: boolean}|null} The link, or null.
+ * @return {{href: string, to: (string|object|null), external: boolean, pageLoad?: boolean}|null} The link, or null.
+ * @spec openspec/changes/instance-page-action-links/specs/actions/spec.md
  */
 export function actionLink(action, context = {}) {
 	if (!action || typeof action !== 'object' || action.confirm) {
@@ -437,6 +456,9 @@ export function actionLink(action, context = {}) {
 		}
 		if (isExternalActionTarget(target)) {
 			return { href: target, to: null, external: true }
+		}
+		if (isInstancePageTarget(target)) {
+			return { href: target, to: null, external: true, pageLoad: true }
 		}
 		const href = routeHref(target, context.router)
 		return href ? { href, to: target, external: false } : null
@@ -1058,7 +1080,7 @@ export function dispatchAction(action, context = {}) {
 			}
 			// A page of the instance outside this app (`/index.php/apps/...`)
 			// is a page load; the app's router does not know it.
-			if (typeof target === 'string' && target.startsWith('/index.php/')) {
+			if (isInstancePageTarget(target)) {
 				window.open(target, '_self')
 				break
 			}
