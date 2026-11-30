@@ -317,7 +317,9 @@ export default {
 		 * `countFrom` (`{ register, schema, filter? }`, or a list of them that
 		 * are added up) counts that list; a static `count` is used otherwise.
 		 * `urlKey` keeps the choice in the address (`?<urlKey>=<value>`), and
-		 * the address wins over `default` on load.
+		 * the address wins over `default` on load. The dashboard page starts its
+		 * workspace with that value before any widget mounts; a filter gated by
+		 * `visibleWhen` only with `seedDefault: true` (workspaceDefaults).
 		 *
 		 * Page controls (screens-page-controls): `style: "toggle"` is a switch
 		 * that writes `onValue` / `offValue` (true / false); `layout: "bar"`
@@ -333,7 +335,7 @@ export default {
 		 * button that asks the object table with that `exportId` for its rows
 		 * as CSV (DqTermijnen "CSV exporteren").
 		 *
-		 * @type {{label?: string, submitLabel?: string, exportTable?: {exportId: string, label?: string}, inputType?: string, pattern?: string, controls?: Array<object>, onValue?: unknown, offValue?: unknown, align?: string, urlKey?: string, writes?: string, style?: string, allLabel?: string, multiple?: boolean, filter?: boolean, clear?: {label?: string, countLabel?: string}, showCounts?: boolean, options?: Array, source?: object, endpointSource?: object, objectSource?: object, default?: (string|number), layout?: string, title?: string, description?: string, link?: object}}
+		 * @type {{label?: string, submitLabel?: string, exportTable?: {exportId: string, label?: string}, inputType?: string, pattern?: string, controls?: Array<object>, onValue?: unknown, offValue?: unknown, align?: string, urlKey?: string, writes?: string, style?: string, allLabel?: string, multiple?: boolean, filter?: boolean, clear?: {label?: string, countLabel?: string}, showCounts?: boolean, options?: Array, source?: object, endpointSource?: object, objectSource?: object, default?: (string|number), seedDefault?: boolean, layout?: string, title?: string, description?: string, link?: object}}
 		 */
 		content: {
 			type: Object,
@@ -714,7 +716,11 @@ export default {
 		}
 		if (fromAddress !== undefined) {
 			this.selected = fromAddress
-			this.writeWorkspace(fromAddress)
+			// The page may have seeded this value already (workspaceDefaults):
+			// writing it again would hand every reader a new bag for nothing.
+			if (existing === undefined || String(existing) !== String(fromAddress)) {
+				this.writeWorkspace(fromAddress)
+			}
 		} else if (existing !== undefined) {
 			this.selected = existing
 		} else if (this.content.default !== undefined) {
