@@ -1481,8 +1481,10 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.205.0 adds entries, entriesName and entryLabels to a chart's endpointSource (reports-page-widgets-section, #2450).
 		// 2.206.0 lets an annotating sort source name the params it is read with while its option is not chosen (sortSelectOptions[].source.annotateParams; annotate-source-reads-slim).
 		// 2.207.0 lets a widget's header link sit at the foot of the card (headerLink.placement "footer"; header-link-in-footer).
-		// 2.208.0 lets a walkthrough step carry a keyboard line (steps[].keys) and an anchor the card is placed beside (steps[].anchor).
-		expect(schema.version).toBe('2.208.0')
+		// 2.208.0 adds headerFields format steps, widgetProps and visibleWhen (step-progress).
+		// 2.209.0 lets an index page show its rows in sections by a field (config.rowGroups; table-row-groups).
+		// 2.210.0 lets a walkthrough step carry a keyboard line (steps[].keys) and an anchor the card is placed beside (steps[].anchor).
+		expect(schema.version).toBe('2.210.0')
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {

@@ -163,8 +163,8 @@
 						<!-- Identifying field chips (manifest `config.headerFields`):
 						     number, status, assignee, deadline. Absent without the key. -->
 						<CnDetailHeaderChips
-							v-if="headerFields.length > 0 && !isBoard"
-							:fields="headerFields"
+							v-if="shownHeaderFields.length > 0 && !isBoard"
+							:fields="shownHeaderFields"
 							:object="resolvedObject"
 							:schema="currentSchema"
 							:register="register" />
@@ -555,13 +555,13 @@
 					:separator="breadcrumbSeparator || '/'"
 					data-testid="cn-detail-page-breadcrumbs" />
 				<CnDetailHeaderChips
-					v-if="headerFields.length > 0"
-					:fields="headerFields"
+					v-if="shownHeaderFields.length > 0"
+					:fields="shownHeaderFields"
 					:object="resolvedObject"
 					:schema="currentSchema"
 					:register="register" />
 				<span
-					v-if="(breadcrumbCrumbs.length > 0 || headerFields.length > 0) && headerMetaText"
+					v-if="(breadcrumbCrumbs.length > 0 || shownHeaderFields.length > 0) && headerMetaText"
 					class="cn-detail-page__header-dot"
 					aria-hidden="true"
 					data-testid="cn-detail-page-header-dot">&middot;</span>
@@ -3333,6 +3333,27 @@ export default {
 		},
 
 		/**
+		 * A field path, read like a `visibleWhen` field, whose list of
+		 * transition actions joins this record's header actions (manifest
+		 * `config.transitionActionsFrom`, e.g.
+		 * `@context.caseType.transitionActions`). Each entry is
+		 * `{ id, label, to | transition, reason?, icon?, successMessage? }`
+		 * and becomes a header action of type `transition`; nothing else the
+		 * data says becomes an action. A transition action is offered only
+		 * while OpenRegister's `/available-actions` offers its move, and the
+		 * move goes through the same transition endpoint a stage click uses,
+		 * so the record's data cannot widen what a reader may do. Its id can
+		 * be named by `quickActionsFrom` and `primaryActionFrom`; an id the
+		 * page already declares keeps the page's action.
+		 *
+		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
+		 */
+		transitionActionsFrom: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Draw the header as a card (manifest `config.headerCard: true`): the
 		 * pills, the title and the actions on the page's surface colour inside
 		 * a bordered, rounded box, as the board's case header. Off by default,
@@ -4075,7 +4096,7 @@ export default {
 		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
 		 */
 		hasHeaderMeta() {
-			return this.headerMetaText !== '' || this.headerFields.length > 0
+			return this.headerMetaText !== '' || this.shownHeaderFields.length > 0
 		},
 
 		/**
@@ -4258,6 +4279,54 @@ export default {
 		},
 
 		/**
+		 * The transition actions the record declares through
+		 * `transitionActionsFrom`, as header actions of type `transition`.
+		 * An entry needs an id, a label and a move (`to` or `transition`);
+		 * an id the page declares itself is left out.
+		 *
+		 * @return {Array<object>} The actions.
+		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
+		 */
+		recordTransitionActions() {
+			if (!this.transitionActionsFrom || !this.widgetVisibilityData) {
+				return []
+			}
+			const listed = readVisibleWhenPath(this.widgetVisibilityData, this.transitionActionsFrom)
+			if (!Array.isArray(listed)) {
+				return []
+			}
+			const declared = new Set((Array.isArray(this.headerActions) ? this.headerActions : []).map((action) => action && action.id))
+			return listed
+				.filter((entry) => entry && typeof entry === 'object'
+					&& typeof entry.id === 'string' && entry.id !== '' && !declared.has(entry.id)
+					&& typeof entry.label === 'string' && entry.label !== ''
+					&& ((typeof entry.to === 'string' && entry.to !== '') || entry.transition))
+				.map((entry) => ({
+					id: entry.id,
+					type: 'transition',
+					label: entry.label,
+					...(entry.to ? { to: entry.to } : {}),
+					...(entry.transition ? { transition: entry.transition } : {}),
+					...(entry.reason ? { reason: entry.reason } : {}),
+					...(typeof entry.icon === 'string' && entry.icon !== '' ? { icon: entry.icon } : {}),
+					...(typeof entry.successMessage === 'string' ? { successMessage: entry.successMessage } : {}),
+					...(typeof entry.group === 'string' ? { group: entry.group } : {}),
+				}))
+		},
+
+		/**
+		 * The header actions this page offers: the declared ones, then the
+		 * transition actions the record declares.
+		 *
+		 * @return {Array<object>} The actions.
+		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
+		 */
+		declaredHeaderActions() {
+			const declared = Array.isArray(this.headerActions) ? this.headerActions : []
+			return this.recordTransitionActions.length > 0 ? [...declared, ...this.recordTransitionActions] : declared
+		},
+
+		/**
 		 * The primary action the record names through `primaryActionFrom`:
 		 * an id of a declared header action, else null. Whether that action
 		 * is visible to the reader is decided by its own `visibleWhen`
@@ -4274,7 +4343,7 @@ export default {
 			if (typeof id !== 'string' || id === '') {
 				return null
 			}
-			const known = (Array.isArray(this.headerActions) ? this.headerActions : []).some((action) => action && action.id === id)
+			const known = this.declaredHeaderActions.some((action) => action && action.id === id)
 			return known ? { id, inline: null } : null
 		},
 
@@ -4294,7 +4363,7 @@ export default {
 			if (paths.length === 0 || !this.widgetVisibilityData) {
 				return declared
 			}
-			const known = new Set((Array.isArray(this.headerActions) ? this.headerActions : []).map((action) => action && action.id))
+			const known = new Set(this.declaredHeaderActions.map((action) => action && action.id))
 			const idOf = (entry) => {
 				if (typeof entry === 'string') {
 					return entry
@@ -4395,7 +4464,7 @@ export default {
 			}
 			const id = this.stagePrimary.id
 			const definition = this.stagePrimary.inline
-				|| (Array.isArray(this.headerActions) ? this.headerActions : []).find((action) => action && action.id === id)
+				|| this.declaredHeaderActions.find((action) => action && action.id === id)
 			const template = definition && typeof definition.primaryLabel === 'string' ? definition.primaryLabel : ''
 			const filled = template
 				? resolveHeaderMeta(this.effectiveTranslate(template), this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate })
@@ -5348,7 +5417,7 @@ export default {
 		 * @return {Array<object>} The action descriptors.
 		 */
 		effectiveHeaderActions() {
-			const headerDeclared = Array.isArray(this.headerActions) ? this.headerActions : []
+			const headerDeclared = this.declaredHeaderActions
 			const authored = this.objectActionEntries.length > 0 ? [...headerDeclared, ...this.objectActionEntries] : headerDeclared
 			// Inline pinned actions (a stage's primary action, a quick action
 			// written out in place) join the list CnActionButtons dispatches,
@@ -5722,6 +5791,19 @@ export default {
 		 */
 		widgetVisibilityData() {
 			return widgetConditionData(this.resolvedObject, this.visibilityRows)
+		},
+
+		/**
+		 * The header chips whose own `visibleWhen` holds for the record, read
+		 * like a widget's (`@context.caseType.stepProgress`). An entry without
+		 * one always shows.
+		 *
+		 * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-a-header-chip-can-show-the-step-progress
+		 * @return {Array<string|object>}
+		 */
+		shownHeaderFields() {
+			return (this.headerFields || []).filter((entry) => !entry || typeof entry !== 'object' || !entry.visibleWhen
+				|| detailWidgetVisible({ visibleWhen: entry.visibleWhen }, this.widgetVisibilityData))
 		},
 
 		/**

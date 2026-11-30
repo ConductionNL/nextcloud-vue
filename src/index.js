@@ -379,6 +379,7 @@ export {
 	CnStatWidget,
 	CnStatWidgetForm,
 	CnStepper,
+	CnStepProgress,
 	CnStructuredDocReview,
 	CnSubObjectsField,
 	CnSummaryAggregates,
@@ -754,6 +755,7 @@ export { dedupeCatalogue, fromFontAwesome, fromMdiJs, fromOpenGemeenten } from '
 export { mergeManifestDelta } from './utils/mergeManifestDelta.js'
 export { applyIntegrationsSection, applyMenuLayout, applyMenuRelocations, applyMenuRemovals, applySettingsSection, buildManifest, mergeMenuItems, mergePages } from './utils/buildManifest.js'
 export { buildManifestRoutes } from './utils/buildManifestRoutes.js'
+export { holdUnmatchedNavigation, syncManifestRoutes } from './utils/syncManifestRoutes.js'
 export { formatDateForDisplay } from './utils/dateDisplay.js'
 export { expandPageTemplates } from './utils/expandPageTemplates.js'
 export { diffManifest } from './utils/diffManifest.js'

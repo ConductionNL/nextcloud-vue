@@ -324,6 +324,15 @@
 			</span>
 		</template>
 
+		<!-- Built-in "steps" widget: where the row stands in its ordered
+		     steps, "Step 4 of 5" with a dot per step (CnStepProgress).
+		     widgetProps { stepsSource, currentField?, missedWhenSkipped?,
+		     label?, dots? }. -->
+		<CnStepProgress
+			v-else-if="widget === 'steps'"
+			:record="row"
+			:config="widgetProps || {}" />
+
 		<!-- Built-in "switch" widget: an on/off switch with the value as its
 		     label. widgetProps { checked(row) => boolean, onToggle(row, on) =>
 		     Promise, ariaLabel?: string | (row) => string, type?: 'checkbox' }; with `ariaLabel`
@@ -463,6 +472,7 @@ import Lock from 'vue-material-design-icons/Lock.vue'
 import CnFkResolveCell from '../CnFkResolveCell/CnFkResolveCell.vue'
 import CnFlowHealthDot from '../CnFlowDetail/CnFlowHealthDot.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
+import CnStepProgress from '../CnStepProgress/CnStepProgress.vue'
 import CnGroupNameCell from './CnGroupNameCell.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
@@ -510,6 +520,7 @@ export default {
 		CnFlowHealthDot,
 		CnIcon,
 		CnStatusBadge,
+		CnStepProgress,
 		NcCheckboxRadioSwitch,
 		CnFkResolveCell,
 		CnGroupNameCell,

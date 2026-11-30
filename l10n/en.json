@@ -3067,7 +3067,14 @@
     "Not running": "Not running",
     "1 entry waiting to be sent": "1 entry waiting to be sent",
     "{count} entries waiting to be sent": "{count} entries waiting to be sent",
-    "The time could not be kept on this device. The timer is paused; try Stop again.": "The time could not be kept on this device. The timer is paused; try Stop again."
+    "The time could not be kept on this device. The timer is paused; try Stop again.": "The time could not be kept on this device. The timer is paused; try Stop again.",
+    "This widget can only be shown on the Nextcloud dashboard itself.": "This widget can only be shown on the Nextcloud dashboard itself.",
+    "No widget selected": "No widget selected",
+    "No items available": "No items available",
+    "Step {current} of {total}, current step: {name}": "Step {current} of {total}, current step: {name}",
+    "{count} missed": "{count} missed",
+    "missed: {names}": "missed: {names}",
+    "Missed": "Missed"
   },
   "plurals": {
     "{count} member": [

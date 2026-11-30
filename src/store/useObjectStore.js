@@ -912,11 +912,21 @@ const baseActions = {
 
 			const config = this._getTypeConfig(type)
 			const init = { method: 'GET', headers: this._buildHeaders() }
+			// The facets cost the list read most of its time (OpenRegister counts every
+			// facetable property), so the rows go out on their own and the facets
+			// beside them in a one-row read: the table draws when its rows are in.
+			const facetsApart = Boolean(fetchParams._facets) && !config.collectionUrl
+			const { _facets: facetsAsked, ...withoutFacets } = fetchParams
+			const rowParams = facetsApart ? withoutFacets : fetchParams
+			// A next page of the same query keeps the facets it has: it reads its rows only.
+			const facetsRead = facetsApart && !append
+				? this._readFacets(type, { ...withoutFacets, _facets: facetsAsked, _limit: 1, _page: 1 }, init)
+				: null
 			const response = config.collectionUrl
-				? await trackedFetch(this._buildCollectionUrl(config, fetchParams), init)
+				? await trackedFetch(this._buildCollectionUrl(config, rowParams), init)
 				: await this._fetchWithSchemaFallback(
 						type,
-						(schema) => this._buildUrlWithParams(type, fetchParams, null, schema),
+						(schema) => this._buildUrlWithParams(type, rowParams, null, schema),
 						init,
 					)
 
@@ -976,6 +986,14 @@ const baseActions = {
 			if (outcome) {
 				outcome.error = null
 			}
+			if (facetsRead) {
+				// The rows are shown now; the facets follow when their read is in.
+				this.loading = { ...this.loading, [type]: false }
+				const facets = await facetsRead
+				if (facets && !superseded()) {
+					this.facets = { ...this.facets, [type]: normalizeFacets(facets) }
+				}
+			}
 			return results
 		} catch (error) {
 			const failure = error.name === 'TypeError'
@@ -995,6 +1013,34 @@ const baseActions = {
 			if (!superseded()) {
 				this.loading = { ...this.loading, [type]: false }
 			}
+		}
+	},
+
+	/**
+	 * Read only the facets of a collection query: the same query as one row, so
+	 * OpenRegister counts the facets over the whole filtered set. Null when the
+	 * read fails or carries no facets; the rows are not affected either way.
+	 *
+	 * @param {string} type The registered type slug
+	 * @param {object} params The collection query, with `_facets` and `_limit: 1`
+	 * @param {object} init The fetch init (method and headers)
+	 * @return {Promise<object|null>} The raw `facets` of the response, or null
+	 */
+	async _readFacets(type, params, init) {
+		try {
+			const response = await this._fetchWithSchemaFallback(
+				type,
+				(schema) => this._buildUrlWithParams(type, params, null, schema),
+				init,
+			)
+			if (!response.ok) {
+				discardResponseBody(response)
+				return null
+			}
+			const data = await response.json()
+			return (data && data.facets) || null
+		} catch {
+			return null
 		}
 	},
 
