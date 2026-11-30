@@ -430,7 +430,7 @@
 			  Gating (health probe, pageKind overrides) happens inside the
 			  component; app opt-in is via the `aiCompanion` prop (default off).
 			-->
-			<CnAiCompanion v-if="aiCompanion" :chatAppId="chatAppId" :defaultAgent="aiDefaultAgent" />
+			<CnAiCompanion v-if="mountsAiCompanion" :chatAppId="chatAppId" :defaultAgent="aiDefaultAgent" />
 
 			<!--
 			  Non-gating setup wizard (REQ-SETUP-NV-012 optional path). Shown
@@ -1416,7 +1416,8 @@ export default {
 		/**
 		 * Whether to mount the floating AI-chat companion (`CnAiCompanion`).
 		 * Opt-in: `false` (default) keeps the companion off; pass `true` to
-		 * show it. When enabled the companion still self-gates on its own
+		 * show it. Mounted (and its chunk loaded) only when the chat backend app
+		 * (`chatAppId`) is installed. When enabled the companion still self-gates on its own
 		 * backend health probe and hides on chat pages. The companion is an
 		 * AI capability provided by the Hermiq app, so apps opt in explicitly
 		 * rather than every app auto-mounting it whenever a chat backend
@@ -2297,6 +2298,18 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether the AI companion is mounted: `aiCompanion` is on and its chat
+		 * backend app is installed for this user. Without the backend the
+		 * companion renders nothing, so its chunk (~270 KB) is not loaded at all.
+		 *
+		 * @spec openspec/changes/no-calls-to-missing-apps-and-presence-beacon/specs/ai-companion/spec.md#requirement-the-companion-does-not-probe-a-backend-that-is-not-installed
+		 * @return {boolean}
+		 */
+		mountsAiCompanion() {
+			return this.aiCompanion === true && isAppInstalled(this.chatAppId || DEFAULT_CHAT_APP_ID)
+		},
+
 		/**
 		 * The look the app is drawn in: the `look` prop, else the manifest's
 		 * root `look`, else `nextcloud`. `board` puts `cn-look-board` on the
