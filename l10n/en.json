@@ -1,5 +1,8 @@
 {
   "translations": {
+    "Do not disturb": "Do not disturb",
+    "Offline": "Offline",
+    "Present": "Present",
     "Language of the texts": "Language of the texts",
     "primary language": "primary language",
     "{filled} of {total}": "{filled} of {total}",
@@ -3071,9 +3074,10 @@
     "This widget can only be shown on the Nextcloud dashboard itself.": "This widget can only be shown on the Nextcloud dashboard itself.",
     "No widget selected": "No widget selected",
     "No items available": "No items available",
-    "Do not disturb": "Do not disturb",
-    "Offline": "Offline",
-    "Present": "Present"
+    "Step {current} of {total}, current step: {name}": "Step {current} of {total}, current step: {name}",
+    "{count} missed": "{count} missed",
+    "missed: {names}": "missed: {names}",
+    "Missed": "Missed"
   },
   "plurals": {
     "{count} member": [

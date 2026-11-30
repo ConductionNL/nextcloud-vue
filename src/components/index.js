@@ -210,6 +210,7 @@ export { CnColorPicker } from './CnColorPicker/index.js'
 export { CnTranslatableTextField } from './CnTranslatableTextField/index.js'
 export { CnDetailGrid } from './CnDetailGrid/index.js'
 export { CnProgressBar } from './CnProgressBar/index.js'
+export { CnStepProgress } from './CnStepProgress/index.js'
 export { CnChartWidget } from './CnChartWidget/index.js'
 // Dashboard widget library (v2) — renderers + their config forms. Consumed by
 // LaunchPad's widget registry; data-driven widgets take a dataSource /

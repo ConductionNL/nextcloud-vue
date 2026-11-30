@@ -325,6 +325,7 @@ module.exports = {
 				`${ROOT}/src/components/CnIcon/CnIcon.vue`,
 				`${ROOT}/src/components/CnStatusBadge/CnStatusBadge.vue`,
 				`${ROOT}/src/components/CnProgressBar/CnProgressBar.vue`,
+				`${ROOT}/src/components/CnStepProgress/CnStepProgress.vue`,
 				`${ROOT}/src/components/CnCellRenderer/CnCellRenderer.vue`,
 				`${ROOT}/src/components/CnRowActions/CnRowActions.vue`,
 				`${ROOT}/src/components/CnContextMenu/CnContextMenu.vue`,
