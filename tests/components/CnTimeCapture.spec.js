@@ -9,6 +9,8 @@
  * @spec openspec/changes/time-capture-widget/specs/time-capture-widget/spec.md
  */
 import { mount } from '@vue/test-utils'
+import fs from 'fs'
+import path from 'path'
 import { ref } from 'vue'
 import CnTimeCapture, { clockOf, minutesOf } from '../../src/components/CnTimeCapture/CnTimeCapture.vue'
 
@@ -160,5 +162,16 @@ describe('CnTimeCapture', () => {
 		expect(minutesOf(25 * MIN + 31000)).toBe(26)
 		expect(minutesOf(2000 * MIN)).toBe(1440)
 		expect(clockOf(3723000)).toBe('1:02:03')
+	})
+
+	it('keeps the 48 px touch target above NcButton\'s own .button-vue rule', () => {
+		const sfc = fs.readFileSync(path.join(__dirname, '../../src/components/CnTimeCapture/CnTimeCapture.vue'), 'utf8')
+		const style = sfc.slice(sfc.indexOf('<style')).replace(/\/\*[\s\S]*?\*\//g, '')
+		const match = style.match(/\n(\S[^{\n]*\.cn-time-capture__button)\s*\{([^}]*)\}/)
+		expect(match).not.toBeNull()
+		// Two classes outrank `.button-vue` whatever order the sheets load in.
+		expect(match[1].trim()).toBe('.cn-time-capture .cn-time-capture__button')
+		expect(match[2]).toContain('min-height: 48px')
+		expect(match[2]).toContain('min-width: 96px')
 	})
 })

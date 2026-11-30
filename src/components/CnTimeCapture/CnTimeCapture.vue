@@ -406,8 +406,13 @@ export default {
 	gap: 12px;
 }
 
-/* Touch targets of at least 48 x 48 px on a phone. */
-.cn-time-capture__button {
+/*
+ * Touch targets of at least 48 x 48 px on a phone. Nested under the root:
+ * NcButton's own `.button-vue` rule has the same specificity as a lone class,
+ * loads later and set the button back to 34 px high (found live in pipelinq's
+ * mobile timer at 375 px).
+ */
+.cn-time-capture .cn-time-capture__button {
 	min-width: 96px;
 	min-height: 48px;
 }
