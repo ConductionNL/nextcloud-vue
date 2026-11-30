@@ -159,7 +159,7 @@ An `api-call` or `navigate` action can act on a record it looks up first, such a
 
 An `open-form` takes `resolve` too, so a create form can be seeded from a record the page does not hold: a note on the
 caller's running case. `@resolved.<path>` fills its `props`, and the record is looked up again when the form opens.
-`{resolved.<path>}` in any resolved action's label is filled after translation ("Note on case {resolved.reference}");
+`{resolved.<path>}` in any resolved action's label is filled after translation ("Note on case `{resolved.reference}`");
 without a record the token is left out.
 
 `requires` checks the reader's rights before the action writes. Its `register` and `schema` take `@config.<key>` and `@object.<field>` (a register the app only knows at runtime; while one has no value the action is refused). `true` takes the action's own `register` and
