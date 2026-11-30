@@ -1048,6 +1048,10 @@ export default {
 				return entry
 			}
 			const link = actionLink(entry, { router: this.effectiveRouter })
+			if (link && link.pageLoad) {
+				// A page of the instance: a plain link, same tab, no anchor target.
+				return { ...entry, href: link.href, linkTo: null, target: undefined }
+			}
 			return link ? { ...entry, href: link.href, linkTo: link.to } : entry
 		},
 
