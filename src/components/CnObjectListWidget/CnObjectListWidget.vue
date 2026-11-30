@@ -441,6 +441,7 @@ import { useWriteFeedback } from '../../composables/useWriteFeedback.js'
 import innerHeading from '../../mixins/innerHeading.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/index.js'
+import { readSchemaShared } from '../../store/useObjectStore.js'
 import { actionLink, dispatchAction, hasActionTargetTokens } from '../../utils/actionsDispatcher.js'
 import { createConfirmationFor } from '../../utils/createConfirmation.js'
 import { fillCountLabel } from '../../utils/fillCountLabel.js'
@@ -498,8 +499,6 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
  * }
  * ```
  */
-/** Schema reads in flight, shared by the lists that ask for the same schema at once. */
-const schemaReadsInFlight = new Map()
 
 /** How long after a 5xx the list reads again (the default poll interval). */
 const UNAVAILABLE_RETRY_MS = 60 * 1000
@@ -2766,16 +2765,10 @@ export default {
 			const url = generateUrl('/apps/openregister/api/schemas/{sch}', { sch: c.schema })
 			const params = c.register ? { register: c.register } : undefined
 			// Lists on one page that show the same schema share the read in flight
-			// (pipelinq's Sales dashboard read schemas/ticket three times at once).
-			const key = `${url}|${c.register || ''}`
-			let read = schemaReadsInFlight.get(key)
-			if (!read) {
-				read = axios.get(url, params ? { params } : undefined)
-					.finally(() => schemaReadsInFlight.delete(key))
-				schemaReadsInFlight.set(key, read)
-			}
-			const res = await read
-			return (res && res.data) || null
+			// (pipelinq's Sales dashboard read schemas/ticket three times at once),
+			// and so do the store's own schema reads (a form widget beside them).
+			return readSchemaShared(c.register || '', c.schema, () => axios.get(url, params ? { params } : undefined)
+				.then((res) => (res && res.data) || null))
 		},
 
 		/**
