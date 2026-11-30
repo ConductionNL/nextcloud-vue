@@ -1483,7 +1483,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.207.0 lets a widget's header link sit at the foot of the card (headerLink.placement "footer"; header-link-in-footer).
 		// 2.208.0 adds headerFields format steps, widgetProps and visibleWhen (step-progress).
 		// 2.209.0 lets an index page show its rows in sections by a field (config.rowGroups; table-row-groups).
-		expect(schema.version).toBe('2.209.0')
+		// 2.210.0 lets a walkthrough step carry a keyboard line (steps[].keys) and an anchor the card is placed beside (steps[].anchor).
+		expect(schema.version).toBe('2.210.0')
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {
