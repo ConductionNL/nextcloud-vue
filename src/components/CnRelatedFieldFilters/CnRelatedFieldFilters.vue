@@ -176,6 +176,7 @@ export default {
 			return readRelatedRefusal({
 				error: this.objectStore?.errors?.[this.storeKey] ?? null,
 				definitions: this.loaded,
+				values: this.values,
 			})
 		},
 
