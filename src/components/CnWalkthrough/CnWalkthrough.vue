@@ -6,7 +6,7 @@
 		:class="{ 'cn-walkthrough--board': isBoard }"
 		:style="{ zIndex }"
 		role="dialog"
-		aria-modal="true"
+		:aria-modal="modal ? 'true' : 'false'"
 		:aria-label="dialogLabel">
 		<!-- aria-live announcement of the current step -->
 		<div class="cn-walkthrough__live" aria-live="polite">
@@ -289,6 +289,18 @@ export default {
 
 		isCentered() {
 			return this.step && this.step.placement === 'center'
+		},
+
+		/**
+		 * Whether the tour is modal: only a centred step dims the whole page
+		 * behind a backdrop that takes the click. An anchored step leaves its
+		 * target usable through the cutout, a passthrough dim lets clicks reach
+		 * the app and a quiet tour has no dim, so none of those is modal.
+		 *
+		 * @return {boolean} True for a centred step with its own backdrop.
+		 */
+		modal() {
+			return Boolean(this.isCentered) && !this.quiet
 		},
 
 		/**

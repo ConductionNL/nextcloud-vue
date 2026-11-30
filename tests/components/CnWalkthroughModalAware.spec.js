@@ -163,6 +163,25 @@ describe('CnWalkthrough and app dialogs', () => {
 		w.unmount()
 	})
 
+	it('is modal only on a centred step: an anchored step leaves its target usable', async () => {
+		addButton()
+		const w = mountTour()
+		await flush()
+		expect(w.attributes('aria-modal')).toBe('true')
+		w.vm.wt.next()
+		await flush()
+		w.vm.locateTarget()
+		await flush()
+		expect(w.attributes('aria-modal')).toBe('false')
+		openAppModal()
+		w.vm.wt.next()
+		await flush()
+		w.vm.appModalOpen = true
+		await flush()
+		expect(w.attributes('aria-modal')).toBe('false')
+		w.unmount()
+	})
+
 	it('reports progress on every step change', async () => {
 		const w = mountTour()
 		await flush()
