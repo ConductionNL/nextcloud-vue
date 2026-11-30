@@ -97,6 +97,14 @@
 					<ChevronRight v-if="isBoard" :size="16" class="cn-walkthrough__task-icon" />
 					<span v-else class="cn-walkthrough__task-icon" aria-hidden="true">👉</span> {{ stepTask }}
 				</p>
+				<p v-if="stepKeys.length" class="cn-walkthrough__keys" data-testid="cn-walkthrough-keys">
+					<!-- The spaces around each part keep the line readable as text;
+					     a flex item drops them from the layout. -->
+					<template v-for="(part, i) in stepKeys">
+						<kbd v-if="part.key" :key="'key-' + i" class="cn-walkthrough__key">{{ ' ' + part.text + ' ' }}</kbd>
+						<span v-else :key="'text-' + i">{{ ' ' + part.text + ' ' }}</span>
+					</template>
+				</p>
 				<div class="cn-walkthrough__actions">
 					<div v-if="isBoard"
 						class="cn-walkthrough__dots"
@@ -232,6 +240,7 @@ export default {
 			cardPos: { top: 0, left: 0 },
 			cardPlacement: 'bottom',
 			targetEl: null,
+			anchorRect: null,
 			// An app dialog (NcModal / NcDialog) is open over the page.
 			appModalOpen: false,
 			// The step's target was found on another page than the current one.
@@ -337,6 +346,28 @@ export default {
 		 */
 		stepTask() {
 			return this.tr(this.step && this.step.task)
+		},
+
+		/**
+		 * The step's keyboard line: `step.keys` is a list of `{ key }` (drawn
+		 * as a key cap) and `{ text }` (drawn as plain text) parts, each
+		 * through the `translate` prop.
+		 *
+		 * @return {Array<{key: boolean, text: string}>} The parts, or `[]`.
+		 */
+		stepKeys() {
+			const keys = this.step && Array.isArray(this.step.keys) ? this.step.keys : []
+			return keys
+				.map((part) => {
+					if (part && typeof part.key === 'string' && part.key !== '') {
+						return { key: true, text: this.tr(part.key) }
+					}
+					if (part && typeof part.text === 'string' && part.text !== '') {
+						return { key: false, text: this.tr(part.text) }
+					}
+					return null
+				})
+				.filter((part) => part !== null && part.text !== '')
 		},
 
 		dialogLabel() {
@@ -1033,13 +1064,22 @@ export default {
 			// ancestor makes the position:fixed origin non-zero.
 			this._hostOffset = { top: host.top, left: host.left }
 			const next = { top: r.top - host.top, left: r.left - host.left, width: r.width, height: r.height }
+			// `step.anchor` names an element the card is set beside instead of
+			// the target (a menu step: the card beside the whole menu, the ring
+			// on one entry). It is resolved like a target; absent, the target.
+			const anchorEl = this.step && this.step.anchor ? this.resolveTarget({ target: this.step.anchor }) : null
+			const ab = anchorEl ? anchorEl.getBoundingClientRect() : null
+			const anchor = ab && ab.width > 0 && ab.height > 0
+				? { top: ab.top - host.top, left: ab.left - host.left, width: ab.width, height: ab.height }
+				: null
 			// Bail when nothing moved: trackTargetLayout() calls this on every
 			// layout change, and placeCard()'s focusCard() would otherwise steal
 			// focus back from whatever the user is typing in.
-			const p = this.rect
-			if (p && p.top === next.top && p.left === next.left && p.width === next.width && p.height === next.height) {
+			const same = (x, y) => (x === y) || (!!x && !!y && x.top === y.top && x.left === y.left && x.width === y.width && x.height === y.height)
+			if (same(this.rect, next) && same(this.anchorRect, anchor)) {
 				return
 			}
+			this.anchorRect = anchor
 			this.rect = next
 			this.$nextTick(() => this.placeCard())
 		},
@@ -1065,7 +1105,14 @@ export default {
 			// (host-subtracted); the room around the target is measured against
 			// the real viewport, so add the overlay's own offset back.
 			const ho = this._hostOffset || { top: 0, left: 0 }
-			const r = this.rect
+			const t = this.rect
+			const a = this.anchorRect || null
+			// With an anchor, a side card clears the anchor's left or right
+			// edge and a card above or below clears its top or bottom edge;
+			// along the other axis it stays with the target.
+			const sideBox = a ? { top: t.top, height: t.height, left: a.left, width: a.width } : t
+			const endBox = a ? { top: a.top, height: a.height, left: t.left, width: t.width } : t
+			const r = { top: endBox.top, height: endBox.height, left: sideBox.left, width: sideBox.width }
 			const room = {
 				bottom: vh - (r.top + ho.top + r.height) - gap * 2,
 				top: r.top + ho.top - gap * 2,
@@ -1086,17 +1133,17 @@ export default {
 			let top
 			let left
 			if (placement === 'bottom') {
-				top = r.top + r.height + gap
-				left = r.left
+				top = endBox.top + endBox.height + gap
+				left = t.left
 			} else if (placement === 'top') {
-				top = r.top - gap - ch
-				left = r.left
+				top = endBox.top - gap - ch
+				left = t.left
 			} else if (placement === 'left') {
-				top = r.top
-				left = r.left - gap - cw
+				top = t.top
+				left = sideBox.left - gap - cw
 			} else {
-				top = r.top
-				left = r.left + r.width + gap
+				top = t.top
+				left = sideBox.left + sideBox.width + gap
 			}
 			// Clamp to the viewport, in overlay-relative space (ADR-062: the
 			// coachmark is always fully on-screen).
@@ -1549,6 +1596,29 @@ export default {
 	background: var(--cn-board-notice-info-ground, var(--color-primary-element-light));
 	color: var(--cn-board-primary-light-ink, var(--color-primary-element-light-text));
 	font-size: 14px;
+}
+
+.cn-walkthrough__keys {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 8px;
+	margin: 0 0 12px;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.cn-walkthrough__key {
+	display: inline-block;
+	min-width: 14px;
+	padding: 1px 7px;
+	border: 1px solid var(--color-border-maxcontrast);
+	border-bottom-width: 2px;
+	border-radius: 6px;
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	font: 600 12px var(--font-face, inherit);
+	text-align: center;
 }
 
 .cn-walkthrough--board .cn-walkthrough__task-icon {
