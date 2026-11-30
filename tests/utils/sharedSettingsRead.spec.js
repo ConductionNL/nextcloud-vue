@@ -126,4 +126,29 @@ describe('sharedSettingsRead', () => {
 			await expect(sharedSettingsRead(prefixUrl('/apps/seed6/api/settings'), jest.fn())).resolves.toEqual({ data: { a: 1 } })
 		})
 	})
+
+	it('lets a choices read peek at the seed and leaves it for the read that owns the value', async () => {
+		const url = prefixUrl('/apps/peek/api/settings/accounts')
+		seedSettingsReads({ '/apps/peek/api/settings/accounts': { accounts: [{ id: 1 }] } })
+		const network = jest.fn(async () => ({ data: 'network' }))
+
+		await expect(sharedSettingsRead(url, network, { peek: true })).resolves.toEqual({ data: { accounts: [{ id: 1 }] } })
+		await expect(sharedSettingsRead(url, network)).resolves.toEqual({ data: { accounts: [{ id: 1 }] } })
+		expect(network).not.toHaveBeenCalled()
+
+		// The owner used the seed up, so a later peek goes to the server.
+		await expect(sharedSettingsRead(url, network, { peek: true })).resolves.toEqual({ data: 'network' })
+		expect(network).toHaveBeenCalledTimes(1)
+	})
+
+	it('lets a choices read join the owner\'s read that is still in flight', async () => {
+		const first = deferred()
+		const second = jest.fn()
+		const owner = sharedSettingsRead('/apps/peek/api/in-flight', first.request)
+		const choices = sharedSettingsRead('/apps/peek/api/in-flight', second, { peek: true })
+		first.resolve({ data: { k: 2 } })
+		await expect(owner).resolves.toEqual({ data: { k: 2 } })
+		await expect(choices).resolves.toEqual({ data: { k: 2 } })
+		expect(second).not.toHaveBeenCalled()
+	})
 })
