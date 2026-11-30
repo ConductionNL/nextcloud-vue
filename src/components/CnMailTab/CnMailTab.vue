@@ -85,6 +85,19 @@
 					</NcButton>
 				</div>
 			</div>
+			<!-- The record's documents to put on the draft: picked here, posted as `attachments`. -->
+			<NcSelect
+				v-if="draftEnabled && attachmentsEnabled"
+				v-model="selectedAttachments"
+				class="cn-mail-tab__attachments"
+				data-testid="cn-mail-tab-attachments"
+				:options="attachmentOptions"
+				:multiple="true"
+				:disabled="closed || drafting || attachmentOptions.length === 0"
+				:inputLabel="t('nextcloud-vue', 'Attach documents')"
+				:label="attachmentLabelField"
+				:trackBy="attachmentIdField"
+				:placeholder="attachmentPlaceholder" />
 			<div v-if="hint" class="cn-mail-tab__hint">
 				{{ hint }}
 			</div>
@@ -193,7 +206,8 @@ function preselectedTemplate(list, rule) {
  *     "hint": "The draft opens in Nextcloud Mail.",
  *     "templates": { "url": "/apps/app/api/types/@object.type/templates", "responsePath": "results", "labelField": "name", "idField": "id", "preselect": "first" },
  *     "noTemplatesText": "No templates for this type yet",
- *     "draft": { "url": "/apps/app/api/records/@objectId/templates/{templateId}/draft", "blankTemplateId": "blank" },
+ *     "draft": { "url": "/apps/app/api/records/@objectId/templates/{templateId}/draft", "blankTemplateId": "blank",
+ *                "attachments": { "url": "/apps/app/api/records/@objectId/documents", "responsePath": "results", "labelField": "title", "idField": "fileId" } },
  *     "closedWhen": { "field": "endDate", "op": "notEmpty" },
  *     "linkedMail": true,
  *     "headerActions": ["link", "compose"]
@@ -203,7 +217,11 @@ function preselectedTemplate(list, rule) {
  *
  * URLs take the `@objectId` / `@object.<field>` tokens of `endpointSource`;
  * `{templateId}` in the draft URL is the chosen template's id, or
- * `blankTemplateId` for an empty draft. Without `templates` the row offers
+ * `blankTemplateId` for an empty draft. `draft.attachments` lists the
+ * record's documents in a multi-select under the row; the picked ids are
+ * posted as `{ attachments: [id, ...] }` with the draft, and the app puts
+ * those documents on it (and refuses one that is not the record's).
+ * Without `templates` the row offers
  * the empty draft only; without `draft` there is no row. `templates.preselect`
  * picks a template when the list is read (`"first"`, `"only"` or
  * `{ field, value }`), so the template draft button is ready without a pick;
@@ -283,6 +301,8 @@ export default {
 		return {
 			templates: [],
 			selectedTemplate: null,
+			attachmentOptions: [],
+			selectedAttachments: [],
 			drafting: false,
 			error: '',
 			unresolved: [],
@@ -346,6 +366,45 @@ export default {
 		draftSource() {
 			const source = this.content.draft
 			return source && typeof source === 'object' && source.url ? source : null
+		},
+
+		/**
+		 * The documents endpoint under `draft.attachments`, or null.
+		 *
+		 * @return {object|null}
+		 * @spec openspec/changes/mail-tab-attachments/specs/mail-tab-attachments/spec.md#requirement-the-mail-tab-puts-picked-documents-on-the-draft
+		 */
+		attachmentsSource() {
+			const source = this.draftSource && this.draftSource.attachments
+			return source && typeof source === 'object' && source.url ? source : null
+		},
+
+		/** @return {boolean} Whether the document picker shows. */
+		attachmentsEnabled() {
+			return this.attachmentsSource !== null
+		},
+
+		/** @return {string} The document field shown in the picker. */
+		attachmentLabelField() {
+			return (this.attachmentsSource && this.attachmentsSource.labelField) || 'name'
+		},
+
+		/** @return {string} The document field posted as its id. */
+		attachmentIdField() {
+			return (this.attachmentsSource && this.attachmentsSource.idField) || 'id'
+		},
+
+		/** @return {string} The picker's placeholder. */
+		attachmentPlaceholder() {
+			if (this.attachmentOptions.length === 0) {
+				return t('nextcloud-vue', 'No documents to attach')
+			}
+			return t('nextcloud-vue', 'Select documents (optional)…')
+		},
+
+		/** @return {string} The documents URL after tokens, to refetch on change. */
+		attachmentsUrl() {
+			return this.attachmentsSource ? interpolateUrlTokens(this.attachmentsSource.url, this.tokenContext) : ''
 		},
 
 		/** @return {boolean} Whether the template select and its button show. */
@@ -436,6 +495,13 @@ export default {
 				this.loadTemplates()
 			},
 		},
+
+		attachmentsUrl: {
+			immediate: true,
+			handler() {
+				this.loadAttachments()
+			},
+		},
 	},
 
 	methods: {
@@ -474,6 +540,46 @@ export default {
 				console.warn('[CnMailTab] could not read the templates', err)
 				this.templates = []
 			}
+		},
+
+		/**
+		 * Read the record's documents for the picker. A failed read leaves
+		 * the picker empty and the draft usable; picks no longer listed go.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/mail-tab-attachments/specs/mail-tab-attachments/spec.md#requirement-the-mail-tab-puts-picked-documents-on-the-draft
+		 */
+		async loadAttachments() {
+			if (!this.attachmentsSource) {
+				this.attachmentOptions = []
+				this.selectedAttachments = []
+				return
+			}
+			try {
+				const payload = await fetchEndpointSource(this.attachmentsSource, this.tokenContext)
+				this.attachmentOptions = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.results) ? payload.results : [])
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.warn('[CnMailTab] could not read the documents', err)
+				this.attachmentOptions = []
+			}
+			const idField = this.attachmentIdField
+			this.selectedAttachments = this.selectedAttachments
+				.filter((picked) => this.attachmentOptions.some((item) => item && picked && item[idField] === picked[idField]))
+		},
+
+		/**
+		 * The body posted with a draft: the picked documents' ids, if any.
+		 *
+		 * @return {object} `{}` or `{ attachments: [id, ...] }`.
+		 * @spec openspec/changes/mail-tab-attachments/specs/mail-tab-attachments/spec.md#requirement-the-mail-tab-puts-picked-documents-on-the-draft
+		 */
+		draftBody() {
+			if (!this.attachmentsEnabled || this.selectedAttachments.length === 0) {
+				return {}
+			}
+			const idField = this.attachmentIdField
+			return { attachments: this.selectedAttachments.map((item) => item[idField]) }
 		},
 
 		/**
@@ -546,15 +652,15 @@ export default {
 					import('@nextcloud/axios'),
 					import('@nextcloud/router'),
 				])
-				const { data } = await axios.post(generateUrl(path), {})
+				const { data } = await axios.post(generateUrl(path), this.draftBody())
 				this.unresolved = Array.isArray(data && data.unresolved) ? data.unresolved : []
 				if (data && data.draftUrl) {
 					window.open(data.draftUrl, '_blank', 'noopener')
 				}
 				/**
 				 * @event drafted A draft was made from a template. Carries the
-				 *   draft endpoint's response, including `draftUrl` and
-				 *   `unresolved` when the endpoint returns them.
+				 *   draft endpoint's response, including `draftUrl`,
+				 *   `unresolved` and `attachments` when the endpoint returns them.
 				 * @type {object}
 				 */
 				this.$emit('drafted', data)
