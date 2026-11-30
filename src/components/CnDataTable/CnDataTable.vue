@@ -161,7 +161,7 @@
 								colIndex === titleColumnIndex ? 'cn-table-head--title' : '',
 								alignClass(col),
 							]"
-							:style="{ ...(col.width ? { width: col.width } : {}), ...pinStyle(leadingCount + colIndex) }"
+							:style="{ ...(col.width ? { width: col.width, maxWidth: col.width } : {}), ...pinStyle(leadingCount + colIndex) }"
 							:aria-sort="ariaSortFor(col)"
 							:data-filtered="isColumnFiltered(col) ? 'true' : null"
 							:title="translateLabel(col.description) || null"
