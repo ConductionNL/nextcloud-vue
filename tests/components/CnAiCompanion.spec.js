@@ -64,6 +64,8 @@ afterEach(() => {
 
 describe('CnAiCompanion', () => {
 	beforeEach(() => {
+		// The health probe is shared per page (window); each test is a new page.
+		delete window.__cnAiCompanionHealthProbes
 		jest.clearAllMocks()
 		// One companion renders per page, and the claim lives on `window` so two
 		// separately-bundled copies can see each other. A test file is one
@@ -171,6 +173,16 @@ describe('CnAiCompanion', () => {
 			await fab.trigger('click')
 			expect(wrapper.vm.isPanelOpen).toBe(true)
 		}
+	})
+
+	it('sends one health probe for two companions on one page', async () => {
+		axios.get.mockResolvedValue({ status: 200, data: { status: 'ok' } })
+		mountCompanion()
+		mountCompanion()
+		await flushPromises()
+
+		const probes = axios.get.mock.calls.filter(([url]) => /chat\/health/.test(String(url)))
+		expect(probes).toHaveLength(1)
 	})
 
 	describe('the window loads on the first open', () => {
@@ -282,6 +294,9 @@ describe('CnAiCompanion', () => {
 				await failed.vm.$nextTick()
 			}
 
+			// The page shares one probe per chat app; a later, healthy probe is
+			// what this scenario needs, so forget the failed one.
+			delete window.__cnAiCompanionHealthProbes
 			axios.get.mockResolvedValue({ status: 200, data: { status: 'ok' } })
 			const healthy = mountCompanion()
 			for (let i = 0; i < 8; i++) {
