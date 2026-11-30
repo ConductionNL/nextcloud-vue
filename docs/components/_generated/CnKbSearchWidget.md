@@ -10,4 +10,4 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 | Name      | Type                                                                                           | Required | Default | Description                   |
 | --------- | ---------------------------------------------------------------------------------------------- | -------- | ------- | ----------------------------- |
-| `content` | `{endpoint?: string, queryParam?: string, bindTo?: string, minChars?: number, limit?: number}` |          | `\{\}`  | Persisted configuration blob. |
+| `content` | `{endpoint?: string, queryParam?: string, bindTo?: string, minChars?: number, limit?: number, suggestFrom?: (string\|object\|Array<string\|object>), suggestLimit?: number, suggestCaption?: string, suggestSnippets?: boolean}` |          | `\{\}`  | Persisted configuration blob. |
