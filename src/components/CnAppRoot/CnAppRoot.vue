@@ -430,7 +430,7 @@
 			  Gating (health probe, pageKind overrides) happens inside the
 			  component; app opt-in is via the `aiCompanion` prop (default off).
 			-->
-			<CnAiCompanion v-if="aiCompanion" :chatAppId="chatAppId" :defaultAgent="aiDefaultAgent" />
+			<CnAiCompanion v-if="mountsAiCompanion" :chatAppId="chatAppId" :defaultAgent="aiDefaultAgent" />
 
 			<!--
 			  Non-gating setup wizard (REQ-SETUP-NV-012 optional path). Shown
@@ -2297,6 +2297,18 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether the AI companion is mounted: `aiCompanion` is on and its chat
+		 * backend app is installed for this user. Without the backend the
+		 * companion renders nothing, so its chunk (~270 KB) is not loaded at all.
+		 *
+		 * @spec openspec/changes/no-calls-to-missing-apps-and-presence-beacon/specs/ai-companion/spec.md#requirement-the-companion-does-not-probe-a-backend-that-is-not-installed
+		 * @return {boolean}
+		 */
+		mountsAiCompanion() {
+			return this.aiCompanion === true && isAppInstalled(this.chatAppId || DEFAULT_CHAT_APP_ID)
+		},
+
 		/**
 		 * The look the app is drawn in: the `look` prop, else the manifest's
 		 * root `look`, else `nextcloud`. `board` puts `cn-look-board` on the
