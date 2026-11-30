@@ -28,6 +28,7 @@ registerDashboardWidget('calendar', {
 		externalIcsUrls: [],
 	},
 	displayName: 'Calendar',
+	translatable: ['title', 'headerLink.label'],
 	icon: 'Calendar',
 })
 

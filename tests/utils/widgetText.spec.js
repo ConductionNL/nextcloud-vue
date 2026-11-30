@@ -114,7 +114,24 @@ describe('getTranslatablePaths (REQ-TWT-002)', () => {
 		expect(getTranslatablePaths('link')).toContain('links[].label')
 		expect(getTranslatablePaths('menu')).toContain('items[].children[].label')
 		expect(getTranslatablePaths('divider')).toEqual(['headingText'])
-		expect(getTranslatablePaths('nc-widget')).toEqual(['customTitle'])
+		expect(getTranslatablePaths('nc-widget')).toEqual(['title', 'headerLink.label', 'customTitle'])
+		expect(getTranslatablePaths('calendar')).toEqual(['title', 'headerLink.label', 'customTitle'])
+		expect(getTranslatablePaths('chart')).toEqual(['props.categories[]', 'props.labels[]', 'props.series[].name', 'customTitle'])
+	})
+
+	it('resolves the header link label and the chart labels for the reader', () => {
+		require('../../src/components/CnWidgetGrid/registerDashboardWidgets.js')
+		const calendar = { headerLink: { label: { nl: 'Open agenda', en: 'Open calendar' }, href: '/apps/calendar/' } }
+		expect(resolveWidgetContent(calendar, getTranslatablePaths('calendar'), 'en', 'nl').headerLink).toEqual({ label: 'Open calendar', href: '/apps/calendar/' })
+		const chart = {
+			props: {
+				categories: [{ nl: 'Bezwaar', en: 'Objection' }, 'Woo'],
+				series: [{ name: { nl: 'Zaken', en: 'Cases' }, data: [3, 4] }],
+			},
+		}
+		const resolved = resolveWidgetContent(chart, getTranslatablePaths('chart'), 'nl', 'nl').props
+		expect(resolved.categories).toEqual(['Bezwaar', 'Woo'])
+		expect(resolved.series).toEqual([{ name: 'Zaken', data: [3, 4] }])
 	})
 })
 

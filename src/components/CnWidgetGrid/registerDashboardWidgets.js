@@ -144,6 +144,7 @@ registerDashboardWidget('chart', {
 		dataSource: { register: '', schema: '', filter: {}, bucket: { field: '', interval: 'month', metric: 'count', metricField: '' } },
 	},
 	displayName: 'Chart',
+	translatable: ['props.categories[]', 'props.labels[]', 'props.series[].name'],
 	icon: 'ChartLine',
 })
 

@@ -137,9 +137,12 @@ REQ-TWT-004: header `title`, `subtitle`, `cta.label`; text `text`; markdown `mar
 `label`, `links[].label`; links `sections[].title`, `sections[].links[].label`, `sections[].links[].description`;
 quicklinks `links[].label`; menu `title` and `items[].label` to three levels; banner `text`, `kicker`, `title`,
 `reason`; divider `headingText`; container `title`; tabs `tabs[].label`, `ariaLabel`; image `alt`; notepad `title`;
-stat `label`, `caption`; gauge and delta `label`; countdown `label`; tasks `emptyText`; dash tile `title`. Not translatable: URLs, file ids,
-colours, icons, register and schema names, numbers, dates, layout and visibility. A Nextcloud dashboard widget
-(`nc-widget`) has no translatable content of its own: its app translates it.
+stat `label`, `caption`; gauge and delta `label`; countdown `label`; tasks `emptyText`; dash tile `title`; calendar
+and Nextcloud dashboard widget (`nc-widget`) `title`, `headerLink.label`; chart `props.categories[]`, `props.labels[]`,
+`props.series[].name`. Not translatable: URLs, file ids, colours, icons, register and schema names, numbers, dates,
+layout and visibility. The items an `nc-widget` lists come from its app, which translates them. Calendar, nc-widget
+and the chart's static labels have no form field for these paths: a host writes them in the content, and the
+resolver still hands the renderer plain strings.
 
 #### Scenario: Every declared path has a form field
 
@@ -147,6 +150,13 @@ colours, icons, register and schema names, numbers, dates, layout and visibility
 - **WHEN** the registry test runs
 - **THEN** every declared path MUST be edited by a `CnTranslatableTextField` in the type's form, and no form MUST
   edit a translatable path with a plain field
+
+#### Scenario: A header link and chart labels in the reader's language
+
+- **GIVEN** a calendar placement with `headerLink: { label: { nl: 'Open agenda', en: 'Open calendar' }, href: '/apps/calendar/' }`
+  and a chart placement with `props.categories: [{ nl: 'Bezwaar', en: 'Objection' }]`
+- **WHEN** they render for a reader in English on a dashboard whose primary language is Dutch
+- **THEN** the header link MUST read "Open calendar" and the chart category "Objection"
 
 #### Scenario: A map never reaches a renderer
 
