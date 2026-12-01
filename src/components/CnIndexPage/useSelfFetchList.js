@@ -104,6 +104,22 @@ function unionFilterMaps(filterMaps) {
 }
 
 /**
+ * The keys of the columns a page declares that start visible: every declared
+ * column except one marked `hidden: true`, which is off until the person turns
+ * it on in the Columns tab.
+ *
+ * @param {Array<string|object>|null|undefined} columns The page's `columns`.
+ * @return {Array<string>} The keys, in declaration order.
+ * @spec openspec/changes/saved-view-columns-show/specs/index-page/spec.md
+ */
+export function configuredVisibleColumnKeys(columns) {
+	return (Array.isArray(columns) ? columns : [])
+		.filter((c) => !(c && typeof c === 'object' && c.hidden === true))
+		.map((c) => (typeof c === 'string' ? c : c && c.key))
+		.filter(Boolean)
+}
+
+/**
  * Self-fetch mode for CnIndexPage: when register+schema are set but no
  * `objects` prop was passed (manifest-driven pages), drive the list ourselves.
  *
@@ -231,10 +247,7 @@ export function useSelfFetchList(props, instance, inject, extras = {}) {
 	// (schema-driven table — every column starts visible).
 	// A column marked `hidden: true` is declared but starts outside the set,
 	// so it is off until the person turns it on in the Columns tab.
-	const configuredColumnKeys = (props.columns || [])
-		.filter((c) => !(c && typeof c === 'object' && c.hidden === true))
-		.map((c) => (typeof c === 'string' ? c : c && c.key))
-		.filter(Boolean)
+	const configuredColumnKeys = configuredVisibleColumnKeys(props.columns)
 
 	// Restore a persisted multi-column sort from the route query first (deep
 	// link / reload); fall back to a host-passed `sortKeys` prop, then the
@@ -365,6 +378,24 @@ export function useSelfFetchList(props, instance, inject, extras = {}) {
 	})
 
 	listHandle = list
+
+	// The page's columns can change after it opened: a saved view lays its
+	// own `columns` over the page (`overrides.columns`), and leaving the view
+	// puts the page's back. The visible-column set follows, as long as the
+	// person has not changed it in the Columns tab; otherwise a view's
+	// columns that the page's set does not name stay hidden, and the page's
+	// columns come back on top of the view's.
+	let seededColumnKeys = configuredColumnKeys.length ? configuredColumnKeys : null
+	watch(() => configuredVisibleColumnKeys(props.columns), (keys) => {
+		const next = keys.length ? keys : null
+		if (JSON.stringify(next) === JSON.stringify(seededColumnKeys)) {
+			return
+		}
+		if (JSON.stringify(list.visibleColumns.value) === JSON.stringify(seededColumnKeys)) {
+			list.visibleColumns.value = next
+		}
+		seededColumnKeys = next
+	})
 
 	// Default filters that name an app-config value (`@config.<key>?`) the
 	// page receives after it opened, such as a default pipeline the host reads
