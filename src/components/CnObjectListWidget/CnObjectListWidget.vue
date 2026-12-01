@@ -1831,7 +1831,31 @@ export default {
 				headerFilters: this.headerFilters,
 				limit: c.limit || 25,
 				objectId: this.objectCtx ? this.objectCtx.objectId : null,
+				// An endpoint list (`content.endpointSource`, no register/schema)
+				// reads page state through its url and params (`@page.portal`):
+				// the RESOLVED request is part of the query, so choosing another
+				// page filter value refetches the rows. Without it only the
+				// OpenRegister keys above changed the key, and the table kept the
+				// first answer (portaliq PtAvailability, live 1 Dec 2026).
+				endpoint: this.endpointRequestKey,
 			})
+		},
+
+		/**
+		 * The resolved url and params of `content.endpointSource` when the list
+		 * reads its rows from an app endpoint, else null.
+		 *
+		 * @return {{url: string, params: object}|null}
+		 * @spec openspec/changes/object-list-endpoint-rows/specs/object-list-widget/spec.md#requirement-a-list-can-read-its-rows-from-an-app-endpoint
+		 */
+		endpointRequestKey() {
+			const c = this.content || {}
+			const source = c.endpointSource
+			if ((c.register && c.schema) || !source || typeof source.url !== 'string' || source.url === '') {
+				return null
+			}
+			const request = resolveEndpointRequest({ url: source.url, method: source.method, params: source.params || {} }, this.tokenCtx)
+			return { url: request.url, params: request.params }
 		},
 	},
 
