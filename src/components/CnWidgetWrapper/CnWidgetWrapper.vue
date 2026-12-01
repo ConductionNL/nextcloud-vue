@@ -304,6 +304,34 @@ const TITLE_ICON_VARIANT_COLORS = {
 	neutral: 'var(--color-text-maxcontrast)',
 }
 
+/**
+ * The `--cn-widget-*` custom properties of a styleConfig.cssVars map. Other
+ * names, non-scalar values and values that load a resource are dropped.
+ *
+ * @param {object} vars name to value
+ * @return {object} style bindings
+ */
+function widgetCssVars(vars) {
+	const out = {}
+	if (!vars || typeof vars !== 'object' || Array.isArray(vars)) {
+		return out
+	}
+	for (const [name, value] of Object.entries(vars)) {
+		if (!/^--cn-widget-[a-z0-9-]+$/.test(name)) {
+			continue
+		}
+		if (typeof value !== 'string' && typeof value !== 'number') {
+			continue
+		}
+		const text = String(value).trim()
+		if (text === '' || /url\(|expression\(|[;{}]/i.test(text)) {
+			continue
+		}
+		out[name] = text
+	}
+	return out
+}
+
 export default {
 	name: 'CnWidgetWrapper',
 
@@ -597,7 +625,11 @@ export default {
 		/**
 		 * Style configuration for the wrapper.
 		 *
-		 * @type {{ backgroundColor: string, borderStyle: string, borderWidth: number, borderColor: string, borderRadius: number, padding: { top: number, right: number, bottom: number, left: number } }}
+		 * `cssVars` sets `--cn-widget-*` custom properties on this one widget
+		 * (other names are ignored), for a theme that styles widgets through
+		 * those properties, e.g. `{ '--cn-widget-accent-color': 'var(--color-error)' }`.
+		 *
+		 * @type {{ backgroundColor: string, borderStyle: string, borderWidth: number, borderColor: string, borderRadius: number, padding: { top: number, right: number, bottom: number, left: number }, cssVars: {[name: string]: (string|number)} }}
 		 */
 		styleConfig: {
 			type: Object,
@@ -1269,6 +1301,8 @@ export default {
 				const p = this.styleConfig.padding
 				styles.padding = `${p.top || 0}px ${p.right || 0}px ${p.bottom || 0}px ${p.left || 0}px`
 			}
+
+			Object.assign(styles, widgetCssVars(this.styleConfig.cssVars))
 
 			return styles
 		},
