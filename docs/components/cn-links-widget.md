@@ -2,7 +2,7 @@
 
 Sectioned link-collection widget with multiple layout styles.
 
-`content.linkLayout` is `card` (icon above the label), `card-row` (the icon in a 32px tinted square beside the label, with the link's `description` or its short address on a muted line under it), `text-card` (a plain card without icon: the label, the `description` under it, an optional `badge` pill and a chevron; CSS variables `--cn-links-widget-badge-background`, `--cn-links-widget-badge-color`, `--cn-links-widget-chevron-color`, `--cn-links-widget-text-card-gap`), `inline` or `icon-only`.
+`content.linkLayout` is `card` (icon above the label), `card-row` (the icon in a 32px tinted square beside the label, with the link's `description` or its short address on a muted line under it), `text-card` (a plain card without icon: the label, the `description` under it, an optional `badge` pill and a chevron; CSS variables `--cn-links-widget-badge-background`, `--cn-links-widget-badge-color`, `--cn-links-widget-chevron-color`, `--cn-links-widget-text-card-gap`), `tile` (a plain card with the icon centred over the label; CSS variables `--cn-links-widget-tile-gap` (12px), `--cn-links-widget-tile-icon-size` (30px), `--cn-links-widget-tile-icon-color` and `--cn-links-widget-tile-hover-border`, both defaulting to `--color-primary-element`), `inline` or `icon-only`.
 
 Part of the dashboard widget library (v2). Registered with the dashboard widget registry and consumed by LaunchPad's widget grid. See [the widget library overview](./cn-widget-grid.md) and `docs/architecture/cards-and-widgets.md`.
 
