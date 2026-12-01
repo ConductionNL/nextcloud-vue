@@ -103,6 +103,15 @@ describe('CnPageRenderer with a query preset', () => {
 		expect(validateManifestV2(withHidden).valid).toBe(true)
 	})
 
+	it('lets a preset open its rows on another detail page', () => {
+		const ORGS = { id: 'organisations', match: { type: 'organization' }, rowRoute: 'OrganisationDetail' }
+		expect(applyQueryPreset({ rowRoute: 'ClientDetail', queryPresets: [ORGS] }, ORGS).rowRoute).toBe('OrganisationDetail')
+		expect(applyQueryPreset({ rowRoute: 'ClientDetail', queryPresets: [ORGS] }, null).rowRoute).toBe('ClientDetail')
+		const withRoute = JSON.parse(JSON.stringify(manifest))
+		withRoute.pages[0].config.queryPresets = [{ ...WOO, rowRoute: 'WooDetail' }]
+		expect(validateManifestV2(withRoute).valid).toBe(true)
+	})
+
 	it('validates as a manifest key and refuses a preset without match', () => {
 		expect(validateManifestV2(manifest).valid).toBe(true)
 		const bad = JSON.parse(JSON.stringify(manifest))

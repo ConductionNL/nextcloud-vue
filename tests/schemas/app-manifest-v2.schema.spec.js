@@ -1485,7 +1485,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.209.0 lets an index page show its rows in sections by a field (config.rowGroups; table-row-groups).
 		// 2.210.0 lets a walkthrough step carry a keyboard line (steps[].keys) and an anchor the card is placed beside (steps[].anchor).
 		// 2.211.0 lets an action require a permission before it writes, and an open-form act on a looked-up record (requires, requiresReason; cross-app-quick-actions).
-		expect(schema.version).toBe('2.211.0')
+		// 2.212.0 lets a query preset name the page its rows open (queryPresets[].rowRoute; query-preset-row-route).
+		expect(schema.version).toBe('2.212.0')
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {
