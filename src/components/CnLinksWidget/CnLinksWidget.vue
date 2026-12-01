@@ -30,7 +30,7 @@
 						:title="linkLayout === 'icon-only' ? link.label : null"
 						@click="onLinkClick($event, link.url)">
 						<span
-							v-if="linkLayout !== 'inline-no-icon' || resolveIconType(link.icon) !== null"
+							v-if="linkLayout !== 'text-card' && (linkLayout !== 'inline-no-icon' || resolveIconType(link.icon) !== null)"
 							class="cn-links-widget__icon-wrap"
 							:style="iconWrapStyle">
 							<img
@@ -49,6 +49,19 @@
 							<span class="cn-links-widget__label">{{ link.label }}</span>
 							<span class="cn-links-widget__description">{{ link.description || shortUrl(link.url) }}</span>
 						</span>
+						<template v-else-if="linkLayout === 'text-card'">
+							<span class="cn-links-widget__text">
+								<span class="cn-links-widget__label">{{ link.label }}</span>
+								<span v-if="link.description" class="cn-links-widget__description">{{ link.description }}</span>
+							</span>
+							<span v-if="link.badge" class="cn-links-widget__badge">{{ link.badge }}</span>
+							<svg
+								class="cn-links-widget__chevron"
+								width="18"
+								height="18"
+								viewBox="0 0 24 24"
+								aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z" /></svg>
+						</template>
 						<span v-else-if="linkLayout !== 'icon-only'" class="cn-links-widget__label">
 							{{ link.label }}
 						</span>
@@ -70,15 +83,17 @@ import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import { isSafeRelativePath } from '../../utils/widgetUrl.js'
 import { isCustomIconUrl } from '../CnWidgetGrid/widgetIcons.js'
 
-const VALID_LAYOUTS = Object.freeze(['card', 'card-row', 'inline', 'icon-only'])
+const VALID_LAYOUTS = Object.freeze(['card', 'card-row', 'text-card', 'tile', 'inline', 'icon-only'])
 const VALID_SIZES = Object.freeze(['small', 'medium', 'large'])
 const ICON_PX = Object.freeze({ small: 24, medium: 40, large: 64 })
 
 /**
  * CnLinksWidget — multi-column grid of curated link cards organised into named
- * sections. Renders four layout modes (`card`, `card-row`, `inline`,
- * `icon-only`). `card-row` is a card with the icon in a tinted square beside
- * the label and one muted line under it: the description, else the address.
+ * sections. Renders five layout modes (`card`, `card-row`, `text-card`,
+ * `inline`, `icon-only`). `card-row` is a card with the icon in a tinted square
+ * beside the label and one muted line under it: the description, else the
+ * address. `text-card` is a plain card without icon: the label, the
+ * description under it, an optional `badge` pill and a chevron.
  *
  * Empty sections are filtered at render time but retained in config. Icon
  * resolution: URL-shaped icons render as `<img>`, otherwise registry names
@@ -148,7 +163,7 @@ export default {
 		/**
 		 * The validated link layout (default `card`).
 		 *
-		 * @return {string} one of card/card-row/inline/icon-only.
+		 * @return {string} one of card/card-row/text-card/tile/inline/icon-only.
 		 */
 		linkLayout() {
 			const declared = this.content?.linkLayout
@@ -455,6 +470,88 @@ export default {
 .cn-links-widget__link--card-row .cn-links-widget__icon-wrap :is(svg, img) {
 	width: 18px;
 	height: 18px;
+}
+
+/* `tile`: a plain card with the icon centred over the label, all tiles of a
+   row equally tall (kvk/LpStart "Snel naar"). */
+.cn-links-widget--tile .cn-links-widget__items {
+	gap: var(--cn-links-widget-tile-gap, 12px);
+}
+
+.cn-links-widget__link--tile {
+	flex-direction: column;
+	justify-content: center;
+	gap: 10px;
+	padding: 18px 12px 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large, 8px);
+	background-color: var(--color-main-background);
+	text-align: center;
+}
+
+.cn-links-widget__link--tile:hover,
+.cn-links-widget__link--tile:focus-visible {
+	border-color: var(--cn-links-widget-tile-hover-border, var(--color-primary-element));
+	background-color: var(--color-main-background);
+}
+
+.cn-links-widget__link--tile .cn-links-widget__icon-wrap {
+	width: var(--cn-links-widget-tile-icon-size, 30px) !important;
+	height: var(--cn-links-widget-tile-icon-size, 30px) !important;
+	color: var(--cn-links-widget-tile-icon-color, var(--color-primary-element));
+}
+
+.cn-links-widget__link--tile .cn-links-widget__icon-wrap :is(svg, img) {
+	width: var(--cn-links-widget-tile-icon-size, 30px);
+	height: var(--cn-links-widget-tile-icon-size, 30px);
+}
+
+.cn-links-widget__link--tile .cn-links-widget__label {
+	white-space: normal;
+}
+
+/* `text-card`: a plain card without icon, label and description stacked,
+   an optional badge pill and a chevron (kvk/LpStart "Werkinstructies"). */
+.cn-links-widget--text-card .cn-links-widget__items {
+	gap: var(--cn-links-widget-text-card-gap, 10px);
+}
+
+.cn-links-widget__link--text-card {
+	gap: 12px;
+	padding: 14px 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large, 8px);
+	background-color: var(--color-main-background);
+}
+
+.cn-links-widget__link--text-card .cn-links-widget__text {
+	flex: 1;
+}
+
+.cn-links-widget__link--text-card .cn-links-widget__label {
+	font-size: 15px;
+	font-weight: 500;
+}
+
+.cn-links-widget__link--text-card .cn-links-widget__description {
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+}
+
+.cn-links-widget__badge {
+	flex: none;
+	padding: var(--cn-links-widget-badge-padding, 2px 8px);
+	border-radius: var(--cn-links-widget-badge-radius, 10px);
+	line-height: var(--cn-links-widget-badge-line-height, inherit);
+	background: var(--cn-links-widget-badge-background, var(--color-warning));
+	color: var(--cn-links-widget-badge-color, var(--color-main-text));
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.cn-links-widget__chevron {
+	flex: none;
+	fill: var(--cn-links-widget-chevron-color, var(--color-primary-element));
 }
 
 .cn-links-widget__text {

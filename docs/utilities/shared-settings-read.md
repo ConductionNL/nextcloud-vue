@@ -34,3 +34,6 @@ import { sharedSettingsRead } from '@conduction/nextcloud-vue'
 const url = generateUrl('/apps/myapp/api/settings')
 const { data } = await sharedSettingsRead(url, () => axios.get(url))
 ```
+
+
+A page that already has the answers (from its initial state) can hand them over first with [`seedSettingsReads`](./seed-settings-reads.md).

@@ -2659,6 +2659,9 @@ export default {
 			label = this.translate(label)
 			const link = this.rowActionLink(action, row)
 			if (link) {
+				if (link.pageLoad) {
+					return { label, tag: 'a', attrs: { href: link.href } }
+				}
 				return link.external
 					? { label, tag: 'a', attrs: { href: link.href, target: '_blank', rel: 'noopener' } }
 					: { label, tag: 'router-link', attrs: { to: link.to } }

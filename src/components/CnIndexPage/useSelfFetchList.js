@@ -328,7 +328,10 @@ export function useSelfFetchList(props, instance, inject, extras = {}) {
 			const params = (route && route.params) || {}
 			const ctx = tokenCtx()
 			const queryFilters = resolveQueryFilters(route && route.query, ctx)
-			const base = resolveFilterMap(props.filter, params, ctx)
+			// The pressed segment (`segmentFilters`) narrows after the page's
+			// own filter and before the quick-filter tab, so both apply.
+			const segmentFilter = instance && instance.proxy ? instance.proxy.activeSegmentFilter : null
+			const base = { ...resolveFilterMap(props.filter, params, ctx), ...(segmentFilter ? resolveFilterMap(segmentFilter, params, ctx) : {}) }
 			// A folder-sidebar scope declaring `searchFields` narrows what the
 			// search box searches over while that scope is active. Read off the
 			// instance, like `$route` above, because the active scope is the

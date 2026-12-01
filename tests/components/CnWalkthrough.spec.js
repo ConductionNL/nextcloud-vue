@@ -36,6 +36,14 @@ describe('CnWalkthrough', () => {
 		expect(w.text()).toContain('1 / 3')
 	})
 
+	it('is a dialog that is not modal, so the spotlit page stays reachable', async () => {
+		const w = factory()
+		await w.vm.$nextTick()
+		const root = w.find('.cn-walkthrough')
+		expect(root.attributes('role')).toBe('dialog')
+		expect(root.attributes('aria-modal')).toBe('false')
+	})
+
 	it('computes four framing strips around a target rect (cutout, not z-index)', () => {
 		const w = factory()
 		w.vm.wt.next() // → click-it (anchored)

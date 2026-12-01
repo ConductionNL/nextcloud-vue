@@ -729,10 +729,10 @@ export default {
 			default: false,
 		},
 
-		/** Version card heading. */
+		/** Version card heading. Empty: the card's own "Version information", translated at render. */
 		versionTitle: {
 			type: String,
-			default: () => t('nextcloud-vue', 'Version information'),
+			default: '',
 		},
 
 		/** Version card description. Defaults to "Information about the current <appName> installation". */

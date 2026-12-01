@@ -114,7 +114,14 @@
 					:requestHint="content.endpointSource.requestHint ? effectiveTranslate(content.endpointSource.requestHint) : ''"
 					:requestDisabled="epBlocked"
 					@request="epRequest" />
-				<NcLoadingIcon v-else-if="displayLoading" :size="22" />
+				<!-- The spinner sits in a box of the number's line height, so the
+				     tile is as tall loading as loaded (no layout shift). -->
+				<span
+					v-else-if="displayLoading"
+					class="cn-kpi-card__value cn-stat-widget__loading"
+					data-testid="cn-stat-widget-loading">
+					<NcLoadingIcon :size="22" />
+				</span>
 				<span v-else-if="displayError" class="cn-stat-widget__error" :title="displayError">—</span>
 				<template v-else>
 					<!-- Badge mode: the value is a state name, so it reads as the
@@ -173,6 +180,16 @@
 				data-testid="cn-stat-widget-caption">
 				{{ resolvedCaption }}
 			</span>
+			<!-- While loading, an invisible line holds the place of the stacked
+			     caption and of the note, so the tile does not grow when they arrive. -->
+			<span
+				v-if="displayLoading && isStacked && captionSourceText"
+				class="cn-kpi-card__label cn-stat-widget__caption cn-kpi-card__caption-line cn-stat-widget__line--placeholder"
+				aria-hidden="true">&nbsp;</span>
+			<span
+				v-if="displayLoading && resolvedNote"
+				class="cn-kpi-card__label cn-stat-widget__note cn-kpi-card__caption-line cn-stat-widget__line--placeholder"
+				aria-hidden="true">&nbsp;</span>
 			<!-- A second caption line (`content.note`), as LpStart's "3
 			     deadlines this week" under the count. Static text for now. -->
 			<span
@@ -2663,6 +2680,18 @@ export default {
    error dash is literally a `cn-kpi-card__value`, and two components showing
    the same failure at two different sizes is the drift this consolidation
    exists to remove. Only the colour differs: a failure is not a number. */
+/* The loading spinner in a box of the number's line height (no layout shift). */
+.cn-stat-widget__loading {
+	display: inline-flex;
+	align-items: center;
+	min-height: calc(var(--cn-kpi-value-line, 1.1) * 1em);
+}
+
+/* The place of a caption or note line that arrives with the data. */
+.cn-stat-widget__line--placeholder {
+	visibility: hidden;
+}
+
 .cn-stat-widget__error {
 	font-size: var(--cn-kpi-value-size, 2rem);
 	font-weight: var(--cn-kpi-value-weight, 700);

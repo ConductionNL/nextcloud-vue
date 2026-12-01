@@ -1831,7 +1831,10 @@ export default {
 		 * @return {string} Resolved name(s), '…' while loading.
 		 */
 		relationLabel(raw) {
-			const one = (v) => this.relatedLabels[v] || '…'
+			const one = (v) => {
+				const id = this.relationIdOf(v)
+				return this.relatedLabels[id] || this.inlineRelationLabel(v) || '…'
+			}
 			return Array.isArray(raw) ? raw.map(one).join(', ') : one(raw)
 		},
 
@@ -1848,8 +1851,46 @@ export default {
 				return false
 			}
 			const raw = this.fieldValues[field.key]
-			const ids = Array.isArray(raw) ? raw : (raw ? [raw] : [])
-			return ids.some((id) => id && !(id in this.relatedLabels))
+			const values = Array.isArray(raw) ? raw : (raw ? [raw] : [])
+			return values.some((v) => {
+				const id = this.relationIdOf(v)
+				return id && !(id in this.relatedLabels) && this.inlineRelationLabel(v) === null
+			})
+		},
+
+		/**
+		 * The id of a relation value. A page that reads its object with
+		 * `_extend[]=<field>` gets the referenced object inline instead of its
+		 * uuid; its id is that object's `@self.id` or `id`.
+		 *
+		 * @param {string|number|object} v A relation value: an id or an inlined object.
+		 * @return {string|number|null} The id, or null when an inlined object carries none.
+		 * @spec openspec/changes/data-widget-extended-relation/specs/data-widget/spec.md#requirement-an-extended-relation-shows-its-name
+		 */
+		relationIdOf(v) {
+			if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
+				const self = (v['@self'] && typeof v['@self'] === 'object') ? v['@self'] : {}
+				const id = self.id || v.id || v.uuid
+				return (id === undefined || id === null || id === '') ? null : id
+			}
+			return v
+		},
+
+		/**
+		 * The display name of an inlined (extended) relation object, read from the
+		 * object itself so no lookup is needed; null for a plain id.
+		 *
+		 * @param {string|number|object} v A relation value.
+		 * @return {string|null} The name, or null.
+		 * @spec openspec/changes/data-widget-extended-relation/specs/data-widget/spec.md#requirement-an-extended-relation-shows-its-name
+		 */
+		inlineRelationLabel(v) {
+			if (v === null || typeof v !== 'object' || Array.isArray(v)) {
+				return null
+			}
+			const id = this.relationIdOf(v)
+			const name = this.objectDisplayName(v, id === null ? '' : String(id))
+			return name || null
 		},
 
 		/**
@@ -1969,7 +2010,7 @@ export default {
 		 * @return {object|null} `{ id, label }` or null when unset.
 		 */
 		relationSelectedOption(field) {
-			const v = this.editData[field.key]
+			const v = this.relationIdOf(this.editData[field.key])
 			if (!v) {
 				return null
 			}
@@ -2014,9 +2055,16 @@ export default {
 					continue
 				}
 				const raw = this.fieldValues[key]
-				const ids = Array.isArray(raw) ? raw : (raw ? [raw] : [])
-				for (const id of ids) {
+				const values = Array.isArray(raw) ? raw : (raw ? [raw] : [])
+				for (const value of values) {
+					const id = this.relationIdOf(value)
 					if (!id || (id in this.relatedLabels) || jobs.some((j) => j.id === id)) {
+						continue
+					}
+					// An inlined (extended) object names itself: no read needed.
+					const inline = this.inlineRelationLabel(value)
+					if (inline !== null) {
+						this.relatedLabels[id] = inline
 						continue
 					}
 					jobs.push({ reg: parts[0], sch: parts[1], id })

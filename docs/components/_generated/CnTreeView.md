@@ -37,7 +37,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `select`              | —       | Emitted on row click. Payload is the selected node object.          |
 | `update:expanded-ids` | —       | `v-model:expanded-ids` counterpart. Payload is the new full set.    |
 | `update:selected-id`  | —       | `v-model:selected-id` counterpart. Payload is the new id (or null). |
-| `update:nodes`        | —       |                                                                     |
+| `update:nodes`        | —       | `v-model:nodes` counterpart. Payload is the reordered tree.         |
 | `move`                | —       | A row moved. Save the order here.                                   |
 
 ### Slots

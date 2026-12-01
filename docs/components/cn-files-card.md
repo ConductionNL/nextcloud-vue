@@ -42,6 +42,15 @@ A host that must see every opening of a file (an audit, a watermark) names its v
   "props": { "viewUrl": "/apps/decidiq/api/papers/{schema}/{objectId}/{fileId}/view" } }
 ```
 
+## Files of related records
+
+`related` (`{ schema, ids }`) lists, after the object's own files, the files stored on the records of `schema` (same register) that `ids` names, each file once. An expense claim shows its receipts' images this way. Add still attaches to the object itself; with a `viewUrl` a related file opens at its own record's path. Write it nested, so a record without related ids still shows its own files (a top-level token prop without a value holds the widget back):
+
+```json
+{ "id": "claim-receipt-files", "type": "integration", "integrationId": "files", "title": "Receipt evidence",
+  "props": { "related": { "schema": "Receipt", "ids": "@object.receiptIds" } } }
+```
+
 ## Display props
 
 | Prop | Type | Default | Notes |
@@ -52,6 +61,7 @@ A host that must see every opening of a file (an audit, a watermark) names its v
 | `apiBase` (`api-base`) | String | `'/apps/openregister/api'` | Base API URL. |
 | `addable` | Boolean | `false` | Show an add button in the card header that attaches picked files to the object. |
 | `addLabel` (`add-label`) | String | "Add file" | Pre-translated label of the add button. |
+| `related` | Object | `null` | `{ schema, ids }`: related records whose files are listed after the object's own. |
 
 ## Slots
 

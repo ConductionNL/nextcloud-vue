@@ -1,6 +1,13 @@
 {
   "translations": {
+    "Do not disturb": "Do not disturb",
+    "Offline": "Offline",
+    "Present": "Present",
     "Language of the texts": "Language of the texts",
+    "Make primary": "Make primary",
+    "Remove language": "Remove language",
+    "Add language": "Add language",
+    "Actions for {language}": "Actions for {language}",
     "primary language": "primary language",
     "{filled} of {total}": "{filled} of {total}",
     "An empty field shows the {primary} text. Readers see the language of their Nextcloud.": "An empty field shows the {primary} text. Readers see the language of their Nextcloud.",
@@ -744,6 +751,8 @@
     "Remove rule": "Remove rule",
     "Required": "Required",
     "Restrictive schema:": "Restrictive schema:",
+    "Join": "Join",
+    "Join {title}": "Join {title}",
     "Retry": "Retry",
     "Not found": "Not found",
     "This item does not exist or has been deleted.": "This item does not exist or has been deleted.",
@@ -1714,6 +1723,7 @@
     "Opening the run": "Opening the run",
     "Zoom out": "Zoom out",
     "Reset zoom": "Reset zoom",
+    "Reset zoom from {percent}%": "Reset zoom from {percent}%",
     "Zoom in": "Zoom in",
     "Show the flow controls": "Show the flow controls",
     "A field this step asks for is no longer available in the schema.": "A field this step asks for is no longer available in the schema.",
@@ -1982,6 +1992,7 @@
     "Hide this group until tomorrow": "Hide this group until tomorrow",
     "Hide until tomorrow": "Hide until tomorrow",
     "Covering for {person}": "Covering for {person}",
+    "For {person}, until {date}": "For {person}, until {date}",
     "Hidden until tomorrow": "Hidden until tomorrow",
     "Show {group} again": "Show {group} again",
     "the applicant": "the applicant",
@@ -3064,7 +3075,15 @@
     "Not running": "Not running",
     "1 entry waiting to be sent": "1 entry waiting to be sent",
     "{count} entries waiting to be sent": "{count} entries waiting to be sent",
-    "The time could not be kept on this device. The timer is paused; try Stop again.": "The time could not be kept on this device. The timer is paused; try Stop again."
+    "The time could not be kept on this device. The timer is paused; try Stop again.": "The time could not be kept on this device. The timer is paused; try Stop again.",
+    "This widget can only be shown on the Nextcloud dashboard itself.": "This widget can only be shown on the Nextcloud dashboard itself.",
+    "No widget selected": "No widget selected",
+    "No items available": "No items available",
+    "Step {current} of {total}, current step: {name}": "Step {current} of {total}, current step: {name}",
+    "{count} missed": "{count} missed",
+    "missed: {names}": "missed: {names}",
+    "Missed": "Missed",
+    "You do not have permission to do this.": "You do not have permission to do this."
   },
   "plurals": {
     "{count} member": [

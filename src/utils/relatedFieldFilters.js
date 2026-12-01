@@ -161,12 +161,19 @@ export function relatedKeysIn(query) {
  * server names the definition by id, and an id is not a sentence anyone can
  * act on.
  *
+ * OpenRegister's `_element` refusals (ArrayElementFilter) name the parameter's
+ * shape and never a definition id. When the message names none and exactly
+ * one field asks something, that field is the only one the refused request
+ * carried, so it is named. With two or more filled, which one was refused is
+ * not known, and none is named.
+ *
  * @param {object} [options] The inputs.
  * @param {object} [options.error] What the object store recorded for the list.
  * @param {Array<object>} [options.definitions] The type's definitions.
+ * @param {object} [options.values] The entered values, by definition id.
  * @return {{name: string, message: string}|null} The refusal, or null.
  */
-export function readRelatedRefusal({ error, definitions } = {}) {
+export function readRelatedRefusal({ error, definitions, values } = {}) {
 	if (!error) {
 		return null
 	}
@@ -174,9 +181,14 @@ export function readRelatedRefusal({ error, definitions } = {}) {
 	if (message === '' || (!message.includes('_related') && !message.includes('_element'))) {
 		return null
 	}
-	const named = (Array.isArray(definitions) ? definitions : []).find((definition) => {
+	const list = Array.isArray(definitions) ? definitions : []
+	let named = list.find((definition) => {
 		const id = definitionId(definition)
 		return id !== '' && message.includes(id)
 	})
+	if (!named && values) {
+		const filled = list.filter((definition) => isFilled(values[definitionId(definition)]))
+		named = filled.length === 1 ? filled[0] : undefined
+	}
 	return { name: String(named?.name || ''), message }
 }

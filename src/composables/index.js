@@ -7,7 +7,7 @@ export { useBuildiqEditAvailability } from './useBuildiqEditAvailability.js'
 // @deprecated Use `useBuildiqEditAvailability`.
 export { useOpenBuildEditAvailability } from './useBuildiqEditAvailability.js'
 export { CN_AI_CONTEXT_KEY, useAiContext } from './useAiContext.js'
-export { useAiChatStream } from './useAiChatStream.js'
+export { AI_TOOL_CALL_EVENT, AI_TOOL_RESULT_EVENT, useAiChatStream } from './useAiChatStream.js'
 export {
 	chatApiBase,
 	chatHealthUrl,

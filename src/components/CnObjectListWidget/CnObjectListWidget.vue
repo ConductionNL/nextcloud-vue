@@ -153,6 +153,7 @@
 						:sortOrder="localSort.dir || 'asc'"
 						borderless
 						:rowTitle="rowTitle"
+						:rowMark="rowMark"
 						:fitWidth="fitWidthActive"
 						:fixedLayout="fixedLayoutActive"
 						:hideHeader="content.hideHeader === true"
@@ -197,6 +198,7 @@
 					:sortOrder="localSort.dir || 'asc'"
 					borderless
 					:rowTitle="rowTitle"
+					:rowMark="rowMark"
 					:fitWidth="fitWidthActive"
 					:fixedLayout="fixedLayoutActive"
 					:hideHeader="content.hideHeader === true"
@@ -284,7 +286,7 @@
 				@click="onViewAll">
 				{{ viewAllLabel }}
 			</button>
-			<p v-else-if="hiddenCount > 0 && !showPager" class="cn-object-list-widget__more">
+			<p v-else-if="hiddenCount > 0 && !showPager && !pagerOff" class="cn-object-list-widget__more">
 				{{ moreLabel }}
 			</p>
 		</template>
@@ -441,8 +443,10 @@ import { useWriteFeedback } from '../../composables/useWriteFeedback.js'
 import innerHeading from '../../mixins/innerHeading.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/index.js'
+import { readSchemaShared } from '../../store/useObjectStore.js'
 import { actionLink, dispatchAction, hasActionTargetTokens } from '../../utils/actionsDispatcher.js'
 import { createConfirmationFor } from '../../utils/createConfirmation.js'
+import { dueStateForRow } from '../../utils/dueRule.js'
 import { fillCountLabel } from '../../utils/fillCountLabel.js'
 import { formatMoney } from '../../utils/formatMetric.js'
 import { headerFilterParams, nextHeaderFilters } from '../../utils/headerFilterState.js'
@@ -498,6 +502,7 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
  * }
  * ```
  */
+
 /** How long after a 5xx the list reads again (the default poll interval). */
 const UNAVAILABLE_RETRY_MS = 60 * 1000
 
@@ -775,6 +780,22 @@ export default {
 		 */
 		rowTitle() {
 			return ['plain', 'text', 'strong'].includes(this.content.rowTitle) ? this.content.rowTitle : 'link'
+		},
+
+		/**
+		 * The row mark (`content.rowMark`, a due rule `{ field, soonDays?,
+		 * variantWhen? }`): each row draws a bar in the colour of its date's
+		 * state (overdue, soon, ok); a row without a readable date draws none.
+		 * Null without a field.
+		 *
+		 * @return {Function|null}
+		 */
+		rowMark() {
+			const rule = this.content?.rowMark
+			if (!rule || typeof rule.field !== 'string' || rule.field === '') {
+				return null
+			}
+			return (row) => dueStateForRow(row, rule)
 		},
 
 		/**
@@ -1457,10 +1478,20 @@ export default {
 		 * @return {boolean}
 		 */
 		showPager() {
-			if (this.totalPages <= 1) {
+			if (this.pagerOff || this.totalPages <= 1) {
 				return false
 			}
 			return this.fitRows === null || this.fitRows >= this.rows.length
+		},
+
+		/**
+		 * `content.pager: false`: the list shows its first page only, without
+		 * the pager or the "+N more" line (a header link leads to the rest).
+		 *
+		 * @return {boolean}
+		 */
+		pagerOff() {
+			return (this.content || {}).pager === false
 		},
 
 		/** Whether the designed empty state is what the widget is showing. */
@@ -2762,8 +2793,11 @@ export default {
 			// has one; a backend that does not know the parameter ignores it.
 			const url = generateUrl('/apps/openregister/api/schemas/{sch}', { sch: c.schema })
 			const params = c.register ? { register: c.register } : undefined
-			const res = await axios.get(url, params ? { params } : undefined)
-			return (res && res.data) || null
+			// Lists on one page that show the same schema share the read in flight
+			// (pipelinq's Sales dashboard read schemas/ticket three times at once),
+			// and so do the store's own schema reads (a form widget beside them).
+			return readSchemaShared(c.register || '', c.schema, () => axios.get(url, params ? { params } : undefined)
+				.then((res) => (res && res.data) || null))
 		},
 
 		/**
@@ -3244,6 +3278,9 @@ export default {
 			const link = actionLink(action, { router: this.$router || null })
 			if (!link) {
 				return {}
+			}
+			if (link.pageLoad) {
+				return { href: link.href }
 			}
 			return link.external ? { href: link.href, linkTarget: '_blank' } : { to: link.to }
 		},

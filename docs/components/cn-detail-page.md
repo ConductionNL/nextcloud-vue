@@ -86,6 +86,7 @@ A record page can carry forty actions in one menu, and then nobody finds the one
 | 2. Quick actions | At most three buttons that are always visible. | `quickActions` |
 | `quickActionsFrom` | String | `''` | A field path, read like a `visibleWhen` field, whose list of `headerActions` ids picks this record's quick actions in that order (manifest `config.quickActionsFrom`, e.g. `@context.caseType.quickActions`, so a case type names the actions its cases need most). Only declared header actions are taken: an id nobody declares, or an action written out in the data, is dropped. An empty or missing list keeps `quickActions`. |
 | `primaryActionFrom` | String | `''` | A field path, read like a `visibleWhen` field, naming the declared header action drawn as this record's primary button (manifest `config.primaryActionFrom`, e.g. `@context.caseType.primaryAction`, so a case type picks the act its cases lead with). Only an id of `headerActions` is taken, and only while that action's own `visibleWhen` shows it, so the data never widens who may act; otherwise the stage's primary action and `primaryAction` stay. `quickActionsFrom` also takes a list of paths, read in order: the first that names a declared action wins. |
+| `transitionActionsFrom` | String | `''` | A field path, read like a `visibleWhen` field, whose list of `{ id, label, to \| transition, reason?, icon?, successMessage? }` entries joins this record's header actions as actions of type `transition` (manifest `config.transitionActionsFrom`, e.g. `@context.caseType.transitionActions`, so a case type declares its own lifecycle buttons). Only `transition` actions are ever built from record data; an id the page declares itself wins. `quickActionsFrom` and `primaryActionFrom` can name these ids. |
 | 3. The rest | The overflow menu, in named groups. | `group` on a header action |
 | 4. Admin actions | The last group of that menu, for admins only. | `adminOnly` on a header action |
 
@@ -232,6 +233,16 @@ The count is read again for another record and after a page refresh.
 The column sits to the right of the body and holds facts: the deadline, the requester, the handler, the links. A string names a widget declared in the page's `widgets`, which is how a `custom` widget gets there. An object is a widget definition of its own.
 
 The column drops under the body when the page is too narrow for both. That is decided by the room the page has, not by the viewport, so it also holds beside an open sidebar. A `layout` grid keeps working next to it.
+
+### A card that folds
+
+A card in the body grid or the side column whose widget says `collapsible: true` draws a chevron in its header that
+folds the card to its header and opens it again; `collapsed: true` draws it folded first. The fold lasts for the visit.
+A tab panel (bare widget) has no card to fold and ignores both keys.
+
+```json
+{ "id": "tasks", "type": "tasks", "title": "Tasks", "collapsible": true, "collapsed": true }
+```
 
 ## A widget title that depends on the record
 

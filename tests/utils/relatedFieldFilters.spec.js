@@ -127,6 +127,35 @@ describe('a refused filter is not an empty result', () => {
 		expect(refusal.name).toBe('bouwkosten')
 	})
 
+	it('names the one filled field when the refusal names no definition', () => {
+		// OpenRegister's _element refusals name the parameter, never a definition id.
+		const refusal = readRelatedRefusal({
+			error: { response: { data: { error: "'_element[properties]' must name the fields one of its elements carries." } } },
+			definitions: DEFINITIONS,
+			values: { 'pd-1': { gte: '100000', lte: '' }, 'pd-2': { gte: '', lte: '' } },
+		})
+		expect(refusal.name).toBe('bouwkosten')
+	})
+
+	it('names no field when two are filled and the refusal names neither', () => {
+		const refusal = readRelatedRefusal({
+			error: { response: { data: { error: "'_element[properties]' must name the fields one of its elements carries." } } },
+			definitions: DEFINITIONS,
+			values: { 'pd-1': { gte: '100000' }, 'pd-2': { lte: '40' } },
+		})
+		expect(refusal.name).toBe('')
+		expect(refusal.message).toContain('_element')
+	})
+
+	it('names the field the message names, even with another one filled', () => {
+		const refusal = readRelatedRefusal({
+			error: { response: { data: { error: 'Malformed _related block for pd-2' } } },
+			definitions: DEFINITIONS,
+			values: { 'pd-1': { gte: '100000' } },
+		})
+		expect(refusal.name).toBe('oppervlakte')
+	})
+
 	it('says nothing when the last fetch was not refused', () => {
 		expect(readRelatedRefusal({ error: null, definitions: DEFINITIONS })).toBeNull()
 	})

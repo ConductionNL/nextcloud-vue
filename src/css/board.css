@@ -331,6 +331,14 @@
 	cursor: pointer;
 }
 
+/* Nextcloud's input focus adds only a ring in the background colour, which a
+   native checkbox does not offset with a border change: draw an outline
+   (WCAG 2.4.7, 1.4.11). */
+.cn-board-view .cn-board-view__select:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: 2px;
+}
+
 /* Board look: the board draws no checkbox. It shows on a hovered card, on a
    card holding focus (so Tab still reaches it), once anything is selected, and
    always where there is no hover. Collapsed rather than hidden, so it stays in

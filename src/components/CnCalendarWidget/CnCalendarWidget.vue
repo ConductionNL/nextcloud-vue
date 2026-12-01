@@ -146,18 +146,28 @@
 					:class="{ 'cn-calendar-widget__list--stacked': stackedLayout, 'cn-calendar-widget__list--start': startTimeLayout }"
 					data-testid="cn-calendar-widget-list">
 					<template v-for="group in agendaGroups" :key="group.iso">
-						<li v-if="agendaGroups.length > 1" class="cn-calendar-widget__agenda-header">
+						<li v-if="agendaGroups.length > 1 && !startTimeLayout" class="cn-calendar-widget__agenda-header">
 							{{ group.label }}
 						</li>
 						<li
 							v-for="event in group.events"
 							:key="event.uid + '-' + event.start"
-							class="cn-calendar-widget__list-row">
-							<span class="cn-calendar-widget__list-time">{{ startTimeLayout ? formatTime(event) : formatTimeRange(event, ' - ') }}</span>
+							class="cn-calendar-widget__list-row"
+							:class="{ 'cn-calendar-widget__list-row--join': showsJoin(event) }">
+							<span class="cn-calendar-widget__list-time">{{ startTimeLayout ? formatStart(event) : formatTimeRange(event, ' - ') }}</span>
 							<span class="cn-calendar-widget__list-text">
 								<span class="cn-calendar-widget__list-title">{{ event.title }}</span>
 								<span v-if="event.location" class="cn-calendar-widget__list-place">{{ event.location }}</span>
 							</span>
+							<a
+								v-if="showsJoin(event)"
+								class="cn-calendar-widget__list-join"
+								:href="event.url"
+								target="_blank"
+								rel="noopener noreferrer"
+								:aria-label="t('nextcloud-vue', 'Join {title}', { title: event.title }, undefined, { escape: false })">
+								{{ t('nextcloud-vue', 'Join') }}
+							</a>
 						</li>
 					</template>
 				</ul>
@@ -723,6 +733,34 @@ export default {
 		},
 
 		/**
+		 * Whether a list row ends with Join: the event carries an http(s)
+		 * address and the row is not the stacked layout, which has no column
+		 * for it.
+		 *
+		 * @param {object} event the event.
+		 * @return {boolean} true when the row draws Join.
+		 */
+		showsJoin(event) {
+			return !this.stackedLayout && typeof event.url === 'string' && /^https?:\/\//i.test(event.url)
+		},
+
+		/**
+		 * The start-time list's time: the start today, the weekday and the
+		 * start on a later day (`wo 10:00`), as the LpDemo boards draw a week
+		 * without day headings.
+		 *
+		 * @param {object} event the event.
+		 * @return {string} the time label.
+		 */
+		formatStart(event) {
+			const date = this.parseDate(event.start)
+			if (this.toIsoDate(date) === this.toIsoDate(this.today)) {
+				return this.formatTime(event)
+			}
+			return `${this.weekdayHeaders[date.getDay()]} ${this.formatTime(event)}`
+		},
+
+		/**
 		 * Format an event's start time (or "All day").
 		 *
 		 * @param {object} event the event.
@@ -1107,7 +1145,8 @@ export default {
 .cn-calendar-widget__list--start .cn-calendar-widget__list-row {
 	grid-template-columns: 48px minmax(0, 1fr);
 	gap: 12px;
-	padding: 9px 0;
+	padding: 10px 0;
+	line-height: 1.2;
 }
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-time {
@@ -1120,6 +1159,38 @@ export default {
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-place {
 	font-size: 13px;
+}
+
+.cn-calendar-widget__list-row--join {
+	grid-template-columns: 96px minmax(0, 1fr) auto;
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-row--join {
+	grid-template-columns: 48px minmax(0, 1fr) auto;
+}
+
+.cn-calendar-widget__list-join {
+	display: inline-flex;
+	align-items: center;
+	height: 30px;
+	margin-inline-start: 12px;
+	padding: 0 10px;
+	border-radius: 8px;
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-join {
+	margin-inline-start: 0;
+}
+
+.cn-calendar-widget__list-join:hover,
+.cn-calendar-widget__list-join:focus-visible {
+	background: var(--color-primary-element-hover);
 }
 
 .cn-calendar-widget__list-time {

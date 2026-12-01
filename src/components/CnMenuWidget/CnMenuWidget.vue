@@ -310,9 +310,9 @@ function listQueryOf(filter) {
  * `window.location.pathname`.
  *
  * Active-item detection runs on mount and whenever `items` or the URL change;
- * ancestors of the active leaf are flagged "in-path" so the configured
- * highlight (`underline`, `background`, `left-bar`, `none`) renders
- * consistently. Keyboard navigation follows the WAI-ARIA Menu/Menubar pattern.
+ * ancestors of the active leaf carry the "in-path" class as a marker, and
+ * only the active item gets the configured highlight (`underline`,
+ * `background`, `left-bar`, `none`), as LpMenuWidget draws it. Keyboard navigation follows the WAI-ARIA Menu/Menubar pattern.
  *
  * Open dropdown/megamenu panels close on: re-clicking the toggle, Escape,
  * Tab, navigating a leaf, and clicking ANYWHERE else — including empty space
@@ -1395,20 +1395,13 @@ export default {
 }
 
 /* Active-item highlight variants. :deep() because the tree style's rows are
-   rendered by CnMenuTreeNode, outside this component's scope; without it no
-   tree row, active or in the current path, got the configured highlight
-   (REQ-MENU-006). */
+   rendered by CnMenuTreeNode, outside this component's scope. Ancestors in
+   the current path stay untinted (REQ-MENU-006). */
 .cn-menu-widget--highlight-underline :deep(.cn-menu-widget__item--active) {
 	border-bottom: 3px solid var(--color-primary);
 }
 
-.cn-menu-widget--highlight-underline :deep(.cn-menu-widget__item--in-path) {
-	border-bottom: 2px solid var(--color-primary);
-	opacity: 0.85;
-}
-
-.cn-menu-widget--highlight-background :deep(.cn-menu-widget__item--active),
-.cn-menu-widget--highlight-background :deep(.cn-menu-widget__item--in-path) {
+.cn-menu-widget--highlight-background :deep(.cn-menu-widget__item--active) {
 	background: var(--color-primary-element-light, rgba(0, 112, 192, 0.1));
 	color: var(--color-primary);
 }
@@ -1416,11 +1409,5 @@ export default {
 .cn-menu-widget--highlight-left-bar :deep(.cn-menu-widget__item--active) {
 	border-left: 5px solid var(--color-primary);
 	padding-left: 6px;
-}
-
-.cn-menu-widget--highlight-left-bar :deep(.cn-menu-widget__item--in-path) {
-	border-left: 4px solid var(--color-primary);
-	padding-left: 7px;
-	opacity: 0.85;
 }
 </style>

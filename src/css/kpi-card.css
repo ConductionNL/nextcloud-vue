@@ -508,6 +508,19 @@ a.cn-kpi-card--stacked:focus-visible {
 	overflow-wrap: break-word;
 }
 
+/* Board look: a caption beside the number wraps to a second line rather than
+   ending in an ellipsis (LpDemoDeBron "bewoners op uw afdeling" at 1440). */
+.cn-kpi-card--board .cn-kpi-card__value-row .cn-kpi-card__label {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	line-height: 1.2;
+	white-space: normal;
+	text-overflow: clip;
+	overflow-wrap: break-word;
+}
+
 /* The source before " · " in a board label is set in bold ink (LpVandaag:
    "dossiq · Cases"). */
 .cn-kpi-card--board .cn-kpi-card__title-source {
