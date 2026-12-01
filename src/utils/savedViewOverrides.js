@@ -40,6 +40,7 @@ export const SAVED_VIEW_CONFIG_KEYS = Object.freeze([
 	'quickFilterMaxVisible',
 	'segmentFilters',
 	'segmentFiltersLabel',
+	'filterSelects',
 	'bulkBandAlways',
 	'sidePanel',
 	'afterList',
