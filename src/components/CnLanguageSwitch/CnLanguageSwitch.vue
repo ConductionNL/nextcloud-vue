@@ -25,10 +25,10 @@
 			v-if="showLanguageMenu"
 			:aria-label="t('nextcloud-vue', 'Actions for {language}', { language: activeName })"
 			:data-testid="`${testIdPrefix}-language-menu`">
-			<NcActionButton :data-testid="`${testIdPrefix}-make-primary`" @click="emitManage('make-primary')">
+			<NcActionButton :closeAfterClick="true" :data-testid="`${testIdPrefix}-make-primary`" @click="emitManage('make-primary')">
 				{{ t('nextcloud-vue', 'Make primary') }}
 			</NcActionButton>
-			<NcActionButton :data-testid="`${testIdPrefix}-remove-language`" @click="emitManage('remove')">
+			<NcActionButton :closeAfterClick="true" :data-testid="`${testIdPrefix}-remove-language`" @click="emitManage('remove')">
 				{{ t('nextcloud-vue', 'Remove language') }}
 			</NcActionButton>
 		</NcActions>
@@ -39,6 +39,7 @@
 			<NcActionButton
 				v-for="language in addableLanguages"
 				:key="language.code"
+				:closeAfterClick="true"
 				:data-testid="`${testIdPrefix}-add-${language.code}`"
 				@click="emitAdd(language.code)">
 				{{ language.name }}
