@@ -1,0 +1,4 @@
+- [x] CnCellRenderer `widget: "mark"` with `markVariant` (variantWhen, then variant, then primary)
+- [x] Jest: CnCellRendererMark.spec.js
+- [x] docs/components/cn-cell-renderer.md
+- [ ] launchpad kvk seed: a mark column first on the kcc list cards (lane KD)
