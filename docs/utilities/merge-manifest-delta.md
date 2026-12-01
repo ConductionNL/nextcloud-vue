@@ -6,7 +6,9 @@ merges the manifest's identity-bearing arrays **by key**: `pages[]` by
 `page.id`, `widgets[]` by `widget.id`, `menu[]` by `menu.id`, a menu
 entry's nested `children[]` by child `id`, and an index page's
 `defaultSavedViews[]` by `slug`, so a per-user delta can add a user's own
-default views beside the ones the page ships.
+default views beside the ones the page ships, and an index page's
+`queryPresets[]` by `id`, so a delta can retitle one preset without resending
+the others.
 
 This is the engine behind the opt-in `delta` merge mode of `useAppManifest` /
 `useRuntimeManifest`, and the basis for OpenBuilt storing a built app as
