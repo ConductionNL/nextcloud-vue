@@ -320,7 +320,7 @@
 							<td
 								v-for="(col, colIndex) in effectiveColumns"
 								:key="col.key"
-								:class="[col.class || '', col.cellClass || '', cellClass ? cellClass(row, col) : '', pinClass(leadingCount + colIndex), colIndex === titleColumnIndex ? 'cn-table-col--title' : '', isGrowColumn(col) ? 'cn-table-col--grow' : '', alignClass(col)]"
+								:class="[col.class || '', col.cellClass || '', cellClass ? cellClass(row, col) : '', pinClass(leadingCount + colIndex), colIndex === titleColumnIndex ? 'cn-table-col--title' : '', colIndex === 0 && rowMarkOf(row) ? 'cn-table-col--marked' : '', isGrowColumn(col) ? 'cn-table-col--grow' : '', alignClass(col)]"
 								:style="{ ...(col.width ? { maxWidth: col.width } : {}), ...pinStyle(leadingCount + colIndex) }"
 								:data-label="stackOnPhone ? translateLabel(col.label) : undefined"
 								@mouseenter="titleWhenClipped">
@@ -343,6 +343,14 @@
 								     customising their own data, not opting out of being told
 								     the record is locked. It renders nothing when unlocked,
 								     so an unlocked table is byte-for-byte what it was. -->
+								<!-- A row mark (`rowMark`): a 4px bar at the row's start in the
+								     colour of the row's state (overdue, soon, ok). Decorative:
+								     the state is also written in the row's own cells. -->
+								<span v-if="colIndex === 0 && rowMarkOf(row)"
+									class="cn-table-row__mark"
+									:class="'cn-table-row__mark--' + rowMarkOf(row)"
+									aria-hidden="true"
+									data-testid="cn-row-mark" />
 								<!-- A reorderable row shows where to take hold of it, before its name. -->
 								<span v-if="reorderable && colIndex === 0"
 									class="cn-table-row__handle"
@@ -904,6 +912,19 @@ export default {
 		 */
 		lensReasonTexts: {
 			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Function naming a row's mark: `(row) => 'overdue'|'soon'|'ok'|null`. A
+		 * named row draws a 4px bar at its start in that state's colour
+		 * (`--cn-row-mark-overdue`, `--cn-row-mark-soon`, `--cn-row-mark-ok`);
+		 * null or any other value draws none. Decorative only: the state must
+		 * also be readable in the row's cells.
+		 * @type {Function|null}
+		 */
+		rowMark: {
+			type: Function,
 			default: null,
 		},
 
@@ -2316,6 +2337,20 @@ export default {
 			if (this.viewAllRoute && this.$router) {
 				this.$router.push(this.viewAllRoute).catch(() => {})
 			}
+		},
+
+		/**
+		 * The mark a row draws (`rowMark`), or null.
+		 *
+		 * @param {object} row The row.
+		 * @return {string|null} 'overdue', 'soon' or 'ok'; null for none.
+		 */
+		rowMarkOf(row) {
+			if (typeof this.rowMark !== 'function') {
+				return null
+			}
+			const state = this.rowMark(row)
+			return ['overdue', 'soon', 'ok'].includes(state) ? state : null
 		},
 
 		/**

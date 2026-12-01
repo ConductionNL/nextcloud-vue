@@ -78,6 +78,13 @@
 							:label="t('nextcloud-vue', 'Description (optional)')"
 							:placeholder="t('nextcloud-vue', 'Description (optional)')"
 							@update:modelValue="updateLink(sIdx, lIdx, 'description', $event)" />
+						<CnTranslatableTextField
+							as="input"
+							class="cn-links-form__input"
+							:modelValue="link.badge || ''"
+							:label="t('nextcloud-vue', 'Badge (optional)')"
+							:placeholder="t('nextcloud-vue', 'Badge (optional)')"
+							@update:modelValue="updateLink(sIdx, lIdx, 'badge', $event)" />
 						<button
 							type="button"
 							class="cn-links-form__btn cn-links-form__btn--small"
@@ -145,6 +152,7 @@
 					@change="updateOption('linkLayout', $event.target.value)">
 					<option value="card">{{ t('nextcloud-vue', 'Card') }}</option>
 					<option value="card-row">{{ t('nextcloud-vue', 'Card with address') }}</option>
+					<option value="text-card">{{ t('nextcloud-vue', 'Text card with arrow') }}</option>
 					<option value="inline">{{ t('nextcloud-vue', 'Inline') }}</option>
 					<option value="icon-only">{{ t('nextcloud-vue', 'Icon only') }}</option>
 				</select>
@@ -202,7 +210,7 @@ import { isPrototypeKey } from '../../utils/prototypeKeys.js'
 import { asWidgetText, hasWidgetText } from '../../utils/widgetText.js'
 import { isSafeRelativePath } from '../../utils/widgetUrl.js'
 
-const VALID_LAYOUTS = Object.freeze(['card', 'card-row', 'inline', 'icon-only'])
+const VALID_LAYOUTS = Object.freeze(['card', 'card-row', 'text-card', 'inline', 'icon-only'])
 const VALID_SIZES = Object.freeze(['small', 'medium', 'large'])
 
 const DEFAULT_CONTENT = Object.freeze({
@@ -356,6 +364,7 @@ export default {
 							url: typeof link?.url === 'string' ? link.url : '',
 							icon: typeof link?.icon === 'string' ? link.icon : '',
 							description: asWidgetText(link?.description),
+							...(link?.badge !== undefined ? { badge: asWidgetText(link.badge) } : {}),
 						}))
 					: [],
 			}))

@@ -162,6 +162,12 @@ dataSource: {
 
 Server-first: OpenRegister's `/grouped` facet endpoint does the aggregation (the same facet the `groupBy` shorthand reaches), so the client never pulls a collection just to count it. When that endpoint is unavailable (older OR) the widget falls back to fetching the collection (capped at 1000 objects) and grouping client-side. `labelResolve` resolves reference keys through the **shared object store** (per-id cache + in-flight dedup — the `fkResolve` cell pattern), degrading to the raw key when an object can't be loaded. An explicit `colorMap` prop wins over `labelResolve.colorField` colours.
 
+The categorical `groupBy` form takes `users: true` when its keys are Nextcloud user ids (an `assignee`, an `owner`): each bar or slice then reads the person's display name, resolved through core autocomplete (open to every signed-in user, shared per tab), and an id that does not resolve keeps its key. Drilldown and `select` still carry the raw id.
+
+```js
+dataSource: { register: 'dossiq', schema: 'case', groupBy: { field: 'assignee', metric: 'count', sort: 'desc', limit: 8, users: true } }
+```
+
 `mergeByLabel: true` folds the groups whose labels read the same into one bar or slice, summed, and only then sorts and keeps the `topN` (2.141.0). Status types are declared per case type, so each case type's "Received" is its own id; merged, they count as one "Received" bar. Every key behind a merged bar stays for the drilldown, which then puts all of them in the query as a list (`{ status: [id1, id2] }`); a bar with one key keeps a plain value. With `labelResolve`, merging resolves every group's label, not only the top N.
 
 ### Drilldown — segment/bar click → filtered route
@@ -233,6 +239,10 @@ An endpoint whose every read is recorded (an audit trail per read, say) should n
 ```
 
 `CnWidgetObjectTable`, `CnChartWidget` and `CnStatWidget` all honour it; the labels go through the app's translate.
+
+### A quiet refusal (`refusedLabel`)
+
+A refused read (401 or 403) shows the server's own sentence in a warning card. On a page where not every reader may see every figure, `refusedLabel` in the `endpointSource` block replaces that card with a quiet muted line in the app's own words (through the app's translate): `"refusedLabel": "You have no access to these figures."`. A failed read still shows its error.
 
 ### A series the endpoint names (`namePath`)
 

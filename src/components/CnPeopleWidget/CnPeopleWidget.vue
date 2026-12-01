@@ -22,7 +22,7 @@
 			</button>
 		</header>
 
-		<p v-if="presenceLine" class="cn-people-widget__presence" data-testid="cn-people-presence">
+		<p v-if="presenceLine && !presenceInHeader" class="cn-people-widget__presence" data-testid="cn-people-presence">
 			{{ presenceLine }}
 		</p>
 
@@ -133,7 +133,7 @@
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { clearPeoplePages, readPeoplePage, storePeoplePage } from './peopleCache.js'
-import { clearUserStatuses, fetchUserStatuses } from './peopleStatus.js'
+import { clearUserStatuses, fetchUserStatuses, fetchUserStatusesOf } from './peopleStatus.js'
 
 const ALLOWED_LAYOUTS = ['card', 'grid', 'list']
 const DEFAULT_LAYOUT = 'grid'
@@ -192,7 +192,10 @@ function clampDays(value, fallback, min, max) {
  * Presence: `showFields.status: true` shows each person's Nextcloud user
  * status (their own status message, else Present, Away, Do not disturb or
  * Offline) at the end of the row, in a colour per status.
- * `content.presenceSummary: true` puts "9 of 11 present" over the list:
+ * `content.presenceSummary: true` puts "9 of 11 present" over the list;
+ * with `content.presenceSummaryPlacement: 'header'` the widget does not draw
+ * it but emits it as the card header's note (`header` event, `{ note }`),
+ * for a host that shows it right of the title:
  * present is online, away or do not disturb, out of everyone listed. A
  * source may answer `fetchStatuses()` itself; otherwise the widget reads the
  * user_status app, once a minute at most.
@@ -241,6 +244,8 @@ export default {
 		},
 	},
 
+	emits: ['header'],
+
 	data() {
 		return {
 			users: [],
@@ -259,6 +264,7 @@ export default {
 			newConfigured: null,
 			// Nextcloud user status by user id, once presence is asked for.
 			statuses: null,
+			statusListEmpty: false,
 		}
 	},
 
@@ -336,6 +342,16 @@ export default {
 			const present = this.displayedUsers.filter((user) => PRESENT_STATUSES.includes(this.statuses[user.uid]?.status)).length
 			const total = Math.max(this.displayedUsers.length, Number(this.total) || 0)
 			return t('nextcloud-vue', '{present} of {total} present', { present, total })
+		},
+
+		/**
+		 * Whether the presence line goes to the card header instead of over
+		 * the list (`content.presenceSummaryPlacement: 'header'`).
+		 *
+		 * @return {boolean}
+		 */
+		presenceInHeader() {
+			return this.content?.presenceSummaryPlacement === 'header'
 		},
 
 		/**
@@ -517,6 +533,26 @@ export default {
 	},
 
 	watch: {
+		users() {
+			if (this.wantsStatuses && this.statusListEmpty) {
+				this.loadStatusesOneByOne(false)
+			}
+		},
+
+		presenceLine: {
+			immediate: true,
+			handler(note) {
+				if (this.presenceInHeader) {
+					/**
+					 * @event header The card header's note right of the title: the presence line, when
+					 * `content.presenceSummaryPlacement` is `header` ('' until it is known).
+					 * @type {{note: string}}
+					 */
+					this.$emit('header', { note })
+				}
+			},
+		},
+
 		fetchArgs: {
 			deep: true,
 			handler() {
@@ -606,10 +642,36 @@ export default {
 				if (this.source && typeof this.source.fetchStatuses === 'function') {
 					this.statuses = (await this.source.fetchStatuses()) || {}
 				} else {
-					this.statuses = await fetchUserStatuses(force)
+					const all = await fetchUserStatuses(force)
+					this.statusListEmpty = Object.keys(all).length === 0
+					this.statuses = all
+					await this.loadStatusesOneByOne(force)
 				}
 			} catch {
 				this.statuses = {}
+			}
+		},
+
+		/**
+		 * When the user_status list answered nothing (Nextcloud does so
+		 * whenever user enumeration is limited, e.g. to the reader's
+		 * groups), read the status of each listed person not known yet.
+		 *
+		 * @param {boolean} force Bypass the one-minute cache.
+		 * @return {Promise<void>}
+		 */
+		async loadStatusesOneByOne(force) {
+			if (!this.statusListEmpty || this.statuses === null) {
+				return
+			}
+			const known = this.statuses
+			const uids = (this.users || []).map((user) => user?.uid).filter((uid) => uid && !(uid in known))
+			if (uids.length === 0) {
+				return
+			}
+			const found = await fetchUserStatusesOf(uids, force)
+			if (Object.keys(found).length > 0) {
+				this.statuses = { ...(this.statuses || {}), ...found }
 			}
 		},
 

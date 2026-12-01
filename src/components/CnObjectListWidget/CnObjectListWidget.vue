@@ -153,6 +153,7 @@
 						:sortOrder="localSort.dir || 'asc'"
 						borderless
 						:rowTitle="rowTitle"
+						:rowMark="rowMark"
 						:fitWidth="fitWidthActive"
 						:fixedLayout="fixedLayoutActive"
 						:hideHeader="content.hideHeader === true"
@@ -197,6 +198,7 @@
 					:sortOrder="localSort.dir || 'asc'"
 					borderless
 					:rowTitle="rowTitle"
+					:rowMark="rowMark"
 					:fitWidth="fitWidthActive"
 					:fixedLayout="fixedLayoutActive"
 					:hideHeader="content.hideHeader === true"
@@ -284,7 +286,7 @@
 				@click="onViewAll">
 				{{ viewAllLabel }}
 			</button>
-			<p v-else-if="hiddenCount > 0 && !showPager" class="cn-object-list-widget__more">
+			<p v-else-if="hiddenCount > 0 && !showPager && !pagerOff" class="cn-object-list-widget__more">
 				{{ moreLabel }}
 			</p>
 		</template>
@@ -444,6 +446,7 @@ import { useObjectStore } from '../../store/index.js'
 import { readSchemaShared } from '../../store/useObjectStore.js'
 import { actionLink, dispatchAction, hasActionTargetTokens } from '../../utils/actionsDispatcher.js'
 import { createConfirmationFor } from '../../utils/createConfirmation.js'
+import { dueStateForRow } from '../../utils/dueRule.js'
 import { fillCountLabel } from '../../utils/fillCountLabel.js'
 import { formatMoney } from '../../utils/formatMetric.js'
 import { headerFilterParams, nextHeaderFilters } from '../../utils/headerFilterState.js'
@@ -777,6 +780,22 @@ export default {
 		 */
 		rowTitle() {
 			return ['plain', 'text', 'strong'].includes(this.content.rowTitle) ? this.content.rowTitle : 'link'
+		},
+
+		/**
+		 * The row mark (`content.rowMark`, a due rule `{ field, soonDays?,
+		 * variantWhen? }`): each row draws a bar in the colour of its date's
+		 * state (overdue, soon, ok); a row without a readable date draws none.
+		 * Null without a field.
+		 *
+		 * @return {Function|null}
+		 */
+		rowMark() {
+			const rule = this.content?.rowMark
+			if (!rule || typeof rule.field !== 'string' || rule.field === '') {
+				return null
+			}
+			return (row) => dueStateForRow(row, rule)
 		},
 
 		/**
@@ -1459,10 +1478,20 @@ export default {
 		 * @return {boolean}
 		 */
 		showPager() {
-			if (this.totalPages <= 1) {
+			if (this.pagerOff || this.totalPages <= 1) {
 				return false
 			}
 			return this.fitRows === null || this.fitRows >= this.rows.length
+		},
+
+		/**
+		 * `content.pager: false`: the list shows its first page only, without
+		 * the pager or the "+N more" line (a header link leads to the rest).
+		 *
+		 * @return {boolean}
+		 */
+		pagerOff() {
+			return (this.content || {}).pager === false
 		},
 
 		/** Whether the designed empty state is what the widget is showing. */

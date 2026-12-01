@@ -639,6 +639,29 @@
 /* The handle before a reorderable row's name: a muted 16px grip 10px before
    it. It floats, so a name that wraps in a narrow cell wraps beside the grip
    instead of dropping under it. */
+/* A row mark (CnDataTable `rowMark`): a 4px bar at the row's start in the
+   colour of its state; the first cell's text starts 12px after it. */
+.cn-data-table td.cn-table-col--marked {
+	position: relative;
+	padding-inline-start: calc(var(--cn-row-mark-width, 4px) + var(--cn-row-mark-gap, 12px));
+}
+
+.cn-table-row__mark {
+	position: absolute;
+	inset-block: var(--cn-row-mark-inset, 8px);
+	inset-inline-start: 0;
+	width: var(--cn-row-mark-width, 4px);
+	background-color: var(--cn-row-mark-ok, var(--color-primary-element));
+}
+
+.cn-table-row__mark--overdue {
+	background-color: var(--cn-row-mark-overdue, var(--color-error));
+}
+
+.cn-table-row__mark--soon {
+	background-color: var(--cn-row-mark-soon, var(--color-warning));
+}
+
 .cn-table-row__handle {
 	display: inline-flex;
 	float: inline-start;

@@ -16,8 +16,15 @@
 				{{ requestLabel || t('nextcloud-vue', 'Show') }}
 			</NcButton>
 		</div>
+		<!-- A refusal with `refusedText` is a quiet line, not a warning card. -->
+		<p
+			v-if="error && refused && refusedText"
+			class="cn-endpoint-notice__quiet"
+			data-testid="cn-endpoint-notice-refused-quiet">
+			{{ refusedText }}
+		</p>
 		<NcNoteCard
-			v-if="error"
+			v-else-if="error"
 			:type="refused ? 'warning' : 'error'"
 			:data-testid="refused ? 'cn-endpoint-notice-refused' : 'cn-endpoint-notice-error'">
 			{{ errorText }}
@@ -41,6 +48,8 @@ import { NcButton, NcNoteCard } from '@nextcloud/vue'
  *
  * - A refusal (401/403) shows the server's own sentence as a warning, so the
  *   reader learns why rather than seeing an empty widget.
+ *   With `refusedText` it shows that sentence as a quiet muted line instead,
+ *   for a page where not every reader may see every figure.
  * - A failure shows the server's message as an error.
  * - A `truncated` answer shows an info note: the figures are short.
  *
@@ -71,6 +80,16 @@ export default {
 		refused: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * A sentence, already translated, that a refusal (401/403) shows as a
+		 * quiet muted line instead of the server's own sentence in a warning
+		 * card. Empty (the default) keeps the warning card.
+		 */
+		refusedText: {
+			type: String,
+			default: '',
 		},
 
 		/** Whether the answer declared itself truncated. */
@@ -150,6 +169,12 @@ export default {
 	align-items: flex-start;
 	gap: 8px;
 	padding: 8px 0;
+}
+
+.cn-endpoint-notice__quiet {
+	margin: 0;
+	padding: 8px 0;
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-endpoint-notice__hint {

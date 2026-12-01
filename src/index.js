@@ -224,6 +224,7 @@ export {
 	CnKpiGrid,
 	CnLabelWidget,
 	CnLabelWidgetForm,
+	CnLanguageSwitch,
 	CnLeafDependencySettings,
 	CnLeafMountHost,
 	CnLifecycleActions,

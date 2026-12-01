@@ -47,7 +47,8 @@
 		<CnEndpointNotice
 			v-else-if="epError"
 			:error="epError"
-			:refused="epRefused" />
+			:refused="epRefused"
+			:refusedText="endpointSource && endpointSource.refusedLabel ? hostTranslate(endpointSource.refusedLabel) : ''" />
 		<div v-else-if="showEmptyState" class="cn-chart-widget__empty" data-testid="cn-chart-widget-empty">
 			{{ hostTranslate(emptyLabel) }}
 		</div>
@@ -203,6 +204,7 @@ import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { safeCurrencyCode } from '../../utils/formatMetric.js'
 import { cellsFromRecord, pivotCells } from '../../utils/matrixCells.js'
 import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
+import { resolveNextcloudUser } from '../../utils/userAutocomplete.js'
 import { userLocale } from '../../utils/userLocale.js'
 import { CnEndpointNotice } from '../CnEndpointNotice/index.js'
 import { loadApexCharts, loadedApexCharts } from './apexChartsLoader.js'
@@ -2807,6 +2809,16 @@ export default {
 				// the referenced objects' display labels (e.g. client name).
 				if (gb.reference && gb.reference.schema) {
 					keys = await this.resolveGroupByLabels(ds.register, gb.reference, groups)
+					if (requestKey !== this.groupByKey) {
+						return
+					}
+				}
+				// `users`: the keys are Nextcloud user ids (an assignee); show each
+				// person's display name, the bare id when it cannot be resolved.
+				if (gb.users === true) {
+					keys = await Promise.all(keys.map((key, i) => (rawKeys[i] === ''
+						? key
+						: resolveNextcloudUser(rawKeys[i]).then((option) => option.label, () => key))))
 					if (requestKey !== this.groupByKey) {
 						return
 					}
