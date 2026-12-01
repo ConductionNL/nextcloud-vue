@@ -17,7 +17,7 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 
 ## Presence
 
-`showFields.status: true` shows each person's Nextcloud user status at the end of the row (card and list layouts): their own status message with its emoji ("🏠 Thuis"), else Present, Away, Do not disturb or Offline, in the success, warning, error or muted colour. `presenceSummary: true` puts "9 of 11 present" over the list; present means online, away or do not disturb, out of everyone listed. Both are off by default.
+`showFields.status: true` shows each person's Nextcloud user status at the end of the row (card and list layouts): their own status message with its emoji ("🏠 Thuis"), else Present, Away, Do not disturb or Offline, in the success, warning, error or muted colour. `presenceSummary: true` puts "9 of 11 present" over the list; present means online, away or do not disturb, out of everyone listed. Both are off by default. With `presenceSummaryPlacement: 'header'` the widget does not draw the line but emits it as `header` (`{ note }`), for a host that shows it right of the card title; any other value keeps it over the list.
 
 The statuses come from the source's `fetchStatuses()` when it has one (`{ uid: { status, message, icon } }`), else from the user_status app (`/ocs/v2.php/apps/user_status/api/v1/statuses`), read once a minute at most and again on Refresh. A failed read shows everyone offline. The role line is the source's `user.role` (the profile's role field in launchpad).
 
