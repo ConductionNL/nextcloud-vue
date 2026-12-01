@@ -260,6 +260,8 @@ its placeholders. Nothing is drawn over an empty list.
 }
 ```
 
+`content.pager: false` shows the first page only: no pager and no "+N more" line, for a short list whose header link leads to the rest.
+
 `content.hideHeader: true` drops the table's column header row (CnDataTable's `hideHeader`), for a short list that reads as rows rather than as a table.
 
 `content.tableBleed: true` runs the table edge to edge in its card. In the board look the table goes under the detail card's 22px side padding and its outer cells take that padding, so the column text lines up with the card title (DqZaakContact "Contactmomenten op deze zaak"). Without it the table stays inside the card's padding (DqTenant "Mandaten"). `content.tableFrame: true` draws the table in a frame inside the card's padding, as the Pipelinq POS and lead boards do (PqKassabon "Regels"): in the board look a 1px frame with an 8px radius, a white head with a rule under it, 18px outer insets and a rule under every row but the last. Off by default. `content.headerSubtitle` is the muted line under the card title with the list's counts: `{total}` (the list's total) and `{count:<field>=<value>}` (the loaded rows whose field reads that value), through the host translate (DqZaakContact "4 vastgelegd").

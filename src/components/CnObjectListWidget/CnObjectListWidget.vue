@@ -286,7 +286,7 @@
 				@click="onViewAll">
 				{{ viewAllLabel }}
 			</button>
-			<p v-else-if="hiddenCount > 0 && !showPager" class="cn-object-list-widget__more">
+			<p v-else-if="hiddenCount > 0 && !showPager && !pagerOff" class="cn-object-list-widget__more">
 				{{ moreLabel }}
 			</p>
 		</template>
@@ -1478,10 +1478,20 @@ export default {
 		 * @return {boolean}
 		 */
 		showPager() {
-			if (this.totalPages <= 1) {
+			if (this.pagerOff || this.totalPages <= 1) {
 				return false
 			}
 			return this.fitRows === null || this.fitRows >= this.rows.length
+		},
+
+		/**
+		 * `content.pager: false`: the list shows its first page only, without
+		 * the pager or the "+N more" line (a header link leads to the rest).
+		 *
+		 * @return {boolean}
+		 */
+		pagerOff() {
+			return (this.content || {}).pager === false
 		},
 
 		/** Whether the designed empty state is what the widget is showing. */
