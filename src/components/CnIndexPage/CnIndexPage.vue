@@ -210,12 +210,33 @@
 				<slot name="action-items" />
 			</template>
 			<!-- `segmentFilters`: the segment switch before the search field (board frankendesk/DqCases). -->
-			<template v-if="segmentEntries.length > 0" #before-search>
+			<!-- `filterSelects`: "Case type: All" pickers after it, each a page filter on one field. -->
+			<template v-if="segmentEntries.length > 0 || filterSelectControls.length > 0" #before-search>
 				<CnIndexSegmentSwitch
+					v-if="segmentEntries.length > 0"
 					:segments="segmentEntries"
 					:activeIndex="activeSegmentIndex ?? 0"
 					:label="segmentFiltersLabel ? cnTranslate(segmentFiltersLabel) : ''"
 					@change="onSegmentChange" />
+				<label
+					v-for="control in filterSelectControls"
+					:key="`filter-select-${control.field}`"
+					class="cn-index-page__filter-select"
+					:data-testid="`cn-filter-select-${control.field}`">
+					<span class="cn-index-page__filter-select-label">{{ control.label }}</span>
+					<select
+						class="cn-index-page__filter-select-input"
+						:value="control.value"
+						@change="onFilterSelectChange(control.field, $event.target.value)">
+						<option value="">{{ control.allLabel }}</option>
+						<option
+							v-for="option in control.options"
+							:key="`filter-select-${control.field}-${option.value}`"
+							:value="option.value">
+							{{ option.label }}
+						</option>
+					</select>
+				</label>
 			</template>
 			<template v-if="$slots['after-search'] || searchInFiles || boardControlsShown || relatedFieldFilters || sourceFacetControls.length > 0" #after-search>
 				<!-- The values an endpoint source counts in its answer
@@ -1631,6 +1652,7 @@ import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { buildDefaultActions } from './defaultActions.js'
+import { chosenFilterSelectValue, declaredFilterSelectOptions, filterSelectEntriesOf } from './filterSelects.js'
 import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
 import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
@@ -2888,6 +2910,26 @@ export default {
 		segmentFiltersLabel: {
 			type: String,
 			default: '',
+		},
+
+		/**
+		 * Filter selects before the search field (manifest
+		 * `config.filterSelects`), after the segment switch: `[{ field, label?,
+		 * allLabel?, options?: [{ value, label }], source?: { register?, schema,
+		 * labelField?, filter? } }]`. Each draws "<label>: <All>" as a select;
+		 * a choice sets the page filter on its field (it shows among the active
+		 * filters and clears with them), All takes it off. The options are the
+		 * declared ones, else the field's schema enum, else the records the field
+		 * references (`source`, else the property's `$ref`) by `labelField`
+		 * (default `title`). Absent (the default) draws nothing (board
+		 * frankendesk/DqCases: "Zaaktype: Alle").
+		 *
+		 * @type {Array<{field: string, label?: string, allLabel?: string, options?: Array<{value: string, label?: string}>, source?: object}>|null}
+		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 */
+		filterSelects: {
+			type: Array,
+			default: null,
 		},
 
 		/**
@@ -5278,6 +5320,8 @@ export default {
 			liveUnwatch: null,
 			/** The options of the board's narrowing select (`board.narrow`). */
 			boardNarrowOptions: [],
+			// The options of `filterSelects` entries over a referenced field, by field.
+			filterSelectRefOptions: {},
 			/** The menu entries CnActionButtons reports for the dialog header actions, each with its `run()`. */
 			dialogHeaderRuns: [],
 			/** The visible calendar window `{ rangeStart, rangeEnd }` (ISO dates), or null outside calendar mode. */
@@ -5434,6 +5478,50 @@ export default {
 		 */
 		segmentEntries() {
 			return segmentEntriesOf(this.segmentFilters).map((entry) => ({ label: this.cnTranslate(entry.label) }))
+		},
+
+		/**
+		 * The `filterSelects` as pickers: per entry its label with a colon, the
+		 * All choice, the options and the value chosen now. A chosen value the
+		 * options do not name stays offered, so the select still shows it.
+		 *
+		 * @return {Array<{field: string, label: string, allLabel: string, value: string, options: Array<{value: string, label: string}>}>}
+		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 */
+		filterSelectControls() {
+			const entries = filterSelectEntriesOf(this.filterSelects)
+			if (entries.length === 0) {
+				return []
+			}
+			const properties = this.effectiveSchema?.properties || {}
+			const active = this.effectiveActiveFilters || {}
+			return entries.map((entry) => {
+				const property = properties[entry.field] || null
+				const declared = declaredFilterSelectOptions(entry, property)
+				const options = (declared || this.filterSelectRefOptions[entry.field] || [])
+					.map((option) => ({ value: option.value, label: declared ? this.cnTranslate(option.label) : option.label }))
+				const value = chosenFilterSelectValue(active[entry.field])
+				if (value !== '' && !options.some((option) => option.value === value)) {
+					options.push({ value, label: value })
+				}
+				const label = this.cnTranslate(entry.label || propertyTitle(property || {}, entry.field))
+				return {
+					field: entry.field,
+					label: t('nextcloud-vue', '{label}:', { label }),
+					allLabel: entry.allLabel ? this.cnTranslate(entry.allLabel) : t('nextcloud-vue', 'All'),
+					value,
+					options,
+				}
+			})
+		},
+
+		/** @return {string} What the referenced options of `filterSelects` depend on. */
+		filterSelectSourcesKey() {
+			const entries = filterSelectEntriesOf(this.filterSelects)
+			if (entries.length === 0) {
+				return ''
+			}
+			return JSON.stringify([this.register, this.effectiveSchema ? 1 : 0, entries.map((entry) => [entry.field, entry.source || null, Array.isArray(entry.options)])])
 		},
 
 		/**
@@ -10614,6 +10702,16 @@ export default {
 			},
 		},
 
+		// Load the options of filter selects over a referenced field.
+		filterSelectSourcesKey: {
+			immediate: true,
+			handler(key) {
+				if (key !== '') {
+					this.loadFilterSelectSources()
+				}
+			},
+		},
+
 		// A column or form field bound to a property the schema lacks is told to the host once.
 		effectiveSchema: {
 			immediate: true,
@@ -13115,6 +13213,52 @@ export default {
 		onBoardNarrowChange(value) {
 			this.viewChanged = true
 			this.onFilterEvent({ key: this.boardNarrow.field, values: value === '' ? [] : [value] })
+		},
+
+		/**
+		 * Read the options of the `filterSelects` that declare none and whose
+		 * field has no enum: the records the field references, by `labelField`.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 */
+		async loadFilterSelectSources() {
+			const properties = this.effectiveSchema?.properties || {}
+			for (const entry of filterSelectEntriesOf(this.filterSelects)) {
+				const property = properties[entry.field] || null
+				if (declaredFilterSelectOptions(entry, property) !== null) {
+					continue
+				}
+				const target = referenceTargetOf(entry.source || {}, { register: this.register, property })
+				if (!target.register || !target.schema) {
+					continue
+				}
+				let rows
+				try {
+					rows = await fetchReferenceObjects({ ...target, filter: entry.source?.filter || {} })
+				} catch {
+					rows = []
+				}
+				const labelField = entry.source?.labelField || 'title'
+				const options = rows
+					.map((row) => ({ value: refIdOf(row), label: String(row?.[labelField] ?? row?.name ?? row?.title ?? refIdOf(row)) }))
+					.filter((option) => option.value !== '')
+					.sort((a, b) => a.label.localeCompare(b.label))
+				this.filterSelectRefOptions = { ...this.filterSelectRefOptions, [entry.field]: options }
+			}
+		},
+
+		/**
+		 * A filter select changed: it sets the page filter on its field, All
+		 * ('') takes it off.
+		 *
+		 * @param {string} field The select's field.
+		 * @param {string} value The value chosen, '' for All.
+		 * @return {void}
+		 */
+		onFilterSelectChange(field, value) {
+			this.viewChanged = true
+			this.onFilterEvent({ key: field, values: value === '' ? [] : [value] })
 		},
 
 		/**

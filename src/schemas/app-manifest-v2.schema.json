@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.214.0",
+	"version": "2.215.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -5528,6 +5528,21 @@
 												"type": "string",
 												"description": "The accessible name of the segment switch."
 											},
+											"filterSelects": {
+												"type": ["array", "null"],
+												"items": {
+													"type": "object",
+													"required": ["field"],
+													"properties": {
+														"field": { "type": "string", "minLength": 1 },
+														"label": { "type": "string" },
+														"allLabel": { "type": "string" },
+														"options": { "type": "array", "items": { "type": "object", "required": ["value"], "properties": { "value": { "type": ["string", "number", "boolean"] }, "label": { "type": "string" } } } },
+														"source": { "type": "object", "properties": { "register": { "type": "string" }, "schema": { "type": "string" }, "labelField": { "type": "string" }, "filter": { "type": "object" } } }
+													}
+												},
+												"description": "Same as config.filterSelects (index-page-filter-selects)."
+											},
 											"bulkBandAlways": {
 												"type": "boolean",
 												"description": "Same as config.bulkBandAlways: `false` draws the bulk band only once rows are selected while the view is active (DqTeamwachtrij, DqAanMijToegewezen)."
@@ -6456,6 +6471,21 @@
 						"segmentFiltersLabel": {
 							"type": "string",
 							"description": "type='index': the accessible name of the segment switch, through the app's translate."
+						},
+						"filterSelects": {
+							"type": ["array", "null"],
+							"items": {
+								"type": "object",
+								"required": ["field"],
+								"properties": {
+									"field": { "type": "string", "minLength": 1 },
+									"label": { "type": "string" },
+									"allLabel": { "type": "string" },
+									"options": { "type": "array", "items": { "type": "object", "required": ["value"], "properties": { "value": { "type": ["string", "number", "boolean"] }, "label": { "type": "string" } } } },
+									"source": { "type": "object", "properties": { "register": { "type": "string" }, "schema": { "type": "string" }, "labelField": { "type": "string" }, "filter": { "type": "object" } } }
+								}
+												},
+							"description": "type='index': selects before the search field, after the segment switch, `[{ field, label?, allLabel?, options?, source? }]`. Each reads '<label>: All'; a choice sets the page filter on its field, All takes it off. Options: the declared ones, else the field's enum, else the records the field references (`source` or the property's $ref) by `labelField` (default title). Absent draws nothing (index-page-filter-selects)."
 						},
 						"actionToggles": {
 							"type": "object",
