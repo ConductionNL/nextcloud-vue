@@ -293,4 +293,58 @@ describe('CnMailTab', () => {
 			plain.unmount()
 		})
 	})
+	// @spec openspec/changes/mail-tab-attachments/specs/mail-tab-attachments/spec.md#requirement-the-mail-tab-puts-picked-documents-on-the-draft
+	describe('draft.attachments', () => {
+		const WITH_DOCS = {
+			...CONTENT,
+			templates: undefined,
+			draft: {
+				url: '/apps/app/api/cases/@objectId/email-templates/{templateId}/draft',
+				attachments: { url: '/apps/app/api/cases/@objectId/dossier', responsePath: 'informatieobjecten', labelField: 'title', idField: 'fileId' },
+			},
+		}
+		const DOCS = [{ fileId: 11, title: 'Decision' }, { fileId: 12, title: 'Map' }]
+
+		it('lists the record\'s documents and posts the two picked ones with the draft', async () => {
+			mockGet.mockResolvedValue({ data: { informatieobjecten: DOCS } })
+			mockPost.mockResolvedValue({ data: { attachments: [{ fileId: 11 }, { fileId: 12 }] } })
+			const wrapper = mountTab(WITH_DOCS)
+			await flushPromises()
+			expect(mockGet).toHaveBeenCalledWith('/index.php/apps/app/api/cases/c1/dossier', { params: {} })
+			const picker = wrapper.find('[data-testid="cn-mail-tab-attachments"]')
+			expect(picker.exists()).toBe(true)
+			expect(wrapper.vm.attachmentOptions).toEqual(DOCS)
+			wrapper.vm.selectedAttachments = DOCS
+			await wrapper.vm.draftBlank()
+			expect(mockPost).toHaveBeenCalledWith('/index.php/apps/app/api/cases/c1/email-templates/blank/draft', { attachments: [11, 12] })
+			expect(wrapper.emitted('drafted')[0][0]).toEqual({ attachments: [{ fileId: 11 }, { fileId: 12 }] })
+			wrapper.unmount()
+		})
+
+		it('posts an empty body when nothing is picked, and drops a pick no longer listed', async () => {
+			mockGet.mockResolvedValueOnce({ data: { informatieobjecten: DOCS } })
+			mockPost.mockResolvedValue({ data: {} })
+			const wrapper = mountTab(WITH_DOCS)
+			await flushPromises()
+			await wrapper.vm.draftBlank()
+			expect(mockPost).toHaveBeenLastCalledWith('/index.php/apps/app/api/cases/c1/email-templates/blank/draft', {})
+			wrapper.vm.selectedAttachments = [DOCS[1]]
+			invalidateEndpointSourceCache()
+			mockGet.mockResolvedValueOnce({ data: { informatieobjecten: [DOCS[0]] } })
+			await wrapper.vm.loadAttachments()
+			expect(wrapper.vm.selectedAttachments).toEqual([])
+			wrapper.unmount()
+		})
+
+		it('draws no picker without draft.attachments and keeps posting an empty body', async () => {
+			mockGet.mockResolvedValue({ data: { results: [] } })
+			mockPost.mockResolvedValue({ data: {} })
+			const wrapper = mountTab()
+			await flushPromises()
+			expect(wrapper.find('[data-testid="cn-mail-tab-attachments"]').exists()).toBe(false)
+			await wrapper.vm.draftBlank()
+			expect(mockPost).toHaveBeenCalledWith('/index.php/apps/app/api/cases/c1/email-templates/blank/draft', {})
+			wrapper.unmount()
+		})
+	})
 })

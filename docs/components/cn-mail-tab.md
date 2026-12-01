@@ -43,7 +43,7 @@ Compose in Mail actions.
 | `hint` | A line under the row. |
 | `templates` | An `endpointSource`-shaped read of the templates: `url` takes the `@objectId` and `@object.<field>` tokens, `responsePath` plucks the list (a `{ results }` body is read too). `labelField` (default `name`) is shown in the select, `idField` (default `id`) goes into the draft URL. `preselect` picks a template once the list is read: `"first"` takes the first, `"only"` takes the one when there is exactly one, and `{ "field": "isDefault", "value": true }` takes the first template whose field holds the value. A pick the reader made stays while it is still in the list. Without `preselect` nothing is selected. Without `templates` the row offers the empty draft only. A failed read leaves the empty draft usable. |
 | `noTemplatesText` | The select's placeholder when there are no templates (default "No templates yet"). |
-| `draft` | `{ url, blankTemplateId?, blankButton? }`: the POST that creates the draft. `{templateId}` in the URL is the chosen template's id, or `blankTemplateId` (default `blank`) for an empty draft. Without it there is no row. `blankButton: true` keeps the row's Empty draft button beside a `compose` header action (DqZaakEmail). |
+| `draft` | `{ url, blankTemplateId?, blankButton? }`: the POST that creates the draft. `{templateId}` in the URL is the chosen template's id, or `blankTemplateId` (default `blank`) for an empty draft. Without it there is no row. `blankButton: true` keeps the row's Empty draft button beside a `compose` header action (DqZaakEmail). `attachments` lists the record's documents in a multi-select under the row (below). |
 | `closedWhen` | A local visibleWhen condition on the record. While it holds, both draft buttons are disabled. |
 | `linkedMail` | Show the linked mail under the row (default `true`). Set `false` when the page places the `email` integration as its own card. |
 | `headerActions` | Buttons beside the heading, in this order: `"link"` (Link mail) and `"compose"` (Compose mail). None by default. See below. |
@@ -63,9 +63,25 @@ Compose in Mail actions.
 
 With either button in the header, the linked mail drops its own Link existing email and Compose in Mail buttons.
 
+## Attaching the record's documents
+
+`draft.attachments` is an `endpointSource`-shaped read of the record's documents: `url` takes the `@objectId` and
+`@object.<field>` tokens, `responsePath` plucks the list (a `{ results }` body is read too), `labelField` (default
+`name`) is shown in the picker and `idField` (default `id`) is what is posted. The picked documents go with the draft as
+`{ "attachments": [id, ...] }`; without a pick the body stays `{}`. The app puts those documents on the draft and refuses
+one that is not the record's. A failed read leaves the picker empty and the draft usable; a pick that left the list is
+dropped when the list is read again.
+
+```json
+"draft": {
+  "url": "/apps/app/api/cases/@objectId/email-templates/{templateId}/draft",
+  "attachments": { "url": "/apps/app/api/cases/@objectId/dossier", "responsePath": "informatieobjecten", "labelField": "title", "idField": "fileId" }
+}
+```
+
 ## The draft response
 
-The draft endpoint answers `{ draftUrl?, unresolved? }`. `draftUrl` opens in a new tab. `unresolved` lists the template
+The draft endpoint answers `{ draftUrl?, unresolved?, attachments? }`. `draftUrl` opens in a new tab. `unresolved` lists the template
 fields the server could not fill; the tab shows them as `{{name}}` in a warning, so the reader fills them in the draft.
 Any other failure shows the server's `message` in an error note. A 404 means the app has no Mail to draft into: the tab
 then says Mail is not available instead of showing the row.
