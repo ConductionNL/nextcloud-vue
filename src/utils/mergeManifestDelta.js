@@ -49,6 +49,10 @@ export const KEYED_ARRAYS = Object.freeze({
 	// (`/api/manifest`) can add a user's own defaults (dossiq's case type
 	// pins) without wiping the defaults the page ships.
 	defaultSavedViews: 'slug',
+	// An index page's query presets merge by `id`, so an install's delta can
+	// retitle one preset (its title, add label, count text) without resending
+	// the columns, lenses and filters of every preset the page ships.
+	queryPresets: 'id',
 })
 
 /** Reserved delta markers — never part of a base manifest. */
