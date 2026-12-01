@@ -30,6 +30,25 @@ Three optional `content` keys turn the header into a greeting. Without them the 
 { "widgetKey": "header", "props": { "content": { "greeting": true, "showDate": true, "plain": true } } }
 ```
 
+## Figures beside the greeting (`figures`)
+
+`content.figures` is a list of stat widget contents. Each one is drawn as a small tile at the right of the band, its value above its caption, bottom-aligned with the greeting. On a narrow widget the tiles wrap under the greeting. An entry is stacked unless it names its own `layout`; an entry that is not an object is skipped.
+
+```json
+{
+  "greeting": true,
+  "showDate": true,
+  "figures": [
+    { "caption": "zaken op mijn naam", "link": "/index.php/apps/dossiq/",
+      "source": { "register": "dossiq", "schema": "case", "metric": "count", "filter": { "assignee": "@me" } } },
+    { "caption": "termijnen deze week", "valueColor": "var(--color-warning-text)",
+      "source": { "register": "dossiq", "schema": "case", "metric": "count", "filter": { "assignee": "@me", "deadline[lte]": "@today+7d" } } }
+  ]
+}
+```
+
+A theme sizes the tiles with `--cn-header-figure-value-size` (28px), `--cn-header-figure-caption-size` (13px), `--cn-header-figure-min-width` (128px), `--cn-header-figure-padding` (12px 16px), `--cn-header-figure-radius`, `--cn-header-figure-value-color`, `--cn-header-figures-gap` (12px) and `--cn-header-figures-band-gap` (20px).
+
 ## A gradient band (`gradient`)
 
 `content.gradient: true` runs the band from the theme's deep primary to its primary, framed in the deep primary, with an 18px 24px inset, a 22px heading and a 15px line under it (LpDemoKcc "Klantcontactcentrum"). It has no effect on the page ground, over a background image or with a `backgroundColor` of its own. `--cn-header-gradient-deep` and `--cn-header-gradient-title-size` adjust the deep colour and the heading size.

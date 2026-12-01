@@ -1443,7 +1443,7 @@
 		},
 		"CnDetailWidgetHost": {
 			"direct": 2,
-			"transitive": 150,
+			"transitive": 152,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1493,6 +1493,7 @@
 				"CnPollPicker",
 				"CnRelatedObjectsWidget",
 				"CnResourceSelect",
+				"CnStatWidget",
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
@@ -1509,7 +1510,7 @@
 		},
 		"CnDeviceFramesWidget": {
 			"direct": 0,
-			"transitive": 152,
+			"transitive": 154,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1560,6 +1561,7 @@
 				"CnPollPicker",
 				"CnRelatedObjectsWidget",
 				"CnResourceSelect",
+				"CnStatWidget",
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
@@ -2211,7 +2213,7 @@
 		},
 		"CnFollowingWidgetHost": {
 			"direct": 0,
-			"transitive": 151,
+			"transitive": 153,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2262,6 +2264,7 @@
 				"CnPollPicker",
 				"CnRelatedObjectsWidget",
 				"CnResourceSelect",
+				"CnStatWidget",
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
@@ -2521,9 +2524,15 @@
 		},
 		"CnHeaderWidget": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage",
+				"CnStatWidget"
+			],
 			"page": "cn-header-widget"
 		},
 		"CnHeaderWidgetForm": {
@@ -5052,7 +5061,7 @@
 		},
 		"CnSectionsWidget": {
 			"direct": 0,
-			"transitive": 152,
+			"transitive": 154,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5103,6 +5112,7 @@
 				"CnPollPicker",
 				"CnRelatedObjectsWidget",
 				"CnResourceSelect",
+				"CnStatWidget",
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
@@ -5606,7 +5616,7 @@
 		},
 		"CnTabsWidget": {
 			"direct": 1,
-			"transitive": 152,
+			"transitive": 154,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5657,6 +5667,7 @@
 				"CnPollPicker",
 				"CnRelatedObjectsWidget",
 				"CnResourceSelect",
+				"CnStatWidget",
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",

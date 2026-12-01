@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<div class="cn-header-widget" :class="{ 'cn-header-widget--plain': isPlain, 'cn-header-widget--ground': isGround, 'cn-header-widget--with-views': viewOptions.length > 0, 'cn-header-widget--with-emblem': emblem !== null, 'cn-header-widget--greeting-line': isGreetingLine, 'cn-header-widget--gradient': isGradient }" :style="wrapperStyle">
+	<div class="cn-header-widget" :class="{ 'cn-header-widget--plain': isPlain, 'cn-header-widget--ground': isGround, 'cn-header-widget--with-views': viewOptions.length > 0, 'cn-header-widget--with-emblem': emblem !== null, 'cn-header-widget--greeting-line': isGreetingLine, 'cn-header-widget--gradient': isGradient, 'cn-header-widget--with-figures': figures.length > 0 }" :style="wrapperStyle">
 		<div
 			v-if="hasOverlay"
 			class="cn-header-widget__overlay"
@@ -67,6 +67,19 @@
 				data-testid="cn-header-widget-views"
 				@update:modelValue="onViewChange" />
 		</div>
+		<!-- Figures beside the greeting (`content.figures`): each entry is a
+		     stat widget's content, drawn as a small tile at the right of the
+		     band (value above its caption), as a role start page's hero band. -->
+		<div
+			v-if="figures.length > 0"
+			class="cn-header-widget__figures"
+			data-testid="cn-header-widget-figures">
+			<CnStatWidget
+				v-for="(figure, index) in figures"
+				:key="index"
+				class="cn-header-widget__figure"
+				:content="figure" />
+		</div>
 		<img
 			v-if="hasBackgroundImage"
 			class="cn-header-widget__probe"
@@ -80,8 +93,13 @@
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
+import { defineAsyncComponent } from 'vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
 import { resolveImageUrl } from '../../utils/resolveImageUrl.js'
+
+// Loaded only when a header carries figures, so a plain greeting does not
+// pull the stat widget (and its data layer) into every header.
+const CnStatWidget = defineAsyncComponent(() => import('../CnStatWidget/CnStatWidget.vue').then((m) => m.default))
 
 const ALLOWED_OVERLAY_MODES = ['none', 'tint', 'gradient-bottom']
 const ALLOWED_HEIGHTS = ['small', 'medium', 'large', 'xlarge']
@@ -166,7 +184,7 @@ const VERTICAL_ALIGN_FLEX = Object.freeze({
 export default {
 	name: 'CnHeaderWidget',
 
-	components: { CnSegmentedControl },
+	components: { CnSegmentedControl, CnStatWidget },
 
 	inject: {
 		/**
@@ -190,7 +208,7 @@ export default {
 		 * Persisted widget content: `{title, subtitle, backgroundImageUrl,
 		 * backgroundImageFileId, backgroundColor, overlayMode, overlayColor,
 		 * overlayOpacity, textColor, textAlign, verticalAlign, height, cta,
-		 * greeting, showDate, kicker, emblem, plain, ground, views, greetingLine, showWeek}`. All fields are optional except
+		 * greeting, showDate, kicker, emblem, plain, ground, views, greetingLine, showWeek, figures}`. All fields are optional except
 		 * `title` (or `greeting`); unknown enum values collapse to documented
 		 * defaults and the renderer never throws. `views` is
 		 * `{ ariaLabel?, options: [{ label, route, params? } | { label, view }] }`:
@@ -209,7 +227,10 @@ export default {
 		 * date line and heading, 52px high (`--cn-header-emblem-size`).
 		 * `greetingLine: true` keeps `title` as the heading and puts the
 		 * greeting, the date and (`showWeek: true`) the ISO week on one line
-		 * under it.
+		 * under it. `figures` is a list of stat widget contents (`source`,
+		 * `caption`, `link`, ...) drawn as tiles at the right of the band,
+		 * each its value above its caption; an entry that is not an object is
+		 * skipped.
 		 *
 		 * @type {object}
 		 */
@@ -303,6 +324,22 @@ export default {
 		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
 		 * @return {Array<{value: string, label: string}>}
 		 */
+		/**
+		 * The figure tiles beside the greeting (`content.figures`): stat
+		 * widget contents, stacked unless an entry names its own layout.
+		 *
+		 * @return {object[]}
+		 */
+		figures() {
+			const raw = this.content && this.content.figures
+			if (!Array.isArray(raw)) {
+				return []
+			}
+			return raw
+				.filter((figure) => figure !== null && typeof figure === 'object' && !Array.isArray(figure))
+				.map((figure) => ({ layout: 'stacked', ...figure }))
+		},
+
 		viewOptions() {
 			const raw = this.content && this.content.views && this.content.views.options
 			if (!Array.isArray(raw)) {
@@ -994,6 +1031,50 @@ export default {
 .cn-header-widget--with-views .cn-header-widget__content {
 	flex: 1 1 320px;
 	width: auto;
+}
+
+/* Figures beside the greeting: the band lays out as greeting left, the
+   tiles right, bottom-aligned, wrapping under the greeting when narrow. */
+.cn-header-widget--with-figures {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--cn-header-figures-band-gap, 20px);
+}
+
+.cn-header-widget--with-figures .cn-header-widget__content {
+	flex: 1 1 320px;
+	width: auto;
+}
+
+.cn-header-widget__figures {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex: 0 0 auto;
+	flex-wrap: wrap;
+	gap: var(--cn-header-figures-gap, 12px);
+}
+
+.cn-header-widget__figure {
+	--cn-kpi-stacked-value-size: var(--cn-header-figure-value-size, 28px);
+	--cn-kpi-stacked-value-color: var(--cn-header-figure-value-color, var(--color-main-text));
+	--cn-kpi-label-size: var(--cn-header-figure-caption-size, 13px);
+	--cn-kpi-stacked-gap: 2px;
+	width: auto;
+	height: auto;
+	min-width: var(--cn-header-figure-min-width, 128px);
+	min-height: 0;
+	padding: var(--cn-header-figure-padding, 12px 16px);
+	background: var(--color-main-background);
+	border: 1px solid var(--color-border);
+	border-radius: var(--cn-header-figure-radius, var(--border-radius-large, 8px));
+}
+
+.cn-header-widget__figure :deep(.cn-kpi-card__caption-line) {
+	font-weight: 400;
+	color: var(--color-text-maxcontrast);
 }
 
 /* The emblem beside the greeting (`content.emblem`): on one row with the
