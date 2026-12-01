@@ -153,6 +153,7 @@
 						:sortOrder="localSort.dir || 'asc'"
 						borderless
 						:rowTitle="rowTitle"
+						:rowMark="rowMark"
 						:fitWidth="fitWidthActive"
 						:fixedLayout="fixedLayoutActive"
 						:hideHeader="content.hideHeader === true"
@@ -197,6 +198,7 @@
 					:sortOrder="localSort.dir || 'asc'"
 					borderless
 					:rowTitle="rowTitle"
+					:rowMark="rowMark"
 					:fitWidth="fitWidthActive"
 					:fixedLayout="fixedLayoutActive"
 					:hideHeader="content.hideHeader === true"
@@ -444,6 +446,7 @@ import { useObjectStore } from '../../store/index.js'
 import { readSchemaShared } from '../../store/useObjectStore.js'
 import { actionLink, dispatchAction, hasActionTargetTokens } from '../../utils/actionsDispatcher.js'
 import { createConfirmationFor } from '../../utils/createConfirmation.js'
+import { dueStateForRow } from '../../utils/dueRule.js'
 import { fillCountLabel } from '../../utils/fillCountLabel.js'
 import { formatMoney } from '../../utils/formatMetric.js'
 import { headerFilterParams, nextHeaderFilters } from '../../utils/headerFilterState.js'
@@ -777,6 +780,22 @@ export default {
 		 */
 		rowTitle() {
 			return ['plain', 'text', 'strong'].includes(this.content.rowTitle) ? this.content.rowTitle : 'link'
+		},
+
+		/**
+		 * The row mark (`content.rowMark`, a due rule `{ field, soonDays?,
+		 * variantWhen? }`): each row draws a bar in the colour of its date's
+		 * state (overdue, soon, ok); a row without a readable date draws none.
+		 * Null without a field.
+		 *
+		 * @return {Function|null}
+		 */
+		rowMark() {
+			const rule = this.content?.rowMark
+			if (!rule || typeof rule.field !== 'string' || rule.field === '') {
+				return null
+			}
+			return (row) => dueStateForRow(row, rule)
 		},
 
 		/**
