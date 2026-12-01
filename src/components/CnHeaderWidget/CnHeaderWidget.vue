@@ -93,9 +93,13 @@
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
+import { defineAsyncComponent } from 'vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
-import CnStatWidget from '../CnStatWidget/CnStatWidget.vue'
 import { resolveImageUrl } from '../../utils/resolveImageUrl.js'
+
+// Loaded only when a header carries figures, so a plain greeting does not
+// pull the stat widget (and its data layer) into every header.
+const CnStatWidget = defineAsyncComponent(() => import('../CnStatWidget/CnStatWidget.vue').then((m) => m.default))
 
 const ALLOWED_OVERLAY_MODES = ['none', 'tint', 'gradient-bottom']
 const ALLOWED_HEIGHTS = ['small', 'medium', 'large', 'xlarge']

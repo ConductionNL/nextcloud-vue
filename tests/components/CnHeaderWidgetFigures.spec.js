@@ -8,7 +8,7 @@
  *
  * @spec openspec/changes/header-widget-figures/specs/dashboard-page/spec.md#requirement-a-greeting-band-carries-figures
  */
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import CnHeaderWidget from '../../src/components/CnHeaderWidget/CnHeaderWidget.vue'
 import CnStatWidget from '../../src/components/CnStatWidget/CnStatWidget.vue'
 
@@ -28,7 +28,7 @@ describe('CnHeaderWidget — figures', () => {
 		expect(wrapper.classes()).not.toContain('cn-header-widget--with-figures')
 	})
 
-	it('draws one stacked stat tile per figure, value above caption', () => {
+	it('draws one stacked stat tile per figure, value above caption', async () => {
 		const wrapper = mountWidget({
 			greeting: true,
 			figures: [
@@ -39,6 +39,7 @@ describe('CnHeaderWidget — figures', () => {
 			],
 		})
 		expect(wrapper.classes()).toContain('cn-header-widget--with-figures')
+		await flushPromises()
 		const tiles = wrapper.findAllComponents(CnStatWidget)
 		expect(tiles).toHaveLength(2)
 		expect(tiles[0].props('content')).toMatchObject({ layout: 'stacked', staticValue: 7, caption: 'zaken op mijn naam' })
@@ -47,8 +48,9 @@ describe('CnHeaderWidget — figures', () => {
 		expect(tiles[0].text()).toContain('zaken op mijn naam')
 	})
 
-	it('keeps a layout the figure names itself', () => {
+	it('keeps a layout the figure names itself', async () => {
 		const wrapper = mountWidget({ greeting: true, figures: [{ staticValue: 3, caption: 'vragen', layout: 'horizontal' }] })
+		await flushPromises()
 		expect(wrapper.findComponent(CnStatWidget).props('content').layout).toBe('horizontal')
 	})
 })
