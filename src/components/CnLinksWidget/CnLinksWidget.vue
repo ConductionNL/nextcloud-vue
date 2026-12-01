@@ -540,8 +540,9 @@ export default {
 
 .cn-links-widget__badge {
 	flex: none;
-	padding: 2px 8px;
-	border-radius: 10px;
+	padding: var(--cn-links-widget-badge-padding, 2px 8px);
+	border-radius: var(--cn-links-widget-badge-radius, 10px);
+	line-height: var(--cn-links-widget-badge-line-height, inherit);
 	background: var(--cn-links-widget-badge-background, var(--color-warning));
 	color: var(--cn-links-widget-badge-color, var(--color-main-text));
 	font-size: 12px;
