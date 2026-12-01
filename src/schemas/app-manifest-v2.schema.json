@@ -5573,6 +5573,13 @@
 												"type": "string",
 												"description": "Same as config.countText."
 											},
+											"countValues": {
+												"type": "object",
+												"additionalProperties": {
+													"type": "object"
+												},
+												"description": "Same as config.countValues: the named values of the view's own count line, so a view that brings its own countText brings the values it names."
+											},
 											"countSubtitle": {
 												"type": ["string", "null"],
 												"description": "Same as config.countSubtitle; `null` drops it, so with an empty `countText` a header note that counts (`headerMeta` with `{total}`) is the only count (DqAanMijToegewezen)."
