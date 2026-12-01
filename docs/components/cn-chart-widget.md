@@ -240,6 +240,10 @@ An endpoint whose every read is recorded (an audit trail per read, say) should n
 
 `CnWidgetObjectTable`, `CnChartWidget` and `CnStatWidget` all honour it; the labels go through the app's translate.
 
+### A quiet refusal (`refusedLabel`)
+
+A refused read (401 or 403) shows the server's own sentence in a warning card. On a page where not every reader may see every figure, `refusedLabel` in the `endpointSource` block replaces that card with a quiet muted line in the app's own words (through the app's translate): `"refusedLabel": "You have no access to these figures."`. A failed read still shows its error.
+
 ### A series the endpoint names (`namePath`)
 
 `series[].namePath` names a series from the endpoint's whole response (before `responsePath`): `{ "name": "Hours", "namePath": "labels.workingHours", "path": "hours" }` reads the series name the endpoint sends, so the legend and tooltip say which clock the numbers are on. `name` is used until the response names one.
