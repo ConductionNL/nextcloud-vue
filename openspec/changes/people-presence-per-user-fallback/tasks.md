@@ -1,0 +1,4 @@
+- [x] `fetchUserStatusesOf` in peopleStatus.js (per user, 60 s cache, max 100)
+- [x] CnPeopleWidget reads one by one when the list answers nothing, also when the people arrive after the list
+- [x] jest tests/components/CnPeopleWidgetPresenceOneByOne.spec.js
+- [ ] checked live on a launchpad team lead page with `shareapi_restrict_user_enumeration_to_group=yes`

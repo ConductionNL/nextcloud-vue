@@ -133,7 +133,7 @@
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { clearPeoplePages, readPeoplePage, storePeoplePage } from './peopleCache.js'
-import { clearUserStatuses, fetchUserStatuses } from './peopleStatus.js'
+import { clearUserStatuses, fetchUserStatuses, fetchUserStatusesOf } from './peopleStatus.js'
 
 const ALLOWED_LAYOUTS = ['card', 'grid', 'list']
 const DEFAULT_LAYOUT = 'grid'
@@ -264,6 +264,7 @@ export default {
 			newConfigured: null,
 			// Nextcloud user status by user id, once presence is asked for.
 			statuses: null,
+			statusListEmpty: false,
 		}
 	},
 
@@ -532,6 +533,12 @@ export default {
 	},
 
 	watch: {
+		users() {
+			if (this.wantsStatuses && this.statusListEmpty) {
+				this.loadStatusesOneByOne(false)
+			}
+		},
+
 		presenceLine: {
 			immediate: true,
 			handler(note) {
@@ -635,10 +642,36 @@ export default {
 				if (this.source && typeof this.source.fetchStatuses === 'function') {
 					this.statuses = (await this.source.fetchStatuses()) || {}
 				} else {
-					this.statuses = await fetchUserStatuses(force)
+					const all = await fetchUserStatuses(force)
+					this.statusListEmpty = Object.keys(all).length === 0
+					this.statuses = all
+					await this.loadStatusesOneByOne(force)
 				}
 			} catch {
 				this.statuses = {}
+			}
+		},
+
+		/**
+		 * When the user_status list answered nothing (Nextcloud does so
+		 * whenever user enumeration is limited, e.g. to the reader's
+		 * groups), read the status of each listed person not known yet.
+		 *
+		 * @param {boolean} force Bypass the one-minute cache.
+		 * @return {Promise<void>}
+		 */
+		async loadStatusesOneByOne(force) {
+			if (!this.statusListEmpty || this.statuses === null) {
+				return
+			}
+			const known = this.statuses
+			const uids = (this.users || []).map((user) => user?.uid).filter((uid) => uid && !(uid in known))
+			if (uids.length === 0) {
+				return
+			}
+			const found = await fetchUserStatusesOf(uids, force)
+			if (Object.keys(found).length > 0) {
+				this.statuses = { ...(this.statuses || {}), ...found }
 			}
 		},
 
