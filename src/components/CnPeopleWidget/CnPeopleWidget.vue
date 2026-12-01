@@ -52,6 +52,22 @@
 		</div>
 
 		<div
+			v-else-if="layout === 'avatars'"
+			class="cn-people-widget__avatars"
+			data-testid="cn-people-avatars"
+			role="list">
+			<a
+				v-for="user in displayedUsers"
+				:key="user.uid"
+				:href="profileUrl(user.uid)"
+				class="cn-people-widget__initials"
+				:class="avatarMarkClass(user)"
+				:title="user.displayName || user.uid"
+				:aria-label="user.displayName || user.uid"
+				role="listitem">{{ initialsOf(user) }}</a>
+		</div>
+
+		<div
 			v-else
 			class="cn-people-widget__items"
 			:class="{ 'cn-board-ruled-rows': layout === 'list' }"
@@ -130,12 +146,13 @@
 </template>
 
 <script>
+import { getCurrentUser } from '@nextcloud/auth'
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { clearPeoplePages, readPeoplePage, storePeoplePage } from './peopleCache.js'
 import { clearUserStatuses, fetchUserStatuses, fetchUserStatusesOf } from './peopleStatus.js'
 
-const ALLOWED_LAYOUTS = ['card', 'grid', 'list']
+const ALLOWED_LAYOUTS = ['card', 'grid', 'list', 'avatars']
 const DEFAULT_LAYOUT = 'grid'
 const PAGE_SIZE = 50
 const MIN_SERVER_QUERY = 2
@@ -166,7 +183,17 @@ function clampDays(value, fallback, min, max) {
 
 /**
  * CnPeopleWidget — renders a paginated, group-filterable user directory in one
- * of three layout modes (`card`, `grid`, `list`).
+ * of four layout modes (`card`, `grid`, `list`, `avatars`).
+ *
+ * Avatars: `layout: 'avatars'` draws everyone as one row of overlapping round
+ * initials badges (name on hover, a link to the profile), with the presence
+ * line, when asked for, left of the row. The signed-in user is marked
+ * `--me`, and the uids in `content.highlightUsers` are marked `--highlight`
+ * (e.g. the team lead). Size, overlap and colours are CSS variables:
+ * `--cn-people-avatars-size` (34px), `--cn-people-avatars-overlap` (6px),
+ * `--cn-people-avatars-ring` (the white ring), `--cn-people-avatars-bg` /
+ * `-fg`, `--cn-people-avatars-me-bg` / `-fg` and
+ * `--cn-people-avatars-highlight-bg` / `-fg`.
  *
  * Data origin (decoupling seam): the people directory is read through a
  * consumer-supplied `dataSource` prop OR the `cnPeopleSource` injection — an
@@ -399,6 +426,18 @@ export default {
 		},
 
 		/**
+		 * The uids drawn highlighted in the avatars layout
+		 * (`content.highlightUsers`).
+		 *
+		 * @return {string[]}
+		 * @spec openspec/changes/people-widget-avatars/specs/people-widget/spec.md#requirement-the-people-widget-can-draw-a-row-of-initials
+		 */
+		highlightUsers() {
+			const value = this.content && this.content.highlightUsers
+			return Array.isArray(value) ? value.map(String) : []
+		},
+
+		/**
 		 * The avatar pixel size for the current layout.
 		 *
 		 * @return {number} the avatar size.
@@ -598,6 +637,41 @@ export default {
 		 */
 		profileUrl(uid) {
 			return `/u/${encodeURIComponent(uid)}`
+		},
+
+		/**
+		 * Two initials for a person: the first letter of the first name and of
+		 * the next capitalised word ("Lotte de Graaf" is LG, "Noor El
+		 * Idrissi" NE); one letter for a single word.
+		 *
+		 * @param {object} user the user record.
+		 * @return {string}
+		 * @spec openspec/changes/people-widget-avatars/specs/people-widget/spec.md#requirement-the-people-widget-can-draw-a-row-of-initials
+		 */
+		initialsOf(user) {
+			const words = String(user.displayName || user.uid || '').trim().split(/\s+/).filter(Boolean)
+			if (words.length === 0) {
+				return '?'
+			}
+			const first = words[0].charAt(0)
+			const next = words.slice(1).find((word) => word.charAt(0) !== word.charAt(0).toLowerCase())
+				|| (words.length > 1 ? words[words.length - 1] : '')
+			return (first + next.charAt(0)).toUpperCase()
+		},
+
+		/**
+		 * The modifier classes of one initials badge: the signed-in user and
+		 * the highlighted users.
+		 *
+		 * @param {object} user the user record.
+		 * @return {object}
+		 */
+		avatarMarkClass(user) {
+			const me = getCurrentUser()
+			return {
+				'cn-people-widget__initials--me': Boolean(me && me.uid === user.uid),
+				'cn-people-widget__initials--highlight': this.highlightUsers.includes(String(user.uid)),
+			}
 		},
 
 		/**
@@ -1071,6 +1145,56 @@ export default {
 .cn-people-widget__item:focus-within {
 	background: var(--color-background-hover);
 	border-color: var(--color-border);
+}
+
+.cn-people-widget--avatars {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+}
+
+.cn-people-widget--avatars .cn-people-widget__presence {
+	margin: 0;
+	font-size: 14px;
+	text-align: start;
+}
+
+.cn-people-widget__avatars {
+	display: flex;
+	align-items: center;
+	flex: 0 1 auto;
+	flex-wrap: wrap;
+	/* The first badge's overlap is given back so the row starts flush. */
+	padding-inline-start: var(--cn-people-avatars-overlap, 6px);
+}
+
+.cn-people-widget__initials {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: var(--cn-people-avatars-size, 34px);
+	height: var(--cn-people-avatars-size, 34px);
+	margin-inline-start: calc(-1 * var(--cn-people-avatars-overlap, 6px));
+	border: 2px solid var(--cn-people-avatars-ring, var(--color-main-background));
+	border-radius: 50%;
+	background: var(--cn-people-avatars-bg, var(--color-primary-element-light));
+	color: var(--cn-people-avatars-fg, var(--color-primary-element-light-text));
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1;
+	text-decoration: none;
+}
+
+.cn-people-widget__initials--me {
+	background: var(--cn-people-avatars-me-bg, var(--color-primary-element));
+	color: var(--cn-people-avatars-me-fg, var(--color-primary-element-text));
+}
+
+.cn-people-widget__initials--highlight {
+	background: var(--cn-people-avatars-highlight-bg, var(--color-warning));
+	color: var(--cn-people-avatars-highlight-fg, var(--color-main-text));
 }
 
 .cn-people-widget__avatar {
