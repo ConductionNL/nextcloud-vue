@@ -66,12 +66,6 @@ The monospace uuid style (`format: "uuid"`) applies only when the value is a uui
 
 Without a user id the cell shows the initials of the name, such as "PV" for "Pieter de Vries". The picture is decoration and hidden from screen readers. The name is the text.
 
-**`"mark"`** draws a 4px bar down its cell, at least 36px high, to open a list row in a tone (board kvk/Dashboard list cards). The tone is the first `widgetProps.variantWhen` rule the cell's date matches (the `"date"` widget's rules), else `widgetProps.variant` (`primary`, `neutral`, `success`, `warning`, `error`), else `primary`. The bar is decorative: the row's other cells say what it means. Put it first with a small `width`:
-
-```json
-{ "key": "slaDeadline", "label": "", "width": "4px", "widget": "mark", "widgetProps": { "variantWhen": [{ "op": "lt", "value": 0, "variant": "error" }, { "op": "lte", "value": 7, "variant": "warning" }] } }
-```
-
 **`"date"`** shows a date whose colour follows rules on how far away it is.
 
 ```json
