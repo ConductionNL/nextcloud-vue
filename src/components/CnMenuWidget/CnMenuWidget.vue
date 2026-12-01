@@ -10,8 +10,12 @@
 		@keydown.esc.stop="onEscape">
 		<!-- The card title a detail page's side column hands a self-titled
 		     widget (PqCampagne "In deze campagne"). -->
-		<h3 v-if="title" class="cn-menu-widget__title" data-testid="cn-menu-widget-title">
-			{{ title }}
+		<h3
+			v-if="heading"
+			class="cn-menu-widget__title"
+			:class="headingClasses"
+			data-testid="cn-menu-widget-title">
+			{{ heading }}
 		</h3>
 		<!-- Empty state -->
 		<div
@@ -73,6 +77,10 @@
 							<CnMenuItemIcon v-if="item.icon" :icon="item.icon" />
 						</span>
 						<span class="cn-menu-widget__label">{{ item.label }}</span>
+						<OpenInNew v-if="item.openInNewTab === true"
+							class="cn-menu-widget__new-tab"
+							:size="14"
+							:title="t('nextcloud-vue', 'Opens in a new tab')" />
 					</component>
 				</li>
 			</ul>
@@ -96,6 +104,10 @@
 							<CnMenuItemIcon v-if="child.icon" :icon="child.icon" />
 						</span>
 						<span class="cn-menu-widget__label">{{ child.label }}</span>
+						<OpenInNew v-if="child.openInNewTab === true"
+							class="cn-menu-widget__new-tab"
+							:size="14"
+							:title="t('nextcloud-vue', 'Opens in a new tab')" />
 					</component>
 					<ul
 						v-if="hasChildren(child)"
@@ -115,6 +127,10 @@
 									<CnMenuItemIcon v-if="leaf.icon" :icon="leaf.icon" />
 								</span>
 								<span class="cn-menu-widget__label">{{ leaf.label }}</span>
+								<OpenInNew v-if="leaf.openInNewTab === true"
+									class="cn-menu-widget__new-tab"
+									:size="14"
+									:title="t('nextcloud-vue', 'Opens in a new tab')" />
 							</component>
 						</li>
 					</ul>
@@ -152,7 +168,11 @@
 						<CnMenuItemIcon v-if="item.icon" :icon="item.icon" />
 					</span>
 					<span class="cn-menu-widget__label">{{ item.label }}</span>
-					<span v-if="hasChildren(item)" class="cn-menu-widget__caret" aria-hidden="true">▾</span>
+					<OpenInNew v-if="item.openInNewTab === true"
+						class="cn-menu-widget__new-tab"
+						:size="14"
+						:title="t('nextcloud-vue', 'Opens in a new tab')" />
+					<ChevronDown v-if="hasChildren(item)" class="cn-menu-widget__caret" :size="16" />
 				</component>
 				<ul
 					v-if="dropOpenIndex === idx && hasChildren(item)"
@@ -176,6 +196,10 @@
 								<CnMenuItemIcon v-if="child.icon" :icon="child.icon" />
 							</span>
 							<span class="cn-menu-widget__label">{{ child.label }}</span>
+							<OpenInNew v-if="child.openInNewTab === true"
+								class="cn-menu-widget__new-tab"
+								:size="14"
+								:title="t('nextcloud-vue', 'Opens in a new tab')" />
 							<span v-if="hasChildren(child)" class="cn-menu-widget__caret cn-menu-widget__caret--right" aria-hidden="true">▸</span>
 						</component>
 						<ul
@@ -198,6 +222,10 @@
 										<CnMenuItemIcon v-if="leaf.icon" :icon="leaf.icon" />
 									</span>
 									<span class="cn-menu-widget__label">{{ leaf.label }}</span>
+									<OpenInNew v-if="leaf.openInNewTab === true"
+										class="cn-menu-widget__new-tab"
+										:size="14"
+										:title="t('nextcloud-vue', 'Opens in a new tab')" />
 								</component>
 							</li>
 						</ul>
@@ -205,11 +233,19 @@
 				</ul>
 			</li>
 		</ul>
+		<p
+			v-if="!isEmpty && showsGroupsLine"
+			class="cn-menu-widget__groups-line"
+			data-testid="cn-menu-widget-groups-line">
+			{{ t('nextcloud-vue', 'You only see the items for your groups') }}
+		</p>
 	</div>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
+import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import CnMenuItemIcon from './CnMenuItemIcon.vue'
 import CnMenuTreeNode from './CnMenuTreeNode.vue'
 import { cnFetchJson } from '../../utils/cnFetch.js'
@@ -217,7 +253,7 @@ import { normalizeFacets } from '../../utils/facets.js'
 import { followLinkClick } from '../../utils/linkNavigation.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
-import { computeActivePath, isActiveItem, isRouterPath, menuLinkAttrs, routerBase, toRoutePath } from './menuActive.js'
+import { computeActivePath, isActiveItem, isRouterPath, menuHasGroupItems, menuItemLinkAttrs, menuLinkAttrs, routerBase, toRoutePath } from './menuActive.js'
 
 const VALID_STYLES = ['dropdown', 'megamenu', 'tree']
 
@@ -274,9 +310,9 @@ function listQueryOf(filter) {
  * `window.location.pathname`.
  *
  * Active-item detection runs on mount and whenever `items` or the URL change;
- * ancestors of the active leaf are flagged "in-path" so the configured
- * highlight (`underline`, `background`, `left-bar`, `none`) renders
- * consistently. Keyboard navigation follows the WAI-ARIA Menu/Menubar pattern.
+ * ancestors of the active leaf carry the "in-path" class as a marker, and
+ * only the active item gets the configured highlight (`underline`,
+ * `background`, `left-bar`, `none`), as LpMenuWidget draws it. Keyboard navigation follows the WAI-ARIA Menu/Menubar pattern.
  *
  * Open dropdown/megamenu panels close on: re-clicking the toggle, Escape,
  * Tab, navigating a leaf, and clicking ANYWHERE else — including empty space
@@ -293,6 +329,8 @@ export default {
 	components: {
 		CnMenuTreeNode,
 		CnMenuItemIcon,
+		ChevronDown,
+		OpenInNew,
 	},
 
 	inject: {
@@ -423,6 +461,45 @@ export default {
 		 */
 		isEmpty() {
 			return this.items.length === 0
+		},
+
+		/**
+		 * The widget heading: the host's card title, else the content's own
+		 * `title` (REQ-MENU-001).
+		 *
+		 * @return {string} the heading, '' for none.
+		 */
+		heading() {
+			if (this.title) {
+				return this.title
+			}
+			return typeof this.content?.title === 'string' ? this.content.title : ''
+		},
+
+		/**
+		 * How the heading shows, as LpMenuWidget draws it: the widget's own
+		 * title heads a tree as the card title, and a bar or mega menu keeps
+		 * it for screen readers only. A title the host hands in keeps the
+		 * side-column look.
+		 *
+		 * @return {object} the heading's modifier classes.
+		 */
+		headingClasses() {
+			const own = !this.title
+			return {
+				'cn-menu-widget__title--card': own,
+				'cn-menu-widget__title--hidden': own && this.effectiveStyle !== 'tree',
+			}
+		},
+
+		/**
+		 * Whether to say under the menu that the reader sees only the items
+		 * for their groups: some item of the full tree has groups (REQ-MENU-001).
+		 *
+		 * @return {boolean} true when the menu is filtered per group.
+		 */
+		showsGroupsLine() {
+			return menuHasGroupItems(this.content)
 		},
 
 		/**
@@ -977,7 +1054,7 @@ export default {
 		 * @return {object} the `href` (plus `target` / `rel` for external URLs).
 		 */
 		linkAttrs(item) {
-			return menuLinkAttrs(item.url, this.$router)
+			return menuItemLinkAttrs(item, this.$router)
 		},
 
 		/**
@@ -1004,7 +1081,7 @@ export default {
 				return
 			}
 			this.closeAll()
-			if (isRouterPath(item.url)) {
+			if (isRouterPath(item.url) && item.openInNewTab !== true) {
 				followLinkClick(event, toRoutePath(item.url, this.$router), this.$router)
 			}
 		},
@@ -1060,7 +1137,7 @@ export default {
 			this.closeAll()
 			const url = item.url
 			const { href } = menuLinkAttrs(url, this.$router)
-			if (this.isExternal(url)) {
+			if (this.isExternal(url) || item.openInNewTab === true) {
 				if (typeof window !== 'undefined' && typeof window.open === 'function') {
 					window.open(href, '_blank', 'noopener,noreferrer')
 				}
@@ -1123,11 +1200,42 @@ export default {
 	font-size: 14px;
 }
 
+.cn-menu-widget__new-tab {
+	flex: none;
+	margin-inline-start: 4px;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-menu-widget__groups-line {
+	margin: 8px 0 0;
+	font-size: var(--font-size-small, 13px);
+	color: var(--color-text-maxcontrast);
+}
+
 .cn-menu-widget__title {
 	margin: 0 0 8px;
 	font-size: 15px;
 	font-weight: 600;
 	color: var(--color-text-maxcontrast);
+}
+
+.cn-menu-widget__title--card {
+	margin: 0 0 14px;
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--color-main-text);
+}
+
+.cn-menu-widget__title--hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
 }
 
 .cn-menu-widget__empty {
@@ -1221,6 +1329,15 @@ export default {
 	font-size: 10px;
 }
 
+.cn-menu-widget__bar > .cn-menu-widget__bar-item > .cn-menu-widget__bar-button {
+	min-height: 36px;
+	margin: 0;
+	padding: 0 12px;
+	gap: 4px;
+	border-radius: 8px;
+	font-weight: 600;
+}
+
 .cn-menu-widget__dropdown {
 	position: absolute;
 	top: 100%;
@@ -1278,20 +1395,13 @@ export default {
 }
 
 /* Active-item highlight variants. :deep() because the tree style's rows are
-   rendered by CnMenuTreeNode, outside this component's scope; without it no
-   tree row, active or in the current path, got the configured highlight
-   (REQ-MENU-006). */
+   rendered by CnMenuTreeNode, outside this component's scope. Ancestors in
+   the current path stay untinted (REQ-MENU-006). */
 .cn-menu-widget--highlight-underline :deep(.cn-menu-widget__item--active) {
 	border-bottom: 3px solid var(--color-primary);
 }
 
-.cn-menu-widget--highlight-underline :deep(.cn-menu-widget__item--in-path) {
-	border-bottom: 2px solid var(--color-primary);
-	opacity: 0.85;
-}
-
-.cn-menu-widget--highlight-background :deep(.cn-menu-widget__item--active),
-.cn-menu-widget--highlight-background :deep(.cn-menu-widget__item--in-path) {
+.cn-menu-widget--highlight-background :deep(.cn-menu-widget__item--active) {
 	background: var(--color-primary-element-light, rgba(0, 112, 192, 0.1));
 	color: var(--color-primary);
 }
@@ -1299,11 +1409,5 @@ export default {
 .cn-menu-widget--highlight-left-bar :deep(.cn-menu-widget__item--active) {
 	border-left: 5px solid var(--color-primary);
 	padding-left: 6px;
-}
-
-.cn-menu-widget--highlight-left-bar :deep(.cn-menu-widget__item--in-path) {
-	border-left: 4px solid var(--color-primary);
-	padding-left: 7px;
-	opacity: 0.85;
 }
 </style>

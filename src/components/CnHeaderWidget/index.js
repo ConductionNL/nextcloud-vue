@@ -13,6 +13,7 @@ const LazyCnHeaderWidgetForm = lazyComponent(() => import('../CnHeaderWidgetForm
 const LazyCnHeaderWidget = lazyComponent(() => import('./CnHeaderWidget.vue'), 'CnHeaderWidget')
 
 registerDashboardWidget('header', {
+	placeholder: 'heading',
 	renderer: LazyCnHeaderWidget,
 	form: LazyCnHeaderWidgetForm,
 	defaultContent: {
@@ -30,6 +31,7 @@ registerDashboardWidget('header', {
 		cta: null,
 	},
 	displayName: 'Header Banner',
+	translatable: ['title', 'subtitle', 'cta.label'],
 	icon: 'ViewHeadline',
 })
 

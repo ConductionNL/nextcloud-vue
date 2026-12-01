@@ -683,6 +683,7 @@
 				:draftField="draftField"
 				:templateSource="recordTemplates && !rowFormTarget && !editItem ? { register: copyRegisterSlug, schema: copySchemaSlug } : null"
 				@confirm="onFormConfirm"
+				@draftSaved="onFormConfirm"
 				@close="closeFormDialog">
 				<template v-if="$slots['form-fields']" #form="scope">
 					<slot name="form-fields" v-bind="scope" />
@@ -915,6 +916,7 @@
 					:rowIndicators="rowIndicators"
 					:rowIndicatorCap="rowIndicatorCap"
 					:rows="displayObjects"
+					:rowGroups="rowGroups"
 					:sortKey="effectiveSortKey"
 					:sortOrder="effectiveSortOrder"
 					:sortKeys="effectiveSortKeys"
@@ -1361,9 +1363,11 @@
 					</NcButton>
 				</div>
 
-				<!-- Pagination -->
+				<!-- Pagination. Also mounted for a non-empty one-page list with a
+				     footer note: CnPagination then draws the note alone in the
+				     default look (footer-note-in-the-default-look). -->
 				<CnPagination
-					v-else-if="effectivePagination && (effectivePagination.pages > 1 || (isBoardLook && effectivePagination.total > 0))"
+					v-else-if="paginationMounted"
 					:variant="isBoardLook ? 'board' : ''"
 					:footerNote="effectiveFooterNote"
 					:pagerOnOnePage="pagerOnOnePage"
@@ -1464,9 +1468,10 @@
 			:searchValue="effectiveSearchValue"
 			:visibleColumns="effectiveVisibleColumns"
 			:activeFilters="effectiveActiveFilters"
-			:columnGroups="resolvedSidebar.columnGroups || []"
+			:columnGroups="sidebarColumnGroups"
 			:filterFields="resolvedSidebar.fields || null"
 			:facetData="effectiveFacetData"
+			:columnOverrides="columnOverrides"
 			:showMetadata="resolvedSidebar.showMetadata !== false"
 			:personalColumns="personalColumns"
 			:pinnedCount="pinnedColumnCount"
@@ -1548,12 +1553,14 @@ import {
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
+import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { listText, rangeChipText, rangeEnds, relativeRangeText } from '../../utils/filterRangeLabel.js'
+import { filterTokenWords, isFilterToken } from '../../utils/filterTokenWords.js'
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { prefixUrl } from '../../utils/headers.js'
@@ -1573,11 +1580,12 @@ import { fetchGroups } from '../../utils/nextcloudDirectory.js'
 import { OBJECTS_CHANGED_EVENT } from '../../utils/objectSignals.js'
 import { objectUrlOf, patchObject } from '../../utils/objectWrite.js'
 import { withPersonalLenses } from '../../utils/personalLenses.js'
+import { primeCellNameLookups } from '../../utils/primeCellNames.js'
 import { getDotted } from '../../utils/propertySourceFill.js'
 import { propertyTitle } from '../../utils/propertyTitle.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveDeepTokens, resolveFilterTokens, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveRowActions } from '../../utils/resolveRowActions.js'
-import { heldDefaultFilters, resolveFilterMap } from '../../utils/routeFilters.js'
+import { heldDefaultFilters, resolveFilterMap, resolveQueryFilters } from '../../utils/routeFilters.js'
 import { availableRowActions, DEFAULT_ROW_ACTION_FIELD, refusalReasonFor, undeclaredRowActions, withoutViewWhenRowOpensDetail } from '../../utils/rowActionAvailability.js'
 import { isRowActionVisible, rowActionPayload } from '../../utils/rowActionItem.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
@@ -1615,6 +1623,7 @@ import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { buildDefaultActions } from './defaultActions.js'
+import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
 import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
@@ -2485,6 +2494,20 @@ export default {
 		},
 
 		/**
+		 * The delete-saved-view confirm's sentence on what stays, in the app's
+		 * own words (manifest `config.savedViewDeleteStays`), such as "The cases
+		 * themselves stay." (DqFilterVerwijderen "De zaken zelf blijven staan.").
+		 * Translated through the app's catalogue; "This cannot be undone." follows
+		 * it. Empty (the default) keeps "The items themselves stay."
+		 *
+		 * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
+		 */
+		savedViewDeleteStays: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Named values the board count line can carry besides `{shown}` and
 		 * `{total}` (manifest `config.countValues`), each written as a template
 		 * token with a format: `{pipeline|currency:EUR}`. An entry is a sum or
@@ -3135,6 +3158,19 @@ export default {
 		},
 
 		/**
+		 * Show the table rows in sections by one field, each opened by a head
+		 * that names the group (CnDataTable `rowGroups`): `{ field, source?:
+		 * { url, path? }, groups?, keyField?, titleField?, descriptionField?,
+		 * metaTemplate?, ungroupedTitle? }`. Manifest: `config.rowGroups`.
+		 *
+		 * @spec openspec/changes/table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
+		 */
+		rowGroups: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Filters over a type's own declared fields, beside the search
 		 * (CnRelatedFieldFilters): `{ definitions: { register, schema, filter },
 		 * related: { schema, backref, definitionKey?, valueKey? } }`.
@@ -3610,7 +3646,11 @@ export default {
 			default: null,
 		},
 
-		/** Per-column overrides in schema mode */
+		/**
+		 * Per-column overrides in schema mode, keyed by column key. Also applied
+		 * to a schema column the person turns on in the sidebar's Columns tab,
+		 * and to its label in both column pickers.
+		 */
 		columnOverrides: {
 			type: Object,
 			default: () => ({}),
@@ -4338,7 +4378,8 @@ export default {
 		 * section offers the sortable columns.
 		 *
 		 * An option may name an endpoint `source` (`{ url, params?, rowsPath?,
-		 * rowPath?, carry?, idPath?, annotate?, searchFields?, failedNote? }`)
+		 * rowPath?, carry?, idPath?, annotate?, annotateParams?, searchFields?,
+		 * failedNote? }`)
 		 * for an order the server cannot sort by: choosing it lists that
 		 * endpoint's rows in their order, and the page's search, sidebar
 		 * filters and pager run over them in the browser. `default: true` opens
@@ -4347,7 +4388,11 @@ export default {
 		 * endpoint fails the list falls back to the option's `order` and shows
 		 * `failedNote`. `carry` copies entry fields onto each row (a tier a
 		 * card's head pill reads); with `annotate` they also reach the rows of
-		 * every other order, matched on `idPath` (`id` by default). The option
+		 * every other order, matched on `idPath` (`id` by default). While the
+		 * option is not chosen the page reads the source only for those
+		 * fields, with `annotateParams` added to `params` (an endpoint can
+		 * then answer ids and carried fields instead of whole rows); choosing
+		 * the option reads it again without them. The option
 		 * is chosen by its value (`selectSortOption`), as a saved view's
 		 * `sortOption` does.
 		 *
@@ -5183,7 +5228,9 @@ export default {
 			 * their state ('idle' | 'loading' | 'ready' | 'failed') and the page
 			 * shown. The value is '' while an ordinary order is chosen.
 			 */
-			sortSource: { value: '', rows: [], state: 'idle', page: 1 },
+			sortSource: { value: '', rows: [], state: 'idle', page: 1, slim: false },
+			/** How many sort source reads were started; only the latest one's answer is kept. */
+			sortSourceReads: 0,
 			currentViewMode: this.viewMode,
 			/** Whether `?_view=` names a mode the page did not offer yet, to open once it does. */
 			routeViewPending: false,
@@ -5209,6 +5256,8 @@ export default {
 			refLabels: {},
 			/** Colour and icon names of the records badge columns point at: `{ [columnKey]: { [id]: { color, icon } } }`. */
 			refLooks: {},
+			/** Whether the list's first load is over, so a change of its total is a real one (onlyFirstTotalArrived). */
+			countsFirstLoadDone: false,
 			/** Count per tab-strip index, for the entries that asked for one; null = none. */
 			tabCounts: null,
 			countValueResults: {},
@@ -8560,7 +8609,12 @@ export default {
 		/**
 		 * Confirmation message for the delete-saved-view dialog.
 		 *
+		 * The sentence names the view in both looks, as board DqFilterVerwijderen
+		 * draws it (bold in the board, under the subtitle that names it too).
+		 * What stays is the page's own `savedViewDeleteStays` when it gives one.
+		 *
 		 * @return {string}
+		 * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
 		 */
 		deleteViewMessage() {
 			if (!this.viewPendingDelete) {
@@ -8572,7 +8626,11 @@ export default {
 			if (audience.length > 0) {
 				parts.push(t('nextcloud-vue', 'It is shared with {names}; it leaves their lists too.', { names: audience.join(', ') }))
 			}
-			parts.push(t('nextcloud-vue', 'The items themselves stay. This cannot be undone.'))
+			if (this.savedViewDeleteStays) {
+				parts.push(this.cnTranslate(this.savedViewDeleteStays), t('nextcloud-vue', 'This cannot be undone.'))
+			} else {
+				parts.push(t('nextcloud-vue', 'The items themselves stay. This cannot be undone.'))
+			}
 			return parts.join(' ')
 		},
 
@@ -8725,7 +8783,10 @@ export default {
 		 * and any external columnGroups. Mirrors CnIndexSidebar's column
 		 * universe, and doubles as the source of definitions for columns the
 		 * user enables that aren't in the configured `columns` list (metadata
-		 * fields, schema properties beyond the default set).
+		 * fields, schema properties beyond the default set). The page's
+		 * `columnOverrides` apply, so such a column renders like a declared one.
+		 *
+		 * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-a-column-turned-on-in-the-sidebar-gets-the-pages-column-overrides
 		 */
 		governedColumns() {
 			const defs = []
@@ -8735,14 +8796,42 @@ export default {
 				// injection. Translating here too would double-translate. The
 				// column-picker menu that renders these labels directly applies
 				// `cnTranslate` at render instead.
-				defs.push(...columnsFromSchema(this.effectiveSchema, {}))
+				defs.push(...columnsFromSchema(this.effectiveSchema, { overrides: this.columnOverrides }))
 				if (this.resolvedSidebar.showMetadata !== false) {
 					defs.push(...METADATA_COLUMNS)
 				}
 			}
-			const groups = this.resolvedSidebar.columnGroups || []
-			groups.forEach((g) => defs.push(...(g.columns || [])))
+			this.sidebarColumnGroups.forEach((g) => defs.push(...(g.columns || [])))
 			return defs
+		},
+
+		/**
+		 * The column groups the sidebar's Columns tab offers beyond the
+		 * schema's properties and Metadata: the manifest's `columnGroups`,
+		 * and, on a page with no schema, the page's own declared columns as
+		 * the first group. A named source (the task engine, flows) or a
+		 * page with a hand-written `columns` list has no schema to derive
+		 * switches from, so without this the tab said "No columns
+		 * available" under a table that showed six (dossiq Tasks,
+		 * REQ-CSL-COL-01: a switch per shown column). Columns a manifest
+		 * group already names are not offered twice.
+		 *
+		 * @return {Array<{id: string, label: string, columns: Array<{key: string, label: string}>}>}
+		 */
+		sidebarColumnGroups() {
+			const groups = this.resolvedSidebar.columnGroups || []
+			if (this.effectiveSchema) {
+				return groups
+			}
+			const named = new Set(groups.flatMap((g) => (g.columns || []).map((c) => c.key)))
+			const own = (this.declaredColumns || [])
+				.map((c) => (typeof c === 'string' ? { key: c, label: c } : c))
+				.filter((c) => c && typeof c.key === 'string' && c.key !== '' && !named.has(c.key))
+				.map((c) => ({ key: c.key, label: c.label || c.key }))
+			if (own.length === 0) {
+				return groups
+			}
+			return [{ id: 'page-columns', label: (typeof this.shownTitle === 'string' && this.shownTitle) || 'Columns', columns: own, expanded: true }, ...groups]
 		},
 
 		/**
@@ -8993,6 +9082,27 @@ export default {
 					if (!manifestDeclared && a.action === 'open' && typeof a.handler !== 'function') {
 						return { ...a, handler: (row) => this.openSourceRow(row) }
 					}
+					// A source-declared action with a STRING handler names a
+					// registry entry the consuming app is expected to supply
+					// (a source is shared across apps and cannot import one
+					// app's handler) — see indexSources.js's flowsSource().
+					// Unlike a manifest action's `handler: 'emit'`/`'none'`,
+					// nothing here bubbles an `@action` event a page might
+					// still listen for, so an app that never registered it
+					// would otherwise get a menu item that silently does
+					// nothing on click. Drop it instead, with a dev warning so
+					// the gap is visible before a user finds it.
+					if (!manifestDeclared && typeof a.handler === 'string') {
+						const fn = resolveRegisteredHandler(a.handler, ctx.registry, ctx.customComponents)
+						if (typeof fn !== 'function') {
+							if (process.env.NODE_ENV !== 'production') {
+								// eslint-disable-next-line no-console
+								console.warn(`[CnIndexPage] "${this.title}": source action ${JSON.stringify(a.id ?? a.label)} `
+									+ `names handler "${a.handler}", which this app has not registered; hiding the action.`)
+							}
+							return null
+						}
+					}
 					return dispatchAction(a, ctx)
 				},
 			})
@@ -9128,6 +9238,31 @@ export default {
 				return source.tabCounts()
 			}
 			return this.tabCounts
+		},
+
+		/**
+		 * Whether the footer (CnPagination) is mounted under the list: when
+		 * the list is paged, in the board look on a non-empty list, and on a
+		 * non-empty list with a footer note, which the default look shows
+		 * alone when no pager is needed. Before, a default-look list on one
+		 * page never mounted the footer, so its note was never drawn.
+		 *
+		 * @spec openspec/changes/footer-note-in-the-default-look/specs/index-list-board-look/spec.md#requirement-the-default-look-shows-its-footer-note
+		 * @return {boolean} True when the footer is mounted.
+		 */
+		paginationMounted() {
+			const pagination = this.effectivePagination
+			if (!pagination) {
+				return false
+			}
+			if (pagination.pages > 1) {
+				return true
+			}
+			const total = pagination.total || 0
+			if (total <= 0) {
+				return false
+			}
+			return this.isBoardLook || Boolean(this.effectiveFooterNote)
 		},
 
 		/**
@@ -10149,6 +10284,8 @@ export default {
 		 * Snapshot of every prop the hoisted CnIndexSidebar needs.
 		 * Reactive — the sidebar in CnAppRoot re-renders whenever
 		 * any of these change.
+		 *
+		 * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-both-column-pickers-show-a-columns-override-label
 		 */
 		hoistedSidebarProps() {
 			return {
@@ -10160,9 +10297,10 @@ export default {
 				searchValue: this.effectiveSearchValue,
 				visibleColumns: this.effectiveVisibleColumns,
 				activeFilters: this.effectiveActiveFilters,
-				columnGroups: this.resolvedSidebar.columnGroups || [],
+				columnGroups: this.sidebarColumnGroups,
 				filterFields: this.resolvedSidebar.fields || null,
 				facetData: this.effectiveFacetData,
+				columnOverrides: this.columnOverrides,
 				showMetadata: this.resolvedSidebar.showMetadata !== false,
 				personalColumns: this.personalColumns,
 				pinnedCount: this.pinnedColumnCount,
@@ -10255,6 +10393,12 @@ export default {
 		 * @param {boolean} loading Whether the list is loading.
 		 */
 		effectiveLoading(loading) {
+			// The list's first load is over once this flush has run (see onlyFirstTotalArrived).
+			if (!loading && !this.countsFirstLoadDone) {
+				this.$nextTick(() => {
+					this.countsFirstLoadDone = true
+				})
+			}
 			if (loading || this.pendingScanOpen === null) {
 				return
 			}
@@ -10289,10 +10433,15 @@ export default {
 			if (JSON.stringify(now) === JSON.stringify(before) || !this.isSelfFetchMode) {
 				return
 			}
-			const option = this.activeSortSource || this.sourceSortOptions.find((o) => o.source.annotate === true)
-			if (option) {
+			if (this.activeSortSource) {
 				this.resetSortSourcePage()
-				this.loadSortSource(option)
+				this.loadSortSource(this.activeSortSource)
+				return
+			}
+			const annotating = this.sourceSortOptions.find((o) => o.source.annotate === true)
+			if (annotating) {
+				this.resetSortSourcePage()
+				this.loadSortSource(annotating, { annotateOnly: true })
 			}
 		},
 
@@ -10366,6 +10515,11 @@ export default {
 		effectiveObjects: {
 			immediate: true,
 			handler(rows) {
+				// Runs before this update renders the rows: the table's group and
+				// user name lookups go out now and run beside that render.
+				if (this.currentViewMode === 'table') {
+					primeCellNameLookups(rows, this.renderedColumns)
+				}
 				if (!this.collectionUrl || !this.isSelfFetchMode || !Array.isArray(rows)) {
 					return
 				}
@@ -10460,8 +10614,15 @@ export default {
 
 		countRequestKey: {
 			immediate: true,
-			/** @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views */
-			handler() {
+			/**
+			 * @param {string} now The new count key.
+			 * @param {string} before The previous count key.
+			 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+			 */
+			handler(now, before) {
+				if (this.onlyFirstTotalArrived(now, before)) {
+					return
+				}
 				this.loadFilterCounts()
 			},
 		},
@@ -10660,6 +10821,7 @@ export default {
 		this.loadManualOrder()
 		this.startLive()
 		this.loadPersonalColumns()
+		this.startScrollMemory()
 		this.publishHoistedSidebar()
 		this.pushAiContext()
 		this.maybeOpenCreateFromQuery()
@@ -10719,6 +10881,7 @@ export default {
 	beforeUnmount() {
 		unsubscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
 		this.stopLive()
+		this.keepScrollForBack()
 		if (typeof window !== 'undefined') {
 			window.removeEventListener('resize', this.measureSplitViewport)
 			window.removeEventListener(OBJECTS_CHANGED_EVENT, this.onObjectsChanged)
@@ -10894,7 +11057,7 @@ export default {
 			}
 			const annotating = this.sourceSortOptions.find((o) => o.source.annotate === true)
 			if (annotating) {
-				this.loadSortSource(annotating)
+				this.loadSortSource(annotating, { annotateOnly: true })
 			}
 		},
 
@@ -10902,22 +11065,40 @@ export default {
 		 * Read a source option's rows. A failure while that option is chosen
 		 * orders the self-fetched list by the option's `order` instead.
 		 *
+		 * With `annotateOnly` the rows only annotate the other orders, so the
+		 * source's `annotateParams` join the request and the rows are marked
+		 * slim: a later read for the chosen option drops them first, so they
+		 * are never listed. Only the latest read's answer is kept.
+		 *
 		 * @param {object} option The sort option.
+		 * @param {{annotateOnly?: boolean}} [opts] Read only for the carried fields.
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
 		 */
-		async loadSortSource(option) {
+		async loadSortSource(option, { annotateOnly = false } = {}) {
 			const source = option.source
-			this.sortSource = { ...this.sortSource, state: 'loading' }
+			const extra = annotateOnly && source.annotateParams && typeof source.annotateParams === 'object' ? source.annotateParams : {}
+			const slim = Object.keys(extra).length > 0
+			this.sortSourceReads += 1
+			const read = this.sortSourceReads
+			const rows = this.sortSource.slim && !slim ? [] : this.sortSource.rows
+			this.sortSource = { ...this.sortSource, rows, slim: rows.length > 0 && this.sortSource.slim, state: 'loading' }
 			try {
 				const [{ default: axios }, { generateUrl }] = await Promise.all([
 					import('@nextcloud/axios'),
 					import('@nextcloud/router'),
 				])
-				const res = await axios.get(generateUrl(source.url), { params: { ...(source.params || {}), ...this.lensSourceParams } })
-				this.sortSource = { ...this.sortSource, rows: rowsFromSourceBody(res ? res.data : null, source), state: 'ready' }
+				const res = await axios.get(generateUrl(source.url), { params: { ...(source.params || {}), ...extra, ...this.lensSourceParams } })
+				if (read !== this.sortSourceReads) {
+					return
+				}
+				this.sortSource = { ...this.sortSource, rows: rowsFromSourceBody(res ? res.data : null, source), slim, state: 'ready' }
 			} catch (error) {
-				this.sortSource = { ...this.sortSource, rows: [], state: 'failed' }
+				if (read !== this.sortSourceReads) {
+					return
+				}
+				this.sortSource = { ...this.sortSource, rows: [], slim: false, state: 'failed' }
 				// eslint-disable-next-line no-console
 				console.error(`[CnIndexPage] the sort option "${option.value}" could not load ${source.url}`, error)
 				if (this.sortSource.value === String(option.value)) {
@@ -11376,6 +11557,33 @@ export default {
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
 		 */
+		/**
+		 * Whether the count key changed only because the list's first answer
+		 * brought its total. The counts asked at mount already hold; only a
+		 * later change of the total (a record added or removed) asks again.
+		 *
+		 * @param {string} now The new count key.
+		 * @param {string} before The previous count key.
+		 * @return {boolean} True when the change needs no new counts.
+		 */
+		onlyFirstTotalArrived(now, before) {
+			if (this.countsFirstLoadDone || typeof now !== 'string' || typeof before !== 'string' || now === '' || before === '') {
+				return false
+			}
+			let next
+			let prev
+			try {
+				next = JSON.parse(now)
+				prev = JSON.parse(before)
+			} catch {
+				return false
+			}
+			if (prev.t !== 0 || next.t === 0) {
+				return false
+			}
+			return JSON.stringify({ ...next, t: 0 }) === JSON.stringify({ ...prev, t: 0 })
+		},
+
 		async loadFilterCounts() {
 			const requestKey = this.countRequestKey
 			if (this.isNamedSource) {
@@ -11389,24 +11597,42 @@ export default {
 				return
 			}
 			const params = (this.$route && this.$route.params) || {}
-			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
-			const counts = await fetchFilterCounts({
+			const build = () => {
+				const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
+				return {
+					// A quick filter counts within the list as filtered (the
+					// active filters, its own field its own); a saved view counts
+					// its own query.
+					entries: this.countEntries.map((entry) => ({
+						key: entry.key,
+						filter: entry.key.startsWith('tab:')
+							? { ...(this.effectiveActiveFilters || {}), ...resolveFilterMap(entry.filter, params, ctx) }
+							: resolveFilterMap(entry.filter, params, ctx),
+					})),
+
+					baseFilter: resolveFilterMap(this.filter, params, ctx),
+					ctx,
+				}
+			}
+			let request = build()
+			// A `@myTeam` filter counted before the team is in would go out as the
+			// literal token: wait for the team (its arrival usually changes the key,
+			// and that newer load counts instead).
+			if (usesMyTeam(request.entries) || usesMyTeam(request.baseFilter)) {
+				await loadMyTeam().catch(() => null)
+				if (requestKey !== this.countRequestKey) {
+					return
+				}
+				request = build()
+			}
+			const counts = await countAskingOnlyNew(this, {
 				register: this.register,
 				schema,
-				// A quick filter counts within the list as filtered (the
-				// active filters, its own field its own); a saved view counts
-				// its own query.
-				entries: this.countEntries.map((entry) => ({
-					key: entry.key,
-					filter: entry.key.startsWith('tab:')
-						? { ...(this.effectiveActiveFilters || {}), ...resolveFilterMap(entry.filter, params, ctx) }
-						: resolveFilterMap(entry.filter, params, ctx),
-				})),
-				baseFilter: resolveFilterMap(this.filter, params, ctx),
-				ctx,
+				requestKey,
+				...request,
 				// The chips count what the list shows: the list's own request.
 				via: 'list',
-			})
+			}, fetchFilterCounts)
 			if (requestKey !== this.countRequestKey) {
 				return
 			}
@@ -11476,6 +11702,56 @@ export default {
 			if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth)) {
 				this.splitViewportWidth = window.innerWidth
 			}
+		},
+
+		/**
+		 * Start following this list's address for its scroll memory, and on
+		 * a Back or forward put the list where the reader left it.
+		 *
+		 * The address is followed while the page stays the same route (a
+		 * filter or page change rewrites the query), so the key is still
+		 * the list's own when the page unmounts, by which time `$route`
+		 * already names the record being opened.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+		 */
+		startScrollMemory() {
+			const route = this.$route
+			if (!route || typeof route.fullPath !== 'string') {
+				return
+			}
+			this.scrollMemoryRoute = route.name
+			this.scrollMemoryKey = route.fullPath
+			this.stopScrollMemoryWatch = this.$watch(() => this.$route && this.$route.fullPath, () => {
+				if (this.$route && this.$route.name === this.scrollMemoryRoute) {
+					this.scrollMemoryKey = this.$route.fullPath
+				}
+			})
+			if (arrivedByHistoryStep()) {
+				const top = recallListScroll(this.scrollMemoryKey)
+				this.stopScrollRestore = restoreListScroll(() => scrollerOf(this.$el), top)
+			}
+		},
+
+		/**
+		 * Keep where the list is scrolled to for the way back.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+		 */
+		keepScrollForBack() {
+			if (typeof this.stopScrollRestore === 'function') {
+				this.stopScrollRestore()
+			}
+			if (typeof this.stopScrollMemoryWatch === 'function') {
+				this.stopScrollMemoryWatch()
+			}
+			if (!this.scrollMemoryKey) {
+				return
+			}
+			const el = scrollerOf(this.$el)
+			rememberListScroll(this.scrollMemoryKey, el ? el.scrollTop : 0)
 		},
 
 		/**
@@ -13130,6 +13406,13 @@ export default {
 			if (bucket && typeof bucket.label === 'string' && bucket.label !== '' && bucket.label !== id) {
 				return this.cnTranslate(bucket.label)
 			}
+			// A token or operator (`@myTeam`, `IS NULL`) is said in words and never
+			// looked up as a user or group name.
+			const tokenWords = filterTokenWords(id)
+			if (tokenWords !== null) {
+				return tokenWords
+			}
+			const token = isFilterToken(id)
 			const prop = this.effectiveSchema?.properties?.[key]
 			// The reader on a user filter is "me" (DqFilterInMenu "Behandelaar: ik").
 			const menuField = (Array.isArray(this.filterMenuFields) ? this.filterMenuFields : []).find((entry) => entry && entry.key === key)
@@ -13137,10 +13420,10 @@ export default {
 			if (userField && id === (getCurrentUser()?.uid ?? '')) {
 				return t('nextcloud-vue', 'me')
 			}
-			if (userField) {
+			if (userField && !token) {
 				return userDisplayName(id) || id
 			}
-			if (prop && prop.referenceType === 'nextcloud-group') {
+			if (prop && prop.referenceType === 'nextcloud-group' && !token) {
 				const name = groupDisplayName(id)
 				if (name === null) {
 					loadGroupDisplayName(id)
@@ -14873,9 +15156,10 @@ export default {
 		 * query implicitly resets `_page` to 1.
 		 *
 		 * @param {object} view The View API object to apply.
-		 * @param {{keepSavedViewKey?: boolean}} [options] Keep `?savedView=<id>` in the address, as a menu entry's link does.
+		 * @param {{keepSavedViewKey?: boolean, narrowBy?: object}} [options] Keep `?savedView=<id>` in the address, as a menu entry's link does; `narrowBy` holds the filters the address carries beside the view, laid over the view's own.
+		 * @spec openspec/changes/saved-view-link-narrows/tasks.md#task-1
 		 */
-		onApplySavedView(view, { keepSavedViewKey = false } = {}) {
+		onApplySavedView(view, { keepSavedViewKey = false, narrowBy = null } = {}) {
 			this.appliedSavedViewId = view && (view.id || view.slug) ? String(view.id || view.slug) : ''
 			this.lensChosenByHand = false
 			const state = extractViewState(view)
@@ -14883,7 +15167,7 @@ export default {
 			// and an optional one that answers nothing (no team) is dropped. A
 			// `@myTeam` still being read applies the view once it is known.
 			if (usesMyTeam(state.filters) && peekMyTeam() === null) {
-				loadMyTeam().then(() => this.onApplySavedView(view, { keepSavedViewKey }))
+				loadMyTeam().then(() => this.onApplySavedView(view, { keepSavedViewKey, narrowBy }))
 				return
 			}
 			// An opened view is unchanged until the reader changes it.
@@ -14892,6 +15176,11 @@ export default {
 			})
 			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
 			state.filters = dropOptionalUnresolved(resolveFilterTokens(state.filters, ctx))
+			// The address's own filters narrow the view (applySavedViewFromRoute);
+			// on a shared key the address wins, as the reader followed that link.
+			if (narrowBy && typeof narrowBy === 'object') {
+				state.filters = { ...state.filters, ...narrowBy }
+			}
 			this.appliedViewFiltersKey = this.viewFiltersKey(state.filters)
 			// A view that carries columns wins while it is applied; one without leaves the person's own layout.
 			const viewColumns = view && view.query && Array.isArray(view.query.columns) ? view.query.columns.map(String) : []
@@ -15180,10 +15469,18 @@ export default {
 		 * Apply the saved view the address names (`?savedView=<id>`, what a
 		 * menu entry links to), once the list holding it has loaded.
 		 *
+		 * A filter the same address carries beside the view narrows it: a deep
+		 * link such as `/cases?savedView=default:team-queue&caseType=<id>` opens
+		 * the view limited to that case type, as the link without the view
+		 * would limit the list. A menu entry's link names the view alone, so it
+		 * opens the view as saved.
+		 *
 		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/saved-view-link-narrows/tasks.md#task-1
 		 */
 		applySavedViewFromRoute() {
-			const id = this.$route && this.$route.query ? this.$route.query.savedView : undefined
+			const query = this.$route && this.$route.query ? this.$route.query : {}
+			const id = query.savedView
 			if (typeof id !== 'string' || id === '' || id === this.appliedSavedViewId) {
 				return
 			}
@@ -15191,7 +15488,8 @@ export default {
 			// menu entry or a shared link may name either.
 			const view = this.viewsForControl.find((v) => String(v.id) === id || String(v.slug) === id || (v.uuid !== undefined && String(v.uuid) === id))
 			if (view) {
-				this.onApplySavedView(view, { keepSavedViewKey: true })
+				const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
+				this.onApplySavedView(view, { keepSavedViewKey: true, narrowBy: resolveQueryFilters(query, ctx) })
 			}
 		},
 

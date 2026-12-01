@@ -133,6 +133,13 @@
     "docsUrl": "openspec/specs/timeline-stages-widget/spec.md"
   },
   {
+    "slug": "translatable-widget-text-fields",
+    "title": "Translatable Widget Text Fields",
+    "summary": "A widget text a reader sees (a title, a button label, a link name) holds a value per dashboard language.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/translatable-widget-text-fields/spec.md"
+  },
+  {
     "slug": "use-dashboard-view",
     "title": "useDashboardView",
     "summary": "UseDashboardView(options) is a composable exported by @conduction/nextcloud-vue that manages dashboard state: widget definitions, layout, NC Dashboard API widget loading, and layout persistence.",

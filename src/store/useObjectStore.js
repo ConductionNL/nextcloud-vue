@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia'
+import { defineStore, getActivePinia } from 'pinia'
 import { toRaw } from 'vue'
 import { reportDiagnosticOnce, trackedFetch } from '../utils/diagnostics.js'
 import { discardResponseBody } from '../utils/discardResponseBody.js'
@@ -48,6 +48,138 @@ const DEFAULT_BASE_URL = '/apps/openregister/api/objects'
 // cache then never gets written — leaving that store's `objects[type][id]`
 // empty. Keying by (store, type, id) dedupes only truly-identical operations.
 const _inflightObjectFetches = new Map()
+
+// Schema reads shared across store instances for a few seconds. An app's own
+// store and the library's list view both read the page's schema at boot, one
+// right after the other; the second takes the first's answer. Each store
+// still writes its own `schemas[type]`. Short-lived on purpose: re-registering
+// a type clears `schemas[type]` to read the schema afresh after an edit.
+// Scoped to the pinia instance: the stores of one app share, nothing else.
+const SCHEMA_SHARE_MS = 5000
+const _sharedSchemaReads = new WeakMap()
+const _sharedSchemaReadsWithoutPinia = new Map()
+
+// Whole rows an options read already fetched, by object id, shared by the
+// stores of one pinia: a label/colour lookup of the same objects reads them
+// here instead of asking again (dossiq Cases read its status types in its own
+// store, then again through the library's store). Not reactive, kept
+// briefly, and dropped on any write through one of those stores.
+const KNOWN_ROW_MS = 120000
+const KNOWN_ROW_CAP = 5000
+const _knownRows = new WeakMap()
+
+/**
+ * The remembered rows of a store's pinia (or of the store itself, outside one).
+ *
+ * @param {object} store The store.
+ * @return {Map<string, {row: object, at: number}>} Rows by id.
+ */
+function knownRowsOf(store) {
+	const scope = store._p || getActivePinia() || store
+	let rows = _knownRows.get(scope)
+	if (!rows) {
+		rows = new Map()
+		_knownRows.set(scope, rows)
+	}
+	return rows
+}
+
+// Options reads still running, per pinia: a lookup that misses the known
+// rows waits for them before it asks the server itself.
+const _optionsReadsInFlight = new WeakMap()
+// The longest a lookup waits for those reads.
+const KNOWN_ROWS_WAIT_MS = 2000
+
+/**
+ * The running options reads of a store's pinia (or of the store itself, outside one).
+ *
+ * @param {object} store The store.
+ * @return {Set<Promise<void>>} The reads.
+ */
+function optionsReadsOf(store) {
+	const scope = store._p || getActivePinia() || store
+	let reads = _optionsReadsInFlight.get(scope)
+	if (!reads) {
+		reads = new Set()
+		_optionsReadsInFlight.set(scope, reads)
+	}
+	return reads
+}
+
+/**
+ * The shared schema reads of the active pinia.
+ *
+ * @return {Map<string, {promise: Promise<object|null>, settledAt: number|null}>}
+ */
+function sharedSchemaReads() {
+	const pinia = getActivePinia()
+	if (!pinia) {
+		return _sharedSchemaReadsWithoutPinia
+	}
+	let reads = _sharedSchemaReads.get(pinia)
+	if (!reads) {
+		reads = new Map()
+		_sharedSchemaReads.set(pinia, reads)
+	}
+	return reads
+}
+
+/**
+ * Read a schema through the store's shared schema reads, for a component that
+ * reads it outside a store (CnObjectListWidget): a read in flight for the same
+ * register and schema is reused, and this read is shared with the store's own
+ * `fetchSchema` (pipelinq's Sales dashboard read schemas/ticket once from a
+ * list widget and again from a form widget). The caller gets its read's own
+ * answer or rejection; the store sees null for a failed read, which is not kept.
+ *
+ * @spec openspec/changes/options-and-schema-reads-shared/specs/object-store/spec.md#requirement-a-schema-read-outside-the-store-is-shared-with-it
+ * @param {string} register The register slug ('' when none).
+ * @param {string} schema The schema slug.
+ * @param {function(): Promise<object|null>} read Reads the schema.
+ * @return {Promise<object|null>} The schema (or the read's rejection).
+ */
+export function readSchemaShared(register, schema, read) {
+	const reads = sharedSchemaReads()
+	const key = `${schema}|${register || ''}|`
+	const shared = reads.get(key)
+	if (shared && shared.settledAt === null) {
+		return shared.raw || shared.promise
+	}
+	const entry = { promise: null, settledAt: null, raw: null }
+	entry.raw = Promise.resolve().then(read)
+	entry.promise = entry.raw
+		.catch(() => null)
+		.then((answer) => {
+			entry.settledAt = Date.now()
+			const found = answer && typeof answer === 'object' ? answer : null
+			if (!found && reads.get(key) === entry) {
+				reads.delete(key)
+			}
+			return found
+		})
+	reads.set(key, entry)
+	return entry.raw
+}
+
+// Whole-row options reads in flight, per pinia, by type config and params:
+// two components asking the same list at once share one request.
+const _optionsReadsShared = new WeakMap()
+
+/**
+ * The shared options reads of a store's pinia (or of the store itself, outside one).
+ *
+ * @param {object} store The store.
+ * @return {Map<string, Promise<Array>>} Reads by key.
+ */
+function sharedOptionsReadsOf(store) {
+	const scope = store._p || getActivePinia() || store
+	let reads = _optionsReadsShared.get(scope)
+	if (!reads) {
+		reads = new Map()
+		_optionsReadsShared.set(scope, reads)
+	}
+	return reads
+}
 
 // ── Base state ──────────────────────────────────────────────────────────
 
@@ -629,6 +761,42 @@ const baseActions = {
 			return this.schemas[type]
 		}
 
+		const reads = sharedSchemaReads()
+		const key = `${config.schema}|${config.register || ''}|${config.schemaFallback || ''}`
+		const shared = reads.get(key)
+		let read
+		if (shared && (shared.settledAt === null || Date.now() - shared.settledAt < SCHEMA_SHARE_MS)) {
+			read = shared.promise
+		} else {
+			const entry = { promise: null, settledAt: null }
+			entry.promise = this._readSchema(type, config).then((schema) => {
+				entry.settledAt = Date.now()
+				// A failed read is not shared: the next caller asks again.
+				if (!schema && reads.get(key) === entry) {
+					reads.delete(key)
+				}
+				return schema
+			})
+			reads.set(key, entry)
+			read = entry.promise
+		}
+
+		const schema = await read
+		if (schema) {
+			this.schemas = { ...this.schemas, [type]: schema }
+		}
+		return schema
+	},
+
+	/**
+	 * Read a type's schema from the API; null on any failure.
+	 *
+	 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
+	 * @param {string} type The registered type slug
+	 * @param {object} config The type's registry entry
+	 * @return {Promise<object|null>} The schema object or null
+	 */
+	async _readSchema(type, config) {
 		try {
 			// A slug is NOT a namespace: the same schema slug can exist in
 			// several registers on one instance, and the bare endpoint resolves
@@ -660,9 +828,7 @@ const baseActions = {
 				return null
 			}
 
-			const schema = await response.json()
-			this.schemas = { ...this.schemas, [type]: schema }
-			return schema
+			return await response.json()
 		} catch {
 			return null
 		}
@@ -746,11 +912,21 @@ const baseActions = {
 
 			const config = this._getTypeConfig(type)
 			const init = { method: 'GET', headers: this._buildHeaders() }
+			// The facets cost the list read most of its time (OpenRegister counts every
+			// facetable property), so the rows go out on their own and the facets
+			// beside them in a one-row read: the table draws when its rows are in.
+			const facetsApart = Boolean(fetchParams._facets) && !config.collectionUrl
+			const { _facets: facetsAsked, ...withoutFacets } = fetchParams
+			const rowParams = facetsApart ? withoutFacets : fetchParams
+			// A next page of the same query keeps the facets it has: it reads its rows only.
+			const facetsRead = facetsApart && !append
+				? this._readFacets(type, { ...withoutFacets, _facets: facetsAsked, _limit: 1, _page: 1 }, init)
+				: null
 			const response = config.collectionUrl
-				? await trackedFetch(this._buildCollectionUrl(config, fetchParams), init)
+				? await trackedFetch(this._buildCollectionUrl(config, rowParams), init)
 				: await this._fetchWithSchemaFallback(
 						type,
-						(schema) => this._buildUrlWithParams(type, fetchParams, null, schema),
+						(schema) => this._buildUrlWithParams(type, rowParams, null, schema),
 						init,
 					)
 
@@ -810,6 +986,14 @@ const baseActions = {
 			if (outcome) {
 				outcome.error = null
 			}
+			if (facetsRead) {
+				// The rows are shown now; the facets follow when their read is in.
+				this.loading = { ...this.loading, [type]: false }
+				const facets = await facetsRead
+				if (facets && !superseded()) {
+					this.facets = { ...this.facets, [type]: normalizeFacets(facets) }
+				}
+			}
 			return results
 		} catch (error) {
 			const failure = error.name === 'TypeError'
@@ -833,6 +1017,34 @@ const baseActions = {
 	},
 
 	/**
+	 * Read only the facets of a collection query: the same query as one row, so
+	 * OpenRegister counts the facets over the whole filtered set. Null when the
+	 * read fails or carries no facets; the rows are not affected either way.
+	 *
+	 * @param {string} type The registered type slug
+	 * @param {object} params The collection query, with `_facets` and `_limit: 1`
+	 * @param {object} init The fetch init (method and headers)
+	 * @return {Promise<object|null>} The raw `facets` of the response, or null
+	 */
+	async _readFacets(type, params, init) {
+		try {
+			const response = await this._fetchWithSchemaFallback(
+				type,
+				(schema) => this._buildUrlWithParams(type, params, null, schema),
+				init,
+			)
+			if (!response.ok) {
+				discardResponseBody(response)
+				return null
+			}
+			const data = await response.json()
+			return (data && data.facets) || null
+		} catch {
+			return null
+		}
+	},
+
+	/**
 	 * Fetch a collection of objects WITHOUT touching `collections[type]` /
 	 * `pagination[type]` / `loading[type]` / `errors[type]`.
 	 *
@@ -852,6 +1064,52 @@ const baseActions = {
 	 * @return {Promise<Array>} The fetched results, never written to store state
 	 */
 	async fetchCollectionForOptions(type, params = {}) {
+		// The same list asked again while it runs shares that request.
+		let shareKey = null
+		try {
+			const config = this._getTypeConfig(type)
+			shareKey = `${this.baseUrl || ''}|${config.register || ''}|${config.schema || ''}|${config.schemaFallback || ''}|${JSON.stringify(params || {})}`
+		} catch {
+			shareKey = null
+		}
+		if (shareKey) {
+			const shared = sharedOptionsReadsOf(this)
+			const running = shared.get(shareKey)
+			if (running) {
+				return running.then((rows) => (Array.isArray(rows) ? [...rows] : rows))
+			}
+			const read = this._readCollectionForOptions(type, params)
+			shared.set(shareKey, read)
+			read.finally(() => {
+				if (shared.get(shareKey) === read) {
+					shared.delete(shareKey)
+				}
+			})
+			return read.then((rows) => (Array.isArray(rows) ? [...rows] : rows))
+		}
+		return this._readCollectionForOptions(type, params)
+	},
+
+	/**
+	 * `fetchCollectionForOptions` without the sharing: the request itself.
+	 *
+	 * @param {string} type The registered type slug
+	 * @param {object} [params] Query parameters
+	 * @return {Promise<Array>} The fetched results
+	 */
+	async _readCollectionForOptions(type, params = {}) {
+		// A whole-row read is announced while it runs (see knownRowsSettled).
+		let settle = null
+		if (!params || !params._fields) {
+			const reads = optionsReadsOf(this)
+			const read = new Promise((resolve) => {
+				settle = () => {
+					reads.delete(read)
+					resolve()
+				}
+			})
+			reads.add(read)
+		}
 		try {
 			const response = await this._fetchWithSchemaFallback(
 				type,
@@ -868,10 +1126,114 @@ const baseActions = {
 			}
 
 			const data = await response.json()
-			return data.results || data
+			const rows = data.results || data
+			// Rows cut down by `_fields` are not whole, so they are not remembered.
+			if (!params || !params._fields) {
+				this.rememberRows(rows)
+			}
+			return rows
 		} catch {
 			return []
+		} finally {
+			if (settle) {
+				settle()
+			}
 		}
+	},
+
+	/**
+	 * Settles once the whole-row options reads running now (in this store's
+	 * pinia) have finished, at once when none runs. A lookup that misses the
+	 * remembered rows waits for this, then looks again.
+	 *
+	 * @return {Promise<boolean>} True when a read was running.
+	 */
+	knownRowsSettled() {
+		const reads = [...optionsReadsOf(this)]
+		if (reads.length === 0) {
+			return Promise.resolve(false)
+		}
+		// A stalled read must not hold the lookups: past the cap they ask themselves.
+		let timer = null
+		const cap = new Promise((resolve) => {
+			timer = setTimeout(() => resolve(true), KNOWN_ROWS_WAIT_MS)
+		})
+		return Promise.race([Promise.all(reads).then(() => true), cap]).finally(() => clearTimeout(timer))
+	},
+
+	/**
+	 * Announce a whole-row read made outside this store (a single-object GET)
+	 * while it runs, and remember the row(s) it answers, so a label or colour
+	 * lookup of the same object waits for it instead of asking again (a
+	 * detail page read its case type whole, then again for the type's title).
+	 *
+	 * @spec openspec/changes/detail-ref-label-from-row/specs/object-store/spec.md#requirement-a-label-lookup-reuses-a-whole-row-read-in-flight
+	 * @param {Promise<object|Array<object>|null>} read The read, answering a row or rows.
+	 * @return {Promise<object|Array<object>|null>} The same read.
+	 */
+	trackWholeRowRead(read) {
+		const reads = optionsReadsOf(this)
+		const tracked = Promise.resolve(read)
+			.then((answer) => {
+				const rows = Array.isArray(answer) ? answer : (answer && typeof answer === 'object' ? [answer] : [])
+				this.rememberRows(rows)
+			})
+			.catch(() => {})
+			.finally(() => {
+				reads.delete(tracked)
+			})
+		reads.add(tracked)
+		return read
+	},
+
+	/**
+	 * Remember whole rows by object id for a short while, so a label or
+	 * colour lookup of the same objects needs no request of its own.
+	 *
+	 * @param {Array<object>} rows The rows.
+	 */
+	rememberRows(rows) {
+		if (!Array.isArray(rows)) {
+			return
+		}
+		const known = knownRowsOf(this)
+		const at = Date.now()
+		for (const row of rows) {
+			const id = row && (row.id ?? row.uuid ?? (row['@self'] && row['@self'].id))
+			if (id !== undefined && id !== null && id !== '') {
+				known.delete(String(id))
+				known.set(String(id), { row, at })
+			}
+		}
+		while (known.size > KNOWN_ROW_CAP) {
+			known.delete(known.keys().next().value)
+		}
+	},
+
+	/**
+	 * A whole row an options read fetched recently, by object id.
+	 *
+	 * @param {string} id The object id.
+	 * @return {object|null} The row, or null when none is remembered.
+	 */
+	knownRow(id) {
+		const known = knownRowsOf(this)
+		const entry = known.get(String(id))
+		if (!entry) {
+			return null
+		}
+		if (Date.now() - entry.at > KNOWN_ROW_MS) {
+			known.delete(String(id))
+			return null
+		}
+		return entry.row
+	},
+
+	/**
+	 * Forget every remembered row of this store's pinia (after a write).
+	 */
+	forgetKnownRows() {
+		knownRowsOf(this).clear()
 	},
 
 	/**
@@ -997,6 +1359,7 @@ const baseActions = {
 	 * @spec openspec/changes/forms-save-edited-keys/specs/object-store/spec.md#requirement-an-edit-writes-only-the-keys-it-changed
 	 */
 	async patchObject(type, id, changes) {
+		this.forgetKnownRows()
 		this.loading = { ...this.loading, [type]: true }
 		this.errors = { ...this.errors, [type]: null }
 
@@ -1048,6 +1411,7 @@ const baseActions = {
 	 * @return {Promise<object|null>} The saved object or null on error
 	 */
 	async saveObject(type, objectData) {
+		this.forgetKnownRows()
 		this.loading = { ...this.loading, [type]: true }
 		this.errors = { ...this.errors, [type]: null }
 
@@ -1113,6 +1477,7 @@ const baseActions = {
 	 * @return {Promise<boolean>} True if deleted successfully
 	 */
 	async deleteObject(type, id) {
+		this.forgetKnownRows()
 		this.loading = { ...this.loading, [type]: true }
 		this.errors = { ...this.errors, [type]: null }
 
@@ -1173,6 +1538,7 @@ const baseActions = {
 	 * @return {Promise<{ successfulIds: string[], failedIds: string[] }>} Result with successful and failed IDs
 	 */
 	async deleteObjects(type, ids) {
+		this.forgetKnownRows()
 		const result = { successfulIds: [], failedIds: [] }
 		if (!ids?.length) {
 			return result

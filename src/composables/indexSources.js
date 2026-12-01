@@ -14,6 +14,7 @@ import EmailOutline from 'vue-material-design-icons/EmailOutline.vue'
 import HandBackRight from 'vue-material-design-icons/HandBackRight.vue'
 import LightningBolt from 'vue-material-design-icons/LightningBolt.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
+import Play from 'vue-material-design-icons/Play.vue'
 import Undo from 'vue-material-design-icons/Undo.vue'
 import { formatRelativeDate } from '../utils/boardDate.js'
 import { fetchReferenceObjects } from '../utils/boardReferenceColumns.js'
@@ -305,6 +306,15 @@ function flowsSource(config = {}) {
 		// render empty).
 		rowActions: [
 			{ id: 'edit', label: t('nextcloud-vue', 'Edit'), icon: Pencil, action: 'open' },
+			// `handler` is a REGISTRY NAME, not a function: a named source is
+			// shared across apps (Integriq, Hermiq, ...) and must not import one
+			// app's handler. An app enables this action by registering
+			// 'runFlowHandler', which is called with { actionId, item } (the
+			// clicked row) — same contract as any other app-registered row
+			// action. An app that registers nothing never sees the action: an
+			// unresolvable source handler is dropped rather than rendered dead
+			// (see CnIndexPage's mergedActions).
+			{ id: 'run', label: t('nextcloud-vue', 'Force run'), icon: Play, handler: 'runFlowHandler' },
 		],
 
 		/**
@@ -827,6 +837,12 @@ function tasksSource() {
 			dueAt: { range: ['dueAfter', 'dueBefore'] },
 		},
 
+		// The page's search box sends its term as `_search`, so the inbox
+		// narrows in the datastore to the tasks whose title or description
+		// holds it. Without this the term never left the page and the list
+		// stayed as it was (found live on a task list, 30 Nov 2026).
+		searchParam: '_search',
+
 		// The column headers filter through these same search fields: a column
 		// with a field behind it gets a funnel, the others none.
 		headerFilters: 'searchFields',
@@ -906,7 +922,10 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  *
  * A quick filter with `showCount` is counted with `count(config)`: the same
  * request with that tab's filter, its total read at `sourceConfig.totalPath`
- * (`total` by default), else the number of rows the answer holds.
+ * (`total` by default), else the number of rows the answer holds. The loaded
+ * answer's total is read the same way and reported by `total()`, so the
+ * page's count line ("{shown} of {total}") and its footer note show on an
+ * endpoint list as on any other.
  *
  * Three more keys shape what the page says around the rows:
  * - `searchParam`: the page's search box sends its term as this parameter
@@ -933,7 +952,7 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  * @spec openspec/changes/index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
  */
 function endpointSource(declared = {}, context = {}) {
-	const state = reactive({ rows: [], loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {} })
+	const state = reactive({ rows: [], total: 0, loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {} })
 	const translate = typeof context.translate === 'function' ? context.translate : (text) => text
 	const searchParam = typeof declared.searchParam === 'string' && declared.searchParam !== '' ? declared.searchParam : null
 	const searchFields = declared.searchFields && typeof declared.searchFields === 'object' && !Array.isArray(declared.searchFields) ? declared.searchFields : null
@@ -960,6 +979,24 @@ function endpointSource(declared = {}, context = {}) {
 				: []
 		}
 		return facets
+	}
+
+	/**
+	 * The total an answer reports at `totalPath` (`total` by default), else
+	 * the number of rows it holds.
+	 *
+	 * @param {object|Array} body The response body.
+	 * @param {Array|undefined} rows The rows read off it.
+	 * @param {string} [totalPath] Where the total sits.
+	 * @return {number} The total, or NaN when the answer holds neither.
+	 * @spec openspec/changes/index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
+	 */
+	const totalOf = (body, rows, totalPath) => {
+		const total = body && typeof body === 'object' && !Array.isArray(body) ? readRowsPath(body, totalPath || 'total') : undefined
+		if (typeof total === 'number' && Number.isFinite(total)) {
+			return total
+		}
+		return Array.isArray(rows) ? rows.length : Number.NaN
 	}
 
 	/**
@@ -1052,10 +1089,11 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {Promise<void>} Resolves when loaded or refused; a failed request leaves no rows and rethrows.
 		 */
 		load: async (config) => {
-			const { url, rowsPath, notePath, noteText, refusedText } = config || {}
+			const { url, rowsPath, totalPath, notePath, noteText, refusedText } = config || {}
 			const mine = ++seq
 			if (!requestable(config)) {
 				state.rows = []
+				state.total = 0
 				if (!warned) {
 					warned = true
 					const page = (config && (config.title || config.id)) || 'an index page'
@@ -1073,6 +1111,8 @@ function endpointSource(declared = {}, context = {}) {
 				const rows = Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results')
 				if (mine === seq) {
 					state.rows = Array.isArray(rows) ? rows : []
+					const total = totalOf(body, state.rows, totalPath)
+					state.total = Number.isFinite(total) ? total : state.rows.length
 					state.refusal = ''
 					state.failed = false
 					state.note = noteOf(body, notePath, noteText)
@@ -1083,6 +1123,7 @@ function endpointSource(declared = {}, context = {}) {
 					return
 				}
 				state.rows = []
+				state.total = 0
 				state.note = ''
 				const refused = error && error.response && error.response.status === 403
 				state.refusal = refused ? refusalOf(error.response.data, refusedText) : ''
@@ -1112,18 +1153,24 @@ function endpointSource(declared = {}, context = {}) {
 			const { default: axios } = await import('@nextcloud/axios')
 			const res = await axios.get(generateUrl(url), { params: paramsOf(config) })
 			const body = res ? res.data : null
-			const total = body && typeof body === 'object' && !Array.isArray(body) ? readRowsPath(body, totalPath || 'total') : undefined
-			if (typeof total === 'number' && Number.isFinite(total)) {
-				return total
-			}
 			const rows = Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results')
-			return Array.isArray(rows) ? rows.length : Number.NaN
+			return totalOf(body, rows, totalPath)
 		},
 
 		/**
 		 * @return {Array<object>} The rows the endpoint returned.
 		 */
 		rows: () => state.rows,
+
+		/**
+		 * The total the last answer reported at `totalPath` (`total` by
+		 * default), else the rows it held, for the page's count line and
+		 * footer note.
+		 *
+		 * @return {number} The total.
+		 * @spec openspec/changes/index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
+		 */
+		total: () => state.total,
 
 		/**
 		 * @return {boolean} Whether a load is in flight.

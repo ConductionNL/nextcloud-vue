@@ -1,7 +1,7 @@
 <template>
 	<CnSettingsSection
-		:name="title"
-		:description="description"
+		:name="resolvedTitle"
+		:description="resolvedDescription"
 		:docUrl="docUrl"
 		:loading="loading"
 		:wide="isBoard && wide"
@@ -31,7 +31,7 @@
 		<div v-if="!loading" class="cn-version-info" :class="{ 'cn-version-info--board': isBoard, 'cn-version-info--compact': isBoard && compact }">
 			<!-- Version card with gray background -->
 			<div class="cn-version-info__card">
-				<h4>{{ cardTitle }}</h4>
+				<h4>{{ resolvedCardTitle }}</h4>
 				<div class="cn-version-info__details">
 					<!-- Application Name (the board card can leave it to its description: `showAppName`) -->
 					<div v-if="!isBoard || (showAppName && !compact)" class="cn-version-info__item" data-testid="cn-version-info-app-name">
@@ -180,13 +180,13 @@ export default {
 		/** Section title */
 		title: {
 			type: String,
-			default: () => t('nextcloud-vue', 'Version information'),
+			default: '',
 		},
 
 		/** Section description */
 		description: {
 			type: String,
-			default: () => t('nextcloud-vue', 'Information about the current application installation'),
+			default: '',
 		},
 
 		/** Documentation URL (shows info icon next to title) */
@@ -198,7 +198,7 @@ export default {
 		/** Card heading text */
 		cardTitle: {
 			type: String,
-			default: () => t('nextcloud-vue', 'Application information'),
+			default: '',
 		},
 
 		/** Application name to display */
@@ -320,6 +320,34 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The section title, translated at render time. A prop default
+		 * factory runs before setup() registers the library catalogue, so
+		 * the first card on a page read English (buildiq, nl).
+		 *
+		 * @spec openspec/changes/version-card-default-title-translated/specs/version-card-default-title-translated/spec.md#requirement-the-version-cards-default-titles-read-in-the-users-language
+		 * @return {string} The given title, else "Version information".
+		 */
+		resolvedTitle() {
+			return this.title || t('nextcloud-vue', 'Version information')
+		},
+
+		/**
+		 * @spec openspec/changes/version-card-default-title-translated/specs/version-card-default-title-translated/spec.md#requirement-the-version-cards-default-titles-read-in-the-users-language
+		 * @return {string} The given description, else the default one.
+		 */
+		resolvedDescription() {
+			return this.description || t('nextcloud-vue', 'Information about the current application installation')
+		},
+
+		/**
+		 * @spec openspec/changes/version-card-default-title-translated/specs/version-card-default-title-translated/spec.md#requirement-the-version-cards-default-titles-read-in-the-users-language
+		 * @return {string} The given card heading, else "Application information".
+		 */
+		resolvedCardTitle() {
+			return this.cardTitle || t('nextcloud-vue', 'Application information')
+		},
+
 		/**
 		 * The colon after each label: none on the compact board card, which
 		 * sets each label beside its value ("Versie 0.4.47", DqInstellingenAlgemeen);

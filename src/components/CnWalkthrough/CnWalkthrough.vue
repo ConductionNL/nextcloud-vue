@@ -6,8 +6,10 @@
 		:class="{ 'cn-walkthrough--board': isBoard }"
 		:style="{ zIndex }"
 		role="dialog"
-		aria-modal="true"
+		aria-modal="false"
 		:aria-label="dialogLabel">
+		<!-- Not modal: the spotlit part stays clickable and focusable through
+		     the cutout, so assistive tech must be able to reach the page. -->
 		<!-- aria-live announcement of the current step -->
 		<div class="cn-walkthrough__live" aria-live="polite">
 			{{ liveText }}
@@ -94,6 +96,14 @@
 				<p v-if="stepTask" class="cn-walkthrough__task">
 					<ChevronRight v-if="isBoard" :size="16" class="cn-walkthrough__task-icon" />
 					<span v-else class="cn-walkthrough__task-icon" aria-hidden="true">👉</span> {{ stepTask }}
+				</p>
+				<p v-if="stepKeys.length" class="cn-walkthrough__keys" data-testid="cn-walkthrough-keys">
+					<!-- The spaces around each part keep the line readable as text;
+					     a flex item drops them from the layout. -->
+					<template v-for="(part, i) in stepKeys">
+						<kbd v-if="part.key" :key="'key-' + i" class="cn-walkthrough__key">{{ ' ' + part.text + ' ' }}</kbd>
+						<span v-else :key="'text-' + i">{{ ' ' + part.text + ' ' }}</span>
+					</template>
 				</p>
 				<div class="cn-walkthrough__actions">
 					<div v-if="isBoard"
@@ -230,6 +240,7 @@ export default {
 			cardPos: { top: 0, left: 0 },
 			cardPlacement: 'bottom',
 			targetEl: null,
+			anchorRect: null,
 			// An app dialog (NcModal / NcDialog) is open over the page.
 			appModalOpen: false,
 			// The step's target was found on another page than the current one.
@@ -335,6 +346,28 @@ export default {
 		 */
 		stepTask() {
 			return this.tr(this.step && this.step.task)
+		},
+
+		/**
+		 * The step's keyboard line: `step.keys` is a list of `{ key }` (drawn
+		 * as a key cap) and `{ text }` (drawn as plain text) parts, each
+		 * through the `translate` prop.
+		 *
+		 * @return {Array<{key: boolean, text: string}>} The parts, or `[]`.
+		 */
+		stepKeys() {
+			const keys = this.step && Array.isArray(this.step.keys) ? this.step.keys : []
+			return keys
+				.map((part) => {
+					if (part && typeof part.key === 'string' && part.key !== '') {
+						return { key: true, text: this.tr(part.key) }
+					}
+					if (part && typeof part.text === 'string' && part.text !== '') {
+						return { key: false, text: this.tr(part.text) }
+					}
+					return null
+				})
+				.filter((part) => part !== null && part.text !== '')
 		},
 
 		dialogLabel() {
@@ -482,7 +515,7 @@ export default {
 		window.addEventListener('keydown', this._onKey)
 		this._onObjectCreated = (e) => {
 			const d = (e && e.detail) || {}
-			this.wt.notify({
+			this.signal({
 				kind: 'object-created',
 				register: d.register,
 				schema: d.schema,
@@ -624,7 +657,7 @@ export default {
 				return
 			}
 			this._routeUnhook = router.afterEach((to) => {
-				this.wt.notify({ kind: 'route', route: to.name, params: to.params || {} })
+				this.signal({ kind: 'route', route: to.name, params: to.params || {} })
 				// A first-visit tour deferred because the user deep-linked onto a
 				// different page starts once they reach its first-step page.
 				if (this._pendingAutoTour && !this.wt.running.value
@@ -827,7 +860,7 @@ export default {
 			if (!el) {
 				// Optional step whose target is absent → skip; else wait for it.
 				if (this.step.optional) {
-					this.wt.skip()
+					this.skipAbsentStep()
 					return
 				}
 				// Genuinely not in the DOM (nothing to reveal) — wait for it to
@@ -858,6 +891,7 @@ export default {
 		 *
 		 * @param {object} step The active step.
 		 * @return {Element|null} The resolved element.
+		 * @spec openspec/changes/cn-walkthrough-engine/specs/manifest-walkthrough/spec.md#requirement-req-walk-man-002-step-targeting-is-declarative-and-stable
 		 */
 		resolveTarget(step) {
 			const tgt = step.target || {}
@@ -879,6 +913,19 @@ export default {
 			const byId = q(`[data-walkthrough-id="${esc(ref)}"]`) || q(`[data-testid="${esc(ref)}"]`)
 			if (byId) {
 				return byId
+			}
+			// Several menu entries can open the same route: dossiq's Queue,
+			// Assigned to me, All cases and Workflow board all open `Cases`
+			// with a different query, and the first of them in the DOM is
+			// Queue, so `[data-cn-route]` alone put the "All cases" step's
+			// spotlight on Queue. Among the entries for the route, the one
+			// whose menu id is the ref itself (CnAppNav stamps
+			// `cn-nav-entry-<menu id>`) is the entry the step names.
+			if (tgt.kind === 'nav-item') {
+				const named = q(`[data-cn-route="${esc(ref)}"][data-testid="cn-nav-entry-${esc(ref)}"]`)
+				if (named) {
+					return named
+				}
 			}
 			if (tgt.kind === 'nav-item' || tgt.kind === 'page') {
 				return q(`[data-cn-route="${esc(ref)}"]`) || q(`a[href$="#/${esc(ref)}"]`) || q(`[data-route="${esc(ref)}"]`)
@@ -1017,20 +1064,29 @@ export default {
 			// ancestor makes the position:fixed origin non-zero.
 			this._hostOffset = { top: host.top, left: host.left }
 			const next = { top: r.top - host.top, left: r.left - host.left, width: r.width, height: r.height }
+			// `step.anchor` names an element the card is set beside instead of
+			// the target (a menu step: the card beside the whole menu, the ring
+			// on one entry). It is resolved like a target; absent, the target.
+			const anchorEl = this.step && this.step.anchor ? this.resolveTarget({ target: this.step.anchor }) : null
+			const ab = anchorEl ? anchorEl.getBoundingClientRect() : null
+			const anchor = ab && ab.width > 0 && ab.height > 0
+				? { top: ab.top - host.top, left: ab.left - host.left, width: ab.width, height: ab.height }
+				: null
 			// Bail when nothing moved: trackTargetLayout() calls this on every
 			// layout change, and placeCard()'s focusCard() would otherwise steal
 			// focus back from whatever the user is typing in.
-			const p = this.rect
-			if (p && p.top === next.top && p.left === next.left && p.width === next.width && p.height === next.height) {
+			const same = (x, y) => (x === y) || (!!x && !!y && x.top === y.top && x.left === y.left && x.width === y.width && x.height === y.height)
+			if (same(this.rect, next) && same(this.anchorRect, anchor)) {
 				return
 			}
+			this.anchorRect = anchor
 			this.rect = next
 			this.$nextTick(() => this.placeCard())
 		},
 
 		/**
-		 * Position the coachmark near the target with a simple flip so it stays
-		 * on-screen.
+		 * Position the coachmark beside the target on a side with room for it,
+		 * so it stays on-screen and off its own anchor.
 		 *
 		 * @spec openspec/changes/cn-walkthrough-engine/specs/cn-walkthrough/spec.md
 		 * @return {void}
@@ -1045,35 +1101,52 @@ export default {
 			const gap = 12
 			const vw = window.innerWidth
 			const vh = window.innerHeight
-			const r = this.rect
-			let placement = this.step.placement && this.step.placement !== 'auto' ? this.step.placement : 'bottom'
+			// `this.rect` and the card position live in overlay-relative space
+			// (host-subtracted); the room around the target is measured against
+			// the real viewport, so add the overlay's own offset back.
+			const ho = this._hostOffset || { top: 0, left: 0 }
+			const t = this.rect
+			const a = this.anchorRect || null
+			// With an anchor, a side card clears the anchor's left or right
+			// edge and a card above or below clears its top or bottom edge;
+			// along the other axis it stays with the target.
+			const sideBox = a ? { top: t.top, height: t.height, left: a.left, width: a.width } : t
+			const endBox = a ? { top: a.top, height: a.height, left: t.left, width: t.width } : t
+			const r = { top: endBox.top, height: endBox.height, left: sideBox.left, width: sideBox.width }
+			const room = {
+				bottom: vh - (r.top + ho.top + r.height) - gap * 2,
+				top: r.top + ho.top - gap * 2,
+				right: vw - (r.left + ho.left + r.width) - gap * 2,
+				left: r.left + ho.left - gap * 2,
+			}
+			const opposite = { bottom: 'top', top: 'bottom', left: 'right', right: 'left' }
+			const fits = (side) => room[side] >= (side === 'top' || side === 'bottom' ? ch : cw)
+			const wanted = this.step.placement && this.step.placement !== 'auto' ? this.step.placement : 'bottom'
+			let placement = room[wanted] === undefined ? 'bottom' : wanted
+			if (!fits(placement)) {
+				// The other side of the same axis, then below or above the
+				// target, and when nothing fits the side with the most room, so
+				// the card covers as little of its own anchor as possible.
+				placement = [opposite[placement], 'bottom', 'top'].find(fits)
+					|| (room.bottom >= room.top ? 'bottom' : 'top')
+			}
 			let top
 			let left
-			if (placement === 'bottom' && r.top + r.height + gap + ch > vh) {
-				placement = 'top'
-			}
-			if (placement === 'top' && r.top - gap - ch < 0) {
-				placement = 'bottom'
-			}
 			if (placement === 'bottom') {
-				top = r.top + r.height + gap
-				left = r.left
+				top = endBox.top + endBox.height + gap
+				left = t.left
 			} else if (placement === 'top') {
-				top = r.top - gap - ch
-				left = r.left
+				top = endBox.top - gap - ch
+				left = t.left
 			} else if (placement === 'left') {
-				top = r.top
-				left = r.left - gap - cw
+				top = t.top
+				left = sideBox.left - gap - cw
 			} else {
-				top = r.top
-				left = r.left + r.width + gap
+				top = t.top
+				left = sideBox.left + sideBox.width + gap
 			}
-			// Clamp to the viewport. `left`/`top` live in overlay-relative space
-			// (this.rect was host-subtracted), so the viewport bounds must be
-			// host-subtracted too — otherwise a scrolled/transformed host would
-			// let the card render off-screen (ADR-062: the coachmark is always
-			// fully on-screen).
-			const ho = this._hostOffset || { top: 0, left: 0 }
+			// Clamp to the viewport, in overlay-relative space (ADR-062: the
+			// coachmark is always fully on-screen).
 			left = Math.max(gap - ho.left, Math.min(left, vw - cw - gap - ho.left))
 			top = Math.max(gap - ho.top, Math.min(top, vh - ch - gap - ho.top))
 			this.cardPlacement = placement
@@ -1109,7 +1182,7 @@ export default {
 		armStep(el) {
 			const a = this.step.advanceOn || {}
 			if (a.type === 'click-target' && el) {
-				this._clickHandler = () => this.wt.notify({ kind: 'click' })
+				this._clickHandler = () => this.signal({ kind: 'click' })
 				el.addEventListener('click', this._clickHandler, { once: true })
 			}
 			// Recompute the cutout when the target's size changes — covers a target
@@ -1130,7 +1203,7 @@ export default {
 		armDelay() {
 			const a = (this.step && this.step.advanceOn) || {}
 			if (a.type === 'delay') {
-				this._delayTimer = setTimeout(() => this.wt.notify({ kind: 'delay' }), a.ms || 1500)
+				this._delayTimer = setTimeout(() => this.signal({ kind: 'delay' }), a.ms || 1500)
 			}
 		},
 
@@ -1147,7 +1220,7 @@ export default {
 					this._observer.disconnect()
 					this._observer = null
 					if (this.step.advanceOn && this.step.advanceOn.type === 'element-appears') {
-						this.wt.notify({ kind: 'element' })
+						this.signal({ kind: 'element' })
 					} else {
 						this.locateTarget()
 					}
@@ -1228,12 +1301,41 @@ export default {
 		},
 
 		/**
+		 * Feed an advance signal to the engine. A signal that passes the last
+		 * step ends the tour, so `complete` is emitted as Next does, and the
+		 * host records the tour as finished.
+		 *
+		 * @param {object} signal The advance signal (see `useWalkthrough().notify`).
+		 * @return {void}
+		 */
+		signal(signal) {
+			const wasLast = this.isLast
+			if (this.wt.notify(signal) && wasLast) {
+				this.$emit('complete')
+			}
+		},
+
+		/**
+		 * Skip an optional step whose target is absent. Skipping the last
+		 * step ends the tour, so `complete` is emitted as Next does.
+		 *
+		 * @return {void}
+		 */
+		skipAbsentStep() {
+			const wasLast = this.isLast
+			this.wt.skip()
+			if (wasLast) {
+				this.$emit('complete')
+			}
+		},
+
+		/**
 		 * The coachmark's "Skip" control — ENDS the tour (it does not advance a
 		 * step). Marks the tour complete so the seen-version is persisted and it
 		 * won't auto-reopen, then emits `dismiss` + `complete` (ADR-062: Skip
 		 * dismisses the whole tour; Next is the only control that advances).
 		 * The internal per-step skip (an optional step whose target is absent)
-		 * still uses `wt.skip()` directly in `locateTarget`.
+		 * is `skipAbsentStep()`, called from `locateTarget`.
 		 *
 		 * @return {void}
 		 */
@@ -1361,8 +1463,11 @@ export default {
 
 .cn-walkthrough__card {
 	position: fixed;
+	box-sizing: border-box;
 	width: 320px;
 	max-width: calc(100vw - 24px);
+	max-height: calc(100vh - 24px);
+	overflow-y: auto;
 	background: var(--color-main-background);
 	color: var(--color-main-text);
 	border-radius: var(--border-radius-large, 8px);
@@ -1417,6 +1522,8 @@ export default {
 
 .cn-walkthrough__actions {
 	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
 	align-items: center;
 	gap: 8px;
 	margin-top: 8px;
@@ -1437,7 +1544,7 @@ export default {
 }
 
 .cn-walkthrough--board .cn-walkthrough__card {
-	width: 300px;
+	width: 360px;
 	padding: 14px var(--cn-walkthrough-inline);
 	border-radius: var(--cn-board-card-radius, 12px);
 	box-shadow: 0 16px 48px color-mix(in srgb, var(--color-main-text) 28%, transparent);
@@ -1489,6 +1596,29 @@ export default {
 	background: var(--cn-board-notice-info-ground, var(--color-primary-element-light));
 	color: var(--cn-board-primary-light-ink, var(--color-primary-element-light-text));
 	font-size: 14px;
+}
+
+.cn-walkthrough__keys {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 8px;
+	margin: 0 0 12px;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.cn-walkthrough__key {
+	display: inline-block;
+	min-width: 14px;
+	padding: 1px 7px;
+	border: 1px solid var(--color-border-maxcontrast);
+	border-bottom-width: 2px;
+	border-radius: 6px;
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	font: 600 12px var(--font-face, inherit);
+	text-align: center;
 }
 
 .cn-walkthrough--board .cn-walkthrough__task-icon {

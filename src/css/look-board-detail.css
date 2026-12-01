@@ -244,9 +244,27 @@
 .cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs.cn-detail-page__breadcrumbs {
 	flex: 0 1 auto;
 	height: auto;
+	max-width: 100%;
 	min-height: 0;
 	min-width: 0;
 	width: auto;
+}
+
+/* A crumb longer than the row ends in an ellipsis instead of pushing the row
+   past the page edge (WCAG 1.4.10, pipelinq issue 4426). The record's crumb repeats
+   the title, which is whole above it.
+   @spec openspec/changes/detail-header-reflows/specs/detail-header-reflows/spec.md#requirement-the-board-detail-header-fits-a-320px-viewport-req-dhr-001 */
+.cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .breadcrumb__crumbs,
+.cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .vue-crumb.vue-crumb,
+.cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .vue-crumb .button-vue.button-vue,
+.cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .vue-crumb .button-vue__wrapper {
+	max-width: 100%;
+	min-width: 0;
+}
+
+.cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .vue-crumb .button-vue__text {
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .breadcrumb__crumbs {
@@ -1961,10 +1979,21 @@
 }
 
 /* Below 768px the header is a column (detail-page.css), where the 320px basis
-   above would be a 320px HEIGHT: the title sat in a band of white on a phone. */
+   above would be a 320px HEIGHT: the title sat in a band of white on a phone.
+   In that column the header's `align-items: flex-start` sized the title block
+   and the breadcrumb row to their unwrapped text, so at 320px a long record
+   name ran off the right edge and the page scrolled sideways (WCAG 1.4.10
+   Reflow, pipelinq issue 4426). Both now take the column's width and wrap in it.
+   @spec openspec/changes/detail-header-reflows/specs/detail-header-reflows/spec.md#requirement-the-board-detail-header-fits-a-320px-viewport-req-dhr-001 */
 @media (max-width: 768px) {
 	.cn-look-board .cn-detail-page__header--board > :first-child {
 		flex: none;
+	}
+
+	.cn-look-board .cn-detail-page__header--board > :first-child,
+	.cn-look-board .cn-detail-page__header--board > .cn-detail-page__header-row2 {
+		align-self: stretch;
+		max-width: 100%;
 	}
 }
 

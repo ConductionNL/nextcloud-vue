@@ -50,6 +50,23 @@ function extractValidationMessage(errors) {
 }
 
 /**
+ * The human sentence an error body carries, if any: RFC 7807 `detail`, then
+ * `message`, then `error` (a bare string body counts too). A machine slug such
+ * as `precondition-unmet` (no space) is not a sentence and is skipped.
+ *
+ * @param {object|string|null} body The parsed response body
+ * @return {string|null} The sentence, or null
+ * @spec openspec/changes/conflict-shows-server-reason/specs/api-errors/spec.md
+ */
+function serverReason(body) {
+	const candidates = typeof body === 'string'
+		? [body]
+		: (body && typeof body === 'object' ? [body.detail, body.message, body.error] : [])
+	const sentence = candidates.find((value) => typeof value === 'string' && value.trim().includes(' '))
+	return sentence ? sentence.trim() : null
+}
+
+/**
  * Parse an HTTP error response into a unified ApiError shape.
  *
  * Merges the best of Pipelinq's _parseResponseError (field extraction)
@@ -64,10 +81,12 @@ export async function parseResponseError(response, type) {
 	let details = null
 	let fields = null
 	let position = null
+	let reason = null
 	let message
 
 	try {
 		const body = await response.json()
+		reason = serverReason(body)
 		if (typeof body === 'string') {
 			// Some endpoints return the error as a bare JSON string rather than
 			// an object (e.g. OpenRegister object-save returns the validation
@@ -106,7 +125,11 @@ export async function parseResponseError(response, type) {
 			message = `The requested ${type} could not be found`
 			break
 		case status === 409:
-			message = `This ${type} was modified by another user. Please reload.`
+			// A 409 is not always an edit race: OpenRegister also answers 409
+			// for a frozen object ("it was frozen by admin on ..."), a link that
+			// already exists or an unmet action precondition. Its own sentence
+			// tells the user why; the race text is the fallback.
+			message = reason || `This ${type} was modified by another user. Please reload.`
 			break
 		case status >= 500:
 			message = 'An unexpected server error occurred. Please try again.'

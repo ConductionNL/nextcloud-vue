@@ -65,8 +65,16 @@
 		     share of `barMax` (default the largest value), the value at the
 		     end. Rows navigate when the source declares a drilldown. -->
 		<div v-else-if="type === 'bar-list'" class="cn-chart-widget__html" data-testid="cn-chart-widget-bar-list">
-			<ul class="cn-chart-widget__bar-list" :class="{ 'cn-chart-widget__bar-list--value-at-end': barValueAtEnd, 'cn-chart-widget__bar-list--wide': barListWide }">
-				<li v-for="row in barListRows" :key="row.index" class="cn-chart-widget__bar-row">
+			<p v-if="barListTotalParts" class="cn-chart-widget__bar-total" data-testid="cn-chart-widget-bar-total">
+				{{ barListTotalParts.before }}<strong>{{ barListTotalParts.value }}</strong>{{ barListTotalParts.after }}
+			</p>
+			<ul class="cn-chart-widget__bar-list" :class="{ 'cn-chart-widget__bar-list--value-at-end': barValueAtEnd, 'cn-chart-widget__bar-list--wide': barListWide, 'cn-chart-widget__bar-list--filter': barListFilter }">
+				<li
+					v-for="row in barListRows"
+					:key="row.index"
+					class="cn-chart-widget__bar-row"
+					:class="{ [`cn-chart-widget__bar-row--over-norm cn-chart-widget__bar-row--${barNormTone}`]: row.overNorm }"
+					:data-over-norm="row.overNorm ? 'true' : null">
 					<component
 						:is="row.drill ? 'button' : 'div'"
 						:type="row.drill ? 'button' : null"
@@ -84,13 +92,18 @@
 						<template v-else>
 							<span class="cn-chart-widget__bar-track" aria-hidden="true">
 								<span class="cn-chart-widget__bar-fill" :style="{ width: `${row.share}%` }" />
+								<span
+									v-if="barNormShare !== null"
+									class="cn-chart-widget__bar-norm"
+									data-testid="cn-chart-widget-bar-norm"
+									:style="{ insetInlineStart: `${barNormShare}%` }" />
 							</span>
 							<span class="cn-chart-widget__bar-value">{{ row.text }}</span>
 						</template>
 					</component>
 				</li>
 			</ul>
-			<p v-if="footnote" class="cn-chart-widget__footnote">
+			<p v-if="footnote" class="cn-chart-widget__footnote" :class="{ 'cn-chart-widget__footnote--ruled': barListFilter }">
 				{{ hostTranslate(footnote) }}
 			</p>
 		</div>
@@ -182,6 +195,7 @@ import { inject, markRaw, ref } from 'vue'
 import { useDataSource } from '../../composables/useDataSource.js'
 import { getByPath, useEndpointSource } from '../../composables/useEndpointSource.js'
 import widgetData, { seriesTotal } from '../../mixins/widgetData.js'
+import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
 import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
@@ -441,7 +455,7 @@ export default {
 
 	components: { CnEndpointNotice, NcNoteCard },
 
-	mixins: [widgetData],
+	mixins: [widgetData, widgetLoaded],
 
 	inject: {
 		/**
@@ -541,6 +555,50 @@ export default {
 		barListWide: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * The `bar-list` of a filtering dashboard (LpDemoDrilldown
+		 * "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px
+		 * apart, the chosen row bold with a darker bar instead of a ring,
+		 * and the footnote under a rule at the card's foot. False, the
+		 * default, keeps the compact list.
+		 *
+		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-be-drawn-as-a-filter-list
+		 */
+		barListFilter: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * A line over a `bar-list` that sums its rows, in the host's words
+		 * with `{total}` where the sum goes, bold ('Totaal {total}
+		 * meldingen'). With a `groupBy.limit` the sum still covers every
+		 * group: the list is cut after the read. Empty, the default, draws
+		 * no line.
+		 *
+		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
+		 */
+		barListTotal: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * A norm for a `bar-list`: `{ value?, valuePath?, direction?, tone? }`.
+		 * A row past the norm (above it, or below it with `direction:
+		 * 'below'`) draws its bar and value in the `tone` colour (`warning`,
+		 * the default, or `error`), and a thin mark on each track shows where
+		 * the norm lies. `valuePath` reads the norm from the endpoint answer,
+		 * as a reference line does. Null, the default, draws no norm.
+		 *
+		 * @type {{value?: number, valuePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error'}|null}
+		 * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
+		 */
+		barNorm: {
+			type: Object,
+			default: null,
 		},
 
 		/**
@@ -957,8 +1015,10 @@ export default {
 		 *
 		 * `series[].namePath` names a series from the whole response (before
 		 * `responsePath`), for an endpoint that says what its numbers measure.
+		 * `series[].scale` multiplies each value (0.125 turns working hours
+		 * into eight-hour working days).
 		 *
-		 * @type {{url: string, method?: string, params?: object, responsePath?: string, labelsPath?: string, series?: Array<{name?: string, namePath?: string, path: string}>}|null}
+		 * @type {{url: string, method?: string, params?: object, responsePath?: string, labelsPath?: string, series?: Array<{name?: string, namePath?: string, path: string, scale?: number}>}|null}
 		 */
 		endpointSource: {
 			type: Object,
@@ -1033,7 +1093,7 @@ export default {
 			}
 			return ds
 		}
-		const { data, refetch } = useDataSource(dsForGraphql, { range })
+		const { data, loading: dsLoading, refetch } = useDataSource(dsForGraphql, { range })
 
 		// Endpoint binding (Wave 2, #91): the shared useEndpointSource engine
 		// resolves `params` tokens against the page-level workspace context
@@ -1065,7 +1125,7 @@ export default {
 			() => props.endpointSource,
 			{ ctx: chartTokenCtx },
 		)
-		return { dsData: data, dsRefetch: refetch, epData: ep.data, epBody: ep.body, epError: ep.error, epRefused: ep.refused, epTruncated: ep.truncated, epBlocked: ep.blocked, epAwaitingRequest: ep.awaitingRequest, epRequest: ep.request, epRefetch: ep.refetch, chartTokenCtx }
+		return { dsData: data, dsLoading, dsRefetch: refetch, epData: ep.data, epLoading: ep.loading, epBody: ep.body, epError: ep.error, epRefused: ep.refused, epTruncated: ep.truncated, epBlocked: ep.blocked, epAwaitingRequest: ep.awaitingRequest, epRequest: ep.request, epRefetch: ep.refetch, chartTokenCtx }
 	},
 
 	data() {
@@ -1091,6 +1151,9 @@ export default {
 			// The record a `cellSource` with `cellsPath` read its cells from, for
 			// `@source.<field>` in the notice.
 			cellRecord: null,
+			// The REST sources (group-by, time bucket, aggregate, cells) whose
+			// first fetch, started on mount, has not settled yet (`loading`).
+			restFirstPending: 0,
 			// Active `views[]` switcher key (null = the first view). Local
 			// UI state only — never persisted.
 			activeViewKey: null,
@@ -1112,6 +1175,21 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether the chart's first load is still open: a first REST fetch
+		 * started on mount, the GraphQL `dataSource` or the `endpointSource`.
+		 * The `widgetLoaded` mixin emits `loaded` once, the first time this
+		 * turns back to false, whatever the outcome (series, empty or error).
+		 * A chart with static `series` starts no load and is loaded with its
+		 * first render.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
+		 */
+		loading() {
+			return this.restFirstPending > 0 || this.dsLoading === true || this.epLoading === true
+		},
+
 		/**
 		 * Whether `height` asks the chart to fit its container (a percentage)
 		 * rather than pin a pixel height. Switches the root to a flex column
@@ -1163,6 +1241,9 @@ export default {
 			if (es.rowsPath) {
 				return this.endpointRows(payload, es)
 			}
+			if (es.entries === true) {
+				return this.endpointEntries(payload, es)
+			}
 			if (Array.isArray(payload)) {
 				if (es.labelsPath) {
 					labels = payload.map((pt) => {
@@ -1172,7 +1253,7 @@ export default {
 				}
 				mapped = seriesDefs.map((s) => ({
 					name: this.endpointSeriesName(s),
-					data: payload.map((pt) => Number(getByPath(pt, s.path)) || 0),
+					data: payload.map((pt) => this.scaledSeriesValue(s, getByPath(pt, s.path))),
 				}))
 			} else {
 				const rawLabels = es.labelsPath ? getByPath(payload, es.labelsPath) : undefined
@@ -1183,7 +1264,7 @@ export default {
 					const values = getByPath(payload, s.path)
 					return {
 						name: this.endpointSeriesName(s),
-						data: Array.isArray(values) ? values.map((v) => Number(v) || 0) : [],
+						data: Array.isArray(values) ? values.map((v) => this.scaledSeriesValue(s, v)) : [],
 					}
 				})
 			}
@@ -1708,9 +1789,12 @@ export default {
 			const series = Array.isArray(this.plottedSeries) ? this.plottedSeries[0] : null
 			const values = Array.isArray(series?.data) ? series.data.map((v) => Number(v) || 0) : []
 			const labels = Array.isArray(this.resolvedCategories) ? this.resolvedCategories : []
-			const max = Number.isFinite(this.barMax) && this.barMax > 0 ? this.barMax : Math.max(0, ...values)
+			const max = this.barListMax
 			const drill = Boolean(this.drilldownDef && this.$router) || this.selectable
+			const norm = this.barNormValue
+			const below = this.barNorm && this.barNorm.direction === 'below'
 			return values.map((value, index) => ({
+				overNorm: norm !== null && (below ? value < norm : value > norm),
 				index,
 				label: String(labels[index] ?? ''),
 				share: max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0,
@@ -1718,6 +1802,88 @@ export default {
 				drill: drill && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY,
 				selected: this.selectedIndices.includes(index),
 			}))
+		},
+
+		/**
+		 * The value a full `bar-list` track stands for: `barMax`, else the
+		 * largest value or the norm, whichever is larger, so the norm mark
+		 * always lies on the track.
+		 *
+		 * @return {number} The track's full value, 0 when nothing is drawn.
+		 */
+		barListMax() {
+			if (Number.isFinite(this.barMax) && this.barMax > 0) {
+				return this.barMax
+			}
+			const series = Array.isArray(this.plottedSeries) ? this.plottedSeries[0] : null
+			const values = Array.isArray(series?.data) ? series.data.map((v) => Number(v) || 0) : []
+			const norm = this.barNormValue
+			return Math.max(0, ...values, norm === null ? 0 : norm)
+		},
+
+		/**
+		 * The `barNorm` value, read from the endpoint answer when it names a
+		 * `valuePath`; null when there is no usable norm.
+		 *
+		 * @return {number|null}
+		 * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
+		 */
+		barNormValue() {
+			if (!this.barNorm || typeof this.barNorm !== 'object') {
+				return null
+			}
+			const hasValue = this.barNorm.value !== null && this.barNorm.value !== undefined && this.barNorm.value !== ''
+			const value = hasValue || this.barNorm.valuePath ? this.referenceValue(this.barNorm) : NaN
+			return Number.isFinite(value) ? value : null
+		},
+
+		/**
+		 * Where the norm mark sits on a track, as a percentage; null without
+		 * a norm or with the value-at-end look, which has no track.
+		 *
+		 * @return {number|null}
+		 */
+		barNormShare() {
+			const norm = this.barNormValue
+			if (norm === null || this.barValueAtEnd || this.barListMax <= 0) {
+				return null
+			}
+			return Math.min(100, Math.max(0, (norm / this.barListMax) * 100))
+		},
+
+		/**
+		 * The colour a row past the norm takes: `warning` or `error`.
+		 *
+		 * @return {string}
+		 */
+		barNormTone() {
+			return this.barNorm && this.barNorm.tone === 'error' ? 'error' : 'warning'
+		},
+
+		/**
+		 * The `barListTotal` line split around its bold sum, or null when
+		 * there is no line or nothing to sum.
+		 *
+		 * @return {{before: string, value: string, after: string}|null}
+		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
+		 */
+		barListTotalParts() {
+			if (!this.barListTotal) {
+				return null
+			}
+			const series = Array.isArray(this.plottedSeries) ? this.plottedSeries[0] : null
+			if (!Array.isArray(series?.data) || series.data.length === 0) {
+				return null
+			}
+			const own = this.groupByData && Number.isFinite(this.groupByData.total) ? this.groupByData.total : null
+			const total = own !== null ? own : series.data.reduce((sum, v) => sum + (Number(v) || 0), 0)
+			const words = this.hostTranslate(this.barListTotal)
+			const at = words.indexOf('{total}')
+			const value = this.formatPlain(total)
+			if (at === -1) {
+				return { before: words + ' ', value, after: '' }
+			}
+			return { before: words.slice(0, at), value, after: words.slice(at + '{total}'.length) }
 		},
 
 		/**
@@ -1899,13 +2065,7 @@ export default {
 		referenceAnnotations() {
 			// A line with `valuePath` reads its value from the endpoint answer
 			// (DqDoorlooptijd's norm); one without a usable value is not drawn.
-			const valueOf = (line) => {
-				if (typeof line.valuePath === 'string' && line.valuePath !== '') {
-					const raw = this.epData ? getByPath(this.epData, line.valuePath) : null
-					return raw === null || raw === undefined || raw === '' ? NaN : Number(raw)
-				}
-				return Number(line.value)
-			}
+			const valueOf = (line) => this.referenceValue(line)
 			const lines = (Array.isArray(this.referenceLines) ? this.referenceLines : [])
 				.filter((line) => line && Number.isFinite(valueOf(line)))
 			if (lines.length === 0) {
@@ -2159,10 +2319,12 @@ export default {
 	},
 
 	mounted() {
-		this.fetchGroupBy()
-		this.fetchTimeBucket()
-		this.fetchAggregateSource()
-		this.fetchCells()
+		this.trackFirstLoad([
+			this.fetchGroupBy(),
+			this.fetchTimeBucket(),
+			this.fetchAggregateSource(),
+			this.fetchCells(),
+		])
 		// Subscribe to the widget Refresh bus (B3 event-bus opt-in mode)
 		// FIRST, before the ResizeObserver early-return — environments
 		// without ResizeObserver (jsdom) must still get the subscription.
@@ -2242,6 +2404,35 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The value of a reference line or norm: its `value`, or the number at
+		 * its `valuePath` in the endpoint answer. NaN when neither holds one.
+		 *
+		 * @param {{value?: number, valuePath?: string}} line The line or norm.
+		 * @return {number}
+		 */
+		referenceValue(line) {
+			if (typeof line.valuePath === 'string' && line.valuePath !== '') {
+				const raw = this.epData ? getByPath(this.epData, line.valuePath) : null
+				return raw === null || raw === undefined || raw === '' ? NaN : Number(raw)
+			}
+			return Number(line.value)
+		},
+
+		/**
+		 * An endpoint series value as a number, times the series' `scale`
+		 * (hours to working days: 0.125).
+		 *
+		 * @param {{scale?: number}} def The series definition.
+		 * @param {*} raw The value read from the answer.
+		 * @return {number}
+		 */
+		scaledSeriesValue(def, raw) {
+			const value = Number(raw) || 0
+			const scale = Number(def && def.scale)
+			return Number.isFinite(scale) && scale !== 0 ? value * scale : value
+		},
+
 		/**
 		 * A manifest-authored label through the host translate function.
 		 *
@@ -2388,6 +2579,23 @@ export default {
 				this.fetchAggregateSource(),
 				this.fetchCells(),
 			])
+		},
+
+		/**
+		 * Hold `loading` until the first REST fetches started on mount have
+		 * settled. A fetch that has nothing to read returns at once; one that
+		 * fails settles too (its error is the content), so a failed chart
+		 * never stays in its placeholder.
+		 *
+		 * @param {Array<Promise<void>|void>} fetches The first fetches.
+		 * @return {Promise<void>} Resolves once all of them settled.
+		 * @spec openspec/changes/widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
+		 */
+		trackFirstLoad(fetches) {
+			this.restFirstPending += 1
+			return Promise.allSettled(fetches).then(() => {
+				this.restFirstPending -= 1
+			})
 		},
 
 		/**
@@ -2555,7 +2763,8 @@ export default {
 				if (gb.sort === 'asc' || gb.sort === 'desc') {
 					params.sort = gb.sort
 				}
-				if (gb.limit) {
+				// A total line sums every group, so the list is cut after the read.
+				if (gb.limit && !this.barListTotal) {
 					params.limit = gb.limit
 				}
 				const _f = resolveFilterTokens(ds.filter || {}, this.chartTokenCtx())
@@ -2582,6 +2791,7 @@ export default {
 				// `otherBucket`: what falls past `limit` is one "Other" slice, as
 				// `aggregate.otherBucket` does, so a donut keeps its total.
 				let other = null
+				const total = groups.reduce((sum, g) => sum + (Number(g.value) || 0), 0)
 				if (gb.limit) {
 					if (gb.otherBucket === true && groups.length > gb.limit) {
 						other = groups.slice(gb.limit).reduce((sum, g) => sum + (Number(g.value) || 0), 0)
@@ -2615,7 +2825,7 @@ export default {
 				if (['pie', 'donut', 'radialBar'].includes(this.type)) {
 					this.groupByData = { series: values, labels: keys, categories: keys, rawKeys }
 				} else {
-					this.groupByData = { series: [{ name: gb.metricField || gb.metric || 'count', data: values }], categories: keys, labels: keys, rawKeys }
+					this.groupByData = { series: [{ name: gb.metricField || gb.metric || 'count', data: values }], categories: keys, labels: keys, rawKeys, total }
 				}
 			} catch {
 				if (requestKey === this.groupByKey) {
@@ -2932,12 +3142,13 @@ export default {
 				const res = await axios.get(url)
 				return (res && res.data) || null
 			}
+			const batched = await this.readAggregateRefsBatched(store, type, keys)
 			return Promise.all(keys.map(async (id) => {
 				if (!id) {
 					return { label: '', color: '' }
 				}
 				try {
-					const cached = store && store.objects && store.objects[type] && store.objects[type][id]
+					const cached = (store && store.objects && store.objects[type] && store.objects[type][id]) || batched.get(id)
 					const obj = cached || (store ? await store.fetchObject(type, id) : await fetchViaAxios(id))
 					if (!obj || typeof obj !== 'object') {
 						return { label: '', color: '' }
@@ -2955,6 +3166,45 @@ export default {
 		},
 
 		/**
+		 * Read the referenced objects the shared store does not hold yet in ONE
+		 * `_ids` request, instead of one GET per slice. An id the read does not
+		 * return (failed read, deleted or hidden object) is left out, so the
+		 * caller reads it on its own exactly as before; a single id keeps the
+		 * store's own per-id read (and its in-flight dedup).
+		 *
+		 * @param {object|null} store The shared object store, or null.
+		 * @param {string|null} type  The store's object type for the referenced schema.
+		 * @param {string[]}    keys  The raw group keys ('' entries skip).
+		 * @return {Promise<Map<string, object>>} Row by id.
+		 * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-3
+		 */
+		async readAggregateRefsBatched(store, type, keys) {
+			const rows = new Map()
+			if (!store || !type || typeof store.fetchCollectionForOptions !== 'function') {
+				return rows
+			}
+			const held = (store.objects && store.objects[type]) || {}
+			const wanted = [...new Set(keys.filter((id) => id && !held[id]).map(String))]
+			if (wanted.length < 2) {
+				return rows
+			}
+			let result
+			try {
+				result = await store.fetchCollectionForOptions(type, { _ids: wanted.join(','), _limit: wanted.length })
+			} catch {
+				result = []
+			}
+			const list = Array.isArray(result) ? result : []
+			list.forEach((row) => {
+				const id = row && (row.id ?? row.uuid ?? (row['@self'] && row['@self'].id))
+				if (id !== undefined && id !== null && wanted.includes(String(id))) {
+					rows.set(String(id), row)
+				}
+			})
+			return rows
+		},
+
+		/**
 		 * A value as a `bar-list` or `matrix` cell reads it: through
 		 * `valueFormat` when set, else as a localised number.
 		 *
@@ -2966,6 +3216,29 @@ export default {
 				return String(this.valueFormatterFn(value))
 			}
 			return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
+		},
+
+		/**
+		 * Map an endpoint payload that is an object of label: value pairs
+		 * (`entries: true`), such as pipelinq's channel distribution
+		 * `{ telefoon: 12, email: 4 }`: one category per key, in the order
+		 * sent, named through `entryLabels`, and one series of the values.
+		 *
+		 * @param {unknown} payload The plucked payload.
+		 * @param {object} es The `endpointSource` block.
+		 * @return {{series: Array, categories: Array<string>, labels: Array<string>}} The chart data.
+		 * @spec openspec/changes/reports-page-widgets-section/specs/reports-page/spec.md#requirement-a-chart-reads-an-object-of-label-value-pairs
+		 */
+		endpointEntries(payload, es) {
+			const pairs = payload && typeof payload === 'object' && !Array.isArray(payload) ? Object.entries(payload) : []
+			const names = es.entryLabels && typeof es.entryLabels === 'object' ? es.entryLabels : {}
+			const labels = pairs.map(([key]) => (typeof names[key] === 'string' && names[key] !== '' ? this.hostTranslate(names[key]) : String(key)))
+			const data = pairs.map(([, value]) => Number(value) || 0)
+			const name = typeof es.entriesName === 'string' && es.entriesName !== '' ? this.hostTranslate(es.entriesName) : ''
+			if (['pie', 'donut', 'radialBar'].includes(this.type)) {
+				return { series: data, categories: labels, labels }
+			}
+			return { series: [{ name, data }], categories: labels, labels }
 		},
 
 		/**
@@ -3299,6 +3572,37 @@ export default {
 	white-space: nowrap;
 }
 
+/* `barNorm`: a row past the norm in the tone colour, a mark at the norm. */
+.cn-chart-widget__bar-list .cn-chart-widget__bar-track {
+	position: relative;
+}
+
+.cn-chart-widget__bar-norm {
+	background: var(--color-main-text);
+	display: block;
+	height: 100%;
+	inset-block-start: 0;
+	opacity: 0.6;
+	position: absolute;
+	width: 2px;
+}
+
+.cn-chart-widget__bar-row--warning .cn-chart-widget__bar-fill {
+	background: var(--color-warning);
+}
+
+.cn-chart-widget__bar-row--warning .cn-chart-widget__bar-value {
+	color: var(--color-warning-text, var(--color-warning));
+}
+
+.cn-chart-widget__bar-row--error .cn-chart-widget__bar-fill {
+	background: var(--color-error);
+}
+
+.cn-chart-widget__bar-row--error .cn-chart-widget__bar-value {
+	color: var(--color-error-text, var(--color-error));
+}
+
 /* `barListWide`: the boards' wide share list (DqTermijnen "Op tijd beslist
    per zaaktype"). */
 .cn-chart-widget__bar-list--wide {
@@ -3312,6 +3616,73 @@ export default {
 .cn-chart-widget__bar-list--wide .cn-chart-widget__bar-track {
 	height: 12px;
 	border-radius: 6px;
+}
+
+/* `barListTotal`: the sum over the rows. */
+.cn-chart-widget__bar-total {
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+	line-height: 1.2;
+	margin: 0;
+}
+
+.cn-chart-widget__bar-total strong {
+	color: var(--color-main-text);
+}
+
+/* `barListFilter`: LpDemoDrilldown's filter list. Rows 32px tall, 4px apart;
+   the chosen row bold with a darker bar, no ring. The widget takes its card's
+   height, so the footnote sits at the card's foot; rows that do not fit
+   scroll inside the list instead of pushing the footnote out of the card. */
+.cn-chart-widget:has(> .cn-chart-widget__html > .cn-chart-widget__bar-list--filter) {
+	height: 100%;
+}
+
+.cn-chart-widget__html:has(> .cn-chart-widget__bar-list--filter) {
+	gap: 4px;
+	height: 100%;
+	min-height: 0;
+}
+
+.cn-chart-widget__bar-list--filter {
+	flex: 1 1 auto;
+	gap: 4px;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line {
+	font-size: 14px;
+	gap: 10px;
+	grid-template-columns: 150px minmax(0, 1fr) 64px;
+	line-height: 22px;
+	padding: 5px 0;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-track {
+	border-radius: 4px;
+	height: 18px;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-value {
+	font-variant-numeric: tabular-nums;
+	font-weight: 400;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line--selected {
+	box-shadow: none;
+	font-weight: 700;
+}
+
+.cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line--selected .cn-chart-widget__bar-fill {
+	background: color-mix(in srgb, var(--color-primary-element) 66%, #000);
+}
+
+.cn-chart-widget__footnote.cn-chart-widget__footnote--ruled {
+	border-top: 1px solid var(--color-border);
+	font-size: 12px;
+	margin-top: auto;
+	padding-top: 8px;
 }
 
 /* `barValueAtEnd`: no track; the bar takes its share of the row and gives way

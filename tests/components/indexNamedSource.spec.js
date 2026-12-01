@@ -162,6 +162,84 @@ describe('a named source supplies its columns to the table', () => {
 	})
 })
 
+describe('a page without a schema offers its own columns in the Columns tab', () => {
+	/**
+	 * dossiq Tasks (entitySource tasks) drew six columns while its Columns tab
+	 * said "No columns available": the tab built its switches from a schema
+	 * only (REQ-CSL-COL-01 asks for a switch per shown column). These call the
+	 * component's own computeds, like the block above.
+	 *
+	 * @param {object} ctx Fields merged over the default `this`.
+	 * @return {object} The page `this` with the column computeds filled in.
+	 */
+	const page = (ctx) => {
+		const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
+		const self = {
+			register: null,
+			effectiveVisibleColumns: null,
+			folderSidebar: null,
+			effectiveSchema: null,
+			resolvedSidebar: {},
+			shownTitle: 'Tasks',
+			columns: [],
+			isNamedSource: false,
+			namedSource: null,
+			...ctx,
+		}
+		self.activeScopeLayout = CnIndexPage.computed.activeScopeLayout.call(self)
+		self.declaredColumns = CnIndexPage.computed.declaredColumns.call(self)
+		self.sidebarColumnGroups = CnIndexPage.computed.sidebarColumnGroups.call(self)
+		self.governedColumns = CnIndexPage.computed.governedColumns.call(self)
+		self.sidebarGovernedColumnKeys = CnIndexPage.computed.sidebarGovernedColumnKeys.call(self)
+		self.tableColumns = CnIndexPage.computed.tableColumns.call(self)
+		return self
+	}
+
+	it('hands the named source columns to the sidebar as the first group', () => {
+		const { indexSources } = require('../../src/composables/indexSources.js')
+		const source = indexSources.tasks()
+		const self = page({ isNamedSource: true, namedSource: source })
+
+		expect(self.sidebarColumnGroups).toHaveLength(1)
+		expect(self.sidebarColumnGroups[0].id).toBe('page-columns')
+		expect(self.sidebarColumnGroups[0].label).toBe('Tasks')
+		expect(self.sidebarColumnGroups[0].columns.map((c) => c.key)).toEqual(source.columns.map((c) => c.key))
+	})
+
+	it('hides a declared column the reader switched off, and keeps the others', () => {
+		const columns = [{ key: 'title', label: 'Task' }, { key: 'state', label: 'State' }, { key: 'dueAt', label: 'Due' }]
+		const self = page({ columns, effectiveVisibleColumns: ['title', 'dueAt'] })
+
+		expect(self.tableColumns.map((c) => c.key)).toEqual(['title', 'dueAt'])
+	})
+
+	it('does not offer a column twice when a manifest group already names it', () => {
+		const columns = [{ key: 'title', label: 'Task' }, 'state']
+		const self = page({
+			columns,
+			resolvedSidebar: { columnGroups: [{ id: 'extra', label: 'Extra', columns: [{ key: 'state', label: 'State' }] }] },
+		})
+
+		expect(self.sidebarColumnGroups.map((g) => g.id)).toEqual(['page-columns', 'extra'])
+		expect(self.sidebarColumnGroups[0].columns).toEqual([{ key: 'title', label: 'Task' }])
+	})
+
+	it('leaves a schema page to the schema properties', () => {
+		const groups = [{ id: 'extra', label: 'Extra', columns: [{ key: 'x', label: 'X' }] }]
+		const self = page({
+			effectiveSchema: { properties: { title: { type: 'string' } } },
+			columns: [{ key: 'title', label: 'Title' }],
+			resolvedSidebar: { columnGroups: groups },
+		})
+
+		expect(self.sidebarColumnGroups).toBe(groups)
+	})
+
+	it('offers nothing extra for a page with neither schema nor columns', () => {
+		expect(page({}).sidebarColumnGroups).toEqual([])
+	})
+})
+
 describe('a named source supplies its row actions', () => {
 	/**
 	 * THE THIRD FIELD OF THIS ADAPTER TO BE WIRED LATE. `columns` was unread,
@@ -196,6 +274,10 @@ describe('a named source supplies its row actions', () => {
 
 		const acts = mergedActions({ isNamedSource: true, namedSource: source })
 
+		// No `effectiveRegistry` in this context: 'runFlowHandler' resolves to
+		// nothing, so the source's "Force run" entry is dropped (see "a
+		// source-declared action with an unresolvable handler" below) and
+		// only its one function-handler action (Edit) survives.
 		expect(acts.length).toBe(1)
 		expect(acts[0].label).toBe('Edit')
 	})
@@ -233,6 +315,57 @@ describe('a named source supplies its row actions', () => {
 		})
 
 		expect(acts.map((a) => a.label)).toEqual(['Edit', 'View'])
+	})
+})
+
+describe('a source-declared action with an unresolvable handler is dropped', () => {
+	/**
+	 * `flowsSource()`'s "Force run" entry names `handler: 'runFlowHandler'` —
+	 * a registry entry the CONSUMING APP supplies, since this source is
+	 * shared across apps and cannot import one app's handler. An app that
+	 * never registers it must not get a menu item that silently does nothing
+	 * on click: unlike a manifest action's `handler: 'emit'`/`'none'`, there is
+	 * no page listening for a bare `@action` event here.
+	 */
+	const mergedActions = (ctx) => {
+		const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
+		return CnIndexPage.computed.mergedActions.call({
+			$router: null,
+			rowKey: 'id',
+			effectiveCustomComponents: {},
+			effectiveRegistry: {},
+			defaultActions: [],
+			actions: [],
+			isNamedSource: true,
+			...ctx,
+		})
+	}
+
+	it('hides the action when the app registers nothing', () => {
+		const { indexSources } = require('../../src/composables/indexSources.js')
+
+		const acts = mergedActions({ namedSource: indexSources.flows() })
+
+		expect(acts.map((a) => a.id)).not.toContain('run')
+		expect(acts.map((a) => a.label)).not.toContain('Force run')
+	})
+
+	it('calls the registered function with { actionId, item } once the app supplies one', () => {
+		const { indexSources } = require('../../src/composables/indexSources.js')
+		const runFlowHandler = jest.fn()
+
+		const acts = mergedActions({
+			namedSource: indexSources.flows(),
+			effectiveRegistry: { runFlowHandler },
+		})
+
+		const run = acts.find((a) => a.id === 'run')
+		expect(run.label).toBe('Force run')
+		expect(typeof run.handler).toBe('function')
+
+		const row = { id: 'f1' }
+		run.handler(row)
+		expect(runFlowHandler).toHaveBeenCalledWith({ actionId: 'run', item: row })
 	})
 })
 
@@ -495,6 +628,8 @@ describe('the source Edit action navigates', () => {
 			openSourceRow: (row) => opened.push(row),
 		})
 
+		// No `effectiveRegistry` in this context: 'runFlowHandler' resolves to
+		// nothing, so "Force run" is dropped and only Edit survives.
 		expect(acts.map((a) => a.label)).toEqual(['Edit'])
 		// The defect this pins: the action carried `action: 'open'`, dispatch
 		// read only `handler`/`type`, and the entry rendered dead in the menu.

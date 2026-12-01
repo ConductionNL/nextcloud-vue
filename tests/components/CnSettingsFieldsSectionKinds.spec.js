@@ -272,8 +272,7 @@ describe('CnSettingsFieldsSection field kinds', () => {
 
 	it('selects a sourced option whose id is a number while the stored value is text', async () => {
 		const options = [{ id: 3, name: 'Zaken', email: 'zaken@example.org' }, { id: 4, name: 'Team' }]
-		global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ accounts: options }) }))
-		axios.get.mockResolvedValue({ data: { account: '3' } })
+		axios.get.mockImplementation((url) => Promise.resolve({ data: url.includes('/api/accounts') ? { accounts: options } : { account: '3' } }))
 		const wrapper = await mountSection({ fields: [{ key: 'account', label: 'Account', type: 'select', optionsUrl: '/apps/myapp/api/accounts', optionsPath: 'accounts', optionLabel: 'name', optionValue: 'id', optionDetail: 'email' }] })
 		await flushPromises()
 		const select = wrapper.findComponent({ name: 'NcSelect' })

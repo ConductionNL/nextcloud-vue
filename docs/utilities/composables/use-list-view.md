@@ -50,6 +50,11 @@ const {
 
 Store-derived refs (read-only from the component's perspective):
 - `schema` — JSON Schema loaded via `objectStore.fetchSchema(objectType)` on mount.
+  The first page waits for it only on a first visit: the store adds `_facets=extend` once it holds a
+  facetable schema, so each mount records in `localStorage` (`cn-list-facetable:<register>/<schema>`)
+  whether this schema asks for facets, and a later mount sends the first page beside the schema request
+  with that choice. A schema that contradicts the record reads the page again and corrects it. A
+  `@myTeam` filter is never sent as the literal token: the read waits for the team.
 - `objects` — Current collection (`objectStore.collections[objectType]`).
 - `loading` — `objectStore.loading[objectType]`, **plus** the mount sequence that precedes the first fetch. `onMounted` awaits `fetchSchema()` before requesting any rows, and the store's own flag only rises once `fetchCollection` runs — so a list that reported only the store flag was "not loading" with zero rows for the length of the schema round trip, and consumers painted their empty state before anything had been asked for. It now reads `true` from creation until the first fetch has been issued (or the mount sequence has failed).
 - `pagination` — `{ total, page, pages, limit }`, defaulted when the store hasn't populated yet.

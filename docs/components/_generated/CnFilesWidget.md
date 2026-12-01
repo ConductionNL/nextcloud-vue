@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 1 direct reference, 15 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 1 direct reference, 17 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -21,3 +21,9 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `register`      | `string`  |          | `''`                       | Object-bound mode: the OpenRegister register slug of the bound object. See the `objectId` prop.                                                                                                                                                                                                                                                                                                                                                      |
 | `schema`        | `union`   |          | `''`                       | Object-bound mode: the OpenRegister schema of the bound object. Accepts either a slug string or the resolved schema object (as merged by `CnWidgetGrid`); the slug is derived by the `schemaSlug` computed. See the `objectId` prop.                                                                                                                                                                                                                 |
 | `objectApiBase` | `string`  |          | `'/apps/openregister/api'` | App base for the OpenRegister object-file endpoints used in object-bound mode (`{objectApiBase}/objects/{register}/{schema}/{id}/...`). Defaults to `/apps/openregister/api`.                                                                                                                                                                                                                                                                        |
+
+### Events
+
+| Name     | Payload | Description                                                                                                                      |
+| -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `loaded` | —       | The widget's first load has settled (items, empty or error), so its host can swap the placeholder for the content. Emitted once. |

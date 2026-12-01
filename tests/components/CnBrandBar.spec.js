@@ -13,6 +13,7 @@ import path from 'path'
 import CnAppNav from '../../src/components/CnAppNav/CnAppNav.vue'
 import CnAppRoot from '../../src/components/CnAppRoot/CnAppRoot.vue'
 import CnBrandBar from '../../src/components/CnBrandBar/CnBrandBar.vue'
+import { thematiqDrawsTopBarBrand } from '../../src/utils/thematiqLightLayout.js'
 
 const brand = { emblem: '/emblem.svg', caption: 'Gemeente Zuiddrecht', name: 'Dossiq' }
 
@@ -145,6 +146,45 @@ describe('the brand block in CnAppRoot (tasks 2, 3)', () => {
 		await w.vm.$nextTick()
 		expect(w.vm.brandInHeader).toBe(false)
 		w.unmount()
+	})
+})
+
+describe('under thematiq\'s light layout (task 5)', () => {
+	afterEach(() => {
+		document.documentElement.style.removeProperty('--thematiq-light-layout')
+	})
+
+	it('leaves the top bar brand to thematiq and keeps it out of the navigation', () => {
+		addHeader()
+		document.documentElement.style.setProperty('--thematiq-light-layout', '1')
+		const w = mountRoot()
+		expect(w.findComponent(CnBrandBar).exists()).toBe(false)
+		expect(w.vm.brandInHeader).toBe(false)
+		expect(w.vm.brandInThematiqHeader).toBe(true)
+		w.unmount()
+	})
+
+	it('keeps a brand placed in the navigation there', () => {
+		addHeader()
+		document.documentElement.style.setProperty('--thematiq-light-layout', '1')
+		const w = mountRoot({ manifest: { nav: { brand: { ...brand, placement: 'nav' } } } })
+		expect(w.vm.brandInThematiqHeader).toBe(false)
+		w.unmount()
+	})
+
+	it('draws the block in the header as before without thematiq', () => {
+		addHeader()
+		const w = mountRoot()
+		expect(w.vm.brandInHeader).toBe(true)
+		expect(w.vm.brandInThematiqHeader).toBe(false)
+		w.unmount()
+	})
+
+	it('reads the custom property on the root', () => {
+		expect(thematiqDrawsTopBarBrand()).toBe(false)
+		document.documentElement.style.setProperty('--thematiq-light-layout', '1')
+		expect(thematiqDrawsTopBarBrand()).toBe(true)
+		expect(thematiqDrawsTopBarBrand(null)).toBe(false)
 	})
 })
 

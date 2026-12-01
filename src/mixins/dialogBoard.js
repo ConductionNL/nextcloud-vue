@@ -33,9 +33,9 @@ export const dialogBoardProps = {
 		default: '',
 		validator: (value) => value === '' || ['confirm', 'form', 'wizard'].includes(value),
 	},
-	/** Context line above the title (board look only). */
+	/** Context line above the title (the shell's kicker, both looks). */
 	eyebrow: { type: String, default: '' },
-	/** Sentence under the title (board look only). */
+	/** Sentence under the title (both looks). */
 	subtitle: { type: String, default: '' },
 }
 

@@ -1,6 +1,8 @@
 import { computed, isRef, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useObjectStore } from '../store/index.js'
 import { facetFilterParams } from '../utils/facets.js'
+import { loadMyTeam } from '../utils/myTeam.js'
+import { MY_TEAM_TOKEN } from '../utils/resolveFilterTokens.js'
 
 /**
  * Composable for managing list view state with full objectStore integration.
@@ -113,6 +115,33 @@ export function useListView(objectTypeOrOptions, options) {
 	let schemaLoading = null
 	let schemaPending = false
 	let pendingRefreshes = 0
+
+	// Whether this register/schema's schema asks for facets, as the last visit
+	// found: the store adds `_facets` only once it holds the schema, so with
+	// this hint the mount's first page can go out beside the schema request.
+	function facetableHintKey() {
+		const config = objectStore.objectTypeRegistry && objectStore.objectTypeRegistry[getType()]
+		return config && config.register && config.schema ? `cn-list-facetable:${config.register}/${config.schema}` : null
+	}
+	function readFacetableHint() {
+		try {
+			const key = facetableHintKey()
+			const value = key ? window.localStorage.getItem(key) : null
+			return value === '1' ? true : (value === '0' ? false : null)
+		} catch {
+			return null
+		}
+	}
+	function writeFacetableHint(facetable) {
+		try {
+			const key = facetableHintKey()
+			if (key) {
+				window.localStorage.setItem(key, facetable ? '1' : '0')
+			}
+		} catch {
+			// Storage unavailable (private mode, quota): the next mount waits for the schema.
+		}
+	}
 
 	let searchTimeout = null
 
@@ -262,10 +291,23 @@ export function useListView(objectTypeOrOptions, options) {
 	 * @spec openspec/changes/list-waits-for-its-schema/specs/list-waits-for-its-schema/spec.md#requirement-a-list-fetch-waits-for-the-schema-the-mount-is-loading
 	 */
 	async function refresh(page = 1) {
+		return runRefresh(page, null)
+	}
+
+	/**
+	 * `refresh()`, or with `facets` (true/false) the mount's first page sent
+	 * before the schema is in, asking for facets as the last visit found.
+	 *
+	 * @param {number} page Page to fetch
+	 * @param {boolean|null} facets The facetable hint, or null to wait for the schema
+	 * @return {Promise<void>}
+	 * @spec openspec/changes/list-waits-for-its-schema/specs/list-waits-for-its-schema/spec.md#requirement-a-list-fetch-waits-for-the-schema-the-mount-is-loading
+	 */
+	async function runRefresh(page, facets) {
 		// The store asks for facets only once it holds the schema, so a refresh
 		// that starts while the mount is still loading it (a watcher applying
 		// default filters, say) waits for it.
-		if (schemaPending) {
+		if (facets === null && schemaPending) {
 			await schemaLoading.catch(() => null)
 		}
 		const seq = ++refreshSeq
@@ -281,7 +323,24 @@ export function useListView(objectTypeOrOptions, options) {
 		const outcome = {}
 		pendingRefreshes++
 		try {
-			await objectStore.fetchCollection(getType(), buildParams(page), { outcome })
+			// A `@myTeam` filter read before the team is in would go out as the
+			// literal token: wait for the team and build the params again.
+			let params = buildParams(page)
+			if (Object.values(params).some((value) => value === MY_TEAM_TOKEN || (Array.isArray(value) && value.includes(MY_TEAM_TOKEN)))) {
+				await loadMyTeam()
+				params = buildParams(page)
+			}
+			const schemaNow = objectStore.schemas && objectStore.schemas[getType()]
+			const wantsFacets = facets === null
+				? Boolean(schemaNow && schemaNow.properties && Object.values(schemaNow.properties).some((property) => property && property.facetable))
+				: facets
+			if (wantsFacets && !params._facets) {
+				params._facets = 'extend'
+			}
+			// Named here rather than left to the store, so a read sent before the
+			// schema was in and one sent after it are the same query, which the
+			// store shares while it is in flight.
+			await objectStore.fetchCollection(getType(), params, { outcome })
 		} catch (e) {
 			if (seq === refreshSeq) {
 				error.value = e
@@ -452,8 +511,12 @@ export function useListView(objectTypeOrOptions, options) {
 
 	onMounted(async () => {
 		try {
+			const hint = (objectStore.schemas && objectStore.schemas[getType()]) ? null : readFacetableHint()
 			schemaPending = true
 			schemaLoading = Promise.resolve(objectStore.fetchSchema(getType()))
+			// The first page goes out beside the schema when the last visit
+			// said whether it asks for facets; a wrong hint reads it again.
+			const early = hint === null ? null : runRefresh(1, hint).then(() => true, () => false)
 			try {
 				schema.value = await schemaLoading
 			} finally {
@@ -462,7 +525,14 @@ export function useListView(objectTypeOrOptions, options) {
 			if (sidebarState) {
 				setupSidebar()
 			}
-			await refresh(1)
+			const facetable = Boolean(schema.value && schema.value.properties
+				&& Object.values(schema.value.properties).some((property) => property && property.facetable))
+			if (schema.value) {
+				writeFacetableHint(facetable)
+			}
+			if (!early || facetable !== hint || !(await early)) {
+				await refresh(1)
+			}
 		} finally {
 			// Hand the loading state back to the store either way: a schema
 			// fetch that rejects must not leave the list spinning forever.

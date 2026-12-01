@@ -8,20 +8,20 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name            | Type                 | Required | Default  | Description                                                                               |
-| --------------- | -------------------- | -------- | -------- | ----------------------------------------------------------------------------------------- |
-| `provider`      | `string`             | ✓        | —        | Registry provider id, e.g. `kvk`, `bag` or `brp`.                                         |
-| `modelValue`    | `string&#124;number` |          | `''`     | Stored identifier (v-model).                                                              |
-| `mode`          | `string`             |          | `'live'` | Declaration mode: `live` reads the source where it is shown, `default` is a one-off copy. |
-| `inputLabel`    | `string`             |          | `''`     | Accessible label of the field.                                                            |
-| `inputId`       | `string`             |          | `''`     | DOM id of the input.                                                                      |
-| `placeholder`   | `string`             |          | `''`     | Placeholder text.                                                                         |
-| `clearable`     | `boolean`            |          | `true`   | Whether the value can be cleared.                                                         |
-| `disabled`      | `boolean`            |          | `false`  | Disable the field.                                                                        |
-| `error`         | `boolean`            |          | `false`  | Show the field in its error state.                                                        |
-| `minChars`      | `number`             |          | `3`      | Characters needed before the first suggest request.                                       |
-| `debounce`      | `number`             |          | `300`    | Milliseconds to wait after typing before suggesting.                                      |
-| `providerLabel` | `string`             |          | `''`     | Human name of the provider for the provenance line; defaults to the provider id.          |
+| Name            | Type                 | Required | Default     | Description                                                                                                                                                                                             |
+| --------------- | -------------------- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `provider`      | `string`             | ✓        | —           | Registry provider id, e.g. `kvk`, `bag` or `brp`.                                                                                                                                                       |
+| `modelValue`    | `string&#124;number` |          | `''`        | Stored identifier (v-model).                                                                                                                                                                            |
+| `mode`          | `string`             |          | `'live'`    | Declaration mode: `live` reads the source where it is shown, `default` is a one-off copy.                                                                                                               |
+| `inputLabel`    | `string`             |          | `''`        | Accessible label of the field.                                                                                                                                                                          |
+| `inputId`       | `string`             |          | `undefined` | DOM id for the input (a11y association). Left undefined, NcSelect generates a unique id so its label stays tied to the input; an empty string would render id="" and a label for="" that names nothing. |
+| `placeholder`   | `string`             |          | `''`        | Placeholder text.                                                                                                                                                                                       |
+| `clearable`     | `boolean`            |          | `true`      | Whether the value can be cleared.                                                                                                                                                                       |
+| `disabled`      | `boolean`            |          | `false`     | Disable the field.                                                                                                                                                                                      |
+| `error`         | `boolean`            |          | `false`     | Show the field in its error state.                                                                                                                                                                      |
+| `minChars`      | `number`             |          | `3`         | Characters needed before the first suggest request.                                                                                                                                                     |
+| `debounce`      | `number`             |          | `300`       | Milliseconds to wait after typing before suggesting.                                                                                                                                                    |
+| `providerLabel` | `string`             |          | `''`        | Human name of the provider for the provenance line; defaults to the provider id.                                                                                                                        |
 
 ### Events
 

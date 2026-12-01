@@ -676,6 +676,8 @@ Widths are capped at the viewport minus 32px. Theme hooks: `--cn-dialog-danger` 
 
 ### Fields
 
+While a visible required field is still empty, Save stays disabled and the footer says which, in form order: *"Fill in: Subject, Requester name"* (`data-testid="cn-form-dialog-missing-required"`, an `aria-live="polite"` button). Clicking it opens the field's section when it is folded, scrolls the first empty field into view and focuses its control, so a required field below the fold of a long form no longer leaves a disabled Save unexplained. An empty string, `null` and an empty list count as empty, the same as the Save gate (`missingRequiredFields`, read by `requiredFieldsFilled`).
+
 In the board look each field draws its label above the control (14px/600, 6px gap) with "(optional)" in grey after it on optional fields. Required fields carry no asterisk and set `aria-required="true"`; the Nextcloud look keeps " *". The word comes from the `optionalLabel` prop. A field error sits between the label and the control with an icon and a 2px error border; the hint stays under the control. In both looks an invalid control is `aria-invalid="true"` and `aria-describedby` lists the error before the hint.
 
 A field with `width: "half"` (through the schema or `fieldOverrides`) takes one cell of a `repeat(auto-fit, minmax(220px, 1fr))` grid, so two short fields share a row from 456px and stack below that.

@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 1 direct reference, 12 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 1 direct reference, 13 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -20,6 +20,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name       | Payload | Description              |
-| ---------- | ------- | ------------------------ |
-| `finished` | —       | The last page was saved. |
+| Name       | Payload | Description                                                                                                                      |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `loaded`   | —       | The widget's first load has settled (items, empty or error), so its host can swap the placeholder for the content. Emitted once. |
+| `finished` | —       | The last page was saved.                                                                                                         |

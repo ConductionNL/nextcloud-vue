@@ -59,7 +59,8 @@ warning:
 |------|------|---------|-------------|
 | `dialogTitle` | `string` | `'Confirm action'` | Dialog header title. |
 | `message` | `string` | `'Are you sure you want to continue?'` | Confirmation question shown in the confirm phase. |
-| `variant` | `'primary'\|'error'\|'warning'\|'success'` | `'primary'` | Primary-button variant; `error` marks the confirm as destructive. |
+| `variant` | `'primary'\|'danger'\|'error'\|'warning'\|'success'` | `'primary'` | Primary-button variant. `danger` (or `error`, read as it) marks the confirm as destructive: the confirm button takes the danger fill and Cancel gets the focus when the dialog opens, so Enter on open destroys nothing. |
+| `kicker` | `string` | `''` | Context line above the title, such as the dashboard's name. Not part of the accessible name. |
 | `confirmLabel` | `string` | `'Confirm'` | Primary button label. |
 | `confirmIcon` | `string` | `''` | A CnIcon name drawn on the primary button (`DeleteOutline` for a delete). |
 | `cancelLabel` | `string` | `'Cancel'` | Cancel button label (confirm phase). |

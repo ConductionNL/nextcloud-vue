@@ -143,7 +143,8 @@
 
    The cap is a variable: widen it, narrow it, or lift it with
    `--cn-table-cell-max-width: none`. Per-column control is finer still — a
-   declared `width` is an inline style and wins over both.
+   declared `width` is an inline style on both the header and the body cell
+   (as `width` and `max-width`) and wins over both.
 
    IT DOES NOT DECIDE WHO GETS THE SURPLUS, and cannot. `table-layout: auto`
    shares spare width content-blind, and single-line cells give it no signal at
@@ -761,6 +762,32 @@
 	white-space: normal;
 	padding: 0 0 calc(2 * var(--default-grid-baseline)) calc(6 * var(--default-grid-baseline));
 	border-bottom: 1px solid var(--color-border);
+}
+
+/* Section head (`rowGroups`): the group's title, description and meta line
+   across the full width, set apart from the section before it. Not a data
+   row: no hover, its text wraps. */
+.cn-data-table .cn-table-group > td {
+	max-width: none;
+	white-space: normal;
+	padding: calc(4 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline)) calc(2 * var(--default-grid-baseline));
+	background: var(--color-main-background);
+	border-top: calc(2 * var(--default-grid-baseline)) solid var(--color-background-dark);
+	border-bottom: 1px solid var(--color-border);
+}
+
+.cn-data-table tbody > .cn-table-group:first-child > td {
+	border-top: none;
+}
+
+.cn-table-group__title {
+	margin: 0;
+}
+
+.cn-table-group__description,
+.cn-table-group__meta {
+	display: block;
+	color: var(--color-text-maxcontrast);
 }
 
 /* Empty State (inside table) */

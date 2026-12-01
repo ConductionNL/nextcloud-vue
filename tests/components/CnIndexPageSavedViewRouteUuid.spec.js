@@ -33,13 +33,13 @@ describe('CnIndexPage — a saved view named in the address', () => {
 	it('applies the view the address names by its uuid', () => {
 		const ctx = page('551f656a-b8ba-4647-927c-25995d4d9c93')
 		CnIndexPage.methods.applySavedViewFromRoute.call(ctx)
-		expect(ctx.onApplySavedView).toHaveBeenCalledWith(VIEW, { keepSavedViewKey: true })
+		expect(ctx.onApplySavedView).toHaveBeenCalledWith(VIEW, { keepSavedViewKey: true, narrowBy: {} })
 	})
 
 	it('still applies a view named by its id', () => {
 		const ctx = page('3')
 		CnIndexPage.methods.applySavedViewFromRoute.call(ctx)
-		expect(ctx.onApplySavedView).toHaveBeenCalledWith(VIEW, { keepSavedViewKey: true })
+		expect(ctx.onApplySavedView).toHaveBeenCalledWith(VIEW, { keepSavedViewKey: true, narrowBy: {} })
 	})
 
 	it('applies nothing for an unknown view', () => {

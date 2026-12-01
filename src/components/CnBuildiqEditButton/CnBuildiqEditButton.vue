@@ -164,6 +164,7 @@
 			:show="showAddWidgetModal"
 			:surface="addWidgetSurface"
 			:data-context="addWidgetDataContext"
+			:pageConfig="addWidgetPageConfig"
 			@submit="onAddWidgetSubmit"
 			@close="showAddWidgetModal = false" />
 		<CnEditActionsModal
@@ -445,6 +446,22 @@ export default {
 		 */
 		addWidgetSurface() {
 			return this.isDetailPage ? 'detail-page' : 'app-dashboard'
+		},
+
+		/**
+		 * The active dashboard page's config, forwarded to the Add-widget modal
+		 * so it offers the page's ready-made widgets (`config.userWidgets[]`)
+		 * to the administrator. Null for every other page type.
+		 *
+		 * @return {object|null} the page config.
+		 * @spec openspec/changes/buildiq-adds-page-presets/specs/buildiq-adds-page-presets/spec.md
+		 */
+		addWidgetPageConfig() {
+			if (!this.isDashboardPage) {
+				return null
+			}
+			const cfg = this.currentPage.config
+			return cfg && typeof cfg === 'object' && !Array.isArray(cfg) ? cfg : null
 		},
 
 		/**

@@ -13,6 +13,7 @@ const LazyCnQuicklinksWidgetForm = lazyComponent(() => import('../CnQuicklinksWi
 const LazyCnQuicklinksWidget = lazyComponent(() => import('./CnQuicklinksWidget.vue'), 'CnQuicklinksWidget')
 
 registerDashboardWidget('quicklinks', {
+	placeholder: 'rows',
 	renderer: LazyCnQuicklinksWidget,
 	form: LazyCnQuicklinksWidgetForm,
 	defaultContent: {
@@ -26,6 +27,7 @@ registerDashboardWidget('quicklinks', {
 		hoverEffect: 'lift',
 	},
 	displayName: 'Quicklinks',
+	translatable: ['links[].label'],
 	icon: 'Star',
 })
 

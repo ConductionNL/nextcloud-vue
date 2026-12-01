@@ -20,7 +20,7 @@
 	--nldesign-component-dialog-border-radius: var(--cn-board-card-radius, 12px);
 	--cn-dialog-width: 640px;
 	--cn-dialog-danger: color-mix(in srgb, var(--color-error) 80%, #000);
-	--cn-dialog-eyebrow-color: var(--color-primary-element-light-text, var(--color-main-text));
+	--cn-dialog-eyebrow-color: var(--color-text-maxcontrast);
 	--cn-dialog-eyebrow-transform: none;
 	--cn-dialog-eyebrow-tracking: 0;
 }
@@ -62,10 +62,12 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .modal-mask {
    way (the heading stays as the accessible name, visually hidden). The mask
    class raises the rule above NcButton's `.button-vue[data-v-…]`, whose
    stylesheet a spawned dialog can load after this one. */
+.modal-mask.cn-dialog--shell .modal-container__close,
 .modal-mask.cn-dialog-board .modal-container__close {
 	display: none;
 }
 
+.cn-dialog--shell .dialog__name,
 .cn-dialog-board .dialog__name {
 	position: absolute;
 	width: 1px;
@@ -156,21 +158,35 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .modal-mask {
 	min-width: 0;
 }
 
+/* The kicker: 13px / 600, muted, in the case it was written in, 4px above
+   the title, in both looks (dialog-shell REQ-DG-023; replaces the capitals of
+   screens-dialog-parity). The theme hooks above still apply.
+   @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line */
+.cn-dialog-header__kicker,
 .cn-dialog-header__eyebrow {
-	--nldesign-color-on-surface: var(--cn-dialog-eyebrow-color, var(--color-main-text));
+	--nldesign-color-on-surface: var(--cn-dialog-eyebrow-color, var(--color-text-maxcontrast));
 	margin-bottom: 4px;
 	font-size: 13px;
-	font-weight: 700;
-	letter-spacing: var(--cn-dialog-eyebrow-tracking, 0.06em);
-	text-transform: var(--cn-dialog-eyebrow-transform, uppercase);
-	color: var(--cn-dialog-eyebrow-color, var(--color-main-text));
+	font-weight: 600;
+	letter-spacing: var(--cn-dialog-eyebrow-tracking, 0);
+	text-transform: var(--cn-dialog-eyebrow-transform, none);
+	color: var(--cn-dialog-eyebrow-color, var(--color-text-maxcontrast));
 }
 
-.cn-dialog-header__title {
-	font-size: 20px;
+/* The title is an h2 (the dialog's accessible name): start aligned, the
+   Nextcloud heading size in the Nextcloud look, 20px / 700 on the board. */
+.cn-dialog-header .cn-dialog-header__title {
+	margin: 0;
+	padding: 0;
+	font-size: 21px;
 	font-weight: 700;
 	line-height: normal;
+	text-align: start;
 	color: var(--color-main-text);
+}
+
+.cn-dialog-board .cn-dialog-header .cn-dialog-header__title {
+	font-size: 20px;
 }
 
 /* The subtitle is a <p>, which the nldesign theme sizes and inks with
@@ -323,11 +339,33 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .modal-mask {
 	padding-inline-end: 24px;
 }
 
-/* The body starts 22px under the header, as most dialog boards draw it
-   (header padding-bottom 4px + form padding-top 18px; DqBerichtVersturen,
+/* One scroll per dialog, the body's: the head (header and tab
+   strip) sticks to the top of the scrolling body and the footer sits outside
+   it, so neither moves while the body scrolls. The head's background covers
+   the fields passing under it. */
+.cn-dialog__head {
+	position: sticky;
+	top: 0;
+	/* Above the stacking layers fields set in the body (NcSelect's selected
+	   value is z-index 2, its chevron and clear button 999), so nothing
+	   scrolls over the head. */
+	z-index: 1000;
+	display: flex;
+	flex-direction: column;
+	background-color: var(--color-main-background);
+}
+
+/* On the board the body pads 22px on top; the head takes that padding into
+   its own box, so it sticks with the title where it started. The body starts
+   22px under the header, as most dialog boards draw it (DqBerichtVersturen,
    DqOverdragen, DqNieuweZaak, DqBesluit): the 18px gap plus 4px. */
-.cn-dialog-board .dialog__content > .cn-dialog-header {
+.cn-dialog-board .dialog__content > .cn-dialog__head {
+	/* A sticky box stops at the scroller's padding edge; -22px takes it to
+	   the top, so the fields scrolling by do not show above the title. */
+	top: -22px;
+	margin-top: -22px;
 	margin-bottom: 4px;
+	padding-top: 22px;
 }
 
 /* Footer: 16px 24px, hairline on top, right aligned, 40px buttons, 10px gap,
@@ -494,6 +532,25 @@ body:has(.cn-look-board):not(:has(.cn-look-nextcloud)) .modal-mask {
 
 .cn-dialog-board .dialog__content .v-select.select.vs--multiple:not(.vs--disabled) .vs__dropdown-toggle:focus-within {
 	border-color: var(--color-main-text);
+}
+
+/* A multiple select's label stands above its field like every other field
+   label. NcSelect draws it inside the field as a placeholder, where the
+   search input painted over it, so the field showed no label at all
+   (launchpad LpDashboardInstellingen "Drill-down levels"). The doubled
+   class outranks NcSelect's filled and open label rules. */
+.cn-dialog-board .dialog__content .nc-select.v-select.select.vs--multiple .select__label.select__label {
+	position: static;
+	display: block;
+	max-width: 100%;
+	margin: 0 0 4px;
+	transform: none;
+	color: var(--color-main-text);
+	font-size: var(--cn-field-label-size, 14px);
+	font-weight: 600;
+	line-height: normal;
+	pointer-events: auto;
+	transition: none;
 }
 
 .cn-dialog-board .dialog__content .v-select.select.vs--multiple .input-field__main-wrapper {

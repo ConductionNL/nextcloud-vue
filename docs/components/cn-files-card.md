@@ -33,6 +33,24 @@ Pass pre-translated labels when your app handles i18n:
   :show-all-label="t('myapp', 'Show all')" />
 ```
 
+## Opening through the host's own path
+
+A host that must see every opening of a file (an audit, a watermark) names its view path in `viewUrl`, with `{register}`, `{schema}`, `{objectId}` and `{fileId}` placeholders. A file then opens only there, in a new tab; `CnFilesTab` takes the same prop and also drops the folder browser, the thumbnails and the actions that reach the stored file. From a manifest:
+
+```json
+{ "id": "agenda-files", "type": "integration", "integrationId": "files", "title": "Documents",
+  "props": { "viewUrl": "/apps/decidiq/api/papers/{schema}/{objectId}/{fileId}/view" } }
+```
+
+## Files of related records
+
+`related` (`{ schema, ids }`) lists, after the object's own files, the files stored on the records of `schema` (same register) that `ids` names, each file once. An expense claim shows its receipts' images this way. Add still attaches to the object itself; with a `viewUrl` a related file opens at its own record's path. Write it nested, so a record without related ids still shows its own files (a top-level token prop without a value holds the widget back):
+
+```json
+{ "id": "claim-receipt-files", "type": "integration", "integrationId": "files", "title": "Receipt evidence",
+  "props": { "related": { "schema": "Receipt", "ids": "@object.receiptIds" } } }
+```
+
 ## Display props
 
 | Prop | Type | Default | Notes |
@@ -43,6 +61,7 @@ Pass pre-translated labels when your app handles i18n:
 | `apiBase` (`api-base`) | String | `'/apps/openregister/api'` | Base API URL. |
 | `addable` | Boolean | `false` | Show an add button in the card header that attaches picked files to the object. |
 | `addLabel` (`add-label`) | String | "Add file" | Pre-translated label of the add button. |
+| `related` | Object | `null` | `{ schema, ids }`: related records whose files are listed after the object's own. |
 
 ## Slots
 

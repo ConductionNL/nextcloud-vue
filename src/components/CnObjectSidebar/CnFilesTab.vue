@@ -5,7 +5,7 @@
 		     folder resolves for this user. The list below is the fallback for an
 		     object with no folder, or a user the folder is not shared with. -->
 		<CnFilesBrowser
-			v-if="browserRoot !== null"
+			v-if="browserRoot !== null && !hostViewsFiles"
 			:rootPath="browserRoot"
 			:rootLabel="effectiveBrowserRootLabel"
 			:source="browserSource"
@@ -132,7 +132,7 @@
 					@click="openFile(file)">
 					<template #icon>
 						<img
-							v-if="previewUrlFor(file)"
+							v-if="!hostViewsFiles && previewUrlFor(file)"
 							class="cn-sidebar-tab__thumb"
 							:src="previewUrlFor(file)"
 							alt=""
@@ -168,7 +168,7 @@
 						<!-- OpenRegister's Office page applies the object rule:
 						     update edits, read views, no read is a 404. -->
 						<NcActionLink
-							v-if="officeOpens(file)"
+							v-if="!hostViewsFiles && officeOpens(file)"
 							:href="officeUrlFor(file)"
 							target="_blank"
 							:closeAfterClick="true">
@@ -178,7 +178,7 @@
 							{{ openInOfficeLabel }}
 						</NcActionLink>
 						<NcActionLink
-							v-if="file.id"
+							v-if="!hostViewsFiles && file.id"
 							:href="downloadUrlFor(file)"
 							:download="file.name || file.title || ''"
 							:closeAfterClick="true">
@@ -188,7 +188,7 @@
 							{{ downloadLabel }}
 						</NcActionLink>
 						<NcActionButton
-							v-if="canShowDetails() && file.path"
+							v-if="!hostViewsFiles && canShowDetails() && file.path"
 							:closeAfterClick="true"
 							@click="showDetails(file)">
 							<template #icon>
@@ -197,7 +197,7 @@
 							{{ detailsLabel }}
 						</NcActionButton>
 						<NcActionLink
-							v-if="file.id"
+							v-if="!hostViewsFiles && file.id"
 							:href="showInFilesUrl(file)"
 							target="_blank"
 							:closeAfterClick="true">
@@ -206,7 +206,7 @@
 							</template>
 							{{ showInFilesLabel }}
 						</NcActionLink>
-						<NcActionButton v-if="file.id" :closeAfterClick="true" @click="copyLink(file)">
+						<NcActionButton v-if="!hostViewsFiles && file.id" :closeAfterClick="true" @click="copyLink(file)">
 							<template #icon>
 								<LinkVariant :size="20" />
 							</template>
@@ -269,6 +269,7 @@ import Upload from 'vue-material-design-icons/Upload.vue'
 import CnFilePreview from '../CnFilePreview/CnFilePreview.vue'
 import CnFilesBrowser from '../CnFilesBrowser/CnFilesBrowser.vue'
 import { useFileOpener } from '../../composables/useFileOpener.js'
+import { fileViewUrl } from '../../utils/fileViewUrl.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { indexRowData, objectDisplayName, resolveObjectFolderInfo } from '../CnFilesBrowser/filesBrowser.js'
 import { createOpenRegisterSource } from '../CnFilesBrowser/openRegisterSource.js'
@@ -326,6 +327,15 @@ export default {
 		schema: { type: String, default: '' },
 		/** Base URL for the OpenRegister API */
 		apiBase: { type: String, default: '/apps/openregister/api' },
+		/**
+		 * The host app's own view path for a file, with `{register}`, `{schema}`,
+		 * `{objectId}` and `{fileId}` placeholders. When set, a file opens only
+		 * there, in a new tab, so the host sees every opening (an audit, a
+		 * watermark): the tab shows the plain list (no folder browser), no
+		 * thumbnails, and none of the actions that reach the stored file itself
+		 * (Office, Download, Details, Show in Files, Copy link).
+		 */
+		viewUrl: { type: String, default: '' },
 		/** Text shown inside the file drop zone */
 		dropZoneLabel: { type: String, default: () => t('nextcloud-vue', 'Drop files here or click to browse') },
 		/** Text shown when no files are attached */
@@ -536,6 +546,16 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether the host names its own view path, so a file opens only there.
+		 *
+		 * @return {boolean} true when `viewUrl` is set.
+		 * @spec openspec/changes/files-open-through-the-hosts-view-path/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
+		 */
+		hostViewsFiles() {
+			return typeof this.viewUrl === 'string' && this.viewUrl.trim() !== ''
+		},
+
 		/**
 		 * The browser's `rowData`: a function that reads the host's records
 		 * from `rowDataUrl` and keys them by file id, or null without a url.
@@ -838,6 +858,14 @@ export default {
 			}
 		},
 
+		/**
+		 * Store files on the object, then refresh its list; when the object had
+		 * no folder yet, resolve the browser root again, since the upload made it.
+		 *
+		 * @spec openspec/changes/files-browser-openregister-source/specs/files-browser/spec.md#requirement-the-files-tab-reads-an-objects-folder-through-openregister-by-default
+		 * @param {FileList|Array<File>} fileList The files.
+		 * @return {Promise<void>}
+		 */
 		async uploadFiles(fileList) {
 			if (!fileList?.length || !this.register || !this.schema) {
 				return
@@ -869,6 +897,12 @@ export default {
 					return
 				}
 				await this.fetchFiles()
+				// An object without a folder has no browser: the folder only
+				// exists once its first file is stored. Look again now, so the
+				// first upload lands in the browser instead of the legacy list.
+				if (this.browserRoot === null) {
+					await this.resolveBrowserRoot()
+				}
 			} catch (err) {
 				// eslint-disable-next-line no-console
 				console.error('CnFilesTab: Failed to upload file', err)
@@ -1065,11 +1099,18 @@ export default {
 		},
 
 		/**
-		 * Open a file through the shared opener (Viewer, preview, browser, Files).
+		 * Open a file through the shared opener (Viewer, preview, browser, Files),
+		 * or through the host's view path when it names one.
 		 *
 		 * @param {object} file The file row.
+		 * @spec openspec/changes/files-open-through-the-hosts-view-path/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
 		 */
 		openFile(file) {
+			const hostUrl = fileViewUrl(this.viewUrl, { register: this.register, schema: this.schema, objectId: this.objectId }, file)
+			if (hostUrl !== '') {
+				window.open(hostUrl, '_blank', 'noopener,noreferrer')
+				return
+			}
 			useFileOpener({
 				onPreview: this.showPreview,
 				userRelativePath: this.userRelativePath,

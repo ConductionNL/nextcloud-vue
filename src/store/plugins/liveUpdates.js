@@ -94,14 +94,19 @@ function collectionDedupKey(type, params) {
 }
 
 /**
- * Compute the cache key for dedup of fetchObject calls.
+ * Compute the cache key for dedup of fetchObject calls. A read that asks for
+ * `_extend[]` values is a different read from a plain one: sharing them would
+ * hand one caller an object without the markers it asked for.
  *
  * @param {string} type Object type slug
  * @param {string} id Object ID
+ * @param {object} [options] The fetchObject options (`extend`)
  * @return {string}
+ * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-the-live-updates-read-keeps-the-callers-read-options
  */
-function objectDedupKey(type, id) {
-	return `${type}:${id}`
+function objectDedupKey(type, id, options) {
+	const extend = options && Array.isArray(options.extend) ? options.extend.filter((e) => typeof e === 'string' && e !== '') : []
+	return extend.length > 0 ? `${type}:${id}:${[...extend].sort().join(',')}` : `${type}:${id}`
 }
 
 /**
@@ -418,15 +423,17 @@ export function liveUpdatesPlugin(opts = {}) {
 			const objectInFlight = new Map()
 
 			const originalFetchObject = store.fetchObject.bind(store)
-			store.fetchObject = async function dedupedFetchObject(type, id) {
+			// The read options (`extend`) pass through: dropping them sent every
+			// read plain, so a page that asked for `@self.can` never got it.
+			store.fetchObject = async function dedupedFetchObject(type, id, options) {
 				if (!store.__liveDedupActive) {
-					return originalFetchObject(type, id)
+					return originalFetchObject(type, id, options)
 				}
-				const key = objectDedupKey(type, id)
+				const key = objectDedupKey(type, id, options)
 				if (objectInFlight.has(key)) {
 					return objectInFlight.get(key)
 				}
-				const promise = originalFetchObject(type, id).finally(() => {
+				const promise = originalFetchObject(type, id, options).finally(() => {
 					objectInFlight.delete(key)
 				})
 				objectInFlight.set(key, promise)

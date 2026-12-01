@@ -232,7 +232,11 @@
 					:isAdmin="isAdmin"
 					:appId="appId" />
 			</slot>
-			<NcAppContent>
+			<!-- tabindex 0: the content scrolls, and a read-only page (a detail
+			     with nothing to press) has no other focusable element, so a
+			     keyboard user could not scroll it (WCAG 2.1.1, axe
+			     scrollable-region-focusable). -->
+			<NcAppContent tabindex="0">
 				<!--
 				  Soft-dependency notices (REQ-DIA-6) — DEPRECATED, off by
 				  default since 2.1.0.
@@ -430,7 +434,7 @@
 			  Gating (health probe, pageKind overrides) happens inside the
 			  component; app opt-in is via the `aiCompanion` prop (default off).
 			-->
-			<CnAiCompanion v-if="aiCompanion" :chatAppId="chatAppId" :defaultAgent="aiDefaultAgent" />
+			<CnAiCompanion v-if="mountsAiCompanion" :chatAppId="chatAppId" :defaultAgent="aiDefaultAgent" />
 
 			<!--
 			  Non-gating setup wizard (REQ-SETUP-NV-012 optional path). Shown
@@ -771,6 +775,7 @@ import { resolveBrand } from '../../utils/resolveBrand.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { pageOffersSavedViews } from '../../utils/savedViewHelpers.js'
 import { normalizeSavedViewMenu, SAVED_VIEW_MENU_KEY, SAVED_VIEW_MENU_PREFIX, syncSavedViewMenu, toggleSavedViewMenuEntry, withSavedViewMenu } from '../../utils/savedViewMenu.js'
+import { thematiqDrawsTopBarBrand } from '../../utils/thematiqLightLayout.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
 import { defaultPageSidebars } from '../CnPageRenderer/pageTypes.js'
 
@@ -921,8 +926,9 @@ export default {
 			// value once, so a getter would freeze the look at creation.
 			cnLook: computed(() => self.resolvedLook),
 
-			// True while CnBrandBar draws the block in Nextcloud's header, so CnAppNav skips its own.
-			cnBrandInHeader: computed(() => self.brandInHeader),
+			// True while the top bar carries the brand (CnBrandBar, or thematiq's own
+			// block under its light layout), so CnAppNav skips its own.
+			cnBrandInHeader: computed(() => self.brandInHeader || self.brandInThematiqHeader),
 
 			get cnManifest() {
 				return self.manifestEditor ? self.manifestEditor.source.value : self.manifest
@@ -1414,7 +1420,8 @@ export default {
 		/**
 		 * Whether to mount the floating AI-chat companion (`CnAiCompanion`).
 		 * Opt-in: `false` (default) keeps the companion off; pass `true` to
-		 * show it. When enabled the companion still self-gates on its own
+		 * show it. Mounted (and its chunk loaded) only when the chat backend app
+		 * (`chatAppId`) is installed. When enabled the companion still self-gates on its own
 		 * backend health probe and hides on chat pages. The companion is an
 		 * AI capability provided by the Hermiq app, so apps opt in explicitly
 		 * rather than every app auto-mounting it whenever a chat backend
@@ -2029,6 +2036,9 @@ export default {
 			headerPresent: typeof document !== 'undefined' && !!document.getElementById('header'),
 			// Set when CnBrandBar finds the header gone: the navigation draws the block.
 			headerMissing: false,
+			// thematiq's light layout (`--thematiq-light-layout: 1` on the root) draws
+			// the top bar brand on every page itself. Read once at creation, as above.
+			thematiqLightLayout: thematiqDrawsTopBarBrand(),
 			capabilitiesLoading: willCheck,
 			missingApps: [],
 			guardError: null,
@@ -2293,6 +2303,18 @@ export default {
 
 	computed: {
 		/**
+		 * Whether the AI companion is mounted: `aiCompanion` is on and its chat
+		 * backend app is installed for this user. Without the backend the
+		 * companion renders nothing, so its chunk (~270 KB) is not loaded at all.
+		 *
+		 * @spec openspec/changes/no-calls-to-missing-apps-and-presence-beacon/specs/ai-companion/spec.md#requirement-the-companion-does-not-probe-a-backend-that-is-not-installed
+		 * @return {boolean}
+		 */
+		mountsAiCompanion() {
+			return this.aiCompanion === true && isAppInstalled(this.chatAppId || DEFAULT_CHAT_APP_ID)
+		},
+
+		/**
 		 * The look the app is drawn in: the `look` prop, else the manifest's
 		 * root `look`, else `nextcloud`. `board` puts `cn-look-board` on the
 		 * root element.
@@ -2323,8 +2345,26 @@ export default {
 		 */
 		brandInHeader() {
 			return this.resolvedLook === 'board'
+				&& !this.thematiqLightLayout
 				&& !this.headerMissing
 				&& this.headerPresent
+				&& !!this.resolvedBrandBlock
+				&& this.resolvedBrandBlock.placement !== 'nav'
+		},
+
+		/**
+		 * Whether thematiq's light layout carries the brand in the top bar in
+		 * CnBrandBar's place: the board look, a brand that can be drawn and a
+		 * placement other than `nav`, on a page where thematiq draws its own
+		 * top bar brand. CnBrandBar then does not render and CnAppNav does not
+		 * draw the block either, so the shell is the same as on every other page.
+		 *
+		 * @spec openspec/changes/screens-brand-block-top-bar/specs/layout-components/spec.md#requirement-under-thematiqs-light-layout-the-top-bar-brand-is-thematiqs
+		 * @return {boolean}
+		 */
+		brandInThematiqHeader() {
+			return this.resolvedLook === 'board'
+				&& this.thematiqLightLayout
 				&& !!this.resolvedBrandBlock
 				&& this.resolvedBrandBlock.placement !== 'nav'
 		},

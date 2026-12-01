@@ -13,6 +13,7 @@ const LazyCnLinksWidgetForm = lazyComponent(() => import('../CnLinksWidgetForm/C
 const LazyCnLinksWidget = lazyComponent(() => import('./CnLinksWidget.vue'), 'CnLinksWidget')
 
 registerDashboardWidget('links', {
+	placeholder: 'rows',
 	renderer: LazyCnLinksWidget,
 	form: LazyCnLinksWidgetForm,
 	defaultContent: {
@@ -25,6 +26,7 @@ registerDashboardWidget('links', {
 		showLinkDescriptions: true,
 	},
 	displayName: 'Links',
+	translatable: ['sections[].title', 'sections[].links[].label', 'sections[].links[].description'],
 	icon: 'LinkBoxVariant',
 })
 
