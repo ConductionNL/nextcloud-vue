@@ -22,7 +22,7 @@
 			</button>
 		</header>
 
-		<p v-if="presenceLine" class="cn-people-widget__presence" data-testid="cn-people-presence">
+		<p v-if="presenceLine && !presenceInHeader" class="cn-people-widget__presence" data-testid="cn-people-presence">
 			{{ presenceLine }}
 		</p>
 
@@ -192,7 +192,10 @@ function clampDays(value, fallback, min, max) {
  * Presence: `showFields.status: true` shows each person's Nextcloud user
  * status (their own status message, else Present, Away, Do not disturb or
  * Offline) at the end of the row, in a colour per status.
- * `content.presenceSummary: true` puts "9 of 11 present" over the list:
+ * `content.presenceSummary: true` puts "9 of 11 present" over the list;
+ * with `content.presenceSummaryPlacement: 'header'` the widget does not draw
+ * it but emits it as the card header's note (`header` event, `{ note }`),
+ * for a host that shows it right of the title:
  * present is online, away or do not disturb, out of everyone listed. A
  * source may answer `fetchStatuses()` itself; otherwise the widget reads the
  * user_status app, once a minute at most.
@@ -240,6 +243,8 @@ export default {
 			default: null,
 		},
 	},
+
+	emits: ['header'],
 
 	data() {
 		return {
@@ -336,6 +341,16 @@ export default {
 			const present = this.displayedUsers.filter((user) => PRESENT_STATUSES.includes(this.statuses[user.uid]?.status)).length
 			const total = Math.max(this.displayedUsers.length, Number(this.total) || 0)
 			return t('nextcloud-vue', '{present} of {total} present', { present, total })
+		},
+
+		/**
+		 * Whether the presence line goes to the card header instead of over
+		 * the list (`content.presenceSummaryPlacement: 'header'`).
+		 *
+		 * @return {boolean}
+		 */
+		presenceInHeader() {
+			return this.content?.presenceSummaryPlacement === 'header'
 		},
 
 		/**
@@ -517,6 +532,20 @@ export default {
 	},
 
 	watch: {
+		presenceLine: {
+			immediate: true,
+			handler(note) {
+				if (this.presenceInHeader) {
+					/**
+					 * @event header The card header's note right of the title: the presence line, when
+					 * `content.presenceSummaryPlacement` is `header` ('' until it is known).
+					 * @type {{note: string}}
+					 */
+					this.$emit('header', { note })
+				}
+			},
+		},
+
 		fetchArgs: {
 			deep: true,
 			handler() {
