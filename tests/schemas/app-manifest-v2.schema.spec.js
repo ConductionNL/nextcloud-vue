@@ -1484,7 +1484,47 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.208.0 adds headerFields format steps, widgetProps and visibleWhen (step-progress).
 		// 2.209.0 lets an index page show its rows in sections by a field (config.rowGroups; table-row-groups).
 		// 2.210.0 lets a walkthrough step carry a keyboard line (steps[].keys) and an anchor the card is placed beside (steps[].anchor).
-		expect(schema.version).toBe('2.210.0')
+		// 2.211.0 rejects a bare hex literal in a manifest colour field (colourValue; ADR-137 Decision 2).
+		expect(schema.version).toBe('2.211.0')
+	})
+
+	describe('a manifest colour field takes a token, not a hex literal (2.211.0, ADR-137 Decision 2)', () => {
+		const legacyDashboard = (content) => ({
+			...MINIMAL_V2,
+			pages: [{ id: 'sla', route: '/sla', type: 'dashboard', title: 'SLA', config: { widgets: [{ id: 'met', type: 'stat', title: 'Met', content }] } }],
+		})
+		const gridDashboard = (widgetKey, props) => ({
+			...MINIMAL_V2,
+			pages: [{ id: 'sla', route: '/sla', type: 'dashboard', title: 'SLA', widgets: [{ id: 'met', widgetKey, slot: 'body', gridX: 0, gridY: 0, gridWidth: 3, gridHeight: 2, props }] }],
+		})
+
+		it.each([
+			['#0082c9'],
+			['#fff'],
+			['#FFF'],
+			['#2d7d46cc'],
+		])('rejects %s as a stat value colour', (hex) => {
+			expect(validateManifestV2(legacyDashboard({ label: 'Met', valueColor: hex })).valid).toBe(false)
+			expect(validateManifestV2(gridDashboard('stat', { content: { label: 'Met', valueColor: hex } })).valid).toBe(false)
+		})
+
+		it('rejects a hex icon colour and a hex reference line', () => {
+			expect(validateManifestV2(legacyDashboard({ label: 'Met', iconColor: '#2d7d46' })).valid).toBe(false)
+			expect(validateManifestV2(legacyDashboard({ referenceLines: [{ value: 90, color: '#c0392b' }] })).valid).toBe(false)
+			expect(validateManifestV2(gridDashboard('chart', { referenceLines: [{ value: 90, color: '#c0392b' }] })).valid).toBe(false)
+			expect(validateManifestV2(gridDashboard('chart', { colorMap: { Open: '#0082c9' } })).valid).toBe(false)
+		})
+
+		it.each([
+			['success'],
+			['var(--color-success)'],
+			['var(--color-success, #2d7d46)'],
+			['grey'],
+		])('accepts %s', (colour) => {
+			expect(validateManifestV2(legacyDashboard({ label: 'Met', valueColor: colour })).valid).toBe(true)
+			expect(validateManifestV2(gridDashboard('stat', { content: { label: 'Met', valueColor: colour } })).valid).toBe(true)
+			expect(validateManifestV2(gridDashboard('chart', { colorMap: { Open: colour }, referenceLines: [{ value: 90, color: colour }] })).valid).toBe(true)
+		})
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {
