@@ -83,7 +83,7 @@ import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import { isSafeRelativePath } from '../../utils/widgetUrl.js'
 import { isCustomIconUrl } from '../CnWidgetGrid/widgetIcons.js'
 
-const VALID_LAYOUTS = Object.freeze(['card', 'card-row', 'text-card', 'inline', 'icon-only'])
+const VALID_LAYOUTS = Object.freeze(['card', 'card-row', 'text-card', 'tile', 'inline', 'icon-only'])
 const VALID_SIZES = Object.freeze(['small', 'medium', 'large'])
 const ICON_PX = Object.freeze({ small: 24, medium: 40, large: 64 })
 
@@ -163,7 +163,7 @@ export default {
 		/**
 		 * The validated link layout (default `card`).
 		 *
-		 * @return {string} one of card/card-row/text-card/inline/icon-only.
+		 * @return {string} one of card/card-row/text-card/tile/inline/icon-only.
 		 */
 		linkLayout() {
 			const declared = this.content?.linkLayout
@@ -470,6 +470,44 @@ export default {
 .cn-links-widget__link--card-row .cn-links-widget__icon-wrap :is(svg, img) {
 	width: 18px;
 	height: 18px;
+}
+
+/* `tile`: a plain card with the icon centred over the label, all tiles of a
+   row equally tall (kvk/LpStart "Snel naar"). */
+.cn-links-widget--tile .cn-links-widget__items {
+	gap: var(--cn-links-widget-tile-gap, 12px);
+}
+
+.cn-links-widget__link--tile {
+	flex-direction: column;
+	justify-content: center;
+	gap: 10px;
+	padding: 18px 12px 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large, 8px);
+	background-color: var(--color-main-background);
+	text-align: center;
+}
+
+.cn-links-widget__link--tile:hover,
+.cn-links-widget__link--tile:focus-visible {
+	border-color: var(--cn-links-widget-tile-hover-border, var(--color-primary-element));
+	background-color: var(--color-main-background);
+}
+
+.cn-links-widget__link--tile .cn-links-widget__icon-wrap {
+	width: var(--cn-links-widget-tile-icon-size, 30px) !important;
+	height: var(--cn-links-widget-tile-icon-size, 30px) !important;
+	color: var(--cn-links-widget-tile-icon-color, var(--color-primary-element));
+}
+
+.cn-links-widget__link--tile .cn-links-widget__icon-wrap :is(svg, img) {
+	width: var(--cn-links-widget-tile-icon-size, 30px);
+	height: var(--cn-links-widget-tile-icon-size, 30px);
+}
+
+.cn-links-widget__link--tile .cn-links-widget__label {
+	white-space: normal;
 }
 
 /* `text-card`: a plain card without icon, label and description stacked,
