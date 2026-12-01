@@ -85,27 +85,52 @@ export function syncManifestRoutes(router, manifest, options = {}) {
  * it too; a navigation that matches a page is never held. A rejected `ready`
  * counts as settled.
  *
+ * A held address is sent to its page ONCE per navigation. Another guard may
+ * turn that second pass away (an app's permission guard sends a reader who
+ * may not open the page to the dashboard); the navigation that results still
+ * carries the unmatched location it started from, and sending it to the page
+ * again would loop for ever. So the guard remembers the address it sent and,
+ * when the same held address comes back, lets the navigation stand.
+ *
  * @param {object} router A vue-router 4 router.
  * @param {Promise<unknown>} ready Settles once the late pages have routes.
  * @return {function(): void} Removes the guard.
  *
  * @spec openspec/changes/manifest-routes-follow-the-manifest/specs/manifest-routes/spec.md#requirement-a-deep-link-to-a-late-page-waits-for-it
+ * @spec openspec/changes/held-navigation-retries-once/specs/manifest-routes/spec.md#requirement-a-held-navigation-is-sent-to-its-late-page-once
  */
 export function holdUnmatchedNavigation(router, ready) {
 	if (!router || typeof router.beforeEach !== 'function') {
 		return () => {}
 	}
 	const done = Promise.resolve(ready).catch(() => null)
+	// The held addresses already sent to their page, until that pass ends.
+	const sent = new Set()
 	const remove = router.beforeEach(async (to) => {
 		const asked = to.redirectedFrom || to
 		// The second pass of a held navigation arrives at the address it
 		// asked for, still carrying the unmatched location it came from.
-		if (!isUnmatched(asked) || (to.redirectedFrom && to.redirectedFrom.fullPath === to.fullPath)) {
+		// The address stays remembered: a guard that runs after this one may
+		// still turn this pass away, and the navigation that brings back must
+		// not be sent here again.
+		if (to.redirectedFrom && to.redirectedFrom.fullPath === to.fullPath) {
+			return true
+		}
+		if (!isUnmatched(asked)) {
+			return true
+		}
+		// Sent once already and turned away by another guard: obey it.
+		if (sent.has(asked.fullPath)) {
+			sent.delete(asked.fullPath)
 			return true
 		}
 		await done
 		const again = router.resolve(asked.fullPath)
-		return isUnmatched(again) ? true : asked.fullPath
+		if (isUnmatched(again)) {
+			return true
+		}
+		sent.add(asked.fullPath)
+		return asked.fullPath
 	})
 	return typeof remove === 'function' ? remove : () => {}
 }
