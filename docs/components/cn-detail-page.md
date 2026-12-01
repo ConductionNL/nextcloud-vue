@@ -234,6 +234,16 @@ The column sits to the right of the body and holds facts: the deadline, the requ
 
 The column drops under the body when the page is too narrow for both. That is decided by the room the page has, not by the viewport, so it also holds beside an open sidebar. A `layout` grid keeps working next to it.
 
+### A card that folds
+
+A card in the body grid or the side column whose widget says `collapsible: true` draws a chevron in its header that
+folds the card to its header and opens it again; `collapsed: true` draws it folded first. The fold lasts for the visit.
+A tab panel (bare widget) has no card to fold and ignores both keys.
+
+```json
+{ "id": "tasks", "type": "tasks", "title": "Tasks", "collapsible": true, "collapsed": true }
+```
+
 ## A widget title that depends on the record
 
 A widget definition may carry `titleWhen: [{ when?, text }]`. The page resolves it against the record and its `@context` rows before the card, the tab strip or a leaf card reads the title: the first entry whose `when` holds becomes the plain `title`, an entry without `when` always holds, and while the record loads or no entry holds the written `title` stays. An empty `text` is a card without a title row. dossiq titles the case Files card "Documents for this request" on a case type that reviews its documents and draws it untitled on the others (DqZaakDocumenten, DqDocumentenBeheer):
