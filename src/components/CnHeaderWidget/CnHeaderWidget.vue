@@ -44,6 +44,15 @@
 			<p v-else-if="hasSubtitle" class="cn-header-widget__subtitle" :style="textStyle">
 				{{ subtitle }}
 			</p>
+			<!-- A sentence with live counts under the heading (`content.summary`):
+			     shown once every count has been read, never with a guessed number. -->
+			<p
+				v-if="summaryText !== ''"
+				class="cn-header-widget__subtitle cn-header-widget__summary"
+				:style="textStyle"
+				data-testid="cn-header-widget-summary">
+				{{ summaryText }}
+			</p>
 			<a
 				v-if="hasCta"
 				:href="ctaUrl"
@@ -95,6 +104,7 @@ import { getCurrentUser } from '@nextcloud/auth'
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { defineAsyncComponent } from 'vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
+import { sharedListTotal } from '../../utils/batchedListCount.js'
 import { resolveImageUrl } from '../../utils/resolveImageUrl.js'
 
 // Loaded only when a header carries figures, so a plain greeting does not
@@ -208,7 +218,7 @@ export default {
 		 * Persisted widget content: `{title, subtitle, backgroundImageUrl,
 		 * backgroundImageFileId, backgroundColor, overlayMode, overlayColor,
 		 * overlayOpacity, textColor, textAlign, verticalAlign, height, cta,
-		 * greeting, showDate, kicker, emblem, plain, ground, views, greetingLine, showWeek, figures}`. All fields are optional except
+		 * greeting, showDate, kicker, emblem, plain, ground, views, greetingLine, showWeek, figures, summary}`. All fields are optional except
 		 * `title` (or `greeting`); unknown enum values collapse to documented
 		 * defaults and the renderer never throws. `views` is
 		 * `{ ariaLabel?, options: [{ label, route, params? } | { label, view }] }`:
@@ -230,7 +240,11 @@ export default {
 		 * under it. `figures` is a list of stat widget contents (`source`,
 		 * `caption`, `link`, ...) drawn as tiles at the right of the band,
 		 * each its value above its caption; an entry that is not an object is
-		 * skipped.
+		 * skipped. `summary` is `{ text, counts: { <name>: { register,
+		 * schema, filter?, one?, other? } } }`: a sentence under the heading
+		 * whose `{name}` placeholders become live counts, in the count's
+		 * `one` form for 1 and its `other` form otherwise (`{n}` is the
+		 * number); the sentence shows only once every count is read.
 		 *
 		 * @type {object}
 		 */
@@ -273,6 +287,8 @@ export default {
 			// Set true when `emblem: true` asks for the theme's emblem and the
 			// theme defines none, so no empty emblem box is drawn.
 			themeEmblemMissing: false,
+			// The counts read for `content.summary`, by name; null until all are read.
+			summaryCounts: null,
 		}
 	},
 
@@ -297,6 +313,48 @@ export default {
 		subtitle() {
 			const value = this.content && this.content.subtitle
 			return typeof value === 'string' && value !== '' ? this.effectiveTranslate(value) : ''
+		},
+
+		/**
+		 * The named counts of `content.summary.counts` that can be read: those
+		 * with a register and a schema.
+		 *
+		 * @return {Array<[string, object]>}
+		 */
+		summaryEntries() {
+			const summary = this.content && this.content.summary
+			const counts = summary && typeof summary.text === 'string' && summary.counts
+			if (!counts || typeof counts !== 'object') {
+				return []
+			}
+			return Object.entries(counts).filter(([, c]) => c && typeof c.register === 'string' && c.register !== '' && typeof c.schema === 'string' && c.schema !== '')
+		},
+
+		/**
+		 * The summary sentence (`content.summary.text`, translated) with each
+		 * `{name}` replaced by its count in words: the count's `one` form for 1,
+		 * else its `other` form (both translated, `{n}` the number), else the
+		 * number. '' until every count is read.
+		 *
+		 * @spec openspec/changes/header-widget-summary-counts/specs/header-widget-summary-counts/spec.md#requirement-a-greeting-header-can-say-a-sentence-with-live-counts
+		 * @return {string}
+		 */
+		summaryText() {
+			const counts = this.summaryCounts
+			const entries = this.summaryEntries
+			if (!counts || entries.length === 0) {
+				return ''
+			}
+			const forms = Object.fromEntries(entries)
+			return this.effectiveTranslate(this.content.summary.text).replace(/\{([A-Za-z0-9_]+)\}/g, (match, name) => {
+				if (!Object.hasOwn(counts, name)) {
+					return match
+				}
+				const n = counts[name]
+				const form = n === 1 ? forms[name].one : forms[name].other
+				const number = n.toLocaleString(getCanonicalLocale())
+				return typeof form === 'string' && form !== '' ? this.effectiveTranslate(form).replace(/\{n\}/g, number) : number
+			})
 		},
 
 		/** Whether a heading renders: a non-empty title or a greeting. */
@@ -931,15 +989,50 @@ export default {
 			// the user edits the placement.
 			this.imageFailed = false
 		},
+
+		'content.summary': {
+			handler() {
+				this.loadSummaryCounts()
+			},
+
+			deep: true,
+		},
 	},
 
 	mounted() {
 		if (this.content && this.content.emblem === true) {
 			this.themeEmblemMissing = themeEmblemMissing(this.$el)
 		}
+		this.loadSummaryCounts()
 	},
 
 	methods: {
+		/**
+		 * Read every count `content.summary.counts` names (`{ register, schema,
+		 * filter }`, filter tokens such as `@me` and `@today+7d` resolved). A
+		 * failed or missing count leaves the sentence out.
+		 *
+		 * @spec openspec/changes/header-widget-summary-counts/specs/header-widget-summary-counts/spec.md#requirement-a-greeting-header-can-say-a-sentence-with-live-counts
+		 * @return {Promise<void>}
+		 */
+		async loadSummaryCounts() {
+			const entries = this.summaryEntries
+			this.summaryCounts = null
+			if (entries.length === 0) {
+				return
+			}
+			const asked = this.content.summary
+			try {
+				const values = await Promise.all(entries.map(([, c]) => sharedListTotal(c.register, c.schema, c.filter || {}, {})))
+				if (this.content.summary !== asked || values.some((v) => typeof v !== 'number')) {
+					return
+				}
+				this.summaryCounts = Object.fromEntries(entries.map(([name], i) => [name, values[i]]))
+			} catch {
+				this.summaryCounts = null
+			}
+		},
+
 		/**
 		 * Follow the chosen view: push its route (with the option's `params`
 		 * when declared). Nothing happens for the route already shown.
