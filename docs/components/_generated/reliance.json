@@ -10,7 +10,7 @@
 		},
 		"CnActionButtons": {
 			"direct": 4,
-			"transitive": 131,
+			"transitive": 132,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -199,7 +199,7 @@
 		},
 		"CnAppNav": {
 			"direct": 0,
-			"transitive": 132,
+			"transitive": 133,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -252,7 +252,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 267,
+			"transitive": 268,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1047,7 +1047,7 @@
 		},
 		"CnDashboardPage": {
 			"direct": 4,
-			"transitive": 242,
+			"transitive": 243,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1322,7 +1322,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 16,
-			"transitive": 241,
+			"transitive": 242,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1729,7 +1729,7 @@
 		},
 		"CnFactsWidget": {
 			"direct": 2,
-			"transitive": 134,
+			"transitive": 135,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2069,7 +2069,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 2,
-			"transitive": 239,
+			"transitive": 240,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2440,7 +2440,7 @@
 		},
 		"CnGroupedCardsWidget": {
 			"direct": 0,
-			"transitive": 132,
+			"transitive": 133,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2577,7 +2577,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 239,
+			"transitive": 240,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2698,7 +2698,7 @@
 		},
 		"CnIndexPage": {
 			"direct": 14,
-			"transitive": 236,
+			"transitive": 237,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4081,7 +4081,7 @@
 		},
 		"CnPageRenderer": {
 			"direct": 7,
-			"transitive": 259,
+			"transitive": 260,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4229,7 +4229,7 @@
 		},
 		"CnPartyActionsWidget": {
 			"direct": 0,
-			"transitive": 132,
+			"transitive": 133,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4639,7 +4639,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 243,
+			"transitive": 244,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5241,7 +5241,7 @@
 		},
 		"CnSlotGrid": {
 			"direct": 1,
-			"transitive": 133,
+			"transitive": 134,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -6188,7 +6188,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 239,
+			"transitive": 240,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
