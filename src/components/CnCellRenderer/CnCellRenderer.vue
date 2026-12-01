@@ -396,6 +396,18 @@
 
 		<!-- Built-in "flowHealth" widget: a flow's health dot, read off the row
 		     of a `flows` source (`enabled`, `lastRunStatus`). -->
+		<!-- Built-in "mark" widget: a 4px bar down the row's leading edge in a
+		     tone. `widgetProps.variantWhen` picks the tone from the days until
+		     the cell's date, as the "date" widget does; `widgetProps.variant` is
+		     the tone when no rule matches. Decorative: the row's other cells say
+		     what the tone means. -->
+		<template v-else-if="widget === 'mark'">
+			<span class="cn-cell-renderer__mark"
+				:class="'cn-cell-renderer__mark--' + markVariant"
+				aria-hidden="true"
+				data-testid="cn-cell-mark" />
+		</template>
+
 		<template v-else-if="widget === 'flowHealth'">
 			<CnFlowHealthDot :enabled="row.enabled !== false" :lastRunStatus="row.lastRunStatus || null" />
 		</template>
@@ -646,6 +658,10 @@ export default {
 		 * the date ("4 hours", "3 days"), coloured by `widgetProps.variantWhen`
 		 * rules on the days it shows (`[{ op: "gte", value: 3, variant:
 		 * "error" }]`).
+		 * The built-in id `"mark"` draws a 4px bar down the row's leading edge,
+		 * its tone from `widgetProps.variantWhen` rules on the days until the
+		 * date (as `"date"`), else `widgetProps.variant` (`primary` default,
+		 * `neutral`, `success`, `warning`, `error`).
 		 * The built-in id `"group"` shows a Nextcloud group id (or a list of
 		 * them) as the group's display name; a column whose property is
 		 * marked `referenceType: "nextcloud-group"` gets it without asking.
@@ -1126,6 +1142,24 @@ export default {
 			const props = this.widgetProps || {}
 			const text = this.dateIsPast ? props.pastText : props.otherText
 			return typeof text === 'string' && text !== '' ? this.cnTranslate(text) : ''
+		},
+
+		/**
+		 * `mark` widget: the tone of the bar. The first `widgetProps.variantWhen`
+		 * rule the date matches, else `widgetProps.variant`, else `primary`.
+		 *
+		 * @return {string} primary, neutral, success, warning or error.
+		 * @spec openspec/changes/cell-mark/specs/cell-mark/spec.md#requirement-a-mark-cell-draws-a-toned-bar
+		 */
+		markVariant() {
+			const props = this.widgetProps || {}
+			const tones = ['primary', 'neutral', 'success', 'warning', 'error']
+			const ruled = Array.isArray(props.variantWhen) ? resolveDateVariant(this.value, props.variantWhen) : ''
+			const tone = ruled === 'danger' ? 'error' : ruled
+			if (tones.includes(tone)) {
+				return tone
+			}
+			return tones.includes(props.variant) ? props.variant : 'primary'
 		},
 
 		/**
@@ -2527,6 +2561,30 @@ export default {
 .cn-cell-renderer__number--error {
 	color: var(--color-text-error, var(--color-error-text));
 	font-weight: 600;
+}
+
+.cn-cell-renderer__mark {
+	display: block;
+	width: 4px;
+	min-height: 36px;
+	height: 100%;
+	background-color: var(--color-primary-element);
+}
+
+.cn-cell-renderer__mark--neutral {
+	background-color: var(--color-text-maxcontrast);
+}
+
+.cn-cell-renderer__mark--success {
+	background-color: var(--color-success);
+}
+
+.cn-cell-renderer__mark--warning {
+	background-color: var(--color-warning);
+}
+
+.cn-cell-renderer__mark--error {
+	background-color: var(--color-error);
 }
 
 .cn-cell-renderer__date--success {
