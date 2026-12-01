@@ -47,7 +47,8 @@
 		<CnEndpointNotice
 			v-else-if="epError"
 			:error="epError"
-			:refused="epRefused" />
+			:refused="epRefused"
+			:refusedText="endpointSource && endpointSource.refusedLabel ? hostTranslate(endpointSource.refusedLabel) : ''" />
 		<div v-else-if="showEmptyState" class="cn-chart-widget__empty" data-testid="cn-chart-widget-empty">
 			{{ hostTranslate(emptyLabel) }}
 		</div>
