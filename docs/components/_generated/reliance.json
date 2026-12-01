@@ -3114,6 +3114,13 @@
 			"via": [],
 			"page": "cn-label-widget-form"
 		},
+		"CnLanguageSwitch": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-language-switch"
+		},
 		"CnLeafDependencySettings": {
 			"direct": 0,
 			"transitive": 0,
