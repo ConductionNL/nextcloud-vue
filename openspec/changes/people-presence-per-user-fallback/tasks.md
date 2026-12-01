@@ -2,3 +2,6 @@
 - [x] CnPeopleWidget reads one by one when the list answers nothing, also when the people arrive after the list
 - [x] jest tests/components/CnPeopleWidgetPresenceOneByOne.spec.js
 - [ ] checked live on a launchpad team lead page with `shareapi_restrict_user_enumeration_to_group=yes`
+- [x] `fetchStatusesOf` / `fetchStatuses(axios, userIds)` in utils/nextcloudDirectory.js (max 100, nobody one by one when the list read fails)
+- [x] CnTeamWorkloadWidget and the `users` index source read one by one when the list answers nothing
+- [x] jest tests/utils/nextcloudDirectoryStatuses.spec.js, CnTeamWorkloadWidget.spec.js, indexSourcesUsers.spec.js (new cases fail on the old code)
