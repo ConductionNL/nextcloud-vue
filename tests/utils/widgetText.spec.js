@@ -110,7 +110,7 @@ describe('getTranslatablePaths (REQ-TWT-002)', () => {
 
 	it('declares the built-in paths of REQ-TWT-006', () => {
 		require('../../src/components/CnWidgetGrid/registerDashboardWidgets.js')
-		expect(getTranslatablePaths('header')).toEqual(['title', 'subtitle', 'cta.label', 'customTitle'])
+		expect(getTranslatablePaths('header')).toEqual(['title', 'subtitle', 'cta.label', 'figures[].label', 'figures[].caption', 'customTitle'])
 		expect(getTranslatablePaths('link')).toContain('links[].label')
 		expect(getTranslatablePaths('menu')).toContain('items[].children[].label')
 		expect(getTranslatablePaths('divider')).toEqual(['headingText'])
