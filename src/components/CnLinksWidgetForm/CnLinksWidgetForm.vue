@@ -78,6 +78,13 @@
 							:label="t('nextcloud-vue', 'Description (optional)')"
 							:placeholder="t('nextcloud-vue', 'Description (optional)')"
 							@update:modelValue="updateLink(sIdx, lIdx, 'description', $event)" />
+						<CnTranslatableTextField
+							as="input"
+							class="cn-links-form__input"
+							:modelValue="link.badge || ''"
+							:label="t('nextcloud-vue', 'Badge (optional)')"
+							:placeholder="t('nextcloud-vue', 'Badge (optional)')"
+							@update:modelValue="updateLink(sIdx, lIdx, 'badge', $event)" />
 						<button
 							type="button"
 							class="cn-links-form__btn cn-links-form__btn--small"
@@ -357,6 +364,7 @@ export default {
 							url: typeof link?.url === 'string' ? link.url : '',
 							icon: typeof link?.icon === 'string' ? link.icon : '',
 							description: asWidgetText(link?.description),
+							...(link?.badge !== undefined ? { badge: asWidgetText(link.badge) } : {}),
 						}))
 					: [],
 			}))
