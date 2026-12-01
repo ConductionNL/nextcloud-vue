@@ -131,6 +131,8 @@
 			</div>
 		</div>
 		<div v-if="!isBoardLayout" class="cn-actions-bar__info">
+			<!-- @slot before-search A control before the search field, in either look (the index page's segment switch, `segmentFilters`). Renders nothing when unused. -->
+			<slot name="before-search" />
 			<!-- Inline search field (opt-in) -->
 			<div v-if="showSearch" class="cn-actions-bar__search">
 				<Magnify :size="18" class="cn-actions-bar__search-icon" />
@@ -408,6 +410,7 @@
 
 		<!-- Board look, row 2: the search field, then the active filters. -->
 		<div v-if="isBoardLayout" class="cn-actions-bar__row cn-actions-bar__row--search" data-testid="cn-actions-bar-row-search">
+			<slot name="before-search" />
 			<div v-if="showSearch && !searchInToolbar" class="cn-actions-bar__search">
 				<Magnify :size="18" class="cn-actions-bar__search-icon" />
 				<input

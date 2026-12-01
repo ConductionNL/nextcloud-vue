@@ -209,6 +209,14 @@
 			<template v-if="$slots['action-items']" #action-items>
 				<slot name="action-items" />
 			</template>
+			<!-- `segmentFilters`: the segment switch before the search field (board frankendesk/DqCases). -->
+			<template v-if="segmentEntries.length > 0" #before-search>
+				<CnIndexSegmentSwitch
+					:segments="segmentEntries"
+					:activeIndex="activeSegmentIndex ?? 0"
+					:label="segmentFiltersLabel ? cnTranslate(segmentFiltersLabel) : ''"
+					@change="onSegmentChange" />
+			</template>
 			<template v-if="$slots['after-search'] || searchInFiles || boardControlsShown || relatedFieldFilters || sourceFacetControls.length > 0" #after-search>
 				<!-- The values an endpoint source counts in its answer
 				     (`sourceConfig.facets`), as pickers: "Kanaal: alle". -->
@@ -1524,6 +1532,7 @@ import CnStatsBlock from '../CnStatsBlock/CnStatsBlock.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnIndexHeaderMenu from './CnIndexHeaderMenu.vue'
 import CnIndexPageWidgets from './CnIndexPageWidgets.vue'
+import CnIndexSegmentSwitch from './CnIndexSegmentSwitch.vue'
 import { useContextMenu } from '../../composables/index.js'
 import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useLook } from '../../composables/useLook.js'
@@ -1627,6 +1636,7 @@ import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
 import { rowsToCsv } from './rowsToCsv.js'
+import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
 import { createSelfModeActions, resolveRowTarget } from './selfModeActions.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
@@ -2041,6 +2051,7 @@ export default {
 	name: 'CnIndexPage',
 
 	components: {
+		CnIndexSegmentSwitch,
 		CnCardNotices,
 		CnRealtimeToast,
 		CnIndexHeaderMenu,
@@ -2851,6 +2862,32 @@ export default {
 		quickFilters: {
 			type: Array,
 			default: null,
+		},
+
+		/**
+		 * A second narrowing beside the quick filters (manifest
+		 * `config.segmentFilters`): `[{ label, filter, default? }]`, drawn as a
+		 * segmented switch before the search field (board frankendesk/DqCases:
+		 * Mijn zaken, Team werkplekken, Alles). The pressed entry's `filter` is
+		 * merged into every fetch after `filter` and before the quick-filter
+		 * tab, so a tab and a segment narrow together, and the tab counts count
+		 * within the segment. The pressed entry is kept in the route query
+		 * (`_segment`). Null, the default, draws nothing and adds nothing.
+		 *
+		 * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+		 */
+		segmentFilters: {
+			type: Array,
+			default: null,
+		},
+
+		/**
+		 * The accessible name of the segment switch (manifest
+		 * `config.segmentFiltersLabel`), in the host's translation.
+		 */
+		segmentFiltersLabel: {
+			type: String,
+			default: '',
 		},
 
 		/**
@@ -5091,6 +5128,7 @@ export default {
 		'page-changed',
 		'page-size-changed',
 		'quick-filter-change',
+		'segment-change',
 		'refresh',
 		'reorder',
 		'row-click',
@@ -5206,6 +5244,8 @@ export default {
 
 	data() {
 		return {
+			/** The pressed entry of `segmentFilters`: the route's `_segment`, else the default entry. */
+			activeSegmentIndex: resolveSegmentIndex(this.segmentFilters, this.$route && this.$route.query && this.$route.query[SEGMENT_QUERY_KEY]),
 			/** Notices this page's actions answered, or that were raised on the page channel. */
 			runtimeNotices: [],
 			/** The bulk-surface actions OpenRegister offers for this schema (`actionsFrom`). */
@@ -5385,6 +5425,37 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The segment switch's entries (`segmentFilters`) with their labels
+		 * in the host's translation; empty draws no switch.
+		 *
+		 * @return {Array<{label: string}>} The entries.
+		 * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+		 */
+		segmentEntries() {
+			return segmentEntriesOf(this.segmentFilters).map((entry) => ({ label: this.cnTranslate(entry.label) }))
+		},
+
+		/**
+		 * What the segment entries are, as one key.
+		 *
+		 * @return {string} The signature.
+		 */
+		segmentFiltersSignature() {
+			return JSON.stringify(this.segmentFilters ?? null)
+		},
+
+		/**
+		 * The pressed segment's filter, unresolved; null without a switch.
+		 *
+		 * @return {object|null} The filter map.
+		 */
+		activeSegmentFilter() {
+			const entries = segmentEntriesOf(this.segmentFilters)
+			const entry = this.activeSegmentIndex === null ? null : entries[this.activeSegmentIndex]
+			return entry && entry.filter && typeof entry.filter === 'object' ? entry.filter : null
+		},
+
 		/**
 		 * The bulk actions `actionsFrom: "openregister"` offers, as selection
 		 * strip entries of type `object-action`.
@@ -7280,6 +7351,7 @@ export default {
 				r: this.register,
 				s: this.exportSchemaSlug,
 				f: this.filter || null,
+				g: this.activeSegmentFilter,
 				q: this.filterStripTabFilter,
 				v: this.filterStripValues.map((option) => option.value),
 				t: Number((this.isSelfFetchMode ? this.list.pagination.value : this.effectivePagination)?.total ?? 0),
@@ -7330,6 +7402,7 @@ export default {
 				r: this.register,
 				s: this.exportSchemaSlug,
 				f: this.filter || null,
+				g: this.activeSegmentFilter,
 				a: this.effectiveActiveFilters || null,
 				e: this.countEntries,
 				// The store's total, not the error override in effectivePagination,
@@ -10327,6 +10400,47 @@ export default {
 
 	watch: {
 		/**
+		 * Another segment pressed: keep it in the route and fetch again, the
+		 * quick-filter tab staying as it is.
+		 *
+		 * @param {number|null} index The pressed entry.
+		 * @return {void}
+		 */
+		activeSegmentIndex(index) {
+			this.$emit('segment-change', index)
+			const route = this.$route
+			if (route && this.$router && typeof this.$router.replace === 'function') {
+				const query = { ...(route.query || {}) }
+				const current = query[SEGMENT_QUERY_KEY]
+				if (index === null) {
+					delete query[SEGMENT_QUERY_KEY]
+				} else {
+					query[SEGMENT_QUERY_KEY] = String(index)
+				}
+				if (String(current ?? '') !== String(query[SEGMENT_QUERY_KEY] ?? '')) {
+					const done = this.$router.replace({ query })
+					if (done && typeof done.catch === 'function') {
+						done.catch(() => {})
+					}
+				}
+			}
+			if (this.isSelfFetchMode && this.list && typeof this.list.refresh === 'function') {
+				this.list.refresh(1)
+			}
+		},
+
+		/**
+		 * Another set of segments (a saved view's own): press its default.
+		 * Keyed on the content, so a re-render that hands the same entries
+		 * keeps the pressed one.
+		 *
+		 * @return {void}
+		 */
+		segmentFiltersSignature() {
+			this.activeSegmentIndex = resolveSegmentIndex(this.segmentFilters, null)
+		},
+
+		/**
 		 * A list request that failed without any answer counts as offline
 		 * (manifest-offline-block D4): show the downloaded rows instead.
 		 *
@@ -10863,6 +10977,16 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The segment switch pressed another entry.
+		 *
+		 * @param {number} index The entry.
+		 * @return {void}
+		 */
+		onSegmentChange(index) {
+			this.activeSegmentIndex = index
+		},
+
 		/**
 		 * Read the bulk-surface actions OpenRegister offers for this schema.
 		 *
@@ -11421,7 +11545,8 @@ export default {
 			const field = this.filterStrip.field
 			const params = (this.$route && this.$route.params) || {}
 			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
-			const base = { ...resolveFilterMap(this.filter, params, ctx), ...resolveFilterMap(this.filterStripTabFilter, params, ctx) }
+			const segment = this.activeSegmentFilter ? resolveFilterMap(this.activeSegmentFilter, params, ctx) : {}
+			const base = { ...resolveFilterMap(this.filter, params, ctx), ...segment, ...resolveFilterMap(this.filterStripTabFilter, params, ctx) }
 			const entries = [
 				{ key: 'all', filter: {} },
 				...this.filterStripValues.map((option, index) => ({ key: `v${index}`, filter: { [field]: option.values.length === 1 ? option.values[0] : option.values } })),
@@ -11578,7 +11703,9 @@ export default {
 							: resolveFilterMap(entry.filter, params, ctx),
 					})),
 
-					baseFilter: resolveFilterMap(this.filter, params, ctx),
+					// The pressed segment counts with the page's filter: a tab
+					// counts within the segment the list shows.
+					baseFilter: { ...resolveFilterMap(this.filter, params, ctx), ...(this.activeSegmentFilter ? resolveFilterMap(this.activeSegmentFilter, params, ctx) : {}) },
 					ctx,
 				}
 			}
