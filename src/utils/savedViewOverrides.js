@@ -50,6 +50,7 @@ export const SAVED_VIEW_CONFIG_KEYS = Object.freeze([
 	'viewMode',
 	'viewSwitch',
 	'countText',
+	'countValues',
 	'countSubtitle',
 	'footerNote',
 	'emptyText',
