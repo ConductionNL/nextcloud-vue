@@ -88,6 +88,14 @@ describe('CnObjectListWidget — pagination', () => {
 		expect(w.find('.cn-object-list-widget__pager').exists()).toBe(true)
 	})
 
+	it('content.pager false shows the first page without pager or more line', async () => {
+		const w = mountWidget({ pager: false })
+		await flushPromises()
+		expect(w.vm.showPager).toBe(false)
+		expect(w.find('.cn-object-list-widget__pager').exists()).toBe(false)
+		expect(w.find('.cn-object-list-widget__more').exists()).toBe(false)
+	})
+
 	it('does not render a pager for a single page', async () => {
 		mockGet.mockResolvedValue({ data: { results: rowsPage(3), total: 3 } })
 		const w = mountWidget()
