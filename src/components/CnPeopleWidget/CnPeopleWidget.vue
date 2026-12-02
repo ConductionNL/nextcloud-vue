@@ -79,8 +79,13 @@
 				class="cn-people-widget__item"
 				role="listitem">
 				<a :href="profileUrl(user.uid)" class="cn-people-widget__link">
+					<span
+						v-if="showAvatar && listInitials"
+						class="cn-people-widget__list-initials"
+						data-testid="cn-people-list-initials"
+						aria-hidden="true">{{ initialsOf(user) }}</span>
 					<img
-						v-if="showAvatar && user.avatarUrl"
+						v-else-if="showAvatar && user.avatarUrl"
 						:src="user.avatarUrl"
 						:width="avatarSize"
 						:height="avatarSize"
@@ -194,6 +199,17 @@ function clampDays(value, fallback, min, max) {
  * `--cn-people-avatars-ring` (the white ring), `--cn-people-avatars-bg` /
  * `-fg`, `--cn-people-avatars-me-bg` / `-fg` and
  * `--cn-people-avatars-highlight-bg` / `-fg`.
+ *
+ * List initials: with `layout: 'list'` and `content.listAvatar: 'initials'`
+ * each row starts with a filled initials badge instead of the profile
+ * picture (default `'image'`). Size and colours are CSS variables:
+ * `--cn-people-list-initials-size` (32px), `--cn-people-list-initials-bg`,
+ * `--cn-people-list-initials-fg` and `--cn-people-list-initials-font-size`
+ * (12px). The list row reads `--cn-people-list-gap` (8px) between badge,
+ * name and status, and in the board look `--cn-people-list-row-padding`
+ * (10px 0), `--cn-people-list-name-size` (15px), `--cn-people-list-name-weight`
+ * (700) and `--cn-people-list-sub-size` (13px); the defaults are the
+ * current look.
  *
  * Data origin (decoupling seam): the people directory is read through a
  * consumer-supplied `dataSource` prop OR the `cnPeopleSource` injection — an
@@ -441,6 +457,17 @@ export default {
 		highlightUsers() {
 			const value = this.content && this.content.highlightUsers
 			return Array.isArray(value) ? value.map(String) : []
+		},
+
+		/**
+		 * Whether list rows start with an initials badge instead of the
+		 * profile picture (`content.listAvatar: 'initials'`, list layout only).
+		 *
+		 * @return {boolean} true when the list draws initials.
+		 * @spec openspec/changes/people-list-initials/specs/people-widget/spec.md#requirement-a-people-list-can-start-each-row-with-initials
+		 */
+		listInitials() {
+			return this.layout === 'list' && this.content?.listAvatar === 'initials'
 		},
 
 		/**
@@ -1085,6 +1112,22 @@ export default {
 
 .cn-people-widget--list .cn-people-widget__link {
 	flex: 1 1 auto;
+	gap: var(--cn-people-list-gap, 8px);
+}
+
+.cn-people-widget__list-initials {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: var(--cn-people-list-initials-size, 32px);
+	height: var(--cn-people-list-initials-size, 32px);
+	border-radius: 50%;
+	background: var(--cn-people-list-initials-bg, var(--color-primary-element-light));
+	color: var(--cn-people-list-initials-fg, var(--color-primary-element-light-text));
+	font-size: var(--cn-people-list-initials-font-size, 12px);
+	font-weight: 700;
+	line-height: 1;
 }
 
 .cn-people-widget--card .cn-people-widget__link,
