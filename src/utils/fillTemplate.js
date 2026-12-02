@@ -136,10 +136,15 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
 		const count = Array.isArray(value) ? countEntries(value, arg) : Number(value)
 		return Number.isFinite(count) && count > 0 ? String(count) : ''
 	}
-	// `{map|values}`: the plain values of a map or list in one line.
+	// `{map|values}`: the plain values of a map or list in one line;
+	// `{list|values:name}` writes each through the app's formatter `name`
+	// (a list of codes as their labels), leaving out what it cannot show.
 	if (format === 'values' && value !== null && typeof value === 'object') {
+		const through = arg !== '' && formatters && typeof formatters[arg] === 'function' ? formatters[arg] : null
 		return Object.values(value)
 			.filter((entry) => (typeof entry === 'string' && entry !== '') || (typeof entry === 'number' && Number.isFinite(entry)))
+			.map((entry) => (through ? through(entry, object) : entry))
+			.filter((entry) => entry !== null && entry !== undefined && String(entry) !== '')
 			.join(' · ')
 	}
 	if (value === null || value === undefined || value === '' || typeof value === 'object') {
