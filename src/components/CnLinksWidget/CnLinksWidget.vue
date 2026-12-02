@@ -526,11 +526,15 @@ export default {
 
 .cn-links-widget__link--text-card .cn-links-widget__text {
 	flex: 1;
+	line-height: var(--cn-links-widget-text-card-line-height, inherit);
 }
 
+/* Set on the label itself, so a theme that colours every link with
+   !important does not reach it through inheritance. */
 .cn-links-widget__link--text-card .cn-links-widget__label {
 	font-size: 15px;
 	font-weight: 500;
+	color: var(--cn-links-widget-text-card-label-color, inherit);
 }
 
 .cn-links-widget__link--text-card .cn-links-widget__description {
