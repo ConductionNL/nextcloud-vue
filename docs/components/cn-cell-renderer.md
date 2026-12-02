@@ -111,6 +111,8 @@ Each rule (or `widgetProps` itself, as the default for every rule) says where th
   ] } }
 ```
 
+`widgetProps.bordered: true` draws it as an outlined button. The host tunes it through CSS variables on the placement: `--cn-next-action-height` (32px), `--cn-next-action-padding-inline` (10px), `--cn-next-action-border-color` (`var(--color-border-dark)`), `--cn-next-action-radius` (4px), `--cn-next-action-font-size` (13px) and `--cn-next-action-color` (the label colour, `var(--color-main-text)`). Set the colour on the placement when a theme redefines `--color-main-text` on tertiary buttons.
+
 ## Progress cells
 
 `widget: "progress"` draws a score or a share as PqLeads' Winkans column does: a 56 x 8 bar, the percentage 8px beside it in bold, both in the bar's tone, and an optional age badge after them.

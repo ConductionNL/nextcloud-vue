@@ -2265,7 +2265,7 @@ export default {
 	border: 1px solid var(--cn-next-action-border-color, var(--color-border-dark));
 	border-radius: var(--cn-next-action-radius, var(--border-radius-small, 4px));
 	background: var(--color-main-background);
-	color: var(--color-main-text);
+	color: var(--cn-next-action-color, var(--color-main-text));
 	font-size: var(--cn-next-action-font-size, 13px);
 	font-weight: 500;
 }
