@@ -216,20 +216,23 @@
 		</template>
 		<template v-else-if="widget === 'avatar'">
 			<span v-if="avatarName || avatarUserId" class="cn-cell-renderer__avatar">
-				<span v-if="avatarUserId && !isBoardLook" class="cn-cell-renderer__avatar-picture" aria-hidden="true">
-					<NcAvatar
-						:user="avatarUserId"
-						:displayName="avatarName || avatarUserId"
-						:size="avatarSize"
-						:disableMenu="true"
-						:disableTooltip="true" />
-				</span>
-				<span
-					v-else
-					class="cn-cell-renderer__avatar-initials"
-					:class="avatarToneClass"
-					:style="{ width: avatarSize + 'px', height: avatarSize + 'px' }"
-					aria-hidden="true">{{ avatarInitials }}</span>
+				<!-- widgetProps.picture false: the name alone, without picture or initials. -->
+				<template v-if="avatarPicture">
+					<span v-if="avatarUserId && !isBoardLook" class="cn-cell-renderer__avatar-picture" aria-hidden="true">
+						<NcAvatar
+							:user="avatarUserId"
+							:displayName="avatarName || avatarUserId"
+							:size="avatarSize"
+							:disableMenu="true"
+							:disableTooltip="true" />
+					</span>
+					<span
+						v-else
+						class="cn-cell-renderer__avatar-initials"
+						:class="avatarToneClass"
+						:style="{ width: avatarSize + 'px', height: avatarSize + 'px' }"
+						aria-hidden="true">{{ avatarInitials }}</span>
+				</template>
 				<span class="cn-cell-renderer__avatar-text">
 					<span class="cn-cell-renderer__avatar-name" :title="avatarName || avatarUserId">{{ avatarName || avatarUserId }}</span>
 					<!-- The column's secondary line (e-mail), under the name and beside the picture. -->
@@ -642,7 +645,8 @@ export default {
 		 * batch (`widgetProps { labels, route? }`, set by CnIndexPage for a
 		 * column with `labelField`).
 		 * The built-in id `"avatar"` renders a person as an avatar with the
-		 * name beside it (`widgetProps { userField?, user?, nameField?, size?, groupField?, groupLabel? }`; a row nobody holds names its first `groupField` group, in `groupLabel` ("{group}, unclaimed");
+		 * name beside it (`widgetProps { userField?, user?, nameField?, size?, picture?, groupField?, groupLabel? }`;
+		 * `picture: false` shows the name alone, without picture or initials; a row nobody holds names its first `groupField` group, in `groupLabel` ("{group}, unclaimed");
 		 * a free name gets its initials), and the built-in id `"date"` renders
 		 * a date whose colour follows `widgetProps.variantWhen`, rules on the
 		 * number of days until the date (`[{ op: "lt", value: 0, variant:
@@ -942,6 +946,17 @@ export default {
 			}
 			const date = new Date(this.value)
 			return Number.isNaN(date.getTime()) ? null : date
+		},
+
+		/**
+		 * `avatar` widget: whether the cell draws the picture (or initials)
+		 * beside the name. `widgetProps.picture: false` shows the name alone.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/avatar-cell-name-only/specs/avatar-cell-name-only/spec.md#requirement-an-avatar-cell-can-show-the-name-alone
+		 */
+		avatarPicture() {
+			return (this.widgetProps || {}).picture !== false
 		},
 
 		/**
