@@ -648,6 +648,8 @@ export default {
 		 * `headerSubtitle` is a line under the card title with the list's
 		 * counts: `{total}` and `{count:<field>=<value>}` ("{total} vastgelegd").
 		 * `headerNote` takes the same counts beside the card title instead.
+		 * `headerCount: true` reports the list's total to the card, which draws
+		 * it right after its title (as CnRecordListWidget's `headerCount`).
 		 *
 		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-small-opt-ins-from-the-decidiq-and-learniq-lanes
 		 * @type {{register?: string, schema?: string, filter?: object, sort?: {field?: string, dir?: string}, limit?: number, extend?: Array<string>, columns?: Array, rowActions?: Array<object>, dropZone?: object, upload?: boolean, groupBy?: string, groupLabel?: string, groupLabelResolve?: {register: string, schema: string, labelField?: string}, selectable?: boolean, bulkActions?: Array<object>, sortable?: boolean, facet?: {field: string, label?: string}, rowRoute?: string, rowIdField?: string, prompt?: string, emptyText?: string, footnote?: string, viewAllRoute?: string, viewAllQuery?: object, hideHeader?: boolean, export?: {label?: string, format?: ('csv'|'excel'), group?: string}, tableBleed?: boolean, tableFrame?: boolean}}
@@ -1602,6 +1604,19 @@ export default {
 			return this.countLine(this.content.headerNote)
 		},
 
+		/**
+		 * The total for the card title (`content.headerCount: true`), or null.
+		 *
+		 * @return {number|null}
+		 * @spec openspec/changes/object-list-header-count/specs/object-list-header-count/spec.md#requirement-an-object-list-can-report-its-total-beside-its-card-title
+		 */
+		headerCountValue() {
+			if (this.content?.headerCount !== true || this.error) {
+				return null
+			}
+			return Math.max(this.total || 0, this.rows.length)
+		},
+
 		resolvedSummary() {
 			const summary = this.content.summary
 			if (!summary || typeof summary.text !== 'string' || summary.text === '') {
@@ -1898,6 +1913,11 @@ export default {
 
 		/** The counts beside the card title follow the rows (`content.headerNote`). */
 		headerNoteText() {
+			this.emitHeader()
+		},
+
+		/** The total after the card title follows the rows (`content.headerCount`). */
+		headerCountValue() {
 			this.emitHeader()
 		},
 
@@ -2291,19 +2311,22 @@ export default {
 			// A line shown before is cleared with an empty one, so the card does
 			// not keep a stale count; a list that never had one stays silent.
 			const add = this.headerAddAction
-			if (!this.headerAction && !add && subtitle === '' && note === '' && !this.headerSubtitleShown) {
+			const count = this.headerCountValue
+			if (!this.headerAction && !add && subtitle === '' && note === '' && count === null && !this.headerSubtitleShown) {
 				return
 			}
-			this.headerSubtitleShown = subtitle !== '' || note !== '' || add !== null
+			this.headerSubtitleShown = subtitle !== '' || note !== '' || add !== null || count !== null
 			/**
 			 * @event header The card header's parts: the Download action for the
 			 * list as filtered here (`content.export`) and the counts line under
-			 * the title (`content.headerSubtitle`).
-			 * @type {{action?: {label: string, icon: string, run: Function}, subtitle: string}}
+			 * the title (`content.headerSubtitle`) and, with `content.headerCount`,
+			 * the total drawn after the title.
+			 * @type {{action?: {label: string, icon: string, run: Function}, subtitle: string, note: string, count?: number}}
 			 */
 			this.$emit('header', {
 				...(this.headerAction ? { action: this.headerAction } : {}),
 				...(add ? { actions: [add] } : {}),
+				...(count !== null ? { count } : {}),
 				subtitle,
 				note,
 			})

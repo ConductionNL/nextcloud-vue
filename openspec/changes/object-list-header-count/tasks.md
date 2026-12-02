@@ -1,0 +1,5 @@
+- [x] CnObjectListWidget `content.headerCount` reports the total in the header event
+- [x] Count chip reads `--cn-widget-count-*` with today's values as fallbacks
+- [x] `nextAction` `widgetProps.bordered` draws an outlined button
+- [x] Jest: header count on/off, bordered class on/off
+- [ ] launchpad: teamleider "Termijnen in gevaar" sets headerCount, the count vars and bordered (after a release)
