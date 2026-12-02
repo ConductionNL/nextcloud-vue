@@ -4970,7 +4970,7 @@
 								"stagesFrom": {
 									"type": "string",
 									"minLength": 1,
-									"description": "A field path, read like a `visibleWhen` field, whose value holds the stages in the `stages` shape, e.g. `@context.caseType.nextStep`, so each case type keeps its own stage texts and checklist. The declared `stages` apply otherwise (2.129.0)."
+									"description": "A field path, read like a `visibleWhen` field, whose value holds the stages in the `stages` shape, e.g. `@context.caseType.nextStep`, so each case type keeps its own stage texts and checklist. The declared `stages` apply otherwise (2.129.0). An object with `stages` may also name `field`, the dot-path its stages are keyed on."
 								},
 								"variants": {
 									"type": "array",
