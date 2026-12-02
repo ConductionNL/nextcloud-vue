@@ -147,6 +147,7 @@ export {
 	CnEditSupportModal,
 	CnEditWalkthroughModal,
 	CnEmailCard,
+	CnEmailLinkDialog,
 	CnEmailTab,
 	CnEnvironmentBanner,
 	CnEventsCard,
