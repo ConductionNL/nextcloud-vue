@@ -388,6 +388,10 @@ export default {
 		moveWeek(step) {
 			const base = step === 0 ? mondayOf(this.reference) : this.monday
 			const target = new Date(base.getFullYear(), base.getMonth(), base.getDate() + (step * 7))
+			/**
+			 * @event week-change The user asked for another week; the payload is the Monday of that week.
+			 * @type {Date}
+			 */
 			this.$emit('week-change', target)
 		},
 
@@ -398,6 +402,10 @@ export default {
 		 * @param {object} item The normalised entry.
 		 */
 		onItemClick(event, item) {
+			/**
+			 * @event item-click An entry was clicked: `(item, event)`, the entry as given and the click. A link also follows its href.
+			 * @type {object}
+			 */
 			this.$emit('item-click', item.source, event)
 		},
 	},

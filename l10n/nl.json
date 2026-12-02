@@ -1751,6 +1751,8 @@
     "Could not open this action.": "Deze actie kon niet worden geopend.",
     "Saved.": "Opgeslagen.",
     "Save failed.": "Opslaan is mislukt.",
+    "The step could not be taken.": "De stap kon niet worden gezet.",
+    "This step cannot be taken right now.": "Deze stap kan nu niet worden gezet.",
     "Action completed.": "Actie uitgevoerd.",
     "Run queued": "Run staat in de wachtrij",
     "Agent runtime unavailable": "De agent-runtime is niet beschikbaar",

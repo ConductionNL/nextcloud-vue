@@ -105,6 +105,7 @@ export default {
 | `nameField` | `'title'` | Which field is the "name" of the item (used in result messages). |
 | `size` | `'normal'` | NcDialog size — `'small'`, `'normal'`, or `'large'`. |
 | `dynamicLoadingLabel` | `'Loading the fields this choice adds.'` | Text shown while the fields a chosen value brings with it are being fetched. See *Fields the data decides* below. |
+| `preloadedDefinitions` | `{}` | Definition records the caller already read, per driving field, so the form does not read them again: `{ caseType: { value: '<uuid>', records: [...] } }`. Used only while the field holds exactly that `value`. |
 
 ### Draft props
 

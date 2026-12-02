@@ -18,7 +18,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name             | Payload | Description |
-| ---------------- | ------- | ----------- |
-| `notice-action`  | —       |             |
-| `notice-dismiss` | —       |             |
+| Name             | Payload | Description                                                                |
+| ---------------- | ------- | -------------------------------------------------------------------------- |
+| `notice-action`  | —       | A notice button was pressed: `(entry, notice)`, the button and its notice. |
+| `notice-dismiss` | —       | A notice was closed; the payload is the notice.                            |
