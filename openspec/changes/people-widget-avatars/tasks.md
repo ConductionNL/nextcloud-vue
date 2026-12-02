@@ -1,0 +1,5 @@
+- [x] CnPeopleWidget `avatars` layout, `highlightUsers`, CSS variables
+- [x] CnPeopleWidgetForm option + nl string
+- [x] jest CnPeopleWidgetAvatars
+- [x] docs/components/cn-people-widget.md
+- [ ] launchpad kvk registratie team strip uses it after the release

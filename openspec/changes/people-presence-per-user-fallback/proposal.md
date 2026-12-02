@@ -21,3 +21,14 @@ the colleague finder to its own groups therefore sees every colleague as
   `MAX_SINGLE_READS`.
 
 Default behaviour for an instance with open enumeration is unchanged.
+
+## Follow-up: the other status readers
+
+`utils/nextcloudDirectory.js` `fetchStatuses` read the same list for the
+`team-workload` widget ("Team vandaag" on a work-queue page) and the `users`
+index source (a group's members with "today"), so both showed everyone as
+absent under limited enumeration too. They now take the same fallback:
+`fetchStatusesOf(axios, userIds)` reads the listed people one by one (at most
+`MAX_STATUS_READS` = 100) when the list answers nothing; `fetchStatuses(axios,
+userIds)` does so itself when given the ids. A failed list read (user_status
+app off) reads nobody one by one.
