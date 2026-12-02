@@ -164,7 +164,8 @@
 		<!-- Built-in "nextAction" widget: the step this row asks for next, as a
 		     small button that opens where it is done ("Rappel sturen"). The
 		     first of widgetProps.rules whose `when` holds for the row names it;
-		     without one the cell's own value is the label. -->
+		     without one the cell's own value is the label. widgetProps.bordered
+		     draws it as an outlined button (white, 1px border, 32px high). -->
 		<template v-else-if="widget === 'nextAction'">
 			<NcButton
 				v-if="nextAction && (nextAction.to || nextAction.href)"
@@ -173,6 +174,7 @@
 				:to="nextAction.to"
 				:href="nextAction.href"
 				class="cn-cell-renderer__next-action"
+				:class="{ 'cn-cell-renderer__next-action--bordered': widgetProps && widgetProps.bordered === true }"
 				data-testid="cn-cell-next-action"
 				@click.stop>
 				{{ nextAction.label }}
@@ -2223,6 +2225,26 @@ export default {
 <style scoped>
 .cn-cell-renderer__next-action {
 	white-space: nowrap;
+}
+
+/* widgetProps.bordered: an outlined button; --cn-next-action-* tune it. */
+.cn-cell-renderer__next-action--bordered.button-vue {
+	min-height: var(--cn-next-action-height, 32px);
+	height: var(--cn-next-action-height, 32px);
+	padding: 0 var(--cn-next-action-padding-inline, 10px);
+	border: 1px solid var(--cn-next-action-border-color, var(--color-border-dark));
+	border-radius: var(--cn-next-action-radius, var(--border-radius-small, 4px));
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	font-size: var(--cn-next-action-font-size, 13px);
+	font-weight: 500;
+}
+
+.cn-cell-renderer__next-action--bordered.button-vue :deep(.button-vue__wrapper),
+.cn-cell-renderer__next-action--bordered.button-vue :deep(.button-vue__text) {
+	padding: 0;
+	font-size: inherit;
+	font-weight: inherit;
 }
 
 .cn-cell-renderer__actions {

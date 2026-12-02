@@ -102,4 +102,26 @@ describe('header subtitle counts', () => {
 		expect(inBody.emitted('header')).toBeUndefined()
 		expect(inBody.find('[data-testid="cn-checklist-summary"]').exists()).toBe(true)
 	})
+
+	it('CnObjectListWidget reports its total for after the title with headerCount', async () => {
+		const w = shallowMount(CnObjectListWidget, {
+			propsData: { content: { register: 'r', schema: 'case', columns: [{ key: 'title', label: 'Zaak' }], headerCount: true } },
+			stubs: { CnDataTable: true },
+		})
+		w.vm.rows = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'e' }, { id: 'f' }]
+		w.vm.total = 6
+		await nextTick()
+		expect(lastHeader(w).count).toBe(6)
+	})
+
+	it('CnObjectListWidget reports no count without headerCount', async () => {
+		const w = shallowMount(CnObjectListWidget, {
+			propsData: { content: { register: 'r', schema: 'case', columns: [{ key: 'title', label: 'Zaak' }], headerSubtitle: '{total} recorded' } },
+			stubs: { CnDataTable: true },
+		})
+		w.vm.rows = [{ id: 'a' }]
+		w.vm.total = 1
+		await nextTick()
+		expect(lastHeader(w).count).toBeUndefined()
+	})
 })
