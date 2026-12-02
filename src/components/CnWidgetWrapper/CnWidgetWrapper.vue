@@ -99,6 +99,12 @@
 				<!-- One text link in the header (`headerLink`): "All deadlines",
 				     "To the board". A route is a router link, an href a plain
 				     anchor. Sits before the slot and the overflow menu. -->
+				<!-- `headerLink.lead`: plain text right before the link
+				     ("Ruud Hofstede is teamleider · "). -->
+				<span
+					v-if="headerLinkInActions && headerLinkLead"
+					class="cn-widget-wrapper__header-link-lead"
+					data-testid="cn-widget-wrapper-header-link-lead">{{ headerLinkLead }}</span>
 				<component
 					:is="headerLinkTag"
 					v-if="headerLinkInActions"
@@ -599,14 +605,15 @@ export default {
 
 		/**
 		 * One text link in the header's actions group, before the overflow
-		 * menu: `{ label, route?, params?, query?, href? }`. A `route` is a
+		 * menu: `{ label, route?, params?, query?, href?, lead? }`; `lead` is
+		 * plain text drawn right before the link. A `route` is a
 		 * named router link (needs a router), an `href` a plain anchor. The
 		 * label goes through the host translate function. Null (the
 		 * default) draws nothing. Manifest: `headerLink` on the widget
 		 * definition or its layout entry.
 		 *
 		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
-		 * @type {{label: string, route?: string, params?: object, query?: object, href?: string}|null}
+		 * @type {{label: string, route?: string, params?: object, query?: object, href?: string, lead?: string}|null}
 		 */
 		headerLink: {
 			type: Object,
@@ -1053,6 +1060,17 @@ export default {
 		headerLinkLabel() {
 			const label = this.headerLink && this.headerLink.label
 			return label ? this.effectiveTranslate(label) : ''
+		},
+
+		/**
+		 * The plain text before the header link (`headerLink.lead`) through
+		 * the host translate, or ''.
+		 *
+		 * @return {string}
+		 */
+		headerLinkLead() {
+			const lead = this.headerLink && this.headerLink.lead
+			return typeof lead === 'string' && lead.trim() !== '' ? this.effectiveTranslate(lead) : ''
 		},
 
 		/**
@@ -1778,6 +1796,14 @@ export default {
 	font-size: var(--cn-widget-header-link-size, 14px);
 	font-weight: var(--cn-widget-header-link-weight, 600);
 	text-decoration: none;
+	white-space: nowrap;
+}
+
+/* `headerLink.lead`: the plain text right before the header link. */
+.cn-widget-wrapper__header-link-lead {
+	align-self: center;
+	color: var(--color-main-text);
+	font-size: var(--cn-widget-header-link-size, 14px);
 	white-space: nowrap;
 }
 
