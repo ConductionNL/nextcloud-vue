@@ -3604,7 +3604,10 @@ export default {
 	white-space: nowrap;
 }
 
-/* `barNorm`: a row past the norm in the tone colour, a mark at the norm. */
+/* `barNorm`: a row past the norm in the tone colour, a mark at the norm.
+   The fill takes the ELEMENT tone colour: on Nextcloud 34 --color-warning
+   and --color-error are pale backgrounds (#FFEEC5, #FFE7E7) that vanish on
+   the grey track (chart-bar-norm-fill-visible). */
 .cn-chart-widget__bar-list .cn-chart-widget__bar-track {
 	position: relative;
 }
@@ -3620,7 +3623,7 @@ export default {
 }
 
 .cn-chart-widget__bar-row--warning .cn-chart-widget__bar-fill {
-	background: var(--color-warning);
+	background: var(--color-element-warning, var(--color-warning));
 }
 
 .cn-chart-widget__bar-row--warning .cn-chart-widget__bar-value {
@@ -3628,7 +3631,7 @@ export default {
 }
 
 .cn-chart-widget__bar-row--error .cn-chart-widget__bar-fill {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .cn-chart-widget__bar-row--error .cn-chart-widget__bar-value {
