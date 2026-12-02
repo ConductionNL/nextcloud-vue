@@ -219,7 +219,9 @@ function clampDays(value, fallback, min, max) {
  * Presence: `showFields.status: true` shows each person's Nextcloud user
  * status (their own status message, else Present, Away, Do not disturb or
  * Offline) at the end of the row, in a colour per status.
- * `content.presenceSummary: true` puts "9 of 11 present" over the list;
+ * `content.presenceSummary: true` puts "9 of 11 present" over the list
+ * (`content.presenceSummaryText` words it otherwise, with `{present}` and
+ * `{total}`: "{total} collega's, {present} aanwezig");
  * with `content.presenceSummaryPlacement: 'header'` the widget does not draw
  * it but emits it as the card header's note (`header` event, `{ note }`),
  * for a host that shows it right of the title:
@@ -368,6 +370,10 @@ export default {
 			}
 			const present = this.displayedUsers.filter((user) => PRESENT_STATUSES.includes(this.statuses[user.uid]?.status)).length
 			const total = Math.max(this.displayedUsers.length, Number(this.total) || 0)
+			const own = this.content?.presenceSummaryText
+			if (typeof own === 'string' && own.trim() !== '') {
+				return own.replace(/\{present\}/g, String(present)).replace(/\{total\}/g, String(total))
+			}
 			return t('nextcloud-vue', '{present} of {total} present', { present, total })
 		},
 
