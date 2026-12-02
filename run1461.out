@@ -1,0 +1,3 @@
+ci=0
+lint=0
+jest=1
