@@ -3076,7 +3076,9 @@ export default {
 		 * `stagesFrom` is a field path read like a `visibleWhen` field
 		 * (`@context.caseType.nextStep`): when it holds a stages map (or an
 		 * object with `stages`), that map replaces `stages` for this record, so
-		 * a case type keeps its own stage texts. Otherwise `stages` stays.
+		 * a case type keeps its own stage texts. Otherwise `stages` stays. An
+		 * object with `stages` may also name `field`, the dot-path its stages
+		 * are keyed on, for a record type whose steps share the page's stage.
 		 * Rendered above the body for a stage that declares a checklist, with
 		 * the primary button inside it. `tabs` / `notTabs` tie the card to
 		 * body tabs as a side card. See `CnNextStepCard`.
@@ -4766,9 +4768,11 @@ export default {
 
 		/**
 		 * `nextStep` with its stages read from the record when `stagesFrom`
-		 * names a stages map there (a case type's own texts), else as declared.
+		 * names a stages map there (a case type's own texts), with the `field`
+		 * a wrapped map names, else as declared.
 		 *
 		 * @spec openspec/changes/detail-next-step-from-record/specs/detail-page/spec.md#requirement-the-next-step-stages-can-come-from-the-record
+		 * @spec openspec/changes/next-step-field-from-record/specs/detail-page/spec.md#requirement-the-record-may-name-the-field-its-stages-are-keyed-on
 		 * @return {object|null}
 		 */
 		effectiveNextStep() {
@@ -4777,10 +4781,15 @@ export default {
 				return config
 			}
 			const found = readVisibleWhenPath(this.widgetVisibilityData, config.stagesFrom)
-			const stages = found && typeof found === 'object' && !Array.isArray(found)
-				? (found.stages && typeof found.stages === 'object' && !Array.isArray(found.stages) ? found.stages : found)
-				: null
-			return stages && Object.keys(stages).length > 0 ? { ...config, stages } : config
+			const wrapped = found && typeof found === 'object' && !Array.isArray(found)
+				&& found.stages && typeof found.stages === 'object' && !Array.isArray(found.stages)
+			const stages = found && typeof found === 'object' && !Array.isArray(found) ? (wrapped ? found.stages : found) : null
+			if (!stages || Object.keys(stages).length === 0) {
+				return config
+			}
+			// A wrapped map may say which field its stages are keyed on (a complaint's own steps).
+			const field = wrapped && typeof found.field === 'string' && found.field !== '' ? found.field : null
+			return field ? { ...config, stages, field } : { ...config, stages }
 		},
 
 		/**
