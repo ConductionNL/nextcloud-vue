@@ -265,11 +265,14 @@
 				<time
 					v-if="dateTimestamp"
 					class="cn-cell-renderer__date"
-					:class="dueClass"
+					:class="[dueClass, dateMarkerClass]"
 					:datetime="dateTimestamp.toISOString()"
 					:title="absoluteDateLabel"
 					data-testid="cn-cell-renderer-due">{{ dueResult.text }}</time>
-				<span v-else class="cn-cell-renderer__date cn-cell-renderer__due--empty" data-testid="cn-cell-renderer-due">{{ dueResult.text }}</span>
+				<span v-else
+					class="cn-cell-renderer__date cn-cell-renderer__due--empty"
+					:class="dateMarkerClass"
+					data-testid="cn-cell-renderer-due">{{ dueResult.text }}</span>
 			</template>
 			<!-- `widgetProps.layout: "block"`: a date tile (day over short month)
 			     beside the weekday and the time range to `widgetProps.endField`. -->
@@ -291,7 +294,7 @@
 			<time
 				v-else-if="dateTimestamp"
 				class="cn-cell-renderer__date"
-				:class="dateVariant ? 'cn-cell-renderer__date--' + dateVariant : null"
+				:class="[dateVariant ? 'cn-cell-renderer__date--' + dateVariant : null, dateMarkerClass]"
 				:datetime="dateTimestamp.toISOString()"
 				:title="isRelativeDate ? absoluteDateLabel : rawTitle">{{ dateLabel }}</time>
 			<span v-else-if="!dateStateText" class="cn-cell-renderer__dash">—</span>
@@ -643,7 +646,8 @@ export default {
 		 * a free name gets its initials), and the built-in id `"date"` renders
 		 * a date whose colour follows `widgetProps.variantWhen`, rules on the
 		 * number of days until the date (`[{ op: "lt", value: 0, variant:
-		 * "error" }, { op: "lte", value: 5, variant: "warning" }]`).
+		 * "error" }, { op: "lte", value: 5, variant: "warning" }]`);
+		 * `widgetProps.marker: "dot"` leads it with an 8px dot in that colour.
 		 * The built-in id `"age"` renders how long the row has waited since
 		 * the date ("4 hours", "3 days"), coloured by `widgetProps.variantWhen`
 		 * rules on the days it shows (`[{ op: "gte", value: 3, variant:
@@ -1104,6 +1108,17 @@ export default {
 				return 'cn-cell-renderer__date--muted'
 			}
 			return this.dueResult && this.dueResult.soon ? 'cn-cell-renderer__date--warning' : null
+		},
+
+		/**
+		 * `date` widget: `widgetProps.marker: 'dot'` draws an 8px dot in the
+		 * text colour before the date, as a status line does.
+		 *
+		 * @return {string|null}
+		 * @spec openspec/changes/date-cell-dot-longdate/specs/date-cell-dot-longdate/spec.md#requirement-a-date-cell-can-lead-with-a-dot
+		 */
+		dateMarkerClass() {
+			return this.widget === 'date' && this.widgetProps?.marker === 'dot' ? 'cn-cell-renderer__date--dot' : null
 		},
 
 		/**
@@ -2565,6 +2580,26 @@ export default {
 
 .cn-cell-renderer__date--muted {
 	color: var(--color-text-maxcontrast);
+}
+
+/* `widgetProps.marker: 'dot'`: an 8px dot in the text colour before the date,
+   as a status line; size and weight read --cn-cell-date-dot-* (opt-in only). */
+.cn-cell-renderer__date.cn-cell-renderer__date--dot {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--cn-cell-date-dot-gap, 6px);
+	font-size: var(--cn-cell-date-dot-font-size, 13px);
+	font-weight: var(--cn-cell-date-dot-font-weight, 500);
+	white-space: nowrap;
+}
+
+.cn-cell-renderer__date.cn-cell-renderer__date--dot::before {
+	content: '';
+	flex: none;
+	width: var(--cn-cell-date-dot-size, 8px);
+	height: var(--cn-cell-date-dot-size, 8px);
+	border-radius: 50%;
+	background: currentColor;
 }
 
 /* The text variant, not the fill: from Nextcloud 32 `--color-success` is a
