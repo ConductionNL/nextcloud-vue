@@ -267,6 +267,7 @@
 					:href="primaryActionHref || undefined"
 					:target="primaryActionHref ? primaryActionTarget : undefined"
 					:disabled="primaryActionDisabled"
+					:title="primaryActionDisabledReason || undefined"
 					data-testid="cn-detail-page-primary-action"
 					@click="onPrimaryActionClick">
 					<template v-if="primaryActionIconName" #icon>
@@ -301,6 +302,7 @@
 					:href="entry.href || undefined"
 					:target="entry.href ? (entry.linkTarget || undefined) : undefined"
 					:disabled="entry.disabled"
+					:title="(entry.disabled && entry.disabledReason) || undefined"
 					:data-testid="`cn-detail-page-quick-${entry.id}`"
 					@click="onPinnedActionClick(entry)">
 					<template v-if="entry.iconName" #icon>
@@ -684,6 +686,7 @@
 					:href="primaryActionHref || undefined"
 					:target="primaryActionHref ? primaryActionTarget : undefined"
 					:disabled="primaryActionDisabled"
+					:title="primaryActionDisabledReason || undefined"
 					data-testid="cn-detail-page-primary-action"
 					@click="onPrimaryActionClick">
 					<template v-if="primaryActionIconName" #icon>
@@ -4547,6 +4550,19 @@ export default {
 		 */
 		primaryActionDisabled() {
 			return Boolean(this.stagePrimaryEntry?.disabled)
+		},
+
+		/**
+		 * Why the primary button is disabled, for its tooltip: the entry's
+		 * `disabledReason` (a guard's sentence on a blocked transition, or a
+		 * `disabledWhen` reason), or '' while it is enabled. A greyed button
+		 * that does not say why sends the handler looking for the cause.
+		 *
+		 * @return {string} The sentence, or ''.
+		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
+		 */
+		primaryActionDisabledReason() {
+			return this.primaryActionDisabled ? String(this.stagePrimaryEntry?.disabledReason || '') : ''
 		},
 
 		/**
