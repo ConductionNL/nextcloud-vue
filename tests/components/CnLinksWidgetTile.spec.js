@@ -4,6 +4,8 @@
  */
 
 import { mount } from '@vue/test-utils'
+import { readFileSync } from 'fs'
+import { resolve } from 'path'
 import CnLinksWidget from '@/components/CnLinksWidget/CnLinksWidget.vue'
 
 function render(links, extra = {}) {
@@ -27,5 +29,11 @@ describe('CnLinksWidget tile layout', () => {
 		const wrapper = render([{ label: 'Files', url: '/apps/files' }], { linkLayout: undefined })
 		expect(wrapper.find('.cn-links-widget__link--card').exists()).toBe(true)
 		expect(wrapper.find('.cn-links-widget__link--tile').exists()).toBe(false)
+	})
+
+	it('lets a placement align the tile content and colour the label, defaulting to today', () => {
+		const css = readFileSync(resolve(__dirname, '../../src/components/CnLinksWidget/CnLinksWidget.vue'), 'utf8')
+		expect(css).toMatch(/\.cn-links-widget__link--tile \{[^}]*justify-content: var\(--cn-links-widget-tile-justify, center\);/)
+		expect(css).toMatch(/\.cn-links-widget__link--tile \.cn-links-widget__label \{[^}]*color: var\(--cn-links-widget-tile-label-color, inherit\);/)
 	})
 })

@@ -480,7 +480,8 @@ export default {
 
 .cn-links-widget__link--tile {
 	flex-direction: column;
-	justify-content: center;
+	/* flex-start puts the icon at the tile's top padding, whatever the row height. */
+	justify-content: var(--cn-links-widget-tile-justify, center);
 	gap: 10px;
 	padding: 18px 12px 16px;
 	border: 1px solid var(--color-border);
@@ -508,6 +509,7 @@ export default {
 
 .cn-links-widget__link--tile .cn-links-widget__label {
 	white-space: normal;
+	color: var(--cn-links-widget-tile-label-color, inherit);
 }
 
 /* `text-card`: a plain card without icon, label and description stacked,
