@@ -38,9 +38,18 @@ describe('workspaceDefaults', () => {
 		expect(workspaceDefaults([{ ...gated, content: { ...gated.content, seedDefault: true } }])).toEqual({ scope: 'mine' })
 	})
 
-	it('skips toggles, multiple choices, other widgets, no default, and the first writer of a key wins', () => {
+	it('seeds a switch with the value it starts with: the address, else its default, else off', () => {
+		const toggle = { type: 'workspace-filter', content: { style: 'toggle', control: 'checkbox', writes: '@workspace.showDone', urlKey: 'done' } }
+		expect(workspaceDefaults([toggle])).toEqual({ showDone: false })
+		expect(workspaceDefaults([toggle], { done: 'true' })).toEqual({ showDone: true })
+		expect(workspaceDefaults([toggle], { done: 'maybe' })).toEqual({ showDone: false })
+		expect(workspaceDefaults([{ type: 'workspace-filter', content: { style: 'toggle', writes: '@workspace.a', default: 'on' } }])).toEqual({ a: 'on' })
+		expect(workspaceDefaults([{ type: 'workspace-filter', content: { style: 'toggle', writes: '@workspace.a', onValue: 'yes', offValue: 'no', urlKey: 'a' } }], { a: 'yes' })).toEqual({ a: 'yes' })
+		expect(workspaceDefaults([{ type: 'workspace-filter', content: { layout: 'bar', controls: [toggle.content] } }])).toEqual({ showDone: false })
+	})
+
+	it('skips multiple choices, other widgets, no default, and the first writer of a key wins', () => {
 		expect(workspaceDefaults([
-			{ type: 'workspace-filter', content: { style: 'toggle', writes: '@workspace.a', default: 'on' } },
 			{ type: 'workspace-filter', content: { writes: '@workspace.b', multiple: true, default: 'x' } },
 			{ type: 'workspace-filter', content: { writes: '@workspace.c' } },
 			{ type: 'workspace-filter', content: { writes: '@workspace.d', default: 'previous' } },

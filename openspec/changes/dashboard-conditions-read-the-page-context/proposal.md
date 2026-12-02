@@ -16,3 +16,5 @@ serial request wave at the end of every load. A page control the condition names
   condition's answer (`rememberEndpointResponse`, change condition-reads-shared-with-endpoint-sources).
 - A condition is read again when it, or a page value it names, changes, and only that condition; an older read of a
   condition never overwrites a newer one, and the page settles once every condition's newest read is in.
+- A `toggle` workspace filter seeds the value it starts with (address, `default`, else off) like the other filters,
+  so `done=@workspace.showDone` reads `done=false` the first time instead of `done=` and again once the switch mounts.

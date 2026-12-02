@@ -26,3 +26,15 @@ conditions again for that change.
 - **WHEN** the reader sets the scope to `team`
 - **THEN** that condition SHALL be read again with `scope=team`, and a condition naming no page value SHALL NOT be read again
 - @e2e exclude {request count; covered by tests/components/CnDashboardPageConditionContext.spec.js}
+
+### Requirement: A switch holds its value before the widgets read
+
+A page's workspace SHALL start with the value each `toggle` workspace filter starts with (the on or off value its
+`urlKey` names in the address, else its `default`, else its off value), so a widget or condition naming that key reads
+with it the first time instead of with an empty value and again once the switch mounts.
+
+#### Scenario: Show completed starts off
+- **GIVEN** a page with a `toggle` filter writing `@workspace.showDone` and a widget reading `done=@workspace.showDone`
+- **WHEN** the page opens without `done` in the address
+- **THEN** the widget's first read SHALL carry `done=false`
+- @e2e exclude {request shape; covered by tests/utils/workspaceDefaults.spec.js}
