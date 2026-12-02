@@ -1021,6 +1021,7 @@ export default {
 				data: {
 					stepType: node.type,
 					label: this.nodeLabel(node),
+					ariaLabel: () => this.nodeAccessibleName(node),
 					named: Boolean(this.nodeName(node)),
 					summary: this.nodeSummary(node),
 					badge: this.nodeBadge ? this.nodeBadge(node) : null,
@@ -2557,6 +2558,45 @@ export default {
 		 */
 		nodeLabel(node) {
 			return this.nodeName(node) || this.nodeSummary(node) || this.t('nextcloud-vue', 'not configured')
+		},
+
+		/**
+		 * What a step's node shows, in the order the `#node` body draws it, so
+		 * its accessible name holds its visible text (WCAG 2.5.3).
+		 *
+		 * @param {object} node The node.
+		 * @return {string} The accessible name.
+		 */
+		nodeAccessibleName(node) {
+			const badge = this.nodeBadge ? this.nodeBadge(node) : null
+			const parts = [this.nodeLabel(node)]
+			if (badge) {
+				parts.push(badge.label)
+			} else {
+				parts.unshift(this.typeLabel(node.type))
+				if (this.nodeName(node)) {
+					parts.push(this.nodeSummary(node))
+				}
+			}
+			if (this.formDriftOf(node).length) {
+				parts.push(this.t('nextcloud-vue', 'Form out of date'))
+			}
+			if (this.isUnknown(node.type)) {
+				parts.push(this.t('nextcloud-vue', 'Unknown step'))
+			}
+			const lines = this.runLinesOf(node.id)
+			const state = this.runStateOf(node.id)
+			if (lines) {
+				parts.push(String(lines))
+			}
+			if (state) {
+				parts.push(this.runStateLabel(state))
+			}
+			// The count says what it counts after the visible text.
+			if (lines) {
+				parts.push(this.runLinesLabel(node.id))
+			}
+			return parts.filter(Boolean).join(', ')
 		},
 	},
 }

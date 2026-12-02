@@ -5337,6 +5337,8 @@ export default {
 			refLooks: {},
 			/** Whether the list's first load is over, so a change of its total is a real one (onlyFirstTotalArrived). */
 			countsFirstLoadDone: false,
+			/** The count key a load still in flight now answers, when only the first total moved: `{ from, to }`. */
+			countKeyCarried: null,
 			/** Count per tab-strip index, for the entries that asked for one; null = none. */
 			tabCounts: null,
 			countValueResults: {},
@@ -10801,6 +10803,9 @@ export default {
 			 */
 			handler(now, before) {
 				if (this.onlyFirstTotalArrived(now, before)) {
+					// The load asked under `before` still answers: it must not
+					// drop its counts because the key moved on.
+					this.countKeyCarried = { from: before, to: now }
 					return
 				}
 				this.loadFilterCounts()
@@ -11775,6 +11780,22 @@ export default {
 			return JSON.stringify({ ...next, t: 0 }) === JSON.stringify({ ...prev, t: 0 })
 		},
 
+		/**
+		 * Whether counts asked under `requestKey` still belong on the page: the
+		 * key is current, or only the list's first total moved it since.
+		 *
+		 * @param {string} requestKey The count key the load was asked under.
+		 * @return {boolean} True when the counts may be shown.
+		 */
+		countAnswersCurrentKey(requestKey) {
+			const current = this.countRequestKey
+			if (requestKey === current) {
+				return true
+			}
+			const carried = this.countKeyCarried
+			return carried !== null && carried.from === requestKey && carried.to === current
+		},
+
 		async loadFilterCounts() {
 			const requestKey = this.countRequestKey
 			if (this.isNamedSource) {
@@ -11813,7 +11834,7 @@ export default {
 			// and that newer load counts instead).
 			if (usesMyTeam(request.entries) || usesMyTeam(request.baseFilter)) {
 				await loadMyTeam().catch(() => null)
-				if (requestKey !== this.countRequestKey) {
+				if (!this.countAnswersCurrentKey(requestKey)) {
 					return
 				}
 				request = build()
@@ -11826,7 +11847,7 @@ export default {
 				// The chips count what the list shows: the list's own request.
 				via: 'list',
 			}, fetchFilterCounts)
-			if (requestKey !== this.countRequestKey) {
+			if (!this.countAnswersCurrentKey(requestKey)) {
 				return
 			}
 			const tabCounts = {}
