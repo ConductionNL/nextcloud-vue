@@ -179,10 +179,9 @@ jobs:
       # The shared default runs E2E only on promotions into beta/main. This
       # repository ran it on every pull request, and keeps doing so.
       e2e-promotion-only: false
-      # The suite is red today. Failing tests show in the Quality Report as
-      # ⚠️ failed, not blocking; every other failure in the E2E job still
-      # blocks. Set to true once the suite is green.
-      e2e-blocking: false
+      # E2E is a required gate: a failing test reds the shard and the Quality
+      # Report.
+      e2e-blocking: true
 
   # The third script this repository defines that no gate ran. It could not go
   # into `frontend-checks` with the others: it needs a built `dist/`, and each
