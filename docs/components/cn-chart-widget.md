@@ -228,6 +228,12 @@ An endpoint that answers an object of label: value pairs (pipelinq's `/api/rappo
 "endpointSource": { "url": "/apps/pipelinq/api/rapportage/channels", "responsePath": "distribution", "entries": true, "entriesName": "Contacts", "entryLabels": { "telefoon": "Phone", "email": "Email" } }
 ```
 
+For an array answer, `sort: "asc"` or `"desc"` orders the items by the first series' value (default: the answer's order), and `labels` (`{ "<answered label>": "<shown label>" }`) shows a shorter word for a label through the host's translate; a label it does not name stays as answered:
+
+```json
+"endpointSource": { "url": "/apps/dossiq/api/doorlooptijd/metrics", "responsePath": "caseTypeBreakdown", "labelsPath": "title", "sort": "asc", "labels": { "Inschrijving buitenlandse rechtspersoon": "Buitenlandse rechtspersoon" }, "series": [{ "name": "werkdagen", "path": "avgWorkingHours", "scale": 0.125 }] }
+```
+
 Pie-family charts (`pie` / `donut` / `radialBar`) flatten the FIRST mapped series into the flat value array ApexCharts expects. `params` re-resolve + the chart refetches when the dashboard date range changes (the page publishes `dateFrom` / `dateTo` / `datePreset` into the workspace context).
 
 
@@ -458,7 +464,7 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 | `barListAvatars` | Boolean | `false` | A `bar-list` of people: a 28px round avatar with the initials before each label (first letter of the first word and of the next capitalised word), rows 42px apart (LpTeamLead "Werkvoorraad per medewerker"). False draws labels only. |
 | `barListFilter` | Boolean | `false` | The `bar-list` of a filtering dashboard (LpDemoDrilldown "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px apart, the chosen row bold with a darker bar instead of a ring, the footnote under a rule. False keeps the compact list. |
 | `barListTotal` | String | `''` | A line over a `bar-list` that sums its rows, in the host's words with `{total}` for the bold sum (`'Totaal {total} meldingen'`). With `groupBy.limit` the sum still covers every group. Empty draws no line. |
-| `barNorm` | Object | `null` | A norm for a `bar-list`: `{ value?, valuePath?, direction?: 'above'\|'below', tone?: 'warning'\|'error' }`. A row past the norm draws its bar and value in the tone colour, and each track gets a mark at the norm. `valuePath` reads the norm from the endpoint answer. Null draws no norm. |
+| `barNorm` | Object | `null` | A norm for a `bar-list`: `{ value?, valuePath?, direction?: 'above'\|'below', tone?: 'warning'\|'error', mark?: boolean }`. A row past the norm draws its bar and value in the tone colour, and each track gets a mark at the norm. `valuePath` reads the norm from the endpoint answer. `mark: false` keeps the colouring without the mark. Null draws no norm. |
 
 The chart also subscribes to `cn:page:refresh`, the channel the **page-level** Refresh action broadcasts on (`CnDashboardPage` / `CnDetailPage`). That one carries no widget id — a page refresh refreshes everything on the page — so a chart placed without a `widgetId` still reloads.
 
