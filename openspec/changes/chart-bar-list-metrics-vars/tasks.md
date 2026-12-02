@@ -1,0 +1,4 @@
+- [x] CSS variables on the bar-list rules with today's values as fallback
+- [x] jest (CnChartWidgetBarListMetricsVars, avatars and wide specs read the fallbacks)
+- [x] docs (docs/components/cn-chart-widget.md)
+- [ ] launchpad: set the variables on the kvk teamleider bar lists after the release

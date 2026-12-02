@@ -168,6 +168,8 @@ The categorical `groupBy` form takes `users: true` when its keys are Nextcloud u
 dataSource: { register: 'dossiq', schema: 'case', groupBy: { field: 'assignee', metric: 'count', sort: 'desc', limit: 8, users: true } }
 ```
 
+A host can set the row metrics of a `bar-list` with CSS variables on a parent element (launchpad `styleConfig.cssVars`): `--cn-chart-bar-list-gap` (row gap; 10px, wide 12px, avatars 14px), `--cn-chart-bar-line-columns` (the label, track and value columns of the default and wide lists), `--cn-chart-bar-track-height` (14px, wide 12px), `--cn-chart-bar-track-radius` (4px, wide 6px) and `--cn-chart-bar-value-weight` (600). Unset, each keeps the value in brackets.
+
 A `bar-list` fed by the categorical `groupBy` form takes `flag: { filter, tone?, label? }` to mark rows by a second filter. The widget reads a second grouped count with `flag.filter` added to the source's filter (the cases over their deadline). A row with at least one flagged record draws its bar in the flag tone (`error`, the default, or `warning`; CSS variable `--cn-chart-bar-flag-color`) and the flagged count, muted, before its value (`--cn-chart-bar-flag-count-color`, `--cn-chart-bar-flag-count-weight`). `label` (through the host's translate, `{n}` for the count) titles that number. A row without flagged records, or a failed second read, draws as before.
 
 ```js

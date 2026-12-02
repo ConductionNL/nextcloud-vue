@@ -53,7 +53,7 @@ describe('CnChartWidget bar-list: avatars', () => {
 	})
 
 	it('draws a 28px round avatar in theme colours, rows 14px apart', () => {
-		expect(rule('.cn-chart-widget__bar-list--avatars')).toContain('gap: 14px;')
+		expect(rule('.cn-chart-widget__bar-list--avatars')).toContain('gap: var(--cn-chart-bar-list-gap, 14px);')
 		const avatar = rule('.cn-chart-widget__bar-avatar')
 		expect(avatar).toContain('width: 28px;')
 		expect(avatar).toContain('height: 28px;')
