@@ -18,6 +18,7 @@
 			'cn-widget-wrapper--high-contrast': highContrast,
 			'cn-widget-wrapper--side-title': titleTone === 'side',
 			'cn-widget-wrapper--collapsed': isCollapsed,
+			'cn-widget-wrapper--single-row': singleRow,
 		}"
 		:data-cn-high-contrast="highContrast ? 'true' : undefined"
 		:aria-busy="loading ? 'true' : undefined"
@@ -433,6 +434,16 @@ export default {
 		 * row, instead of squeezing it (widget `headerWrap`).
 		 */
 		headerWrap: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Lay the card out as one row: the title group, then the body, then the
+		 * header actions (header link, menu) at the end. For a strip such as a
+		 * team bar: title, presence line, initials, link (widget `singleRow`).
+		 */
+		singleRow: {
 			type: Boolean,
 			default: false,
 		},
@@ -1635,6 +1646,38 @@ export default {
 
 .cn-widget-wrapper__header--wrap {
 	flex-wrap: wrap;
+}
+
+/* `singleRow`: header left group, body and header actions as one wrapping row.
+   The header box dissolves (display: contents) so its children join the row;
+   the card padding replaces the header band and the content padding. Theme
+   hooks: --cn-widget-single-row-padding, --cn-widget-single-row-gap and
+   --cn-widget-single-row-body-offset (extra space before the body). */
+.cn-widget-wrapper--single-row {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--cn-widget-single-row-gap, 16px);
+	padding: var(--cn-widget-single-row-padding, 18px 22px);
+}
+
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__header {
+	display: contents;
+}
+
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__content {
+	order: 1;
+	flex: 0 1 auto;
+	min-width: 0;
+	padding: 0;
+	overflow: visible;
+	margin-inline-start: var(--cn-widget-single-row-body-offset, 0);
+}
+
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__header > .cn-widget-wrapper__actions {
+	order: 2;
+	align-items: center;
+	margin-inline-start: auto;
 }
 
 /* Actions with no title beside them. `header-left` is not rendered at all in

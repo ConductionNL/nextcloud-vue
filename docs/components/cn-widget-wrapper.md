@@ -255,6 +255,12 @@ Event `toggle-collapse` carries the state asked for (`true` = fold). On a dashbo
 |---|---|---|---|
 | `headerWrap` | `Boolean` | `false` | Lets the header actions drop to a row of their own when the title and subtitle fill the header, instead of squeezing them. A widget definition sets it as `headerWrap: true` (DqZaaktypeOverzicht Rechten). |
 
+## One row (`singleRow`)
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `singleRow` | `Boolean` | `false` | Lays the card out as one wrapping row: the title group (icon, title, `title-meta`), then the body, then the header actions (header link, `actions` slot, menu) at the far end. The header band's padding and rule give way to one card padding. For a strip such as a team bar (kvk/LpStart: title, presence line, initials, "Ruud Hofstede is teamleider · weekstart ..."). Theme hooks: `--cn-widget-single-row-padding` (`18px 22px`), `--cn-widget-single-row-gap` (`16px`), `--cn-widget-single-row-body-offset` (`0`). |
+
 ## A text link in the header (`headerLink`)
 
 | Prop | Type | Default | Description |
