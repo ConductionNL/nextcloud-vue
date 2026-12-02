@@ -98,7 +98,7 @@ const ICON_PX = Object.freeze({ small: 24, medium: 40, large: 64 })
  * Empty sections are filtered at render time but retained in config. Icon
  * resolution: URL-shaped icons render as `<img>`, otherwise registry names
  * route through {@link CnWidgetIcon}, and an empty or unknown icon draws the
- * link glyph. The grid column count is clamped 1–6 (default 3). In a new tab,
+ * link glyph. The grid column count is clamped 1–8 (default 3). In a new tab,
  * external URLs use `rel="noopener noreferrer"` and internal ones
  * `rel="opener"`; edit-mode clicks are suppressed.
  *
@@ -148,7 +148,7 @@ export default {
 		},
 
 		/**
-		 * The grid column count, clamped to 1–6 (default 3).
+		 * The grid column count, clamped to 1–8 (default 3).
 		 *
 		 * @return {number} the column count.
 		 */
@@ -157,7 +157,7 @@ export default {
 			if (!Number.isFinite(raw)) {
 				return 3
 			}
-			return Math.max(1, Math.min(6, Math.round(raw)))
+			return Math.max(1, Math.min(8, Math.round(raw)))
 		},
 
 		/**
