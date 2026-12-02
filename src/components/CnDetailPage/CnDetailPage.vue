@@ -412,6 +412,7 @@
 					:href="headerRecordPrimaryEntry.href || undefined"
 					:target="headerRecordPrimaryEntry.href ? (headerRecordPrimaryEntry.linkTarget || undefined) : undefined"
 					:disabled="headerRecordPrimaryEntry.disabled"
+					:title="(headerRecordPrimaryEntry.disabled && headerRecordPrimaryEntry.disabledReason) || undefined"
 					data-testid="cn-detail-page-record-primary"
 					@click="onRecordPrimaryClick">
 					<template v-if="headerRecordPrimaryEntry.iconName" #icon>
