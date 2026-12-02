@@ -23,6 +23,14 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 { "type": "people", "content": { "layout": "avatars", "highlightUsers": ["ruud.hofstede"], "presenceSummary": true, "showSearch": false } }
 ```
 
+## List initials
+
+With `layout: 'list'`, `listAvatar: 'initials'` starts each row with a filled initials badge (32px, primary light) instead of the profile picture; the default is `'image'`, and `showFields.avatar: false` hides either. Badge size and colours are CSS variables: `--cn-people-list-initials-size`, `--cn-people-list-initials-bg` / `-fg`, `--cn-people-list-initials-font-size`. The gap between badge, name and status is `--cn-people-list-gap` (8px). In the board look the row reads `--cn-people-list-row-padding` (10px 0), `--cn-people-list-name-size` (15px), `--cn-people-list-name-weight` (700) and `--cn-people-list-sub-size` (13px).
+
+```json
+{ "type": "people", "content": { "layout": "list", "listAvatar": "initials", "showFields": { "role": true, "status": true } } }
+```
+
 ## Presence
 
 `showFields.status: true` shows each person's Nextcloud user status at the end of the row (card and list layouts): their own status message with its emoji ("🏠 Thuis"), else Present, Away, Do not disturb or Offline, in the success, warning, error or muted colour. `presenceSummary: true` puts "9 of 11 present" over the list; present means online, away or do not disturb, out of everyone listed. Both are off by default. With `presenceSummaryPlacement: 'header'` the widget does not draw the line but emits it as `header` (`{ note }`), for a host that shows it right of the card title; any other value keeps it over the list.

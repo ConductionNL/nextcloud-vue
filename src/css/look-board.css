@@ -3028,20 +3028,20 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 }
 
 .cn-look-board .cn-people-widget--list:not(.cn-look-nextcloud *) .cn-people-widget__item {
-	padding: 10px 0;
+	padding: var(--cn-people-list-row-padding, 10px 0);
 	border: none;
 	border-top: 1px solid var(--cn-board-hairline);
 	border-radius: 0;
 }
 
 .cn-look-board .cn-people-widget--list:not(.cn-look-nextcloud *) .cn-people-widget__name {
-	font-size: 15px;
-	font-weight: 700;
+	font-size: var(--cn-people-list-name-size, 15px);
+	font-weight: var(--cn-people-list-name-weight, 700);
 	line-height: normal;
 }
 
 .cn-look-board .cn-people-widget--list:not(.cn-look-nextcloud *) .cn-people-widget__sub {
-	font-size: 13px;
+	font-size: var(--cn-people-list-sub-size, 13px);
 	line-height: normal;
 	color: var(--color-text-maxcontrast);
 }
