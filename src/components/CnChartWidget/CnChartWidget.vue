@@ -69,7 +69,7 @@
 			<p v-if="barListTotalParts" class="cn-chart-widget__bar-total" data-testid="cn-chart-widget-bar-total">
 				{{ barListTotalParts.before }}<strong>{{ barListTotalParts.value }}</strong>{{ barListTotalParts.after }}
 			</p>
-			<ul class="cn-chart-widget__bar-list" :class="{ 'cn-chart-widget__bar-list--value-at-end': barValueAtEnd, 'cn-chart-widget__bar-list--wide': barListWide, 'cn-chart-widget__bar-list--filter': barListFilter }">
+			<ul class="cn-chart-widget__bar-list" :class="{ 'cn-chart-widget__bar-list--value-at-end': barValueAtEnd, 'cn-chart-widget__bar-list--wide': barListWide, 'cn-chart-widget__bar-list--filter': barListFilter, 'cn-chart-widget__bar-list--avatars': barListAvatars }">
 				<li
 					v-for="row in barListRows"
 					:key="row.index"
@@ -85,7 +85,11 @@
 						:data-selected="row.selected ? 'true' : null"
 						data-testid="cn-chart-widget-bar-row"
 						@click="row.drill ? onDataPointSelection(null, null, { dataPointIndex: row.index }) : null">
-						<span class="cn-chart-widget__bar-label">{{ row.label }}</span>
+						<span v-if="barListAvatars" class="cn-chart-widget__bar-who">
+							<span class="cn-chart-widget__bar-avatar" aria-hidden="true" data-testid="cn-chart-widget-bar-avatar">{{ row.initials }}</span>
+							<span class="cn-chart-widget__bar-label">{{ row.label }}</span>
+						</span>
+						<span v-else class="cn-chart-widget__bar-label">{{ row.label }}</span>
 						<span v-if="barValueAtEnd" class="cn-chart-widget__bar-track">
 							<span class="cn-chart-widget__bar-fill" aria-hidden="true" :style="{ flexBasis: `${row.share}%` }" />
 							<span class="cn-chart-widget__bar-value">{{ row.text }}</span>
@@ -208,6 +212,7 @@ import { resolveNextcloudUser } from '../../utils/userAutocomplete.js'
 import { userLocale } from '../../utils/userLocale.js'
 import { CnEndpointNotice } from '../CnEndpointNotice/index.js'
 import { loadApexCharts, loadedApexCharts } from './apexChartsLoader.js'
+import { barListInitials } from './barListInitials.js'
 import { hostSelectionOptions, markSelectedMarks, redrawHooks, selectedIndicesOf } from './chartSelection.js'
 import { attachChartShadow, createChartContainer, keepSvgMeasurerInShadow } from './chartShadow.js'
 
@@ -555,6 +560,20 @@ export default {
 		 * @spec openspec/changes/chart-bar-list-wide/specs/chart-bar-list-wide/spec.md
 		 */
 		barListWide: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * A `bar-list` of people: a 28px round avatar with the person's
+		 * initials before each label, and rows 42px apart (LpTeamLead
+		 * "Werkvoorraad per medewerker"). Initials come from the label: the
+		 * first letter of the first word and of the next capitalised word
+		 * ("Lotte de Graaf" reads LG). False, the default, draws labels only.
+		 *
+		 * @spec openspec/changes/chart-bar-list-avatars/specs/chart-bar-list-avatars/spec.md#requirement-a-bar-list-can-show-an-avatar-per-row
+		 */
+		barListAvatars: {
 			type: Boolean,
 			default: false,
 		},
@@ -1799,6 +1818,7 @@ export default {
 				overNorm: norm !== null && (below ? value < norm : value > norm),
 				index,
 				label: String(labels[index] ?? ''),
+				initials: this.barListAvatars ? barListInitials(labels[index]) : '',
 				share: max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0,
 				text: this.formatPlain(value),
 				drill: drill && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY,
@@ -3628,6 +3648,34 @@ export default {
 .cn-chart-widget__bar-list--wide .cn-chart-widget__bar-track {
 	height: 12px;
 	border-radius: 6px;
+}
+
+/* `barListAvatars`: a round initials avatar before each label, rows 42px
+   apart (LpTeamLead "Werkvoorraad per medewerker"). */
+.cn-chart-widget__bar-list--avatars {
+	gap: 14px;
+}
+
+.cn-chart-widget__bar-who {
+	align-items: center;
+	display: flex;
+	gap: 10px;
+	min-width: 0;
+}
+
+.cn-chart-widget__bar-avatar {
+	align-items: center;
+	background: var(--color-primary-element-light);
+	border-radius: 50%;
+	color: var(--color-primary-element-light-text, var(--color-primary-element));
+	display: inline-flex;
+	flex: none;
+	font-size: 11px;
+	font-weight: 700;
+	height: 28px;
+	justify-content: center;
+	line-height: 1;
+	width: 28px;
 }
 
 /* `barListTotal`: the sum over the rows. */
