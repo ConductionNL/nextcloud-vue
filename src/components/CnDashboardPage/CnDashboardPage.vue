@@ -1275,7 +1275,7 @@ import { getCurrentUser } from '@nextcloud/auth'
 import { emit as emitOnBus, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActionInput, NcActionLink, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
-import { defineAsyncComponent, getCurrentInstance, inject, provide, ref, watch } from 'vue'
+import { defineAsyncComponent, getCurrentInstance, inject, markRaw, provide, ref, watch } from 'vue'
 import CalendarRange from 'vue-material-design-icons/CalendarRange.vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
@@ -1320,7 +1320,7 @@ import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { generatedPageFilterOptions, periodText, rangePeriodText } from '../../utils/periodOptions.js'
 import { isOptionalUnresolved, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { userLocale } from '../../utils/userLocale.js'
-import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, readVisibleWhenValue } from '../../utils/visibleWhen.js'
+import { compareVisibleWhen, conditionTokenValues, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, readVisibleWhenValue } from '../../utils/visibleWhen.js'
 import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
 import { getTranslatableContentPaths, readWidgetReaderLanguage, resolveWidgetContent, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
@@ -2793,6 +2793,13 @@ export default {
 			 * conditional endpoint on every keystroke.
 			 */
 			widgetEvalSignature: null,
+			/**
+			 * Per widget id: the condition and page values it was last read
+			 * with, the run that read it, and that read while it runs. A page
+			 * control that changes reads again only the conditions naming it.
+			 * Not reactive: nothing renders from it.
+			 */
+			widgetEvalByDef: markRaw({}),
 		}
 	},
 
@@ -3876,6 +3883,17 @@ export default {
 
 		/** A view's widgets carry predicates too. */
 		views: {
+			deep: true,
+			handler() {
+				this.evaluateWidgetConditions()
+			},
+		},
+
+		/**
+		 * A page control changed: a condition naming that value
+		 * (`@workspace.<key>`) is read again; the others keep their verdict.
+		 */
+		workspaceContext: {
 			deep: true,
 			handler() {
 				this.evaluateWidgetConditions()
@@ -5381,11 +5399,19 @@ export default {
 			const conditional = defs.filter((def) => def && def.id && def.type
 				&& this.widgetDisplayConfig(def).visibleWhen
 				&& !isWorkspaceCondition(this.widgetDisplayConfig(def).visibleWhen))
-			// Skip when the CONDITIONAL SET is unchanged: the deep `widgets`
-			// watch fires on any def edit, but only an added/removed/edited
-			// predicate warrants refetching every conditional endpoint.
+			// The page's token context, so `@workspace.<key>` in a condition
+			// reads the value the widget it gates reads (and a gated widget
+			// whose endpointSource names the same url is served this answer).
+			const ctx = this.sectionContext
+			// A condition is read again only when it, or a page value it
+			// names, changed: the deep `widgets` watch fires on any def edit
+			// and the workspace watch on any page control.
+			const sigOf = (def) => {
+				const cond = this.widgetDisplayConfig(def).visibleWhen
+				return JSON.stringify([cond, conditionTokenValues(cond, ctx)])
+			}
 			const signature = JSON.stringify(conditional
-				.map((def) => [def.id, this.widgetDisplayConfig(def).visibleWhen])
+				.map((def) => [def.id, sigOf(def)])
 				.sort((a, b) => String(a[0]).localeCompare(String(b[0]))))
 			if (signature === this.widgetEvalSignature && this.widgetConditionsSettled) {
 				return
@@ -5396,42 +5422,24 @@ export default {
 				this.widgetConditionsSettled = true
 				return
 			}
-			await Promise.all(conditional.map(async (def) => {
-				const cond = this.widgetDisplayConfig(def).visibleWhen
-				let outcome
-				try {
-					// `sink` keeps the first row of a source query, for a banner that names it.
-					// `appInstalled` is a precondition: on its own it is the whole
-					// condition, which readVisibleWhenValue() cannot read (it has no
-					// endpoint, source or field), so it goes to evaluateVisibleWhen()
-					// like a composition; next to a query it gates that query.
-					const needsApp = typeof cond.appInstalled === 'string' && cond.appInstalled !== ''
-					if (isComposition(cond) || (needsApp && !cond.endpoint && !cond.source && !cond.field)) {
-						outcome = { met: await evaluateVisibleWhen(cond), value: null }
-					} else if (needsApp && !isAppInstalled(cond.appInstalled)) {
-						outcome = { met: false, value: null }
-					} else {
-						const sink = {}
-						const value = await readVisibleWhenValue(cond, undefined, sink)
-						outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value), value }
-						if (sink.row) {
-							outcome.row = sink.row
-						}
+			const byDef = this.widgetEvalByDef
+			for (const def of conditional) {
+				const sig = sigOf(def)
+				if (byDef[def.id] && byDef[def.id].sig === sig) {
+					continue
+				}
+				const entry = { sig, seq, read: null }
+				byDef[def.id] = entry
+				entry.read = this.readWidgetCondition(def, ctx).then((outcome) => {
+					// A newer read of this condition owns its verdict now.
+					if (byDef[def.id] === entry) {
+						this.widgetConditionOutcome[def.id] = outcome
 					}
-				} catch (error) {
-					// Fail-safe: not met. But the failure is kept, and said
-					// out loud: a failed count and "nothing to report" look
-					// the same on screen.
-					outcome = { met: false, value: null, failed: true, reason: typeof error?.message === 'string' ? error.message : String(error ?? '') }
-					// eslint-disable-next-line no-console
-					console.warn(`[CnDashboardPage] visibleWhen of widget "${def.id}" could not be evaluated:`, error?.message || error)
-				}
-				// A newer run owns the map now — a stale verdict (possibly for
-				// a def that no longer exists) must not overwrite its writes.
-				if (seq === this.widgetEvalSeq) {
-					this.widgetConditionOutcome[def.id] = outcome
-				}
-			}))
+				})
+			}
+			// Settle once every condition's newest read is in, including
+			// one an earlier run started and this run did not repeat.
+			await Promise.all(Object.values(byDef).map((entry) => entry.read))
 			if (seq !== this.widgetEvalSeq) {
 				return
 			}
@@ -5444,7 +5452,54 @@ export default {
 					delete this.widgetConditionOutcome[id]
 				}
 			}
+			for (const id of Object.keys(byDef)) {
+				if (!live.has(id)) {
+					delete byDef[id]
+				}
+			}
 			this.widgetConditionsSettled = true
+		},
+
+		/**
+		 * Read one widget's `visibleWhen` into an outcome: the verdict and
+		 * the raw field value (and the first row of a source query). Any
+		 * failure is an unmet outcome that carries `failed` and the `reason`.
+		 *
+		 * @param {object} def The widget def.
+		 * @param {object} ctx The page's token context.
+		 * @return {Promise<{met: boolean, value: unknown, row?: object, failed?: boolean, reason?: string}>}
+		 * @spec openspec/changes/dashboard-conditions-read-the-page-context/specs/visible-when-reads/spec.md#requirement-a-dashboard-condition-reads-with-the-page-context
+		 */
+		async readWidgetCondition(def, ctx) {
+			const cond = this.widgetDisplayConfig(def).visibleWhen
+			try {
+				// `sink` keeps the first row of a source query, for a banner that names it.
+				// `appInstalled` is a precondition: on its own it is the whole
+				// condition, which readVisibleWhenValue() cannot read (it has no
+				// endpoint, source or field), so it goes to evaluateVisibleWhen()
+				// like a composition; next to a query it gates that query.
+				const needsApp = typeof cond.appInstalled === 'string' && cond.appInstalled !== ''
+				if (isComposition(cond) || (needsApp && !cond.endpoint && !cond.source && !cond.field)) {
+					return { met: await evaluateVisibleWhen(cond, ctx), value: null }
+				}
+				if (needsApp && !isAppInstalled(cond.appInstalled)) {
+					return { met: false, value: null }
+				}
+				const sink = {}
+				const value = await readVisibleWhenValue(cond, ctx, sink)
+				const outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value), value }
+				if (sink.row) {
+					outcome.row = sink.row
+				}
+				return outcome
+			} catch (error) {
+				// Fail-safe: not met. But the failure is kept, and said
+				// out loud: a failed count and "nothing to report" look
+				// the same on screen.
+				// eslint-disable-next-line no-console
+				console.warn(`[CnDashboardPage] visibleWhen of widget "${def.id}" could not be evaluated:`, error?.message || error)
+				return { met: false, value: null, failed: true, reason: typeof error?.message === 'string' ? error.message : String(error ?? '') }
+			}
 		},
 
 		/**

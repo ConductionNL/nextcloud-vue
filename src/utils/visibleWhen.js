@@ -190,6 +190,32 @@ function isReaderGroupsOnly(cond) {
 }
 
 /**
+ * The page values a condition names through `@workspace.<key>` /
+ * `@page.<key>` / `@config.<key>` tokens, as `{ token: value }`. A caller
+ * that remembers which conditions it evaluated keys them on this too, so a
+ * changed page control reads the condition again with its new value.
+ *
+ * @param {object|null} cond The visibleWhen condition.
+ * @param {{workspace?: object, config?: object}} [ctx] The caller's token context.
+ * @return {object} The named tokens and their current values (empty when none).
+ * @spec openspec/changes/dashboard-conditions-read-the-page-context/specs/visible-when-reads/spec.md#requirement-a-dashboard-condition-reads-with-the-page-context
+ */
+export function conditionTokenValues(cond, ctx) {
+	const out = {}
+	if (!cond || typeof cond !== 'object') {
+		return out
+	}
+	const text = JSON.stringify(cond)
+	const workspace = (ctx && ctx.workspace) || {}
+	const config = (ctx && ctx.config) || {}
+	for (const [token, ns, key] of text.matchAll(/@(workspace|page|config)\.([A-Za-z0-9_]+)/g)) {
+		const value = ns === 'config' ? config[key] : workspace[key]
+		out[token] = value === undefined ? null : value
+	}
+	return out
+}
+
+/**
  * Whether a condition reads the page workspace context (`workspace: "<key>"`).
  * Such a condition is answered synchronously from the reactive bag, so a
  * widget appears and disappears the moment a page control writes its key
