@@ -74,8 +74,9 @@
 					v-for="row in barListRows"
 					:key="row.index"
 					class="cn-chart-widget__bar-row"
-					:class="{ [`cn-chart-widget__bar-row--over-norm cn-chart-widget__bar-row--${barNormTone}`]: row.overNorm }"
-					:data-over-norm="row.overNorm ? 'true' : null">
+					:class="{ [`cn-chart-widget__bar-row--over-norm cn-chart-widget__bar-row--${barNormTone}`]: row.overNorm, [`cn-chart-widget__bar-row--flagged cn-chart-widget__bar-row--flag-${barFlagTone}`]: row.flagged > 0 }"
+					:data-over-norm="row.overNorm ? 'true' : null"
+					:data-flagged="row.flagged > 0 ? String(row.flagged) : null">
 					<component
 						:is="row.drill ? 'button' : 'div'"
 						:type="row.drill ? 'button' : null"
@@ -103,7 +104,14 @@
 									data-testid="cn-chart-widget-bar-norm"
 									:style="{ insetInlineStart: `${barNormShare}%` }" />
 							</span>
-							<span class="cn-chart-widget__bar-value">{{ row.text }}</span>
+							<span class="cn-chart-widget__bar-value">
+								<span
+									v-if="row.flagged > 0"
+									class="cn-chart-widget__bar-flag-count"
+									:title="row.flagTitle || null"
+									data-testid="cn-chart-widget-bar-flag-count">{{ row.flagText }}</span>
+								{{ row.text }}
+							</span>
 						</template>
 					</component>
 				</li>
@@ -1814,8 +1822,15 @@ export default {
 			const drill = Boolean(this.drilldownDef && this.$router) || this.selectable
 			const norm = this.barNormValue
 			const below = this.barNorm && this.barNorm.direction === 'below'
+			const flagged = this.barListFlagged
+			const flagLabel = this.dataSource?.groupBy?.flag?.label
 			return values.map((value, index) => ({
 				overNorm: norm !== null && (below ? value < norm : value > norm),
+				flagged: flagged && flagged.length === values.length ? flagged[index] : 0,
+				flagText: flagged && flagged[index] > 0 ? this.formatPlain(flagged[index]) : '',
+				flagTitle: flagged && flagged[index] > 0 && typeof flagLabel === 'string' && flagLabel !== ''
+					? this.hostTranslate(flagLabel).replace('{n}', this.formatPlain(flagged[index]))
+					: '',
 				index,
 				label: String(labels[index] ?? ''),
 				initials: this.barListAvatars ? barListInitials(labels[index]) : '',
@@ -1880,6 +1895,28 @@ export default {
 		 */
 		barNormTone() {
 			return this.barNorm && this.barNorm.tone === 'error' ? 'error' : 'warning'
+		},
+
+		/**
+		 * Per `bar-list` row, how many of its records also match
+		 * `dataSource.groupBy.flag.filter` (e.g. the cases over their
+		 * deadline), index-aligned with the grouped rows; null without a flag.
+		 *
+		 * @return {number[]|null}
+		 * @spec openspec/changes/chart-bar-list-flag/specs/chart-bar-list-flag/spec.md#requirement-a-bar-list-can-flag-rows-by-a-second-filter
+		 */
+		barListFlagged() {
+			const data = this.groupByData
+			return data && Array.isArray(data.flagged) ? data.flagged : null
+		},
+
+		/**
+		 * The tone of a flagged `bar-list` row: `error` (default) or `warning`.
+		 *
+		 * @return {'error'|'warning'}
+		 */
+		barFlagTone() {
+			return this.dataSource?.groupBy?.flag?.tone === 'warning' ? 'warning' : 'error'
 		},
 
 		/**
@@ -2789,19 +2826,36 @@ export default {
 				if (gb.limit && !this.barListTotal) {
 					params.limit = gb.limit
 				}
-				const _f = resolveFilterTokens(ds.filter || {}, this.chartTokenCtx())
-				if (_f && typeof _f === 'object') {
-					for (const [k, v] of Object.entries(_f)) {
-						if (v && typeof v === 'object') {
-							for (const [op, ov] of Object.entries(v)) {
-								params[`filter[${k}][${op}]`] = ov
+				const addFilter = (target, filter) => {
+					const _f = resolveFilterTokens(filter || {}, this.chartTokenCtx())
+					if (_f && typeof _f === 'object') {
+						for (const [k, v] of Object.entries(_f)) {
+							if (v && typeof v === 'object') {
+								for (const [op, ov] of Object.entries(v)) {
+									target[`filter[${k}][${op}]`] = ov
+								}
+							} else if (v !== '' && v !== null && v !== undefined) {
+								target[`filter[${k}]`] = v
 							}
-						} else if (v !== '' && v !== null && v !== undefined) {
-							params[`filter[${k}]`] = v
 						}
 					}
 				}
+				addFilter(params, ds.filter)
+				// `flag`: a second grouped count under an extra filter (the
+				// records over their deadline), read beside the main one.
+				const flag = this.type === 'bar-list' && gb.flag && typeof gb.flag.filter === 'object' && gb.flag.filter !== null ? gb.flag : null
+				let flagRead = null
+				if (flag) {
+					const flagParams = { groupBy: gb.field, metric: 'count' }
+					addFilter(flagParams, ds.filter)
+					addFilter(flagParams, flag.filter)
+					flagRead = axios.get(url, { params: flagParams }).then(
+						(r) => (r && r.data && Array.isArray(r.data.groups) ? r.data.groups : null),
+						() => null,
+					)
+				}
 				const res = await axios.get(url, { params })
+				const flagGroups = flagRead ? await flagRead : null
 				if (requestKey !== this.groupByKey) {
 					return
 				}
@@ -2857,7 +2911,13 @@ export default {
 				if (['pie', 'donut', 'radialBar'].includes(this.type)) {
 					this.groupByData = { series: values, labels: keys, categories: keys, rawKeys }
 				} else {
-					this.groupByData = { series: [{ name: gb.metricField || gb.metric || 'count', data: values }], categories: keys, labels: keys, rawKeys, total }
+					const flagged = flagGroups
+						? rawKeys.map((key) => {
+								const hit = flagGroups.find((g) => (g.key === null || g.key === undefined ? '' : String(g.key)) === key)
+								return hit ? Number(hit.value) || 0 : 0
+							})
+						: undefined
+					this.groupByData = { series: [{ name: gb.metricField || gb.metric || 'count', data: values }], categories: keys, labels: keys, rawKeys, total, flagged }
 				}
 			} catch {
 				if (requestKey === this.groupByKey) {
@@ -3633,6 +3693,21 @@ export default {
 
 .cn-chart-widget__bar-row--error .cn-chart-widget__bar-value {
 	color: var(--color-error-text, var(--color-error));
+}
+
+/* `groupBy.flag`: a row with flagged records draws its bar in the flag
+   tone and the flagged count, muted, before its value. */
+.cn-chart-widget__bar-row--flag-error .cn-chart-widget__bar-fill {
+	background: var(--cn-chart-bar-flag-color, var(--color-error));
+}
+
+.cn-chart-widget__bar-row--flag-warning .cn-chart-widget__bar-fill {
+	background: var(--cn-chart-bar-flag-color, var(--color-warning));
+}
+
+.cn-chart-widget__bar-flag-count {
+	color: var(--cn-chart-bar-flag-count-color, var(--color-text-maxcontrast));
+	font-weight: var(--cn-chart-bar-flag-count-weight, 400);
 }
 
 /* `barListWide`: the boards' wide share list (DqTermijnen "Op tijd beslist

@@ -168,6 +168,12 @@ The categorical `groupBy` form takes `users: true` when its keys are Nextcloud u
 dataSource: { register: 'dossiq', schema: 'case', groupBy: { field: 'assignee', metric: 'count', sort: 'desc', limit: 8, users: true } }
 ```
 
+A `bar-list` fed by the categorical `groupBy` form takes `flag: { filter, tone?, label? }` to mark rows by a second filter. The widget reads a second grouped count with `flag.filter` added to the source's filter (the cases over their deadline). A row with at least one flagged record draws its bar in the flag tone (`error`, the default, or `warning`; CSS variable `--cn-chart-bar-flag-color`) and the flagged count, muted, before its value (`--cn-chart-bar-flag-count-color`, `--cn-chart-bar-flag-count-weight`). `label` (through the host's translate, `{n}` for the count) titles that number. A row without flagged records, or a failed second read, draws as before.
+
+```js
+groupBy: { field: 'assignee', sort: 'desc', limit: 8, users: true, flag: { filter: { deadline: { lt: '@today' } }, label: '{n} over tijd' } }
+```
+
 `mergeByLabel: true` folds the groups whose labels read the same into one bar or slice, summed, and only then sorts and keeps the `topN` (2.141.0). Status types are declared per case type, so each case type's "Received" is its own id; merged, they count as one "Received" bar. Every key behind a merged bar stays for the drilldown, which then puts all of them in the query as a list (`{ status: [id1, id2] }`); a bar with one key keeps a plain value. With `labelResolve`, merging resolves every group's label, not only the top N.
 
 ### Drilldown — segment/bar click → filtered route
