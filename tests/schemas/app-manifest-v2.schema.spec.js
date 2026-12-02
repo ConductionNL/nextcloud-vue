@@ -1490,7 +1490,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.214.0 lets an index page draw a segment switch beside its quick filters (segmentFilters, segmentFiltersLabel; index-page-segment-switch).
 		// 2.215.0 lets an index page filter on a field with a select before the search (filterSelects; index-page-filter-selects).
 		// 2.216.0 lets an index page draw its quick filters as underlined tabs (quickFilterStyle; quick-filter-tabs-style).
-		expect(schema.version).toBe('2.216.0')
+		// 2.217.0 lets an open-form action lay a layout served for a field's value over its form (layoutFrom; served-form-layout).
+		expect(schema.version).toBe('2.217.0')
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {
