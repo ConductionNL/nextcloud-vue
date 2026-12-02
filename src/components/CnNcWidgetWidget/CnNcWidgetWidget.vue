@@ -569,8 +569,10 @@ export default {
 		/**
 		 * Fetch the API fallback list directly from the OCS Dashboard
 		 * endpoint. Malformed or failed responses collapse to an empty list
-		 * (the empty state) instead of throwing.
+		 * (the empty state) instead of throwing. Asks v2 first, then v1 for a
+		 * widget that only v1 serves.
 		 *
+		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
 		 * @return {Promise<void>}
 		 */
 		async loadApiItems() {
@@ -582,12 +584,19 @@ export default {
 				// and never appear in this response at all, which looks
 				// identical to "0 items" from here. extractItems() tolerates
 				// both the flat-array (older providers) and `{items}` (v2) shapes.
-				const url = generateOcsUrl('/apps/dashboard/api/v2/widget-items')
-				const response = await axios.get(url, {
-					params: { widgets: [this.widgetId], limit: this.requestLimit },
-				})
-				const data = response && response.data && response.data.ocs ? response.data.ocs.data : null
-				const widgetData = data ? data[this.widgetId] : null
+				const data = await this.fetchWidgetItems(2)
+				let widgetData = data ? data[this.widgetId] : null
+				// A widget whose provider implements only `IAPIWidget` (v1),
+				// such as the Recommendations app's "Recommended files", is
+				// absent from the v2 response but answers on v1. Ask v1 before
+				// saying the widget cannot be shown here.
+				if (data !== null && (widgetData === null || widgetData === undefined)) {
+					const legacy = await this.fetchWidgetItems(1).catch(() => null)
+					const legacyData = legacy ? legacy[this.widgetId] : null
+					if (legacyData !== null && legacyData !== undefined) {
+						widgetData = legacyData
+					}
+				}
 				this.items = this.extractItems(widgetData)
 				// Only a SUCCESSFUL response can say the widget is absent. A
 				// failed request says nothing about the widget, so it keeps
@@ -613,6 +622,22 @@ export default {
 					this.mountNative(callback)
 				}
 			}
+		},
+
+		/**
+		 * Fetch one version of the OCS Dashboard widget-items endpoint for
+		 * this widget.
+		 *
+		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
+		 * @param {1|2} version the widget-items API version.
+		 * @return {Promise<object|Array|null>} the OCS `data` payload, or null when the response is malformed.
+		 */
+		async fetchWidgetItems(version) {
+			const url = generateOcsUrl(`/apps/dashboard/api/v${version}/widget-items`)
+			const response = await axios.get(url, {
+				params: { widgets: [this.widgetId], limit: this.requestLimit },
+			})
+			return response && response.data && response.data.ocs ? response.data.ocs.data : null
 		},
 
 		/**
