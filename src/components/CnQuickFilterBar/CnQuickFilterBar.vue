@@ -26,7 +26,7 @@
 	<div v-else
 		ref="chipsRoot"
 		class="cn-quick-filter-bar"
-		:class="{ 'cn-quick-filter-bar--inline': inline, 'cn-quick-filter-bar--fit': fit }">
+		:class="{ 'cn-quick-filter-bar--inline': inline, 'cn-quick-filter-bar--fit': fit, 'cn-quick-filter-bar--tabs': variant === 'tabs' }">
 		<!-- With `fit`: an invisible copy of every chip and the overflow chip,
 		     measured to work out how many chips the bar's width holds. -->
 		<div v-if="fit"
@@ -49,15 +49,16 @@
 		<!-- The tablist holds ONLY tabs: the overflow chip is a sibling, not a
 		     child, because a role="tablist" may not contain a menu button. -->
 		<!-- Board look: the tabs are chips, pressed buttons in a group, not a
-		     tablist (the chips filter the list, they do not switch a panel). -->
-		<div class="cn-quick-filter-bar__tabs" :role="isBoardLook ? 'group' : 'tablist'" :aria-label="isBoardLook ? t('nextcloud-vue', 'Quick filters') : null">
+		     tablist (the chips filter the list, they do not switch a panel).
+		     `variant="tabs"` stays a tablist in every look: it draws as tabs. -->
+		<div class="cn-quick-filter-bar__tabs" :role="isChipGroup ? 'group' : 'tablist'" :aria-label="isChipGroup ? t('nextcloud-vue', 'Quick filters') : null">
 			<button
 				v-for="entry in visibleEntries"
 				:key="entry.tab.label + ':' + entry.index"
 				type="button"
-				:role="isBoardLook ? null : 'tab'"
-				:aria-selected="isBoardLook ? null : (isChipActive(entry.index) ? 'true' : 'false')"
-				:aria-pressed="isBoardLook ? (isChipActive(entry.index) ? 'true' : 'false') : null"
+				:role="isChipGroup ? null : 'tab'"
+				:aria-selected="isChipGroup ? null : (isChipActive(entry.index) ? 'true' : 'false')"
+				:aria-pressed="isChipGroup ? (isChipActive(entry.index) ? 'true' : 'false') : null"
 				class="cn-quick-filter-bar__tab"
 				:class="[{ 'cn-quick-filter-bar__tab--active': isChipActive(entry.index) }]"
 				@click="onClick(entry.index)">
@@ -230,6 +231,21 @@ export default {
 		},
 
 		/**
+		 * How the chip strip is drawn: `'chips'` (pills, the default) or
+		 * `'tabs'`: underlined tabs on a hairline, each count in a pill
+		 * (board frankendesk/DqCases). A tablist in every look. Every value
+		 * is a CSS variable (`--cn-quick-filter-tab-*`), see
+		 * css/quick-filter-tabs.css.
+		 *
+		 * @type {'chips'|'tabs'}
+		 */
+		variant: {
+			type: String,
+			default: 'chips',
+			validator: (v) => ['chips', 'tabs'].includes(v),
+		},
+
+		/**
 		 * Allow more than one tab active at once. Selection is exposed via
 		 * `selectedIndices` + `update:selected-indices`; the parent ORs the
 		 * selected tabs' filters together.
@@ -320,6 +336,16 @@ export default {
 		 */
 		isBoardLook() {
 			return normalizeLook(this.cnLook) === 'board'
+		},
+
+		/**
+		 * Whether the strip is a group of pressed chips rather than a
+		 * tablist: the board look, unless drawn as tabs.
+		 *
+		 * @return {boolean}
+		 */
+		isChipGroup() {
+			return this.isBoardLook && this.variant !== 'tabs'
 		},
 
 		/**

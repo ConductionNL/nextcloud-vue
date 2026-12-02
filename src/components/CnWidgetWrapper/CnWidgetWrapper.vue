@@ -305,8 +305,10 @@ const TITLE_ICON_VARIANT_COLORS = {
 }
 
 /**
- * The `--cn-widget-*` custom properties of a styleConfig.cssVars map. Other
- * names, non-scalar values and values that load a resource are dropped.
+ * The `--cn-*` custom properties of a styleConfig.cssVars map: the wrapper's
+ * own `--cn-widget-*` and the hooks of the widget inside it (e.g.
+ * `--cn-links-widget-badge-background`). Other names, non-scalar values and
+ * values that load a resource are dropped.
  *
  * @param {object} vars name to value
  * @return {object} style bindings
@@ -317,7 +319,7 @@ function widgetCssVars(vars) {
 		return out
 	}
 	for (const [name, value] of Object.entries(vars)) {
-		if (!/^--cn-widget-[a-z0-9-]+$/.test(name)) {
+		if (!/^--cn-[a-z0-9-]+$/.test(name)) {
 			continue
 		}
 		if (typeof value !== 'string' && typeof value !== 'number') {
@@ -625,9 +627,10 @@ export default {
 		/**
 		 * Style configuration for the wrapper.
 		 *
-		 * `cssVars` sets `--cn-widget-*` custom properties on this one widget
-		 * (other names are ignored), for a theme that styles widgets through
-		 * those properties, e.g. `{ '--cn-widget-accent-color': 'var(--color-error)' }`.
+		 * `cssVars` sets `--cn-*` custom properties on this one widget (other
+		 * names are ignored): the wrapper's `--cn-widget-*` and the hooks of the
+		 * widget inside it, e.g. `{ '--cn-widget-accent-color': 'var(--color-error)' }`
+		 * or `{ '--cn-links-widget-badge-background': 'var(--color-warning)' }`.
 		 *
 		 * @type {{ backgroundColor: string, borderStyle: string, borderWidth: number, borderColor: string, borderRadius: number, padding: { top: number, right: number, bottom: number, left: number }, cssVars: {[name: string]: (string|number)} }}
 		 */
