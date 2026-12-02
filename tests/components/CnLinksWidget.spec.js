@@ -34,6 +34,14 @@ describe('CnLinksWidget renderer', () => {
 		expect(wrapper.vm.columns).toBe(4)
 	})
 
+	it('takes up to eight columns, so eight tiles can stand in one row', () => {
+		const cols = (columns) => mount(CnLinksWidget, { propsData: { content: { columns, sections: [] } } }).vm.columns
+		expect(cols(8)).toBe(8)
+		expect(cols(12)).toBe(8)
+		expect(cols(0)).toBe(1)
+		expect(cols(undefined)).toBe(3)
+	})
+
 	it('draws card-row links with the label over the description, else the short address', () => {
 		const wrapper = mount(CnLinksWidget, {
 			propsData: {
