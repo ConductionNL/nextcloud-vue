@@ -21,4 +21,4 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 
 ## Agenda as a list
 
-`content.agendaLayout: "list"` draws each event's time range beside its title and place, ruled apart. `"stacked"` puts the time above the title, for a narrow card. `"start"` shows only the start time in a 48px column beside a bold title, as the LpDemo boards draw a day plan.
+`content.agendaLayout: "list"` draws each event's time range beside its title and place, ruled apart. `"stacked"` puts the time above the title, for a narrow card. `"start"` shows only the start time in a 48px column beside a bold title, as the LpDemo boards draw a day plan. `"marked"` opens each bold title with its start time and marks the row with a bar in the event's colour (else `--cn-row-mark-ok`), on the same `--cn-row-mark-*` variables as CnDataTable's `rowMark`, so an agenda lines up with a row-marked work list beside it.
