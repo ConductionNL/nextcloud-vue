@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.215.0",
+	"version": "2.216.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -5511,6 +5511,11 @@
 												"minimum": 0,
 												"description": "Same as config.quickFilterMaxVisible."
 											},
+											"quickFilterStyle": {
+												"type": "string",
+												"enum": ["chips", "tabs"],
+												"description": "Same as config.quickFilterStyle (quick-filter-tabs-style)."
+											},
 											"segmentFilters": {
 												"type": ["array", "null"],
 												"items": {
@@ -6448,6 +6453,12 @@
 									"description": "A count line under the map: `true` for \"Showing {located} of {total} located\", or a template with `{located}` and `{total}` through the app's translate."
 								}
 							}
+						},
+						"quickFilterStyle": {
+							"type": "string",
+							"enum": ["chips", "tabs"],
+							"default": "chips",
+							"description": "type='index', chips mode: how the quickFilters are drawn. `chips` (the default) as pills; `tabs` as underlined tabs on a hairline, the current one in the primary colour with a 2px indicator and each count in a pill (board frankendesk/DqCases), a tablist in every look. Restyled through the --cn-quick-filter-tab-* CSS variables. Maps to CnIndexPage `quickFilterStyle` (quick-filter-tabs-style)."
 						},
 						"quickFilterMaxVisible": {
 							"type": "integer",
