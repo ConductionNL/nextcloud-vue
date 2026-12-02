@@ -99,9 +99,15 @@
 				<!-- One text link in the header (`headerLink`): "All deadlines",
 				     "To the board". A route is a router link, an href a plain
 				     anchor. Sits before the slot and the overflow menu. -->
+				<!-- `headerLink.lead`: plain text right before the link
+				     ("Ruud Hofstede is teamleider · "). -->
+				<span
+					v-if="headerLinkInActions && headerLinkLead"
+					class="cn-widget-wrapper__header-link-lead"
+					data-testid="cn-widget-wrapper-header-link-lead">{{ headerLinkLead }}</span>
 				<component
 					:is="headerLinkTag"
-					v-if="headerLinkTag && !headerLinkUnderTitle"
+					v-if="headerLinkInActions"
 					class="cn-widget-wrapper__header-link"
 					data-testid="cn-widget-wrapper-header-link"
 					v-bind="headerLinkAttrs">
@@ -222,6 +228,18 @@
 			<slot />
 		</div>
 
+		<!-- `headerLink.placement: "footer"`: the link at the foot of the card,
+		     under a rule (LpDemo "Mail openen", LpVandaag "Agenda openen"). -->
+		<div v-if="!isCollapsed && headerLinkInFooter" class="cn-widget-wrapper__link-footer">
+			<component
+				:is="headerLinkTag"
+				class="cn-widget-wrapper__header-link cn-widget-wrapper__header-link--footer"
+				data-testid="cn-widget-wrapper-header-link"
+				v-bind="headerLinkAttrs">
+				{{ headerLinkLabel }}
+			</component>
+		</div>
+
 		<!-- Footer -->
 		<div v-if="!isCollapsed && ($slots.footer || (buttons && buttons.length > 0))" class="cn-widget-wrapper__footer">
 			<slot name="footer">
@@ -290,6 +308,36 @@ const TITLE_ICON_VARIANT_COLORS = {
 	error: 'var(--color-error)',
 	info: 'var(--color-info, var(--color-primary-element))',
 	neutral: 'var(--color-text-maxcontrast)',
+}
+
+/**
+ * The `--cn-*` custom properties of a styleConfig.cssVars map: the wrapper's
+ * own `--cn-widget-*` and the hooks of the widget inside it (e.g.
+ * `--cn-links-widget-badge-background`). Other names, non-scalar values and
+ * values that load a resource are dropped.
+ *
+ * @param {object} vars name to value
+ * @return {object} style bindings
+ */
+function widgetCssVars(vars) {
+	const out = {}
+	if (!vars || typeof vars !== 'object' || Array.isArray(vars)) {
+		return out
+	}
+	for (const [name, value] of Object.entries(vars)) {
+		if (!/^--cn-[a-z0-9-]+$/.test(name)) {
+			continue
+		}
+		if (typeof value !== 'string' && typeof value !== 'number') {
+			continue
+		}
+		const text = String(value).trim()
+		if (text === '' || /url\(|expression\(|[;{}]/i.test(text)) {
+			continue
+		}
+		out[name] = text
+	}
+	return out
 }
 
 export default {
@@ -557,14 +605,15 @@ export default {
 
 		/**
 		 * One text link in the header's actions group, before the overflow
-		 * menu: `{ label, route?, params?, query?, href? }`. A `route` is a
+		 * menu: `{ label, route?, params?, query?, href?, lead? }`; `lead` is
+		 * plain text drawn right before the link. A `route` is a
 		 * named router link (needs a router), an `href` a plain anchor. The
 		 * label goes through the host translate function. Null (the
 		 * default) draws nothing. Manifest: `headerLink` on the widget
 		 * definition or its layout entry.
 		 *
 		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
-		 * @type {{label: string, route?: string, params?: object, query?: object, href?: string}|null}
+		 * @type {{label: string, route?: string, params?: object, query?: object, href?: string, lead?: string}|null}
 		 */
 		headerLink: {
 			type: Object,
@@ -585,7 +634,12 @@ export default {
 		/**
 		 * Style configuration for the wrapper.
 		 *
-		 * @type {{ backgroundColor: string, borderStyle: string, borderWidth: number, borderColor: string, borderRadius: number, padding: { top: number, right: number, bottom: number, left: number } }}
+		 * `cssVars` sets `--cn-*` custom properties on this one widget (other
+		 * names are ignored): the wrapper's `--cn-widget-*` and the hooks of the
+		 * widget inside it, e.g. `{ '--cn-widget-accent-color': 'var(--color-error)' }`
+		 * or `{ '--cn-links-widget-badge-background': 'var(--color-warning)' }`.
+		 *
+		 * @type {{ backgroundColor: string, borderStyle: string, borderWidth: number, borderColor: string, borderRadius: number, padding: { top: number, right: number, bottom: number, left: number }, cssVars: {[name: string]: (string|number)} }}
 		 */
 		styleConfig: {
 			type: Object,
@@ -1009,6 +1063,17 @@ export default {
 		},
 
 		/**
+		 * The plain text before the header link (`headerLink.lead`) through
+		 * the host translate, or ''.
+		 *
+		 * @return {string}
+		 */
+		headerLinkLead() {
+			const lead = this.headerLink && this.headerLink.lead
+			return typeof lead === 'string' && lead.trim() !== '' ? this.effectiveTranslate(lead) : ''
+		},
+
+		/**
 		 * The eyebrow through the host translate, or ''.
 		 *
 		 * @return {string}
@@ -1036,6 +1101,28 @@ export default {
 		 */
 		headerLinkUnderTitle() {
 			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'title'
+		},
+
+		/**
+		 * Whether the header link sits at the foot of the card, under a rule
+		 * (`placement: "footer"`).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 */
+		headerLinkInFooter() {
+			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'footer'
+		},
+
+		/**
+		 * Whether the header link sits among the header's actions: a usable
+		 * link without a placement elsewhere.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 */
+		headerLinkInActions() {
+			return Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle && !this.headerLinkInFooter
 		},
 
 		/**
@@ -1236,6 +1323,8 @@ export default {
 				styles.padding = `${p.top || 0}px ${p.right || 0}px ${p.bottom || 0}px ${p.left || 0}px`
 			}
 
+			Object.assign(styles, widgetCssVars(this.styleConfig.cssVars))
+
 			return styles
 		},
 
@@ -1345,7 +1434,7 @@ export default {
 		 * @return {boolean} True when the group would hold a visible control.
 		 */
 		actionsAreVisible() {
-			return this.showActions || this.collapsible || this.actionsSlotRenders() || (Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle) || this.declaredHeaderActions.length > 0
+			return this.showActions || this.collapsible || this.actionsSlotRenders() || this.headerLinkInActions || this.declaredHeaderActions.length > 0
 		},
 
 		/**
@@ -1710,6 +1799,14 @@ export default {
 	white-space: nowrap;
 }
 
+/* `headerLink.lead`: the plain text right before the header link. */
+.cn-widget-wrapper__header-link-lead {
+	align-self: center;
+	color: var(--color-main-text);
+	font-size: var(--cn-widget-header-link-size, 14px);
+	white-space: nowrap;
+}
+
 /* Under the title it starts at the title's edge and reads as a link. */
 .cn-widget-wrapper__header-link--under-title {
 	align-self: flex-start;
@@ -1762,6 +1859,21 @@ export default {
    colour above reaches them; this makes it reach a raw <svg> in the slot too. */
 .cn-widget-wrapper__title-icon :deep(svg) {
 	fill: currentcolor;
+}
+
+/* The header link at the foot of the card: start-aligned under a rule that
+   spans the content's inset, 10px above the label. */
+.cn-widget-wrapper__link-footer {
+	display: flex;
+	flex-shrink: 0;
+	padding: 0 16px 12px;
+}
+
+.cn-widget-wrapper__header-link--footer {
+	flex: 1;
+	align-self: auto;
+	padding: 10px 0 0;
+	border-top: 1px solid var(--color-border);
 }
 
 .cn-widget-wrapper__footer {

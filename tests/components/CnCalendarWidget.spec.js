@@ -164,6 +164,49 @@ describe('CnCalendarWidget agenda times, failed sources and slow loads', () => {
 		expect(wrapper.find('.cn-calendar-widget__list-place').text()).toBe('Teamkamer')
 	})
 
+	it('draws a week in the start-time list without day headings, a later day as its weekday and start', async () => {
+		const today = new Date()
+		today.setHours(9, 0, 0, 0)
+		const later = new Date(today)
+		later.setDate(later.getDate() + 2)
+		later.setHours(10, 0)
+		const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][later.getDay()]
+		const wrapper = await mountWith(
+			{ events: [{ uid: 'a', title: 'Lecture', start: today.toISOString() }, { uid: 'b', title: 'Faculty board', start: later.toISOString() }], failures: [] },
+			{ agendaLayout: 'start', daysAhead: 6 },
+		)
+		expect(wrapper.find('.cn-calendar-widget__agenda-header').exists()).toBe(false)
+		expect(wrapper.findAll('.cn-calendar-widget__list-time').map((e) => e.text())).toEqual(['09:00', `${weekday} 10:00`])
+	})
+
+	it('draws the marked list as start time and title in one line, place below, a bar in the event colour', async () => {
+		const today = new Date()
+		today.setHours(9, 30, 0, 0)
+		const later = new Date(today)
+		later.setDate(later.getDate() + 1)
+		later.setHours(11, 0)
+		const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][later.getDay()]
+		const wrapper = await mountWith(
+			{
+				events: [
+					{ uid: 'a', title: 'Week start', location: 'Room 3.08', start: today.toISOString(), color: '#00526e' },
+					{ uid: 'b', title: 'Counter visit', start: later.toISOString() },
+				],
+				failures: [],
+			},
+			{ agendaLayout: 'marked', daysAhead: 2 },
+		)
+		expect(wrapper.find('[data-testid="cn-calendar-widget-list"]').classes()).toContain('cn-calendar-widget__list--marked')
+		expect(wrapper.find('.cn-calendar-widget__agenda-header').exists()).toBe(false)
+		expect(wrapper.find('.cn-calendar-widget__list-time').exists()).toBe(false)
+		expect(wrapper.findAll('.cn-calendar-widget__list-title').map((e) => e.text())).toEqual(['09:30 Week start', `${weekday} 11:00 Counter visit`])
+		expect(wrapper.find('.cn-calendar-widget__list-place').text()).toBe('Room 3.08')
+		const marks = wrapper.findAll('.cn-calendar-widget__list-mark')
+		expect(marks).toHaveLength(2)
+		expect(marks[0].attributes('style')).toContain('background-color')
+		expect(marks[1].attributes('style')).toBeUndefined()
+	})
+
 	it('reads daysAhead 0 as today alone', async () => {
 		const wrapper = await mountWith({ events: [], failures: [] }, { daysAhead: 0 })
 		expect(wrapper.vm.daysAhead).toBe(0)
@@ -185,6 +228,42 @@ describe('CnCalendarWidget agenda times, failed sources and slow loads', () => {
 		expect(wrapper.find('.cn-calendar-widget__list-place').text()).toBe('City office, room 2.14')
 		expect(wrapper.find('.cn-calendar-widget__agenda-header').exists()).toBe(false)
 		expect(wrapper.text()).not.toContain('Personal')
+	})
+
+	it('ends an online meeting\'s row with Join to its address, and no other row', async () => {
+		const at = (h) => {
+			const d = new Date()
+			d.setHours(h, 0, 0, 0)
+			return d.toISOString()
+		}
+		const events = [
+			{ uid: 'a', title: 'Havenpark meeting', location: 'Talk, online', url: 'https://cloud.example.nl/call/abc', start: at(9) },
+			{ uid: 'b', title: 'Front desk', location: 'Desk 3', url: null, start: at(10) },
+			{ uid: 'c', title: 'Odd link', url: 'javascript:alert(1)', start: at(11) },
+		]
+		for (const agendaLayout of ['start', 'list']) {
+			const wrapper = await mountWith({ events, failures: [] }, { agendaLayout })
+			const rows = wrapper.findAll('.cn-calendar-widget__list-row')
+			const join = rows.at(0).find('a.cn-calendar-widget__list-join')
+			expect(join.text()).toBe('Join')
+			expect(join.attributes('href')).toBe('https://cloud.example.nl/call/abc')
+			expect(join.attributes('target')).toBe('_blank')
+			expect(join.attributes('rel')).toBe('noopener noreferrer')
+			expect(join.attributes('aria-label')).toBe('Join Havenpark meeting')
+			expect(rows.at(0).classes()).toContain('cn-calendar-widget__list-row--join')
+			expect(rows.at(1).find('.cn-calendar-widget__list-join').exists()).toBe(false)
+			expect(rows.at(2).find('.cn-calendar-widget__list-join').exists()).toBe(false)
+		}
+	})
+
+	it('draws no Join in the stacked layout, which has no column for it', async () => {
+		const start = new Date()
+		start.setHours(9, 0, 0, 0)
+		const wrapper = await mountWith(
+			{ events: [{ uid: 'a', title: 'Havenpark meeting', url: 'https://cloud.example.nl/call/abc', start: start.toISOString() }], failures: [] },
+			{ agendaLayout: 'stacked' },
+		)
+		expect(wrapper.find('.cn-calendar-widget__list-join').exists()).toBe(false)
 	})
 
 	it('shows the start alone for an event without a later end, and All day for an all-day event', async () => {

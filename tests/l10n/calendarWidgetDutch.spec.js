@@ -34,4 +34,18 @@ describe('calendar widget in Dutch', () => {
 		expect(wrapper.find('.cn-calendar-widget__notice').text()).toContain('2 agendabronnen niet beschikbaar')
 		expect(wrapper.findAll('.cn-calendar-widget__mode-btn').map((b) => b.text())).toEqual(['Maand', 'Week', 'Agenda'])
 	})
+
+	it('names Join in Dutch', async () => {
+		const start = new Date()
+		start.setHours(13, 0, 0, 0)
+		const dataSource = { fetchEvents: jest.fn().mockResolvedValue({ events: [{ uid: 'a', title: 'Onderzoeksoverleg', url: 'https://cloud.example.nl/call/abc', start: start.toISOString() }], failures: [] }) }
+		const wrapper = mount(CnCalendarWidget, { propsData: { content: { agendaLayout: 'start' }, dataSource } })
+		await Promise.resolve()
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.$nextTick()
+
+		const join = wrapper.find('.cn-calendar-widget__list-join')
+		expect(join.text()).toBe('Deelnemen')
+		expect(join.attributes('aria-label')).toBe('Deelnemen aan Onderzoeksoverleg')
+	})
 })

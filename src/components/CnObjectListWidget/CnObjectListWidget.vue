@@ -153,6 +153,7 @@
 						:sortOrder="localSort.dir || 'asc'"
 						borderless
 						:rowTitle="rowTitle"
+						:rowMark="rowMark"
 						:fitWidth="fitWidthActive"
 						:fixedLayout="fixedLayoutActive"
 						:hideHeader="content.hideHeader === true"
@@ -197,6 +198,7 @@
 					:sortOrder="localSort.dir || 'asc'"
 					borderless
 					:rowTitle="rowTitle"
+					:rowMark="rowMark"
 					:fitWidth="fitWidthActive"
 					:fixedLayout="fixedLayoutActive"
 					:hideHeader="content.hideHeader === true"
@@ -284,7 +286,7 @@
 				@click="onViewAll">
 				{{ viewAllLabel }}
 			</button>
-			<p v-else-if="hiddenCount > 0 && !showPager" class="cn-object-list-widget__more">
+			<p v-else-if="hiddenCount > 0 && !showPager && !pagerOff" class="cn-object-list-widget__more">
 				{{ moreLabel }}
 			</p>
 		</template>
@@ -441,8 +443,10 @@ import { useWriteFeedback } from '../../composables/useWriteFeedback.js'
 import innerHeading from '../../mixins/innerHeading.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/index.js'
+import { readSchemaShared } from '../../store/useObjectStore.js'
 import { actionLink, dispatchAction, hasActionTargetTokens } from '../../utils/actionsDispatcher.js'
 import { createConfirmationFor } from '../../utils/createConfirmation.js'
+import { dueStateForRow } from '../../utils/dueRule.js'
 import { fillCountLabel } from '../../utils/fillCountLabel.js'
 import { formatMoney } from '../../utils/formatMetric.js'
 import { headerFilterParams, nextHeaderFilters } from '../../utils/headerFilterState.js'
@@ -498,6 +502,7 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
  * }
  * ```
  */
+
 /** How long after a 5xx the list reads again (the default poll interval). */
 const UNAVAILABLE_RETRY_MS = 60 * 1000
 
@@ -643,6 +648,8 @@ export default {
 		 * `headerSubtitle` is a line under the card title with the list's
 		 * counts: `{total}` and `{count:<field>=<value>}` ("{total} vastgelegd").
 		 * `headerNote` takes the same counts beside the card title instead.
+		 * `headerCount: true` reports the list's total to the card, which draws
+		 * it right after its title (as CnRecordListWidget's `headerCount`).
 		 *
 		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-small-opt-ins-from-the-decidiq-and-learniq-lanes
 		 * @type {{register?: string, schema?: string, filter?: object, sort?: {field?: string, dir?: string}, limit?: number, extend?: Array<string>, columns?: Array, rowActions?: Array<object>, dropZone?: object, upload?: boolean, groupBy?: string, groupLabel?: string, groupLabelResolve?: {register: string, schema: string, labelField?: string}, selectable?: boolean, bulkActions?: Array<object>, sortable?: boolean, facet?: {field: string, label?: string}, rowRoute?: string, rowIdField?: string, prompt?: string, emptyText?: string, footnote?: string, viewAllRoute?: string, viewAllQuery?: object, hideHeader?: boolean, export?: {label?: string, format?: ('csv'|'excel'), group?: string}, tableBleed?: boolean, tableFrame?: boolean}}
@@ -775,6 +782,22 @@ export default {
 		 */
 		rowTitle() {
 			return ['plain', 'text', 'strong'].includes(this.content.rowTitle) ? this.content.rowTitle : 'link'
+		},
+
+		/**
+		 * The row mark (`content.rowMark`, a due rule `{ field, soonDays?,
+		 * variantWhen? }`): each row draws a bar in the colour of its date's
+		 * state (overdue, soon, ok); a row without a readable date draws none.
+		 * Null without a field.
+		 *
+		 * @return {Function|null}
+		 */
+		rowMark() {
+			const rule = this.content?.rowMark
+			if (!rule || typeof rule.field !== 'string' || rule.field === '') {
+				return null
+			}
+			return (row) => dueStateForRow(row, rule)
 		},
 
 		/**
@@ -1457,10 +1480,20 @@ export default {
 		 * @return {boolean}
 		 */
 		showPager() {
-			if (this.totalPages <= 1) {
+			if (this.pagerOff || this.totalPages <= 1) {
 				return false
 			}
 			return this.fitRows === null || this.fitRows >= this.rows.length
+		},
+
+		/**
+		 * `content.pager: false`: the list shows its first page only, without
+		 * the pager or the "+N more" line (a header link leads to the rest).
+		 *
+		 * @return {boolean}
+		 */
+		pagerOff() {
+			return (this.content || {}).pager === false
 		},
 
 		/** Whether the designed empty state is what the widget is showing. */
@@ -1569,6 +1602,19 @@ export default {
 		 */
 		headerNoteText() {
 			return this.countLine(this.content.headerNote)
+		},
+
+		/**
+		 * The total for the card title (`content.headerCount: true`), or null.
+		 *
+		 * @return {number|null}
+		 * @spec openspec/changes/object-list-header-count/specs/object-list-header-count/spec.md#requirement-an-object-list-can-report-its-total-beside-its-card-title
+		 */
+		headerCountValue() {
+			if (this.content?.headerCount !== true || this.error) {
+				return null
+			}
+			return Math.max(this.total || 0, this.rows.length)
 		},
 
 		resolvedSummary() {
@@ -1867,6 +1913,11 @@ export default {
 
 		/** The counts beside the card title follow the rows (`content.headerNote`). */
 		headerNoteText() {
+			this.emitHeader()
+		},
+
+		/** The total after the card title follows the rows (`content.headerCount`). */
+		headerCountValue() {
 			this.emitHeader()
 		},
 
@@ -2260,19 +2311,22 @@ export default {
 			// A line shown before is cleared with an empty one, so the card does
 			// not keep a stale count; a list that never had one stays silent.
 			const add = this.headerAddAction
-			if (!this.headerAction && !add && subtitle === '' && note === '' && !this.headerSubtitleShown) {
+			const count = this.headerCountValue
+			if (!this.headerAction && !add && subtitle === '' && note === '' && count === null && !this.headerSubtitleShown) {
 				return
 			}
-			this.headerSubtitleShown = subtitle !== '' || note !== '' || add !== null
+			this.headerSubtitleShown = subtitle !== '' || note !== '' || add !== null || count !== null
 			/**
 			 * @event header The card header's parts: the Download action for the
 			 * list as filtered here (`content.export`) and the counts line under
-			 * the title (`content.headerSubtitle`).
-			 * @type {{action?: {label: string, icon: string, run: Function}, subtitle: string}}
+			 * the title (`content.headerSubtitle`) and, with `content.headerCount`,
+			 * the total drawn after the title.
+			 * @type {{action?: {label: string, icon: string, run: Function}, subtitle: string, note: string, count?: number}}
 			 */
 			this.$emit('header', {
 				...(this.headerAction ? { action: this.headerAction } : {}),
 				...(add ? { actions: [add] } : {}),
+				...(count !== null ? { count } : {}),
 				subtitle,
 				note,
 			})
@@ -2762,8 +2816,11 @@ export default {
 			// has one; a backend that does not know the parameter ignores it.
 			const url = generateUrl('/apps/openregister/api/schemas/{sch}', { sch: c.schema })
 			const params = c.register ? { register: c.register } : undefined
-			const res = await axios.get(url, params ? { params } : undefined)
-			return (res && res.data) || null
+			// Lists on one page that show the same schema share the read in flight
+			// (pipelinq's Sales dashboard read schemas/ticket three times at once),
+			// and so do the store's own schema reads (a form widget beside them).
+			return readSchemaShared(c.register || '', c.schema, () => axios.get(url, params ? { params } : undefined)
+				.then((res) => (res && res.data) || null))
 		},
 
 		/**
@@ -3244,6 +3301,9 @@ export default {
 			const link = actionLink(action, { router: this.$router || null })
 			if (!link) {
 				return {}
+			}
+			if (link.pageLoad) {
+				return { href: link.href }
 			}
 			return link.external ? { href: link.href, linkTarget: '_blank' } : { to: link.to }
 		},

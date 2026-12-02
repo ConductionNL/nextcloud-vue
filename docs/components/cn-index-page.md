@@ -46,6 +46,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `quickFiltersFrom` | Object | `null` | Quick filters made from the values a field holds: `{ field, register?, schema?, labelField?, allLabel? }`. One grouped request reads the distinct values of `field` with their counts (within `filter`); the page draws "All" (or `allLabel`) plus one tab per value, the most frequent first, each with its count. With `register` and `schema` the values are record ids and each tab shows the record's `labelField` (else title or name), as for a case type per install (DqTeamwachtrij). Ignored when `quickFilters` is set. Fed from `pages[].config.quickFiltersFrom`. |
 | `filterStrip` | Object | `null` | A second filter strip under the toolbar on one field: `{ field, label?, allLabel?, options?: [{ value, label }], showCount? }`. All and one pill per value (options, else the schema enum); a pill filters the list on that value, All clears it; with `showCount` each pill counts its rows within the active quick filter (manifest: `config.filterStrip`) |
 | `quickFilterMode` | String | `'chips'` | How the quick filters render: `'chips'` (pill strip) or `'dropdown'` (a single `NcSelect`; the empty-filter "All" tab is dropped). Fed from `pages[].config.quickFilterMode`. |
+| `quickFilterStyle` | String | `'chips'` | Chips mode: `'chips'` (pills) or `'tabs'` (underlined tabs, each count in a pill). Fed from `pages[].config.quickFilterStyle`. |
 | `quickFilterMultiple` | Boolean | `false` | Allow several quick filters active at once. Selected tabs' filters are OR-ed together into the fetch (same field → array value → `field[]=` IN query). Fed from `pages[].config.quickFilterMultiple`. |
 | `viewSwitch` | Array | `null` | Board look only: the segments the view switch draws (`table`, `cards`, `board`, `map`), always in that order. A listed mode the page cannot open (no board config, no `mapConfig`) is drawn disabled with the tooltip "not available on this list". Fed from `pages[].config.viewSwitch`. |
 | `viewSwitchLinks` | Object | `null` | Board look: view switch segments that open another page, by mode (`table`, `cards`, `board`, `map`): `{ board: { route, params?, query? } }` or `{ map: { href } }`. The segment is a link in its place in the switch, for a board or a map that is a page of its own; a mode the page opens in place stays a button (manifest: `config.viewSwitchLinks`) |
@@ -86,6 +87,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `lensReasonTexts` | Object \| null | `null` | App wording for an unavailable lens, keyed `<lens>.<reason>` or `<reason>`. |
 | `searchRefusalHint` | String | `''` | Self-fetch only. What to do after a search the server refused for its grammar, through the app's translate; the default explains AND, OR, NOT and quotes. See [A refused search](#a-refused-search). |
 | `rowClass` | Function \| Array | `null` | CSS class(es) for a row: a function `(row) => string`, or (manifest `config.rowClass`) rules `[{ when: { field, op?, value }, class }]`, each adding its class to a row whose field compares to the value with the `visibleWhen` operators; two dates compare as moments, so `{ when: { field: "dueAt", op: "lt", value: "@today" }, class: "cn-row--overdue" }` marks an overdue task (DqTaken). A `when` list holds when every condition holds: `[{ field: "expectedCloseDate", op: "lt", value: "@today" }, { field: "status", value: "open" }]` marks an open lead past its date and not a won one. The class is the app's to style. |
+| `rowGroups` | Object | `null` | The table's rows in sections by one field, each opened by a head that names the group (manifest `config.rowGroups`). Forwarded to CnDataTable `rowGroups`; see [Rows in sections](#rows-in-sections-by-a-field). |
 | `addLabel` | String | `''` | Add button label |
 | `inlineActionCount` | Number | `2` | Number of inline action buttons before overflow menu |
 | `showMassImport` | Boolean | `true` | Show mass import action |
@@ -379,6 +381,32 @@ board, without a second index page on the same schema.
 With `selectable` the board's cards carry a checkbox, so the bulk band works on
 the board as on the table. The column switch emits `board-column-field-change`
 with the field name.
+
+## Rows in sections by a field
+
+`config.rowGroups` splits the table into sections by one field of the rows. Each
+section opens with a head row: the title, description and a meta line of the
+record that describes the group. The records come from `groups` (inline) or one
+GET of `source.url`, any Nextcloud path, so an app endpoint can describe groups
+that are not OpenRegister objects.
+
+```json
+{
+  "rowGroups": {
+    "field": "package",
+    "source": { "url": "/apps/dossiq/api/packages", "path": "results" },
+    "descriptionField": "summary",
+    "metaTemplate": "{count} zaaktypen · versie {version}",
+    "ungroupedTitle": "Eigen zaaktypen"
+  }
+}
+```
+
+Sections follow the order of the records, then groups no record describes
+(titled by their raw value), and the rows without a value come last under
+`ungroupedTitle`. A failed read of `source.url` leaves the heads on the raw
+values. The table stays one `<tbody>`, so columns line up across sections.
+Grouping is off while `reorderable` is on.
 
 ## Saved views: the tree, the labels and what a view is called
 

@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.206.0",
+	"version": "2.216.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -197,6 +197,8 @@
 										"title": { "type": "string", "description": "i18n key / text for the coachmark title." },
 										"body": { "type": "string", "description": "i18n key / text for the coachmark body; supports {{contextVar}} interpolation." },
 										"task": { "type": "string", "description": "Optional 'go do this' instruction; presence + a non-manual advanceOn makes this an enforced action step." },
+										"keys": { "type": "array", "description": "Optional keyboard line under the body: parts in order, each a key drawn as a key cap ({ \"key\": \"Enter\" }) or plain text ({ \"text\": \"opens the menu\" }). Both go through the translate function.", "items": { "type": "object", "additionalProperties": false, "properties": { "key": { "type": "string", "description": "A key name, drawn as a key cap." }, "text": { "type": "string", "description": "Text between the keys." } } } },
+										"anchor": { "type": "object", "additionalProperties": false, "required": ["kind"], "description": "Optional element the coachmark is placed beside instead of the target, resolved like `target` (e.g. the whole menu while the ring marks one entry). A side placement clears the anchor's left or right edge, top or bottom its top or bottom edge; along the other axis the card stays with the target.", "properties": { "kind": { "type": "string", "enum": ["nav-item", "widget", "action", "page", "element", "selector"] }, "ref": { "type": "string" }, "app": { "type": "string" }, "selector": { "type": "string" } } },
 										"sinceVersion": { "type": "string", "description": "Semver the step was introduced in; drives the 'what's new' composition." },
 										"placement": { "type": "string", "enum": ["auto", "top", "bottom", "left", "right", "center"], "default": "auto", "description": "Coachmark placement; 'center' renders anchorless with no cutout." },
 										"optional": { "type": "boolean", "default": false, "description": "Skip gracefully when the target/condition is absent." },
@@ -2246,7 +2248,7 @@
 						"query": { "type": "object", "additionalProperties": true },
 						"href": { "type": "string" },
 						"tab": { "type": "string", "minLength": 1 },
-						"placement": { "type": "string", "enum": ["title"], "description": "`title` draws the link under the widget title instead of among the header actions (2.145.0, header-link-under-title; DqDashboard \"Alles bekijken\")." }
+						"placement": { "type": "string", "enum": ["title", "footer"], "description": "`title` draws the link under the widget title instead of among the header actions (2.145.0, header-link-under-title; DqDashboard \"Alles bekijken\"). `footer` draws it at the foot of the card under a rule (2.207.0, header-link-in-footer; LpVandaag \"Agenda openen\")." }
 					}
 				},
 				"showButtons": {
@@ -3434,6 +3436,25 @@
 					"type": "string",
 					"description": "i18n key resolved by the consuming app's t() function at render time."
 				},
+				"transition": {
+					"oneOf": [
+						{ "type": "string", "minLength": 1 },
+						{ "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+					],
+					"description": "type='transition': the lifecycle action key (or keys) this button takes, as OpenRegister's /available-actions names them. Use `to` instead to name the state the move leads to."
+				},
+				"to": {
+					"type": "string",
+					"minLength": 1,
+					"description": "type='transition': the state the move leads to; the button takes whichever offered move reaches it from the record's current state."
+				},
+				"reason": {
+					"oneOf": [
+						{ "type": "boolean" },
+						{ "type": "object", "properties": { "field": { "type": "string" }, "label": { "type": "string" }, "required": { "type": "boolean" }, "placeholder": { "type": "string" } } }
+					],
+					"description": "type='transition': ask for a reason before moving, sent as the move's `comment` input (or `field`). Inputs the move itself declares (a closing result) are asked as well."
+				},
 				"primaryLabel": {
 					"type": "string",
 					"minLength": 1,
@@ -3441,7 +3462,7 @@
 				},
 				"type": {
 					"type": "string",
-					"enum": ["handler", "open-modal", "open-page", "navigate", "object-op", "export", "open-form", "refresh", "api-call", "agent", "run-node", "toggle", "object-action"],
+					"enum": ["handler", "open-modal", "open-page", "navigate", "object-op", "export", "open-form", "refresh", "api-call", "agent", "run-node", "toggle", "object-action", "transition"],
 					"default": "handler",
 					"description": "Action behaviour discriminator. Defaults to 'handler' when omitted (back-compat with v1.3.0). handler: calls a registry function; open-modal: opens a modal by target id; open-page: navigates to a named route; navigate: navigates to a URL; object-op: dispatches a declarative mutation (patch | delete | create) of an OpenRegister object via the shared object store; export: opens the shared CnMassExportDialog export launcher configured via entities[]/formats[] — the confirm payload ({format, entity?}) routes to the action's `handler` in the manifest actions map (the app's export service does the download). open-form (#91 Wave 3): CnActionButtons opens a schema-driven create dialog (CnAdvancedFormDialog) for the action's register/schema, saves + toasts + refreshes + optionally navigates to onSuccessRoute. refresh (#91 Wave 3): bumps the page-level cn:page:refresh event-bus signal so every endpoint-bound widget refetches. api-call (#91 Wave 3): POST/PUT the token-interpolated url with payload/params (JSON body, payload resolves @-tokens recursively at any depth) + success/error toast + auto page-refresh (unless refresh:false); confirm gating is surface-consumed intent (object-op precedent); download:true requests a binary blob and triggers a browser file download instead (auto-refresh defaults to OFF in that mode). agent (hermiq#41): run a governed hermiq agent against the page object — POSTs { register, schema, objectId, resultField?, skill?, prompt? } to /apps/hermiq/api/agents/{agent}/run-on-object (object-RBAC-scoped; dispatches the governed AgentRunRequestedEvent). register/schema/objectId default to the page's @register/@schema/@objectId object context. A first-class companion to api-call (which remains the fallback for a bespoke body); hermiq is NOT hard-required — an app-level 404 surfaces a graceful 'agent runtime unavailable' toast. toggle (#91 Wave 3): a stateful two-way state button rendered by CnActionButtons (GET stateSource on mount, optimistic write on click) — NOT dispatchable through dispatchAction. object-op declares mutation INTENT only — authority is enforced server-side by OpenRegister RBAC (ADR-022/ADR-023); authorization-shaped fields have no client-side effect and are not accepted here."
 				},
@@ -3618,7 +3639,7 @@
 					"type": "object",
 					"required": ["register", "schema"],
 					"additionalProperties": false,
-					"description": "api-call / navigate: look up a record before the action renders and again before it runs (the first OpenRegister object of register/schema matching filter; filter values take the action token grammar, e.g. @objectId). Its fields are @resolved.<path> in url, target and payload. Without a match the action is disabled with `reason` as its title, or hidden with unresolved: hide.",
+					"description": "api-call / navigate / open-form (2.205.0): look up a record before the action renders and again before it runs (or its form opens) (the first OpenRegister object of register/schema matching filter; filter values take the action token grammar, e.g. @objectId). Its fields are @resolved.<path> in url, target, payload and an open-form's props, and {resolved.<path>} in the label. Without a match the action is disabled with `reason` as its title, or hidden with unresolved: hide.",
 					"properties": {
 						"register": { "type": "string", "minLength": 1 },
 						"schema": { "type": "string", "minLength": 1 },
@@ -3778,6 +3799,23 @@
 				"inputs": { "type": "object", "description": "object-action: fixed inputs sent with the run; @-tokens resolve (object-actions)." },
 				"disabledWhen": { "$ref": "#/$defs/visibleWhen", "description": "The action stays drawn but disabled while this condition holds (the visibleWhen shape: an endpoint, a source, reader groups, an installed app or a field), with `disabledReason` as the reason (action-disabled-when)." },
 				"disabledReason": { "type": "string", "description": "Why the action is disabled while `disabledWhen` holds, through the app's translate, shown as its tooltip or under it in a menu (action-disabled-when)." },
+				"requires": {
+					"description": "cross-app-quick-actions (2.205.0): a permission the reader must hold before the action writes, asked of OpenRegister's effective scopes (/api/scopes) when the action renders and again, uncached, when it is pressed. `true` takes the action's own register and schema with action create. Refused, the action is disabled with `requiresReason` as its title (or hidden with whenDenied: hide); a press shows the reason and runs nothing. A failed read counts as refused.",
+					"anyOf": [
+						{ "type": "boolean", "const": true },
+						{
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"register": { "type": "string", "minLength": 1 },
+								"schema": { "type": "string", "minLength": 1 },
+								"action": { "type": "string", "enum": ["create", "read", "update", "delete", "list"], "default": "create" },
+								"whenDenied": { "type": "string", "enum": ["disable", "hide"], "default": "disable" }
+							}
+						}
+					]
+				},
+				"requiresReason": { "type": "string", "description": "i18n key / why the reader may not run the action, shown as its title while `requires` is refused and as the error when it is pressed (cross-app-quick-actions)." },
 				"visibleWhen": {
 					"$ref": "#/$defs/visibleWhen",
 					"description": "#91 Wave 3: an optional predicate gating whether the action renders — the shared banner shape ({ endpoint | source | field, op, value }). The `field`-only LOCAL form evaluates against the page object context (a detail action shown only in the right lifecycle state); endpoint / source forms fetch. Fail-safe: a broken predicate hides the action."
@@ -4504,7 +4542,7 @@
 						},
 						"headerFields": {
 							"type": "array",
-							"description": "Detail pages: fields shown as chips under the title (number, status, assignee, deadline). Each entry is a property key, or an object { key, format, labelField, colorField, warnWhenPast }. `format` is text (default), mono, badge, user or date. A `$ref` value shows `labelField` of the referenced object and falls back to the raw id in mono. An empty value shows no chip; a page without the key shows no row.",
+							"description": "Detail pages: fields shown as chips under the title (number, status, assignee, deadline). Each entry is a property key, or an object { key, format, labelField, colorField, warnWhenPast }. `format` is text (default), mono, badge, user, date, strong, pill or steps (the record's position in its ordered steps, configured by `widgetProps`; its `key` names no property). A `$ref` value shows `labelField` of the referenced object and falls back to the raw id in mono. An empty value shows no chip; a page without the key shows no row.",
 							"items": {
 								"oneOf": [
 									{ "type": "string", "minLength": 1 },
@@ -4514,10 +4552,12 @@
 										"additionalProperties": false,
 										"properties": {
 											"key": { "type": "string", "minLength": 1 },
-											"format": { "enum": ["text", "mono", "badge", "user", "date", "strong", "pill"] },
+											"format": { "enum": ["text", "mono", "badge", "user", "date", "strong", "pill", "steps"] },
 											"labelField": { "type": "string" },
 											"colorField": { "type": "string" },
-											"warnWhenPast": { "type": "boolean" }
+											"warnWhenPast": { "type": "boolean" },
+											"widgetProps": { "type": "object", "description": "`format: steps` only: the step progress configuration, as the `steps` cell's widgetProps ({ stepsSource, currentField, missedWhenSkipped, label, dots })." },
+											"visibleWhen": { "type": "object", "description": "A local visibleWhen condition read off the record (and `@context.<name>` records); the chip shows only while it holds." }
 										}
 									}
 								]
@@ -5064,6 +5104,11 @@
 							],
 							"description": "type='detail': a field path, read like a `visibleWhen` field, whose list of `headerActions` ids picks this record's quick actions in that order, e.g. `@context.caseType.quickActions` (a case type that names the actions its cases need most). Only declared header actions are taken; an id nobody declares, or an action written out in the data, is dropped. An empty or missing list keeps `quickActions` (2.142.0). A list of paths is read in order and the first that names a declared action wins (detail-header-row-from-record)."
 						},
+						"transitionActionsFrom": {
+							"type": "string",
+							"minLength": 1,
+							"description": "type='detail': a field path, read like a `visibleWhen` field, whose list of transition actions `{ id, label, to | transition, reason?, icon?, successMessage? }` joins this record's header actions as actions of type `transition`, e.g. `@context.caseType.transitionActions` (a case type that declares its own transition buttons). An action is offered only while OpenRegister's `/available-actions` offers its move, disabled with the guard's sentence when that move is blocked, and moves through the same transition endpoint a stage click uses. Its id can be named by `quickActionsFrom` and `primaryActionFrom` (transition-header-action)."
+						},
 						"primaryActionFrom": {
 							"type": "string",
 							"minLength": 1,
@@ -5201,6 +5246,53 @@
 							"enum": [1, 2],
 							"default": 1,
 							"description": "How many columns the page's built-in Add/Edit form flows its fields into. Pair 2 with formSize 'large', or the two columns are merely two narrow ones. CnFormDialog collapses back to one column below 700px, and a textarea or JSON editor spans both columns regardless. Maps to CnIndexPage / CnDetailPage `formColumns`."
+						},
+						"rowGroups": {
+							"type": "object",
+							"description": "Show the table rows in sections by one field, each opened by a head row naming the group. `field` is the row field to group on. The records that describe the groups come from `groups` (an inline list) or a GET of `source.url` (a Nextcloud path, read at `source.path`, default `results`); each is matched on `keyField` (default `id`) and gives the head its `titleField` (default `title`), `descriptionField` (default `description`) and a `metaTemplate` line filled from the record plus `{count}`. Sections follow the records' order; rows without a value come last under `ungroupedTitle`. Maps to CnIndexPage / CnDataTable `rowGroups`.",
+							"properties": {
+								"field": {
+									"type": "string"
+								},
+								"source": {
+									"type": "object",
+									"properties": {
+										"url": {
+											"type": "string"
+										},
+										"path": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"url"
+									]
+								},
+								"groups": {
+									"type": "array",
+									"items": {
+										"type": "object"
+									}
+								},
+								"keyField": {
+									"type": "string"
+								},
+								"titleField": {
+									"type": "string"
+								},
+								"descriptionField": {
+									"type": "string"
+								},
+								"metaTemplate": {
+									"type": "string"
+								},
+								"ungroupedTitle": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"field"
+							]
 						},
 						"draftAppId": {
 							"type": "string",
@@ -5419,6 +5511,43 @@
 												"minimum": 0,
 												"description": "Same as config.quickFilterMaxVisible."
 											},
+											"quickFilterStyle": {
+												"type": "string",
+												"enum": ["chips", "tabs"],
+												"description": "Same as config.quickFilterStyle (quick-filter-tabs-style)."
+											},
+											"segmentFilters": {
+												"type": ["array", "null"],
+												"items": {
+													"type": "object",
+													"required": ["label"],
+													"properties": {
+														"label": { "type": "string", "minLength": 1 },
+														"filter": { "type": "object" },
+														"default": { "type": "boolean" }
+													}
+												},
+												"description": "A segment switch before the search field: the pressed entry's filter narrows the list together with the quick-filter tab (index-page-segment-switch)."
+											},
+											"segmentFiltersLabel": {
+												"type": "string",
+												"description": "The accessible name of the segment switch."
+											},
+											"filterSelects": {
+												"type": ["array", "null"],
+												"items": {
+													"type": "object",
+													"required": ["field"],
+													"properties": {
+														"field": { "type": "string", "minLength": 1 },
+														"label": { "type": "string" },
+														"allLabel": { "type": "string" },
+														"options": { "type": "array", "items": { "type": "object", "required": ["value"], "properties": { "value": { "type": ["string", "number", "boolean"] }, "label": { "type": "string" } } } },
+														"source": { "type": "object", "properties": { "register": { "type": "string" }, "schema": { "type": "string" }, "labelField": { "type": "string" }, "filter": { "type": "object" } } }
+													}
+												},
+												"description": "Same as config.filterSelects (index-page-filter-selects)."
+											},
 											"bulkBandAlways": {
 												"type": "boolean",
 												"description": "Same as config.bulkBandAlways: `false` draws the bulk band only once rows are selected while the view is active (DqTeamwachtrij, DqAanMijToegewezen)."
@@ -5480,6 +5609,13 @@
 											"countText": {
 												"type": "string",
 												"description": "Same as config.countText."
+											},
+											"countValues": {
+												"type": "object",
+												"additionalProperties": {
+													"type": "object"
+												},
+												"description": "Same as config.countValues: the named values of the view's own count line, so a view that brings its own countText brings the values it names."
 											},
 											"countSubtitle": {
 												"type": ["string", "null"],
@@ -6023,6 +6159,7 @@
 									"defaultSort": { "type": "array", "description": "The default sort while the preset applies; same shape as config.defaultSort." },
 									"viewSwitch": { "type": "array", "items": { "type": "string", "enum": ["table", "cards", "board", "map", "list"] }, "description": "The drawn view segments while the preset applies." },
 									"addLabel": { "type": "string", "minLength": 1, "description": "The add button label while the preset applies (index-scope-presentation)." },
+									"rowRoute": { "type": "string", "minLength": 1, "description": "The route a row opens while the preset applies (a page id), e.g. a separate detail page for organisations; same as config.rowRoute." },
 									"showAdd": { "type": "boolean", "description": "Whether the Add button shows while the preset applies: false hides it on a view whose own header button adds something else (query-preset-show-add)." },
 									"headerButtons": { "type": "array", "description": "The header buttons while the preset applies; same shape as config.headerButtons (index-scope-presentation)." },
 									"breadcrumb": { "description": "The breadcrumb while the preset applies; same shape as config.breadcrumb (index-scope-presentation).", "anyOf": [{ "$ref": "#/$defs/breadcrumbCrumb" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/breadcrumbCrumb" } }] },
@@ -6317,11 +6454,49 @@
 								}
 							}
 						},
+						"quickFilterStyle": {
+							"type": "string",
+							"enum": ["chips", "tabs"],
+							"default": "chips",
+							"description": "type='index', chips mode: how the quickFilters are drawn. `chips` (the default) as pills; `tabs` as underlined tabs on a hairline, the current one in the primary colour with a 2px indicator and each count in a pill (board frankendesk/DqCases), a tablist in every look. Restyled through the --cn-quick-filter-tab-* CSS variables. Maps to CnIndexPage `quickFilterStyle` (quick-filter-tabs-style)."
+						},
 						"quickFilterMaxVisible": {
 							"type": "integer",
 							"minimum": 0,
 							"default": 0,
 							"description": "type='index', chips mode: how many quickFilters render as pills before the rest move behind one more chip — a `⋯` pill that opens a panel of the hidden lenses, and that wears the label and the active fill of whichever one is on. 0 (the default) renders every lens, which wraps the actions bar onto a second line once a page declares more than a handful. The visible set is the FIRST n entries of quickFilters, so reorder that array to change which lenses stay out. Maps to CnIndexPage `quickFilterMaxVisible`."
+						},
+						"segmentFilters": {
+							"type": ["array", "null"],
+							"items": {
+								"type": "object",
+								"required": ["label"],
+								"properties": {
+									"label": { "type": "string", "minLength": 1 },
+									"filter": { "type": "object" },
+									"default": { "type": "boolean" }
+								}
+							},
+							"description": "type='index': a segment switch before the search field, `[{ label, filter, default? }]`. The pressed entry's filter narrows every fetch after `filter` and before the quick-filter tab, the tab counts count within it, and the route query keeps it as `_segment` (index-page-segment-switch)."
+						},
+						"segmentFiltersLabel": {
+							"type": "string",
+							"description": "type='index': the accessible name of the segment switch, through the app's translate."
+						},
+						"filterSelects": {
+							"type": ["array", "null"],
+							"items": {
+								"type": "object",
+								"required": ["field"],
+								"properties": {
+									"field": { "type": "string", "minLength": 1 },
+									"label": { "type": "string" },
+									"allLabel": { "type": "string" },
+									"options": { "type": "array", "items": { "type": "object", "required": ["value"], "properties": { "value": { "type": ["string", "number", "boolean"] }, "label": { "type": "string" } } } },
+									"source": { "type": "object", "properties": { "register": { "type": "string" }, "schema": { "type": "string" }, "labelField": { "type": "string" }, "filter": { "type": "object" } } }
+								}
+												},
+							"description": "type='index': selects before the search field, after the segment switch, `[{ field, label?, allLabel?, options?, source? }]`. Each reads '<label>: All'; a choice sets the page filter on its field, All takes it off. Options: the declared ones, else the field's enum, else the records the field references (`source` or the property's $ref) by `labelField` (default title). Absent draws nothing (index-page-filter-selects)."
 						},
 						"actionToggles": {
 							"type": "object",

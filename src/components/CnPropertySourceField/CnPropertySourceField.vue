@@ -97,10 +97,14 @@ export default {
 			default: '',
 		},
 
-		/** DOM id of the input. */
+		/**
+		 * DOM id for the input (a11y association). Left undefined, NcSelect
+		 * generates a unique id so its label stays tied to the input; an
+		 * empty string would render id="" and a label for="" that names nothing.
+		 */
 		inputId: {
 			type: String,
-			default: '',
+			default: undefined,
 		},
 
 		/** Placeholder text. */

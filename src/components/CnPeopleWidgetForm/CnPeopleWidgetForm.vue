@@ -106,7 +106,7 @@
 			</span>
 		</label>
 
-		<label v-if="layout !== 'list'" class="cn-people-widget-form__field">
+		<label v-if="layout !== 'list' && layout !== 'avatars'" class="cn-people-widget-form__field">
 			{{ t('nextcloud-vue', 'Columns') }}
 			<select
 				:value="columns"
@@ -260,6 +260,7 @@ export default {
 				{ value: 'card', label: t('nextcloud-vue', 'Card') },
 				{ value: 'grid', label: t('nextcloud-vue', 'Grid') },
 				{ value: 'list', label: t('nextcloud-vue', 'List') },
+				{ value: 'avatars', label: t('nextcloud-vue', 'Avatar row') },
 			]
 		},
 
@@ -446,7 +447,7 @@ export default {
 				|| this.birthdayWindowDays > 30) {
 				errors.push(t('nextcloud-vue', 'Birthday window must be between 0 and 30'))
 			}
-			if (!['card', 'grid', 'list'].includes(this.layout)) {
+			if (!['card', 'grid', 'list', 'avatars'].includes(this.layout)) {
 				errors.push(t('nextcloud-vue', 'Invalid layout'))
 			}
 			if (!SORT_KEYS.includes(this.sortBy)) {

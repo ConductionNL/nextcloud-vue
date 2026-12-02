@@ -5,6 +5,7 @@
 // renders them so the validator and the browser cannot disagree about which
 // names exist.
 import { BUILT_IN_FILE_COLUMNS } from '../components/CnFilesBrowser/filesBrowserColumns.js'
+import { LIBRARY_PAGE_TEMPLATES } from '../pageTemplates/index.js'
 import { LIBRARY_WIDGET_KEYS } from './libraryWidgetKeys.js'
 import { offlineFormProblem, registersBySchema } from './offlineManifest.js'
 // The same resolver CnIndexPage orders row actions with, so the placement warnings measure the order that actually renders.
@@ -182,6 +183,7 @@ export function validateManifestV2(manifest) {
 	//     templating (the fleet corpus), so it can't break the regression.
 	if (Array.isArray(clone.pageTemplates) || Array.isArray(clone.pageInstances)) {
 		const templateIds = new Set()
+		const libraryIds = new Set(Object.keys(LIBRARY_PAGE_TEMPLATES))
 		if (Array.isArray(clone.pageTemplates)) {
 			clone.pageTemplates.forEach((tpl, index) => {
 				if (!tpl || typeof tpl.id !== 'string') {
@@ -199,7 +201,7 @@ export function validateManifestV2(manifest) {
 				if (!inst || typeof inst.templateRef !== 'string') {
 					return
 				}
-				if (!templateIds.has(inst.templateRef)) {
+				if (!templateIds.has(inst.templateRef) && !libraryIds.has(inst.templateRef)) {
 					errors.push(`pageInstances[${index}]/templateRef: "${inst.templateRef}" references no pageTemplates[] entry`)
 				}
 			})

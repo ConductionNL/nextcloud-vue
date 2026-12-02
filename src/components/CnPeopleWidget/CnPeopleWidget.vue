@@ -22,6 +22,10 @@
 			</button>
 		</header>
 
+		<p v-if="presenceLine && !presenceInHeader" class="cn-people-widget__presence" data-testid="cn-people-presence">
+			{{ presenceLine }}
+		</p>
+
 		<div v-if="(loading || searchPending) && displayedUsers.length === 0" class="cn-people-widget__state">
 			{{ t('nextcloud-vue', 'Loading…') }}
 		</div>
@@ -45,6 +49,22 @@
 
 		<div v-else-if="displayedUsers.length === 0" class="cn-people-widget__state">
 			{{ search.trim() ? t('nextcloud-vue', 'No users match your search') : t('nextcloud-vue', 'No matching users.') }}
+		</div>
+
+		<div
+			v-else-if="layout === 'avatars'"
+			class="cn-people-widget__avatars"
+			data-testid="cn-people-avatars"
+			role="list">
+			<a
+				v-for="user in displayedUsers"
+				:key="user.uid"
+				:href="profileUrl(user.uid)"
+				class="cn-people-widget__initials"
+				:class="avatarMarkClass(user)"
+				:title="user.displayName || user.uid"
+				:aria-label="user.displayName || user.uid"
+				role="listitem">{{ initialsOf(user) }}</a>
 		</div>
 
 		<div
@@ -80,6 +100,13 @@
 							<span v-if="shows('phone') && user.phone" class="cn-people-widget__sub">{{ user.phone }}</span>
 						</template>
 					</div>
+					<span
+						v-if="showStatus && layout !== 'grid'"
+						class="cn-people-widget__status"
+						:class="`cn-people-widget__status--${statusOf(user).tone}`"
+						data-testid="cn-people-status">
+						{{ statusOf(user).label }}
+					</span>
 				</a>
 				<div v-if="layout !== 'grid' && customFieldsOf(user).length > 0" class="cn-people-widget__fields">
 					<template v-for="field in customFieldsOf(user)" :key="field.key">
@@ -119,17 +146,22 @@
 </template>
 
 <script>
+import { getCurrentUser } from '@nextcloud/auth'
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { clearPeoplePages, readPeoplePage, storePeoplePage } from './peopleCache.js'
+import { clearUserStatuses, fetchUserStatuses, fetchUserStatusesOf } from './peopleStatus.js'
 
-const ALLOWED_LAYOUTS = ['card', 'grid', 'list']
+const ALLOWED_LAYOUTS = ['card', 'grid', 'list', 'avatars']
 const DEFAULT_LAYOUT = 'grid'
 const PAGE_SIZE = 50
 const MIN_SERVER_QUERY = 2
 const SEARCH_DEBOUNCE_MS = 300
 const NEW_SINCE_DEFAULT = 30
 const NEW_UNTIL_DEFAULT = 14
+// A status that counts as present; offline and invisible do not.
+const PRESENT_STATUSES = ['online', 'away', 'dnd', 'busy']
+const STATUS_TONES = { online: 'success', away: 'warning', dnd: 'error', busy: 'error' }
 
 /**
  * A whole number of days inside [min, max], or the default when unset.
@@ -151,7 +183,17 @@ function clampDays(value, fallback, min, max) {
 
 /**
  * CnPeopleWidget — renders a paginated, group-filterable user directory in one
- * of three layout modes (`card`, `grid`, `list`).
+ * of four layout modes (`card`, `grid`, `list`, `avatars`).
+ *
+ * Avatars: `layout: 'avatars'` draws everyone as one row of overlapping round
+ * initials badges (name on hover, a link to the profile), with the presence
+ * line, when asked for, left of the row. The signed-in user is marked
+ * `--me`, and the uids in `content.highlightUsers` are marked `--highlight`
+ * (e.g. the team lead). Size, overlap and colours are CSS variables:
+ * `--cn-people-avatars-size` (34px), `--cn-people-avatars-overlap` (6px),
+ * `--cn-people-avatars-ring` (the white ring), `--cn-people-avatars-bg` /
+ * `-fg`, `--cn-people-avatars-me-bg` / `-fg` and
+ * `--cn-people-avatars-highlight-bg` / `-fg`.
  *
  * Data origin (decoupling seam): the people directory is read through a
  * consumer-supplied `dataSource` prop OR the `cnPeopleSource` injection — an
@@ -173,6 +215,19 @@ function clampDays(value, fallback, min, max) {
  * `true` show; the avatar and each custom profile field (`user.customFields`,
  * `[{key, label, type: 'text'|'tags', values}]`) show unless their key is
  * explicitly `false`. The grid layout shows avatar and name only.
+ *
+ * Presence: `showFields.status: true` shows each person's Nextcloud user
+ * status (their own status message, else Present, Away, Do not disturb or
+ * Offline) at the end of the row, in a colour per status.
+ * `content.presenceSummary: true` puts "9 of 11 present" over the list
+ * (`content.presenceSummaryText` words it otherwise, with `{present}` and
+ * `{total}`: "{total} collega's, {present} aanwezig");
+ * with `content.presenceSummaryPlacement: 'header'` the widget does not draw
+ * it but emits it as the card header's note (`header` event, `{ note }`),
+ * for a host that shows it right of the title:
+ * present is online, away or do not disturb, out of everyone listed. A
+ * source may answer `fetchStatuses()` itself; otherwise the widget reads the
+ * user_status app, once a minute at most.
  *
  * Pages are cached in memory for 60 seconds per argument set, across
  * remounts; Refresh drops the cache and fetches again. Pagination is
@@ -218,6 +273,8 @@ export default {
 		},
 	},
 
+	emits: ['header'],
+
 	data() {
 		return {
 			users: [],
@@ -234,6 +291,9 @@ export default {
 			pageSeq: 0,
 			// New colleagues mode: whether a start date field exists (null until asked).
 			newConfigured: null,
+			// Nextcloud user status by user id, once presence is asked for.
+			statuses: null,
+			statusListEmpty: false,
 		}
 	},
 
@@ -278,6 +338,56 @@ export default {
 		},
 
 		/**
+		 * Whether each row shows the person's user status (opt-in:
+		 * `showFields.status: true`).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/people-presence/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+		 */
+		showStatus() {
+			return Boolean(this.showFields && this.showFields.status === true)
+		},
+
+		/**
+		 * Whether the widget needs the user statuses at all.
+		 *
+		 * @return {boolean}
+		 */
+		wantsStatuses() {
+			return this.showStatus || this.content?.presenceSummary === true
+		},
+
+		/**
+		 * "9 of 11 present" over the list, or '' when not asked for or not
+		 * known yet.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/people-presence/specs/people-presence/spec.md#requirement-the-people-widget-can-count-who-is-present
+		 */
+		presenceLine() {
+			if (this.content?.presenceSummary !== true || this.statuses === null || this.displayedUsers.length === 0) {
+				return ''
+			}
+			const present = this.displayedUsers.filter((user) => PRESENT_STATUSES.includes(this.statuses[user.uid]?.status)).length
+			const total = Math.max(this.displayedUsers.length, Number(this.total) || 0)
+			const own = this.content?.presenceSummaryText
+			if (typeof own === 'string' && own.trim() !== '') {
+				return own.replace(/\{present\}/g, String(present)).replace(/\{total\}/g, String(total))
+			}
+			return t('nextcloud-vue', '{present} of {total} present', { present, total })
+		},
+
+		/**
+		 * Whether the presence line goes to the card header instead of over
+		 * the list (`content.presenceSummaryPlacement: 'header'`).
+		 *
+		 * @return {boolean}
+		 */
+		presenceInHeader() {
+			return this.content?.presenceSummaryPlacement === 'header'
+		},
+
+		/**
 		 * The validated layout mode (defaults to `grid`).
 		 *
 		 * @return {string} one of card/grid/list.
@@ -319,6 +429,18 @@ export default {
 				return {}
 			}
 			return { 'grid-template-columns': `repeat(${this.columns}, minmax(0, 1fr))` }
+		},
+
+		/**
+		 * The uids drawn highlighted in the avatars layout
+		 * (`content.highlightUsers`).
+		 *
+		 * @return {string[]}
+		 * @spec openspec/changes/people-widget-avatars/specs/people-widget/spec.md#requirement-the-people-widget-can-draw-a-row-of-initials
+		 */
+		highlightUsers() {
+			const value = this.content && this.content.highlightUsers
+			return Array.isArray(value) ? value.map(String) : []
 		},
 
 		/**
@@ -456,6 +578,26 @@ export default {
 	},
 
 	watch: {
+		users() {
+			if (this.wantsStatuses && this.statusListEmpty) {
+				this.loadStatusesOneByOne(false)
+			}
+		},
+
+		presenceLine: {
+			immediate: true,
+			handler(note) {
+				if (this.presenceInHeader) {
+					/**
+					 * @event header The card header's note right of the title: the presence line, when
+					 * `content.presenceSummaryPlacement` is `header` ('' until it is known).
+					 * @type {{note: string}}
+					 */
+					this.$emit('header', { note })
+				}
+			},
+		},
+
 		fetchArgs: {
 			deep: true,
 			handler() {
@@ -481,6 +623,9 @@ export default {
 
 	mounted() {
 		this.fetchPage(0)
+		if (this.wantsStatuses) {
+			this.loadStatuses(false)
+		}
 	},
 
 	beforeUnmount() {
@@ -501,11 +646,115 @@ export default {
 		},
 
 		/**
+		 * Two initials for a person: the first letter of the first name and of
+		 * the next capitalised word ("Lotte de Graaf" is LG, "Noor El
+		 * Idrissi" NE); one letter for a single word.
+		 *
+		 * @param {object} user the user record.
+		 * @return {string}
+		 * @spec openspec/changes/people-widget-avatars/specs/people-widget/spec.md#requirement-the-people-widget-can-draw-a-row-of-initials
+		 */
+		initialsOf(user) {
+			const words = String(user.displayName || user.uid || '').trim().split(/\s+/).filter(Boolean)
+			if (words.length === 0) {
+				return '?'
+			}
+			const first = words[0].charAt(0)
+			const next = words.slice(1).find((word) => word.charAt(0) !== word.charAt(0).toLowerCase())
+				|| (words.length > 1 ? words[words.length - 1] : '')
+			return (first + next.charAt(0)).toUpperCase()
+		},
+
+		/**
+		 * The modifier classes of one initials badge: the signed-in user and
+		 * the highlighted users.
+		 *
+		 * @param {object} user the user record.
+		 * @return {object}
+		 */
+		avatarMarkClass(user) {
+			const me = getCurrentUser()
+			return {
+				'cn-people-widget__initials--me': Boolean(me && me.uid === user.uid),
+				'cn-people-widget__initials--highlight': this.highlightUsers.includes(String(user.uid)),
+			}
+		},
+
+		/**
 		 * Whether a standard field line shows under `showFields`.
 		 *
 		 * @param {string} field the field name.
 		 * @return {boolean} true when it shows.
 		 */
+		/**
+		 * A person's presence: their status message (with its emoji), else
+		 * the status in words, and the tone it is drawn in.
+		 *
+		 * @param {object} user the user record.
+		 * @return {{label: string, tone: string}}
+		 */
+		statusOf(user) {
+			const entry = this.statuses ? this.statuses[user.uid] : null
+			const status = entry ? entry.status : 'offline'
+			const tone = STATUS_TONES[status] || 'muted'
+			if (entry && entry.message) {
+				return { tone, label: entry.icon ? `${entry.icon} ${entry.message}` : entry.message }
+			}
+			const labels = {
+				online: t('nextcloud-vue', 'Present'),
+				away: t('nextcloud-vue', 'Away'),
+				dnd: t('nextcloud-vue', 'Do not disturb'),
+				busy: t('nextcloud-vue', 'Busy'),
+			}
+			return { tone, label: labels[status] || t('nextcloud-vue', 'Offline') }
+		},
+
+		/**
+		 * Read the user statuses: from the source when it answers
+		 * `fetchStatuses()`, else from the user_status app. A failed read
+		 * leaves everyone offline rather than failing the widget.
+		 *
+		 * @param {boolean} force Bypass the one-minute cache.
+		 * @return {Promise<void>}
+		 */
+		async loadStatuses(force) {
+			try {
+				if (this.source && typeof this.source.fetchStatuses === 'function') {
+					this.statuses = (await this.source.fetchStatuses()) || {}
+				} else {
+					const all = await fetchUserStatuses(force)
+					this.statusListEmpty = Object.keys(all).length === 0
+					this.statuses = all
+					await this.loadStatusesOneByOne(force)
+				}
+			} catch {
+				this.statuses = {}
+			}
+		},
+
+		/**
+		 * When the user_status list answered nothing (Nextcloud does so
+		 * whenever user enumeration is limited, e.g. to the reader's
+		 * groups), read the status of each listed person not known yet.
+		 *
+		 * @param {boolean} force Bypass the one-minute cache.
+		 * @return {Promise<void>}
+		 */
+		async loadStatusesOneByOne(force) {
+			if (!this.statusListEmpty || this.statuses === null) {
+				return
+			}
+			const known = this.statuses
+			const uids = (this.users || []).map((user) => user?.uid).filter((uid) => uid && !(uid in known))
+			if (uids.length === 0) {
+				return
+			}
+			const found = await fetchUserStatusesOf(uids, force)
+			if (Object.keys(found).length > 0) {
+				this.statuses = { ...(this.statuses || {}), ...found }
+			}
+		},
+
 		shows(field) {
 			return this.showFields === null || this.showFields[field] === true
 		},
@@ -586,6 +835,10 @@ export default {
 			this.fetchPage(0)
 			if (this.serverQuery) {
 				this.fetchSearch(0)
+			}
+			if (this.wantsStatuses) {
+				clearUserStatuses()
+				this.loadStatuses(true)
 			}
 		},
 
@@ -900,6 +1153,56 @@ export default {
 	border-color: var(--color-border);
 }
 
+.cn-people-widget--avatars {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+}
+
+.cn-people-widget--avatars .cn-people-widget__presence {
+	margin: 0;
+	font-size: 14px;
+	text-align: start;
+}
+
+.cn-people-widget__avatars {
+	display: flex;
+	align-items: center;
+	flex: 0 1 auto;
+	flex-wrap: wrap;
+	/* The first badge's overlap is given back so the row starts flush. */
+	padding-inline-start: var(--cn-people-avatars-overlap, 6px);
+}
+
+.cn-people-widget__initials {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: var(--cn-people-avatars-size, 34px);
+	height: var(--cn-people-avatars-size, 34px);
+	margin-inline-start: calc(-1 * var(--cn-people-avatars-overlap, 6px));
+	border: 2px solid var(--cn-people-avatars-ring, var(--color-main-background));
+	border-radius: 50%;
+	background: var(--cn-people-avatars-bg, var(--color-primary-element-light));
+	color: var(--cn-people-avatars-fg, var(--color-primary-element-light-text));
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1;
+	text-decoration: none;
+}
+
+.cn-people-widget__initials--me {
+	background: var(--cn-people-avatars-me-bg, var(--color-primary-element));
+	color: var(--cn-people-avatars-me-fg, var(--color-primary-element-text));
+}
+
+.cn-people-widget__initials--highlight {
+	background: var(--cn-people-avatars-highlight-bg, var(--color-warning));
+	color: var(--cn-people-avatars-highlight-fg, var(--color-main-text));
+}
+
 .cn-people-widget__avatar {
 	border-radius: 50%;
 	object-fit: cover;
@@ -919,6 +1222,38 @@ export default {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	max-width: 100%;
+}
+
+.cn-people-widget__presence {
+	color: var(--color-text-maxcontrast);
+	flex: 0 0 auto;
+	font-size: 13px;
+	margin: 0 0 4px;
+	text-align: end;
+}
+
+.cn-people-widget__status {
+	flex: 0 0 auto;
+	font-size: 13px;
+	font-weight: 500;
+	margin-inline-start: auto;
+	white-space: nowrap;
+}
+
+.cn-people-widget__status--success {
+	color: var(--color-success-text, var(--color-success));
+}
+
+.cn-people-widget__status--warning {
+	color: var(--color-warning-text, var(--color-warning));
+}
+
+.cn-people-widget__status--error {
+	color: var(--color-error-text, var(--color-error));
+}
+
+.cn-people-widget__status--muted {
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-people-widget__sub {

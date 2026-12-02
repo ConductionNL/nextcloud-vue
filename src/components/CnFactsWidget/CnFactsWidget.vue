@@ -2213,6 +2213,26 @@ export default {
 		},
 
 		/**
+		 * One entry of a list value before it is formatted: `itemTemplate` fills a
+		 * template from an object entry ("{code} {description}"), `itemPath`
+		 * reads one field of it, and any other entry is taken as it is.
+		 *
+		 * @param {unknown} item The entry.
+		 * @param {object} spec The field.
+		 * @return {unknown}
+		 * @spec openspec/changes/organisation-page-template/specs/facts-widget/spec.md#requirement-a-list-fact-can-write-each-entry-from-a-template
+		 */
+		listItem(item, spec) {
+			if (!item || typeof item !== 'object') {
+				return item
+			}
+			if (typeof spec.itemTemplate === 'string') {
+				return fillTemplate(this.tr(spec.itemTemplate), item)
+			}
+			return spec.itemPath ? readPath(item, spec.itemPath) : item
+		},
+
+		/**
 		 * Format a raw value.
 		 *
 		 * @param {unknown} raw The value.
@@ -2234,7 +2254,7 @@ export default {
 			const format = spec.format || 'text'
 			if (format === 'list' || Array.isArray(raw)) {
 				const items = (Array.isArray(raw) ? raw : [raw])
-					.map((item) => (spec.itemPath && item && typeof item === 'object' ? readPath(item, spec.itemPath) : item))
+					.map((item) => this.listItem(item, spec))
 					.map((item) => this.format(item, { ...spec, format: spec.itemFormat || 'text' }))
 					.filter((item) => item !== '')
 				return items.join(', ')

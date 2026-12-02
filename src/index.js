@@ -224,6 +224,7 @@ export {
 	CnKpiGrid,
 	CnLabelWidget,
 	CnLabelWidgetForm,
+	CnLanguageSwitch,
 	CnLeafDependencySettings,
 	CnLeafMountHost,
 	CnLifecycleActions,
@@ -379,6 +380,7 @@ export {
 	CnStatWidget,
 	CnStatWidgetForm,
 	CnStepper,
+	CnStepProgress,
 	CnStructuredDocReview,
 	CnSubObjectsField,
 	CnSummaryAggregates,
@@ -464,6 +466,7 @@ export { createOpenRegisterSource } from './components/index.js'
 // the week strip and stacked bar widgets with their forms, the segmented
 // control, and the brand stripe.
 export { CnBrandStripe, CnCountTablesReport, CnEndpointNotice, CnSegmentedControl, CnStackedBarWidget, CnStackedBarWidgetForm, CnTeamWorkloadWidget, CnWeekStripWidget, CnWeekStripWidgetForm } from './components/index.js'
+export { CnTimeCapture } from './components/index.js'
 // One week as a timetable, days as columns and slots as rows (openspec: week-grid).
 export { CnWeekGrid } from './components/index.js'
 
@@ -524,7 +527,7 @@ export {
 } from './store/plugins/index.js'
 
 // Composables
-export { useAiChatStream, useAiContext } from './composables/index.js'
+export { AI_TOOL_CALL_EVENT, AI_TOOL_RESULT_EVENT, useAiChatStream, useAiContext } from './composables/index.js'
 // AI Chat Companion backend config (single point for the chat backend app id)
 export { chatApiBase, chatHealthUrl, chatSendUrl, chatStreamUrl, conversationMessagesUrl, conversationsUrl, DEFAULT_CHAT_APP_ID } from './composables/index.js'
 export { buildBucketQuery, buildCountQuery, clearContextMenuPositionDom, cnRenderMarkdown, createTenantContext, CTX_MENU_CSS_VAR_X, CTX_MENU_CSS_VAR_Y, CTX_MENU_DATA_ATTR, CTX_MENU_POPPER_ATTR, fetchEndpointSource, invalidateEndpointSourceCache, loadWalkthroughSeenVersion, LockConflictError, PermissionError, persistWalkthroughSeenVersion, provideTenantContext, selectByPath, TENANT_CONTEXT_KEY, useAppInstaller, useAppManifest, useAppStatus, useBrokeredCall, useBuildiqEditAvailability, useChildRecords, useClickDragGuard, useCommandPalette, useContextMenu, useDashboardView, useDataSource, useDetailView, useEndpointSource, useFileComments, useFileOpener, useGraphQL, useIntegrationRegistry, useListNavigation, useListView, useLook, useManifestEditHistory, useManifestEditor, useNotificationPreferencesStore, useObjectActions, useObjectCopy, useObjectLock, useObjectPresence, useObjectSubscription, useOfflineQueue, useRefLabels, useRestoreVersion, useRuntimeManifest, useScopedTheme, useSetupStatus, useSubResource, useSupportDialog, useTenantContext, useUserPreferences, useWalkthrough, useWriteFeedback } from './composables/index.js'
@@ -643,7 +646,7 @@ export {
 export { currentTheme, useCurrentTheme } from './composables/useCurrentTheme.js'
 export { ROADMAP_LABEL_BLOCKLIST } from './utils/roadmapLabelBlocklist.js'
 export { encodeQr } from './utils/qr.js'
-export { sharedSettingsRead } from './utils/sharedSettingsRead.js'
+export { seedSettingsReads, sharedSettingsRead } from './utils/sharedSettingsRead.js'
 export { BOARD_LOOK_FLAG, enableBoardLookStyle } from './utils/boardLookStyle.js'
 export { APP_TILE_COLOURS, appTileColour, appTileColourValue, contrastWithWhite, defaultAppTileColour } from './utils/appTilePalette.js'
 export { navigationApps, notificationCountsByApp } from './utils/nextcloudApps.js'
@@ -721,6 +724,7 @@ export { resolveDateVariant } from './utils/index.js'
 export { actionLink, dispatchAction } from './utils/actionsDispatcher.js'
 export { candidateWithoutBlanks, duplicateAffordances } from './utils/duplicateWarning.js'
 export { openDuplicateWarning } from './utils/openDuplicateWarning.js'
+export { openActionForm } from './utils/openActionForm.js'
 export { registerNcDashboardWidgets } from './utils/registerNcDashboardWidgets.js'
 // Nested-modal stacking. `CnAppRoot` installs this itself; apps that do not
 // mount `CnAppRoot` should call `installModalStack()` once from `main.js`, or
@@ -753,8 +757,10 @@ export { dedupeCatalogue, fromFontAwesome, fromMdiJs, fromOpenGemeenten } from '
 export { mergeManifestDelta } from './utils/mergeManifestDelta.js'
 export { applyIntegrationsSection, applyMenuLayout, applyMenuRelocations, applyMenuRemovals, applySettingsSection, buildManifest, mergeMenuItems, mergePages } from './utils/buildManifest.js'
 export { buildManifestRoutes } from './utils/buildManifestRoutes.js'
+export { holdUnmatchedNavigation, syncManifestRoutes } from './utils/syncManifestRoutes.js'
 export { formatDateForDisplay } from './utils/dateDisplay.js'
 export { expandPageTemplates } from './utils/expandPageTemplates.js'
+export { LIBRARY_PAGE_TEMPLATES, organisationDetailTemplate } from './pageTemplates/index.js'
 export { diffManifest } from './utils/diffManifest.js'
 export { createManifestEditHistory } from './utils/manifestEditHistory.js'
 export { resolveSlotColumns } from './utils/resolveSlotColumns.js'

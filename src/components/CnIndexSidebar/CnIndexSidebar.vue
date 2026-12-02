@@ -1436,13 +1436,15 @@ export default {
 					})
 					const response = await axios.get(url, { params: { _limit: source.limit || 200 } })
 					const rows = response?.data?.results || response?.data || []
-					const valueField = source.valueField || '@self.uuid'
 					const labelField = source.labelField || 'title'
 					const options = rows
-						.map((row) => ({
-							id: this.readPath(row, valueField),
-							label: String(this.readPath(row, labelField) ?? this.readPath(row, valueField) ?? ''),
-						}))
+						.map((row) => {
+							const id = this.referenceOptionValue(row, source)
+							return {
+								id,
+								label: String(this.readPath(row, labelField) ?? id ?? ''),
+							}
+						})
 						.filter((option) => option.id !== null && option.id !== undefined && option.id !== '')
 						.sort((a, b) => a.label.localeCompare(b.label))
 					this.referenceOptions = { ...this.referenceOptions, [filter.key]: options }
@@ -1454,6 +1456,34 @@ export default {
 					this.referenceLoading = { ...this.referenceLoading, [filter.key]: false }
 				}
 			}))
+		},
+
+		/**
+		 * The value a reference option carries: the referenced object's uuid.
+		 *
+		 * `optionsSource.valueField` names it when declared. Otherwise the row's
+		 * own `id`, which is where OpenRegister puts the uuid, then `@self.id`,
+		 * then the older `@self.uuid`. The default used to be `@self.uuid` alone,
+		 * a key OpenRegister rows no longer carry, so every option of an
+		 * undeclared source was dropped and the picker said "No results"
+		 * (dossiq Tasks › Case, measured 30 Nov 2026). The v2 manifest schema
+		 * already documents `id` as the default.
+		 *
+		 * @param {object} row The row from the source list.
+		 * @param {object} source The filter's `optionsSource`.
+		 * @return {string|number|undefined} The value, or undefined when the row names none.
+		 */
+		referenceOptionValue(row, source) {
+			if (source && source.valueField) {
+				return this.readPath(row, source.valueField)
+			}
+			for (const path of ['id', '@self.id', '@self.uuid']) {
+				const value = this.readPath(row, path)
+				if (value !== null && value !== undefined && value !== '') {
+					return value
+				}
+			}
+			return undefined
 		},
 
 		/**

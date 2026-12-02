@@ -1,0 +1,3 @@
+- [x] CnObjectListWidget pagerOff (content.pager false) hides the pager and the "+N more" line
+- [x] jest: CnObjectListWidgetPagination
+- [x] docs/components/cn-object-list-widget.md

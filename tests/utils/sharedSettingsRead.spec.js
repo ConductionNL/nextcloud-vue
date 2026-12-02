@@ -4,7 +4,8 @@
  *
  * @spec openspec/changes/settings-reads-shared-across-sections/specs/settings-reads-shared-across-sections/spec.md
  */
-import { sharedSettingsRead } from '../../src/utils/sharedSettingsRead.js'
+import { prefixUrl } from '../../src/utils/headers.js'
+import { seedSettingsReads, sharedSettingsRead } from '../../src/utils/sharedSettingsRead.js'
 
 /**
  * A request whose answer the test releases.
@@ -74,5 +75,80 @@ describe('sharedSettingsRead', () => {
 		const retry = jest.fn(async () => 'up')
 		await expect(sharedSettingsRead('/f', retry)).resolves.toBe('up')
 		expect(retry).toHaveBeenCalledTimes(1)
+	})
+
+	describe('seedSettingsReads', () => {
+		it('answers the first read of a seeded path without a request, and every reader joining it', async () => {
+			seedSettingsReads({ '/apps/seed1/api/settings': { config: { k: 'boot' } } })
+			const url = prefixUrl('/apps/seed1/api/settings')
+			const request = jest.fn()
+			const joining = jest.fn()
+			const a = sharedSettingsRead(url, request)
+			const b = sharedSettingsRead(url, joining)
+			await expect(a).resolves.toEqual({ data: { config: { k: 'boot' } } })
+			await expect(b).resolves.toEqual({ data: { config: { k: 'boot' } } })
+			expect(request).not.toHaveBeenCalled()
+			expect(joining).not.toHaveBeenCalled()
+		})
+
+		it('uses a seed once: a read after it answered asks the server', async () => {
+			seedSettingsReads({ '/apps/seed2/api/settings': { config: { k: 'boot' } } })
+			const url = prefixUrl('/apps/seed2/api/settings')
+			await sharedSettingsRead(url, jest.fn())
+			const request = jest.fn(async () => ({ data: { config: { k: 'stored' } } }))
+			await expect(sharedSettingsRead(url, request)).resolves.toEqual({ data: { config: { k: 'stored' } } })
+			expect(request).toHaveBeenCalledTimes(1)
+		})
+
+		it('drops an unused seed on a fresh read, which asks the server, and so does the next read', async () => {
+			seedSettingsReads({ '/apps/seed3/api/settings': { config: { k: 'boot' } } })
+			const url = prefixUrl('/apps/seed3/api/settings')
+			const request = jest.fn(async () => ({ data: { config: { k: 'saved' } } }))
+			await expect(sharedSettingsRead(url, request, { fresh: true })).resolves.toEqual({ data: { config: { k: 'saved' } } })
+			await sharedSettingsRead(url, request)
+			expect(request).toHaveBeenCalledTimes(2)
+		})
+
+		it('ignores empty answers and anything that is not a map', async () => {
+			seedSettingsReads(null)
+			seedSettingsReads('nope')
+			seedSettingsReads({ '/apps/seed4/api/settings': null, '/apps/seed5/api/settings': undefined, '': { x: 1 } })
+			const request = jest.fn(async () => 'server')
+			await expect(sharedSettingsRead(prefixUrl('/apps/seed4/api/settings'), request)).resolves.toBe('server')
+			await expect(sharedSettingsRead(prefixUrl('/apps/seed5/api/settings'), request)).resolves.toBe('server')
+			expect(request).toHaveBeenCalledTimes(2)
+		})
+
+		it('keeps seeded paths apart from other paths', async () => {
+			seedSettingsReads({ '/apps/seed6/api/settings': { a: 1 } })
+			const other = jest.fn(async () => 'other')
+			await expect(sharedSettingsRead(prefixUrl('/apps/seed6/api/other'), other)).resolves.toBe('other')
+			await expect(sharedSettingsRead(prefixUrl('/apps/seed6/api/settings'), jest.fn())).resolves.toEqual({ data: { a: 1 } })
+		})
+	})
+
+	it('lets a choices read peek at the seed and leaves it for the read that owns the value', async () => {
+		const url = prefixUrl('/apps/peek/api/settings/accounts')
+		seedSettingsReads({ '/apps/peek/api/settings/accounts': { accounts: [{ id: 1 }] } })
+		const network = jest.fn(async () => ({ data: 'network' }))
+
+		await expect(sharedSettingsRead(url, network, { peek: true })).resolves.toEqual({ data: { accounts: [{ id: 1 }] } })
+		await expect(sharedSettingsRead(url, network)).resolves.toEqual({ data: { accounts: [{ id: 1 }] } })
+		expect(network).not.toHaveBeenCalled()
+
+		// The owner used the seed up, so a later peek goes to the server.
+		await expect(sharedSettingsRead(url, network, { peek: true })).resolves.toEqual({ data: 'network' })
+		expect(network).toHaveBeenCalledTimes(1)
+	})
+
+	it('lets a choices read join the owner\'s read that is still in flight', async () => {
+		const first = deferred()
+		const second = jest.fn()
+		const owner = sharedSettingsRead('/apps/peek/api/in-flight', first.request)
+		const choices = sharedSettingsRead('/apps/peek/api/in-flight', second, { peek: true })
+		first.resolve({ data: { k: 2 } })
+		await expect(owner).resolves.toEqual({ data: { k: 2 } })
+		await expect(choices).resolves.toEqual({ data: { k: 2 } })
+		expect(second).not.toHaveBeenCalled()
 	})
 })

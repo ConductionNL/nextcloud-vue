@@ -126,6 +126,7 @@
 				inline
 				:tabs="tabStripEntries"
 				:mode="quickFilterMode"
+				:variant="quickFilterStyle"
 				:maxVisible="quickFilterMaxVisible"
 				:fit="false"
 				:multiple="quickFilterMultiple"
@@ -208,6 +209,35 @@
 			</template>
 			<template v-if="$slots['action-items']" #action-items>
 				<slot name="action-items" />
+			</template>
+			<!-- `segmentFilters`: the segment switch before the search field (board frankendesk/DqCases). -->
+			<!-- `filterSelects`: "Case type: All" pickers after it, each a page filter on one field. -->
+			<template v-if="segmentEntries.length > 0 || filterSelectControls.length > 0" #before-search>
+				<CnIndexSegmentSwitch
+					v-if="segmentEntries.length > 0"
+					:segments="segmentEntries"
+					:activeIndex="activeSegmentIndex ?? 0"
+					:label="segmentFiltersLabel ? cnTranslate(segmentFiltersLabel) : ''"
+					@change="onSegmentChange" />
+				<label
+					v-for="control in filterSelectControls"
+					:key="`filter-select-${control.field}`"
+					class="cn-index-page__filter-select"
+					:data-testid="`cn-filter-select-${control.field}`">
+					<span class="cn-index-page__filter-select-label">{{ control.label }}</span>
+					<select
+						class="cn-index-page__filter-select-input"
+						:value="control.value"
+						@change="onFilterSelectChange(control.field, $event.target.value)">
+						<option value="">{{ control.allLabel }}</option>
+						<option
+							v-for="option in control.options"
+							:key="`filter-select-${control.field}-${option.value}`"
+							:value="option.value">
+							{{ option.label }}
+						</option>
+					</select>
+				</label>
 			</template>
 			<template v-if="$slots['after-search'] || searchInFiles || boardControlsShown || relatedFieldFilters || sourceFacetControls.length > 0" #after-search>
 				<!-- The values an endpoint source counts in its answer
@@ -376,6 +406,7 @@
 					inline
 					:tabs="tabStripEntries"
 					:mode="quickFilterMode"
+					:variant="quickFilterStyle"
 					:maxVisible="quickFilterMaxVisible"
 					:fit="effectiveQuickFilterPlacement === 'toolbar'"
 					:multiple="quickFilterMultiple"
@@ -683,6 +714,7 @@
 				:draftField="draftField"
 				:templateSource="recordTemplates && !rowFormTarget && !editItem ? { register: copyRegisterSlug, schema: copySchemaSlug } : null"
 				@confirm="onFormConfirm"
+				@draftSaved="onFormConfirm"
 				@close="closeFormDialog">
 				<template v-if="$slots['form-fields']" #form="scope">
 					<slot name="form-fields" v-bind="scope" />
@@ -915,6 +947,7 @@
 					:rowIndicators="rowIndicators"
 					:rowIndicatorCap="rowIndicatorCap"
 					:rows="displayObjects"
+					:rowGroups="rowGroups"
 					:sortKey="effectiveSortKey"
 					:sortOrder="effectiveSortOrder"
 					:sortKeys="effectiveSortKeys"
@@ -1466,7 +1499,7 @@
 			:searchValue="effectiveSearchValue"
 			:visibleColumns="effectiveVisibleColumns"
 			:activeFilters="effectiveActiveFilters"
-			:columnGroups="resolvedSidebar.columnGroups || []"
+			:columnGroups="sidebarColumnGroups"
 			:filterFields="resolvedSidebar.fields || null"
 			:facetData="effectiveFacetData"
 			:showMetadata="resolvedSidebar.showMetadata !== false"
@@ -1522,6 +1555,7 @@ import CnStatsBlock from '../CnStatsBlock/CnStatsBlock.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnIndexHeaderMenu from './CnIndexHeaderMenu.vue'
 import CnIndexPageWidgets from './CnIndexPageWidgets.vue'
+import CnIndexSegmentSwitch from './CnIndexSegmentSwitch.vue'
 import { useContextMenu } from '../../composables/index.js'
 import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useLook } from '../../composables/useLook.js'
@@ -1550,6 +1584,7 @@ import {
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
+import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
@@ -1581,7 +1616,7 @@ import { getDotted } from '../../utils/propertySourceFill.js'
 import { propertyTitle } from '../../utils/propertyTitle.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveDeepTokens, resolveFilterTokens, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveRowActions } from '../../utils/resolveRowActions.js'
-import { heldDefaultFilters, resolveFilterMap } from '../../utils/routeFilters.js'
+import { heldDefaultFilters, resolveFilterMap, resolveQueryFilters } from '../../utils/routeFilters.js'
 import { availableRowActions, DEFAULT_ROW_ACTION_FIELD, refusalReasonFor, undeclaredRowActions, withoutViewWhenRowOpensDetail } from '../../utils/rowActionAvailability.js'
 import { isRowActionVisible, rowActionPayload } from '../../utils/rowActionItem.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
@@ -1619,11 +1654,13 @@ import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { buildDefaultActions } from './defaultActions.js'
+import { chosenFilterSelectValue, declaredFilterSelectOptions, filterSelectEntriesOf } from './filterSelects.js'
 import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
 import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
 import { rowsToCsv } from './rowsToCsv.js'
+import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
 import { createSelfModeActions, resolveRowTarget } from './selfModeActions.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
@@ -2038,6 +2075,7 @@ export default {
 	name: 'CnIndexPage',
 
 	components: {
+		CnIndexSegmentSwitch,
 		CnCardNotices,
 		CnRealtimeToast,
 		CnIndexHeaderMenu,
@@ -2851,6 +2889,52 @@ export default {
 		},
 
 		/**
+		 * A second narrowing beside the quick filters (manifest
+		 * `config.segmentFilters`): `[{ label, filter, default? }]`, drawn as a
+		 * segmented switch before the search field (board frankendesk/DqCases:
+		 * Mijn zaken, Team werkplekken, Alles). The pressed entry's `filter` is
+		 * merged into every fetch after `filter` and before the quick-filter
+		 * tab, so a tab and a segment narrow together, and the tab counts count
+		 * within the segment. The pressed entry is kept in the route query
+		 * (`_segment`). Null, the default, draws nothing and adds nothing.
+		 *
+		 * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+		 */
+		segmentFilters: {
+			type: Array,
+			default: null,
+		},
+
+		/**
+		 * The accessible name of the segment switch (manifest
+		 * `config.segmentFiltersLabel`), in the host's translation.
+		 */
+		segmentFiltersLabel: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * Filter selects before the search field (manifest
+		 * `config.filterSelects`), after the segment switch: `[{ field, label?,
+		 * allLabel?, options?: [{ value, label }], source?: { register?, schema,
+		 * labelField?, filter? } }]`. Each draws "<label>: <All>" as a select;
+		 * a choice sets the page filter on its field (it shows among the active
+		 * filters and clears with them), All takes it off. The options are the
+		 * declared ones, else the field's schema enum, else the records the field
+		 * references (`source`, else the property's `$ref`) by `labelField`
+		 * (default `title`). Absent (the default) draws nothing (board
+		 * frankendesk/DqCases: "Zaaktype: Alle").
+		 *
+		 * @type {Array<{field: string, label?: string, allLabel?: string, options?: Array<{value: string, label?: string}>, source?: object}>|null}
+		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 */
+		filterSelects: {
+			type: Array,
+			default: null,
+		},
+
+		/**
 		 * Quick filters made from the values a field holds in this list
 		 * (manifest `config.quickFiltersFrom`): `{ field, register?, schema?,
 		 * valueField?, labelField?, allLabel? }`. The page asks OpenRegister for the
@@ -3050,6 +3134,22 @@ export default {
 		},
 
 		/**
+		 * How the quick-filter chips are drawn (manifest
+		 * `config.quickFilterStyle`, a saved view may carry its own):
+		 * `'chips'` (pills, the default) or `'tabs'`, underlined tabs on a
+		 * hairline with each count in a pill (board frankendesk/DqCases).
+		 * Chips mode only.
+		 *
+		 * @spec openspec/changes/quick-filter-tabs-style/specs/index-page/spec.md#requirement-quick-filters-can-draw-as-underlined-tabs
+		 * @type {'chips'|'tabs'}
+		 */
+		quickFilterStyle: {
+			type: String,
+			default: 'chips',
+			validator: (v) => ['chips', 'tabs'].includes(v),
+		},
+
+		/**
 		 * Allow several quick filters active at once. Selected tabs' filters
 		 * are OR-ed together into the fetch (same field → array value →
 		 * `field[]=` IN query). Sourced from `pages[].config.quickFilterMultiple`.
@@ -3151,6 +3251,19 @@ export default {
 		searchHandler: {
 			type: String,
 			default: '',
+		},
+
+		/**
+		 * Show the table rows in sections by one field, each opened by a head
+		 * that names the group (CnDataTable `rowGroups`): `{ field, source?:
+		 * { url, path? }, groups?, keyField?, titleField?, descriptionField?,
+		 * metaTemplate?, ungroupedTitle? }`. Manifest: `config.rowGroups`.
+		 *
+		 * @spec openspec/changes/table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
+		 */
+		rowGroups: {
+			type: Object,
+			default: null,
 		},
 
 		/**
@@ -5075,6 +5188,7 @@ export default {
 		'page-changed',
 		'page-size-changed',
 		'quick-filter-change',
+		'segment-change',
 		'refresh',
 		'reorder',
 		'row-click',
@@ -5190,6 +5304,8 @@ export default {
 
 	data() {
 		return {
+			/** The pressed entry of `segmentFilters`: the route's `_segment`, else the default entry. */
+			activeSegmentIndex: resolveSegmentIndex(this.segmentFilters, this.$route && this.$route.query && this.$route.query[SEGMENT_QUERY_KEY]),
 			/** Notices this page's actions answered, or that were raised on the page channel. */
 			runtimeNotices: [],
 			/** The bulk-surface actions OpenRegister offers for this schema (`actionsFrom`). */
@@ -5222,6 +5338,8 @@ export default {
 			liveUnwatch: null,
 			/** The options of the board's narrowing select (`board.narrow`). */
 			boardNarrowOptions: [],
+			// The options of `filterSelects` entries over a referenced field, by field.
+			filterSelectRefOptions: {},
 			/** The menu entries CnActionButtons reports for the dialog header actions, each with its `run()`. */
 			dialogHeaderRuns: [],
 			/** The visible calendar window `{ rangeStart, rangeEnd }` (ISO dates), or null outside calendar mode. */
@@ -5369,6 +5487,81 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The segment switch's entries (`segmentFilters`) with their labels
+		 * in the host's translation; empty draws no switch.
+		 *
+		 * @return {Array<{label: string}>} The entries.
+		 * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+		 */
+		segmentEntries() {
+			return segmentEntriesOf(this.segmentFilters).map((entry) => ({ label: this.cnTranslate(entry.label) }))
+		},
+
+		/**
+		 * The `filterSelects` as pickers: per entry its label with a colon, the
+		 * All choice, the options and the value chosen now. A chosen value the
+		 * options do not name stays offered, so the select still shows it.
+		 *
+		 * @return {Array<{field: string, label: string, allLabel: string, value: string, options: Array<{value: string, label: string}>}>}
+		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 */
+		filterSelectControls() {
+			const entries = filterSelectEntriesOf(this.filterSelects)
+			if (entries.length === 0) {
+				return []
+			}
+			const properties = this.effectiveSchema?.properties || {}
+			const active = this.effectiveActiveFilters || {}
+			return entries.map((entry) => {
+				const property = properties[entry.field] || null
+				const declared = declaredFilterSelectOptions(entry, property)
+				const options = (declared || this.filterSelectRefOptions[entry.field] || [])
+					.map((option) => ({ value: option.value, label: declared ? this.cnTranslate(option.label) : option.label }))
+				const value = chosenFilterSelectValue(active[entry.field])
+				if (value !== '' && !options.some((option) => option.value === value)) {
+					options.push({ value, label: value })
+				}
+				const label = this.cnTranslate(entry.label || propertyTitle(property || {}, entry.field))
+				return {
+					field: entry.field,
+					label: t('nextcloud-vue', '{label}:', { label }),
+					allLabel: entry.allLabel ? this.cnTranslate(entry.allLabel) : t('nextcloud-vue', 'All'),
+					value,
+					options,
+				}
+			})
+		},
+
+		/** @return {string} What the referenced options of `filterSelects` depend on. */
+		filterSelectSourcesKey() {
+			const entries = filterSelectEntriesOf(this.filterSelects)
+			if (entries.length === 0) {
+				return ''
+			}
+			return JSON.stringify([this.register, this.effectiveSchema ? 1 : 0, entries.map((entry) => [entry.field, entry.source || null, Array.isArray(entry.options)])])
+		},
+
+		/**
+		 * What the segment entries are, as one key.
+		 *
+		 * @return {string} The signature.
+		 */
+		segmentFiltersSignature() {
+			return JSON.stringify(this.segmentFilters ?? null)
+		},
+
+		/**
+		 * The pressed segment's filter, unresolved; null without a switch.
+		 *
+		 * @return {object|null} The filter map.
+		 */
+		activeSegmentFilter() {
+			const entries = segmentEntriesOf(this.segmentFilters)
+			const entry = this.activeSegmentIndex === null ? null : entries[this.activeSegmentIndex]
+			return entry && entry.filter && typeof entry.filter === 'object' ? entry.filter : null
+		},
+
 		/**
 		 * The bulk actions `actionsFrom: "openregister"` offers, as selection
 		 * strip entries of type `object-action`.
@@ -7264,6 +7457,7 @@ export default {
 				r: this.register,
 				s: this.exportSchemaSlug,
 				f: this.filter || null,
+				g: this.activeSegmentFilter,
 				q: this.filterStripTabFilter,
 				v: this.filterStripValues.map((option) => option.value),
 				t: Number((this.isSelfFetchMode ? this.list.pagination.value : this.effectivePagination)?.total ?? 0),
@@ -7314,6 +7508,7 @@ export default {
 				r: this.register,
 				s: this.exportSchemaSlug,
 				f: this.filter || null,
+				g: this.activeSegmentFilter,
 				a: this.effectiveActiveFilters || null,
 				e: this.countEntries,
 				// The store's total, not the error override in effectivePagination,
@@ -8777,9 +8972,37 @@ export default {
 					defs.push(...METADATA_COLUMNS)
 				}
 			}
-			const groups = this.resolvedSidebar.columnGroups || []
-			groups.forEach((g) => defs.push(...(g.columns || [])))
+			this.sidebarColumnGroups.forEach((g) => defs.push(...(g.columns || [])))
 			return defs
+		},
+
+		/**
+		 * The column groups the sidebar's Columns tab offers beyond the
+		 * schema's properties and Metadata: the manifest's `columnGroups`,
+		 * and, on a page with no schema, the page's own declared columns as
+		 * the first group. A named source (the task engine, flows) or a
+		 * page with a hand-written `columns` list has no schema to derive
+		 * switches from, so without this the tab said "No columns
+		 * available" under a table that showed six (dossiq Tasks,
+		 * REQ-CSL-COL-01: a switch per shown column). Columns a manifest
+		 * group already names are not offered twice.
+		 *
+		 * @return {Array<{id: string, label: string, columns: Array<{key: string, label: string}>}>}
+		 */
+		sidebarColumnGroups() {
+			const groups = this.resolvedSidebar.columnGroups || []
+			if (this.effectiveSchema) {
+				return groups
+			}
+			const named = new Set(groups.flatMap((g) => (g.columns || []).map((c) => c.key)))
+			const own = (this.declaredColumns || [])
+				.map((c) => (typeof c === 'string' ? { key: c, label: c } : c))
+				.filter((c) => c && typeof c.key === 'string' && c.key !== '' && !named.has(c.key))
+				.map((c) => ({ key: c.key, label: c.label || c.key }))
+			if (own.length === 0) {
+				return groups
+			}
+			return [{ id: 'page-columns', label: (typeof this.shownTitle === 'string' && this.shownTitle) || 'Columns', columns: own, expanded: true }, ...groups]
 		},
 
 		/**
@@ -10222,7 +10445,7 @@ export default {
 				searchValue: this.effectiveSearchValue,
 				visibleColumns: this.effectiveVisibleColumns,
 				activeFilters: this.effectiveActiveFilters,
-				columnGroups: this.resolvedSidebar.columnGroups || [],
+				columnGroups: this.sidebarColumnGroups,
 				filterFields: this.resolvedSidebar.fields || null,
 				facetData: this.effectiveFacetData,
 				showMetadata: this.resolvedSidebar.showMetadata !== false,
@@ -10282,6 +10505,47 @@ export default {
 	},
 
 	watch: {
+		/**
+		 * Another segment pressed: keep it in the route and fetch again, the
+		 * quick-filter tab staying as it is.
+		 *
+		 * @param {number|null} index The pressed entry.
+		 * @return {void}
+		 */
+		activeSegmentIndex(index) {
+			this.$emit('segment-change', index)
+			const route = this.$route
+			if (route && this.$router && typeof this.$router.replace === 'function') {
+				const query = { ...(route.query || {}) }
+				const current = query[SEGMENT_QUERY_KEY]
+				if (index === null) {
+					delete query[SEGMENT_QUERY_KEY]
+				} else {
+					query[SEGMENT_QUERY_KEY] = String(index)
+				}
+				if (String(current ?? '') !== String(query[SEGMENT_QUERY_KEY] ?? '')) {
+					const done = this.$router.replace({ query })
+					if (done && typeof done.catch === 'function') {
+						done.catch(() => {})
+					}
+				}
+			}
+			if (this.isSelfFetchMode && this.list && typeof this.list.refresh === 'function') {
+				this.list.refresh(1)
+			}
+		},
+
+		/**
+		 * Another set of segments (a saved view's own): press its default.
+		 * Keyed on the content, so a re-render that hands the same entries
+		 * keeps the pressed one.
+		 *
+		 * @return {void}
+		 */
+		segmentFiltersSignature() {
+			this.activeSegmentIndex = resolveSegmentIndex(this.segmentFilters, null)
+		},
+
 		/**
 		 * A list request that failed without any answer counts as offline
 		 * (manifest-offline-block D4): show the downloaded rows instead.
@@ -10452,6 +10716,16 @@ export default {
 					if (id !== undefined && id !== null) {
 						this.collectionRowsById.set(id, row)
 					}
+				}
+			},
+		},
+
+		// Load the options of filter selects over a referenced field.
+		filterSelectSourcesKey: {
+			immediate: true,
+			handler(key) {
+				if (key !== '') {
+					this.loadFilterSelectSources()
 				}
 			},
 		},
@@ -10819,6 +11093,16 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The segment switch pressed another entry.
+		 *
+		 * @param {number} index The entry.
+		 * @return {void}
+		 */
+		onSegmentChange(index) {
+			this.activeSegmentIndex = index
+		},
+
 		/**
 		 * Read the bulk-surface actions OpenRegister offers for this schema.
 		 *
@@ -11377,7 +11661,8 @@ export default {
 			const field = this.filterStrip.field
 			const params = (this.$route && this.$route.params) || {}
 			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
-			const base = { ...resolveFilterMap(this.filter, params, ctx), ...resolveFilterMap(this.filterStripTabFilter, params, ctx) }
+			const segment = this.activeSegmentFilter ? resolveFilterMap(this.activeSegmentFilter, params, ctx) : {}
+			const base = { ...resolveFilterMap(this.filter, params, ctx), ...segment, ...resolveFilterMap(this.filterStripTabFilter, params, ctx) }
 			const entries = [
 				{ key: 'all', filter: {} },
 				...this.filterStripValues.map((option, index) => ({ key: `v${index}`, filter: { [field]: option.values.length === 1 ? option.values[0] : option.values } })),
@@ -11534,7 +11819,9 @@ export default {
 							: resolveFilterMap(entry.filter, params, ctx),
 					})),
 
-					baseFilter: resolveFilterMap(this.filter, params, ctx),
+					// The pressed segment counts with the page's filter: a tab
+					// counts within the segment the list shows.
+					baseFilter: { ...resolveFilterMap(this.filter, params, ctx), ...(this.activeSegmentFilter ? resolveFilterMap(this.activeSegmentFilter, params, ctx) : {}) },
 					ctx,
 				}
 			}
@@ -11549,13 +11836,14 @@ export default {
 				}
 				request = build()
 			}
-			const counts = await fetchFilterCounts({
+			const counts = await countAskingOnlyNew(this, {
 				register: this.register,
 				schema,
+				requestKey,
 				...request,
 				// The chips count what the list shows: the list's own request.
 				via: 'list',
-			})
+			}, fetchFilterCounts)
 			if (requestKey !== this.countRequestKey) {
 				return
 			}
@@ -12943,6 +13231,52 @@ export default {
 		onBoardNarrowChange(value) {
 			this.viewChanged = true
 			this.onFilterEvent({ key: this.boardNarrow.field, values: value === '' ? [] : [value] })
+		},
+
+		/**
+		 * Read the options of the `filterSelects` that declare none and whose
+		 * field has no enum: the records the field references, by `labelField`.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 */
+		async loadFilterSelectSources() {
+			const properties = this.effectiveSchema?.properties || {}
+			for (const entry of filterSelectEntriesOf(this.filterSelects)) {
+				const property = properties[entry.field] || null
+				if (declaredFilterSelectOptions(entry, property) !== null) {
+					continue
+				}
+				const target = referenceTargetOf(entry.source || {}, { register: this.register, property })
+				if (!target.register || !target.schema) {
+					continue
+				}
+				let rows
+				try {
+					rows = await fetchReferenceObjects({ ...target, filter: entry.source?.filter || {} })
+				} catch {
+					rows = []
+				}
+				const labelField = entry.source?.labelField || 'title'
+				const options = rows
+					.map((row) => ({ value: refIdOf(row), label: String(row?.[labelField] ?? row?.name ?? row?.title ?? refIdOf(row)) }))
+					.filter((option) => option.value !== '')
+					.sort((a, b) => a.label.localeCompare(b.label))
+				this.filterSelectRefOptions = { ...this.filterSelectRefOptions, [entry.field]: options }
+			}
+		},
+
+		/**
+		 * A filter select changed: it sets the page filter on its field, All
+		 * ('') takes it off.
+		 *
+		 * @param {string} field The select's field.
+		 * @param {string} value The value chosen, '' for All.
+		 * @return {void}
+		 */
+		onFilterSelectChange(field, value) {
+			this.viewChanged = true
+			this.onFilterEvent({ key: field, values: value === '' ? [] : [value] })
 		},
 
 		/**
@@ -15079,9 +15413,10 @@ export default {
 		 * query implicitly resets `_page` to 1.
 		 *
 		 * @param {object} view The View API object to apply.
-		 * @param {{keepSavedViewKey?: boolean}} [options] Keep `?savedView=<id>` in the address, as a menu entry's link does.
+		 * @param {{keepSavedViewKey?: boolean, narrowBy?: object}} [options] Keep `?savedView=<id>` in the address, as a menu entry's link does; `narrowBy` holds the filters the address carries beside the view, laid over the view's own.
+		 * @spec openspec/changes/saved-view-link-narrows/tasks.md#task-1
 		 */
-		onApplySavedView(view, { keepSavedViewKey = false } = {}) {
+		onApplySavedView(view, { keepSavedViewKey = false, narrowBy = null } = {}) {
 			this.appliedSavedViewId = view && (view.id || view.slug) ? String(view.id || view.slug) : ''
 			this.lensChosenByHand = false
 			const state = extractViewState(view)
@@ -15089,7 +15424,7 @@ export default {
 			// and an optional one that answers nothing (no team) is dropped. A
 			// `@myTeam` still being read applies the view once it is known.
 			if (usesMyTeam(state.filters) && peekMyTeam() === null) {
-				loadMyTeam().then(() => this.onApplySavedView(view, { keepSavedViewKey }))
+				loadMyTeam().then(() => this.onApplySavedView(view, { keepSavedViewKey, narrowBy }))
 				return
 			}
 			// An opened view is unchanged until the reader changes it.
@@ -15098,6 +15433,11 @@ export default {
 			})
 			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
 			state.filters = dropOptionalUnresolved(resolveFilterTokens(state.filters, ctx))
+			// The address's own filters narrow the view (applySavedViewFromRoute);
+			// on a shared key the address wins, as the reader followed that link.
+			if (narrowBy && typeof narrowBy === 'object') {
+				state.filters = { ...state.filters, ...narrowBy }
+			}
 			this.appliedViewFiltersKey = this.viewFiltersKey(state.filters)
 			// A view that carries columns wins while it is applied; one without leaves the person's own layout.
 			const viewColumns = view && view.query && Array.isArray(view.query.columns) ? view.query.columns.map(String) : []
@@ -15386,10 +15726,18 @@ export default {
 		 * Apply the saved view the address names (`?savedView=<id>`, what a
 		 * menu entry links to), once the list holding it has loaded.
 		 *
+		 * A filter the same address carries beside the view narrows it: a deep
+		 * link such as `/cases?savedView=default:team-queue&caseType=<id>` opens
+		 * the view limited to that case type, as the link without the view
+		 * would limit the list. A menu entry's link names the view alone, so it
+		 * opens the view as saved.
+		 *
 		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/saved-view-link-narrows/tasks.md#task-1
 		 */
 		applySavedViewFromRoute() {
-			const id = this.$route && this.$route.query ? this.$route.query.savedView : undefined
+			const query = this.$route && this.$route.query ? this.$route.query : {}
+			const id = query.savedView
 			if (typeof id !== 'string' || id === '' || id === this.appliedSavedViewId) {
 				return
 			}
@@ -15397,7 +15745,8 @@ export default {
 			// menu entry or a shared link may name either.
 			const view = this.viewsForControl.find((v) => String(v.id) === id || String(v.slug) === id || (v.uuid !== undefined && String(v.uuid) === id))
 			if (view) {
-				this.onApplySavedView(view, { keepSavedViewKey: true })
+				const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
+				this.onApplySavedView(view, { keepSavedViewKey: true, narrowBy: resolveQueryFilters(query, ctx) })
 			}
 		},
 

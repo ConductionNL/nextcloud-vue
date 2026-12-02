@@ -43,6 +43,16 @@ describe('CnWidgetWrapper — headerLink', () => {
 		expect(mountWrapper().find(LINK).exists()).toBe(false)
 	})
 
+	it('draws the lead text right before the link, and none without it', () => {
+		const LEAD = '[data-testid="cn-widget-wrapper-header-link-lead"]'
+		const withLead = mountWrapper({ headerLink: { label: 'All deadlines', href: '/apps/x', lead: 'Ruud is teamleider · ' } })
+		const lead = withLead.find(LEAD)
+		expect(lead.text()).toBe('Ruud is teamleider ·')
+		expect(lead.element.nextElementSibling.matches(LINK)).toBe(true)
+		expect(mountWrapper({ headerLink: { label: 'All deadlines', href: '/apps/x' } }).find(LEAD).exists()).toBe(false)
+		expect(mountWrapper({ headerLink: { label: 'All deadlines', href: '/apps/x', lead: 'x', placement: 'footer' } }).find(LEAD).exists()).toBe(false)
+	})
+
 	it('draws a translated router link for a route, with params and query', () => {
 		const wrapper = mountWrapper(
 			{ headerLink: { label: 'All deadlines', route: 'Cases', params: { view: 'due' }, query: { within: '7d' } } },

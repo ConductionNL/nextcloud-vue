@@ -14,3 +14,23 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 | ------------ | -------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `content`    | `object` |          | `\{\}`  | Persisted widget content `{layout, filters, excludeDisabled, showBirthdays, sortBy, columns, showFields}`.                                                                                              |
 | `dataSource` | `union`  |          | `null`  | Consumer-supplied data source overriding the `cnPeopleSource` injection. Must expose `fetchPeople(args)` and may expose `searchPeople(args)`. When `null` the injection (then the empty state) is used. |
+
+## Avatar row
+
+`layout: 'avatars'` draws everyone as one row of overlapping round initials badges (34px, 2px ring, 6px overlap), each a link to the profile with the name on hover; with `presenceSummary: true` the presence line sits left of the row. Initials are the first letter of the first name and of the next capitalised word ("Lotte de Graaf" is LG). The signed-in user's badge is drawn in the primary colour, the uids in `highlightUsers` in the warning colour, everyone else in primary light. Size, overlap and colours are CSS variables: `--cn-people-avatars-size`, `--cn-people-avatars-overlap`, `--cn-people-avatars-ring`, `--cn-people-avatars-bg` / `-fg`, `--cn-people-avatars-me-bg` / `-fg`, `--cn-people-avatars-highlight-bg` / `-fg`.
+
+```json
+{ "type": "people", "content": { "layout": "avatars", "highlightUsers": ["ruud.hofstede"], "presenceSummary": true, "showSearch": false } }
+```
+
+## Presence
+
+`showFields.status: true` shows each person's Nextcloud user status at the end of the row (card and list layouts): their own status message with its emoji ("🏠 Thuis"), else Present, Away, Do not disturb or Offline, in the success, warning, error or muted colour. `presenceSummary: true` puts "9 of 11 present" over the list; `presenceSummaryText` words it otherwise, a text with `{present}` and `{total}` (for example `"{total} collega's, {present} aanwezig"`; empty keeps the default). Present means online, away or do not disturb, out of everyone listed. Both are off by default. With `presenceSummaryPlacement: 'header'` the widget does not draw the line but emits it as `header` (`{ note }`), for a host that shows it right of the card title; any other value keeps it over the list.
+
+The statuses come from the source's `fetchStatuses()` when it has one (`{ uid: { status, message, icon } }`), else from the user_status app (`/ocs/v2.php/apps/user_status/api/v1/statuses`), read once a minute at most and again on Refresh. A failed read shows everyone offline. The role line is the source's `user.role` (the profile's role field in launchpad).
+
+```json
+{ "type": "people", "content": { "layout": "list", "filters": [{ "fieldName": "group", "operator": "in", "values": ["team-registratie"] }],
+  "showFields": { "role": true, "status": true }, "presenceSummary": true, "showSearch": false } }
+```
+

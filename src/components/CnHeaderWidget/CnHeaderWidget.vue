@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<div class="cn-header-widget" :class="{ 'cn-header-widget--plain': isPlain, 'cn-header-widget--ground': isGround, 'cn-header-widget--with-views': viewOptions.length > 0, 'cn-header-widget--with-emblem': emblem !== null, 'cn-header-widget--greeting-line': isGreetingLine }" :style="wrapperStyle">
+	<div class="cn-header-widget" :class="{ 'cn-header-widget--plain': isPlain, 'cn-header-widget--ground': isGround, 'cn-header-widget--with-views': viewOptions.length > 0, 'cn-header-widget--with-emblem': emblem !== null, 'cn-header-widget--greeting-line': isGreetingLine, 'cn-header-widget--gradient': isGradient, 'cn-header-widget--with-figures': figures.length > 0 }" :style="wrapperStyle">
 		<div
 			v-if="hasOverlay"
 			class="cn-header-widget__overlay"
@@ -44,6 +44,15 @@
 			<p v-else-if="hasSubtitle" class="cn-header-widget__subtitle" :style="textStyle">
 				{{ subtitle }}
 			</p>
+			<!-- A sentence with live counts under the heading (`content.summary`):
+			     shown once every count has been read, never with a guessed number. -->
+			<p
+				v-if="summaryText !== ''"
+				class="cn-header-widget__subtitle cn-header-widget__summary"
+				:style="textStyle"
+				data-testid="cn-header-widget-summary">
+				{{ summaryText }}
+			</p>
 			<a
 				v-if="hasCta"
 				:href="ctaUrl"
@@ -67,6 +76,19 @@
 				data-testid="cn-header-widget-views"
 				@update:modelValue="onViewChange" />
 		</div>
+		<!-- Figures beside the greeting (`content.figures`): each entry is a
+		     stat widget's content, drawn as a small tile at the right of the
+		     band (value above its caption), as a role start page's hero band. -->
+		<div
+			v-if="figures.length > 0"
+			class="cn-header-widget__figures"
+			data-testid="cn-header-widget-figures">
+			<CnStatWidget
+				v-for="(figure, index) in figures"
+				:key="index"
+				class="cn-header-widget__figure"
+				:content="figure" />
+		</div>
 		<img
 			v-if="hasBackgroundImage"
 			class="cn-header-widget__probe"
@@ -80,8 +102,14 @@
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
+import { defineAsyncComponent } from 'vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
+import { sharedListTotal } from '../../utils/batchedListCount.js'
 import { resolveImageUrl } from '../../utils/resolveImageUrl.js'
+
+// Loaded only when a header carries figures, so a plain greeting does not
+// pull the stat widget (and its data layer) into every header.
+const CnStatWidget = defineAsyncComponent(() => import('../CnStatWidget/CnStatWidget.vue').then((m) => m.default))
 
 const ALLOWED_OVERLAY_MODES = ['none', 'tint', 'gradient-bottom']
 const ALLOWED_HEIGHTS = ['small', 'medium', 'large', 'xlarge']
@@ -166,7 +194,7 @@ const VERTICAL_ALIGN_FLEX = Object.freeze({
 export default {
 	name: 'CnHeaderWidget',
 
-	components: { CnSegmentedControl },
+	components: { CnSegmentedControl, CnStatWidget },
 
 	inject: {
 		/**
@@ -190,7 +218,7 @@ export default {
 		 * Persisted widget content: `{title, subtitle, backgroundImageUrl,
 		 * backgroundImageFileId, backgroundColor, overlayMode, overlayColor,
 		 * overlayOpacity, textColor, textAlign, verticalAlign, height, cta,
-		 * greeting, showDate, kicker, emblem, plain, ground, views, greetingLine, showWeek}`. All fields are optional except
+		 * greeting, showDate, kicker, emblem, plain, ground, views, greetingLine, showWeek, figures, summary}`. All fields are optional except
 		 * `title` (or `greeting`); unknown enum values collapse to documented
 		 * defaults and the renderer never throws. `views` is
 		 * `{ ariaLabel?, options: [{ label, route, params? } | { label, view }] }`:
@@ -209,7 +237,14 @@ export default {
 		 * date line and heading, 52px high (`--cn-header-emblem-size`).
 		 * `greetingLine: true` keeps `title` as the heading and puts the
 		 * greeting, the date and (`showWeek: true`) the ISO week on one line
-		 * under it.
+		 * under it. `figures` is a list of stat widget contents (`source`,
+		 * `caption`, `link`, ...) drawn as tiles at the right of the band,
+		 * each its value above its caption; an entry that is not an object is
+		 * skipped. `summary` is `{ text, counts: { <name>: { register,
+		 * schema, filter?, one?, other? } } }`: a sentence under the heading
+		 * whose `{name}` placeholders become live counts, in the count's
+		 * `one` form for 1 and its `other` form otherwise (`{n}` is the
+		 * number); the sentence shows only once every count is read.
 		 *
 		 * @type {object}
 		 */
@@ -252,6 +287,8 @@ export default {
 			// Set true when `emblem: true` asks for the theme's emblem and the
 			// theme defines none, so no empty emblem box is drawn.
 			themeEmblemMissing: false,
+			// The counts read for `content.summary`, by name; null until all are read.
+			summaryCounts: null,
 		}
 	},
 
@@ -276,6 +313,48 @@ export default {
 		subtitle() {
 			const value = this.content && this.content.subtitle
 			return typeof value === 'string' && value !== '' ? this.effectiveTranslate(value) : ''
+		},
+
+		/**
+		 * The named counts of `content.summary.counts` that can be read: those
+		 * with a register and a schema.
+		 *
+		 * @return {Array<[string, object]>}
+		 */
+		summaryEntries() {
+			const summary = this.content && this.content.summary
+			const counts = summary && typeof summary.text === 'string' && summary.counts
+			if (!counts || typeof counts !== 'object') {
+				return []
+			}
+			return Object.entries(counts).filter(([, c]) => c && typeof c.register === 'string' && c.register !== '' && typeof c.schema === 'string' && c.schema !== '')
+		},
+
+		/**
+		 * The summary sentence (`content.summary.text`, translated) with each
+		 * `{name}` replaced by its count in words: the count's `one` form for 1,
+		 * else its `other` form (both translated, `{n}` the number), else the
+		 * number. '' until every count is read.
+		 *
+		 * @spec openspec/changes/header-widget-summary-counts/specs/header-widget-summary-counts/spec.md#requirement-a-greeting-header-can-say-a-sentence-with-live-counts
+		 * @return {string}
+		 */
+		summaryText() {
+			const counts = this.summaryCounts
+			const entries = this.summaryEntries
+			if (!counts || entries.length === 0) {
+				return ''
+			}
+			const forms = Object.fromEntries(entries)
+			return this.effectiveTranslate(this.content.summary.text).replace(/\{([A-Za-z0-9_]+)\}/g, (match, name) => {
+				if (!Object.hasOwn(counts, name)) {
+					return match
+				}
+				const n = counts[name]
+				const form = n === 1 ? forms[name].one : forms[name].other
+				const number = n.toLocaleString(getCanonicalLocale())
+				return typeof form === 'string' && form !== '' ? this.effectiveTranslate(form).replace(/\{n\}/g, number) : number
+			})
 		},
 
 		/** Whether a heading renders: a non-empty title or a greeting. */
@@ -303,6 +382,22 @@ export default {
 		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
 		 * @return {Array<{value: string, label: string}>}
 		 */
+		/**
+		 * The figure tiles beside the greeting (`content.figures`): stat
+		 * widget contents, stacked unless an entry names its own layout.
+		 *
+		 * @return {object[]}
+		 */
+		figures() {
+			const raw = this.content && this.content.figures
+			if (!Array.isArray(raw)) {
+				return []
+			}
+			return raw
+				.filter((figure) => figure !== null && typeof figure === 'object' && !Array.isArray(figure))
+				.map((figure) => ({ layout: 'stacked', ...figure }))
+		},
+
 		viewOptions() {
 			const raw = this.content && this.content.views && this.content.views.options
 			if (!Array.isArray(raw)) {
@@ -400,6 +495,20 @@ export default {
 		 */
 		isGround() {
 			return Boolean(this.content && this.content.ground === true)
+		},
+
+		/**
+		 * Whether the band runs from the theme's deep primary to its primary
+		 * (`content.gradient`), framed in the deep primary, with a 22px
+		 * heading (LpDemoKcc "Klantcontactcentrum"). Not on the page ground,
+		 * not over an image, not on a background colour of its own.
+		 *
+		 * @spec openspec/changes/header-gradient-band/specs/header-gradient-band/spec.md#requirement-a-header-band-can-run-as-a-gradient
+		 * @return {boolean}
+		 */
+		isGradient() {
+			const content = this.content || {}
+			return content.gradient === true && !this.isPlain && !this.hasBackgroundImage && !content.backgroundColor
 		},
 
 		/**
@@ -717,7 +826,7 @@ export default {
 				// and a size-to-content cell can shrink to it.
 				height: this.isGround ? 'auto' : '100%',
 				overflow: 'hidden',
-				'background-color': this.backgroundColor,
+				'background-color': this.isGradient ? 'transparent' : this.backgroundColor,
 			}
 			if (this.hasBackgroundImage) {
 				style['background-image'] = `url("${this.backgroundImageUrl}")`
@@ -768,9 +877,9 @@ export default {
 				// Plain drops the coloured background, not the card padding:
 				// at 0 the greeting sat flush against the card's left edge.
 				// Ground has no card, so it has no padding either.
-				padding: this.isGround ? '0' : (this.isPlain ? '16px' : '16px 24px'),
+				padding: this.isGround ? '0' : (this.isPlain ? '16px' : (this.isGradient ? '18px 24px' : '16px 24px')),
 				'box-sizing': 'border-box',
-				gap: this.isGround ? '6px' : '8px',
+				gap: this.isGround ? '6px' : (this.isGradient ? '4px' : '8px'),
 				'text-align': this.textAlign,
 			}
 		},
@@ -786,10 +895,19 @@ export default {
 			return 'center'
 		},
 
-		/** Inline style applying the resolved text colour. */
+		/**
+		 * Inline style applying the resolved text colour. On a band the header
+		 * paints itself the colour is marked important, so a theme's heading
+		 * colour (thematiq sets every h2 with !important) cannot put dark text
+		 * on the band.
+		 *
+		 * @return {object}
+		 */
 		textStyle() {
+			const content = this.content || {}
+			const ownGround = !this.isPlain || this.hasBackgroundImage || Boolean(content.backgroundColor) || Boolean(content.textColor)
 			return {
-				color: this.textColor,
+				color: ownGround ? `${this.textColor} !important` : this.textColor,
 				margin: 0,
 			}
 		},
@@ -871,15 +989,50 @@ export default {
 			// the user edits the placement.
 			this.imageFailed = false
 		},
+
+		'content.summary': {
+			handler() {
+				this.loadSummaryCounts()
+			},
+
+			deep: true,
+		},
 	},
 
 	mounted() {
 		if (this.content && this.content.emblem === true) {
 			this.themeEmblemMissing = themeEmblemMissing(this.$el)
 		}
+		this.loadSummaryCounts()
 	},
 
 	methods: {
+		/**
+		 * Read every count `content.summary.counts` names (`{ register, schema,
+		 * filter }`, filter tokens such as `@me` and `@today+7d` resolved). A
+		 * failed or missing count leaves the sentence out.
+		 *
+		 * @spec openspec/changes/header-widget-summary-counts/specs/header-widget-summary-counts/spec.md#requirement-a-greeting-header-can-say-a-sentence-with-live-counts
+		 * @return {Promise<void>}
+		 */
+		async loadSummaryCounts() {
+			const entries = this.summaryEntries
+			this.summaryCounts = null
+			if (entries.length === 0) {
+				return
+			}
+			const asked = this.content.summary
+			try {
+				const values = await Promise.all(entries.map(([, c]) => sharedListTotal(c.register, c.schema, c.filter || {}, {})))
+				if (this.content.summary !== asked || values.some((v) => typeof v !== 'number')) {
+					return
+				}
+				this.summaryCounts = Object.fromEntries(entries.map(([name], i) => [name, values[i]]))
+			} catch {
+				this.summaryCounts = null
+			}
+		},
+
 		/**
 		 * Follow the chosen view: push its route (with the option's `params`
 		 * when declared). Nothing happens for the route already shown.
@@ -973,6 +1126,50 @@ export default {
 	width: auto;
 }
 
+/* Figures beside the greeting: the band lays out as greeting left, the
+   tiles right, bottom-aligned, wrapping under the greeting when narrow. */
+.cn-header-widget--with-figures {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--cn-header-figures-band-gap, 20px);
+}
+
+.cn-header-widget--with-figures .cn-header-widget__content {
+	flex: 1 1 320px;
+	width: auto;
+}
+
+.cn-header-widget__figures {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex: 0 0 auto;
+	flex-wrap: wrap;
+	gap: var(--cn-header-figures-gap, 12px);
+}
+
+.cn-header-widget__figure {
+	--cn-kpi-stacked-value-size: var(--cn-header-figure-value-size, 28px);
+	--cn-kpi-stacked-value-color: var(--cn-header-figure-value-color, var(--color-main-text));
+	--cn-kpi-label-size: var(--cn-header-figure-caption-size, 13px);
+	--cn-kpi-stacked-gap: 2px;
+	width: auto;
+	height: auto;
+	min-width: var(--cn-header-figure-min-width, 128px);
+	min-height: 0;
+	padding: var(--cn-header-figure-padding, 12px 16px);
+	background: var(--color-main-background);
+	border: 1px solid var(--color-border);
+	border-radius: var(--cn-header-figure-radius, var(--border-radius-large, 8px));
+}
+
+.cn-header-widget__figure :deep(.cn-kpi-card__caption-line) {
+	font-weight: 400;
+	color: var(--color-text-maxcontrast);
+}
+
 /* The emblem beside the greeting (`content.emblem`): on one row with the
    date line and heading, centred on them, as LpStart draws it. */
 .cn-header-widget--with-emblem {
@@ -1034,6 +1231,26 @@ export default {
 	margin-top: 2px;
 	font-size: 14px;
 	opacity: 1;
+}
+
+/* The gradient band (`content.gradient`, LpDemoKcc): deep primary to primary,
+   framed in the deep primary, a 22px heading over a 15px line. */
+.cn-header-widget--gradient {
+	min-height: 0;
+	box-sizing: border-box;
+	border: 1px solid var(--cn-header-gradient-deep, var(--color-primary-element-hover, #234a78));
+	border-radius: var(--border-radius-container-large, 12px);
+	background-image: linear-gradient(90deg, var(--cn-header-gradient-deep, var(--color-primary-element-hover, #234a78)), var(--color-primary, #3669a5));
+}
+
+.cn-header-widget--gradient .cn-header-widget__title {
+	font-size: var(--cn-header-gradient-title-size, 22px);
+	line-height: 1.2;
+}
+
+.cn-header-widget--gradient .cn-header-widget__subtitle {
+	font-size: 15px;
+	opacity: 0.92;
 }
 
 .cn-header-widget__date {

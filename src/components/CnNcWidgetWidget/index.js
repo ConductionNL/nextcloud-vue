@@ -25,6 +25,7 @@ registerDashboardWidget('nc-widget', {
 		displayMode: 'vertical',
 	},
 	displayName: 'Nextcloud widget',
+	translatable: ['title', 'headerLink.label'],
 	icon: 'ViewDashboard',
 })
 

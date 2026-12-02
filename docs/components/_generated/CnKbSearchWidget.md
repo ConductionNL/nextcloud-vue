@@ -8,9 +8,9 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name      | Type                                                                                           | Required | Default | Description                   |
-| --------- | ---------------------------------------------------------------------------------------------- | -------- | ------- | ----------------------------- |
-| `content` | `{endpoint?: string, queryParam?: string, bindTo?: string, minChars?: number, limit?: number}` |          | `\{\}`  | Persisted configuration blob. |
+| Name      | Type    | Required | Default | Description                   |
+| --------- | ------- | -------- | ------- | ----------------------------- |
+| `content` | `union` |          | `\{\}`  | Persisted configuration blob. |
 
 ### Events
 
