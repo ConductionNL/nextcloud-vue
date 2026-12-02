@@ -26,11 +26,19 @@ describe('CnWidgetWrapper — styleConfig.cssVars', () => {
 		expect(w.element.style.getPropertyValue('--cn-widget-radius')).toBe('8px')
 	})
 
+	it('sets the hooks of the widget inside it, under the library --cn- namespace', () => {
+		expect(styles({ cssVars: { '--cn-links-widget-badge-background': 'var(--color-warning)', '--cn-people-avatars-bg': '#e6f2f5' } }))
+			.toEqual({ '--cn-links-widget-badge-background': 'var(--color-warning)', '--cn-people-avatars-bg': '#e6f2f5' })
+	})
+
 	it('ignores other names, objects, empty values and values that load a resource', () => {
 		expect(styles({
 			cssVars: {
 				color: 'red',
 				'--other-var': '1px',
+				'--color-primary-element': 'red',
+				'--cn-': '1px',
+				'--CN-widget-a': '1px',
 				'--cn-widget-x': { a: 1 },
 				'--cn-widget-y': '',
 				'--cn-widget-z': 'url(https://example.com/a.png)',
