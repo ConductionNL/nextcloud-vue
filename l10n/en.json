@@ -3084,7 +3084,10 @@
     "{count} missed": "{count} missed",
     "missed: {names}": "missed: {names}",
     "Missed": "Missed",
-    "You do not have permission to do this.": "You do not have permission to do this."
+    "You do not have permission to do this.": "You do not have permission to do this.",
+    "Attach documents": "Attach documents",
+    "No documents to attach": "No documents to attach",
+    "Select documents to attach (optional)…": "Select documents to attach (optional)…"
   },
   "plurals": {
     "{count} member": [
