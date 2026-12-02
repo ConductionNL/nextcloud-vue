@@ -434,10 +434,15 @@ export default {
 		 * The empty-agenda message.
 		 *
 		 * @return {string} the empty message.
+		 * @spec openspec/changes/agenda-empty-one-day-text/specs/calendar-widget/spec.md
 		 */
 		emptyMessage() {
 			if (this.daysAhead === 0) {
 				return t('nextcloud-vue', 'No events today')
+			}
+			// One day ahead is today and tomorrow (computeRange); "the next 1 days" read wrong.
+			if (this.daysAhead === 1) {
+				return t('nextcloud-vue', 'No events today or tomorrow')
 			}
 			return t('nextcloud-vue', 'No events in the next {n} days').replace('{n}', String(this.daysAhead))
 		},
