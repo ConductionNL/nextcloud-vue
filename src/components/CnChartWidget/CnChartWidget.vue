@@ -620,9 +620,10 @@ export default {
 		 * 'below'`) draws its bar and value in the `tone` colour (`warning`,
 		 * the default, or `error`), and a thin mark on each track shows where
 		 * the norm lies. `valuePath` reads the norm from the endpoint answer,
-		 * as a reference line does. Null, the default, draws no norm.
+		 * as a reference line does. `mark: false` keeps the colouring but
+		 * draws no mark on the tracks. Null, the default, draws no norm.
 		 *
-		 * @type {{value?: number, valuePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error'}|null}
+		 * @type {{value?: number, valuePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error', mark?: boolean}|null}
 		 * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
 		 */
 		barNorm: {
@@ -1047,7 +1048,12 @@ export default {
 		 * `series[].scale` multiplies each value (0.125 turns working hours
 		 * into eight-hour working days).
 		 *
-		 * @type {{url: string, method?: string, params?: object, responsePath?: string, labelsPath?: string, series?: Array<{name?: string, namePath?: string, path: string, scale?: number}>}|null}
+		 * For an ARRAY answer, `sort: 'asc'|'desc'` orders the items by the
+		 * first series' value (default: the answer's order), and `labels`
+		 * (`{ raw: shown }`) shows a shorter or other word for a label, run
+		 * through the host's translate; a label it does not name stays.
+		 *
+		 * @type {{url: string, method?: string, params?: object, responsePath?: string, labelsPath?: string, sort?: 'asc'|'desc', labels?: object, series?: Array<{name?: string, namePath?: string, path: string, scale?: number}>}|null}
 		 */
 		endpointSource: {
 			type: Object,
@@ -1274,15 +1280,16 @@ export default {
 				return this.endpointEntries(payload, es)
 			}
 			if (Array.isArray(payload)) {
+				const items = this.sortedEndpointItems(payload, es, seriesDefs[0])
 				if (es.labelsPath) {
-					labels = payload.map((pt) => {
+					labels = items.map((pt) => {
 						const v = getByPath(pt, es.labelsPath)
-						return (v === null || v === undefined) ? '' : String(v)
+						return this.endpointLabel(es, (v === null || v === undefined) ? '' : String(v))
 					})
 				}
 				mapped = seriesDefs.map((s) => ({
 					name: this.endpointSeriesName(s),
-					data: payload.map((pt) => this.scaledSeriesValue(s, getByPath(pt, s.path))),
+					data: items.map((pt) => this.scaledSeriesValue(s, getByPath(pt, s.path))),
 				}))
 			} else {
 				const rawLabels = es.labelsPath ? getByPath(payload, es.labelsPath) : undefined
@@ -1882,7 +1889,7 @@ export default {
 		 */
 		barNormShare() {
 			const norm = this.barNormValue
-			if (norm === null || this.barValueAtEnd || this.barListMax <= 0) {
+			if (norm === null || this.barNorm.mark === false || this.barValueAtEnd || this.barListMax <= 0) {
 				return null
 			}
 			return Math.min(100, Math.max(0, (norm / this.barListMax) * 100))
@@ -2463,6 +2470,45 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * An array endpoint answer in the order `endpointSource.sort` asks
+		 * for (by the first series' value), or as answered.
+		 *
+		 * @param {Array} payload The answer's items.
+		 * @param {object} es The endpoint source.
+		 * @param {object|undefined} first The first series definition.
+		 * @return {Array}
+		 * @spec openspec/changes/chart-endpoint-sort-labels/specs/chart-endpoint-sort-labels/spec.md#requirement-an-endpoint-chart-can-sort-its-items
+		 */
+		sortedEndpointItems(payload, es, first) {
+			if (!first || (es.sort !== 'asc' && es.sort !== 'desc')) {
+				return payload
+			}
+			const value = (pt) => {
+				const n = Number(getByPath(pt, first.path))
+				return Number.isFinite(n) ? n : 0
+			}
+			const dir = es.sort === 'asc' ? 1 : -1
+			return payload.map((pt, i) => ({ pt, i })).sort((a, b) => (value(a.pt) - value(b.pt)) * dir || a.i - b.i).map((e) => e.pt)
+		},
+
+		/**
+		 * The word shown for an endpoint label: its `endpointSource.labels`
+		 * entry through the host's translate, else the label itself.
+		 *
+		 * @param {object} es The endpoint source.
+		 * @param {string} label The answered label.
+		 * @return {string}
+		 * @spec openspec/changes/chart-endpoint-sort-labels/specs/chart-endpoint-sort-labels/spec.md#requirement-an-endpoint-chart-can-rename-its-labels
+		 */
+		endpointLabel(es, label) {
+			const map = es.labels && typeof es.labels === 'object' ? es.labels : null
+			if (!map || typeof map[label] !== 'string' || map[label] === '') {
+				return label
+			}
+			return this.hostTranslate(map[label])
+		},
+
 		/**
 		 * The value of a reference line or norm: its `value`, or the number at
 		 * its `valuePath` in the endpoint answer. NaN when neither holds one.
