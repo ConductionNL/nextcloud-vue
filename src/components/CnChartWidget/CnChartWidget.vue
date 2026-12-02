@@ -3597,7 +3597,7 @@ export default {
 .cn-chart-widget__bar-list {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: var(--cn-chart-bar-list-gap, 10px);
 	list-style: none;
 	margin: 0;
 	padding: 0;
@@ -3611,7 +3611,7 @@ export default {
 	display: grid;
 	font: inherit;
 	gap: 12px;
-	grid-template-columns: minmax(80px, 170px) minmax(0, 1fr) minmax(36px, max-content);
+	grid-template-columns: var(--cn-chart-bar-line-columns, minmax(80px, 170px) minmax(0, 1fr) minmax(36px, max-content));
 	margin: 0;
 	min-height: 0;
 	padding: 0;
@@ -3646,9 +3646,9 @@ export default {
 
 .cn-chart-widget__bar-track {
 	background: var(--color-background-dark);
-	border-radius: 4px;
+	border-radius: var(--cn-chart-bar-track-radius, 4px);
 	display: block;
-	height: 14px;
+	height: var(--cn-chart-bar-track-height, 14px);
 	overflow: hidden;
 }
 
@@ -3659,7 +3659,7 @@ export default {
 }
 
 .cn-chart-widget__bar-value {
-	font-weight: 600;
+	font-weight: var(--cn-chart-bar-value-weight, 600);
 	text-align: end;
 	white-space: nowrap;
 }
@@ -3716,22 +3716,22 @@ export default {
 /* `barListWide`: the boards' wide share list (DqTermijnen "Op tijd beslist
    per zaaktype"). */
 .cn-chart-widget__bar-list--wide {
-	gap: 12px;
+	gap: var(--cn-chart-bar-list-gap, 12px);
 }
 
 .cn-chart-widget__bar-list--wide .cn-chart-widget__bar-line {
-	grid-template-columns: 220px minmax(0, 1fr) 90px;
+	grid-template-columns: var(--cn-chart-bar-line-columns, 220px minmax(0, 1fr) 90px);
 }
 
 .cn-chart-widget__bar-list--wide .cn-chart-widget__bar-track {
-	height: 12px;
-	border-radius: 6px;
+	height: var(--cn-chart-bar-track-height, 12px);
+	border-radius: var(--cn-chart-bar-track-radius, 6px);
 }
 
 /* `barListAvatars`: a round initials avatar before each label, rows 42px
    apart (LpTeamLead "Werkvoorraad per medewerker"). */
 .cn-chart-widget__bar-list--avatars {
-	gap: 14px;
+	gap: var(--cn-chart-bar-list-gap, 14px);
 }
 
 .cn-chart-widget__bar-who {
