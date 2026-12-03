@@ -320,7 +320,7 @@
 							<td
 								v-for="(col, colIndex) in effectiveColumns"
 								:key="col.key"
-								:class="[col.class || '', col.cellClass || '', cellClass ? cellClass(row, col) : '', pinClass(leadingCount + colIndex), colIndex === titleColumnIndex ? 'cn-table-col--title' : '', isGrowColumn(col) ? 'cn-table-col--grow' : '', alignClass(col)]"
+								:class="[col.class || '', col.cellClass || '', cellClass ? cellClass(row, col) : '', pinClass(leadingCount + colIndex), colIndex === titleColumnIndex ? 'cn-table-col--title' : '', colIndex === 0 && rowMarkOf(row) ? 'cn-table-col--marked' : '', isGrowColumn(col) ? 'cn-table-col--grow' : '', alignClass(col)]"
 								:style="{ ...(col.width ? { maxWidth: col.width } : {}), ...pinStyle(leadingCount + colIndex) }"
 								:data-label="stackOnPhone ? translateLabel(col.label) : undefined"
 								@mouseenter="titleWhenClipped">
@@ -343,6 +343,14 @@
 								     customising their own data, not opting out of being told
 								     the record is locked. It renders nothing when unlocked,
 								     so an unlocked table is byte-for-byte what it was. -->
+								<!-- A row mark (`rowMark`): a 4px bar at the row's start in the
+								     colour of the row's state (overdue, soon, ok). Decorative:
+								     the state is also written in the row's own cells. -->
+								<span v-if="colIndex === 0 && rowMarkOf(row)"
+									class="cn-table-row__mark"
+									:class="'cn-table-row__mark--' + rowMarkOf(row)"
+									aria-hidden="true"
+									data-testid="cn-row-mark" />
 								<!-- A reorderable row shows where to take hold of it, before its name. -->
 								<span v-if="reorderable && colIndex === 0"
 									class="cn-table-row__handle"
@@ -704,7 +712,8 @@ export default {
 		 * formats through `fillTemplate`), or a function of the row. Empty fields leave their placeholder blank; a line that
 		 * resolves to nothing is not drawn. `secondaryLabels` names a field's
 		 * values on that line, `{ field: { value: label, '*': label } }`
-		 * (i18n keys; `'*'` for any other value).
+		 * (i18n keys; `'*'` for any other value; `{n}` in a label is the value,
+		 * so a count reads `{ '1': 'One open case', '*': '{n} open cases' }`).
 		 *
 		 * A list field on that line (`surfaces: ['site', 'portal']`) names each
 		 * value through `secondaryLabels` and reads as a list in the page's
@@ -720,7 +729,10 @@ export default {
 		 * a value is drawn. `secondaryRefs` (`{ alias: { field, register,
 		 * schema, counts } }`) reads the records a row points at, once per id,
 		 * so the line can name them (`{segment.name}`); `counts` adds, per
-		 * referenced record, a count aggregate of what points at it.
+		 * referenced record, a count aggregate of what points at it. An alias
+		 * with `self: true` is the row itself: its `counts` count what points at
+		 * the row, batched over the rows. One template over references keeps
+		 * `secondaryLabels`, as a line without references does.
 		 *
 		 * `firstOf` (a list of fields, dotted paths allowed) shows the first that
 		 * holds a value, instead of the column's key.
@@ -904,6 +916,19 @@ export default {
 		 */
 		lensReasonTexts: {
 			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Function naming a row's mark: `(row) => 'overdue'|'soon'|'ok'|null`. A
+		 * named row draws a 4px bar at its start in that state's colour
+		 * (`--cn-row-mark-overdue`, `--cn-row-mark-soon`, `--cn-row-mark-ok`);
+		 * null or any other value draws none. Decorative only: the state must
+		 * also be readable in the row's cells.
+		 * @type {Function|null}
+		 */
+		rowMark: {
+			type: Function,
 			default: null,
 		},
 
@@ -2319,6 +2344,20 @@ export default {
 		},
 
 		/**
+		 * The mark a row draws (`rowMark`), or null.
+		 *
+		 * @param {object} row The row.
+		 * @return {string|null} 'overdue', 'soon' or 'ok'; null for none.
+		 */
+		rowMarkOf(row) {
+			if (typeof this.rowMark !== 'function') {
+				return null
+			}
+			const state = this.rowMark(row)
+			return ['overdue', 'soon', 'ok'].includes(state) ? state : null
+		},
+
+		/**
 		 * Resolve the leading-row icon name for a row: the static `rowIcon`
 		 * string, the result of the `rowIcon(row)` function, or the icon a
 		 * `rowIcon` object names for the row's field value ('' for none).
@@ -2489,6 +2528,11 @@ export default {
 				const context = col.secondaryRefs
 					? rowWithRefs(row, col.secondaryRefs, this.secondaryRefValues[col.key], (r, path) => this.getCellValue(r, path))
 					: row
+				// One template over references reads like any other line, so
+				// `secondaryLabels` name its values; a list takes the first that fills.
+				if (typeof col.secondary === 'string' && col.secondary.includes('{')) {
+					return this.cellLineValue(context, this.translateLabel(col.secondary), col)
+				}
 				return firstFilled(col.secondary, context, (key) => this.translateLabel(key))
 			}
 			// A template is read in the host's translation, as `col.template` is.
@@ -2594,7 +2638,8 @@ export default {
 			if (named && typeof named === 'object' && typeof value !== 'object') {
 				const label = Object.hasOwn(named, String(value)) ? named[String(value)] : named['*']
 				if (typeof label === 'string' && label !== '') {
-					return this.translateLabel(label)
+					// `{n}` in a label is the value itself ("{n} open cases").
+					return this.translateLabel(label).split('{n}').join(String(value))
 				}
 			}
 			const property = this.getSchemaProperty(key)

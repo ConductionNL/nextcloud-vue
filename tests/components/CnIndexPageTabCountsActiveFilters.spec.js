@@ -35,6 +35,8 @@ function ctx() {
 		],
 		$route: { params: {} },
 		selfFetchTokenCtx: () => ({}),
+		countKeyCarried: null,
+		countAnswersCurrentKey: CnIndexPage.methods.countAnswersCurrentKey,
 	}
 	c.countRequestKey = 'k'
 	return c

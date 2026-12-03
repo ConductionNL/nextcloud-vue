@@ -9,6 +9,8 @@ The config sub-form for a [`countdown`](./cn-countdown-widget.md) widget. Used b
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `content` | `Object` | `{}` | The stored config: `{ field, label, icon, thresholds, showDate }`. |
+| `value` | `Object` | `null` | The config as `CnAddWidgetModal` hands it to a sub-form; read when `content` is empty. |
+| `editingWidget` | `Object` | `null` | The placement being edited (`CnAddWidgetModal` edit mode); its `content` is read when `content` and `value` are empty. |
 
 ## Events
 

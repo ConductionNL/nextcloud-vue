@@ -68,7 +68,7 @@
 							<span v-if="item.covered || waitingText(item) || kindText(item) || subText(item)" class="cn-work-queue__sub">
 								<span v-if="kindText(item)" class="cn-work-queue__kind">{{ kindText(item) }}</span>
 								<span v-if="subText(item)">{{ subText(item) }}</span>
-								<span v-if="item.covered">{{ t('nextcloud-vue', 'Covering for {person}', { person: String(item.coveredFor || '') }) }}</span>
+								<span v-if="item.covered" :data-testid="`cn-work-queue-covered-${item.id}`">{{ coverText(item) }}</span>
 								<span v-if="waitingText(item)" :data-testid="`cn-work-queue-waiting-${item.id}`">{{ waitingText(item) }}</span>
 							</span>
 						</span>
@@ -105,6 +105,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
+import { formatBoardDate } from '../../utils/boardDate.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { openRowTarget } from '../../utils/linkNavigation.js'
 
@@ -134,7 +135,10 @@ function readPath(value, path) {
  * `content`:
  * - `source`: an endpointSource answering `{ groups, hiddenGroups?, unavailable? }`.
  *   An item is `{ id, title, dueAt?, deadlineTier?, covered?, coveredFor?,
- *   waiting?: { on, days, chases }, route?, href? }`.
+ *   coveredForName?, coveredUntil?, waiting?: { on, days, chases }, route?,
+ *   href? }`. A covered item reads "For {person}, until {date}" when it
+ *   carries the cover's last day (`coveredUntil`), else "Covering for
+ *   {person}"; the person is `coveredForName`, else `coveredFor`.
  * - `hide`, `show`: url templates with `{group}` that hide a group until
  *   tomorrow and show it again, each answering `{ hiddenGroups }`; without
  *   `hide` no group can be hidden.
@@ -322,6 +326,23 @@ export default {
 		dueOf(item) {
 			const value = readPath(item, this.content.dueField || 'dueAt')
 			return value === null || value === undefined ? '' : String(value)
+		},
+
+		/**
+		 * Whose work a covered item is, and until when: "For Jan, until
+		 * 2 Nov" with the cover's last day, else "Covering for Jan".
+		 *
+		 * @param {object} item The item.
+		 * @return {string}
+		 * @spec openspec/changes/work-queue-cover-until/specs/work-queue/spec.md#requirement-a-covered-item-says-for-whom-and-until-when
+		 */
+		coverText(item) {
+			const person = String(item.coveredForName || item.coveredFor || '')
+			const date = item.coveredUntil ? formatBoardDate(item.coveredUntil) : ''
+			if (date === '') {
+				return t('nextcloud-vue', 'Covering for {person}', { person })
+			}
+			return t('nextcloud-vue', 'For {person}, until {date}', { person, date })
 		},
 
 		/**

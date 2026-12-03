@@ -173,6 +173,81 @@ describe('CnMailTab', () => {
 		wrapper.unmount()
 	})
 
+	describe('attachments', () => {
+		const FILES = [{ id: 11, name: 'besluit.pdf' }, { id: 12, name: 'kaart.png' }]
+		const WITH_FILES = { ...CONTENT, attachments: { url: '/apps/openregister/api/objects/app/case/@objectId/files', responsePath: 'results' } }
+
+		/**
+		 * Answer the templates and the files reads by URL.
+		 *
+		 * @param {object|Error} files The files answer, or an error to reject with.
+		 * @return {void}
+		 */
+		function answer(files) {
+			mockGet.mockImplementation((url) => {
+				if (url.includes('/files')) {
+					return files instanceof Error ? Promise.reject(files) : Promise.resolve({ data: files })
+				}
+				return Promise.resolve({ data: { results: [{ id: 'tpl-1', name: 'Receipt' }] } })
+			})
+		}
+
+		// @spec openspec/changes/mail-tab-attaches-record-documents/specs/mail-tab-attaches-record-documents/spec.md#requirement-the-mail-tab-lets-the-writer-pick-the-records-documents-for-the-draft
+		it('lists the record\'s documents and posts the picked ids with the draft', async () => {
+			answer({ results: FILES })
+			mockPost.mockResolvedValue({ data: {} })
+			const wrapper = mountTab(WITH_FILES)
+			await flushPromises()
+			expect(mockGet).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/app/case/c1/files', { params: {} })
+			expect(wrapper.find('[data-testid="cn-mail-tab-attachments"]').exists()).toBe(true)
+			expect(wrapper.vm.documents).toEqual(FILES)
+			wrapper.vm.selectedDocuments = FILES
+			wrapper.vm.selectedTemplate = { id: 'tpl-1', name: 'Receipt' }
+			await wrapper.vm.draftFromTemplate()
+			expect(mockPost).toHaveBeenCalledWith('/index.php/apps/app/api/cases/c1/email-templates/tpl-1/draft', { attachments: [11, 12] })
+			wrapper.unmount()
+		})
+
+		it('posts an empty list when nothing is picked, and the empty draft carries the picks too', async () => {
+			answer({ results: FILES })
+			mockPost.mockResolvedValue({ data: {} })
+			const wrapper = mountTab(WITH_FILES)
+			await flushPromises()
+			await wrapper.vm.draftBlank()
+			expect(mockPost).toHaveBeenLastCalledWith('/index.php/apps/app/api/cases/c1/email-templates/blank/draft', { attachments: [] })
+			wrapper.vm.selectedDocuments = [FILES[1]]
+			await wrapper.vm.draftBlank()
+			expect(mockPost).toHaveBeenLastCalledWith('/index.php/apps/app/api/cases/c1/email-templates/blank/draft', { attachments: [12] })
+			wrapper.unmount()
+		})
+
+		it('shows no picker and posts an empty body without `attachments`', async () => {
+			answer({ results: FILES })
+			mockPost.mockResolvedValue({ data: {} })
+			const wrapper = mountTab()
+			await flushPromises()
+			expect(wrapper.find('[data-testid="cn-mail-tab-attachments"]').exists()).toBe(false)
+			expect(mockGet.mock.calls.some(([url]) => url.includes('/files'))).toBe(false)
+			await wrapper.vm.draftBlank()
+			expect(mockPost).toHaveBeenCalledWith('/index.php/apps/app/api/cases/c1/email-templates/blank/draft', {})
+			wrapper.unmount()
+		})
+
+		it('leaves drafting usable when the documents cannot be read', async () => {
+			answer(new Error('boom'))
+			mockPost.mockResolvedValue({ data: {} })
+			const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+			const wrapper = mountTab(WITH_FILES)
+			await flushPromises()
+			expect(wrapper.vm.documents).toEqual([])
+			expect(wrapper.find('[data-testid="cn-mail-tab-draft-template"]').exists()).toBe(true)
+			await wrapper.vm.draftBlank()
+			expect(mockPost).toHaveBeenCalledWith('/index.php/apps/app/api/cases/c1/email-templates/blank/draft', { attachments: [] })
+			warn.mockRestore()
+			wrapper.unmount()
+		})
+	})
+
 	it('drafts nothing while closedWhen holds', async () => {
 		mockGet.mockResolvedValue({ data: { results: [] } })
 		const wrapper = mountTab(CONTENT, { id: 'c1', caseType: 't1', endDate: '2026-10-01' })

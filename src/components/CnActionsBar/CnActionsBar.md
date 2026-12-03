@@ -127,6 +127,7 @@ Controlling the inline action button count — `inlineActionCount` sets how many
 
 ### Slots
 
+- `before-search` — A control before the search field, in either look: the index page draws its segment switch here (`segmentFilters`). Renders nothing when unused.
 - `after-search` — Refinement controls rendered beside the search field on the LEFT side of the bar (e.g. an `NcActions` filter menu with a funnel icon). Convention: the left side groups the visual controls — "narrow/change what you see" (search, filters, view toggle) — the right cluster holds the act controls (add, overflow). The standalone sort select is a display control too but still renders on the right (legacy placement from before this split; apps increasingly fold sorting into their filter menu instead).
 - `selection-actions` — The host's bulk-action buttons (NcButton family) inside the contextual selection strip that appears while `selectable` and a selection is active. Scope: `{ count, selectedIds }`. The strip carries a live `role="status"` count (WCAG 2.1 SC 4.1.3), the built-in Copy/Delete-selected buttons when those mass actions are enabled, and a Clear control emitting `clear-selection`. The strip is the primary bulk-actions surface; `#mass-actions` remains available for hosts that also want the actions listed in the overflow menu (optional).
 - `filters` — Inline filter controls rendered inside the bar, between the view toggle and the add/actions (e.g. a `CnQuickFilterBar` segmented toggle).
@@ -199,6 +200,7 @@ Controlling the inline action button count — `inlineActionCount` sets how many
 | `showSidebarToggle` | Boolean | `false` | Whether to show the Search/Columns sidebar toggle button (lets the index sidebar default to closed and open on demand). |
 | `sidebarOpen` | Boolean | `false` | Current open state of the sidebar (controls the toggle button's pressed state). |
 | `availableViewModes` | Array | `['cards','table']` | Which view-mode segments to show, in order (add `list`). |
+| `customViewSegments` | Array | `[]` | Segments of the page's own views (CnIndexPage `customViews`): `[{ mode, label, icon }]`. A mode listed in `availableViewModes` draws with this label and icon (a CnIcon name; empty draws a grid). |
 | `listLabel` | String | `''` | Label for the list view-toggle option. |
 | `listIcon` | String | `''` | MDI icon for the list view-toggle option. |
 | `showSortSelect` | Boolean | `false` | Show a standalone sort dropdown (card/list views). |

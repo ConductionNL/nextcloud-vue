@@ -88,6 +88,35 @@ describe('users index source', () => {
 		expect(today.widgetProps.colorMap.Present).toBe('success')
 	})
 
+	/**
+	 * @spec openspec/changes/people-presence-per-user-fallback/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+	 */
+	it('reads each member\'s status one by one when the status list answers nothing (enumeration limited)', async () => {
+		const base = mockGet.getMockImplementation()
+		mockGet.mockImplementation(async (url) => {
+			if (url.endsWith('apps/user_status/api/v1/statuses')) {
+				return ocs([])
+			}
+			if (url.endsWith('apps/user_status/api/v1/statuses/lars')) {
+				return ocs({ userId: 'lars', status: 'online' })
+			}
+			if (url.endsWith('apps/user_status/api/v1/statuses/jamal')) {
+				return ocs({ userId: 'jamal', status: 'away', message: 'Buiten' })
+			}
+			if (url.includes('apps/user_status/api/v1/statuses/')) {
+				throw Object.assign(new Error('404'), { response: { status: 404 } })
+			}
+			return base(url)
+		})
+		const source = resolveIndexSource('users')
+		await source.load({ group: 'vergunningen' })
+		expect(source.rows().map((row) => [row.displayname, row.today])).toEqual([
+			['Jamal Ouali', 'Buiten'],
+			['Lars de Koning', 'Present'],
+			['Sanne Bakker', expect.stringMatching(/^Absent until .*14/)],
+		])
+	})
+
 	it('lists every user the reader may see on All, before a group is picked', async () => {
 		const source = resolveIndexSource('users')
 		await source.load({})

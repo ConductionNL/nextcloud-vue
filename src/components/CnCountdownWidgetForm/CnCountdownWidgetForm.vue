@@ -200,11 +200,11 @@ export default {
 		 * @return {void}
 		 */
 		emit(patch) {
+			this.draft = { ...this.draft, ...patch }
 			/**
 			 * @event update:content Emitted with the edited config blob.
 			 * @type {object}
 			 */
-			this.draft = { ...this.draft, ...patch }
 			this.$emit('update:content', { ...this.draft })
 		},
 	},

@@ -8,6 +8,6 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name    | Payload | Description |
-| ------- | ------- | ----------- |
-| `saved` | —       |             |
+| Name    | Payload | Description                                                     |
+| ------- | ------- | --------------------------------------------------------------- |
+| `saved` | —       | The quiet hours were saved; the payload is the server's answer. |

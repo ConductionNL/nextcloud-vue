@@ -167,7 +167,7 @@ async function openFlowWithLiveGraph(page) {
 	// A precondition, named so it fails legibly: everything below is about the
 	// graph CHANGING, which is meaningless if it never rendered.
 	await expect(
-		page.locator('.cn-flow-detail__node-label', { hasText: ADDED_LATER }),
+		page.locator('.cn-flow-detail__node-type', { hasText: ADDED_LATER }),
 		'the live graph must be on the canvas before a run is inspected',
 	).toBeVisible()
 }
@@ -196,14 +196,14 @@ test.describe('a run shows the graph it ran on', () => {
 		await inspectRun(page)
 
 		// The step that existed when it ran is drawn...
-		await expect(page.locator('.cn-flow-detail__node-label', { hasText: SINCE_DELETED })).toBeVisible()
+		await expect(page.locator('.cn-flow-detail__node-type', { hasText: SINCE_DELETED })).toBeVisible()
 		// ...and the step added afterwards is GONE, not merely covered. This
 		// is the half a store assertion cannot make: a stale node key would
 		// leave it painted underneath.
-		await expect(page.locator('.cn-flow-detail__node-label', { hasText: ADDED_LATER })).toHaveCount(0)
+		await expect(page.locator('.cn-flow-detail__node-type', { hasText: ADDED_LATER })).toHaveCount(0)
 		// The step on both graphs stays, so the two above are a difference and
 		// not a canvas that simply emptied.
-		await expect(page.locator('.cn-flow-detail__node-label', { hasText: ALWAYS })).toBeVisible()
+		await expect(page.locator('.cn-flow-detail__node-type', { hasText: ALWAYS })).toBeVisible()
 	})
 
 	test('the canvas names the version being shown', async ({ page }) => {
@@ -235,12 +235,12 @@ test.describe('a run shows the graph it ran on', () => {
 	test('going back to the flow restores the live graph and re-enables Save', async ({ page }) => {
 		await openFlowWithLiveGraph(page)
 		await inspectRun(page)
-		await expect(page.locator('.cn-flow-detail__node-label', { hasText: SINCE_DELETED })).toBeVisible()
+		await expect(page.locator('.cn-flow-detail__node-type', { hasText: SINCE_DELETED })).toBeVisible()
 
 		await page.evaluate(() => window.__cnFlowStore.closeRun())
 
-		await expect(page.locator('.cn-flow-detail__node-label', { hasText: ADDED_LATER })).toBeVisible()
-		await expect(page.locator('.cn-flow-detail__node-label', { hasText: SINCE_DELETED })).toHaveCount(0)
+		await expect(page.locator('.cn-flow-detail__node-type', { hasText: ADDED_LATER })).toBeVisible()
+		await expect(page.locator('.cn-flow-detail__node-type', { hasText: SINCE_DELETED })).toHaveCount(0)
 		await expect(page.locator('[data-testid="flow-message-viewing-version"]')).toHaveCount(0)
 
 		const save = page.locator('[data-testid="flow-save-button"] button, button[data-testid="flow-save-button"]').first()

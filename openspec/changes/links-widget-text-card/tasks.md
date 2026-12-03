@@ -1,0 +1,5 @@
+- [x] CnLinksWidget `text-card` layout, badge, chevron, CSS variables
+- [x] CnLinksWidgetForm option + nl string
+- [x] jest CnLinksWidgetTextCard
+- [x] docs/components/cn-links-widget.md
+- [ ] launchpad kvk registratie Werkinstructies uses it after the release

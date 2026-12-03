@@ -20,7 +20,17 @@ jest.mock('../../src/composables/useDataSource.js', () => ({
 import { mount } from '@vue/test-utils'
 import CnChartWidget from '../../src/components/CnChartWidget/CnChartWidget.vue'
 
-const annotations = (ctx) => CnChartWidget.computed.referenceAnnotations.call({ hostTranslate: (s) => s, ...ctx })
+/**
+ * The computed annotations for a hand-built instance.
+ *
+ * @param {object} ctx The instance fields the computed reads.
+ * @return {Array<object>} The annotations.
+ */
+function annotations(ctx) {
+	const vm = { hostTranslate: (s) => s, ...ctx }
+	vm.referenceValue = CnChartWidget.methods.referenceValue.bind(vm)
+	return CnChartWidget.computed.referenceAnnotations.call(vm)
+}
 
 describe('CnChartWidget: a reference line from the answer', () => {
 	it('draws the line at the answer\'s value, the value in its label', () => {

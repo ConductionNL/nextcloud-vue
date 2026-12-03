@@ -28,4 +28,15 @@ describe('fillTemplate values', () => {
 		expect(fillTemplate('Kenmerken: {a|values}', {})).toBe('')
 		expect(fillTemplate('Kenmerken: {a|values}', { a: 'plain' })).toBe('Kenmerken: plain')
 	})
+
+	it('writes each entry through the app formatter it names', () => {
+		const formatters = { category: (code) => ({ health: 'gezondheid', religion: 'religie' })[code] ?? '' }
+		const row = { subject: { gdprClassification: ['health', 'religion', 'unknown'] } }
+		expect(fillTemplate('Categorieën: {subject.gdprClassification|values:category}.', row, new Date(), { formatters })).toBe('Categorieën: gezondheid · religie.')
+	})
+
+	it('writes the raw entries when the named formatter does not exist', () => {
+		expect(fillTemplate('{a|values:missing}', { a: ['x', 'y'] }, new Date(), { formatters: {} })).toBe('x · y')
+		expect(fillTemplate('{a|values:missing}', { a: ['x'] })).toBe('x')
+	})
 })

@@ -17,6 +17,6 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name                | Payload | Description |
-| ------------------- | ------- | ----------- |
-| `update:modelValue` | —       |             |
+| Name                | Payload | Description                                                      |
+| ------------------- | ------- | ---------------------------------------------------------------- |
+| `update:modelValue` | —       | The new value after a location fix or an address edit (v-model). |

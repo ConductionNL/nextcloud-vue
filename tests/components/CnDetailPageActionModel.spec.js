@@ -189,6 +189,36 @@ describe('CnDetailPage primary action follows the stage', () => {
 	})
 })
 
+describe('CnDetailPage greyed header buttons say why', () => {
+	// The entry carries the reason (`disabledReason`: a blocked transition's
+	// guard sentence, or a `disabledWhen` reason); the quick and primary
+	// buttons draw it as their tooltip, as the Actions menu already did.
+	const quick = (wrapper) => wrapper.findAll('[data-testid^="cn-detail-page-quick-"]')
+	const REFUSED = { field: 'status', op: 'eq', value: 'received' }
+	const confirm = { id: 'confirm', type: 'open-modal', label: 'Confirm registration', target: 'C', disabledWhen: REFUSED, disabledReason: 'Required document missing: ID' }
+
+	it('a disabled quick action carries its reason as its title', async () => {
+		const { wrapper } = await mountPage({ headerActions: [...HEADER_ACTIONS.slice(0, 1), confirm], quickActions: ['message', 'confirm'] })
+		await flush()
+		const [message, refused] = quick(wrapper)
+		expect(refused.attributes('disabled')).toBeDefined()
+		expect(refused.attributes('title')).toBe('Required document missing: ID')
+		expect(message.attributes('title')).toBeUndefined()
+	})
+
+	it('a disabled primary action carries its reason as its title, and an enabled one none', async () => {
+		const { wrapper } = await mountPage({ primaryActionByStage: { received: confirm } })
+		await flush()
+		expect(primary(wrapper)[0].attributes('disabled')).toBeDefined()
+		expect(primary(wrapper)[0].attributes('title')).toBe('Required document missing: ID')
+
+		const open = await mountPage({ primaryActionByStage: { received: { ...confirm, disabledWhen: undefined } } })
+		await flush()
+		expect(primary(open.wrapper)[0].attributes('disabled')).toBeUndefined()
+		expect(primary(open.wrapper)[0].attributes('title')).toBeUndefined()
+	})
+})
+
 describe('CnDetailPage quick actions', () => {
 	const quick = (wrapper) => wrapper.findAll('[data-testid^="cn-detail-page-quick-"]')
 

@@ -10,6 +10,7 @@
  */
 import { shallowMount } from '@vue/test-utils'
 import CnPageRenderer from '../../src/components/CnPageRenderer/CnPageRenderer.vue'
+import manifestSchema from '../../src/schemas/app-manifest-v2.schema.json'
 import { buildManifestRoutes } from '../../src/utils/buildManifestRoutes.js'
 import { applyQueryPreset, matchQueryPreset } from '../../src/utils/queryPresets.js'
 import { validateManifestV2 } from '../../src/utils/validateManifest.js'
@@ -23,7 +24,7 @@ const WOO = {
 }
 
 const manifest = {
-	$schema: 'https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json',
+	$schema: manifestSchema.$id,
 	version: '1.0.0',
 	menu: [],
 	pages: [{
@@ -101,6 +102,15 @@ describe('CnPageRenderer with a query preset', () => {
 		const withHidden = JSON.parse(JSON.stringify(manifest))
 		withHidden.pages[0].config.queryPresets = [{ ...WOO, showAdd: false }]
 		expect(validateManifestV2(withHidden).valid).toBe(true)
+	})
+
+	it('lets a preset open its rows on another detail page', () => {
+		const ORGS = { id: 'organisations', match: { type: 'organization' }, rowRoute: 'OrganisationDetail' }
+		expect(applyQueryPreset({ rowRoute: 'ClientDetail', queryPresets: [ORGS] }, ORGS).rowRoute).toBe('OrganisationDetail')
+		expect(applyQueryPreset({ rowRoute: 'ClientDetail', queryPresets: [ORGS] }, null).rowRoute).toBe('ClientDetail')
+		const withRoute = JSON.parse(JSON.stringify(manifest))
+		withRoute.pages[0].config.queryPresets = [{ ...WOO, rowRoute: 'WooDetail' }]
+		expect(validateManifestV2(withRoute).valid).toBe(true)
 	})
 
 	it('validates as a manifest key and refuses a preset without match', () => {

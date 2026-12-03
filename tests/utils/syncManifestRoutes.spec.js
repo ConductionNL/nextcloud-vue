@@ -116,6 +116,97 @@ describe('holdUnmatchedNavigation', () => {
 		expect(router.currentRoute.value.path).toBe('/')
 	})
 
+	// @spec openspec/changes/held-navigation-retries-once/specs/manifest-routes/spec.md#requirement-a-held-navigation-is-sent-to-its-late-page-once
+	it('sends a held link to its late page once, so a guard that turns it away is obeyed', async () => {
+		const router = routerOf([HOME])
+		// Registered first, as an app's permission guard is: the late page is
+		// admin-only and this reader is not an administrator.
+		const refusals = []
+		router.beforeEach((to) => {
+			if (to.meta?.permission === 'admin') {
+				refusals.push(to.fullPath)
+				// A loop would never yield to a timer; stop it here so the test
+				// fails on the count instead of hanging.
+				return refusals.length > 20 ? false : { path: '/' }
+			}
+			return true
+		})
+		let land
+		const ready = new Promise((resolve) => {
+			land = resolve
+		})
+		holdUnmatchedNavigation(router, ready)
+
+		// A hard load: the address is unmatched until the edits land.
+		const navigation = router.push('/company-queue')
+		syncManifestRoutes(router, { pages: [HOME, { ...LATE, permission: 'admin' }] }, {
+			component: Renderer,
+			decorate: (page, record) => ({ ...record, meta: { ...(record.meta || {}), permission: page.permission || '' } }),
+		})
+		land()
+		await navigation
+
+		expect(router.currentRoute.value.path).toBe('/')
+		expect(refusals).toEqual(['/company-queue'])
+	})
+
+	it('obeys a guard registered after the hold, too', async () => {
+		const router = routerOf([HOME])
+		let land
+		const ready = new Promise((resolve) => {
+			land = resolve
+		})
+		holdUnmatchedNavigation(router, ready)
+		let refusals = 0
+		router.beforeEach((to) => {
+			if (to.meta?.permission !== 'admin') {
+				return true
+			}
+			refusals++
+			return refusals > 20 ? false : { path: '/' }
+		})
+
+		const navigation = router.push('/company-queue')
+		syncManifestRoutes(router, { pages: [HOME, { ...LATE, permission: 'admin' }] }, {
+			component: Renderer,
+			decorate: (page, record) => ({ ...record, meta: { ...(record.meta || {}), permission: page.permission || '' } }),
+		})
+		land()
+		await navigation
+
+		expect(router.currentRoute.value.path).toBe('/')
+		expect(refusals).toBe(1)
+	})
+
+	it('still sends a later hard load of a once-refused address to its page', async () => {
+		const router = routerOf([HOME])
+		let allow = false
+		let turnedAway = 0
+		router.beforeEach((to) => {
+			if (to.name !== 'CompanyQueue' || allow === true) {
+				return true
+			}
+			turnedAway++
+			return turnedAway > 20 ? false : { path: '/' }
+		})
+		let land
+		const ready = new Promise((resolve) => {
+			land = resolve
+		})
+		holdUnmatchedNavigation(router, ready)
+
+		const first = router.push('/company-queue')
+		syncManifestRoutes(router, { pages: [HOME, LATE] }, { component: Renderer })
+		land()
+		await first
+		expect(router.currentRoute.value.path).toBe('/')
+		expect(turnedAway).toBe(1)
+
+		allow = true
+		await router.push('/company-queue')
+		expect(router.currentRoute.value.name).toBe('CompanyQueue')
+	})
+
 	it('does not hold a navigation that matches a page', async () => {
 		const router = routerOf([HOME, CASES])
 		holdUnmatchedNavigation(router, new Promise(() => {}))

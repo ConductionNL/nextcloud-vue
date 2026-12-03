@@ -159,7 +159,7 @@ A list says what the controls mean for it with `pageControls` (see the record li
 
 `multiple: true` on a select lets the user pick several options. The choice is written to the workspace and the address comma-joined (`urgent,high`), and the select gets a clear button. A multiple select never picks a first option by itself.
 
-A bar with `clear` counts how many of its `filter: true` controls are set and offers one button that sets them all back. Each value of a multiple select counts, a single value counts once, and a control on its `default` (or empty) counts none. **Clear filters** writes each filter control's `default`, or empty, to the workspace and the address. Controls without `filter: true`, such as a sorting, stay as they are. The count and the button show only while something is set. `clear.label` and `clear.countLabel` (with `{count}`) replace "Clear filters" and "Filters ({count})".
+A bar with `clear` counts how many of its `filter: true` controls are set and offers one button that sets them all back. Each value of a multiple select counts, a single value counts once, and a control on its `default` (or empty) counts none. **Clear filters** writes each filter control's `default`, or empty, to the workspace and the address. Controls without `filter: true`, such as a sorting, stay as they are. The count and the button show only while something is set. `clear.label` and `clear.countLabel` (with `{count}`) replace "Clear filters" and "Filters (\{count\})".
 
 ```json
 {

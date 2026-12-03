@@ -1,0 +1,4 @@
+- [x] profileLinks false
+- [x] limit
+- [x] jest spec CnPeopleWidgetPlainRows
+- [x] docs/components/cn-people-widget.md

@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.210.0",
+	"version": "2.219.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -3510,6 +3510,16 @@
 					"type": "string",
 					"description": "Registry handler name that owns the persist for an `open-form` action, replacing the default objectStore.saveObject. Resolved exactly as CnIndexPage resolves its own `createOverride` prop (a kind:'create-override' entry's `.handler`, a function-valued registry entry, or a function in the legacy customComponents map). Needed when the schema requires a field the create form cannot supply on its own — a server-minted foreign key, say — where a straight save would 400."
 				},
+				"layoutFrom": {
+					"type": "object",
+					"description": "open-form: a layout served for the value one field holds, laid over fieldOverrides. Whenever the form's `key` field changes, the registry handler named by `handler` is called with (value, formData) and answers a per-field overrides map (order, section, label, ...) or null. Absent, a null answer or a failed call: the form stays as fieldOverrides built it.",
+					"required": ["key", "handler"],
+					"properties": {
+						"key": { "type": "string", "description": "The field whose value the layout is asked for, e.g. caseType." },
+						"handler": { "type": "string", "description": "Registry handler name (a kind:'handler' entry, a function-valued entry, or a legacy customComponents function)." }
+					},
+					"additionalProperties": false
+				},
 				"includeFields": {
 					"type": "array",
 					"items": { "type": "string" },
@@ -3639,7 +3649,7 @@
 					"type": "object",
 					"required": ["register", "schema"],
 					"additionalProperties": false,
-					"description": "api-call / navigate: look up a record before the action renders and again before it runs (the first OpenRegister object of register/schema matching filter; filter values take the action token grammar, e.g. @objectId). Its fields are @resolved.<path> in url, target and payload. Without a match the action is disabled with `reason` as its title, or hidden with unresolved: hide.",
+					"description": "api-call / navigate / open-form (2.205.0): look up a record before the action renders and again before it runs (or its form opens) (the first OpenRegister object of register/schema matching filter; filter values take the action token grammar, e.g. @objectId). Its fields are @resolved.<path> in url, target, payload and an open-form's props, and {resolved.<path>} in the label. Without a match the action is disabled with `reason` as its title, or hidden with unresolved: hide.",
 					"properties": {
 						"register": { "type": "string", "minLength": 1 },
 						"schema": { "type": "string", "minLength": 1 },
@@ -3799,6 +3809,23 @@
 				"inputs": { "type": "object", "description": "object-action: fixed inputs sent with the run; @-tokens resolve (object-actions)." },
 				"disabledWhen": { "$ref": "#/$defs/visibleWhen", "description": "The action stays drawn but disabled while this condition holds (the visibleWhen shape: an endpoint, a source, reader groups, an installed app or a field), with `disabledReason` as the reason (action-disabled-when)." },
 				"disabledReason": { "type": "string", "description": "Why the action is disabled while `disabledWhen` holds, through the app's translate, shown as its tooltip or under it in a menu (action-disabled-when)." },
+				"requires": {
+					"description": "cross-app-quick-actions (2.205.0): a permission the reader must hold before the action writes, asked of OpenRegister's effective scopes (/api/scopes) when the action renders and again, uncached, when it is pressed. `true` takes the action's own register and schema with action create. Refused, the action is disabled with `requiresReason` as its title (or hidden with whenDenied: hide); a press shows the reason and runs nothing. A failed read counts as refused.",
+					"anyOf": [
+						{ "type": "boolean", "const": true },
+						{
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"register": { "type": "string", "minLength": 1 },
+								"schema": { "type": "string", "minLength": 1 },
+								"action": { "type": "string", "enum": ["create", "read", "update", "delete", "list"], "default": "create" },
+								"whenDenied": { "type": "string", "enum": ["disable", "hide"], "default": "disable" }
+							}
+						}
+					]
+				},
+				"requiresReason": { "type": "string", "description": "i18n key / why the reader may not run the action, shown as its title while `requires` is refused and as the error when it is pressed (cross-app-quick-actions)." },
 				"visibleWhen": {
 					"$ref": "#/$defs/visibleWhen",
 					"description": "#91 Wave 3: an optional predicate gating whether the action renders — the shared banner shape ({ endpoint | source | field, op, value }). The `field`-only LOCAL form evaluates against the page object context (a detail action shown only in the right lifecycle state); endpoint / source forms fetch. Fail-safe: a broken predicate hides the action."
@@ -3864,7 +3891,8 @@
 				"properties": {
 					"children": { "items": { "$ref": "#/$defs/headerAction" } },
 					"tabs": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "As a `primaryActionByStage` entry: the body tabs beside which its header button shows (2.155.0)." },
-					"notTabs": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "As a `primaryActionByStage` entry: the body tabs beside which its header button stands aside; it stays in the Actions menu (2.155.0)." }
+					"notTabs": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "As a `primaryActionByStage` entry: the body tabs beside which its header button stands aside; it stays in the Actions menu (2.155.0)." },
+					"labelFrom": { "type": "string", "minLength": 1, "description": "On a detail page: a path in the record's context (`@context.caseType.sessions.0.actionLabel`, `@object.kind`) whose value, a string or a language map read in the user's language, the action shows as its label; `label` stays the fallback when the path answers nothing (header-action-label-from)." }
 				},
 				"unevaluatedProperties": false
 			}
@@ -4943,7 +4971,7 @@
 								"stagesFrom": {
 									"type": "string",
 									"minLength": 1,
-									"description": "A field path, read like a `visibleWhen` field, whose value holds the stages in the `stages` shape, e.g. `@context.caseType.nextStep`, so each case type keeps its own stage texts and checklist. The declared `stages` apply otherwise (2.129.0)."
+									"description": "A field path, read like a `visibleWhen` field, whose value holds the stages in the `stages` shape, e.g. `@context.caseType.nextStep`, so each case type keeps its own stage texts and checklist. The declared `stages` apply otherwise (2.129.0). An object with `stages` may also name `field`, the dot-path its stages are keyed on."
 								},
 								"variants": {
 									"type": "array",
@@ -5078,7 +5106,7 @@
 						"tabsFrom": {
 							"type": "string",
 							"minLength": 1,
-							"description": "type='detail': a field path, read like a `visibleWhen` field, whose value picks the tabs of the page's tabs widgets and their order for this record, e.g. `@context.caseType.tabs` (DqAanbesteding). A non-empty list of tab ids keeps those tabs in that order; otherwise the declared tabs stay, and edit mode shows them all (2.128.0)."
+							"description": "type='detail': a field path, read like a `visibleWhen` field, whose value picks the tabs of the page's tabs widgets and their order for this record, e.g. `@context.caseType.tabs` (DqAanbesteding). A non-empty list of tab ids keeps those tabs in that order; otherwise the declared tabs stay, and edit mode shows them all (2.128.0). A tab declared `pinned: true` stays when the pick leaves it out, right after the picked tab declared before it."
 						},
 						"quickActionsFrom": {
 							"oneOf": [
@@ -5494,6 +5522,43 @@
 												"minimum": 0,
 												"description": "Same as config.quickFilterMaxVisible."
 											},
+											"quickFilterStyle": {
+												"type": "string",
+												"enum": ["chips", "tabs"],
+												"description": "Same as config.quickFilterStyle (quick-filter-tabs-style)."
+											},
+											"segmentFilters": {
+												"type": ["array", "null"],
+												"items": {
+													"type": "object",
+													"required": ["label"],
+													"properties": {
+														"label": { "type": "string", "minLength": 1 },
+														"filter": { "type": "object" },
+														"default": { "type": "boolean" }
+													}
+												},
+												"description": "A segment switch before the search field: the pressed entry's filter narrows the list together with the quick-filter tab (index-page-segment-switch)."
+											},
+											"segmentFiltersLabel": {
+												"type": "string",
+												"description": "The accessible name of the segment switch."
+											},
+											"filterSelects": {
+												"type": ["array", "null"],
+												"items": {
+													"type": "object",
+													"required": ["field"],
+													"properties": {
+														"field": { "type": "string", "minLength": 1 },
+														"label": { "type": "string" },
+														"allLabel": { "type": "string" },
+														"options": { "type": "array", "items": { "type": "object", "required": ["value"], "properties": { "value": { "type": ["string", "number", "boolean"] }, "label": { "type": "string" } } } },
+														"source": { "type": "object", "properties": { "register": { "type": "string" }, "schema": { "type": "string" }, "labelField": { "type": "string" }, "filter": { "type": "object" } } }
+													}
+												},
+												"description": "Same as config.filterSelects (index-page-filter-selects)."
+											},
 											"bulkBandAlways": {
 												"type": "boolean",
 												"description": "Same as config.bulkBandAlways: `false` draws the bulk band only once rows are selected while the view is active (DqTeamwachtrij, DqAanMijToegewezen)."
@@ -5555,6 +5620,13 @@
 											"countText": {
 												"type": "string",
 												"description": "Same as config.countText."
+											},
+											"countValues": {
+												"type": "object",
+												"additionalProperties": {
+													"type": "object"
+												},
+												"description": "Same as config.countValues: the named values of the view's own count line, so a view that brings its own countText brings the values it names."
 											},
 											"countSubtitle": {
 												"type": ["string", "null"],
@@ -6098,6 +6170,7 @@
 									"defaultSort": { "type": "array", "description": "The default sort while the preset applies; same shape as config.defaultSort." },
 									"viewSwitch": { "type": "array", "items": { "type": "string", "enum": ["table", "cards", "board", "map", "list"] }, "description": "The drawn view segments while the preset applies." },
 									"addLabel": { "type": "string", "minLength": 1, "description": "The add button label while the preset applies (index-scope-presentation)." },
+									"rowRoute": { "type": "string", "minLength": 1, "description": "The route a row opens while the preset applies (a page id), e.g. a separate detail page for organisations; same as config.rowRoute." },
 									"showAdd": { "type": "boolean", "description": "Whether the Add button shows while the preset applies: false hides it on a view whose own header button adds something else (query-preset-show-add)." },
 									"headerButtons": { "type": "array", "description": "The header buttons while the preset applies; same shape as config.headerButtons (index-scope-presentation)." },
 									"breadcrumb": { "description": "The breadcrumb while the preset applies; same shape as config.breadcrumb (index-scope-presentation).", "anyOf": [{ "$ref": "#/$defs/breadcrumbCrumb" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/breadcrumbCrumb" } }] },
@@ -6392,11 +6465,49 @@
 								}
 							}
 						},
+						"quickFilterStyle": {
+							"type": "string",
+							"enum": ["chips", "tabs"],
+							"default": "chips",
+							"description": "type='index', chips mode: how the quickFilters are drawn. `chips` (the default) as pills; `tabs` as underlined tabs on a hairline, the current one in the primary colour with a 2px indicator and each count in a pill (board frankendesk/DqCases), a tablist in every look. Restyled through the --cn-quick-filter-tab-* CSS variables. Maps to CnIndexPage `quickFilterStyle` (quick-filter-tabs-style)."
+						},
 						"quickFilterMaxVisible": {
 							"type": "integer",
 							"minimum": 0,
 							"default": 0,
 							"description": "type='index', chips mode: how many quickFilters render as pills before the rest move behind one more chip — a `⋯` pill that opens a panel of the hidden lenses, and that wears the label and the active fill of whichever one is on. 0 (the default) renders every lens, which wraps the actions bar onto a second line once a page declares more than a handful. The visible set is the FIRST n entries of quickFilters, so reorder that array to change which lenses stay out. Maps to CnIndexPage `quickFilterMaxVisible`."
+						},
+						"segmentFilters": {
+							"type": ["array", "null"],
+							"items": {
+								"type": "object",
+								"required": ["label"],
+								"properties": {
+									"label": { "type": "string", "minLength": 1 },
+									"filter": { "type": "object" },
+									"default": { "type": "boolean" }
+								}
+							},
+							"description": "type='index': a segment switch before the search field, `[{ label, filter, default? }]`. The pressed entry's filter narrows every fetch after `filter` and before the quick-filter tab, the tab counts count within it, and the route query keeps it as `_segment` (index-page-segment-switch)."
+						},
+						"segmentFiltersLabel": {
+							"type": "string",
+							"description": "type='index': the accessible name of the segment switch, through the app's translate."
+						},
+						"filterSelects": {
+							"type": ["array", "null"],
+							"items": {
+								"type": "object",
+								"required": ["field"],
+								"properties": {
+									"field": { "type": "string", "minLength": 1 },
+									"label": { "type": "string" },
+									"allLabel": { "type": "string" },
+									"options": { "type": "array", "items": { "type": "object", "required": ["value"], "properties": { "value": { "type": ["string", "number", "boolean"] }, "label": { "type": "string" } } } },
+									"source": { "type": "object", "properties": { "register": { "type": "string" }, "schema": { "type": "string" }, "labelField": { "type": "string" }, "filter": { "type": "object" } } }
+								}
+												},
+							"description": "type='index': selects before the search field, after the segment switch, `[{ field, label?, allLabel?, options?, source? }]`. Each reads '<label>: All'; a choice sets the page filter on its field, All takes it off. Options: the declared ones, else the field's enum, else the records the field references (`source` or the property's $ref) by `labelField` (default title). Absent draws nothing (index-page-filter-selects)."
 						},
 						"actionToggles": {
 							"type": "object",

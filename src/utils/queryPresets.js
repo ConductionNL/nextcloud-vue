@@ -36,6 +36,7 @@ export const QUERY_PRESET_KEYS = Object.freeze([
 	'breadcrumb',
 	'headerMeta',
 	'afterList',
+	'rowRoute',
 ])
 
 /**

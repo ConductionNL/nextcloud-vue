@@ -56,7 +56,11 @@
 				:size="18"
 				class="cn-record-list__notice-icon"
 				aria-hidden="true" />
-			<p class="cn-record-list__notice-text">
+			<p v-if="noticeLeadAfter" class="cn-record-list__notice-text">
+				<strong class="cn-record-list__notice-title" data-testid="cn-record-list-notice-title">{{ noticeTitles }}</strong>
+				<span v-if="noticeLead" class="cn-record-list__notice-lead" data-testid="cn-record-list-notice-lead">{{ noticeLead }}</span>
+			</p>
+			<p v-else class="cn-record-list__notice-text">
 				{{ noticeText }}
 			</p>
 		</div>
@@ -1358,9 +1362,37 @@ export default {
 		 * @spec openspec/changes/record-list-string-rows/specs/record-list-string-rows/spec.md#requirement-a-record-list-draws-rows-that-are-plain-strings
 		 */
 		noticeText() {
-			const parts = this.items.map((item) => item.title).filter((text) => text !== '')
-			const lead = typeof this.content?.lead === 'string' && this.content.lead !== '' ? this.withTotal(this.content.lead) : ''
-			return [lead, ...parts].filter(Boolean).join(' ')
+			return [this.noticeLead, this.noticeTitles].filter(Boolean).join(' ')
+		},
+
+		/**
+		 * The rows' titles of a `notice` list, as sentences.
+		 *
+		 * @return {string} The titles.
+		 */
+		noticeTitles() {
+			return this.items.map((item) => item.title).filter((text) => text !== '').join(' ')
+		},
+
+		/**
+		 * The `lead` of a `notice` list with `{total}` filled in, or ''.
+		 *
+		 * @return {string} The lead.
+		 */
+		noticeLead() {
+			return typeof this.content?.lead === 'string' && this.content.lead !== '' ? this.withTotal(this.content.lead) : ''
+		},
+
+		/**
+		 * `leadAfter: true` on a `notice` list draws the rows' titles first, in
+		 * bold, and the lead under them as their explanation (DqSocialDomain:
+		 * "No consent for sharing data with …", then why the meeting goes on).
+		 *
+		 * @return {boolean} Whether the lead follows the titles.
+		 * @spec openspec/changes/notice-lead-after/specs/record-list/spec.md#requirement-a-notice-can-put-its-explanation-under-its-title
+		 */
+		noticeLeadAfter() {
+			return this.content?.leadAfter === true && this.noticeTitles !== ''
 		},
 
 		presentation() {
@@ -4036,6 +4068,10 @@ export default {
 .cn-record-list__notice-text {
 	margin: 0;
 	line-height: 1.5;
+}
+
+.cn-record-list__notice-lead {
+	display: block;
 }
 
 .cn-record-list__loading {
