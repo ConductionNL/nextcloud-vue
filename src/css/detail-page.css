@@ -67,7 +67,7 @@
 .cn-detail-page__header--card {
 	padding: var(--cn-detail-header-card-padding, 22px 24px);
 	border: 1px solid var(--color-border);
-	border-radius: var(--cn-detail-header-card-radius, 12px);
+	border-radius: var(--cn-detail-header-card-radius, var(--cn-surface-radius, 12px));
 	background: var(--color-main-background);
 }
 

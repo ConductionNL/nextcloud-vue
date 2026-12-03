@@ -1517,8 +1517,10 @@ export default {
 	background: var(--color-main-background);
 	border: 1px solid var(--color-border);
 	/* NC design system: every content card is rounded — same token as
-	   CnDetailCard so detail pages read as ONE card family (ADR-062). */
-	border-radius: var(--border-radius-large, 8px);
+	   CnDetailCard so detail pages read as ONE card family (ADR-062).
+	   A theme squares every card family at once through --cn-surface-radius;
+	   one placement through --cn-widget-radius. */
+	border-radius: var(--cn-widget-radius, var(--cn-surface-radius, var(--border-radius-large, 8px)));
 	overflow: hidden;
 }
 
@@ -1770,7 +1772,7 @@ export default {
 	-webkit-backdrop-filter: var(--cn-widget-backdrop-filter, none);
 	backdrop-filter: var(--cn-widget-backdrop-filter, none);
 	border: none;
-	border-radius: var(--border-radius-container-large, 16px);
+	border-radius: var(--cn-widget-radius, var(--cn-surface-radius, var(--border-radius-container-large, 16px)));
 }
 
 .cn-widget-wrapper--nc-dashboard .cn-widget-wrapper__header {

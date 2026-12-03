@@ -306,7 +306,7 @@ export default {
 .cn-detail-card {
 	background: var(--color-main-background);
 	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-large, 12px);
+	border-radius: var(--cn-surface-radius, var(--border-radius-large, 12px));
 	overflow: hidden;
 }
 

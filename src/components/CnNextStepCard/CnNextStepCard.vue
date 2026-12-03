@@ -238,7 +238,7 @@ export default {
 	align-items: center;
 	background: var(--color-main-background);
 	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-large);
+	border-radius: var(--cn-surface-radius, var(--border-radius-large));
 	/* The edge says "this is the thing to act on". An inset shadow, so it
 	   follows the card's rounded corners instead of squaring them off. */
 	box-shadow: inset 4px 0 0 var(--color-primary-element);
