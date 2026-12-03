@@ -3870,6 +3870,14 @@ export default {
 			 */
 			editLockRefusal: '',
 			/**
+			 * Whether this page took the lock for the open edit. Kept apart
+			 * from `lockedByMe`, which reads the cached record: a save writes
+			 * the server's reply into that cache, and a reply without
+			 * `@self.locked` made the page skip its release and leave the
+			 * lock behind.
+			 */
+			editLockHeld: false,
+			/**
 			 * Whether a lock release is in flight, so the locked card's Unlock
 			 * button can disable itself for the round trip. Without it a slow
 			 * release invites a second click, and the second `release()` lands
@@ -7415,6 +7423,7 @@ export default {
 				return
 			}
 			this.releasingLock = true
+			this.editLockHeld = false
 			try {
 				await this.lockState.release()
 			} finally {
@@ -8247,7 +8256,9 @@ export default {
 			if (!this.lockState) {
 				return
 			}
-			this.lockState.acquire().catch((e) => {
+			this.lockState.acquire().then(() => {
+				this.editLockHeld = true
+			}).catch((e) => {
 				if (e?.name !== 'LockConflictError') {
 					return
 				}
@@ -8274,13 +8285,14 @@ export default {
 		 * `release()` is a no-op when the viewer does not hold the lock, so
 		 * calling it on a page that opened no form takes nothing from anybody.
 		 *
-		 * @return {void}
+		 * @return {Promise<void>} Settles once the release is done (or failed).
 		 */
 		releaseEditLock() {
-			if (!this.lockState || !this.lockState.lockedByMe.value) {
-				return
+			if (!this.lockState || (!this.editLockHeld && !this.lockState.lockedByMe.value)) {
+				return Promise.resolve()
 			}
-			this.lockState.release().catch(() => {})
+			this.editLockHeld = false
+			return this.lockState.release().catch(() => {})
 		},
 
 		/**
@@ -8349,7 +8361,9 @@ export default {
 					dialog.setResult({ success: true })
 				}
 				this.editFormOpen = false
-				this.releaseEditLock()
+				// The release lands before the reload, so the reload reads the
+				// record unlocked rather than racing the unlock.
+				await this.releaseEditLock()
 				/**
 				 * @event edited Emitted after the record edit form saves successfully.
 				 * @type {object} The saved record.

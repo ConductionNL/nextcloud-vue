@@ -1034,6 +1034,15 @@ export default {
 		async startTransition(entry) {
 			const move = this.transitionMoves[entry.id]
 			if (!move || isBlockedAction(move)) {
+				// Say why rather than do nothing: a press that silently returns
+				// reads as a broken button.
+				const reason = move
+					? (actionNote(move) || t('nextcloud-vue', 'This step cannot be taken right now.'))
+					: t('nextcloud-vue', 'This step is not available for this record right now.')
+				const { showError } = await import('@nextcloud/dialogs')
+				if (typeof showError === 'function') {
+					showError(reason)
+				}
 				return { ok: false }
 			}
 			const inputs = transitionActionInputs(move, entry.reason, t('nextcloud-vue', 'Reason'))
