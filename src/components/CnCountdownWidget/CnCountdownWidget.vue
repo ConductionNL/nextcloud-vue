@@ -761,12 +761,18 @@ export default {
 	margin: 10px 0 0;
 }
 
+/* Nextcloud's server.css draws every dt 130px wide, right-aligned and unwrapped, and pads dt and dd; a long label ran into its value. */
 .cn-countdown-widget__facts dt {
+	width: auto;
+	padding: 0;
 	color: var(--color-text-maxcontrast);
+	text-align: start;
+	white-space: normal;
 }
 
 .cn-countdown-widget__facts dd {
 	margin: 0;
+	padding: 0;
 }
 
 .cn-countdown-widget__action:not(:disabled):hover,
