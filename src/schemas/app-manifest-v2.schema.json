@@ -5106,7 +5106,7 @@
 						"tabsFrom": {
 							"type": "string",
 							"minLength": 1,
-							"description": "type='detail': a field path, read like a `visibleWhen` field, whose value picks the tabs of the page's tabs widgets and their order for this record, e.g. `@context.caseType.tabs` (DqAanbesteding). A non-empty list of tab ids keeps those tabs in that order; otherwise the declared tabs stay, and edit mode shows them all (2.128.0)."
+							"description": "type='detail': a field path, read like a `visibleWhen` field, whose value picks the tabs of the page's tabs widgets and their order for this record, e.g. `@context.caseType.tabs` (DqAanbesteding). A non-empty list of tab ids keeps those tabs in that order; otherwise the declared tabs stay, and edit mode shows them all (2.128.0). A tab declared `pinned: true` stays when the pick leaves it out, right after the picked tab declared before it."
 						},
 						"quickActionsFrom": {
 							"oneOf": [

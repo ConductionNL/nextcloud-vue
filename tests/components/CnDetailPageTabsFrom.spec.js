@@ -146,4 +146,16 @@ describe('CnDetailPage: a record picks its tabs and their order', () => {
 		expect(tabIds(picked)).toHaveLength(4)
 		expect(TABS.content.tabs).toHaveLength(5)
 	})
+
+	it('keeps a pinned tab the record leaves out, after the picked tab declared before it', async () => {
+		const pinned = { id: 'progress', widgetId: 'served-progress', label: 'Progress', pinned: true }
+		const tabs = { ...TABS, content: { tabs: [TABS.content.tabs[0], pinned, ...TABS.content.tabs.slice(1)] } }
+		const w = mountPage('ct-grant', { widgets: [tabs, ...WIDGETS.slice(1), { id: 'served-progress', type: 'sections' }] })
+		await flushPromises()
+		expect(tabIds(w)).toEqual(['overview', 'progress', 'files', 'publications', 'history'])
+		// A record that picks nothing before it gets the pinned tab first.
+		const first = mountPage('ct-tender', { widgets: [{ ...TABS, content: { tabs: [pinned, ...TABS.content.tabs] } }, ...WIDGETS.slice(1)] })
+		await flushPromises()
+		expect(tabIds(first)).toEqual(['progress', 'submissions', 'publications', 'files', 'history'])
+	})
 })
