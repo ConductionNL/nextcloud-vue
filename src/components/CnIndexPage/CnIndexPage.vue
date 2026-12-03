@@ -126,6 +126,7 @@
 				inline
 				:tabs="tabStripEntries"
 				:mode="quickFilterMode"
+				:variant="quickFilterStyle"
 				:maxVisible="quickFilterMaxVisible"
 				:fit="false"
 				:multiple="quickFilterMultiple"
@@ -405,6 +406,7 @@
 					inline
 					:tabs="tabStripEntries"
 					:mode="quickFilterMode"
+					:variant="quickFilterStyle"
 					:maxVisible="quickFilterMaxVisible"
 					:fit="effectiveQuickFilterPlacement === 'toolbar'"
 					:multiple="quickFilterMultiple"
@@ -3129,6 +3131,22 @@ export default {
 			type: String,
 			default: 'chips',
 			validator: (v) => ['chips', 'dropdown'].includes(v),
+		},
+
+		/**
+		 * How the quick-filter chips are drawn (manifest
+		 * `config.quickFilterStyle`, a saved view may carry its own):
+		 * `'chips'` (pills, the default) or `'tabs'`, underlined tabs on a
+		 * hairline with each count in a pill (board frankendesk/DqCases).
+		 * Chips mode only.
+		 *
+		 * @spec openspec/changes/quick-filter-tabs-style/specs/index-page/spec.md#requirement-quick-filters-can-draw-as-underlined-tabs
+		 * @type {'chips'|'tabs'}
+		 */
+		quickFilterStyle: {
+			type: String,
+			default: 'chips',
+			validator: (v) => ['chips', 'tabs'].includes(v),
 		},
 
 		/**

@@ -318,7 +318,7 @@ A text field sorts alphabetically on the server, so priority reads high, low, no
 
 An endpoint may answer a list of strings (`["…", "…"]`). Each is read as `{ value }`: a template reaches it as `{value}`, and a list without `title` shows the value itself.
 
-`presentation: "notice"` draws the rows as one paragraph in a toned box (`role="note"`), after an optional `lead` with `{total}` filled in. `variant` is `info` (default), `warning` or `error`.
+`presentation: "notice"` draws the rows as one paragraph in a toned box (`role="note"`), after an optional `lead` with `{total}` filled in. `variant` is `info` (default), `warning` or `error`. `leadAfter: true` draws the rows' titles first, in bold, and the `lead` on its own line under them, as an explanation (DqSocialDomain: "No consent for sharing data with …", then why the meeting goes on).
 
 ```json
 {

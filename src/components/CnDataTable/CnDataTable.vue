@@ -712,7 +712,8 @@ export default {
 		 * formats through `fillTemplate`), or a function of the row. Empty fields leave their placeholder blank; a line that
 		 * resolves to nothing is not drawn. `secondaryLabels` names a field's
 		 * values on that line, `{ field: { value: label, '*': label } }`
-		 * (i18n keys; `'*'` for any other value).
+		 * (i18n keys; `'*'` for any other value; `{n}` in a label is the value,
+		 * so a count reads `{ '1': 'One open case', '*': '{n} open cases' }`).
 		 *
 		 * A list field on that line (`surfaces: ['site', 'portal']`) names each
 		 * value through `secondaryLabels` and reads as a list in the page's
@@ -728,7 +729,10 @@ export default {
 		 * a value is drawn. `secondaryRefs` (`{ alias: { field, register,
 		 * schema, counts } }`) reads the records a row points at, once per id,
 		 * so the line can name them (`{segment.name}`); `counts` adds, per
-		 * referenced record, a count aggregate of what points at it.
+		 * referenced record, a count aggregate of what points at it. An alias
+		 * with `self: true` is the row itself: its `counts` count what points at
+		 * the row, batched over the rows. One template over references keeps
+		 * `secondaryLabels`, as a line without references does.
 		 *
 		 * `firstOf` (a list of fields, dotted paths allowed) shows the first that
 		 * holds a value, instead of the column's key.
@@ -2524,6 +2528,11 @@ export default {
 				const context = col.secondaryRefs
 					? rowWithRefs(row, col.secondaryRefs, this.secondaryRefValues[col.key], (r, path) => this.getCellValue(r, path))
 					: row
+				// One template over references reads like any other line, so
+				// `secondaryLabels` name its values; a list takes the first that fills.
+				if (typeof col.secondary === 'string' && col.secondary.includes('{')) {
+					return this.cellLineValue(context, this.translateLabel(col.secondary), col)
+				}
 				return firstFilled(col.secondary, context, (key) => this.translateLabel(key))
 			}
 			// A template is read in the host's translation, as `col.template` is.
@@ -2629,7 +2638,8 @@ export default {
 			if (named && typeof named === 'object' && typeof value !== 'object') {
 				const label = Object.hasOwn(named, String(value)) ? named[String(value)] : named['*']
 				if (typeof label === 'string' && label !== '') {
-					return this.translateLabel(label)
+					// `{n}` in a label is the value itself ("{n} open cases").
+					return this.translateLabel(label).split('{n}').join(String(value))
 				}
 			}
 			const property = this.getSchemaProperty(key)

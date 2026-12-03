@@ -2844,6 +2844,7 @@
     "No calendar is selected yet. Choose one in this widget’s settings.": "No calendar is selected yet. Choose one in this widget’s settings.",
     "No events in the next {n} days": "No events in the next {n} days",
     "No events today": "No events today",
+    "No events today or tomorrow": "No events today or tomorrow",
     "Sun": "Sun",
     "Mon": "Mon",
     "Tue": "Tue",
@@ -3085,7 +3086,10 @@
     "{count} missed": "{count} missed",
     "missed: {names}": "missed: {names}",
     "Missed": "Missed",
-    "You do not have permission to do this.": "You do not have permission to do this."
+    "You do not have permission to do this.": "You do not have permission to do this.",
+    "Attach documents": "Attach documents",
+    "No documents to attach": "No documents to attach",
+    "Select documents to attach (optional)…": "Select documents to attach (optional)…"
   },
   "plurals": {
     "{count} member": [

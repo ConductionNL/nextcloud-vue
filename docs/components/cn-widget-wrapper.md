@@ -61,7 +61,7 @@ Container shell around a dashboard widget. Provides a header with icon and title
 | `titleIconPosition` | String | `'right'` | Position of the `title-icon` slot in the header: `'left'` places it before the title group; `'right'` places it after the actions |
 | `titleIconColor` | String | `null` | CSS color value applied to the `title-icon` slot container (e.g. `'#e74c3c'`) |
 | `buttons` | Array | `[]` | Footer button links: `[{ text, link }]` |
-| `styleConfig` | Object | `{}` | Runtime style overrides: `{ backgroundColor?, borderStyle?, borderWidth?, borderColor?, borderRadius?, padding?: { top, right, bottom, left }, headerStyle?: { backgroundColor?, textColor? } }`. The optional `headerStyle` colours the header bar per-widget. `cssVars: { '--cn-widget-*': value }` sets custom properties on this one widget, for a theme that styles widgets through them (other names, and values with `url(`, `;` or braces, are ignored). |
+| `styleConfig` | Object | `{}` | Runtime style overrides: `{ backgroundColor?, borderStyle?, borderWidth?, borderColor?, borderRadius?, padding?: { top, right, bottom, left }, headerStyle?: { backgroundColor?, textColor? } }`. The optional `headerStyle` colours the header bar per-widget. `cssVars: { '--cn-*': value }` sets custom properties on this one widget: the wrapper's `--cn-widget-*` and the hooks of the widget inside it, such as `--cn-links-widget-badge-background` (other names, and values with `url(`, `;` or braces, are ignored). |
 | `refreshing` | Boolean | `false` | When bound (e.g. `:refreshing="loading"` around the host's refetch), the Refresh item is disabled and shows a loading spinner for exactly as long as this stays `true` — so the spinner reflects the real refresh time. |
 | `loading` | Boolean | `false` | The widget is loading its first content: the `placeholder` shape lies over the content area, the slot stays mounted but hidden, and the root carries `aria-busy="true"`. A refresh after the first load is `refreshing`, not `loading`. |
 | `placeholder` | String \| Object | `'rows'` | The shape to wait in while `loading`: `rows`, `lines`, `block`, `tiles`, `counter`, `heading`, or `{ shape, count }`. Pass what [`resolveWidgetPlaceholder`](../utilities/resolve-widget-placeholder.md) returns. |
@@ -255,11 +255,17 @@ Event `toggle-collapse` carries the state asked for (`true` = fold). On a dashbo
 |---|---|---|---|
 | `headerWrap` | `Boolean` | `false` | Lets the header actions drop to a row of their own when the title and subtitle fill the header, instead of squeezing them. A widget definition sets it as `headerWrap: true` (DqZaaktypeOverzicht Rechten). |
 
+## One row (`singleRow`)
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `singleRow` | `Boolean` | `false` | Lays the card out as one wrapping row: the title group (icon, title, `title-meta`), then the body, then the header actions (header link, `actions` slot, menu) at the far end. The header band's padding and rule give way to one card padding. For a strip such as a team bar (kvk/LpStart: title, presence line, initials, "Ruud Hofstede is teamleider · weekstart ..."). Theme hooks: `--cn-widget-single-row-padding` (`18px 22px`), `--cn-widget-single-row-gap` (`16px`), `--cn-widget-single-row-body-offset` (`0`). |
+
 ## A text link in the header (`headerLink`)
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `headerLink` | `Object \| null` | `null` | One text link in the header's actions group, before the overflow menu: `{ label, tab?, route?, params?, query?, href? }`. A `tab` opens that tab of the same page (a `#<tab>` anchor the tab strip follows), a `route` is a named router link (needs a router), an `href` a plain anchor. The label goes through the host translate function. With `placement: "title"` the link sits under the title instead, at the title's edge (DqDashboard "Alles bekijken"). With `placement: "footer"` it sits at the foot of the card, start-aligned under a rule (LpVandaag "Agenda openen"). In a manifest: `headerLink` on the widget definition or its layout entry. |
+| `headerLink` | `Object \| null` | `null` | One text link in the header's actions group, before the overflow menu: `{ label, tab?, route?, params?, query?, href? }`. A `tab` opens that tab of the same page (a `#<tab>` anchor the tab strip follows), a `route` is a named router link (needs a router), an `href` a plain anchor. The label goes through the host translate function. With `placement: "title"` the link sits under the title instead, at the title's edge (DqDashboard "Alles bekijken"). With `placement: "footer"` it sits at the foot of the card, start-aligned under a rule (LpVandaag "Agenda openen"). In the header, `lead` is plain text drawn right before the link, through the same translate (kvk/LpStart "Ruud Hofstede is teamleider · " before "weekstart om 09:30 in kamer 3.08"). In a manifest: `headerLink` on the widget definition or its layout entry. |
 
 ```json
 { "id": "week", "type": "custom", "title": "Deadlines this week", "headerLink": { "label": "All deadlines", "route": "Cases", "query": { "due": "7d" } } }

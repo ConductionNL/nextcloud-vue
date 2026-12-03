@@ -1155,6 +1155,8 @@ export default {
 	--cn-kpi-stacked-value-color: var(--cn-header-figure-value-color, var(--color-main-text));
 	--cn-kpi-label-size: var(--cn-header-figure-caption-size, 13px);
 	--cn-kpi-stacked-gap: 2px;
+	/* Unset, this is the guaranteed-invalid value, so the tile keeps its own line-height. */
+	--cn-kpi-stacked-value-line-height: var(--cn-header-figure-value-line-height);
 	width: auto;
 	height: auto;
 	min-width: var(--cn-header-figure-min-width, 128px);
@@ -1167,6 +1169,16 @@ export default {
 
 .cn-header-widget__figure :deep(.cn-kpi-card__caption-line) {
 	font-weight: 400;
+}
+
+/* --cn-header-figure-value-font-family: the number's typeface (e.g. the theme's heading font); default inherits. */
+.cn-header-widget__figure :deep(.cn-kpi-card__value) {
+	font-family: var(--cn-header-figure-value-font-family, inherit);
+}
+
+/* A caption or note line without a colour variant is muted; one that asks for
+   a variant (`noteVariant` / `captionVariant`) keeps that colour. */
+.cn-header-widget__figure :deep(.cn-kpi-card__caption-line:not([class*='cn-kpi-card__label--'])) {
 	color: var(--color-text-maxcontrast);
 }
 

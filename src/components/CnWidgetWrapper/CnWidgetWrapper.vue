@@ -18,6 +18,7 @@
 			'cn-widget-wrapper--high-contrast': highContrast,
 			'cn-widget-wrapper--side-title': titleTone === 'side',
 			'cn-widget-wrapper--collapsed': isCollapsed,
+			'cn-widget-wrapper--single-row': singleRow,
 		}"
 		:data-cn-high-contrast="highContrast ? 'true' : undefined"
 		:aria-busy="loading ? 'true' : undefined"
@@ -99,6 +100,12 @@
 				<!-- One text link in the header (`headerLink`): "All deadlines",
 				     "To the board". A route is a router link, an href a plain
 				     anchor. Sits before the slot and the overflow menu. -->
+				<!-- `headerLink.lead`: plain text right before the link
+				     ("Ruud Hofstede is teamleider · "). -->
+				<span
+					v-if="headerLinkInActions && headerLinkLead"
+					class="cn-widget-wrapper__header-link-lead"
+					data-testid="cn-widget-wrapper-header-link-lead">{{ headerLinkLead }}</span>
 				<component
 					:is="headerLinkTag"
 					v-if="headerLinkInActions"
@@ -305,8 +312,10 @@ const TITLE_ICON_VARIANT_COLORS = {
 }
 
 /**
- * The `--cn-widget-*` custom properties of a styleConfig.cssVars map. Other
- * names, non-scalar values and values that load a resource are dropped.
+ * The `--cn-*` custom properties of a styleConfig.cssVars map: the wrapper's
+ * own `--cn-widget-*` and the hooks of the widget inside it (e.g.
+ * `--cn-links-widget-badge-background`). Other names, non-scalar values and
+ * values that load a resource are dropped.
  *
  * @param {object} vars name to value
  * @return {object} style bindings
@@ -317,7 +326,7 @@ function widgetCssVars(vars) {
 		return out
 	}
 	for (const [name, value] of Object.entries(vars)) {
-		if (!/^--cn-widget-[a-z0-9-]+$/.test(name)) {
+		if (!/^--cn-[a-z0-9-]+$/.test(name)) {
 			continue
 		}
 		if (typeof value !== 'string' && typeof value !== 'number') {
@@ -425,6 +434,16 @@ export default {
 		 * row, instead of squeezing it (widget `headerWrap`).
 		 */
 		headerWrap: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Lay the card out as one row: the title group, then the body, then the
+		 * header actions (header link, menu) at the end. For a strip such as a
+		 * team bar: title, presence line, initials, link (widget `singleRow`).
+		 */
+		singleRow: {
 			type: Boolean,
 			default: false,
 		},
@@ -597,14 +616,15 @@ export default {
 
 		/**
 		 * One text link in the header's actions group, before the overflow
-		 * menu: `{ label, route?, params?, query?, href? }`. A `route` is a
+		 * menu: `{ label, route?, params?, query?, href?, lead? }`; `lead` is
+		 * plain text drawn right before the link. A `route` is a
 		 * named router link (needs a router), an `href` a plain anchor. The
 		 * label goes through the host translate function. Null (the
 		 * default) draws nothing. Manifest: `headerLink` on the widget
 		 * definition or its layout entry.
 		 *
 		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
-		 * @type {{label: string, route?: string, params?: object, query?: object, href?: string}|null}
+		 * @type {{label: string, route?: string, params?: object, query?: object, href?: string, lead?: string}|null}
 		 */
 		headerLink: {
 			type: Object,
@@ -625,9 +645,10 @@ export default {
 		/**
 		 * Style configuration for the wrapper.
 		 *
-		 * `cssVars` sets `--cn-widget-*` custom properties on this one widget
-		 * (other names are ignored), for a theme that styles widgets through
-		 * those properties, e.g. `{ '--cn-widget-accent-color': 'var(--color-error)' }`.
+		 * `cssVars` sets `--cn-*` custom properties on this one widget (other
+		 * names are ignored): the wrapper's `--cn-widget-*` and the hooks of the
+		 * widget inside it, e.g. `{ '--cn-widget-accent-color': 'var(--color-error)' }`
+		 * or `{ '--cn-links-widget-badge-background': 'var(--color-warning)' }`.
 		 *
 		 * @type {{ backgroundColor: string, borderStyle: string, borderWidth: number, borderColor: string, borderRadius: number, padding: { top: number, right: number, bottom: number, left: number }, cssVars: {[name: string]: (string|number)} }}
 		 */
@@ -1050,6 +1071,17 @@ export default {
 		headerLinkLabel() {
 			const label = this.headerLink && this.headerLink.label
 			return label ? this.effectiveTranslate(label) : ''
+		},
+
+		/**
+		 * The plain text before the header link (`headerLink.lead`) through
+		 * the host translate, or ''.
+		 *
+		 * @return {string}
+		 */
+		headerLinkLead() {
+			const lead = this.headerLink && this.headerLink.lead
+			return typeof lead === 'string' && lead.trim() !== '' ? this.effectiveTranslate(lead) : ''
 		},
 
 		/**
@@ -1616,6 +1648,38 @@ export default {
 	flex-wrap: wrap;
 }
 
+/* `singleRow`: header left group, body and header actions as one wrapping row.
+   The header box dissolves (display: contents) so its children join the row;
+   the card padding replaces the header band and the content padding. Theme
+   hooks: --cn-widget-single-row-padding, --cn-widget-single-row-gap and
+   --cn-widget-single-row-body-offset (extra space before the body). */
+.cn-widget-wrapper--single-row {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--cn-widget-single-row-gap, 16px);
+	padding: var(--cn-widget-single-row-padding, 18px 22px);
+}
+
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__header {
+	display: contents;
+}
+
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__content {
+	order: 1;
+	flex: 0 1 auto;
+	min-width: 0;
+	padding: 0;
+	overflow: visible;
+	margin-inline-start: var(--cn-widget-single-row-body-offset, 0);
+}
+
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__header > .cn-widget-wrapper__actions {
+	order: 2;
+	align-items: center;
+	margin-inline-start: auto;
+}
+
 /* Actions with no title beside them. `header-left` is not rendered at all in
    this mode, and the header is `space-between`, so a single child would sit
    flush LEFT where every other surface puts its actions on the right. */
@@ -1775,6 +1839,14 @@ export default {
 	font-size: var(--cn-widget-header-link-size, 14px);
 	font-weight: var(--cn-widget-header-link-weight, 600);
 	text-decoration: none;
+	white-space: nowrap;
+}
+
+/* `headerLink.lead`: the plain text right before the header link. */
+.cn-widget-wrapper__header-link-lead {
+	align-self: center;
+	color: var(--color-main-text);
+	font-size: var(--cn-widget-header-link-size, 14px);
 	white-space: nowrap;
 }
 

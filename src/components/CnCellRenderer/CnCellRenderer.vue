@@ -164,7 +164,8 @@
 		<!-- Built-in "nextAction" widget: the step this row asks for next, as a
 		     small button that opens where it is done ("Rappel sturen"). The
 		     first of widgetProps.rules whose `when` holds for the row names it;
-		     without one the cell's own value is the label. -->
+		     without one the cell's own value is the label. widgetProps.bordered
+		     draws it as an outlined button (white, 1px border, 32px high). -->
 		<template v-else-if="widget === 'nextAction'">
 			<NcButton
 				v-if="nextAction && (nextAction.to || nextAction.href)"
@@ -173,6 +174,7 @@
 				:to="nextAction.to"
 				:href="nextAction.href"
 				class="cn-cell-renderer__next-action"
+				:class="{ 'cn-cell-renderer__next-action--bordered': widgetProps && widgetProps.bordered === true }"
 				data-testid="cn-cell-next-action"
 				@click.stop>
 				{{ nextAction.label }}
@@ -214,20 +216,23 @@
 		</template>
 		<template v-else-if="widget === 'avatar'">
 			<span v-if="avatarName || avatarUserId" class="cn-cell-renderer__avatar">
-				<span v-if="avatarUserId && !isBoardLook" class="cn-cell-renderer__avatar-picture" aria-hidden="true">
-					<NcAvatar
-						:user="avatarUserId"
-						:displayName="avatarName || avatarUserId"
-						:size="avatarSize"
-						:disableMenu="true"
-						:disableTooltip="true" />
-				</span>
-				<span
-					v-else
-					class="cn-cell-renderer__avatar-initials"
-					:class="avatarToneClass"
-					:style="{ width: avatarSize + 'px', height: avatarSize + 'px' }"
-					aria-hidden="true">{{ avatarInitials }}</span>
+				<!-- widgetProps.picture false: the name alone, without picture or initials. -->
+				<template v-if="avatarPicture">
+					<span v-if="avatarUserId && !isBoardLook" class="cn-cell-renderer__avatar-picture" aria-hidden="true">
+						<NcAvatar
+							:user="avatarUserId"
+							:displayName="avatarName || avatarUserId"
+							:size="avatarSize"
+							:disableMenu="true"
+							:disableTooltip="true" />
+					</span>
+					<span
+						v-else
+						class="cn-cell-renderer__avatar-initials"
+						:class="avatarToneClass"
+						:style="{ width: avatarSize + 'px', height: avatarSize + 'px' }"
+						aria-hidden="true">{{ avatarInitials }}</span>
+				</template>
 				<span class="cn-cell-renderer__avatar-text">
 					<span class="cn-cell-renderer__avatar-name" :title="avatarName || avatarUserId">{{ avatarName || avatarUserId }}</span>
 					<!-- The column's secondary line (e-mail), under the name and beside the picture. -->
@@ -263,11 +268,14 @@
 				<time
 					v-if="dateTimestamp"
 					class="cn-cell-renderer__date"
-					:class="dueClass"
+					:class="[dueClass, dateMarkerClass]"
 					:datetime="dateTimestamp.toISOString()"
 					:title="absoluteDateLabel"
 					data-testid="cn-cell-renderer-due">{{ dueResult.text }}</time>
-				<span v-else class="cn-cell-renderer__date cn-cell-renderer__due--empty" data-testid="cn-cell-renderer-due">{{ dueResult.text }}</span>
+				<span v-else
+					class="cn-cell-renderer__date cn-cell-renderer__due--empty"
+					:class="dateMarkerClass"
+					data-testid="cn-cell-renderer-due">{{ dueResult.text }}</span>
 			</template>
 			<!-- `widgetProps.layout: "block"`: a date tile (day over short month)
 			     beside the weekday and the time range to `widgetProps.endField`. -->
@@ -289,7 +297,7 @@
 			<time
 				v-else-if="dateTimestamp"
 				class="cn-cell-renderer__date"
-				:class="dateVariant ? 'cn-cell-renderer__date--' + dateVariant : null"
+				:class="[dateVariant ? 'cn-cell-renderer__date--' + dateVariant : null, dateMarkerClass]"
 				:datetime="dateTimestamp.toISOString()"
 				:title="isRelativeDate ? absoluteDateLabel : rawTitle">{{ dateLabel }}</time>
 			<span v-else-if="!dateStateText" class="cn-cell-renderer__dash">—</span>
@@ -637,11 +645,13 @@ export default {
 		 * batch (`widgetProps { labels, route? }`, set by CnIndexPage for a
 		 * column with `labelField`).
 		 * The built-in id `"avatar"` renders a person as an avatar with the
-		 * name beside it (`widgetProps { userField?, user?, nameField?, size?, groupField?, groupLabel? }`; a row nobody holds names its first `groupField` group, in `groupLabel` ("{group}, unclaimed");
+		 * name beside it (`widgetProps { userField?, user?, nameField?, size?, picture?, groupField?, groupLabel? }`;
+		 * `picture: false` shows the name alone, without picture or initials; a row nobody holds names its first `groupField` group, in `groupLabel` ("{group}, unclaimed");
 		 * a free name gets its initials), and the built-in id `"date"` renders
 		 * a date whose colour follows `widgetProps.variantWhen`, rules on the
 		 * number of days until the date (`[{ op: "lt", value: 0, variant:
-		 * "error" }, { op: "lte", value: 5, variant: "warning" }]`).
+		 * "error" }, { op: "lte", value: 5, variant: "warning" }]`);
+		 * `widgetProps.marker: "dot"` leads it with an 8px dot in that colour.
 		 * The built-in id `"age"` renders how long the row has waited since
 		 * the date ("4 hours", "3 days"), coloured by `widgetProps.variantWhen`
 		 * rules on the days it shows (`[{ op: "gte", value: 3, variant:
@@ -939,6 +949,17 @@ export default {
 		},
 
 		/**
+		 * `avatar` widget: whether the cell draws the picture (or initials)
+		 * beside the name. `widgetProps.picture: false` shows the name alone.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/avatar-cell-name-only/specs/avatar-cell-name-only/spec.md#requirement-an-avatar-cell-can-show-the-name-alone
+		 */
+		avatarPicture() {
+			return (this.widgetProps || {}).picture !== false
+		},
+
+		/**
 		 * `avatar` widget: the Nextcloud user id whose avatar to show, or ''
 		 * for a free name. Read from the row field `widgetProps.userField`,
 		 * or from the cell value itself when `widgetProps.user` is true.
@@ -1102,6 +1123,17 @@ export default {
 				return 'cn-cell-renderer__date--muted'
 			}
 			return this.dueResult && this.dueResult.soon ? 'cn-cell-renderer__date--warning' : null
+		},
+
+		/**
+		 * `date` widget: `widgetProps.marker: 'dot'` draws an 8px dot in the
+		 * text colour before the date, as a status line does.
+		 *
+		 * @return {string|null}
+		 * @spec openspec/changes/date-cell-dot-longdate/specs/date-cell-dot-longdate/spec.md#requirement-a-date-cell-can-lead-with-a-dot
+		 */
+		dateMarkerClass() {
+			return this.widget === 'date' && this.widgetProps?.marker === 'dot' ? 'cn-cell-renderer__date--dot' : null
 		},
 
 		/**
@@ -2225,6 +2257,26 @@ export default {
 	white-space: nowrap;
 }
 
+/* widgetProps.bordered: an outlined button; --cn-next-action-* tune it. */
+.cn-cell-renderer__next-action--bordered.button-vue {
+	min-height: var(--cn-next-action-height, 32px);
+	height: var(--cn-next-action-height, 32px);
+	padding: 0 var(--cn-next-action-padding-inline, 10px);
+	border: 1px solid var(--cn-next-action-border-color, var(--color-border-dark));
+	border-radius: var(--cn-next-action-radius, var(--border-radius-small, 4px));
+	background: var(--color-main-background);
+	color: var(--cn-next-action-color, var(--color-main-text));
+	font-size: var(--cn-next-action-font-size, 13px);
+	font-weight: 500;
+}
+
+.cn-cell-renderer__next-action--bordered.button-vue :deep(.button-vue__wrapper),
+.cn-cell-renderer__next-action--bordered.button-vue :deep(.button-vue__text) {
+	padding: 0;
+	font-size: inherit;
+	font-weight: inherit;
+}
+
 .cn-cell-renderer__actions {
 	display: inline-flex;
 	flex-wrap: wrap;
@@ -2543,6 +2595,26 @@ export default {
 
 .cn-cell-renderer__date--muted {
 	color: var(--color-text-maxcontrast);
+}
+
+/* `widgetProps.marker: 'dot'`: an 8px dot in the text colour before the date,
+   as a status line; size and weight read --cn-cell-date-dot-* (opt-in only). */
+.cn-cell-renderer__date.cn-cell-renderer__date--dot {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--cn-cell-date-dot-gap, 6px);
+	font-size: var(--cn-cell-date-dot-font-size, 13px);
+	font-weight: var(--cn-cell-date-dot-font-weight, 500);
+	white-space: nowrap;
+}
+
+.cn-cell-renderer__date.cn-cell-renderer__date--dot::before {
+	content: '';
+	flex: none;
+	width: var(--cn-cell-date-dot-size, 8px);
+	height: var(--cn-cell-date-dot-size, 8px);
+	border-radius: 50%;
+	background: currentColor;
 }
 
 /* The text variant, not the fill: from Nextcloud 32 `--color-success` is a

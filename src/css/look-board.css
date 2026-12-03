@@ -812,6 +812,15 @@
 	text-decoration: none;
 }
 
+/* A bordered next-action (a table's Actie button) keeps the colour its host
+   sets in --cn-next-action-color; unset it is the main ink, as above.
+   @spec openspec/changes/next-action-color-board-look/specs/next-action-color-board-look/spec.md#requirement-the-bordered-next-action-colour-holds-under-the-board-look */
+.cn-look-board a.button-vue.cn-cell-renderer__next-action--bordered:not(.cn-look-nextcloud *):not(.vue-crumb *) {
+	--nldesign-color-on-surface: var(--cn-next-action-color, var(--color-main-text));
+	--nldesign-component-link-color: var(--cn-next-action-color, var(--color-main-text));
+	color: var(--cn-next-action-color, var(--color-main-text));
+}
+
 .cn-look-board a.button-vue--primary:not(.cn-look-nextcloud *):not(.vue-crumb *),
 .cn-look-board a.button-vue--vue-primary:not(.cn-look-nextcloud *):not(.vue-crumb *) {
 	--nldesign-color-on-surface: var(--color-primary-element-text);
@@ -2610,7 +2619,9 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	padding: 3px 10px;
 	border-radius: 12px;
 	font-size: 13px;
-	font-weight: 600;
+	/* A surface whose board draws its tags at another weight sets this on an ancestor.
+	   @spec openspec/changes/board-tag-font-weight-option/specs/board-tag-font-weight-option/spec.md */
+	font-weight: var(--cn-board-tag-font-weight, 600);
 	line-height: normal;
 	/* One line, as every board tag (DqBeheerGeavanceerd AWB "Verschuift van een
 	   gesloten dag" wrapped to 51px and made its row 71.4, board 55). */
@@ -3028,20 +3039,20 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 }
 
 .cn-look-board .cn-people-widget--list:not(.cn-look-nextcloud *) .cn-people-widget__item {
-	padding: 10px 0;
+	padding: var(--cn-people-list-row-padding, 10px 0);
 	border: none;
 	border-top: 1px solid var(--cn-board-hairline);
 	border-radius: 0;
 }
 
 .cn-look-board .cn-people-widget--list:not(.cn-look-nextcloud *) .cn-people-widget__name {
-	font-size: 15px;
-	font-weight: 700;
+	font-size: var(--cn-people-list-name-size, 15px);
+	font-weight: var(--cn-people-list-name-weight, 700);
 	line-height: normal;
 }
 
 .cn-look-board .cn-people-widget--list:not(.cn-look-nextcloud *) .cn-people-widget__sub {
-	font-size: 13px;
+	font-size: var(--cn-people-list-sub-size, 13px);
 	line-height: normal;
 	color: var(--color-text-maxcontrast);
 }

@@ -17,6 +17,7 @@
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { ageInDays, boardDateLocale, formatBoardDate, formatRelativeDate } from './boardDate.js'
 import { parseDateValue } from './dateVariant.js'
+import { formatLongDate } from './fillTemplate.js'
 import { indicatorApplies } from './rowIndicators.js'
 
 /**
@@ -92,15 +93,24 @@ export function resolveDue(value, config, translate = (text) => text, now = new 
 }
 
 /**
- * Fill `{date}` with the short date.
+ * Fill `{date}` with the short date ("3 dec") and `{longdate}` with the
+ * month written out ("3 december").
  *
  * @param {string} text The label.
  * @param {Date} date The date.
  * @param {Date} now The reference moment.
  * @return {string} The label with the date.
+ * @spec openspec/changes/date-cell-dot-longdate/specs/date-cell-dot-longdate/spec.md#requirement-a-due-label-can-write-the-month-out
  */
 function withDate(text, date, now) {
-	return text.indexOf('{date}') === -1 ? text : text.replace(/\{date\}/g, formatBoardDate(date, now))
+	let out = text
+	if (out.indexOf('{date}') !== -1) {
+		out = out.replace(/\{date\}/g, formatBoardDate(date, now))
+	}
+	if (out.indexOf('{longdate}') !== -1) {
+		out = out.replace(/\{longdate\}/g, formatLongDate(date, now))
+	}
+	return out
 }
 
 /**

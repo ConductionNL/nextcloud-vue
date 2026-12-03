@@ -267,6 +267,7 @@
 					:href="primaryActionHref || undefined"
 					:target="primaryActionHref ? primaryActionTarget : undefined"
 					:disabled="primaryActionDisabled"
+					:title="primaryActionDisabledReason || undefined"
 					data-testid="cn-detail-page-primary-action"
 					@click="onPrimaryActionClick">
 					<template v-if="primaryActionIconName" #icon>
@@ -301,6 +302,7 @@
 					:href="entry.href || undefined"
 					:target="entry.href ? (entry.linkTarget || undefined) : undefined"
 					:disabled="entry.disabled"
+					:title="(entry.disabled && entry.disabledReason) || undefined"
 					:data-testid="`cn-detail-page-quick-${entry.id}`"
 					@click="onPinnedActionClick(entry)">
 					<template v-if="entry.iconName" #icon>
@@ -410,6 +412,7 @@
 					:href="headerRecordPrimaryEntry.href || undefined"
 					:target="headerRecordPrimaryEntry.href ? (headerRecordPrimaryEntry.linkTarget || undefined) : undefined"
 					:disabled="headerRecordPrimaryEntry.disabled"
+					:title="(headerRecordPrimaryEntry.disabled && headerRecordPrimaryEntry.disabledReason) || undefined"
 					data-testid="cn-detail-page-record-primary"
 					@click="onRecordPrimaryClick">
 					<template v-if="headerRecordPrimaryEntry.iconName" #icon>
@@ -684,6 +687,7 @@
 					:href="primaryActionHref || undefined"
 					:target="primaryActionHref ? primaryActionTarget : undefined"
 					:disabled="primaryActionDisabled"
+					:title="primaryActionDisabledReason || undefined"
 					data-testid="cn-detail-page-primary-action"
 					@click="onPrimaryActionClick">
 					<template v-if="primaryActionIconName" #icon>
@@ -1508,6 +1512,7 @@ import { isActivityWidget, resolveHeaderMeta } from '../../utils/headerMeta.js'
 import { prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
+import { languageMapText } from '../../utils/languageMapText.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick } from '../../utils/linkNavigation.js'
 import { parentCrumb } from '../../utils/parentCrumb.js'
@@ -3072,7 +3077,9 @@ export default {
 		 * `stagesFrom` is a field path read like a `visibleWhen` field
 		 * (`@context.caseType.nextStep`): when it holds a stages map (or an
 		 * object with `stages`), that map replaces `stages` for this record, so
-		 * a case type keeps its own stage texts. Otherwise `stages` stays.
+		 * a case type keeps its own stage texts. Otherwise `stages` stays. An
+		 * object with `stages` may also name `field`, the dot-path its stages
+		 * are keyed on, for a record type whose steps share the page's stage.
 		 * Rendered above the body for a stage that declares a checklist, with
 		 * the primary button inside it. `tabs` / `notTabs` tie the card to
 		 * body tabs as a side card. See `CnNextStepCard`.
@@ -3197,8 +3204,9 @@ export default {
 		 * like a `visibleWhen` field: `@context.caseType.tabs` reads the list a
 		 * case type keeps. A non-empty list of tab ids (a tab's `id`, else its
 		 * `widgetId`, or the string entry itself) keeps those tabs in that
-		 * order and leaves the rest out. Any other value keeps the declared
-		 * tabs. Edit mode shows them all.
+		 * order and leaves the rest out. An entry `{ id, label }` also renames
+		 * that tab (a string, or a language map). Any other value keeps the
+		 * declared tabs. Edit mode shows them all.
 		 *
 		 * @spec openspec/changes/detail-tabs-from/specs/detail-page/spec.md#requirement-a-record-can-pick-its-tabs-and-their-order
 		 */
@@ -4550,6 +4558,19 @@ export default {
 		},
 
 		/**
+		 * Why the primary button is disabled, for its tooltip: the entry's
+		 * `disabledReason` (a guard's sentence on a blocked transition, or a
+		 * `disabledWhen` reason), or '' while it is enabled. A greyed button
+		 * that does not say why sends the handler looking for the cause.
+		 *
+		 * @return {string} The sentence, or ''.
+		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
+		 */
+		primaryActionDisabledReason() {
+			return this.primaryActionDisabled ? String(this.stagePrimaryEntry?.disabledReason || '') : ''
+		},
+
+		/**
 		 * Whether the viewer administers this instance, for `adminOnly`
 		 * actions. The prop wins; otherwise Nextcloud says.
 		 *
@@ -4749,9 +4770,11 @@ export default {
 
 		/**
 		 * `nextStep` with its stages read from the record when `stagesFrom`
-		 * names a stages map there (a case type's own texts), else as declared.
+		 * names a stages map there (a case type's own texts), with the `field`
+		 * a wrapped map names, else as declared.
 		 *
 		 * @spec openspec/changes/detail-next-step-from-record/specs/detail-page/spec.md#requirement-the-next-step-stages-can-come-from-the-record
+		 * @spec openspec/changes/next-step-field-from-record/specs/detail-page/spec.md#requirement-the-record-may-name-the-field-its-stages-are-keyed-on
 		 * @return {object|null}
 		 */
 		effectiveNextStep() {
@@ -4760,10 +4783,15 @@ export default {
 				return config
 			}
 			const found = readVisibleWhenPath(this.widgetVisibilityData, config.stagesFrom)
-			const stages = found && typeof found === 'object' && !Array.isArray(found)
-				? (found.stages && typeof found.stages === 'object' && !Array.isArray(found.stages) ? found.stages : found)
-				: null
-			return stages && Object.keys(stages).length > 0 ? { ...config, stages } : config
+			const wrapped = found && typeof found === 'object' && !Array.isArray(found)
+				&& found.stages && typeof found.stages === 'object' && !Array.isArray(found.stages)
+			const stages = found && typeof found === 'object' && !Array.isArray(found) ? (wrapped ? found.stages : found) : null
+			if (!stages || Object.keys(stages).length === 0) {
+				return config
+			}
+			// A wrapped map may say which field its stages are keyed on (a complaint's own steps).
+			const field = wrapped && typeof found.field === 'string' && found.field !== '' ? found.field : null
+			return field ? { ...config, stages, field } : { ...config, stages }
 		},
 
 		/**
@@ -5434,7 +5462,7 @@ export default {
 			const inline = [this.stagePrimary, ...this.pinnedQuickActions]
 				.filter((pinned) => pinned && pinned.inline && !known.has(pinned.id))
 				.map((pinned) => pinned.inline)
-			const combined = inline.length > 0 ? [...authored, ...inline] : authored
+			const combined = this.withLabelsFrom(inline.length > 0 ? [...authored, ...inline] : authored)
 			// An entry (or child) with `href` becomes a link CnActionButtons renders as an anchor.
 			const linked = combined.map((action) => headerActionAsLink(action, this.headerLinkTokenCtx))
 			const shown = linked.some((action, index) => action !== combined[index]) ? linked : combined
@@ -6347,7 +6375,29 @@ export default {
 				return null
 			}
 			const ids = readVisibleWhenPath(this.widgetVisibilityData, this.tabsFrom)
-			return Array.isArray(ids) && ids.length > 0 ? ids.map((id) => String(id)) : null
+			return Array.isArray(ids) && ids.length > 0 ? ids.map((id) => String(id && typeof id === 'object' ? (id.id ?? '') : id)) : null
+		},
+
+		/**
+		 * The labels `tabsFrom` gives its tabs: an entry `{ id, label }` names
+		 * that tab its own way for this record (a string, or a language map in
+		 * the user's language). Plain id entries keep the tab's own label.
+		 *
+		 * @spec openspec/changes/tabs-from-labels/specs/detail-page/spec.md#requirement-a-record-can-name-the-tabs-it-picks
+		 * @return {{[id: string]: string}} The labels by tab id.
+		 */
+		pickedTabLabels() {
+			if (!this.pickedTabIds) {
+				return {}
+			}
+			const labels = {}
+			for (const entry of readVisibleWhenPath(this.widgetVisibilityData, this.tabsFrom)) {
+				const label = entry && typeof entry === 'object' ? languageMapText(entry.label) : ''
+				if (label !== '') {
+					labels[String(entry.id ?? '')] = label
+				}
+			}
+			return labels
 		},
 
 		/**
@@ -6877,6 +6927,29 @@ export default {
 
 	methods: {
 		/**
+		 * Header actions whose `labelFrom` names a path in the record's context
+		 * (`@context.caseType.sessions.0.actionLabel`, `@object.kind`) take
+		 * their label from it: a string, or a language map read in the user's
+		 * language. A path that answers nothing keeps the declared `label`.
+		 *
+		 * @param {Array<object>} actions The header actions.
+		 * @return {Array<object>} The actions, relabelled where they ask.
+		 * @spec openspec/changes/header-action-label-from/specs/detail-page/spec.md#requirement-a-header-action-can-take-its-label-from-the-record
+		 */
+		withLabelsFrom(actions) {
+			if (!actions.some((action) => action && typeof action.labelFrom === 'string' && action.labelFrom !== '')) {
+				return actions
+			}
+			return actions.map((action) => {
+				if (!action || typeof action.labelFrom !== 'string' || action.labelFrom === '' || !this.widgetVisibilityData) {
+					return action
+				}
+				const label = languageMapText(readVisibleWhenPath(this.widgetVisibilityData, action.labelFrom))
+				return label !== '' ? { ...action, label } : action
+			})
+		},
+
+		/**
 		 * Read the actions OpenRegister lists for the record (`actionsFrom`).
 		 *
 		 * @return {Promise<void>}
@@ -7068,11 +7141,29 @@ export default {
 				if (!widget || widget.type !== 'tabs' || !Array.isArray(widget.content?.tabs)) {
 					return widget
 				}
+				const labels = this.pickedTabLabels
 				const tabs = ids
 					.map((id) => widget.content.tabs.find((tab) => idOf(tab) === id))
 					.filter(Boolean)
+					.map((tab) => this.labelledTab(tab, labels[idOf(tab)]))
 				return tabs.length > 0 ? { ...widget, content: { ...widget.content, tabs } } : widget
 			})
+		},
+
+		/**
+		 * A picked tab with the label its record gives it; a tab written as a
+		 * plain widget id becomes `{ id, widgetId, label }` for that.
+		 *
+		 * @spec openspec/changes/tabs-from-labels/specs/detail-page/spec.md#requirement-a-record-can-name-the-tabs-it-picks
+		 * @param {string|object} tab The declared tab.
+		 * @param {string|undefined} label The record's label for it.
+		 * @return {string|object} The tab.
+		 */
+		labelledTab(tab, label) {
+			if (!label) {
+				return tab
+			}
+			return typeof tab === 'string' ? { id: tab, widgetId: tab, label } : { ...tab, label }
 		},
 
 		/**

@@ -44,7 +44,7 @@ function bodiesOf(css, selector) {
 describe('board tags', () => {
 	it('gives every badge, small ones too, the board tag', () => {
 		const body = bodiesOf(sheet('look-board.css'), '.cn-look-board .cn-status-badge:not(.cn-look-nextcloud *)')
-		for (const decl of ['padding: 3px 10px;', 'border-radius: 12px;', 'font-size: 13px;', 'font-weight: 600;', 'line-height: normal;']) {
+		for (const decl of ['padding: 3px 10px;', 'border-radius: 12px;', 'font-size: 13px;', 'font-weight: var(--cn-board-tag-font-weight, 600);', 'line-height: normal;']) {
 			expect(body).toContain(decl)
 		}
 		expect(sheet('look-board.css')).not.toContain('.cn-look-board .cn-status-badge:not(.cn-status-badge--small)')
