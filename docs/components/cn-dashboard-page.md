@@ -512,6 +512,17 @@ The `appConfig` prop is a page-level config map exposed to declarative widget / 
 
 A manifest renderer typically seeds `appConfig` from `loadState(appId, 'config', {})`. `@config.<key>` also interpolates into an endpoint source's URL / params and into OpenRegister filter values. It is **backwards-compatible**: a literal `"EUR"` still works, and a required `@config.<key>` that is unset falls back to the format's default (`EUR` for currency, empty for prefix/suffix) rather than rendering the raw token. A trailing `?` marks the token optional (dropped from filters when unset). The page merges its own `appConfig` over a config an ancestor provides on `cnAppConfig` (an app root's settings), key by key, so an app can provide its settings once. A registry widget's `content` takes the token too, at any depth: `{ "type": "kb-search", "content": { "space": "@config.xwiki_default_space?" } }` searches the admin's default space, and an unset optional token becomes empty.
 
+## A description read from an endpoint (`descriptionSource`)
+
+`descriptionSource: { url, path? }` replaces `description` with the text at `path` (default `text`) of the url's answer; an unreadable answer keeps `description`. The url may name the page's tokens, `@workspace.<key>` (a page filter's value), `@config.<key>` and `@objectId`, filled as a widget's `endpointSource` is. When a page filter changes the filled url, the page reads the description again; when that read fails it shows `description`, not the line of the previous value. A url without tokens is read once per load.
+
+```json
+"descriptionSource": {
+  "url": "/apps/dossiq/api/supervision-plans/year/@workspace.year/progress",
+  "path": "description"
+}
+```
+
 ## Reference (auto-generated)
 
 The tables below are generated from the SFC source via `vue-docgen-cli`. They reflect what's actually in [`CnDashboardPage.vue`](https://github.com/ConductionNL/nextcloud-vue/blob/beta/src/components/CnDashboardPage/CnDashboardPage.vue) and update automatically whenever the component changes.
