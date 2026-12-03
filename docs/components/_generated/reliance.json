@@ -3547,8 +3547,8 @@
 		},
 		"CnNcWidgetWidget": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
+			"transitive": 4,
+			"tier": "medium",
 			"via": [],
 			"page": "cn-nc-widget-widget"
 		},
