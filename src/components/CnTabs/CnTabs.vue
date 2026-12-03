@@ -820,7 +820,7 @@ export default defineComponent({
 	   drawn with it has no visible edge against its own fill. */
 	border: 1px solid var(--color-border-dark);
 	border-bottom: none;
-	border-radius: var(--border-radius-large, 8px) var(--border-radius-large, 8px) 0 0;
+	border-radius: var(--cn-tab-radius, var(--border-radius-large, 8px)) var(--cn-tab-radius, var(--border-radius-large, 8px)) 0 0;
 	/* Full-contrast label, not `--color-text-maxcontrast`. On the old
 	   transparent strip maxcontrast sat on white at 5.3:1; on this darker
 	   surface the same pair measures 4.55:1, which clears WCAG AA by 0.05 and
@@ -917,13 +917,13 @@ export default defineComponent({
 	gap: 4px;
 	margin-bottom: 0;
 	padding: 4px;
-	border-radius: var(--border-radius-container, var(--border-radius-large, 10px));
+	border-radius: var(--cn-tab-radius, var(--border-radius-container, var(--border-radius-large, 10px)));
 	background-color: var(--color-background-dark);
 }
 
 .cn-tabs--segmented .cn-tabs__nav-item {
 	border: 1px solid transparent;
-	border-radius: var(--border-radius-element, var(--border-radius-large, 8px));
+	border-radius: var(--cn-tab-radius, var(--border-radius-element, var(--border-radius-large, 8px)));
 	background-color: transparent;
 	font-weight: 600;
 	padding: 6px 16px;

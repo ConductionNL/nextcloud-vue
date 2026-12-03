@@ -1102,7 +1102,7 @@ export default {
 	padding: 16px;
 	background: var(--color-main-background);
 	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-large, 10px);
+	border-radius: var(--cn-surface-radius, var(--border-radius-large, 10px));
 	cursor: pointer;
 	transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }

@@ -1997,7 +1997,7 @@ export default {
 	border-bottom: 1px solid var(--color-border);
 	content: '';
 	inset-block-end: 0;
-	inset-inline: 0 var(--border-radius-large);
+	inset-inline: 0 var(--cn-surface-radius, var(--border-radius-large));
 	pointer-events: none;
 	position: absolute;
 }
@@ -2043,7 +2043,7 @@ export default {
 	   sheet away from that tab. The top-right has no tab above it: the strip
 	   ends where the last tab ends and the Actions menu floats free, so a
 	   square corner there read as a sheet cut off, not as a tab's edge. */
-	border-radius: 0 var(--border-radius-large) var(--border-radius-large) var(--border-radius-large);
+	border-radius: 0 var(--cn-surface-radius, var(--border-radius-large)) var(--cn-surface-radius, var(--border-radius-large)) var(--cn-surface-radius, var(--border-radius-large));
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow: auto;

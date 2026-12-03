@@ -2683,7 +2683,7 @@ export default {
 .grid-stack-item:focus-visible {
 	outline: 2px solid var(--color-primary-element, #0082c9);
 	outline-offset: 2px;
-	border-radius: var(--border-radius-container-large, 16px);
+	border-radius: var(--cn-surface-radius, var(--border-radius-container-large, 16px));
 }
 
 /* A stretched `sameHeight` card keeps its content at the top, as the boards
