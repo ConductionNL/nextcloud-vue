@@ -26,4 +26,4 @@ and then finish a run that was asked to finish meanwhile. A reload SHALL restore
 #### Scenario: A reload in between
 - **GIVEN** answers kept on the device and the page reloaded
 - **WHEN** the run opens with a connection
-- **THEN** the kept answers SHALL be restored and saved
+- **THEN** the kept answers and their held photos SHALL be restored and saved

@@ -12,8 +12,8 @@ fails with "The answer could not be saved. Try again." and the inspector cannot 
 - CnChecklistRunWidget takes `content.keepOffline`. A save that fails for want of a connection (the browser is offline,
   or the request got no answer) keeps the unsaved answers on the device and lets the inspector move on. The run says
   so (`keptOfflineText`, default "Kept on this device. Sent when the connection returns.").
-- The answers' values, notes and places go to the browser's local storage, keyed by the run; held photos stay in the
-  page for as long as it is open.
+- The answers' values, notes and places go to the browser's local storage and held photos to its IndexedDB, keyed by
+  the run.
 - When the connection returns (the browser's `online` event) every kept answer is saved, the stored copy is forgotten,
   and a finish asked for meanwhile follows.
 - A reload restores the kept answers over the record's and, online, saves them.

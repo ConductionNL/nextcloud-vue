@@ -164,7 +164,7 @@ With `saveEachAnswer` an answer saves a moment after it is given, so a closed ta
 
 ## Working without a connection
 
-With `keepOffline` an inspector keeps working when the connection drops. A save that fails because the browser is offline, or because the request got no answer, keeps the unsaved answers on the device and lets the inspector move on; the run shows `keptOfflineText` instead of an error. Values, notes and places go to the browser's local storage, keyed by the run, so a reload brings them back; held photos stay in the page while it is open. When the browser is online again every kept answer is saved, the stored copy is forgotten, and a finish asked for meanwhile follows. A save the server refuses is still an error.
+With `keepOffline` an inspector keeps working when the connection drops. A save that fails because the browser is offline, or because the request got no answer, keeps the unsaved answers on the device and lets the inspector move on; the run shows `keptOfflineText` instead of an error. Values, notes and places go to the browser's local storage and held photos to its IndexedDB, keyed by the run, so a reload brings both back. When the browser is online again every kept answer is saved, the stored copy is forgotten, and a finish asked for meanwhile follows. A save the server refuses is still an error.
 
 ```json
 { "type": "checklist-run", "content": { "keepOffline": true, "saveEachAnswer": true } }
