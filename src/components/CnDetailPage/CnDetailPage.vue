@@ -1748,6 +1748,27 @@ function pillLabelFilled(label, object) {
 	return label.replace(/\{[^{}]*\}/g, '').replace(/\s+/g, ' ').trim()
 }
 
+/**
+ * The picked tabs with every declared `pinned: true` tab the pick left out put
+ * back, right after the nearest declared tab before it that was picked (first
+ * when there is none).
+ *
+ * @spec openspec/changes/tabs-from-keeps-pinned-tabs/specs/detail-page/spec.md#requirement-a-pinned-tab-stays-when-a-record-picks-its-tabs
+ * @param {Array<string|object>} declared The declared tabs.
+ * @param {Array<string|object>} picked The tabs the record picked, in its order.
+ * @return {Array<string|object>} The tabs to draw.
+ */
+function withPinnedTabs(declared, picked) {
+	const tabs = [...picked]
+	declared.forEach((tab, index) => {
+		if (!tab || typeof tab !== 'object' || tab.pinned !== true || tabs.includes(tab)) {
+			return
+		}
+		const before = declared.slice(0, index).reverse().find((other) => tabs.includes(other))
+		tabs.splice(before === undefined ? 0 : tabs.indexOf(before) + 1, 0, tab)
+	})
+	return tabs
+}
 export default {
 	name: 'CnDetailPage',
 
@@ -3206,7 +3227,8 @@ export default {
 		 * `widgetId`, or the string entry itself) keeps those tabs in that
 		 * order and leaves the rest out. An entry `{ id, label }` also renames
 		 * that tab (a string, or a language map). Any other value keeps the
-		 * declared tabs. Edit mode shows them all.
+		 * declared tabs. Edit mode shows them all. A tab declared
+		 * `pinned: true` stays when the pick leaves it out.
 		 *
 		 * @spec openspec/changes/detail-tabs-from/specs/detail-page/spec.md#requirement-a-record-can-pick-its-tabs-and-their-order
 		 */
@@ -7124,6 +7146,8 @@ export default {
 		/**
 		 * The widget definitions with each `tabs` widget's tabs narrowed and
 		 * ordered by `pickedTabIds`; the definitions as given without a pick.
+		 * A tab declared `pinned: true` stays when the pick leaves it out,
+		 * after the declared tab before it that the pick kept.
 		 * A new definition is returned for a changed widget; the declared one
 		 * is never mutated.
 		 *
@@ -7142,9 +7166,10 @@ export default {
 					return widget
 				}
 				const labels = this.pickedTabLabels
-				const tabs = ids
+				const picked = ids
 					.map((id) => widget.content.tabs.find((tab) => idOf(tab) === id))
 					.filter(Boolean)
+				const tabs = withPinnedTabs(widget.content.tabs, picked)
 					.map((tab) => this.labelledTab(tab, labels[idOf(tab)]))
 				return tabs.length > 0 ? { ...widget, content: { ...widget.content, tabs } } : widget
 			})
