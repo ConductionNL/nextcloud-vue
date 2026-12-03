@@ -11,7 +11,8 @@
 			{{ error }}
 		</p>
 		<div v-else-if="loading" class="cn-checklist-run__loading">
-			<NcLoadingIcon :size="20" :name="loadingLabel" />
+			<CnWidgetPlaceholder shape="rows" :count="3" />
+			<span class="hidden-visually">{{ loadingLabel }}</span>
 		</div>
 		<p v-else-if="questions.length === 0" class="cn-checklist-run__empty" data-testid="cn-checklist-run-empty">
 			{{ emptyLabel }}
@@ -220,8 +221,9 @@
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 import CameraOutline from 'vue-material-design-icons/CameraOutline.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { uploadHeldFiles } from '../../composables/useHeldFileUpload.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
@@ -452,7 +454,7 @@ function clockOf(seconds) {
 export default {
 	name: 'CnChecklistRunWidget',
 
-	components: { CameraOutline, CnGeoCaptureField, NcButton, NcLoadingIcon },
+	components: { CnWidgetPlaceholder, CameraOutline, CnGeoCaptureField, NcButton },
 
 	mixins: [widgetLoaded],
 

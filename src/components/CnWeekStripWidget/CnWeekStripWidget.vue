@@ -9,8 +9,8 @@
 		:lang="lang"
 		data-testid="cn-week-strip">
 		<div v-if="loading" class="cn-week-strip__state" role="status">
-			<NcLoadingIcon :size="20" />
-			<span class="cn-week-strip__state-text">{{ loadingLabel }}</span>
+			<CnWidgetPlaceholder shape="tiles" />
+			<span class="cn-week-strip__state-text hidden-visually">{{ loadingLabel }}</span>
 		</div>
 		<p v-else-if="error" class="cn-week-strip__state" role="status">
 			{{ errorLabel }}
@@ -76,7 +76,7 @@
 
 <script>
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
-import { NcLoadingIcon } from '@nextcloud/vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { dayKey, daysUntil, parseDateValue } from '../../utils/dateVariant.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
@@ -119,7 +119,7 @@ const DEFAULT_LIMIT = 100
 export default {
 	name: 'CnWeekStripWidget',
 
-	components: { NcLoadingIcon },
+	components: { CnWidgetPlaceholder },
 
 	mixins: [widgetLoaded],
 
