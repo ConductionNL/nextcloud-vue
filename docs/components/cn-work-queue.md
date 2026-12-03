@@ -48,6 +48,8 @@ The source answers:
 
 An item with `deadlineTier: "overdue"` is drawn as late. `waiting` reads "Waiting on the applicant for 4 days, chased 2 times".
 
+A `covered` item is somebody else's work the reader covers. It reads "Covering for Sanne de Vries", or, when the item also carries `coveredUntil` (the cover's last day, `YYYY-MM-DD`), "For Sanne de Vries, until 2 Nov" with the date in the board's short form. The name is `coveredForName`, else `coveredFor`.
+
 ## Content
 
 | Key | Description |

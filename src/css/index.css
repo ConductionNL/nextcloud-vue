@@ -42,6 +42,8 @@
 @import './utilities.css';
 @import './page-header.css';
 @import './actions-bar.css';
+@import './segment-switch.css';
+@import './quick-filter-tabs.css';
 @import './index-page.css';
 @import './index-sidebar.css';
 @import './dashboard.css';

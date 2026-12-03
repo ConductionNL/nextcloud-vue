@@ -1,0 +1,4 @@
+- [x] endpointSource.sort and endpointSource.labels for array answers
+- [x] barNorm.mark false
+- [x] jest spec CnChartWidgetEndpointSortLabels
+- [x] docs/components/cn-chart-widget.md

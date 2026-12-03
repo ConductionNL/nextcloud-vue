@@ -5,6 +5,25 @@
 
 <template>
 	<div class="cn-record-notes" data-testid="cn-record-notes">
+		<div v-if="pickers.length > 0" class="cn-record-notes__pickers" data-testid="cn-record-notes-pickers">
+			<div v-for="picker in pickers" :key="picker.field" class="cn-record-notes__picker">
+				<label class="cn-record-notes__picker-label" :for="pickerId(picker.field)">{{ picker.label }}</label>
+				<select
+					:id="pickerId(picker.field)"
+					:value="picked[picker.field] || ''"
+					class="cn-record-notes__select"
+					:disabled="!canWrite"
+					data-testid="cn-record-notes-picker"
+					@change="savePicker(picker.field, $event.target.value)">
+					<option value="">
+						{{ picker.placeholder }}
+					</option>
+					<option v-for="option in picker.options" :key="option.value" :value="option.value">
+						{{ option.label }}
+					</option>
+				</select>
+			</div>
+		</div>
 		<label class="cn-record-notes__label" :class="{ 'hidden-visually': content.hideLabel === true }" :for="textId">{{ tr(content.label || '') || t('nextcloud-vue', 'Notes') }}</label>
 		<textarea
 			:id="textId"
@@ -93,6 +112,9 @@ let instances = 0
  * `content`: `{ field?, label?, hideLabel?, rows?, placeholder?, savedText?,
  * savingText?, failedText?, debounceMs?, outcome?: { field, label?,
  * placeholder?, saveLabel?, saveVariant?, options: [{ value, label }] } }`.
+ * `pickers: [{ field, label?, placeholder?, options: [{ value, label }] }]`
+ * are selects in a row above the text that each write their own field as
+ * soon as a value is chosen (PqContactMoment: Onderwerp, Tweede onderwerp).
  * `saveVariant: "primary"` makes the outcome button the primary one. `field` defaults
  * to `notes`. `hideLabel` keeps the label for screen readers only, for a
  * field under a heading that already names it. `outcomeBelow: true` puts the
@@ -150,6 +172,7 @@ export default {
 			loadedId: null,
 			running: '',
 			notice: '',
+			picked: {},
 		}
 	},
 
@@ -199,6 +222,35 @@ export default {
 			return options
 				.filter((option) => option && typeof option.value === 'string' && option.value !== '')
 				.map((option) => ({ value: option.value, label: this.tr(option.label || option.value) }))
+		},
+
+		/**
+		 * The pickers above the text: selects that each write one field of the
+		 * record as soon as a value is chosen. A value the record holds that is
+		 * not among the options stays selectable, so nothing is hidden.
+		 *
+		 * @spec openspec/changes/record-notes-pickers/specs/record-notes-widget/spec.md#requirement-pickers-above-the-text-save-on-choice
+		 * @return {Array<{field: string, label: string, placeholder: string, options: Array<{value: string, label: string}>}>}
+		 */
+		pickers() {
+			const list = Array.isArray(this.content.pickers) ? this.content.pickers : []
+			return list
+				.filter((picker) => picker && typeof picker.field === 'string' && picker.field !== '')
+				.map((picker) => {
+					const options = (Array.isArray(picker.options) ? picker.options : [])
+						.filter((option) => option && typeof option.value === 'string' && option.value !== '')
+						.map((option) => ({ value: option.value, label: this.tr(option.label || option.value) }))
+					const current = this.picked[picker.field]
+					if (typeof current === 'string' && current !== '' && !options.some((option) => option.value === current)) {
+						options.push({ value: current, label: current })
+					}
+					return {
+						field: picker.field,
+						label: this.tr(picker.label || '') || picker.field,
+						placeholder: this.tr(picker.placeholder || '') || t('nextcloud-vue', 'Choose'),
+						options,
+					}
+				})
 		},
 
 		/**
@@ -266,6 +318,14 @@ export default {
 				this.text = typeof text === 'string' ? text : ''
 				const choice = this.outcome ? readPath(record, this.outcome.field) : ''
 				this.choice = typeof choice === 'string' ? choice : ''
+				const picked = {}
+				for (const picker of Array.isArray(this.content.pickers) ? this.content.pickers : []) {
+					if (picker && typeof picker.field === 'string' && picker.field !== '') {
+						const value = readPath(record, picker.field)
+						picked[picker.field] = typeof value === 'string' ? value : ''
+					}
+				}
+				this.picked = picked
 			},
 		},
 	},
@@ -357,6 +417,27 @@ export default {
 			}
 		},
 
+		/**
+		 * @param {string} field A picker's field.
+		 * @return {string} Its select id.
+		 */
+		pickerId(field) {
+			return `cn-record-notes-picker-${this.uid}-${field.replace(/[^A-Za-z0-9_-]/g, '-')}`
+		},
+
+		/**
+		 * Write a picker's choice to the record at once.
+		 *
+		 * @spec openspec/changes/record-notes-pickers/specs/record-notes-widget/spec.md#requirement-pickers-above-the-text-save-on-choice
+		 * @param {string} field The picker's field.
+		 * @param {string} value The chosen value, '' to clear it.
+		 * @return {Promise<boolean>} Whether the record took it.
+		 */
+		savePicker(field, value) {
+			this.picked = { ...this.picked, [field]: value }
+			return this.patch({ [field]: value })
+		},
+
 		/** @return {Promise<boolean>} Whether the outcome was saved. */
 		saveOutcome() {
 			if (!this.outcome || this.choice === '') {
@@ -408,6 +489,27 @@ export default {
 	flex-direction: column;
 	gap: 8px;
 	min-width: 0;
+}
+
+.cn-record-notes__pickers {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 12px 16px;
+}
+
+.cn-record-notes__picker {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.cn-record-notes__picker-label {
+	font-weight: 500;
+}
+
+.cn-record-notes__picker .cn-record-notes__select {
+	width: 100%;
 }
 
 .cn-record-notes__label {

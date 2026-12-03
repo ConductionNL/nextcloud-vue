@@ -1,0 +1,3 @@
+- [x] CnChartWidget: over-norm bar fills from the element tone colours
+- [x] jest: CnChartWidgetBarNormFillVisible.spec.js
+- [x] checked live on Nextcloud 34 (launchpad kvk/LpTeamLead "Doorlooptijd per zaaktype" as ruud.hofstede)

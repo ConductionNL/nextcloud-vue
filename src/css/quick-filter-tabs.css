@@ -1,0 +1,92 @@
+/* SPDX-FileCopyrightText: 2026 Conduction B.V. */
+/* SPDX-License-Identifier: EUPL-1.2 */
+
+/* CnQuickFilterBar `variant="tabs"` (manifest `config.quickFilterStyle:
+   "tabs"`, board frankendesk/DqCases): the quick filters as underlined tabs
+   on a hairline, the current one in the primary colour with a 2px indicator,
+   each count in a pill. Opt-in: the chips are unchanged. Every value is a
+   variable so a token set restyles it; the defaults follow the Nextcloud
+   theme. The selectors repeat the variant class so they win over the chip
+   rules (component scoped 0,2,0; board look up to 0,4,0) wherever the
+   sheets land, and the button radius and weight
+   tokens a theme sets with `!important` are handed the tab's own values.
+   @spec openspec/changes/quick-filter-tabs-style/specs/index-page/spec.md#requirement-quick-filters-can-draw-as-underlined-tabs */
+.cn-quick-filter-bar.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs {
+	flex-wrap: nowrap;
+	gap: 0;
+	padding: 0;
+	border-bottom: 1px solid var(--cn-quick-filter-tabs-line, var(--color-border));
+	background: transparent;
+}
+
+.cn-quick-filter-bar.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs .cn-quick-filter-bar__tabs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0 var(--cn-quick-filter-tab-gap, 24px);
+}
+
+.cn-quick-filter-bar.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs .cn-quick-filter-bar__tabs > .cn-quick-filter-bar__tab,
+.cn-quick-filter-bar.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs > .cn-quick-filter-bar__tab,
+.cn-quick-filter-bar.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs .v-popper > .cn-quick-filter-bar__tab {
+	--nldesign-component-button-border-radius: 0;
+	--nldesign-component-button-font-weight: var(--cn-quick-filter-tab-font-weight, 400);
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	box-sizing: border-box;
+	height: var(--cn-quick-filter-tab-height, 40px);
+	min-height: var(--cn-quick-filter-tab-height, 40px);
+	margin: 0 0 -1px;
+	padding: 0 var(--cn-quick-filter-tab-padding-inline, 4px);
+	border: 0;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	color: var(--cn-quick-filter-tab-color, var(--color-main-text));
+	font-size: var(--cn-quick-filter-tab-font-size, 15px);
+	font-weight: var(--cn-quick-filter-tab-font-weight, 400);
+	line-height: 1;
+	cursor: pointer;
+}
+
+.cn-quick-filter-bar.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs .cn-quick-filter-bar__tabs > .cn-quick-filter-bar__tab:hover {
+	background: transparent;
+	color: var(--cn-quick-filter-tab-active-color, var(--color-primary-element));
+}
+
+.cn-quick-filter-bar.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs .cn-quick-filter-bar__tabs > .cn-quick-filter-bar__tab:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: 2px;
+}
+
+.cn-quick-filter-bar.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs .cn-quick-filter-bar__tabs > .cn-quick-filter-bar__tab--active,
+.cn-quick-filter-bar.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs .cn-quick-filter-bar__tabs > .cn-quick-filter-bar__tab--active:hover {
+	--nldesign-component-button-font-weight: var(--cn-quick-filter-tab-active-font-weight, 700);
+	border-bottom-color: var(--cn-quick-filter-tab-indicator, var(--color-primary-element));
+	background: transparent;
+	color: var(--cn-quick-filter-tab-active-color, var(--color-primary-element));
+	font-weight: var(--cn-quick-filter-tab-active-font-weight, 700);
+}
+
+/* The count: a pill after the label, grey on a resting tab, the primary tint
+   on the current one. */
+.cn-quick-filter-bar.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs .cn-quick-filter-bar__tab .cn-quick-filter-bar__count {
+	box-sizing: border-box;
+	min-width: 22px;
+	height: 22px;
+	padding: 0 6px;
+	border: 0;
+	border-radius: var(--cn-quick-filter-tab-count-radius, 9999px);
+	background: var(--cn-quick-filter-tab-count-background, var(--color-background-dark));
+	color: var(--cn-quick-filter-tab-count-color, var(--color-main-text));
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 22px;
+	text-align: center;
+}
+
+.cn-quick-filter-bar.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs .cn-quick-filter-bar__tab--active .cn-quick-filter-bar__count {
+	background: var(--cn-quick-filter-tab-count-active-background, var(--color-primary-element-light));
+	color: var(--cn-quick-filter-tab-count-active-color, var(--color-primary-element-light-text));
+}

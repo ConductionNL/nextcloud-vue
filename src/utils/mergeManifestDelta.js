@@ -13,6 +13,8 @@
  * Semantics (per the manifest-delta-merge capability):
  *  - Plain objects merge recursively; scalars and non-keyed arrays are
  *    replaced (delta wins) — preserving today's deep-merge behaviour.
+ *  - A keyed array whose delta holds an entry without its key (a bare string,
+ *    an id-less object) is replaced as a whole, as diffManifest emits it.
  *  - In a keyed array, a delta entry whose key MATCHES a base entry is merged
  *    into it; a delta entry whose key is NEW is appended.
  *  - A delta entry of the form `{ "<key>": "x", "$op": "remove" }` deletes the
@@ -49,6 +51,15 @@ export const KEYED_ARRAYS = Object.freeze({
 	// (`/api/manifest`) can add a user's own defaults (dossiq's case type
 	// pins) without wiping the defaults the page ships.
 	defaultSavedViews: 'slug',
+	// An index page's query presets merge by `id`, so an install's delta can
+	// retitle one preset (its title, add label, count text) without resending
+	// the columns, lenses and filters of every preset the page ships.
+	queryPresets: 'id',
+	// A detail page's side column merges by card `id`, so a story's delta can
+	// retitle or reconfigure one side card without resending the column.
+	// An entry may also be a bare widget id (a string); a delta that carries
+	// one replaces the column, as diffManifest emits it.
+	sideColumn: 'id',
 })
 
 /** Reserved delta markers — never part of a base manifest. */
@@ -103,7 +114,7 @@ function mergeValue(base, delta, path, orphans) {
 		const baseChild = base[key]
 		const deltaChild = delta[key]
 
-		if (Array.isArray(deltaChild) && Array.isArray(baseChild) && KEYED_ARRAYS[key]) {
+		if (Array.isArray(deltaChild) && Array.isArray(baseChild) && KEYED_ARRAYS[key] && allKeyed(deltaChild, KEYED_ARRAYS[key])) {
 			out[key] = mergeKeyedArray(baseChild, deltaChild, KEYED_ARRAYS[key], childPath, orphans)
 		} else if (isPlainObject(deltaChild) && isPlainObject(baseChild)) {
 			out[key] = mergeValue(baseChild, deltaChild, childPath, orphans)
@@ -121,6 +132,19 @@ function mergeValue(base, delta, path, orphans) {
 		}
 	}
 	return out
+}
+
+/**
+ * Whether every entry of a delta array is an object carrying its key. A delta
+ * array with a bare value or an id-less entry is a whole-array replacement
+ * (diffManifest emits one for such arrays), not a keyed patch.
+ *
+ * @param {unknown[]} deltaArr Delta array.
+ * @param {string} keyField Identity field name.
+ * @return {boolean}
+ */
+function allKeyed(deltaArr, keyField) {
+	return deltaArr.every((entry) => isPlainObject(entry) && entry[keyField] !== undefined)
 }
 
 /**

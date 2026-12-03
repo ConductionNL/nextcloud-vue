@@ -55,10 +55,11 @@
 					v-for="(item, idx) in shownItems"
 					:key="item.sinceId || item.id || idx"
 					class="cn-nc-widget-widget__item"
-					:class="[itemClass, toneClass(item)]"
+					:class="[itemClass, toneClass(item), { 'cn-nc-widget-widget__item--marked': isMarked }]"
 					:href="item.link || '#'"
 					:title="item.title">
-					<span class="cn-nc-widget-widget__item-icon-wrap">
+					<span v-if="isMarked" class="cn-nc-widget-widget__item-mark" data-testid="nc-widget-item-mark" />
+					<span v-else class="cn-nc-widget-widget__item-icon-wrap">
 						<img
 							v-if="item.iconUrl"
 							class="cn-nc-widget-widget__item-icon"
@@ -147,7 +148,7 @@ export default {
 
 	props: {
 		/**
-		 * Persisted widget content `{widgetId, displayMode, limit?, showAllUrl?, showAllLabel?, showHeader?, excludeApps?, excludeTypes?, itemTones?}`.
+		 * Persisted widget content `{widgetId, displayMode, limit?, showAll?, showAllUrl?, showAllLabel?, showHeader?, excludeApps?, excludeTypes?, itemTones?, itemLayout?}`.
 		 * `excludeApps` (`["systemtags"]`) and `excludeTypes` leave out the
 		 * items of those apps or types (an item's own `app` / `type`, else the
 		 * app in its link or icon URL); the list then comes from the items API.
@@ -155,7 +156,8 @@ export default {
 		 * it is dropped too when the hosting card draws a title row.
 		 * `limit` is the most items shown (the list then comes from the items
 		 * API, so it fits its cell); `showAllUrl` / `showAllLabel` the link to
-		 * the rest (default the widget's own page and "Show all").
+		 * the rest (default the widget's own page and "Show all"); `showAll: false`
+		 * keeps the limit but draws no such link.
 		 *
 		 * @type {object}
 		 */
@@ -313,14 +315,29 @@ export default {
 		},
 
 		/**
+		 * `content.itemLayout: 'marked'`: each row is a coloured bar, a title and
+		 * a grey meta line, without the item's icon or thumbnail.
+		 *
+		 * @spec openspec/changes/nc-widget-marked-rows/specs/nc-widget-marked-rows/spec.md#requirement-a-nextcloud-widget-can-draw-its-items-as-marked-rows
+		 * @return {boolean}
+		 */
+		isMarked() {
+			return Boolean(this.content && this.content.itemLayout === 'marked')
+		},
+
+		/**
 		 * Where "Show all" goes: `content.showAllUrl`, else the page the widget
-		 * names itself (its `url`). Only with a limit; '' for no link.
+		 * names itself (its `url`). Only with a limit and without
+		 * `content.showAll: false`; '' for no link.
 		 *
 		 * @spec openspec/changes/screens-nc-widget-limit/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-shows-at-most-its-limit
+		 * @spec openspec/changes/nc-widget-show-all-off/specs/nc-widget/spec.md#requirement-a-limited-nextcloud-widget-can-leave-out-its-show-all-link
 		 * @return {string} the URL.
 		 */
 		showAllHref() {
-			if (this.itemLimit === 0) {
+			// `content.showAll: false` keeps the list to its limit without the link,
+			// for a card whose header already links to the rest.
+			if (this.itemLimit === 0 || (this.content && this.content.showAll === false)) {
 				return ''
 			}
 			const own = this.content && typeof this.content.showAllUrl === 'string' ? this.content.showAllUrl : ''
@@ -452,7 +469,8 @@ export default {
 			// A `limit` also takes the API list first: the native callback paints
 			// as many items as it likes. Its fallback to native stays.
 			// Leaving items out works on the API list only, so it skips native too.
-			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions) {
+			// So does the marked row layout: the native markup cannot take it.
+			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked) {
 				const callback = this.resolveNativeCallback()
 				if (typeof callback === 'function') {
 					this.mountNative(callback)
@@ -461,7 +479,7 @@ export default {
 			}
 			this.mode = 'api'
 			this.loadApiItems()
-			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions) {
+			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked) {
 				this.startCallbackPoll()
 			}
 		},
@@ -569,8 +587,10 @@ export default {
 		/**
 		 * Fetch the API fallback list directly from the OCS Dashboard
 		 * endpoint. Malformed or failed responses collapse to an empty list
-		 * (the empty state) instead of throwing.
+		 * (the empty state) instead of throwing. Asks v2 first, then v1 for a
+		 * widget that only v1 serves.
 		 *
+		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
 		 * @return {Promise<void>}
 		 */
 		async loadApiItems() {
@@ -582,12 +602,19 @@ export default {
 				// and never appear in this response at all, which looks
 				// identical to "0 items" from here. extractItems() tolerates
 				// both the flat-array (older providers) and `{items}` (v2) shapes.
-				const url = generateOcsUrl('/apps/dashboard/api/v2/widget-items')
-				const response = await axios.get(url, {
-					params: { widgets: [this.widgetId], limit: this.requestLimit },
-				})
-				const data = response && response.data && response.data.ocs ? response.data.ocs.data : null
-				const widgetData = data ? data[this.widgetId] : null
+				const data = await this.fetchWidgetItems(2)
+				let widgetData = data ? data[this.widgetId] : null
+				// A widget whose provider implements only `IAPIWidget` (v1),
+				// such as the Recommendations app's "Recommended files", is
+				// absent from the v2 response but answers on v1. Ask v1 before
+				// saying the widget cannot be shown here.
+				if (data !== null && (widgetData === null || widgetData === undefined)) {
+					const legacy = await this.fetchWidgetItems(1).catch(() => null)
+					const legacyData = legacy ? legacy[this.widgetId] : null
+					if (legacyData !== null && legacyData !== undefined) {
+						widgetData = legacyData
+					}
+				}
 				this.items = this.extractItems(widgetData)
 				// Only a SUCCESSFUL response can say the widget is absent. A
 				// failed request says nothing about the widget, so it keeps
@@ -613,6 +640,22 @@ export default {
 					this.mountNative(callback)
 				}
 			}
+		},
+
+		/**
+		 * Fetch one version of the OCS Dashboard widget-items endpoint for
+		 * this widget.
+		 *
+		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
+		 * @param {1|2} version the widget-items API version.
+		 * @return {Promise<object|Array|null>} the OCS `data` payload, or null when the response is malformed.
+		 */
+		async fetchWidgetItems(version) {
+			const url = generateOcsUrl(`/apps/dashboard/api/v${version}/widget-items`)
+			const response = await axios.get(url, {
+				params: { widgets: [this.widgetId], limit: this.requestLimit },
+			})
+			return response && response.data && response.data.ocs ? response.data.ocs.data : null
 		},
 
 		/**
@@ -882,6 +925,41 @@ export default {
 }
 
 .cn-look-board .cn-nc-widget-widget__item--vertical:not(.cn-look-nextcloud *) .cn-nc-widget-widget__item-subtitle {
+	font-size: 13px;
+}
+/* Marked rows (`itemLayout: 'marked'`): a straight 4px bar, a title and a
+   grey meta line, ruled apart; no icon or thumbnail. The bar takes
+   --cn-nc-widget-item-mark-color, else the primary colour. */
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked.cn-nc-widget-widget__item--vertical {
+	gap: 12px;
+	padding: 12px 0;
+	border-radius: 0;
+	border-top: 1px solid var(--color-border);
+}
+
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked.cn-nc-widget-widget__item--vertical:first-child {
+	border-top: none;
+}
+
+.cn-nc-widget-widget__item-mark {
+	flex: none;
+	width: 4px;
+	align-self: stretch;
+	min-height: 36px;
+	border-radius: 0;
+	background: var(--cn-nc-widget-item-mark-color, var(--color-primary-element));
+}
+
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked .cn-nc-widget-widget__item-text {
+	gap: 2px;
+}
+
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked .cn-nc-widget-widget__item-title {
+	font-size: 15px;
+	font-weight: 500;
+}
+
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked .cn-nc-widget-widget__item-subtitle {
 	font-size: 13px;
 }
 </style>

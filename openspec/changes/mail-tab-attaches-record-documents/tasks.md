@@ -1,0 +1,4 @@
+- [x] CnMailTab `content.attachments`: the documents multi-select, picks sent as `{ attachments: [ids] }` in the draft POST
+- [x] jest CnMailTab (red first): picker shown only when configured, ids posted, empty body without it, failed read leaves drafting usable
+- [x] docs/components/cn-mail-tab.md, l10n en and nl
+- [ ] dossiq: the case E-mail tab's `attachments` on the case's files, and the draft endpoint that puts them on the Nextcloud Mail draft (dossiq `capability-rows-say-the-whole-capability` 1.16)

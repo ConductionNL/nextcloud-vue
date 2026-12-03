@@ -99,6 +99,7 @@ Attributes it does not declare (`open`, `data-testid`, listeners such as `update
 |------|-------------|
 | `default` | The dialog body, below the header. Hidden after `success` unless `keepBodyOnSuccess`. |
 | `header` | Replaces the shell header. Slot prop `titleId`: put it on your title element so the dialog stays labelled by it. |
+| `tabs` | A tab strip under the header, part of the head that stays put while the body scrolls. |
 | `actions` | The dialog footer buttons, drawn before the built-in close and primary buttons. |
 | `footer` | Replaces the whole footer: the `actions` slot and the built-in buttons. |
 

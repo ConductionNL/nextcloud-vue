@@ -65,6 +65,19 @@ describe('CnNcWidgetWidget limit', () => {
 		expect(noLimit.find('[data-testid="nc-widget-show-all"]').exists()).toBe(false)
 	})
 
+	// @spec openspec/changes/nc-widget-show-all-off/specs/nc-widget/spec.md#requirement-a-limited-nextcloud-widget-can-leave-out-its-show-all-link
+	it('keeps the limit but draws no "Show all" link with showAll: false', async () => {
+		answer()
+		global.window.OCA = { Dashboard: { widgets: { activity: { title: 'Activity', url: '/apps/activity' } } } }
+		const off = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'activity', limit: 3, showAll: false, showAllUrl: '/x' } } })
+		await flushPromises()
+		expect(off.findAll('.cn-nc-widget-widget__item')).toHaveLength(3)
+		expect(off.find('[data-testid="nc-widget-show-all"]').exists()).toBe(false)
+		const on = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'activity', limit: 3, showAll: 'no' } } })
+		await flushPromises()
+		expect(on.find('[data-testid="nc-widget-show-all"]').attributes('href')).toBe('/apps/activity')
+	})
+
 	it('keeps the native fast path without a limit', async () => {
 		const callback = jest.fn()
 		global.window.OCA = { Dashboard: { widgets: { activity: { title: 'Activity' } }, callbacks: { activity: callback } } }

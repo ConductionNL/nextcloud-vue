@@ -1070,7 +1070,7 @@ import { useWriteFeedback } from '../../composables/useWriteFeedback.js'
 import { cnSelectAria } from '../../directives/cnSelectAria.js'
 import { dialogBoardMixin } from '../../mixins/dialogBoard.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
-import { resolveCreateOverrideHandler } from '../../utils/actionsDispatcher.js'
+import { resolveCreateOverrideHandler, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
 import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { foldDottedFields, spreadDottedFields } from '../../utils/dottedFields.js'
@@ -1598,6 +1598,23 @@ export default {
 		},
 
 		/**
+		 * A layout served for the value one field holds, laid over
+		 * `fieldOverrides`. `{ key, handler }`: whenever the form's `key`
+		 * field changes, `handler(value, formData)` is called and answers a
+		 * per-field overrides map (`order`, `section`, `label`, … as in
+		 * `fieldOverrides`) or null. `handler` is a function or the name of a
+		 * registry handler. Nothing chosen, a null answer or a failed call
+		 * leaves the form as `fieldOverrides` built it, so a layout service
+		 * that is absent or down never blocks the form.
+		 *
+		 * @spec openspec/changes/served-form-layout/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
+		 */
+		layoutFrom: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Object context forwarded to integration single-entity
 		 * widgets rendered for fields that declare a `referenceType`
 		 * (AD-18): `{ register, schema, objectId }`. Optional.
@@ -1840,6 +1857,10 @@ export default {
 			 * overwritten by the first pick's slower response.
 			 */
 			dynamicToken: '',
+			/** The overrides `layoutFrom` answered for the current driving value. */
+			servedOverrides: {},
+			/** The driving value the last `layoutFrom` call was made for. */
+			servedLayoutToken: '',
 			/**
 			 * The prefill signature the most recent prefill ran for. A slower
 			 * earlier fetch is discarded against this, the same way
@@ -2159,6 +2180,39 @@ export default {
 			)
 		},
 
+		/**
+		 * `fieldOverrides` with the served layout laid over it, key by key:
+		 * what the layout says for a field wins, what it leaves out stays.
+		 *
+		 * @return {object} The per-field overrides the form is built with.
+		 * @spec openspec/changes/served-form-layout/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
+		 */
+		effectiveFieldOverrides() {
+			const served = this.servedOverrides || {}
+			if (Object.keys(served).length === 0) {
+				return this.fieldOverrides
+			}
+			const merged = { ...(this.fieldOverrides || {}) }
+			for (const [key, override] of Object.entries(served)) {
+				merged[key] = { ...(merged[key] || {}), ...override }
+			}
+			return merged
+		},
+
+		/**
+		 * The value of the field `layoutFrom` follows, as a string ('' when
+		 * unset or when no layout is asked for).
+		 *
+		 * @return {string} The driving value.
+		 */
+		servedLayoutDriver() {
+			const key = this.layoutFrom && typeof this.layoutFrom.key === 'string' ? this.layoutFrom.key : ''
+			if (key === '') {
+				return ''
+			}
+			return this.dynamicDriverValue(this.formData[key])
+		},
+
 		resolvedFields() {
 			// Manual fields take priority
 			const base = this.fields
@@ -2166,7 +2220,7 @@ export default {
 				: fieldsFromSchema(this.schema, {
 						exclude: this.excludeFields,
 						include: this.includeFields,
-						overrides: this.fieldOverrides,
+						overrides: this.effectiveFieldOverrides,
 						hideTenant: true,
 						form: true,
 						translate: this.cnTranslate,
@@ -2381,6 +2435,19 @@ export default {
 			immediate: true,
 			handler(token) {
 				this.loadDynamicProperties(token)
+			},
+		},
+
+		/**
+		 * Ask for the layout of a newly chosen driving value. Immediate, so a
+		 * form opened with the value already set is laid out at once.
+		 *
+		 * @param {string} value The new driving value.
+		 */
+		servedLayoutDriver: {
+			immediate: true,
+			handler(value) {
+				this.loadServedLayout(value)
 			},
 		},
 
@@ -4773,6 +4840,39 @@ export default {
 				return null
 			}
 			return preloaded.records
+		},
+
+		/**
+		 * Ask `layoutFrom` for the layout of a driving value and install it.
+		 * An empty value, a missing handler, a null or non-object answer and
+		 * a failed call all clear it; a slower earlier answer never replaces
+		 * a later choice's.
+		 *
+		 * @param {string} value The driving value.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/served-form-layout/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
+		 */
+		async loadServedLayout(value) {
+			this.servedLayoutToken = value
+			const name = this.layoutFrom ? this.layoutFrom.handler : null
+			const handler = typeof name === 'function'
+				? name
+				: resolveRegisteredHandler(name, this.cnRegistry, this.cnCustomComponents)
+			if (value === '' || typeof handler !== 'function') {
+				this.servedOverrides = {}
+				return
+			}
+			let answer = null
+			try {
+				answer = await handler(value, { ...this.formData })
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error('CnFormDialog: could not read the layout for this selection:', err)
+			}
+			if (this.servedLayoutToken !== value) {
+				return
+			}
+			this.servedOverrides = answer && typeof answer === 'object' && !Array.isArray(answer) ? answer : {}
 		},
 
 		/**

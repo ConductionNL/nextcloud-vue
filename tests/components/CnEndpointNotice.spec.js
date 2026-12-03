@@ -22,6 +22,19 @@ describe('CnEndpointNotice', () => {
 		expect(note.attributes('type')).toBe('warning')
 	})
 
+	it('shows a refusal as a quiet line in its own words when refusedText is given', () => {
+		const wrapper = mount(CnEndpointNotice, { propsData: { error: 'Only for controllers.', refused: true, refusedText: 'Je hebt geen toegang tot deze cijfers.' } })
+		expect(wrapper.find('[data-testid="cn-endpoint-notice-refused-quiet"]').text()).toBe('Je hebt geen toegang tot deze cijfers.')
+		expect(wrapper.find('[data-testid="cn-endpoint-notice-refused"]').exists()).toBe(false)
+		expect(wrapper.text()).not.toContain('Only for controllers.')
+	})
+
+	it('keeps a failure an error when refusedText is given', () => {
+		const wrapper = mount(CnEndpointNotice, { propsData: { error: 'Boom', refusedText: 'Geen toegang.' } })
+		expect(wrapper.find('[data-testid="cn-endpoint-notice-error"]').text()).toBe('Boom')
+		expect(wrapper.find('[data-testid="cn-endpoint-notice-refused-quiet"]').exists()).toBe(false)
+	})
+
 	it('shows a failure as an error, replacing a bare transport word', () => {
 		const wrapper = mount(CnEndpointNotice, { propsData: { error: 'error' } })
 		expect(wrapper.find('[data-testid="cn-endpoint-notice-error"]').text()).toBe('Could not load these records')

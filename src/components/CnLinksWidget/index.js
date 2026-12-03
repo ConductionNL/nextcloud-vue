@@ -26,7 +26,7 @@ registerDashboardWidget('links', {
 		showLinkDescriptions: true,
 	},
 	displayName: 'Links',
-	translatable: ['sections[].title', 'sections[].links[].label', 'sections[].links[].description'],
+	translatable: ['sections[].title', 'sections[].links[].label', 'sections[].links[].description', 'sections[].links[].badge'],
 	icon: 'LinkBoxVariant',
 })
 

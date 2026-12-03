@@ -31,7 +31,7 @@ registerDashboardWidget('header', {
 		cta: null,
 	},
 	displayName: 'Header Banner',
-	translatable: ['title', 'subtitle', 'cta.label'],
+	translatable: ['title', 'subtitle', 'cta.label', 'figures[].label', 'figures[].caption'],
 	icon: 'ViewHeadline',
 })
 

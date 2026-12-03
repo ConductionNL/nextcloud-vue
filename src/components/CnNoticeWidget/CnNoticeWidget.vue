@@ -329,6 +329,10 @@ export default {
 		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
 		 */
 		runAction(entry) {
+			/**
+			 * @event action A notice button was pressed, before its action is dispatched.
+			 * @type {{ key: string, action: object }}
+			 */
 			this.$emit('action', entry)
 			const context = { objectId: this.objectId, object: this.objectData || {} }
 			const action = resolveDeepTokens(entry.action, context)
@@ -345,6 +349,9 @@ export default {
 		 */
 		dismiss() {
 			this.dismissed = true
+			/**
+			 * @event dismiss The notice was closed; it stays hidden until its content changes.
+			 */
 			this.$emit('dismiss')
 		},
 

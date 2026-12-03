@@ -19,7 +19,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name       | Payload | Description |
-| ---------- | ------- | ----------- |
-| `revealed` | —       |             |
-| `hidden`   | —       |             |
+| Name       | Payload | Description                                          |
+| ---------- | ------- | ---------------------------------------------------- |
+| `revealed` | —       | Emitted once the value shows, with the reason given. |
+| `hidden`   | —       | Emitted when the user masks the value again.         |
