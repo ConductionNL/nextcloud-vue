@@ -86,6 +86,7 @@ When `allowDraft` is on and the schema declares `draftField`, a stored draft rec
 | `resource` | An object pick ([CnResourceSelect](cn-resource-select.md)) over `field.resource: { register, schema, labelField?, scope?, failedText? }`. A `scope.value` token such as `@object.caseType` is read from the page's object (by id when it is a relation); an unreadable token offers every row. `failedText` goes through the app's translate. Nothing is created from the search term |
 | `code` | Freeform code editor (CnJsonViewer). formData holds the raw string; syntax highlighting via `field.language` |
 | `icon` | Icon picker ([CnIconPicker](cn-icon-picker.md)). Forwards `field.iconSources` → `sources` (default `['mdi']`), plus `field.catalogues` / `field.searchable` (default on) / `field.allowCustomSvg`. formData holds the selected icon value |
+| `conditionGroup` | A group tree of conditions ([CnConditionGroupEditor](cn-condition-group-editor.md)) over `field.conditionGroup`. formData holds the tree; an unfinished condition or an empty inner group blocks confirm. See [Condition groups](#widget-conditiongroup) |
 
 ## Events
 
@@ -175,6 +176,36 @@ Stores the raw string as-is — no parse, no validation.
 ```
 
 `language` may be `'json'`, `'xml'`, `'html'`, `'text'`, or `'auto'` (default `'auto'` — CnJsonViewer sniffs the content).
+
+### `widget: 'conditionGroup'`
+
+Edits a rule tree (`{ type: 'AND'|'OR', children: [...] }`) with
+[CnConditionGroupEditor](cn-condition-group-editor.md). The field's
+`conditionGroup` config forwards to the editor; give it through a field
+override, since `fields` and `operators` usually come from the app:
+
+```js
+fieldOverrides: {
+  rules: {
+    widget: 'conditionGroup',
+    required: true,
+    conditionGroup: {
+      fields: (values) => fieldOptionsFor(values.entityType), // or a plain array
+      operators: OPERATORS_BY_TYPE, // map by field type, or (field) => [...]
+      maxDepth: 1, // Add group on the root only (default)
+      valuelessOperators: ['isEmpty'], // operators that take no value
+      errors: {}, // messages by node path
+      emptyText: '',
+    },
+  },
+}
+```
+
+`fields` as a function receives the form's values, so the offered fields can
+follow another field (the audience of a segment). An empty root is no value
+(`required` then refuses it); a condition without a field, an operator or a
+value, or an inner group without conditions, blocks confirm with
+"Complete every condition, or remove it."
 
 ## Async Select
 
