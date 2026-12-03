@@ -20,7 +20,7 @@
 			class="cn-checklist-run__form"
 			novalidate
 			@submit.prevent="next">
-			<div v-if="timeLeftText || savedLine" class="cn-checklist-run__status">
+			<div v-if="timeLeftText || savedLine || keptOffline" class="cn-checklist-run__status">
 				<span v-if="timeLeftText"
 					class="cn-checklist-run__time-left"
 					:class="{ 'cn-checklist-run__time-left--warning': timeWarning }"
@@ -29,7 +29,13 @@
 					data-testid="cn-checklist-run-time-left">
 					{{ timeLeftText }}
 				</span>
-				<span v-if="savedLine"
+				<span v-if="keptOffline"
+					class="cn-checklist-run__kept"
+					role="status"
+					data-testid="cn-checklist-run-kept-offline">
+					{{ keptOfflineLine }}
+				</span>
+				<span v-else-if="savedLine"
 					class="cn-checklist-run__saved"
 					role="status"
 					data-testid="cn-checklist-run-saved">
@@ -279,6 +285,59 @@ function slugOf(value) {
 }
 
 /**
+ * Whether a save failed for want of a connection rather than being refused.
+ *
+ * @param {unknown} error The error the save threw.
+ * @return {boolean} True when the device is offline or the request got no answer.
+ */
+function isOfflineFailure(error) {
+	if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+		return true
+	}
+	return Boolean(error && typeof error === 'object' && error.isAxiosError === true && !error.response)
+}
+
+/**
+ * The answers a run keeps on the device, by question id.
+ *
+ * @param {string} key The run's device key; '' keeps nothing.
+ * @return {object} The kept drafts, or an empty object.
+ */
+function readKept(key) {
+	if (!key) {
+		return {}
+	}
+	try {
+		const parsed = JSON.parse(window.localStorage.getItem(key) || '{}')
+		return parsed && typeof parsed === 'object' ? parsed : {}
+	} catch {
+		return {}
+	}
+}
+
+/**
+ * Keep a run's unsaved answers on the device, or forget them with an empty object.
+ *
+ * @param {string} key The run's device key; '' keeps nothing.
+ * @param {object} kept The drafts to keep, by question id.
+ * @return {void}
+ */
+function writeKept(key, kept) {
+	if (!key) {
+		return
+	}
+	try {
+		if (Object.keys(kept).length === 0) {
+			window.localStorage.removeItem(key)
+			return
+		}
+		window.localStorage.setItem(key, JSON.stringify(kept))
+	} catch {
+		// Storage refused (private window, quota): the answers stay in this page.
+	}
+}
+
+/**
  * The id of an object, wherever OpenRegister carries it.
  *
  * @param {object|null} object The object.
@@ -358,6 +417,13 @@ function clockOf(seconds) {
  * `saveEachAnswer: true` (or a wait in ms) saves each answer a moment after
  * it is given instead of when the user moves on.
  *
+ * `keepOffline: true` lets an inspector work without a connection: a save
+ * that fails for want of one keeps the unsaved answers on the device (their
+ * values, notes and places in the browser's storage, held photos for as long
+ * as the page stays open), says so, and lets the inspector move on. When the
+ * connection returns every kept answer is saved, and a finish asked for in
+ * the meantime follows. A reload restores the kept answers over the record's.
+ *
  * `noteWhen: { answers: [...] }` shows a question's note field only once its
  * answer is one of those stored values (the board shows a note under "Nee"),
  * or when the question already holds a note; without it every question shows
@@ -408,7 +474,7 @@ export default {
 		 * record?, saveAction?, finishAction?, pageSize?, allowNote?, noteWhen?,
 		 * allowPhotos?, caption?, emptyText?, deadlineField?, serverNowField?,
 		 * timeLeftText?, timeWarningSeconds?, savedText?, submitLabel?,
-		 * saveEachAnswer? }`, as in the component
+		 * saveEachAnswer?, keepOffline?, keptOfflineText? }`, as in the component
 		 * description and docs/components/cn-checklist-run-widget.md.
 		 *
 		 * @type {object}
@@ -481,6 +547,9 @@ export default {
 			answerSaveTimer: null,
 			pageSave: null,
 			finishedRun: false,
+			// `keepOffline`: answers kept on the device, and a finish waiting for the connection.
+			keptOffline: false,
+			finishWhenOnline: null,
 		}
 	},
 
@@ -775,6 +844,19 @@ export default {
 		emptyLabel() {
 			return this.content?.emptyText ? this.translate(this.content.emptyText) : t('nextcloud-vue', 'This checklist has no questions.')
 		},
+
+		/** @return {string} What the run says while answers wait on the device for the connection. */
+		keptOfflineLine() {
+			return this.content?.keptOfflineText
+				? this.translate(this.content.keptOfflineText)
+				: t('nextcloud-vue', 'Kept on this device. Sent when the connection returns.')
+		},
+
+		/** @return {string} Where this run keeps its unsaved answers on the device, or '' when it cannot. */
+		deviceKey() {
+			const id = idOf(this.openRecord) || String(this.openRecordId || '')
+			return this.content?.keepOffline === true && this.sourceKey !== '' ? `cn-checklist-run|${this.sourceKey}|${id}` : ''
+		},
 	},
 
 	watch: {
@@ -805,9 +887,15 @@ export default {
 
 	mounted() {
 		this.startDeadlineTimer()
+		if (this.content?.keepOffline === true && typeof window !== 'undefined') {
+			window.addEventListener('online', this.onOnline)
+		}
 	},
 
 	beforeUnmount() {
+		if (typeof window !== 'undefined') {
+			window.removeEventListener('online', this.onOnline)
+		}
 		clearInterval(this.deadlineTimer)
 		if (this.answerSaveTimer) {
 			clearTimeout(this.answerSaveTimer)
@@ -1143,7 +1231,11 @@ export default {
 				this.draft = draft
 				this.answerIds = answerIds
 				this.storedPhotos = storedPhotos
-				this.dirty = {}
+				this.dirty = this.restoreKept(draft)
+				this.keptOffline = Object.keys(this.dirty).length > 0
+				if (this.keptOffline && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+					this.$nextTick(() => this.onOnline())
+				}
 				const lastPage = Math.max(0, Math.ceil(questions.length / this.pageSize) - 1)
 				if (this.positionedFor !== key && this.content?.startAt === 'firstOpen') {
 					const open = questions.findIndex((question) => !this.isAnswered(question))
@@ -1286,10 +1378,11 @@ export default {
 		/**
 		 * Save the changed answers of this page now (see `savePage`).
 		 *
+		 * @param {object[]} questions The questions whose changed answers to save: this page's by default.
 		 * @return {Promise<boolean>} True when everything saved.
 		 */
-		async savePageNow() {
-			const changed = this.pageQuestions.filter((q) => this.dirty[q.id])
+		async savePageNow(questions = this.pageQuestions) {
+			const changed = questions.filter((q) => this.dirty[q.id])
 			if (changed.length === 0) {
 				return true
 			}
@@ -1308,11 +1401,80 @@ export default {
 					this.dirty = rest
 				}
 				return true
-			} catch {
+			} catch (e) {
+				if (this.content?.keepOffline === true && isOfflineFailure(e)) {
+					this.keepOnDevice()
+					return true
+				}
 				this.saveError = t('nextcloud-vue', 'The answer could not be saved. Try again.')
 				return false
 			} finally {
 				this.saving = false
+			}
+		},
+
+		/**
+		 * Keep every unsaved answer on the device until the connection returns.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/checklist-run-keeps-answers-offline/specs/checklist-run-widget/spec.md
+		 */
+		keepOnDevice() {
+			this.keptOffline = true
+			this.liveText = this.keptOfflineLine
+			const kept = {}
+			for (const id of Object.keys(this.dirty)) {
+				if (this.draft[id]) {
+					kept[id] = this.draft[id]
+				}
+			}
+			writeKept(this.deviceKey, kept)
+		},
+
+		/**
+		 * Put the answers kept on the device back over the record's, after a reload.
+		 *
+		 * @param {object} draft The drafts read from the record, by question id.
+		 * @return {object} The ids of the questions whose kept answer was restored.
+		 */
+		restoreKept(draft) {
+			const kept = readKept(this.deviceKey)
+			const restored = {}
+			for (const [id, value] of Object.entries(kept)) {
+				if (draft[id] && value && typeof value === 'object') {
+					draft[id] = { ...draft[id], ...value }
+					restored[id] = true
+				}
+			}
+			return restored
+		},
+
+		/**
+		 * The connection is back: save every kept answer, then a finish that waited.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async onOnline() {
+			if (!this.keptOffline) {
+				return
+			}
+			while (this.pageSave) {
+				await this.pageSave
+			}
+			this.pageSave = this.savePageNow(this.questions)
+			const saved = await this.pageSave.finally(() => {
+				this.pageSave = null
+			})
+			if (!saved || Object.keys(this.dirty).length > 0) {
+				return
+			}
+			this.keptOffline = false
+			writeKept(this.deviceKey, {})
+			this.liveText = t('nextcloud-vue', 'Your answers have been sent.')
+			if (this.finishWhenOnline) {
+				const reason = this.finishWhenOnline
+				this.finishWhenOnline = null
+				await this.finish(reason)
 			}
 		},
 
@@ -1541,6 +1703,11 @@ export default {
 			if (this.closed) {
 				return
 			}
+			if (this.keptOffline) {
+				this.finishWhenOnline = reason
+				this.liveText = t('nextcloud-vue', 'The checklist finishes when the connection returns.')
+				return
+			}
 			this.finishedRun = true
 			clearInterval(this.deadlineTimer)
 			this.deadlineTimer = null
@@ -1759,6 +1926,10 @@ export default {
 
 .cn-checklist-run__saved {
 	color: var(--color-text-maxcontrast);
+}
+
+.cn-checklist-run__kept {
+	color: var(--color-warning-text, var(--color-text-maxcontrast));
 }
 
 .cn-checklist-run__error {
