@@ -78,7 +78,11 @@
 				:key="user.uid"
 				class="cn-people-widget__item"
 				role="listitem">
-				<a :href="profileUrl(user.uid)" class="cn-people-widget__link">
+				<component
+					:is="profileLinks ? 'a' : 'div'"
+					:href="profileLinks ? profileUrl(user.uid) : null"
+					class="cn-people-widget__link"
+					:class="{ 'cn-people-widget__link--plain': !profileLinks }">
 					<span
 						v-if="showAvatar && listInitials"
 						class="cn-people-widget__list-initials"
@@ -112,7 +116,7 @@
 						data-testid="cn-people-status">
 						{{ statusOf(user).label }}
 					</span>
-				</a>
+				</component>
 				<div v-if="layout !== 'grid' && customFieldsOf(user).length > 0" class="cn-people-widget__fields">
 					<template v-for="field in customFieldsOf(user)" :key="field.key">
 						<ul
@@ -210,6 +214,10 @@ function clampDays(value, fallback, min, max) {
  * (10px 0), `--cn-people-list-name-size` (15px), `--cn-people-list-name-weight`
  * (700) and `--cn-people-list-sub-size` (13px); the defaults are the
  * current look.
+ *
+ * `content.profileLinks: false` draws each row as plain text instead of a
+ * link to the person's profile (default true), and `content.limit` caps the
+ * rows shown without a search (no Load more then; default: no cap).
  *
  * Data origin (decoupling seam): the people directory is read through a
  * consumer-supplied `dataSource` prop OR the `cnPeopleSource` injection — an
@@ -471,6 +479,29 @@ export default {
 		},
 
 		/**
+		 * Whether each row links to the person's profile (`content.profileLinks`,
+		 * default true); false draws the row as plain text.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/people-plain-rows/specs/people-plain-rows/spec.md#requirement-a-people-list-can-draw-its-rows-without-profile-links
+		 */
+		profileLinks() {
+			return this.content?.profileLinks !== false
+		},
+
+		/**
+		 * The most rows the list shows (`content.limit`, a positive whole
+		 * number), or 0 for no cap.
+		 *
+		 * @return {number}
+		 * @spec openspec/changes/people-plain-rows/specs/people-plain-rows/spec.md#requirement-a-people-list-can-cap-its-rows
+		 */
+		rowLimit() {
+			const limit = Number(this.content?.limit)
+			return Number.isInteger(limit) && limit > 0 ? limit : 0
+		},
+
+		/**
 		 * The avatar pixel size for the current layout.
 		 *
 		 * @return {number} the avatar size.
@@ -540,7 +571,7 @@ export default {
 				return this.searchResults
 			}
 			if (!this.search) {
-				return this.users
+				return this.rowLimit > 0 ? this.users.slice(0, this.rowLimit) : this.users
 			}
 			const needle = this.search.toLowerCase()
 			return this.users.filter((user) => {
@@ -556,6 +587,9 @@ export default {
 		 * @return {boolean} true when Load more applies.
 		 */
 		canLoadMore() {
+			if (this.rowLimit > 0 && !this.search) {
+				return false
+			}
 			return this.serverQuery ? this.searchHasMore : this.hasMore
 		},
 
