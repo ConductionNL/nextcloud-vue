@@ -55,10 +55,11 @@
 					v-for="(item, idx) in shownItems"
 					:key="item.sinceId || item.id || idx"
 					class="cn-nc-widget-widget__item"
-					:class="[itemClass, toneClass(item)]"
+					:class="[itemClass, toneClass(item), { 'cn-nc-widget-widget__item--marked': isMarked }]"
 					:href="item.link || '#'"
 					:title="item.title">
-					<span class="cn-nc-widget-widget__item-icon-wrap">
+					<span v-if="isMarked" class="cn-nc-widget-widget__item-mark" data-testid="nc-widget-item-mark" />
+					<span v-else class="cn-nc-widget-widget__item-icon-wrap">
 						<img
 							v-if="item.iconUrl"
 							class="cn-nc-widget-widget__item-icon"
@@ -147,7 +148,7 @@ export default {
 
 	props: {
 		/**
-		 * Persisted widget content `{widgetId, displayMode, limit?, showAllUrl?, showAllLabel?, showHeader?, excludeApps?, excludeTypes?, itemTones?}`.
+		 * Persisted widget content `{widgetId, displayMode, limit?, showAllUrl?, showAllLabel?, showHeader?, excludeApps?, excludeTypes?, itemTones?, itemLayout?}`.
 		 * `excludeApps` (`["systemtags"]`) and `excludeTypes` leave out the
 		 * items of those apps or types (an item's own `app` / `type`, else the
 		 * app in its link or icon URL); the list then comes from the items API.
@@ -313,6 +314,17 @@ export default {
 		},
 
 		/**
+		 * `content.itemLayout: 'marked'`: each row is a coloured bar, a title and
+		 * a grey meta line, without the item's icon or thumbnail.
+		 *
+		 * @spec openspec/changes/nc-widget-marked-rows/specs/nc-widget-marked-rows/spec.md#requirement-a-nextcloud-widget-can-draw-its-items-as-marked-rows
+		 * @return {boolean}
+		 */
+		isMarked() {
+			return Boolean(this.content && this.content.itemLayout === 'marked')
+		},
+
+		/**
 		 * Where "Show all" goes: `content.showAllUrl`, else the page the widget
 		 * names itself (its `url`). Only with a limit; '' for no link.
 		 *
@@ -452,7 +464,8 @@ export default {
 			// A `limit` also takes the API list first: the native callback paints
 			// as many items as it likes. Its fallback to native stays.
 			// Leaving items out works on the API list only, so it skips native too.
-			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions) {
+			// So does the marked row layout: the native markup cannot take it.
+			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked) {
 				const callback = this.resolveNativeCallback()
 				if (typeof callback === 'function') {
 					this.mountNative(callback)
@@ -461,7 +474,7 @@ export default {
 			}
 			this.mode = 'api'
 			this.loadApiItems()
-			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions) {
+			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked) {
 				this.startCallbackPoll()
 			}
 		},
@@ -907,6 +920,41 @@ export default {
 }
 
 .cn-look-board .cn-nc-widget-widget__item--vertical:not(.cn-look-nextcloud *) .cn-nc-widget-widget__item-subtitle {
+	font-size: 13px;
+}
+/* Marked rows (`itemLayout: 'marked'`): a straight 4px bar, a title and a
+   grey meta line, ruled apart; no icon or thumbnail. The bar takes
+   --cn-nc-widget-item-mark-color, else the primary colour. */
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked.cn-nc-widget-widget__item--vertical {
+	gap: 12px;
+	padding: 12px 0;
+	border-radius: 0;
+	border-top: 1px solid var(--color-border);
+}
+
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked.cn-nc-widget-widget__item--vertical:first-child {
+	border-top: none;
+}
+
+.cn-nc-widget-widget__item-mark {
+	flex: none;
+	width: 4px;
+	align-self: stretch;
+	min-height: 36px;
+	border-radius: 0;
+	background: var(--cn-nc-widget-item-mark-color, var(--color-primary-element));
+}
+
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked .cn-nc-widget-widget__item-text {
+	gap: 2px;
+}
+
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked .cn-nc-widget-widget__item-title {
+	font-size: 15px;
+	font-weight: 500;
+}
+
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked .cn-nc-widget-widget__item-subtitle {
 	font-size: 13px;
 }
 </style>
