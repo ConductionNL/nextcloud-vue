@@ -2677,6 +2677,10 @@ export default {
 			fetchedDescription: '',
 			/** The `descriptionSource` read in flight or answered (a Promise of the body); null until asked. */
 			descriptionRead: null,
+			/** The filled url `descriptionRead` was asked with; '' until asked. */
+			descriptionReadUrl: '',
+			/** The filled url the shown `fetchedDescription` came from; '' until one arrived. */
+			descriptionShownUrl: '',
 			/**
 			 * This user's arranged layout, when `userLayout` is on.
 			 *
@@ -3851,6 +3855,22 @@ export default {
 				config: this.appConfigRef,
 			}
 		},
+
+		/**
+		 * The `descriptionSource` url with the page's tokens filled
+		 * (`@workspace.<key>` from a page control, `@config.<key>`,
+		 * `@objectId`); '' when the page has no source.
+		 *
+		 * @spec openspec/changes/dashboard-description-follows-the-workspace/specs/dashboard-description-source/spec.md#requirement-a-description-source-follows-the-pages-workspace
+		 * @return {string} The url to read.
+		 */
+		descriptionSourceUrl() {
+			const source = this.descriptionSource
+			if (!source || typeof source.url !== 'string' || source.url === '') {
+				return ''
+			}
+			return interpolateUrlTokens(source.url, this.sectionContext)
+		},
 	},
 
 	watch: {
@@ -3891,6 +3911,20 @@ export default {
 			handler() {
 				this.evaluateWidgetConditions()
 			},
+		},
+
+		/**
+		 * A page control changed what the description's url names: read it
+		 * again for the new value.
+		 *
+		 * @spec openspec/changes/dashboard-description-follows-the-workspace/specs/dashboard-description-source/spec.md#requirement-a-description-source-follows-the-pages-workspace
+		 * @param {string} url The newly filled url.
+		 * @param {string} previous The url before.
+		 */
+		descriptionSourceUrl(url, previous) {
+			if (url !== previous && url !== '') {
+				this.refreshDescription()
+			}
 		},
 	},
 
@@ -4131,13 +4165,14 @@ export default {
 		 * @return {Promise<object>} The endpoint's answer body.
 		 */
 		readDescriptionSource() {
-			if (this.descriptionRead === null) {
+			const sourceUrl = this.descriptionSourceUrl
+			if (this.descriptionRead === null || this.descriptionReadUrl !== sourceUrl) {
+				this.descriptionReadUrl = sourceUrl
 				this.descriptionRead = (async () => {
 					const [{ default: axios }, { generateUrl }] = await Promise.all([
 						import('@nextcloud/axios'),
 						import('@nextcloud/router'),
 					])
-					const sourceUrl = this.descriptionSource.url
 					const url = /^https?:/.test(sourceUrl) ? sourceUrl : generateUrl(sourceUrl.replace(/^\/index\.php/, ''))
 					const { data } = await axios.get(url)
 					return data
@@ -4161,7 +4196,7 @@ export default {
 				return null
 			}
 			const bare = (path) => path.replace(/^\/index\.php/, '')
-			if (bare(source.url) !== bare(url)) {
+			if (bare(source.url) !== bare(url) && bare(this.descriptionSourceUrl) !== bare(url)) {
 				return null
 			}
 			return this.readDescriptionSource()
@@ -4190,14 +4225,20 @@ export default {
 			if (!source || typeof source.url !== 'string' || source.url === '') {
 				return
 			}
+			const url = this.descriptionSourceUrl
 			try {
 				const data = await this.readDescriptionSource()
 				const text = String(source.path || 'text').split('.').reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), data)
-				if (typeof text === 'string') {
+				if (typeof text === 'string' && url === this.descriptionSourceUrl) {
 					this.fetchedDescription = text
+					this.descriptionShownUrl = url
 				}
 			} catch {
-				// An unreadable answer keeps the manifest description.
+				// An unreadable answer keeps the manifest description, also
+				// in place of a description read for another workspace value.
+				if (this.descriptionShownUrl !== this.descriptionSourceUrl) {
+					this.fetchedDescription = ''
+				}
 			}
 		},
 

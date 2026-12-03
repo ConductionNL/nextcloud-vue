@@ -1,0 +1,2 @@
+- [x] CnDashboardPage fills the page tokens in `descriptionSource.url` and reads again when the filled url changes; a failed read for a new value falls back to the manifest description
+- [x] jest CnDashboardPageDescriptionWorkspace: token filled, re-read on a workspace change, fallback, no re-read for a url without tokens
