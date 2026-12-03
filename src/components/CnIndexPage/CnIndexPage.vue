@@ -675,7 +675,7 @@
 		<!-- @binding {boolean} show Whether the form dialog is currently visible. -->
 		<!-- @binding {?object} item The item being edited, or null in create mode. -->
 		<!-- @binding {object} schema The effective JSON schema driving the form. -->
-		<!-- @binding {Function} confirm Persists the form data through the page's own save path (store / self-store / createOverride) and emits `create`/`edit`. Call this instead of saving in the replacement dialog, so a create or edit made there behaves exactly like one made in the built-in dialog. Takes the complete object to save. List refresh is automatic on the self-fetch and `createOverride` paths; with the `store` prop, refresh is driven by the consumer's `create`/`edit` handler as usual. -->
+		<!-- @binding {Function} confirm Persists the form data through the page's own save path (store / self-store / createOverride / saveEndpoint) and emits `create`/`edit`. Call this instead of saving in the replacement dialog, so a create or edit made there behaves exactly like one made in the built-in dialog. Takes the complete object to save. List refresh is automatic on the self-fetch and `createOverride` paths; with the `store` prop, refresh is driven by the consumer's `create`/`edit` handler as usual. -->
 		<!-- @binding {Function} close Closes the form dialog. -->
 		<!-- @binding {Function} refresh Re-reads the list. For a replacement dialog that saves through its own endpoint rather than `confirm`, so the list still shows what it saved. -->
 		<!--
@@ -1588,6 +1588,7 @@ import { isColumnSortable } from '../../utils/columnFilters.js'
 import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
+import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
@@ -4250,6 +4251,23 @@ export default {
 		 */
 		createOverride: {
 			type: Function,
+			default: null,
+		},
+
+		/**
+		 * Save the built-in form through the app's own endpoint instead of the
+		 * object store, for a record whose endpoint validates or checks more
+		 * than the object API (manifest `config.saveEndpoint`). `create` is
+		 * POSTed; `update` (with `{id}` or `:id` for the edited object's id) is
+		 * sent with `updateMethod` (default PATCH). `fields` limits the body to
+		 * those keys. A 400/422 keeps the form open: an `{errors: {field: msg}}`
+		 * body marks those fields, an `{error}` body lands on `errorField` when
+		 * set. A `createOverride` still wins for a create. Absent: unchanged.
+		 *
+		 * @type {{create?: string, update?: string, updateMethod?: ('PATCH'|'PUT'|'POST'), fields?: Array<string>, errorField?: string}|null}
+		 */
+		saveEndpoint: {
+			type: Object,
 			default: null,
 		},
 
@@ -16165,6 +16183,42 @@ export default {
 			}
 		},
 
+		/**
+		 * Save the form through `saveEndpoint`.
+		 *
+		 * @param {object} formData The form's values.
+		 * @return {Promise<boolean>} False when the endpoint config has no url for this save, so the normal path runs.
+		 */
+		async saveThroughEndpoint(formData) {
+			const wasCreate = !this.editItem
+			const request = endpointSaveRequest(this.saveEndpoint, formData, this.editItem)
+			if (!request) {
+				return false
+			}
+			try {
+				const answer = await cnFetchJson(request.url, { method: request.method, body: JSON.stringify(request.body) })
+				const saved = answer && typeof answer === 'object' ? answer : { ...(this.editItem || {}), ...request.body }
+				this.setFormResult({ success: true })
+				this.$emit(wasCreate ? 'create' : 'edit', saved)
+				if (wasCreate) {
+					this.notifyWalkthroughObjectCreated(saved)
+					this.afterCreateSuccess(saved)
+				}
+				if (this.list && typeof this.list.refresh === 'function') {
+					this.list.refresh()
+				}
+			} catch (err) {
+				if (err && (err.status === 400 || err.status === 422)) {
+					const { fields, message } = endpointSaveErrors(err, this.saveEndpoint)
+					this.setFormValidationErrors(fields, message || null)
+				} else {
+					// Not a validation refusal: the whole save failed, so no field is marked.
+					this.setFormResult({ error: endpointSaveErrors(err).message })
+				}
+			}
+			return true
+		},
+
 		async onFormConfirm(formData) {
 			// Opt-in create-override hook: an app supplies a custom async create
 			// handler (e.g. a contact-aware endpoint that fills a required FK)
@@ -16196,6 +16250,9 @@ export default {
 				} catch (err) {
 					this.setFormResult({ error: (err && err.message) || 'Save failed' })
 				}
+				return
+			}
+			if (this.saveEndpoint && await this.saveThroughEndpoint(formData)) {
 				return
 			}
 			if (this.store) {
