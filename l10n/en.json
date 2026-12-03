@@ -3089,7 +3089,8 @@
     "You do not have permission to do this.": "You do not have permission to do this.",
     "Attach documents": "Attach documents",
     "No documents to attach": "No documents to attach",
-    "Select documents to attach (optional)…": "Select documents to attach (optional)…"
+    "Select documents to attach (optional)…": "Select documents to attach (optional)…",
+    "Force run": "Force run"
   },
   "plurals": {
     "{count} member": [

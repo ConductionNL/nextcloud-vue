@@ -3857,7 +3857,8 @@
     "You do not have permission to do this.": "Je hebt geen recht om dit te doen.",
     "Attach documents": "Documenten bijvoegen",
     "No documents to attach": "Geen documenten om bij te voegen",
-    "Select documents to attach (optional)…": "Kies documenten om bij te voegen (optioneel)…"
+    "Select documents to attach (optional)…": "Kies documenten om bij te voegen (optioneel)…",
+    "Force run": "Nu uitvoeren"
   },
   "plurals": {
     "{count} member": [
