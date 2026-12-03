@@ -29,6 +29,8 @@ describe('index page counts', () => {
 			countRequestKey: 'k',
 			$route: { params: {} },
 			selfFetchTokenCtx: () => ({}),
+			countKeyCarried: null,
+			countAnswersCurrentKey: CnIndexPage.methods.countAnswersCurrentKey,
 		}
 		await CnIndexPage.methods.loadFilterCounts.call(ctx)
 		expect(fetchFilterCounts.mock.calls[0][0].via).toBe('list')

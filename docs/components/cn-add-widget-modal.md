@@ -48,7 +48,7 @@ export default {
 | `languages` | `{ primary: string, available: string[] }` \| `null` | `null` | The dashboard's languages. With more than one, the window shows the switch "Language of the texts" above Content, and every translatable text field edits the chosen language. See [Texts in more than one language](#texts-in-more-than-one-language). |
 
 The window follows board LpWidgetInstellen and uses the `CnDialog` shell: the
-`kicker` above a left-aligned title "Set up widget: {type}" (the same in create
+`kicker` above a left-aligned title "Set up widget: \{type\}" (the same in create
 and edit mode) with the close button on the title's line, the per-type sub-form
 in a **Content** section, then one shared **Appearance** section (Title and
 Colour (`CnColorPicker`) side by side from a 720 px browser window, Icon

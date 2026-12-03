@@ -1564,6 +1564,8 @@
     "Could not open this action.": "Could not open this action.",
     "Saved.": "Saved.",
     "Save failed.": "Save failed.",
+    "The step could not be taken.": "The step could not be taken.",
+    "This step cannot be taken right now.": "This step cannot be taken right now.",
     "Action completed.": "Action completed.",
     "Run queued": "Run queued",
     "Agent runtime unavailable": "Agent runtime unavailable",

@@ -48,7 +48,7 @@ export default {
 | `wysiwygToolbar` | `Array<Array<string>>` | default groups | WYSIWYG mode only: Toast UI toolbar layout (array of button groups). Ignored in the textarea modes. |
 | `wysiwygHeight` | String | `'300px'` | WYSIWYG mode only: editor height (any CSS length). |
 | `variables` | `Array<string\|{name,label?,description?}>` | `[]` | Variables the text may use as `{name}`. Given, an insert menu and the unknown-variable check appear. |
-| `unknownVariableText` | String | `''` | Message for unknown variables; `{names}` becomes the list. Defaults to "Unknown variable: {names}." |
+| `unknownVariableText` | String | `''` | Message for unknown variables; `{names}` becomes the list. Defaults to "Unknown variable: \{names\}." |
 | `insertVariableText` | String | `''` | Name of the insert menu. Defaults to "Insert variable". |
 | `variableSyntax` | String | `'{name}'` | How a variable is written, `name` standing for its name: `{name}`, `{{name}}`, `[[name]]`. The menu inserts and the check reads this form. |
 | `plainText` | Boolean | `false` | A plain-text field: no formatting tools, no Markdown keys, no WYSIWYG, and a preview that shows the text as written with its variables marked. |
@@ -69,7 +69,7 @@ Board PtMailsjablonen edits a mail template whose text may use only the variable
 ```
 
 - The **Insert variable** menu writes `{name}` at the caret. It shows in the edit, split and WYSIWYG modes, and is hidden when the editor is disabled.
-- The editor reads every `{name}` and `{name|format:arg}` in the text, the form `fillTemplate` (`utils/fillTemplate`) fills. A name that is not listed shows under the editor as an alert, for example "Unknown variable: {besluit}.". A dotted name is allowed under its listed start, so `{zaak.nummer}` passes when `zaak` is listed.
+- The editor reads every `{name}` and `{name|format:arg}` in the text, the form `fillTemplate` (`utils/fillTemplate`) fills. A name that is not listed shows under the editor as an alert, for example "Unknown variable: \{besluit\}.". A dotted name is allowed under its listed start, so `{zaak.nummer}` passes when `zaak` is listed.
 - `unknown-variables` emits the unknown names when they change. The editor does not block anything itself: the host decides not to save, and says so in `unknownVariableText`.
 - Without `variables` the editor checks nothing and shows no menu.
 

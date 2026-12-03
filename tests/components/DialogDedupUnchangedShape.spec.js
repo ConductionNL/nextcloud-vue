@@ -19,6 +19,8 @@
  * frame carries `cn-dialog cn-dialog--shell`; nothing else in the markup moved.
  * Then for task 1.4 (REQ-DG-026): CnConfirmDialog's Cancel carries
  * `data-cn-dialog-cancel` and `data-testid="cn-confirm-dialog-cancel"`.
+ * Then for #2494 (one scroll per dialog): the shell header sits in a
+ * `cn-dialog__head` wrapper that stays put while the body scrolls.
  */
 
 import { mount } from '@vue/test-utils'

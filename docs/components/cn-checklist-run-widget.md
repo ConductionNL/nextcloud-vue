@@ -42,7 +42,7 @@ the wording are all configuration; nothing in the widget knows what is being ins
 | `finishAction` | A manifest action dispatched after the last page is saved. The widget also emits `finished`. |
 | `deadlineField` | A path on the open record to the moment the run ends. Shows the time left, and at zero saves the page and finishes. See [A run with a deadline](#a-run-with-a-deadline). |
 | `serverNowField` | A path on the open record to the server's time when it was read, so a wrong device clock does not change the time left. |
-| `timeLeftText` | The time left line, with `{time}` (default "Time left: {time}"). |
+| `timeLeftText` | The time left line, with `{time}` (default "Time left: \{time\}"). |
 | `timeWarningSeconds` | From how many seconds left the line turns red and a screen reader hears it (default 300). |
 | `savedText` | Says the answers are saved, while nothing is unsaved and something is answered. |
 | `saveEachAnswer` | `true` saves each answer 800 ms after it is given, a number waits that many milliseconds. Without it (the default) the page saves when the user moves on or finishes. See [Saving each answer](#saving-each-answer). |

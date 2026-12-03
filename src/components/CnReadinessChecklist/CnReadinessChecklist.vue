@@ -331,6 +331,19 @@ export default {
 				this.reload()
 			}
 		},
+
+		/**
+		 * Emit declarations for the template `$emit(...)` sites, so
+		 * vue-docgen-api picks up the events for the generated docs.
+		 *
+		 * @private
+		 */
+		_emitDocs() {
+			/**
+			 * @event confirm The confirm button was pressed; it is enabled only once every item is met.
+			 */
+			this.$emit('confirm')
+		},
 	},
 }
 </script>
