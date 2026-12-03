@@ -199,6 +199,7 @@
 			:id="contentId"
 			class="cn-widget-wrapper__content"
 			:class="{ 'cn-widget-wrapper__content--loading': loading }"
+			:style="loading ? loadingMinHeight : null"
 			tabindex="0"
 			role="region"
 			:aria-labelledby="titleVisible ? titleId : null"
@@ -961,6 +962,24 @@ export default {
 		resolvedPlaceholder() {
 			const declared = normalizeWidgetPlaceholder(this.placeholder) ?? { shape: 'rows' }
 			return { shape: declared.shape, count: declared.count ?? null }
+		},
+
+		/**
+		 * While loading, the content area is at least as tall as the rows or
+		 * lines its placeholder draws (the declared count, else one), so a card
+		 * that sizes to its content shows them instead of collapsing to nothing.
+		 *
+		 * @return {object|null} A `min-height` style, or null for the other shapes.
+		 * @spec openspec/changes/widget-placeholder-row-variants/tasks.md#task-6
+		 */
+		loadingMinHeight() {
+			const { shape, count } = this.resolvedPlaceholder
+			const pitch = ['rows', 'dated', 'marked', 'timed'].includes(shape) ? 44 : (shape === 'lines' ? 24 : 0)
+			if (pitch === 0) {
+				return null
+			}
+			// N items 12 px apart, plus the placeholder's 16 px padding on both ends.
+			return { minHeight: `${(count || 1) * pitch - 12 + 32}px` }
 		},
 
 		/**
