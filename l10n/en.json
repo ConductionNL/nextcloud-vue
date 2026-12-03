@@ -3091,7 +3091,15 @@
     "Attach documents": "Attach documents",
     "No documents to attach": "No documents to attach",
     "Select documents to attach (optional)…": "Select documents to attach (optional)…",
-    "Complete every condition, or remove it.": "Complete every condition, or remove it."
+    "Complete every condition, or remove it.": "Complete every condition, or remove it.",
+    "You are editing this. Others cannot change it until you unlock it.": "You are editing this. Others cannot change it until you unlock it.",
+    "Locked by {user}. You cannot edit this until the lock is released.": "Locked by {user}. You cannot edit this until the lock is released.",
+    "another user": "another user",
+    "Lock has expired": "Lock has expired",
+    "Expires in less than a minute": "Expires in less than a minute",
+    "Expires in {min} min": "Expires in {min} min",
+    "Unlock": "Unlock",
+    "This step is not available for this record right now.": "This step is not available for this record right now."
   },
   "plurals": {
     "{count} member": [

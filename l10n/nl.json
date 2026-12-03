@@ -3859,7 +3859,15 @@
     "Attach documents": "Documenten bijvoegen",
     "No documents to attach": "Geen documenten om bij te voegen",
     "Select documents to attach (optional)…": "Kies documenten om bij te voegen (optioneel)…",
-    "Complete every condition, or remove it.": "Vul elke voorwaarde in, of verwijder hem."
+    "Complete every condition, or remove it.": "Vul elke voorwaarde in, of verwijder hem.",
+    "You are editing this. Others cannot change it until you unlock it.": "U bewerkt dit. Anderen kunnen het niet wijzigen tot u het ontgrendelt.",
+    "Locked by {user}. You cannot edit this until the lock is released.": "Vergrendeld door {user}. U kunt dit niet bewerken tot de vergrendeling is opgeheven.",
+    "another user": "een andere gebruiker",
+    "Lock has expired": "Vergrendeling is verlopen",
+    "Expires in less than a minute": "Verloopt binnen een minuut",
+    "Expires in {min} min": "Verloopt over {min} min",
+    "Unlock": "Ontgrendelen",
+    "This step is not available for this record right now.": "Deze stap is nu niet beschikbaar."
   },
   "plurals": {
     "{count} member": [
