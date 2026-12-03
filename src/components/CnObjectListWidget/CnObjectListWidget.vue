@@ -153,6 +153,7 @@
 						:sortOrder="localSort.dir || 'asc'"
 						borderless
 						:rowTitle="rowTitle"
+						:showUnread="showUnreadRows"
 						:rowMark="rowMark"
 						:fitWidth="fitWidthActive"
 						:fixedLayout="fixedLayoutActive"
@@ -198,6 +199,7 @@
 					:sortOrder="localSort.dir || 'asc'"
 					borderless
 					:rowTitle="rowTitle"
+					:showUnread="showUnreadRows"
 					:rowMark="rowMark"
 					:fitWidth="fitWidthActive"
 					:fixedLayout="fixedLayoutActive"
@@ -782,6 +784,18 @@ export default {
 		 */
 		rowTitle() {
 			return ['plain', 'text', 'strong'].includes(this.content.rowTitle) ? this.content.rowTitle : 'link'
+		},
+
+		/**
+		 * Whether the table marks an unread record (`@self.unread`) with the
+		 * unread dot and a bold row (`content.showUnreadRows`). On unless the
+		 * placement sets it to false.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/object-list-show-unread-rows/specs/object-list-show-unread-rows/spec.md#requirement-a-placement-can-turn-off-the-unread-marking
+		 */
+		showUnreadRows() {
+			return this.content?.showUnreadRows !== false
 		},
 
 		/**

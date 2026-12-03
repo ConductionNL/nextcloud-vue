@@ -1,0 +1,4 @@
+- [x] CnObjectListWidget: `content.showUnreadRows` (default true) bound to CnDataTable `showUnread`
+- [x] docs/components/cn-object-list-widget.md
+- [x] jest: unset keeps the marking, false turns it off
+- [ ] launchpad: kvk teamleider "Termijnen in gevaar" sets `showUnreadRows: false` after the release
