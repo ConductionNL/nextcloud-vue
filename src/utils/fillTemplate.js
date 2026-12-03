@@ -232,6 +232,17 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
 		const text = String(value)
 		return text.charAt(0).toLocaleLowerCase() + text.slice(1)
 	}
+	// `{count|plural:bid:bids}`: the number and the noun that agrees with it,
+	// "1 inschrijving" / "5 inschrijvingen". The nouns sit in the template, so
+	// they are translated with it.
+	if (format === 'plural') {
+		const number = Number(value)
+		const [one = '', other = one] = arg.split(':')
+		if (!Number.isFinite(number) || one === '') {
+			return ''
+		}
+		return `${number} ${number === 1 ? one : other}`
+	}
 	// `{count|number}`: grouped in the user's locale, "2.180" in Dutch.
 	if (format === 'number') {
 		const number = Number(value)
@@ -269,6 +280,8 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
  * `{path|count:key}` sums the `key` list of each entry),
  * `{path|values}` writes the text and number values of a map or list,
  * joined by " · " (a variant's attributes: "Huishouden · grijze en blauwe containers"),
+ * `{path|plural:one:other}` writes a number with the noun that agrees with it
+ * ("{bids|plural:bid:bids}" reads "1 bid", "5 bids"),
  * `{path|lower}` writes the value in lower case ("Step 2: {statusLabel|lower}"
  * reads "Step 2: in progress" mid-sentence), and any other name is one of
  * the app's formatters, passed as `context.formatters` (`{id|caseAddress}`).

@@ -1490,6 +1490,7 @@ import { defaultDetailGrid } from '../../utils/defaultDetailGrid.js'
 import {
 	groupMenuEntries,
 	MAX_QUICK_ACTIONS,
+	nextStepSourceOf,
 	normalisePinnedAction,
 	onTab,
 	pillCountSource,
@@ -3850,6 +3851,9 @@ export default {
 			// The values the header's endpoint pills read, by pill key (detail-pill-from-endpoint).
 			pillEndpointValues: {},
 			pillEndpointSeq: 0,
+			/** What the "what now" stage's `source` answered, or null while unknown. */
+			nextStepSourceAnswer: null,
+			nextStepSourceSeq: 0,
 			/** Sequence of the last pill count round, so a late answer does not overwrite a newer one. */
 			pillCountSeq: 0,
 			/** The labels of the records pills with `resolve` point at, by pill key. */
@@ -4831,18 +4835,65 @@ export default {
 		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
 		 */
 		nextStepCard() {
-			const card = resolveNextStep(this.effectiveNextStep, this.currentObject, this.stageField)
+			const data = this.nextStepData
+			const card = resolveNextStep(this.effectiveNextStep, data, this.stageField)
 			if (!card) {
 				return null
 			}
 			const tr = (text) => (text ? this.effectiveTranslate(text) : '')
+			// An item whose every candidate misses a value is left out, as an empty line would read as a step.
+			const items = card.items
+				.map((item) => ({ ...item, label: firstFilled(item.label, data, tr), hint: firstFilled(item.hint, data, tr) }))
+				.filter((item) => item.label !== '')
+			if (items.length === 0) {
+				return null
+			}
 			return {
 				...card,
-				title: firstFilled(card.title, this.currentObject, tr),
-				after: firstFilled(card.after, this.currentObject, tr),
-				afterTitle: firstFilled(card.afterTitle, this.currentObject, tr),
-				items: card.items.map((item) => ({ ...item, label: tr(item.label), hint: tr(item.hint) })),
+				title: firstFilled(card.title, data, tr),
+				after: firstFilled(card.after, data, tr),
+				afterTitle: firstFilled(card.afterTitle, data, tr),
+				items,
 			}
+		},
+
+		/**
+		 * The endpoint the "what now" stage reads its counts from, or null.
+		 *
+		 * @return {object|null}
+		 * @spec openspec/changes/next-step-checklist-tokens/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
+		 */
+		nextStepSource() {
+			return nextStepSourceOf(this.effectiveNextStep, this.currentObject, this.stageField)
+		},
+
+		/**
+		 * The request behind `nextStepSource` for this record and its last save, so
+		 * a score handed in reads again; '' without a source or a record id.
+		 *
+		 * @return {string}
+		 */
+		nextStepSourceKey() {
+			if (!this.nextStepSource || this.objectId === null || this.objectId === undefined || this.objectId === '') {
+				return ''
+			}
+			const ctx = { objectId: this.objectId, object: this.resolvedObject || undefined }
+			const updated = this.currentObject && this.currentObject['@self'] ? this.currentObject['@self'].updated : null
+			return JSON.stringify([resolveEndpointRequest(this.nextStepSource, ctx), updated || null])
+		},
+
+		/**
+		 * The record the "what now" card reads, with the stage source's answer
+		 * under `@source` once it is known.
+		 *
+		 * @return {object|null}
+		 * @spec openspec/changes/next-step-checklist-tokens/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-checklist-item-can-name-record-fields-and-counts
+		 */
+		nextStepData() {
+			if (this.nextStepSourceAnswer === null || this.nextStepSourceAnswer === undefined) {
+				return this.currentObject
+			}
+			return { ...(this.currentObject || {}), '@source': this.nextStepSourceAnswer }
 		},
 
 		/**
@@ -6710,6 +6761,14 @@ export default {
 			},
 		},
 
+		// The "what now" stage's source reads again for another record, stage or save.
+		nextStepSourceKey: {
+			immediate: true,
+			handler() {
+				this.refreshNextStepSource()
+			},
+		},
+
 		// Opening a record marks it read, once, after its data has rendered.
 		readStateDue: {
 			immediate: true,
@@ -7620,6 +7679,26 @@ export default {
 				return resolveEndpointPill(config, this.pillEndpointValues[key])
 			}
 			return resolvePill(config, this.resolvedObject)
+		},
+
+		/**
+		 * Read what the "what now" stage's `source` answers. A failed read, or a
+		 * record without an id, leaves the card on the record alone.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/next-step-checklist-tokens/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
+		 */
+		async refreshNextStepSource() {
+			const seq = ++this.nextStepSourceSeq
+			if (this.nextStepSourceKey === '') {
+				this.nextStepSourceAnswer = null
+				return
+			}
+			const ctx = { objectId: this.objectId, object: this.resolvedObject || undefined }
+			const answer = await fetchEndpointSource(this.nextStepSource, ctx, { force: true }).catch(() => null)
+			if (seq === this.nextStepSourceSeq) {
+				this.nextStepSourceAnswer = answer === undefined ? null : answer
+			}
 		},
 
 		/**

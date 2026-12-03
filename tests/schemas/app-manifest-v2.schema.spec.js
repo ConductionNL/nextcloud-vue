@@ -1493,7 +1493,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.217.0 lets an open-form action lay a layout served for a field's value over its form (layoutFrom; served-form-layout).
 		// 2.218.0 lets a header action take its label from the record (labelFrom; header-action-label-from), and a stagesFrom value's stages name the field they key on (detail-next-step-from-record).
 		// 2.219.0 keeps a pinned tab on a detail page whose record picks its tabs (tabsFrom; tabs-from-keeps-pinned-tabs).
-		expect(schema.version).toBe('2.219.0')
+		// 2.220.0 lets a what-now checklist item name record fields and a stage endpoint's answer (label/hint tokens, stage source; next-step-checklist-tokens).
+		expect(schema.version).toBe('2.220.0')
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {

@@ -49,6 +49,22 @@ The first item that is not done is shown in bold. That is the one to pick up.
 
 An item is done when `doneField` holds a value on the record, or when `doneWhen` is true. `doneWhen` takes the same condition as `visibleWhen` on an action. A stage without an entry shows no card.
 
+#### Counts in a checklist item
+
+An item's `label` and `hint` take `{path}` tokens and candidates, as the title does. A stage (or the whole card) may name a `source`, an endpoint in the `endpointSource` shape; its answer is read under `@source`, for counts the record does not hold. An item none of whose candidates fills is left out, so end a list with a plain text.
+
+```json
+"beoordeling": {
+  "source": { "url": "/apps/dossiq/api/cases/@objectId/scoring/matrix" },
+  "checklist": [
+    { "label": ["{@source.submissions|plural:bid:bids} received before the closing on {closesAt|date}", "The bids are in"], "doneWhen": { "field": "@source.submissions", "op": "gt", "value": 0 } },
+    { "label": ["{@source.evaluators} of the {@source.expectedEvaluators} evaluators have scored", "The evaluators have scored"] }
+  ]
+}
+```
+
+`{path|plural:one:other}` writes a number with the noun that agrees with it ("1 bid", "5 bids"); the nouns sit in the label, so they are translated with it. The source is read again for another record and after each save. While it reads, or after a failed read, the tokens over `@source` stay empty and the next candidate shows.
+
 ### As a widget
 
 The `next-step` widget type renders the same checklist inside a detail grid or side column, without the button:
