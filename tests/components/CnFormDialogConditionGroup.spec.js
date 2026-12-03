@@ -192,3 +192,34 @@ describe('asConditionGroup', () => {
 		expect(asConditionGroup({ children: [place] })).toEqual({ type: 'AND', children: [place] })
 	})
 })
+
+describe('CnFormDialog: a hint widget reports on the value', () => {
+	const Hint = { name: 'RulesHint', props: ['field', 'value', 'formData'], emits: ['invalid', 'node-errors'], template: '<div class="rules-hint" />' }
+	const open = () => mount(CnFormDialog, {
+		props: { schema, item: { id: 's1', entityType: 'client', rules: { type: 'AND', children: [place] } }, fieldOverrides: { rules: { widget: 'conditionGroup', hintWidget: 'RulesHint', conditionGroup: { fields: fieldsFor, errors: { '$.children[9]': 'config' } } } } },
+		global: { stubs, provide: { cnCustomComponents: { RulesHint: Hint } } },
+	})
+
+	it('holds Save with the widget\'s message until it reports null', async () => {
+		const w = open()
+		await flush()
+		const hint = w.findComponent({ name: 'RulesHint' })
+		expect(hint.exists()).toBe(true)
+		hint.vm.$emit('invalid', 'field "x" is not declared.')
+		await flush()
+		expect(w.vm.hintInvalidMessage).toBe('field "x" is not declared.')
+		expect(w.find('[data-testid="cn-form-dialog-hint-invalid"]').text()).toBe('field "x" is not declared.')
+		hint.vm.$emit('invalid', null)
+		await flush()
+		expect(w.vm.hintInvalidMessage).toBe('')
+		expect(w.find('[data-testid="cn-form-dialog-hint-invalid"]').exists()).toBe(false)
+	})
+
+	it('shows node errors the widget reports on the condition group, beside the config\'s', async () => {
+		const w = open()
+		await flush()
+		w.findComponent({ name: 'RulesHint' }).vm.$emit('node-errors', { '$.children[0]': 'not declared' })
+		await flush()
+		expect(w.findComponent({ name: 'CnConditionGroupEditor' }).props('errors')).toEqual({ '$.children[9]': 'config', '$.children[0]': 'not declared' })
+	})
+})
