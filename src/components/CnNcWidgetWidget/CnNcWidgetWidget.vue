@@ -57,7 +57,7 @@
 					class="cn-nc-widget-widget__item"
 					:class="[itemClass, toneClass(item), { 'cn-nc-widget-widget__item--marked': isMarked }]"
 					:href="item.link || '#'"
-					:title="item.title">
+					:title="itemTitleOf(item)">
 					<span v-if="isMarked" class="cn-nc-widget-widget__item-mark" data-testid="nc-widget-item-mark" />
 					<span v-else class="cn-nc-widget-widget__item-icon-wrap">
 						<img
@@ -72,8 +72,8 @@
 							alt="">
 					</span>
 					<span class="cn-nc-widget-widget__item-text">
-						<span class="cn-nc-widget-widget__item-title">{{ item.title }}</span>
-						<span v-if="item.subtitle" class="cn-nc-widget-widget__item-subtitle">{{ item.subtitle }}</span>
+						<span class="cn-nc-widget-widget__item-title">{{ itemTitleOf(item) }}</span>
+						<span v-if="itemMetaOf(item)" class="cn-nc-widget-widget__item-subtitle">{{ itemMetaOf(item) }}</span>
 					</span>
 				</a>
 				<!-- With a `limit`, the rest is one link away (`showAllUrl`, else the widget's own page). -->
@@ -94,6 +94,7 @@ import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateOcsUrl } from '@nextcloud/router'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
+import { firstFilled } from '../../utils/fillTemplate.js'
 
 /** The tones `content.itemTones` may give an item. */
 const ITEM_TONES = ['success', 'info', 'neutral', 'warning', 'error']
@@ -158,6 +159,10 @@ export default {
 		 * API, so it fits its cell); `showAllUrl` / `showAllLabel` the link to
 		 * the rest (default the widget's own page and "Show all"); `showAll: false`
 		 * keeps the limit but draws no such link.
+		 * `itemTitle` / `itemMeta` (a template or a list of fallbacks, e.g.
+		 * `"{title}: {subtitle}"` and `"{since|relative:time-today}"`) write an
+		 * item's title and grey line from its fields; `{since}` is the moment in
+		 * its numeric `sinceId` (seconds). Default: the item's title and subtitle.
 		 *
 		 * @type {object}
 		 */
@@ -326,6 +331,16 @@ export default {
 		},
 
 		/**
+		 * Whether `content.itemTitle` or `content.itemMeta` is set.
+		 *
+		 * @return {boolean}
+		 */
+		hasItemTemplates() {
+			const set = (value) => (typeof value === 'string' && value !== '') || (Array.isArray(value) && value.length > 0)
+			return Boolean(this.content && (set(this.content.itemTitle) || set(this.content.itemMeta)))
+		},
+
+		/**
 		 * Where "Show all" goes: `content.showAllUrl`, else the page the widget
 		 * names itself (its `url`). Only with a limit and without
 		 * `content.showAll: false`; '' for no link.
@@ -449,6 +464,61 @@ export default {
 		t,
 
 		/**
+		 * The fields an item template reads: the item's own, plus `since`, the
+		 * moment (milliseconds) its numeric `sinceId` (Unix seconds) names, when it is one.
+		 *
+		 * @spec openspec/changes/nc-widget-item-templates/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
+		 * @param {object} item A widget item.
+		 * @return {object} The template fields.
+		 */
+		itemFields(item) {
+			const raw = item && item.sinceId
+			const seconds = (typeof raw === 'number' || (typeof raw === 'string' && /^\d{9,11}$/.test(raw))) ? Number(raw) : NaN
+			const since = Number.isFinite(seconds) && seconds >= 1e8 && seconds < 1e11 ? seconds * 1000 : null
+			return { ...item, since }
+		},
+
+		/**
+		 * Fill `content[key]` (a template or a list of fallbacks) for an item;
+		 * `null` when the option is not set.
+		 *
+		 * @param {object} item A widget item.
+		 * @param {string} key `itemTitle` or `itemMeta`.
+		 * @return {string|null} The text, or null without the option.
+		 */
+		fillItemTemplate(item, key) {
+			const templates = this.content && this.content[key]
+			const usable = typeof templates === 'string' ? templates !== '' : Array.isArray(templates) && templates.length > 0
+			return usable ? firstFilled(templates, this.itemFields(item)) : null
+		},
+
+		/**
+		 * The item's title line: `content.itemTitle` filled, falling back to the
+		 * item's own title when the template does not fill.
+		 *
+		 * @spec openspec/changes/nc-widget-item-templates/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
+		 * @param {object} item A widget item.
+		 * @return {string} The title.
+		 */
+		itemTitleOf(item) {
+			const filled = this.fillItemTemplate(item, 'itemTitle')
+			return filled || (item && item.title) || ''
+		},
+
+		/**
+		 * The item's grey line: `content.itemMeta` filled ('' when it does not
+		 * fill), else the item's subtitle.
+		 *
+		 * @spec openspec/changes/nc-widget-item-templates/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
+		 * @param {object} item A widget item.
+		 * @return {string} The meta line.
+		 */
+		itemMetaOf(item) {
+			const filled = this.fillItemTemplate(item, 'itemMeta')
+			return filled === null ? ((item && item.subtitle) || '') : filled
+		},
+
+		/**
 		 * Resolve the mounting mode. Prefers the native `OCA.Dashboard`
 		 * callback fast-path; otherwise falls back to the OCS item list.
 		 *
@@ -470,7 +540,8 @@ export default {
 			// as many items as it likes. Its fallback to native stays.
 			// Leaving items out works on the API list only, so it skips native too.
 			// So does the marked row layout: the native markup cannot take it.
-			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked) {
+			// Item templates write the API list's rows, so they skip native too.
+			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked && !this.hasItemTemplates) {
 				const callback = this.resolveNativeCallback()
 				if (typeof callback === 'function') {
 					this.mountNative(callback)

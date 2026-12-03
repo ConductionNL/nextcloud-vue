@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { translate as t } from '@nextcloud/l10n'
-import { boardDateLocale, formatAgo, formatBoardDate, formatBoardWeekday, formatRelativeDate, formatSoon, formatTimeOfDay, isoWeek } from './boardDate.js'
+import { ageInDays, boardDateLocale, formatAgo, formatBoardDate, formatBoardWeekday, formatRelativeDate, formatSoon, formatTimeOfDay, isoWeek } from './boardDate.js'
 import { BUILT_IN_FORMATTERS } from './builtInFormatters.js'
 import { parseDateValue } from './dateVariant.js'
 import { formatMoney, metricLocale } from './formatMetric.js'
@@ -200,6 +200,12 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
 		return formatMoney(value, { currency: isCode ? arg : undefined, currencyField: !isCode && arg ? arg : undefined }, object, config)
 	}
 	if (format === 'relative') {
+		// `{path|relative:time-today}`: the time of day after "today" only
+		// ("vandaag, 08.52", then "gisteren", "5 okt"), as a mail list says it.
+		if (arg === 'time-today') {
+			const date = parseDateValue(value)
+			return formatRelativeDate(value, { now, withTime: date !== null && ageInDays(date, now) === 0 })
+		}
 		return formatRelativeDate(value, { now })
 	}
 	if (format === 'relativetime') {
@@ -255,7 +261,7 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
  * currency (a code, or the row field that holds it; without either, or when
  * the row field is empty, the app's reporting currency), `{path|relative}` and
  * `{path|relativetime}` say "today", "yesterday" and then the short date
- * ("vandaag, 09.42"), `{path|ago}` says how long ago it was ("10 min
+ * ("vandaag, 09.42"; `{path|relative:time-today}` adds the time for today only), `{path|ago}` says how long ago it was ("10 min
  * geleden", "vanochtend", "vrijdag"), `{path|soon}` says when a coming moment
  * is due ("13.00" today, "morgen", "woensdag", then the short date), and `{path|days}` is the
  * whole days since that date ("has waited {createdAt|days} days"),
