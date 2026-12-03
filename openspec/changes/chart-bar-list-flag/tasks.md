@@ -1,0 +1,5 @@
+- [x] groupBy.flag second read in fetchGroupBy, matched by raw key
+- [x] row class + flagged count in the bar-list template, CSS with theme variables
+- [x] docs (docs/components/cn-chart-widget.md)
+- [x] jest
+- [ ] launchpad: set groupBy.flag on the kvk teamleider Werkvoorraad placement after the release

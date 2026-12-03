@@ -190,6 +190,8 @@ export default {
 | `sortKeys` | Array | `[]` | Ordered multi-column ("shift+click") sort key list, `[{ key, order }, …]` (0–3 entries); takes precedence over `sortKey`/`sortOrder` when non-empty. Priority badges show only when two or more rendered, sortable columns are sorted; a key whose column is not rendered or not sortable (such as a `_uuid` tie-break) still sorts, but is not counted or numbered, and `aria-sort` goes to the first sort key whose column is rendered and sortable |
 | `selectedIds` | Array | `[]` | Array of selected row IDs (controlled) |
 | `rowClass` | Function | `null` | `(row) => string` — CSS class(es) applied to each `<tr>` |
+| `rowMark` | Function | `null` | `(row) => 'overdue' \| 'soon' \| 'ok' \| null`: a named row draws a 4px bar at its start in that state's colour (`--cn-row-mark-overdue`, `--cn-row-mark-soon`, `--cn-row-mark-ok`). Decorative only: the state must also be readable in the row's cells. |
+| `rowGroups` | Object | `null` | Show the rows in sections by one field, each opened by a head row that names the group: `{ field, source?: { url, path? }, groups?, keyField?, titleField?, descriptionField?, metaTemplate?, ungroupedTitle? }`. Sections follow the order of the group records; rows without a value come last under `ungroupedTitle`. |
 | `rowClickToView` | Boolean | `false` | Emit `row-click` on a row-body click even while `selectable` (selection then via the checkbox column only) |
 | `cellClass` | Function | `null` | `(row, col) => string` — CSS class(es) applied to each `<td>` |
 | `scrollable` | Boolean | `false` | Constrain height and make the table vertically scrollable |

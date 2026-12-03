@@ -1390,6 +1390,7 @@ const CHART_PROP_KEYS = [
 	'barMax',
 	'barValueAtEnd',
 	'barListWide',
+	'barListAvatars',
 	'barListFilter',
 	'barListTotal',
 	'barNorm',
@@ -7243,14 +7244,16 @@ export default {
 
 /* What a registry widget reports for its card header (`header` event): the
    note beside the link ("3 in total") and one action, as on a detail page. */
+/* The --cn-widget-count-* variables (a placement's styleConfig.cssVars) draw
+   the total as plain text instead of a chip; unset, the chip is unchanged. */
 .cn-dashboard-page__widget-count {
-	align-self: center;
-	padding: 1px 8px;
-	border-radius: 10px;
-	background: var(--color-background-dark);
-	color: var(--color-main-text);
-	font-size: 13px;
-	font-weight: 600;
+	align-self: var(--cn-widget-count-align, center);
+	padding: var(--cn-widget-count-padding, 1px 8px);
+	border-radius: var(--cn-widget-count-radius, 10px);
+	background: var(--cn-widget-count-background, var(--color-background-dark));
+	color: var(--cn-widget-count-color, var(--color-main-text));
+	font-size: var(--cn-widget-count-font-size, 13px);
+	font-weight: var(--cn-widget-count-font-weight, 600);
 }
 
 .cn-dashboard-page__widget-note {

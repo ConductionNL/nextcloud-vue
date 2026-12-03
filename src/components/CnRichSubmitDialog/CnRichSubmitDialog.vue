@@ -80,9 +80,8 @@
 					class="cn-rich-submit__file"
 					:aria-required="isBoardLook && filesRequired ? 'true' : undefined"
 					@change="onFilesChange">
-				<!-- Another source of files (rich-submit-file-sources): the consumer
-				     places its own picker here, such as "Choose from my files",
-				     and hands the files it fetched to addFiles. -->
+				<!-- @slot Another source of files: the consumer's own picker, such as "Choose from my files", which hands the files it fetched to addFiles. -->
+				<!-- @binding {Function} addFiles Adds the given files to the upload, as a pick from the file input does; returns false when they are refused. -->
 				<slot name="file-sources" v-bind="{ addFiles }" />
 				<small v-if="filesHint" class="cn-rich-submit__hint">{{ filesHint }}</small>
 				<ul v-if="formData.files.length > 0" class="cn-rich-submit__file-list">

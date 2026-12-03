@@ -458,6 +458,10 @@ export default {
 			if (typeof this.fitViewNow === 'function') {
 				this.fitViewNow({ nodes: [issue.nodeId], maxZoom: 1.2, padding: 0.4 })
 			}
+			/**
+			 * @event issue-select A finding of the check was picked and its step brought into view; the payload is the step's node id.
+			 * @type {string}
+			 */
 			this.$emit('issue-select', issue.nodeId)
 		},
 

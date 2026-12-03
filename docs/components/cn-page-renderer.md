@@ -338,7 +338,8 @@ its own lenses, columns and copy without a second page:
 The first preset whose every `match` pair is in the route query replaces
 `title`, `quickFilters`, `columns`, `cardFields`, `countText`,
 `searchPlaceholder`, `footerNote`, `defaultSort`, `viewSwitch`, `addLabel`,
-`headerButtons`, `breadcrumb`, `headerMeta` and `afterList`. Its `match` pairs
+`headerButtons`, `breadcrumb`, `headerMeta`, `afterList` and `rowRoute` (the page a row opens, so
+an organisations view can open the organisation page while the page's other rows open the client page). Its `match` pairs
 reach the page as `fixedFilters`, so the query that chose the preset shows no
 removable filter chip. A folder scope on the page can carry the same keys, and
 its value wins over the preset's (see CnIndexPage). Other keys

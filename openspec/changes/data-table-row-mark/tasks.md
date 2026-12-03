@@ -1,0 +1,6 @@
+- [x] CnDataTable `rowMark` prop, mark element, `cn-table-col--marked`
+- [x] table.css mark styles and CSS variables
+- [x] CnObjectListWidget `content.rowMark` (due rule)
+- [x] docs: cn-data-table.md, cn-object-list-widget.md
+- [x] jest tests/components/CnDataTableRowMark.spec.js
+- [ ] launchpad lock bump; kvk-boards kcc lists set `rowMark`

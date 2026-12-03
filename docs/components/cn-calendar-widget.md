@@ -21,4 +21,13 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 
 ## Agenda as a list
 
-`content.agendaLayout: "list"` draws each event's time range beside its title and place, ruled apart. `"stacked"` puts the time above the title, for a narrow card. `"start"` shows only the start time in a 48px column beside a bold title, as the LpDemo boards draw a day plan.
+`content.agendaLayout: "list"` draws each event's time range beside its title and place, ruled apart. `"stacked"` puts the time above the title, for a narrow card. `"start"` shows only the start time in a 48px column beside a bold title, as the LpDemo boards draw a day plan. Its rows and type read `--cn-calendar-start-time-width` (48px), `-gap` (12px), `-row-padding` (10px 0), `-row-gap` (0, the space between rows), `-line-height` (1.2), `-time-color` (inherit), `-time-size` (14px), `-time-weight` (600), `-text-gap` (0), `-title-size` (15px), `-title-weight` (600) and `-place-size` (13px), all prefixed `--cn-calendar-start`; set them in a theme or a placement's `styleConfig.cssVars`. `"marked"` opens each bold title with its start time and marks the row with a bar in the event's colour (else `--cn-row-mark-ok`), on the same `--cn-row-mark-*` variables as CnDataTable's `rowMark`, so an agenda lines up with a row-marked work list beside it.
+
+`content.markVariantWhen` colours a `"marked"` row by what the event is: a list of `{ "field": "location" | "title", "contains": "<text>", "variant": "<name>" }`. The first rule whose field contains the text (case-insensitive) paints the bar in `--cn-calendar-mark-<name>` (a placement sets it through `styleConfig.cssVars`), falling back to `--cn-row-mark-ok`. A row no rule matches keeps its calendar colour. Without the key nothing changes.
+
+```json
+"markVariantWhen": [
+  { "field": "location", "contains": "balie", "variant": "counter" },
+  { "field": "location", "contains": "telefonisch", "variant": "phone" }
+]
+```

@@ -19,6 +19,6 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name     | Payload | Description |
-| -------- | ------- | ----------- |
-| `change` | —       |             |
+| Name     | Payload | Description                                                               |
+| -------- | ------- | ------------------------------------------------------------------------- |
+| `change` | —       | A change by someone else arrived and is shown; the payload is the change. |

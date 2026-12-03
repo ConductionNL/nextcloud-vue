@@ -52,21 +52,29 @@
 			</li>
 		</ul>
 
-		<ul v-else-if="showSuggestions" class="cn-kb-search-widget__results cn-kb-search-widget__suggestions">
-			<li
-				v-for="(article, idx) in suggestions"
-				:key="article.id || article.url || idx"
-				class="cn-kb-search-widget__result">
-				<a
-					:href="article.url || undefined"
-					:target="externalOpen ? '_blank' : '_self'"
-					:rel="externalOpen ? 'noopener noreferrer' : null"
-					class="cn-kb-search-widget__result-title">
-					<BookOpenVariant v-if="isBoard" :size="16" class="cn-kb-search-widget__result-icon" />
-					{{ article.title || article.url }}
-				</a>
-			</li>
-		</ul>
+		<div v-else-if="showSuggestions" class="cn-kb-search-widget__suggest">
+			<p v-if="suggestCaption" class="cn-kb-search-widget__bound cn-kb-search-widget__caption">
+				{{ suggestCaption }}
+			</p>
+			<ul class="cn-kb-search-widget__results cn-kb-search-widget__suggestions">
+				<li
+					v-for="(article, idx) in suggestions"
+					:key="article.id || article.url || idx"
+					class="cn-kb-search-widget__result">
+					<a
+						:href="article.url || undefined"
+						:target="externalOpen ? '_blank' : '_self'"
+						:rel="externalOpen ? 'noopener noreferrer' : null"
+						class="cn-kb-search-widget__result-title">
+						<BookOpenVariant v-if="isBoard" :size="16" class="cn-kb-search-widget__result-icon" />
+						{{ article.title || article.url }}
+					</a>
+					<div v-if="content.suggestSnippets && snippet(article)" class="cn-kb-search-widget__result-snippet">
+						{{ snippet(article) }}
+					</div>
+				</li>
+			</ul>
+		</div>
 
 		<div v-else-if="hasQuery" class="cn-kb-search-widget__empty">
 			{{ emptyLabel }}
@@ -133,6 +141,36 @@ import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFil
  * }
  * ```
  */
+/**
+ * Merge the matches of several subjects: one from each list in turn, so every
+ * subject is heard, each article once (by id, url, else title).
+ *
+ * @param {Array<Array<object>>} lists The matches per subject, best first.
+ * @param {number} limit The most to keep.
+ * @return {Array<object>} The merged matches.
+ * @spec openspec/changes/kb-suggest-on-subjects/specs/kb-search-suggestions/spec.md#requirement-suggestions-can-come-from-several-subjects
+ */
+function mergeSuggestionLists(lists, limit) {
+	const seen = new Set()
+	const merged = []
+	const longest = Math.max(0, ...lists.map((list) => list.length))
+	for (let rank = 0; rank < longest && merged.length < limit; rank++) {
+		for (const list of lists) {
+			const article = list[rank]
+			const key = article && (article.id || article.url || article.title)
+			if (!article || seen.has(key)) {
+				continue
+			}
+			seen.add(key)
+			merged.push(article)
+			if (merged.length >= limit) {
+				break
+			}
+		}
+	}
+	return merged
+}
+
 export default {
 	name: 'CnKbSearchWidget',
 
@@ -169,7 +207,7 @@ export default {
 		/**
 		 * Persisted configuration blob.
 		 *
-		 * @type {{endpoint?: string, queryParam?: string, bindTo?: string, minChars?: number, limit?: number}}
+		 * @type {{endpoint?: string, queryParam?: string, bindTo?: string, minChars?: number, limit?: number, suggestFrom?: (string|object|Array<string|object>), suggestLimit?: number, suggestCaption?: string, suggestSnippets?: boolean}}
 		 */
 		content: {
 			type: Object,
@@ -300,6 +338,34 @@ export default {
 			return typeof this.cnTranslate === 'function' ? this.cnTranslate(written) : written
 		},
 
+		/**
+		 * The line above the suggestions (`content.suggestCaption`), through
+		 * the host app's catalogue: why these articles show.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/kb-suggest-on-subjects/specs/kb-search-suggestions/spec.md#requirement-suggestions-can-come-from-several-subjects
+		 */
+		/**
+		 * The record's values the `@object.<path>` suggestion sources read, as
+		 * one key, so a change to any of them suggests again.
+		 *
+		 * @return {string}
+		 */
+		recordSubjects() {
+			const from = this.content.suggestFrom
+			const sources = (Array.isArray(from) ? from : [from]).filter((source) => typeof source === 'string' && source.startsWith('@object.'))
+			const object = this.tokenCtx.object
+			return JSON.stringify(sources.map((source) => (object ? readPath(object, source.slice('@object.'.length)) : null) ?? null))
+		},
+
+		suggestCaption() {
+			const written = this.content.suggestCaption
+			if (typeof written !== 'string' || written === '') {
+				return ''
+			}
+			return typeof this.cnTranslate === 'function' ? this.cnTranslate(written) : written
+		},
+
 		searchLabel() {
 			return t('nextcloud-vue', 'Search the knowledge base')
 		},
@@ -322,6 +388,20 @@ export default {
 	},
 
 	watch: {
+		/**
+		 * Suggest again when a subject on the record changes (the agent saves
+		 * the conversation's subject during the call).
+		 *
+		 * @param {string} next The subjects key now.
+		 * @param {string} prev The subjects key before.
+		 * @spec openspec/changes/kb-suggest-on-subjects/specs/kb-search-suggestions/spec.md#requirement-suggestions-follow-the-records-subjects
+		 */
+		recordSubjects(next, prev) {
+			if (next !== prev && this.content.suggestFrom) {
+				this.loadSuggestions()
+			}
+		},
+
 		/**
 		 * Auto-search when the bound workspace summary changes (unless the agent
 		 * is typing manually).
@@ -394,10 +474,10 @@ export default {
 		 * of the first record that query finds.
 		 *
 		 * @spec exclude reads the suggestion text for loadSuggestions; suggestFrom has no spec of its own in this repository
+		 * @param {string|object} [from] One source; defaults to `content.suggestFrom`.
 		 * @return {Promise<string>} The text, or '' when there is none.
 		 */
-		async suggestionText() {
-			const from = this.content.suggestFrom
+		async suggestionText(from = this.content.suggestFrom) {
 			if (typeof from === 'string') {
 				const unwrap = (c) => (c && typeof c === 'object' && 'value' in c ? c.value : c)
 				const match = /^@(object|context)\.(.+)$/.exec(from)
@@ -430,27 +510,40 @@ export default {
 		/**
 		 * Search the knowledge base for the record's text and keep the best
 		 * matches (`content.suggestLimit`, 2 by default). Nothing shows when
-		 * there is no text, no match or no knowledge base.
+		 * there is no text, no match or no knowledge base. A list of sources
+		 * (the subjects of a conversation) searches each text and merges the
+		 * matches, one subject at a time.
 		 *
+		 * @spec openspec/changes/kb-suggest-on-subjects/specs/kb-search-suggestions/spec.md#requirement-suggestions-can-come-from-several-subjects
 		 * @return {Promise<void>}
 		 */
 		async loadSuggestions() {
 			const provider = this.resolvedProvider
 			try {
-				const text = await this.suggestionText()
-				if (text === '' || !provider || typeof provider.search !== 'function') {
+				const from = this.content.suggestFrom
+				const sources = Array.isArray(from) ? from : [from]
+				const texts = [...new Set((await Promise.all(sources.map((source) => this.suggestionText(source).catch(() => ''))))
+					.filter((text) => text !== ''))]
+				if (texts.length === 0 || !provider || typeof provider.search !== 'function') {
 					this.suggestions = []
 					return
 				}
 				const limit = typeof this.content.suggestLimit === 'number' ? this.content.suggestLimit : 2
-				const articles = await provider.search(text, {
+				const options = {
 					endpoint: this.content.endpoint,
 					queryParam: this.content.queryParam,
 					space: this.content.space,
 					tags: this.content.tags,
 					limit,
-				})
-				this.suggestions = this.normalise(articles).slice(0, limit)
+				}
+				if (texts.length === 1) {
+					this.suggestions = this.normalise(await provider.search(texts[0], options)).slice(0, limit)
+					return
+				}
+				const lists = await Promise.all(texts.map((text) => Promise.resolve(provider.search(text, options))
+					.then((articles) => this.normalise(articles))
+					.catch(() => [])))
+				this.suggestions = mergeSuggestionLists(lists, limit)
 			} catch {
 				this.suggestions = []
 			}

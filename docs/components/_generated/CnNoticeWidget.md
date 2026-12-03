@@ -19,7 +19,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name      | Payload | Description |
-| --------- | ------- | ----------- |
-| `action`  | —       |             |
-| `dismiss` | —       |             |
+| Name      | Payload | Description                                                       |
+| --------- | ------- | ----------------------------------------------------------------- |
+| `action`  | —       | A notice button was pressed, before its action is dispatched.     |
+| `dismiss` | —       | The notice was closed; it stays hidden until its content changes. |

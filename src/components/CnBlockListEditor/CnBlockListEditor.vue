@@ -292,6 +292,10 @@ export default {
 			immediate: true,
 			handler(positions, previous) {
 				if (!previous || positions.join() !== previous.join()) {
+					/**
+					 * @event pending-drafts The 1-based positions of the blocks still in draft, on mount and on every change. A host holds its save back while the list is not empty.
+					 * @type {number[]}
+					 */
 					this.$emit('pending-drafts', positions)
 				}
 			},
@@ -391,7 +395,15 @@ export default {
 			const block = next[index]
 			next[index] = next[to]
 			next[to] = block
+			/**
+			 * @event update:modelValue The new list of blocks, on every add, remove, move, edit and kept draft (v-model).
+			 * @type {object[]}
+			 */
 			this.$emit('update:modelValue', next)
+			/**
+			 * @event move A block moved, by button or by drag.
+			 * @type {{ block: object, from: number, to: number }}
+			 */
 			this.$emit('move', { block, from: index, to })
 			this.announceMove(to)
 			this.$nextTick(() => {
@@ -467,6 +479,10 @@ export default {
 				this.openIds = [...this.openIds, block[this.idKey]]
 			}
 			this.$emit('update:modelValue', next)
+			/**
+			 * @event add A block was added from the palette, above any pinned blocks at the end.
+			 * @type {{ block: object, index: number }}
+			 */
 			this.$emit('add', { block, index })
 			this.announcement = this.fill(this.text.added, { type: this.typeLabel(block), position: index + 1 })
 		},
@@ -488,6 +504,10 @@ export default {
 		/** @param {number} index The block to remove. */
 		remove(index) {
 			const block = this.drop(index)
+			/**
+			 * @event remove A block was removed.
+			 * @type {{ block: object, index: number }}
+			 */
 			this.$emit('remove', { block, index })
 			this.announcement = this.text.removed
 		},
@@ -506,6 +526,10 @@ export default {
 		keepDraft(index) {
 			const { draft, ...block } = this.modelValue[index]
 			this.$emit('update:modelValue', this.modelValue.map((other, position) => (position === index ? block : other)))
+			/**
+			 * @event keep-draft The user kept a draft block; it is no longer a draft.
+			 * @type {{ block: object, index: number }}
+			 */
 			this.$emit('keep-draft', { block, index })
 			this.announcement = this.text.kept
 			this.$nextTick(() => this.focusIn(index, 'button:not(:disabled)'))
@@ -514,6 +538,10 @@ export default {
 		/** @param {number} index The draft block the user throws away. */
 		discardDraft(index) {
 			const block = this.drop(index)
+			/**
+			 * @event discard-draft The user threw a draft block away; it left the list.
+			 * @type {{ block: object, index: number }}
+			 */
 			this.$emit('discard-draft', { block, index })
 			this.announcement = this.text.discarded
 		},

@@ -47,7 +47,8 @@
 		<CnEndpointNotice
 			v-else-if="epError"
 			:error="epError"
-			:refused="epRefused" />
+			:refused="epRefused"
+			:refusedText="endpointSource && endpointSource.refusedLabel ? hostTranslate(endpointSource.refusedLabel) : ''" />
 		<div v-else-if="showEmptyState" class="cn-chart-widget__empty" data-testid="cn-chart-widget-empty">
 			{{ hostTranslate(emptyLabel) }}
 		</div>
@@ -68,13 +69,14 @@
 			<p v-if="barListTotalParts" class="cn-chart-widget__bar-total" data-testid="cn-chart-widget-bar-total">
 				{{ barListTotalParts.before }}<strong>{{ barListTotalParts.value }}</strong>{{ barListTotalParts.after }}
 			</p>
-			<ul class="cn-chart-widget__bar-list" :class="{ 'cn-chart-widget__bar-list--value-at-end': barValueAtEnd, 'cn-chart-widget__bar-list--wide': barListWide, 'cn-chart-widget__bar-list--filter': barListFilter }">
+			<ul class="cn-chart-widget__bar-list" :class="{ 'cn-chart-widget__bar-list--value-at-end': barValueAtEnd, 'cn-chart-widget__bar-list--wide': barListWide, 'cn-chart-widget__bar-list--filter': barListFilter, 'cn-chart-widget__bar-list--avatars': barListAvatars }">
 				<li
 					v-for="row in barListRows"
 					:key="row.index"
 					class="cn-chart-widget__bar-row"
-					:class="{ [`cn-chart-widget__bar-row--over-norm cn-chart-widget__bar-row--${barNormTone}`]: row.overNorm }"
-					:data-over-norm="row.overNorm ? 'true' : null">
+					:class="{ [`cn-chart-widget__bar-row--over-norm cn-chart-widget__bar-row--${barNormTone}`]: row.overNorm, [`cn-chart-widget__bar-row--flagged cn-chart-widget__bar-row--flag-${barFlagTone}`]: row.flagged > 0 }"
+					:data-over-norm="row.overNorm ? 'true' : null"
+					:data-flagged="row.flagged > 0 ? String(row.flagged) : null">
 					<component
 						:is="row.drill ? 'button' : 'div'"
 						:type="row.drill ? 'button' : null"
@@ -84,7 +86,11 @@
 						:data-selected="row.selected ? 'true' : null"
 						data-testid="cn-chart-widget-bar-row"
 						@click="row.drill ? onDataPointSelection(null, null, { dataPointIndex: row.index }) : null">
-						<span class="cn-chart-widget__bar-label">{{ row.label }}</span>
+						<span v-if="barListAvatars" class="cn-chart-widget__bar-who">
+							<span class="cn-chart-widget__bar-avatar" aria-hidden="true" data-testid="cn-chart-widget-bar-avatar">{{ row.initials }}</span>
+							<span class="cn-chart-widget__bar-label">{{ row.label }}</span>
+						</span>
+						<span v-else class="cn-chart-widget__bar-label">{{ row.label }}</span>
 						<span v-if="barValueAtEnd" class="cn-chart-widget__bar-track">
 							<span class="cn-chart-widget__bar-fill" aria-hidden="true" :style="{ flexBasis: `${row.share}%` }" />
 							<span class="cn-chart-widget__bar-value">{{ row.text }}</span>
@@ -98,7 +104,14 @@
 									data-testid="cn-chart-widget-bar-norm"
 									:style="{ insetInlineStart: `${barNormShare}%` }" />
 							</span>
-							<span class="cn-chart-widget__bar-value">{{ row.text }}</span>
+							<span class="cn-chart-widget__bar-value">
+								<span
+									v-if="row.flagged > 0"
+									class="cn-chart-widget__bar-flag-count"
+									:title="row.flagTitle || null"
+									data-testid="cn-chart-widget-bar-flag-count">{{ row.flagText }}</span>
+								{{ row.text }}
+							</span>
 						</template>
 					</component>
 				</li>
@@ -203,9 +216,11 @@ import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { safeCurrencyCode } from '../../utils/formatMetric.js'
 import { cellsFromRecord, pivotCells } from '../../utils/matrixCells.js'
 import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
+import { resolveNextcloudUser } from '../../utils/userAutocomplete.js'
 import { userLocale } from '../../utils/userLocale.js'
 import { CnEndpointNotice } from '../CnEndpointNotice/index.js'
 import { loadApexCharts, loadedApexCharts } from './apexChartsLoader.js'
+import { barListInitials } from './barListInitials.js'
 import { hostSelectionOptions, markSelectedMarks, redrawHooks, selectedIndicesOf } from './chartSelection.js'
 import { attachChartShadow, createChartContainer, keepSvgMeasurerInShadow } from './chartShadow.js'
 
@@ -558,6 +573,20 @@ export default {
 		},
 
 		/**
+		 * A `bar-list` of people: a 28px round avatar with the person's
+		 * initials before each label, and rows 42px apart (LpTeamLead
+		 * "Werkvoorraad per medewerker"). Initials come from the label: the
+		 * first letter of the first word and of the next capitalised word
+		 * ("Lotte de Graaf" reads LG). False, the default, draws labels only.
+		 *
+		 * @spec openspec/changes/chart-bar-list-avatars/specs/chart-bar-list-avatars/spec.md#requirement-a-bar-list-can-show-an-avatar-per-row
+		 */
+		barListAvatars: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * The `bar-list` of a filtering dashboard (LpDemoDrilldown
 		 * "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px
 		 * apart, the chosen row bold with a darker bar instead of a ring,
@@ -591,9 +620,10 @@ export default {
 		 * 'below'`) draws its bar and value in the `tone` colour (`warning`,
 		 * the default, or `error`), and a thin mark on each track shows where
 		 * the norm lies. `valuePath` reads the norm from the endpoint answer,
-		 * as a reference line does. Null, the default, draws no norm.
+		 * as a reference line does. `mark: false` keeps the colouring but
+		 * draws no mark on the tracks. Null, the default, draws no norm.
 		 *
-		 * @type {{value?: number, valuePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error'}|null}
+		 * @type {{value?: number, valuePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error', mark?: boolean}|null}
 		 * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
 		 */
 		barNorm: {
@@ -1018,7 +1048,12 @@ export default {
 		 * `series[].scale` multiplies each value (0.125 turns working hours
 		 * into eight-hour working days).
 		 *
-		 * @type {{url: string, method?: string, params?: object, responsePath?: string, labelsPath?: string, series?: Array<{name?: string, namePath?: string, path: string, scale?: number}>}|null}
+		 * For an ARRAY answer, `sort: 'asc'|'desc'` orders the items by the
+		 * first series' value (default: the answer's order), and `labels`
+		 * (`{ raw: shown }`) shows a shorter or other word for a label, run
+		 * through the host's translate; a label it does not name stays.
+		 *
+		 * @type {{url: string, method?: string, params?: object, responsePath?: string, labelsPath?: string, sort?: 'asc'|'desc', labels?: object, series?: Array<{name?: string, namePath?: string, path: string, scale?: number}>}|null}
 		 */
 		endpointSource: {
 			type: Object,
@@ -1245,15 +1280,16 @@ export default {
 				return this.endpointEntries(payload, es)
 			}
 			if (Array.isArray(payload)) {
+				const items = this.sortedEndpointItems(payload, es, seriesDefs[0])
 				if (es.labelsPath) {
-					labels = payload.map((pt) => {
+					labels = items.map((pt) => {
 						const v = getByPath(pt, es.labelsPath)
-						return (v === null || v === undefined) ? '' : String(v)
+						return this.endpointLabel(es, (v === null || v === undefined) ? '' : String(v))
 					})
 				}
 				mapped = seriesDefs.map((s) => ({
 					name: this.endpointSeriesName(s),
-					data: payload.map((pt) => this.scaledSeriesValue(s, getByPath(pt, s.path))),
+					data: items.map((pt) => this.scaledSeriesValue(s, getByPath(pt, s.path))),
 				}))
 			} else {
 				const rawLabels = es.labelsPath ? getByPath(payload, es.labelsPath) : undefined
@@ -1793,10 +1829,18 @@ export default {
 			const drill = Boolean(this.drilldownDef && this.$router) || this.selectable
 			const norm = this.barNormValue
 			const below = this.barNorm && this.barNorm.direction === 'below'
+			const flagged = this.barListFlagged
+			const flagLabel = this.dataSource?.groupBy?.flag?.label
 			return values.map((value, index) => ({
 				overNorm: norm !== null && (below ? value < norm : value > norm),
+				flagged: flagged && flagged.length === values.length ? flagged[index] : 0,
+				flagText: flagged && flagged[index] > 0 ? this.formatPlain(flagged[index]) : '',
+				flagTitle: flagged && flagged[index] > 0 && typeof flagLabel === 'string' && flagLabel !== ''
+					? this.hostTranslate(flagLabel).replace('{n}', this.formatPlain(flagged[index]))
+					: '',
 				index,
 				label: String(labels[index] ?? ''),
+				initials: this.barListAvatars ? barListInitials(labels[index]) : '',
 				share: max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0,
 				text: this.formatPlain(value),
 				drill: drill && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY,
@@ -1845,7 +1889,7 @@ export default {
 		 */
 		barNormShare() {
 			const norm = this.barNormValue
-			if (norm === null || this.barValueAtEnd || this.barListMax <= 0) {
+			if (norm === null || this.barNorm.mark === false || this.barValueAtEnd || this.barListMax <= 0) {
 				return null
 			}
 			return Math.min(100, Math.max(0, (norm / this.barListMax) * 100))
@@ -1858,6 +1902,28 @@ export default {
 		 */
 		barNormTone() {
 			return this.barNorm && this.barNorm.tone === 'error' ? 'error' : 'warning'
+		},
+
+		/**
+		 * Per `bar-list` row, how many of its records also match
+		 * `dataSource.groupBy.flag.filter` (e.g. the cases over their
+		 * deadline), index-aligned with the grouped rows; null without a flag.
+		 *
+		 * @return {number[]|null}
+		 * @spec openspec/changes/chart-bar-list-flag/specs/chart-bar-list-flag/spec.md#requirement-a-bar-list-can-flag-rows-by-a-second-filter
+		 */
+		barListFlagged() {
+			const data = this.groupByData
+			return data && Array.isArray(data.flagged) ? data.flagged : null
+		},
+
+		/**
+		 * The tone of a flagged `bar-list` row: `error` (default) or `warning`.
+		 *
+		 * @return {'error'|'warning'}
+		 */
+		barFlagTone() {
+			return this.dataSource?.groupBy?.flag?.tone === 'warning' ? 'warning' : 'error'
 		},
 
 		/**
@@ -2405,6 +2471,45 @@ export default {
 
 	methods: {
 		/**
+		 * An array endpoint answer in the order `endpointSource.sort` asks
+		 * for (by the first series' value), or as answered.
+		 *
+		 * @param {Array} payload The answer's items.
+		 * @param {object} es The endpoint source.
+		 * @param {object|undefined} first The first series definition.
+		 * @return {Array}
+		 * @spec openspec/changes/chart-endpoint-sort-labels/specs/chart-endpoint-sort-labels/spec.md#requirement-an-endpoint-chart-can-sort-its-items
+		 */
+		sortedEndpointItems(payload, es, first) {
+			if (!first || (es.sort !== 'asc' && es.sort !== 'desc')) {
+				return payload
+			}
+			const value = (pt) => {
+				const n = Number(getByPath(pt, first.path))
+				return Number.isFinite(n) ? n : 0
+			}
+			const dir = es.sort === 'asc' ? 1 : -1
+			return payload.map((pt, i) => ({ pt, i })).sort((a, b) => (value(a.pt) - value(b.pt)) * dir || a.i - b.i).map((e) => e.pt)
+		},
+
+		/**
+		 * The word shown for an endpoint label: its `endpointSource.labels`
+		 * entry through the host's translate, else the label itself.
+		 *
+		 * @param {object} es The endpoint source.
+		 * @param {string} label The answered label.
+		 * @return {string}
+		 * @spec openspec/changes/chart-endpoint-sort-labels/specs/chart-endpoint-sort-labels/spec.md#requirement-an-endpoint-chart-can-rename-its-labels
+		 */
+		endpointLabel(es, label) {
+			const map = es.labels && typeof es.labels === 'object' ? es.labels : null
+			if (!map || typeof map[label] !== 'string' || map[label] === '') {
+				return label
+			}
+			return this.hostTranslate(map[label])
+		},
+
+		/**
 		 * The value of a reference line or norm: its `value`, or the number at
 		 * its `valuePath` in the endpoint answer. NaN when neither holds one.
 		 *
@@ -2767,19 +2872,36 @@ export default {
 				if (gb.limit && !this.barListTotal) {
 					params.limit = gb.limit
 				}
-				const _f = resolveFilterTokens(ds.filter || {}, this.chartTokenCtx())
-				if (_f && typeof _f === 'object') {
-					for (const [k, v] of Object.entries(_f)) {
-						if (v && typeof v === 'object') {
-							for (const [op, ov] of Object.entries(v)) {
-								params[`filter[${k}][${op}]`] = ov
+				const addFilter = (target, filter) => {
+					const _f = resolveFilterTokens(filter || {}, this.chartTokenCtx())
+					if (_f && typeof _f === 'object') {
+						for (const [k, v] of Object.entries(_f)) {
+							if (v && typeof v === 'object') {
+								for (const [op, ov] of Object.entries(v)) {
+									target[`filter[${k}][${op}]`] = ov
+								}
+							} else if (v !== '' && v !== null && v !== undefined) {
+								target[`filter[${k}]`] = v
 							}
-						} else if (v !== '' && v !== null && v !== undefined) {
-							params[`filter[${k}]`] = v
 						}
 					}
 				}
+				addFilter(params, ds.filter)
+				// `flag`: a second grouped count under an extra filter (the
+				// records over their deadline), read beside the main one.
+				const flag = this.type === 'bar-list' && gb.flag && typeof gb.flag.filter === 'object' && gb.flag.filter !== null ? gb.flag : null
+				let flagRead = null
+				if (flag) {
+					const flagParams = { groupBy: gb.field, metric: 'count' }
+					addFilter(flagParams, ds.filter)
+					addFilter(flagParams, flag.filter)
+					flagRead = axios.get(url, { params: flagParams }).then(
+						(r) => (r && r.data && Array.isArray(r.data.groups) ? r.data.groups : null),
+						() => null,
+					)
+				}
 				const res = await axios.get(url, { params })
+				const flagGroups = flagRead ? await flagRead : null
 				if (requestKey !== this.groupByKey) {
 					return
 				}
@@ -2811,6 +2933,16 @@ export default {
 						return
 					}
 				}
+				// `users`: the keys are Nextcloud user ids (an assignee); show each
+				// person's display name, the bare id when it cannot be resolved.
+				if (gb.users === true) {
+					keys = await Promise.all(keys.map((key, i) => (rawKeys[i] === ''
+						? key
+						: resolveNextcloudUser(rawKeys[i]).then((option) => option.label, () => key))))
+					if (requestKey !== this.groupByKey) {
+						return
+					}
+				}
 				// `labels`: words for an enum's raw values ({ in_progress: 'In
 				// progress' }), through the app's catalogue; a value without one
 				// keeps its key.
@@ -2825,7 +2957,13 @@ export default {
 				if (['pie', 'donut', 'radialBar'].includes(this.type)) {
 					this.groupByData = { series: values, labels: keys, categories: keys, rawKeys }
 				} else {
-					this.groupByData = { series: [{ name: gb.metricField || gb.metric || 'count', data: values }], categories: keys, labels: keys, rawKeys, total }
+					const flagged = flagGroups
+						? rawKeys.map((key) => {
+								const hit = flagGroups.find((g) => (g.key === null || g.key === undefined ? '' : String(g.key)) === key)
+								return hit ? Number(hit.value) || 0 : 0
+							})
+						: undefined
+					this.groupByData = { series: [{ name: gb.metricField || gb.metric || 'count', data: values }], categories: keys, labels: keys, rawKeys, total, flagged }
 				}
 			} catch {
 				if (requestKey === this.groupByKey) {
@@ -3505,7 +3643,7 @@ export default {
 .cn-chart-widget__bar-list {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: var(--cn-chart-bar-list-gap, 10px);
 	list-style: none;
 	margin: 0;
 	padding: 0;
@@ -3519,7 +3657,7 @@ export default {
 	display: grid;
 	font: inherit;
 	gap: 12px;
-	grid-template-columns: minmax(80px, 170px) minmax(0, 1fr) minmax(36px, max-content);
+	grid-template-columns: var(--cn-chart-bar-line-columns, minmax(80px, 170px) minmax(0, 1fr) minmax(36px, max-content));
 	margin: 0;
 	min-height: 0;
 	padding: 0;
@@ -3554,9 +3692,9 @@ export default {
 
 .cn-chart-widget__bar-track {
 	background: var(--color-background-dark);
-	border-radius: 4px;
+	border-radius: var(--cn-chart-bar-track-radius, 4px);
 	display: block;
-	height: 14px;
+	height: var(--cn-chart-bar-track-height, 14px);
 	overflow: hidden;
 }
 
@@ -3567,12 +3705,15 @@ export default {
 }
 
 .cn-chart-widget__bar-value {
-	font-weight: 600;
+	font-weight: var(--cn-chart-bar-value-weight, 600);
 	text-align: end;
 	white-space: nowrap;
 }
 
-/* `barNorm`: a row past the norm in the tone colour, a mark at the norm. */
+/* `barNorm`: a row past the norm in the tone colour, a mark at the norm.
+   The fill takes the ELEMENT tone colour: on Nextcloud 34 --color-warning
+   and --color-error are pale backgrounds (#FFEEC5, #FFE7E7) that vanish on
+   the grey track (chart-bar-norm-fill-visible). */
 .cn-chart-widget__bar-list .cn-chart-widget__bar-track {
 	position: relative;
 }
@@ -3588,7 +3729,7 @@ export default {
 }
 
 .cn-chart-widget__bar-row--warning .cn-chart-widget__bar-fill {
-	background: var(--color-warning);
+	background: var(--color-element-warning, var(--color-warning));
 }
 
 .cn-chart-widget__bar-row--warning .cn-chart-widget__bar-value {
@@ -3596,26 +3737,69 @@ export default {
 }
 
 .cn-chart-widget__bar-row--error .cn-chart-widget__bar-fill {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .cn-chart-widget__bar-row--error .cn-chart-widget__bar-value {
 	color: var(--color-error-text, var(--color-error));
 }
 
+/* `groupBy.flag`: a row with flagged records draws its bar in the flag
+   tone and the flagged count, muted, before its value. */
+.cn-chart-widget__bar-row--flag-error .cn-chart-widget__bar-fill {
+	background: var(--cn-chart-bar-flag-color, var(--color-error));
+}
+
+.cn-chart-widget__bar-row--flag-warning .cn-chart-widget__bar-fill {
+	background: var(--cn-chart-bar-flag-color, var(--color-warning));
+}
+
+.cn-chart-widget__bar-flag-count {
+	color: var(--cn-chart-bar-flag-count-color, var(--color-text-maxcontrast));
+	font-weight: var(--cn-chart-bar-flag-count-weight, 400);
+}
+
 /* `barListWide`: the boards' wide share list (DqTermijnen "Op tijd beslist
    per zaaktype"). */
 .cn-chart-widget__bar-list--wide {
-	gap: 12px;
+	gap: var(--cn-chart-bar-list-gap, 12px);
 }
 
 .cn-chart-widget__bar-list--wide .cn-chart-widget__bar-line {
-	grid-template-columns: 220px minmax(0, 1fr) 90px;
+	grid-template-columns: var(--cn-chart-bar-line-columns, 220px minmax(0, 1fr) 90px);
 }
 
 .cn-chart-widget__bar-list--wide .cn-chart-widget__bar-track {
-	height: 12px;
-	border-radius: 6px;
+	height: var(--cn-chart-bar-track-height, 12px);
+	border-radius: var(--cn-chart-bar-track-radius, 6px);
+}
+
+/* `barListAvatars`: a round initials avatar before each label, rows 42px
+   apart (LpTeamLead "Werkvoorraad per medewerker"). */
+.cn-chart-widget__bar-list--avatars {
+	gap: var(--cn-chart-bar-list-gap, 14px);
+}
+
+.cn-chart-widget__bar-who {
+	align-items: center;
+	display: flex;
+	gap: 10px;
+	min-width: 0;
+}
+
+.cn-chart-widget__bar-avatar {
+	align-items: center;
+	background: var(--color-primary-element-light);
+	border-radius: 50%;
+	color: var(--color-primary-element-light-text, var(--color-primary-element));
+	display: inline-flex;
+	flex: none;
+	font-size: 11px;
+	font-weight: 700;
+	height: 28px;
+	justify-content: center;
+	line-height: 1;
+	width: 28px;
 }
 
 /* `barListTotal`: the sum over the rows. */

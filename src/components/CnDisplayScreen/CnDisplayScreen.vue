@@ -221,6 +221,9 @@ export default {
 		/** Ask the host to close an overlay. */
 		onEscape() {
 			if (this.overlay) {
+				/**
+				 * @event close The user pressed Escape on an overlay; the host closes it.
+				 */
 				this.$emit('close')
 			}
 		},

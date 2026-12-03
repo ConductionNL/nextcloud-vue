@@ -69,4 +69,11 @@ describe('CnCellRenderer nextAction', () => {
 		const wrapper = cell({ id: 'g', url: 'javascript:alert(1)' }, { rules: [{ label: 'Open', href: '{url}' }] })
 		expect(wrapper.find('[data-testid="cn-cell-next-action"]').element.tagName).toBe('SPAN')
 	})
+
+	it('draws an outlined button only with widgetProps.bordered', () => {
+		const plain = cell({ id: 'h', paused: true }).find('[data-testid="cn-cell-next-action"]')
+		expect(plain.classes()).not.toContain('cn-cell-renderer__next-action--bordered')
+		const bordered = cell({ id: 'h', paused: true }, { rules, href: '/cases/{id}', bordered: true }).find('[data-testid="cn-cell-next-action"]')
+		expect(bordered.classes()).toContain('cn-cell-renderer__next-action--bordered')
+	})
 })

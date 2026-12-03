@@ -11,6 +11,13 @@ import CnLinksWidget from '@/components/CnLinksWidget/CnLinksWidget.vue'
 import CnLinksWidgetForm from '@/components/CnLinksWidgetForm/CnLinksWidgetForm.vue'
 
 describe('CnLinksWidget renderer', () => {
+	it('shortens a link address without its scheme, www. and trailing slashes', () => {
+		const { shortUrl } = CnLinksWidget.methods
+		expect(shortUrl('https://www.example.nl/a///')).toBe('example.nl/a')
+		expect(shortUrl('/' + '/'.repeat(50000) + 'x')).toBe('/' + '/'.repeat(50000) + 'x')
+		expect(shortUrl(null)).toBe('')
+	})
+
 	it('renders the empty state with no sections', () => {
 		const wrapper = mount(CnLinksWidget, { propsData: { content: { sections: [] } } })
 		expect(wrapper.find('.cn-links-widget__empty').exists()).toBe(true)
@@ -32,6 +39,14 @@ describe('CnLinksWidget renderer', () => {
 		expect(wrapper.findAll('.cn-links-widget__section').length).toBe(1)
 		expect(wrapper.find('.cn-links-widget__section-title').text()).toBe('Tools')
 		expect(wrapper.vm.columns).toBe(4)
+	})
+
+	it('takes up to eight columns, so eight tiles can stand in one row', () => {
+		const cols = (columns) => mount(CnLinksWidget, { propsData: { content: { columns, sections: [] } } }).vm.columns
+		expect(cols(8)).toBe(8)
+		expect(cols(12)).toBe(8)
+		expect(cols(0)).toBe(1)
+		expect(cols(undefined)).toBe(3)
 	})
 
 	it('draws card-row links with the label over the description, else the short address', () => {

@@ -280,7 +280,24 @@ export default {
 		 */
 		confirm() {
 			const picked = this.options.filter((option) => this.chosen.includes(option.id)).map((option) => option.raw)
+			/**
+			 * @event select The chosen fields: an array, with one entry without `multiple`.
+			 * @type {object[]}
+			 */
 			this.$emit('select', picked)
+		},
+
+		/**
+		 * Emit declarations for the template `$emit(...)` sites, so
+		 * vue-docgen-api picks up the events for the generated docs.
+		 *
+		 * @private
+		 */
+		_emitDocs() {
+			/**
+			 * @event closing The dialog asks to close; the host hides it.
+			 */
+			this.$emit('closing')
 		},
 	},
 }

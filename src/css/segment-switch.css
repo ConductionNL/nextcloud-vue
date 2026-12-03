@@ -1,0 +1,53 @@
+/* SPDX-FileCopyrightText: 2026 Conduction B.V. */
+/* SPDX-License-Identifier: EUPL-1.2 */
+
+/* CnIndexSegmentSwitch: the index page's segment switch (`segmentFilters`),
+   joined buttons with one pressed. Every value is a variable so a token set
+   restyles it; the defaults follow the Nextcloud theme. */
+.cn-index-segment-switch {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: stretch;
+}
+
+.cn-index-segment-switch .cn-index-segment-switch__button {
+	height: var(--cn-segment-height, 36px);
+	min-height: 0;
+	margin: 0;
+	margin-inline-start: -1px;
+	padding: 0 var(--cn-segment-padding-inline, 14px);
+	border: 1px solid var(--cn-segment-border, var(--color-border-dark));
+	border-radius: 0;
+	background: var(--cn-segment-background, var(--color-main-background));
+	color: var(--cn-segment-color, var(--color-main-text));
+	font: inherit;
+	font-weight: var(--cn-segment-font-weight, 500);
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.cn-index-segment-switch .cn-index-segment-switch__button:first-child {
+	margin-inline-start: 0;
+	border-start-start-radius: var(--cn-segment-radius, var(--border-radius-small, 4px));
+	border-end-start-radius: var(--cn-segment-radius, var(--border-radius-small, 4px));
+}
+
+.cn-index-segment-switch .cn-index-segment-switch__button:last-child {
+	border-start-end-radius: var(--cn-segment-radius, var(--border-radius-small, 4px));
+	border-end-end-radius: var(--cn-segment-radius, var(--border-radius-small, 4px));
+}
+
+.cn-index-segment-switch .cn-index-segment-switch__button[aria-pressed='true'] {
+	position: relative;
+	z-index: 1;
+	border-color: var(--cn-segment-active-border, var(--color-primary-element));
+	background: var(--cn-segment-active-background, var(--color-primary-element-light));
+	color: var(--cn-segment-active-color, var(--color-primary-element-light-text));
+}
+
+.cn-index-segment-switch .cn-index-segment-switch__button:focus-visible {
+	position: relative;
+	z-index: 2;
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: 1px;
+}

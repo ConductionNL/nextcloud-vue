@@ -180,6 +180,10 @@ export default {
 				title: template.replace('{actor}', actor),
 				text: String(readVisibleWhenPath(change, this.textField) ?? ''),
 			}
+			/**
+			 * @event change A change by someone else arrived and is shown; the payload is the change.
+			 * @type {object}
+			 */
 			this.$emit('change', change)
 			if (this.refreshOnChange) {
 				emit('cn:page:refresh', {})

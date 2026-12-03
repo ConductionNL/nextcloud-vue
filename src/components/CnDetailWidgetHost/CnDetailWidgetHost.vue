@@ -67,13 +67,15 @@
 		<CnWidgetWrapper
 			v-if="missingApp"
 			:headerWrap="widget.headerWrap === true"
+			v-bind="cardFold"
 			:title="widgetTitle"
 			:subtitle="widgetSubtitle"
 			:chromeless="isBare"
 			titleIconPosition="left"
 			:titleTone="widgetTitleTone"
 			:showRefresh="false"
-			:showRequestFeature="false">
+			:showRequestFeature="false"
+			@toggleCollapse="onCardFold">
 			<template v-if="widget && widget.icon" #title-icon>
 				<CnIcon :name="widget.icon" :size="20" />
 			</template>
@@ -177,6 +179,7 @@
 		<CnWidgetWrapper
 			v-else-if="wrapsMountLeaf"
 			:headerWrap="widget.headerWrap === true"
+			v-bind="cardFold"
 			:title="leafCardTitle"
 			:showTitle="leafCardTitle !== ''"
 			titleIconPosition="left"
@@ -186,7 +189,8 @@
 			:showRequestFeature="false"
 			:headerLink="cardHeaderLink"
 			class="cn-detail-page__leaf-card"
-			data-testid="cn-detail-widget-leaf-card">
+			data-testid="cn-detail-widget-leaf-card"
+			@toggleCollapse="onCardFold">
 			<template v-if="leafCardIcon" #title-icon>
 				<CnIcon :name="leafCardIcon" :size="20" />
 			</template>
@@ -231,6 +235,7 @@
 		<CnWidgetWrapper
 			v-else-if="wrapsLeafTab"
 			:headerWrap="widget.headerWrap === true"
+			v-bind="cardFold"
 			:title="leafCardTitle"
 			:showTitle="leafCardTitle !== ''"
 			:subtitle="widgetSubtitle"
@@ -240,7 +245,8 @@
 			:showRefresh="false"
 			:showRequestFeature="false"
 			class="cn-detail-page__leaf-card"
-			data-testid="cn-detail-widget-tab-card">
+			data-testid="cn-detail-widget-tab-card"
+			@toggleCollapse="onCardFold">
 			<template v-if="leafCardIcon" #title-icon>
 				<CnIcon :name="leafCardIcon" :size="20" />
 			</template>
@@ -292,6 +298,7 @@
 		<CnWidgetWrapper
 			v-else-if="renderer && isContentOnly && !isBare"
 			:headerWrap="widget.headerWrap === true"
+			v-bind="cardFold"
 			:title="widget.title || ''"
 			:subtitle="rendererHeader.subtitle || widgetSubtitle"
 			titleIconPosition="left"
@@ -300,7 +307,8 @@
 			:showRefresh="false"
 			:showRequestFeature="false"
 			:headerLink="cardHeaderLink"
-			class="cn-detail-page__catalog-card">
+			class="cn-detail-page__catalog-card"
+			@toggleCollapse="onCardFold">
 			<template v-if="widget.icon" #title-icon>
 				<CnIcon :name="widget.icon" :size="20" />
 			</template>
@@ -419,6 +427,7 @@
 		<CnWidgetWrapper
 			v-else-if="renderer && isCard && !isBare"
 			:headerWrap="widget.headerWrap === true"
+			v-bind="cardFold"
 			:title="widget.title || content.title || ''"
 			:subtitle="widgetSubtitle"
 			:showTitle="effectiveShowCardTitle"
@@ -429,7 +438,8 @@
 			:showRefresh="false"
 			:showRequestFeature="false"
 			:headerLink="cardHeaderLink"
-			class="cn-detail-page__card-fit">
+			class="cn-detail-page__card-fit"
+			@toggleCollapse="onCardFold">
 			<template v-if="widget.icon" #title-icon>
 				<CnIcon :name="widget.icon" :size="20" />
 			</template>
@@ -458,6 +468,7 @@
 		<CnWidgetWrapper
 			v-else-if="renderer && wrapsChart"
 			:headerWrap="widget.headerWrap === true"
+			v-bind="cardFold"
 			:title="widget.title || ''"
 			:subtitle="widgetSubtitle"
 			titleIconPosition="left"
@@ -467,7 +478,8 @@
 			:showRequestFeature="false"
 			:headerLink="cardHeaderLink"
 			class="cn-detail-page__card-fit"
-			data-testid="cn-detail-widget-chart-card">
+			data-testid="cn-detail-widget-chart-card"
+			@toggleCollapse="onCardFold">
 			<template v-if="widget.icon" #title-icon>
 				<CnIcon :name="widget.icon" :size="20" />
 			</template>
@@ -486,6 +498,7 @@
 		<CnWidgetWrapper
 			v-else-if="renderer && wrapsConsumerWidget"
 			:headerWrap="widget.headerWrap === true"
+			v-bind="cardFold"
 			:title="widget.title || ''"
 			:subtitle="rendererHeader.subtitle || widgetSubtitle"
 			:showTitle="effectiveShowCardTitle"
@@ -496,7 +509,8 @@
 			:showRequestFeature="false"
 			:headerLink="cardHeaderLink"
 			class="cn-detail-page__consumer-card"
-			data-testid="cn-detail-widget-consumer-card">
+			data-testid="cn-detail-widget-consumer-card"
+			@toggleCollapse="onCardFold">
 			<template v-if="widget.icon" #title-icon>
 				<CnIcon :name="widget.icon" :size="20" />
 			</template>
@@ -550,6 +564,7 @@
 		<CnWidgetWrapper
 			v-else-if="renderer && wrapsSections"
 			:headerWrap="widget.headerWrap === true"
+			v-bind="cardFold"
 			:title="widget.title"
 			:subtitle="widgetSubtitle"
 			:showTitle="effectiveShowCardTitle"
@@ -560,7 +575,8 @@
 			:showRequestFeature="false"
 			:headerLink="cardHeaderLink"
 			class="cn-detail-page__sections-card"
-			data-testid="cn-detail-widget-sections-card">
+			data-testid="cn-detail-widget-sections-card"
+			@toggleCollapse="onCardFold">
 			<template v-if="widget.icon" #title-icon>
 				<CnIcon :name="widget.icon" :size="20" />
 			</template>
@@ -607,12 +623,14 @@
 		<CnWidgetWrapper
 			v-else-if="renderer && wrapsSelfTitledWidget"
 			:headerWrap="widget.headerWrap === true"
+			v-bind="cardFold"
 			:showTitle="false"
 			:showActions="false"
 			:showRefresh="false"
 			:showRequestFeature="false"
 			class="cn-detail-page__self-titled-card"
-			data-testid="cn-detail-widget-self-titled-card">
+			data-testid="cn-detail-widget-self-titled-card"
+			@toggleCollapse="onCardFold">
 			<component
 				:is="renderer"
 				ref="renderer"
@@ -1031,6 +1049,11 @@ export default {
 			rendererHeader: { link: null, note: '', subtitle: '', actions: [], pill: null, count: null, empty: null, menuActions: [] },
 			/** The notices this card's actions answered, newest last. */
 			runtimeNotices: [],
+			/**
+			 * Whether a `collapsible` card is folded to its header. Starts at
+			 * the definition's `collapsed` and lasts for the visit.
+			 */
+			cardFolded: this.widget?.collapsed === true,
 		}
 	},
 
@@ -1042,6 +1065,21 @@ export default {
 		 */
 		isBare() {
 			return this.chrome === 'bare'
+		},
+
+		/**
+		 * The fold props for the card this host draws (`collapsible` and
+		 * `collapsed` on the widget definition). A bare widget has no card to
+		 * fold, and a widget without `collapsible` is drawn open as before.
+		 *
+		 * @return {object} `{ collapsible, collapsed }`, or an empty object.
+		 * @spec openspec/changes/detail-card-folds/specs/detail-page/spec.md#requirement-a-detail-card-can-fold-to-its-header
+		 */
+		cardFold() {
+			if (this.isBare || this.widget?.collapsible !== true) {
+				return {}
+			}
+			return { collapsible: true, collapsed: this.cardFolded }
 		},
 
 		/**
@@ -2027,6 +2065,18 @@ export default {
 				this.publishOwnPanelActions()
 			},
 		},
+
+		'widget.collapsed': {
+			/**
+			 * A new definition that says otherwise folds or opens the card again.
+			 *
+			 * @param {boolean|undefined} collapsed The definition's `collapsed`.
+			 * @spec openspec/changes/detail-card-folds/specs/detail-page/spec.md#requirement-a-detail-card-can-fold-to-its-header
+			 */
+			handler(collapsed) {
+				this.cardFolded = collapsed === true
+			},
+		},
 	},
 
 	/**
@@ -2050,6 +2100,16 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The card's fold chevron was clicked.
+		 *
+		 * @param {boolean} folded Whether the card is now folded.
+		 * @spec openspec/changes/detail-card-folds/specs/detail-page/spec.md#requirement-a-detail-card-can-fold-to-its-header
+		 */
+		onCardFold(folded) {
+			this.cardFolded = folded === true
+		},
+
 		/**
 		 * A notice raised on the page channel for this card (`widgetId`).
 		 *
