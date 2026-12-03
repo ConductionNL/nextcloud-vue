@@ -80,6 +80,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
+import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
 import { isSafeRelativePath } from '../../utils/widgetUrl.js'
 import { isCustomIconUrl } from '../CnWidgetGrid/widgetIcons.js'
 
@@ -315,7 +316,7 @@ export default {
 		 */
 		shortUrl(url) {
 			return typeof url === 'string'
-				? url.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '')
+				? stripTrailingSlashes(url.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, ''))
 				: ''
 		},
 

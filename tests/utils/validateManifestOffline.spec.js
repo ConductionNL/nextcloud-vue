@@ -135,6 +135,11 @@ describe('offline manifest readers', () => {
 		expect(isObjectUrlFor('', 'toezicht', 'report')).toBe(false)
 	})
 
+	it('reads an object URL with trailing slashes as the same URL', () => {
+		expect(isObjectUrlFor('/apps/openregister/api/objects/toezicht/report///', 'toezicht', 'report')).toBe(true)
+		expect(isObjectUrlFor('/apps/openregister/api/objects/toezicht/report' + '/'.repeat(50000) + 'x', 'toezicht', 'report')).toBe(false)
+	})
+
 	it('lists only the offline forms the validator accepts', () => {
 		const m = manifest({ forms: ['inspection-report', 'inspections', 'missing'] })
 		expect(offlineForms(m)).toEqual([{ id: 'inspection-report', register: 'toezicht', schema: 'report' }])

@@ -207,7 +207,6 @@
 import { translate as t } from '@nextcloud/l10n'
 import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
 import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
-import { isPrototypeKey } from '../../utils/prototypeKeys.js'
 import { asWidgetText, hasWidgetText } from '../../utils/widgetText.js'
 import { isSafeRelativePath } from '../../utils/widgetUrl.js'
 
@@ -535,7 +534,8 @@ export default {
 				return
 			}
 			const link = section.links[linkIndex]
-			if (!link || isPrototypeKey(field)) {
+			// Compared inline because CodeQL does not follow an imported guard.
+			if (!link || field === '__proto__' || field === 'constructor' || field === 'prototype') {
 				return
 			}
 			link[field] = value
