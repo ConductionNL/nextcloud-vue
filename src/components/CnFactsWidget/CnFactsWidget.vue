@@ -511,7 +511,7 @@ export default {
 		 *   A `line` or `text` with `joinPrevious: true` is written on after the line or text just before it, as one paragraph (`joinSeparator`, default a space); with none before it, it stands alone. A text joined with a line break (`joinSeparator: "\n"`) keeps it: two address lines as one block.
 		 *   A row with `inline: true` spans both columns as one line, the label, the value and its buttons side by side (a masked BSN with Show).
 		 *   A row's `format` may also be `email`, `phone` or `url` (a link) or `masked` (the last four characters; `reveal: true` adds Show, which unmasks the record's value; `reveal: { url, path? }` makes Show ask the server for the value at `url` (tokens resolved), read at `path` (else the entry's path), so a server that answers the mask can check and record the reveal). `copy: true` adds a copy button; `icon` replaces the label.
-		 *   A part may be `{ text }`, a constant; a `line` or `text` entry without `path` or `parts` shows its `text`.
+		 *   A part may be `{ text }`, a constant; a `line` or `text` entry without `path` or `parts` shows its `text`. A part may be `{ countFrom, phrase? }`, the total of that list (as an entry's `countFrom`), so one row reads "5 of 5 tenderers, signed"; the line stays empty until every count in it is read.
 		 *   `resolve: { register, schema, labelField? }` on an entry or a part turns a value that is a reference (an id, or a list of ids) into the label of the referenced object (`labelField`, else `title`, then `name`): the case type or status of a task shows its name, not its uuid. The ids are fetched once per register and schema through the object store and shared by every facts widget on the page; the entry stays empty until its label is known, and when no label can be read. A resolved value works as a pill too: `map` is applied to the resolved label, and `variantMap` / `colorMap` look the tone up by the value of `resolve.toneField` on the referenced object when that is set (a status named by its `name`, coloured by its `state`), then by the resolved label, then by the stored value.
 		 *   `route` (`{ name, params?, query? }`, `@source.<path>` in a param) on a `title` or a `row` links its value to that route; a param that does not fill leaves it plain. `nameField` with `nameMap` picks the route name by the record's value at `nameField` (a person requester to ContactDetail, a company to OrganisationDetail); a value missing from the map links nowhere. The foot `link.route` takes the same.
 		 *   A lead's `title` or `subtitle` may be `{ firstOf: [spec, ...] }`: the first spec that gives text ("Logged in with DigiD", else the requester's kind).
@@ -709,7 +709,9 @@ export default {
 		 */
 		countSources() {
 			const linkCount = this.content?.link?.countFrom
-			return [...this.entries.map((field) => field && field.countFrom), linkCount]
+			const partCounts = (parts) => (Array.isArray(parts) ? parts : [])
+				.flatMap((part) => (part && typeof part === 'object' ? [part.countFrom, ...partCounts(part.parts)] : []))
+			return [...this.entries.flatMap((field) => (field ? [field.countFrom, ...partCounts(field.parts)] : [])), linkCount]
 				.filter((countFrom) => countFrom && typeof countFrom === 'object' && countFrom.register && countFrom.schema)
 		},
 
@@ -2162,9 +2164,17 @@ export default {
 		 */
 		lineValue(record, field) {
 			const separator = typeof field.separator === 'string' ? field.separator : ' · '
+			// A line that counts ("5 of 5 tenderers") says nothing until every count is known.
+			if (field.parts.some((part) => this.partCountUnknown(part))) {
+				return ''
+			}
 			return field.parts
 				.map((part) => {
 					const spec = typeof part === 'string' ? { path: part } : (part || {})
+					// A counted part (`{ countFrom, phrase? }`): the list's total.
+					if (spec.countFrom && typeof spec.countFrom === 'object') {
+						return this.phraseOf(String(this.counts[this.countKey(spec.countFrom)]), spec)
+					}
 					// A constant part (`{ text }`): "Handelsregister" after the legal form.
 					if (!spec.path && typeof spec.text === 'string') {
 						return this.tr(spec.text)
@@ -2186,6 +2196,23 @@ export default {
 				})
 				.filter((value) => value !== '')
 				.join(separator)
+		},
+
+		/**
+		 * Whether a part (or a part of its group) counts a list whose total is not read yet.
+		 *
+		 * @param {object|string} part The part.
+		 * @return {boolean}
+		 * @spec openspec/changes/facts-part-count/specs/facts-widget/spec.md#requirement-a-facts-part-can-count-a-related-list
+		 */
+		partCountUnknown(part) {
+			if (!part || typeof part !== 'object') {
+				return false
+			}
+			if (part.countFrom && typeof part.countFrom === 'object' && !Number.isFinite(this.counts[this.countKey(part.countFrom)])) {
+				return true
+			}
+			return Array.isArray(part.parts) && part.parts.some((inner) => this.partCountUnknown(inner))
 		},
 
 		/**
