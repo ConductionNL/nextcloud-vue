@@ -2581,16 +2581,18 @@ export default {
 	font-weight: 600;
 }
 
+/* A placement can recolour a date variant through --cn-cell-date-<variant>-color
+   (unset: the Nextcloud text variant, as before). */
 .cn-cell-renderer__date--success {
-	color: var(--color-text-success, var(--color-success-text));
+	color: var(--cn-cell-date-success-color, var(--color-text-success, var(--color-success-text)));
 }
 
 .cn-cell-renderer__date--warning {
-	color: var(--color-text-warning, var(--color-warning-text));
+	color: var(--cn-cell-date-warning-color, var(--color-text-warning, var(--color-warning-text)));
 }
 
 .cn-cell-renderer__date--error {
-	color: var(--color-text-error, var(--color-error-text));
+	color: var(--cn-cell-date-error-color, var(--color-text-error, var(--color-error-text)));
 }
 
 .cn-cell-renderer__date--muted {

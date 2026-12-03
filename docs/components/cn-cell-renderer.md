@@ -82,7 +82,7 @@ Without a user id the cell shows the initials of the name, such as "PV" for "Pie
 }
 ```
 
-Each rule compares the number of days until the date: `0` is today, a negative number is overdue. The first rule that matches wins. `variant` is `success`, `warning`, `error` or `default`. A date that matched a rule is also set in a heavier weight, so the signal does not rest on colour alone. The same rules are available as [`resolveDateVariant`](../utilities/resolve-date-variant.md), for a board card or any other place a deadline shows.
+Each rule compares the number of days until the date: `0` is today, a negative number is overdue. The first rule that matches wins. `variant` is `success`, `warning`, `error` or `default`. A date that matched a rule is also set in a heavier weight, so the signal does not rest on colour alone. A surrounding element can recolour a variant with `--cn-cell-date-success-color`, `--cn-cell-date-warning-color` or `--cn-cell-date-error-color` (for a widget: `styleConfig.cssVars`); unset, the Nextcloud text colour of that variant is used. The same rules are available as [`resolveDateVariant`](../utilities/resolve-date-variant.md), for a board card or any other place a deadline shows.
 
 Under the board look (`look: "board"`) a date cell, the `"date"` widget without `showTime` or `timeOnly` and a schema `date` / `date-time` property alike, reads the board's short form: day and short month in the user's language ("5 okt"), with the year only outside the current year ("14 feb 2024"). The full date is the tooltip. Without the look nothing changes.
 
