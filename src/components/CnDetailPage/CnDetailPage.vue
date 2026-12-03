@@ -3204,8 +3204,9 @@ export default {
 		 * like a `visibleWhen` field: `@context.caseType.tabs` reads the list a
 		 * case type keeps. A non-empty list of tab ids (a tab's `id`, else its
 		 * `widgetId`, or the string entry itself) keeps those tabs in that
-		 * order and leaves the rest out. Any other value keeps the declared
-		 * tabs. Edit mode shows them all.
+		 * order and leaves the rest out. An entry `{ id, label }` also renames
+		 * that tab (a string, or a language map). Any other value keeps the
+		 * declared tabs. Edit mode shows them all.
 		 *
 		 * @spec openspec/changes/detail-tabs-from/specs/detail-page/spec.md#requirement-a-record-can-pick-its-tabs-and-their-order
 		 */
@@ -6374,7 +6375,29 @@ export default {
 				return null
 			}
 			const ids = readVisibleWhenPath(this.widgetVisibilityData, this.tabsFrom)
-			return Array.isArray(ids) && ids.length > 0 ? ids.map((id) => String(id)) : null
+			return Array.isArray(ids) && ids.length > 0 ? ids.map((id) => String(id && typeof id === 'object' ? (id.id ?? '') : id)) : null
+		},
+
+		/**
+		 * The labels `tabsFrom` gives its tabs: an entry `{ id, label }` names
+		 * that tab its own way for this record (a string, or a language map in
+		 * the user's language). Plain id entries keep the tab's own label.
+		 *
+		 * @spec openspec/changes/tabs-from-labels/specs/detail-page/spec.md#requirement-a-record-can-name-the-tabs-it-picks
+		 * @return {{[id: string]: string}} The labels by tab id.
+		 */
+		pickedTabLabels() {
+			if (!this.pickedTabIds) {
+				return {}
+			}
+			const labels = {}
+			for (const entry of readVisibleWhenPath(this.widgetVisibilityData, this.tabsFrom)) {
+				const label = entry && typeof entry === 'object' ? languageMapText(entry.label) : ''
+				if (label !== '') {
+					labels[String(entry.id ?? '')] = label
+				}
+			}
+			return labels
 		},
 
 		/**
@@ -7118,11 +7141,29 @@ export default {
 				if (!widget || widget.type !== 'tabs' || !Array.isArray(widget.content?.tabs)) {
 					return widget
 				}
+				const labels = this.pickedTabLabels
 				const tabs = ids
 					.map((id) => widget.content.tabs.find((tab) => idOf(tab) === id))
 					.filter(Boolean)
+					.map((tab) => this.labelledTab(tab, labels[idOf(tab)]))
 				return tabs.length > 0 ? { ...widget, content: { ...widget.content, tabs } } : widget
 			})
+		},
+
+		/**
+		 * A picked tab with the label its record gives it; a tab written as a
+		 * plain widget id becomes `{ id, widgetId, label }` for that.
+		 *
+		 * @spec openspec/changes/tabs-from-labels/specs/detail-page/spec.md#requirement-a-record-can-name-the-tabs-it-picks
+		 * @param {string|object} tab The declared tab.
+		 * @param {string|undefined} label The record's label for it.
+		 * @return {string|object} The tab.
+		 */
+		labelledTab(tab, label) {
+			if (!label) {
+				return tab
+			}
+			return typeof tab === 'string' ? { id: tab, widgetId: tab, label } : { ...tab, label }
 		},
 
 		/**

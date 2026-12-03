@@ -24,6 +24,7 @@ const CASE_TYPES = {
 	'ct-plain': { id: 'ct-plain' },
 	'ct-empty': { id: 'ct-empty', tabs: [] },
 	'ct-tender': { id: 'ct-tender', tabs: ['submissions', 'publications', 'files', 'history', 'unknown'] },
+	'ct-grant': { id: 'ct-grant', tabs: ['overview', { id: 'files', label: { nl: 'Documenten', en: 'Documents' } }, { id: 'publications', label: 'Decisions' }, { id: 'history' }] },
 }
 
 const TABS = {
@@ -122,6 +123,18 @@ describe('CnDetailPage: a record picks its tabs and their order', () => {
 			await flushPromises()
 			expect(tabIds(w)).toEqual(['overview', 'files', 'submissions', 'publications', 'history'])
 		}
+	})
+
+	it('🔴 renames the tabs the record names, in the user\'s language, and keeps the others\' labels', async () => {
+		const w = mountPage('ct-grant')
+		await flushPromises()
+		expect(tabIds(w)).toEqual(['overview', 'files', 'publications', 'history'])
+		const labels = w.vm.bodyGridWidgets.find((widget) => widget.id === 'case-tabs').content.tabs.map((tab) => tab.label)
+		expect(labels[0]).toBe('Overview')
+		expect(['Documenten', 'Documents']).toContain(labels[1])
+		expect(labels[2]).toBe('Decisions')
+		expect(labels[3]).toBe('History')
+		expect(TABS.content.tabs[1]).toBe('files')
 	})
 
 	it('changes nothing without tabsFrom, and never mutates the declared widget', async () => {
