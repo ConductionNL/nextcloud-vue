@@ -498,58 +498,68 @@
 	content: none;
 }
 
-/* "More…" looks like a closed folder tab. */
-.cn-look-board .cn-tabs--board .cn-tabs__fit-more {
-	background-color: var(--color-background-dark);
-	border: 1px solid var(--color-border);
-	border-bottom: none;
-	border-radius: 8px 8px 0 0;
-	box-sizing: border-box;
-	block-size: 37px;
-	flex-shrink: 0;
-	margin-bottom: -1px;
+/* The last tab ("More", or the hidden section it carries) is an ordinary
+   folder tab with a 16px chevron after its label. */
+.cn-look-board .cn-tabs--board .cn-tabs__more-chevron {
+	align-items: center;
+	display: inline-flex;
+	margin-inline-start: 6px;
+	vertical-align: middle;
 }
 
-.cn-look-board .cn-tabs--board .cn-tabs__fit-more .button-vue {
-	--button-padding: 12px;
-	background-color: transparent;
-	border-radius: 8px 8px 0 0;
-	block-size: 36px;
-	font-weight: 400;
-	min-height: 0;
+/* The hidden sections' menu: Nextcloud's popover menu, left-aligned under
+   the last tab; each item reads its label first and its count at the right. */
+.cn-look-board .cn-tabs__fit-menu {
+	background-color: var(--color-main-background);
+	border-radius: var(--border-radius-large, 8px);
+	box-shadow: 0 1px 10px var(--color-box-shadow);
+	list-style: none;
+	margin: 0;
+	min-width: 200px;
+	padding: 4px;
+	position: fixed;
+	z-index: 10000;
 }
 
-/* The label reads first and the chevron follows it, as on a picked tab. */
-.cn-look-board .cn-tabs--board .cn-tabs__fit-more .button-vue__wrapper {
-	flex-direction: row-reverse;
-}
-
-.cn-look-board .cn-tabs--board .cn-tabs__fit-more .button-vue__text {
+.cn-look-board .cn-tabs__fit-menu-item {
+	align-items: center;
+	background: transparent;
+	border: none;
+	border-radius: var(--border-radius-element, 8px);
+	color: var(--color-main-text);
+	cursor: pointer;
+	display: flex;
 	font-size: 14px;
 	font-weight: 400;
+	gap: 12px;
+	justify-content: space-between;
+	margin: 0;
+	min-height: 34px;
+	padding: 0 12px;
+	text-align: start;
+	width: 100%;
 }
 
-/* Joined to the picked (open) tab: one tab, open, its chevron at the end. */
-.cn-look-board .cn-tabs--board .cn-tabs__nav-item.cn-tabs__nav-item--picked {
-	border-inline-end: none;
-	border-start-end-radius: 0;
-	padding-inline-end: 4px;
+.cn-look-board .cn-tabs__fit-menu-item:hover,
+.cn-look-board .cn-tabs__fit-menu-item:focus-visible {
+	background-color: var(--color-background-hover);
 }
 
-.cn-look-board .cn-tabs--board .cn-tabs__fit-more.cn-tabs__fit-more--joined {
-	background-color: var(--color-main-background);
-	border-bottom: 1px solid var(--color-main-background);
-	border-inline-start: none;
-	border-start-start-radius: 0;
-	block-size: 38px;
-	margin-inline-start: -4px;
-	position: relative;
-	z-index: 1;
+.cn-look-board .cn-tabs__fit-menu-item[disabled] {
+	cursor: default;
+	opacity: .5;
 }
 
-.cn-look-board .cn-tabs--board .cn-tabs__fit-more.cn-tabs__fit-more--joined .button-vue {
-	--button-padding: 0;
-	border-start-start-radius: 0;
+.cn-look-board .cn-tabs__fit-menu-item .cn-tabs__count {
+	background-color: var(--color-border);
+	border-radius: 10px;
+	color: var(--cn-board-text-soft, var(--color-text-maxcontrast));
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 20px;
+	min-width: 20px;
+	padding: 0 6px;
+	text-align: center;
 }
 
 /* The same for a segmented strip (a tabs widget with `variant: "segmented"`):

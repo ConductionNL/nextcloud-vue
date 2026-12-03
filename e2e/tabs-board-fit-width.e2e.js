@@ -67,41 +67,65 @@ test('nine tabs at 1400px: all on one row, no menu', async ({ page }) => {
 	expect(g.more).toBeNull()
 })
 
-test('nine tabs at 820px: one row, the rest under "More…" on the last tab', async ({ page }) => {
+test('nine tabs at 820px: one row, the rest under a last More tab', async ({ page }) => {
 	await openHarness(page, 820)
 	const g = await geometry(page)
-	expect(g.tabs.length).toBeGreaterThan(2)
+	expect(g.tabs.length).toBeGreaterThan(3)
 	expect(g.tabs.length).toBeLessThan(9)
 	expect(new Set(g.tabs.map((t) => t.top)).size).toBe(1)
-	expect(g.more).not.toBeNull()
-	expect(g.more.right).toBeLessThanOrEqual(g.stripRight + 0.5)
-	expect(g.more.left).toBeGreaterThanOrEqual(g.tabs[g.tabs.length - 1].right)
-	await expect(page.locator('.tabs-fit .cn-tabs__fit-more')).toContainText('More…')
+	expect(g.tabs[g.tabs.length - 1].text).toBe('More')
+	expect(g.tabs[g.tabs.length - 1].right).toBeLessThanOrEqual(g.stripRight + 0.5)
 	await page.screenshot({ path: test.info().outputPath('fit-820.png'), clip: { x: 0, y: 0, width: 880, height: 140 } })
 })
 
-test('picking Contactpersonen draws it last, joined to the menu, still one row', async ({ page }) => {
+test('the menu lists the hidden sections, left-aligned under More', async ({ page }) => {
 	await openHarness(page, 820)
-	await page.locator('.tabs-fit [data-testid="cn-tabs-fit-more"] button').first().click()
+	await page.getByRole('tab', { name: 'More' }).click()
+	const menu = page.getByRole('menu')
+	await expect(menu).toBeVisible()
+	const items = await page.getByRole('menuitem').allTextContents()
+	expect(items.map((t) => t.replace(/\s+/g, ' ').trim()).at(-1)).toBe('Historie')
+	const [tab, box] = await Promise.all([page.getByRole('tab', { name: 'More' }).boundingBox(), menu.boundingBox()])
+	expect(Math.abs(box.x - tab.x)).toBeLessThan(1)
+	await expect(page.getByRole('menuitem').first()).toBeFocused()
+	await page.screenshot({ path: test.info().outputPath('fit-820-menu.png'), clip: { x: 0, y: 0, width: 880, height: 300 } })
+	await page.keyboard.press('Escape')
+	await expect(menu).toHaveCount(0)
+	await expect(page.getByRole('tab', { name: 'More' })).toBeFocused()
+})
+
+test('picking Contactpersonen: the last tab takes its name, the others stay put', async ({ page }) => {
+	await openHarness(page, 820)
+	const before = await geometry(page)
+	await page.getByRole('tab', { name: 'More' }).click()
 	await page.getByRole('menuitem', { name: /Contactpersonen/ }).click()
 	await expect(page.locator('.tabs-fit .tabs-fit__panel:visible')).toHaveText('Contactpersonen panel')
 	const g = await geometry(page)
 	expect(g.tabs[g.tabs.length - 1].text).toBe('Contactpersonen 3')
-	expect(new Set([...g.tabs.map((t) => t.top), g.more.top]).size).toBeLessThanOrEqual(2)
-	expect(g.more.right).toBeLessThanOrEqual(g.stripRight + 0.5)
-	// Joined: the chevron starts where the picked tab ends.
-	expect(Math.abs(g.more.left - g.tabs[g.tabs.length - 1].right)).toBeLessThan(1.5)
+	expect(g.tabs.slice(0, -1).map((t) => [t.text, t.top])).toEqual(before.tabs.slice(0, -1).map((t) => [t.text, t.top]))
+	expect(g.tabs[g.tabs.length - 1].right).toBeLessThanOrEqual(g.stripRight + 0.5)
 	await expect(page.locator('.tabs-fit [role="tab"][aria-selected="true"]')).toHaveText(/Contactpersonen/)
 	await page.screenshot({ path: test.info().outputPath('fit-820-picked.png'), clip: { x: 0, y: 0, width: 880, height: 140 } })
+	// Opened, the last tab still ends inside the strip.
+	await page.getByRole('tab', { name: 'Overzicht' }).click()
+	await expect(page.locator('.tabs-fit [role="tab"]').last()).toHaveText(/Contactpersonen/)
+	await expect(page.locator('.tabs-fit [role="tab"]').last()).toHaveAttribute('aria-selected', 'false')
+	await page.screenshot({ path: test.info().outputPath('fit-820-kept.png'), clip: { x: 0, y: 0, width: 880, height: 140 } })
 })
 
-test('"More…" is as tall as a closed tab and sits on the same line', async ({ page }) => {
-	await openHarness(page, 820)
-	const box = await page.evaluate(() => {
-		const closed = document.querySelector('.tabs-fit [role="tab"][aria-selected="false"]').getBoundingClientRect()
-		const more = document.querySelector('.tabs-fit .cn-tabs__fit-more').getBoundingClientRect()
-		return { closedTop: closed.top, closedBottom: closed.bottom, moreTop: more.top, moreBottom: more.bottom }
-	})
-	expect(Math.abs(box.moreTop - box.closedTop)).toBeLessThan(1)
-	expect(Math.abs(box.moreBottom - box.closedBottom)).toBeLessThan(1)
+test('every hidden section, opened as the last tab, still ends inside the strip', async ({ page }) => {
+	for (const width of [700, 820, 1000]) {
+		await openHarness(page, width)
+		await page.locator('.tabs-fit [data-testid="cn-tabs-fit-more"]').click()
+		const names = (await page.locator('.cn-tabs__fit-menu-label').allTextContents()).map((t) => t.trim())
+		await page.keyboard.press('Escape')
+		for (const name of names) {
+			await page.locator('.tabs-fit [data-testid="cn-tabs-fit-more-chevron"]').click()
+			await page.locator('.cn-tabs__fit-menu-label', { hasText: name }).click()
+			const g = await geometry(page)
+			expect(g.tabs[g.tabs.length - 1].text.startsWith(name)).toBe(true)
+			expect(g.tabs[g.tabs.length - 1].right).toBeLessThanOrEqual(g.stripRight + 0.5)
+			expect(new Set(g.tabs.map((t) => t.top)).size).toBeLessThanOrEqual(2)
+		}
+	}
 })
