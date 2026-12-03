@@ -163,6 +163,7 @@ export default {
 		 * `"{title}: {subtitle}"` and `"{since|relative:time-today}"`) write an
 		 * item's title and grey line from its fields; `{since}` is the moment in
 		 * its numeric `sinceId` (seconds). Default: the item's title and subtitle.
+		 * `itemSort: 'newest'` lists the items newest `since` first.
 		 *
 		 * @type {object}
 		 */
@@ -285,7 +286,14 @@ export default {
 		 * @return {object[]} the items.
 		 */
 		shownItems() {
-			const kept = this.hasExclusions ? this.items.filter((item) => !this.isExcluded(item)) : this.items
+			let kept = this.hasExclusions ? this.items.filter((item) => !this.isExcluded(item)) : this.items
+			// `content.itemSort: 'newest'`: newest `since` first, items without one last.
+			if (this.sortsNewest) {
+				kept = kept
+					.map((item, index) => ({ item, index, since: this.itemFields(item).since }))
+					.sort((a, b) => ((b.since ?? -Infinity) - (a.since ?? -Infinity)) || (a.index - b.index))
+					.map((entry) => entry.item)
+			}
 			return this.itemLimit > 0 ? kept.slice(0, this.itemLimit) : kept
 		},
 
@@ -328,6 +336,17 @@ export default {
 		 */
 		isMarked() {
 			return Boolean(this.content && this.content.itemLayout === 'marked')
+		},
+
+		/**
+		 * `content.itemSort: 'newest'`: the items newest first by the moment of
+		 * their numeric `sinceId`, whatever order the providing app sent.
+		 *
+		 * @spec openspec/changes/nc-widget-item-sort/specs/nc-widget-item-sort/spec.md#requirement-a-nextcloud-widget-can-list-its-items-newest-first
+		 * @return {boolean}
+		 */
+		sortsNewest() {
+			return Boolean(this.content && this.content.itemSort === 'newest')
 		},
 
 		/**
@@ -541,7 +560,7 @@ export default {
 			// Leaving items out works on the API list only, so it skips native too.
 			// So does the marked row layout: the native markup cannot take it.
 			// Item templates write the API list's rows, so they skip native too.
-			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked && !this.hasItemTemplates) {
+			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked && !this.hasItemTemplates && !this.sortsNewest) {
 				const callback = this.resolveNativeCallback()
 				if (typeof callback === 'function') {
 					this.mountNative(callback)
