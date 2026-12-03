@@ -11,6 +11,13 @@ import CnLinksWidget from '@/components/CnLinksWidget/CnLinksWidget.vue'
 import CnLinksWidgetForm from '@/components/CnLinksWidgetForm/CnLinksWidgetForm.vue'
 
 describe('CnLinksWidget renderer', () => {
+	it('shortens a link address without its scheme, www. and trailing slashes', () => {
+		const { shortUrl } = CnLinksWidget.methods
+		expect(shortUrl('https://www.example.nl/a///')).toBe('example.nl/a')
+		expect(shortUrl('/' + '/'.repeat(50000) + 'x')).toBe('/' + '/'.repeat(50000) + 'x')
+		expect(shortUrl(null)).toBe('')
+	})
+
 	it('renders the empty state with no sections', () => {
 		const wrapper = mount(CnLinksWidget, { propsData: { content: { sections: [] } } })
 		expect(wrapper.find('.cn-links-widget__empty').exists()).toBe(true)

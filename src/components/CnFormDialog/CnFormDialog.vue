@@ -4590,18 +4590,21 @@ export default {
 				return
 			}
 			const [head, ...rest] = key.split('.')
-			if (isPrototypeKey(head) || rest.some(isPrototypeKey)) {
+			const leaf = rest.pop()
+			// The leaf is compared inline because CodeQL does not follow an imported guard.
+			if (leaf === '__proto__' || leaf === 'constructor' || leaf === 'prototype'
+				|| isPrototypeKey(head) || rest.some(isPrototypeKey)) {
 				return
 			}
 			const clone = JSON.parse(JSON.stringify(this.formData[head] ?? {}))
 			let cur = clone
-			rest.slice(0, -1).forEach((k) => {
+			rest.forEach((k) => {
 				if (cur[k] === null || typeof cur[k] !== 'object') {
 					cur[k] = {}
 				}
 				cur = cur[k]
 			})
-			cur[rest[rest.length - 1]] = value
+			cur[leaf] = value
 			this.updateField(head, clone)
 		},
 

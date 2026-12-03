@@ -36,9 +36,13 @@ import CnConfirmDialog from '../../src/dialogs/CnConfirmDialog.vue'
  * @return {string} Normalised HTML.
  */
 function markup(wrapper) {
-	return wrapper.html()
-		.replace(/ data-v-[0-9a-f]+(="")?/g, '')
-		.replace(/<!--\s[\s\S]*?-->/g, '')
+	let html = wrapper.html().replace(/ data-v-[0-9a-f]+(="")?/g, '')
+	let previous
+	do {
+		previous = html
+		html = html.replace(/<!--\s[\s\S]*?-->/g, '')
+	} while (html !== previous)
+	return html
 }
 
 const looks = ['nextcloud', 'board']
