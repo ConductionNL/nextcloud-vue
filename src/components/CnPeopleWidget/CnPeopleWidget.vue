@@ -112,7 +112,7 @@
 					<span
 						v-if="showStatus && layout !== 'grid'"
 						class="cn-people-widget__status"
-						:class="`cn-people-widget__status--${statusOf(user).tone}`"
+						:class="[`cn-people-widget__status--${statusOf(user).tone}`, { 'cn-people-widget__status--dot': statusMarker === 'dot' }]"
 						data-testid="cn-people-status">
 						{{ statusOf(user).label }}
 					</span>
@@ -171,6 +171,8 @@ const NEW_UNTIL_DEFAULT = 14
 // A status that counts as present; offline and invisible do not.
 const PRESENT_STATUSES = ['online', 'away', 'dnd', 'busy']
 const STATUS_TONES = { online: 'success', away: 'warning', dnd: 'error', busy: 'error' }
+// Tones a placement may give a status or message (`content.statusTones`).
+const ALLOWED_TONES = ['success', 'warning', 'error', 'muted', 'info']
 
 /**
  * A whole number of days inside [min, max], or the default when unset.
@@ -214,6 +216,13 @@ function clampDays(value, fallback, min, max) {
  * (10px 0), `--cn-people-list-name-size` (15px), `--cn-people-list-name-weight`
  * (700) and `--cn-people-list-sub-size` (13px); the defaults are the
  * current look.
+ *
+ * Status look: `content.statusMarker: 'dot'` draws a dot in the status
+ * colour before each status (`--cn-people-status-dot-size`, 8px);
+ * `content.statusTones` maps a status message or status to a tone
+ * (success, warning, error, muted, info) and `content.statusIcons: false`
+ * leaves out a status message's emoji. Tone colours:
+ * `--cn-people-status-<tone>-color`. Defaults are the current look.
  *
  * `content.profileLinks: false` draws each row as plain text instead of a
  * link to the person's profile (default true), and `content.limit` caps the
@@ -490,6 +499,32 @@ export default {
 		},
 
 		/**
+		 * The marker drawn before each status (`content.statusMarker`):
+		 * 'dot' draws a small dot in the status colour; default none.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/people-status-look/specs/people-status-look/spec.md#requirement-a-people-list-can-mark-each-status-with-a-dot
+		 */
+		statusMarker() {
+			return this.content?.statusMarker === 'dot' ? 'dot' : ''
+		},
+
+		/**
+		 * Tone overrides by status message or status (`content.statusTones`),
+		 * keeping only the known tones.
+		 *
+		 * @return {{[key: string]: string}}
+		 * @spec openspec/changes/people-status-look/specs/people-status-look/spec.md#requirement-a-people-list-can-choose-the-tone-of-a-status
+		 */
+		statusTones() {
+			const tones = this.content?.statusTones
+			if (!tones || typeof tones !== 'object') {
+				return {}
+			}
+			return Object.fromEntries(Object.entries(tones).filter(([, tone]) => ALLOWED_TONES.includes(tone)))
+		},
+
+		/**
 		 * The most rows the list shows (`content.limit`, a positive whole
 		 * number), or 0 for no cap.
 		 *
@@ -757,9 +792,11 @@ export default {
 		statusOf(user) {
 			const entry = this.statuses ? this.statuses[user.uid] : null
 			const status = entry ? entry.status : 'offline'
-			const tone = STATUS_TONES[status] || 'muted'
-			if (entry && entry.message) {
-				return { tone, label: entry.icon ? `${entry.icon} ${entry.message}` : entry.message }
+			const message = entry && entry.message ? entry.message : ''
+			const tone = this.statusTones[message] || this.statusTones[status] || STATUS_TONES[status] || 'muted'
+			if (message) {
+				const icon = entry.icon && this.content?.statusIcons !== false ? entry.icon : ''
+				return { tone, label: icon ? `${icon} ${message}` : message }
 			}
 			const labels = {
 				online: t('nextcloud-vue', 'Present'),
@@ -1318,19 +1355,38 @@ export default {
 }
 
 .cn-people-widget__status--success {
-	color: var(--color-success-text, var(--color-success));
+	color: var(--cn-people-status-success-color, var(--color-success-text, var(--color-success)));
 }
 
 .cn-people-widget__status--warning {
-	color: var(--color-warning-text, var(--color-warning));
+	color: var(--cn-people-status-warning-color, var(--color-warning-text, var(--color-warning)));
 }
 
 .cn-people-widget__status--error {
-	color: var(--color-error-text, var(--color-error));
+	color: var(--cn-people-status-error-color, var(--color-error-text, var(--color-error)));
 }
 
 .cn-people-widget__status--muted {
-	color: var(--color-text-maxcontrast);
+	color: var(--cn-people-status-muted-color, var(--color-text-maxcontrast));
+}
+
+.cn-people-widget__status--info {
+	color: var(--cn-people-status-info-color, var(--color-primary-element));
+}
+
+.cn-people-widget__status--dot {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.cn-people-widget__status--dot::before {
+	content: '';
+	flex: none;
+	width: var(--cn-people-status-dot-size, 8px);
+	height: var(--cn-people-status-dot-size, 8px);
+	border-radius: 50%;
+	background: currentColor;
 }
 
 .cn-people-widget__sub {
