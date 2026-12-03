@@ -7,8 +7,8 @@
  * @spec openspec/changes/object-list-show-unread-rows/specs/object-list-show-unread-rows/spec.md
  */
 import { shallowMount } from '@vue/test-utils'
-import CnObjectListWidget from '../../src/components/CnObjectListWidget/CnObjectListWidget.vue'
 import CnDataTable from '../../src/components/CnDataTable/CnDataTable.vue'
+import CnObjectListWidget from '../../src/components/CnObjectListWidget/CnObjectListWidget.vue'
 
 function mountWith(content) {
 	return shallowMount(CnObjectListWidget, {
