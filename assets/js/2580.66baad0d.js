@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunknextcloud_vue_docs=globalThis.webpackChunknextcloud_vue_docs||[]).push([[2580],{2580(e,c,s){s.d(c,{createWardleyServices:()=>u.J});var u=s(40120);s(80184)}}]);

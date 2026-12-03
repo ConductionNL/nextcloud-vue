@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunknextcloud_vue_docs=globalThis.webpackChunknextcloud_vue_docs||[]).push([[22194],{22194(e,c,s){s.d(c,{createTreemapServices:()=>u.d});var u=s(81048);s(80184)}}]);

@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunknextcloud_vue_docs=globalThis.webpackChunknextcloud_vue_docs||[]).push([[60293],{60293(e,c,s){s.d(c,{createEventModelingServices:()=>u.g});var u=s(46988);s(80184)}}]);

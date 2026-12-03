@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunknextcloud_vue_docs=globalThis.webpackChunknextcloud_vue_docs||[]).push([[38122],{38122(e,c,s){s.d(c,{createPacketServices:()=>u.$});var u=s(58484);s(80184)}}]);

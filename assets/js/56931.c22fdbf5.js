@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunknextcloud_vue_docs=globalThis.webpackChunknextcloud_vue_docs||[]).push([[56931],{56931(e,c,a){a.d(c,{createRadarServices:()=>s.f});var s=a(97608);a(80184)}}]);
