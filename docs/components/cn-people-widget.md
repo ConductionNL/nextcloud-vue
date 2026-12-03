@@ -31,6 +31,12 @@ With `layout: 'list'`, `listAvatar: 'initials'` starts each row with a filled in
 { "type": "people", "content": { "layout": "list", "listAvatar": "initials", "showFields": { "role": true, "status": true } } }
 ```
 
+`profileLinks: false` draws each row as plain text instead of a link to the person's profile (default `true`), so a theme's link colour and underline do not reach the name, role and status. `limit` caps the rows shown while nobody searches (a positive whole number; no Load more then; default: no cap):
+
+```json
+{ "type": "people", "content": { "layout": "list", "listAvatar": "initials", "profileLinks": false, "limit": 7 } }
+```
+
 ## Presence
 
 `showFields.status: true` shows each person's Nextcloud user status at the end of the row (card and list layouts): their own status message with its emoji ("🏠 Thuis"), else Present, Away, Do not disturb or Offline, in the success, warning, error or muted colour. `presenceSummary: true` puts "9 of 11 present" over the list; `presenceSummaryText` words it otherwise, a text with `{present}` and `{total}` (for example `"{total} collega's, {present} aanwezig"`; empty keeps the default). Present means online, away or do not disturb, out of everyone listed. Both are off by default. With `presenceSummaryPlacement: 'header'` the widget does not draw the line but emits it as `header` (`{ note }`), for a host that shows it right of the card title; any other value keeps it over the list.
