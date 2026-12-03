@@ -8,6 +8,7 @@
  * @spec openspec/changes/notes-on-a-file/tasks.md#task-1
  */
 import { unref } from 'vue'
+import { discardResponseBody } from '../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../utils/index.js'
 
 const NS_OC = 'http://owncloud.org/ns'
@@ -81,6 +82,7 @@ export function useFileComments(fileId) {
 				body,
 			})
 			if (!response.ok) {
+				discardResponseBody(response)
 				throw httpError('Could not read the comments', response.status)
 			}
 			return parseFileComments(await response.text())
@@ -99,6 +101,7 @@ export function useFileComments(fileId) {
 				body: JSON.stringify({ actorType: 'users', verb: 'comment', message }),
 			})
 			if (!response.ok) {
+				discardResponseBody(response)
 				throw httpError('Could not add the comment', response.status)
 			}
 		},
@@ -115,6 +118,7 @@ export function useFileComments(fileId) {
 				headers: buildHeaders(),
 			})
 			if (!response.ok) {
+				discardResponseBody(response)
 				throw httpError('Could not delete the comment', response.status)
 			}
 		},

@@ -18,6 +18,7 @@
  * @module utils/fetchFilterCounts
  */
 
+import { discardResponseBody } from './discardResponseBody.js'
 import { fetchAggregateValue, fetchGroupedCounts } from './fetchAggregate.js'
 import { buildHeaders, buildQueryString, prefixUrl } from './headers.js'
 import { resolveFilterTokens } from './resolveFilterTokens.js'
@@ -118,6 +119,7 @@ export async function fetchListTotal(register, schema, filter, ctx) {
 	const url = prefixUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}${qs}`)
 	const response = await fetch(url, { headers: buildHeaders() })
 	if (!response.ok) {
+		discardResponseBody(response)
 		throw new Error(`list returned ${response.status}`)
 	}
 	const data = await response.json()
@@ -226,6 +228,7 @@ export async function fetchListTotals(lists, ctx) {
 			body: JSON.stringify({ counts }),
 		})
 		if (!response.ok) {
+			discardResponseBody(response)
 			throw new Error(`counts returned ${response.status}`)
 		}
 		const data = await response.json()

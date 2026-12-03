@@ -179,6 +179,7 @@ import ClockOutline from 'vue-material-design-icons/ClockOutline.vue'
 import InformationOutline from 'vue-material-design-icons/InformationOutline.vue'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/headers.js'
 import { CnIcon } from '../CnIcon/index.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
@@ -580,6 +581,7 @@ export default {
 			try {
 				const response = await fetch(prefixUrl(path), { method: 'GET', headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					this.error = t('nextcloud-vue', 'The connections could not be loaded: {reason}', { reason: response.statusText || response.status })
 					this.connections = []
 					return

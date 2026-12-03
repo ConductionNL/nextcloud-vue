@@ -236,6 +236,7 @@ import { auditExclusionParams, keepAuditEntries } from '../../utils/auditEntries
 import { headerLinkTarget, resolveHeaderLink, widgetHeaderLink } from '../../utils/contentHeaderLink.js'
 import { resolveTabCount } from '../../utils/detailActionModel.js'
 import { detailWidgetVisible } from '../../utils/detailWidgetVisibility.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { isActivityWidget } from '../../utils/headerMeta.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
@@ -1684,6 +1685,7 @@ export default {
 				const query = new URLSearchParams({ limit: '100', ...auditExclusionParams(source) })
 				const response = await fetch(prefixUrl(`/apps/openregister/api/objects/${register}/${schema}/${this.objectId}/audit-trails?${query.toString()}`), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					return null
 				}
 				const data = await response.json()
