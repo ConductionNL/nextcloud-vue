@@ -824,6 +824,30 @@
 									:error="helperError(field)" />
 							</div>
 
+							<!-- Condition group (widget: 'conditionGroup'): CnConditionGroupEditor over the
+							     field's `conditionGroup` config; the value is the group tree. -->
+							<div v-else-if="field.widget === 'conditionGroup'" class="cn-form-dialog__condition-group-wrapper">
+								<label v-if="!showsOuterLabel(field)" :for="'cn-form-' + field.key" class="cn-form-dialog__label">
+									{{ field.label }}{{ requiredSuffix(field) }}
+								</label>
+								<CnConditionGroupEditor
+									:id="'cn-form-' + field.key"
+									:value="conditionGroupValue(field)"
+									:fields="conditionGroupFields(field)"
+									:operators="(field.conditionGroup && field.conditionGroup.operators) || null"
+									:maxDepth="conditionGroupMaxDepth(field)"
+									:errors="(field.conditionGroup && field.conditionGroup.errors) || {}"
+									:emptyText="(field.conditionGroup && field.conditionGroup.emptyText) || ''"
+									@input="value => updateField(field.key, value)" />
+								<CnFieldHelper
+									:id="helpId(field)"
+									:text="field.description"
+									:more="field.descriptionLong"
+									:help="field.help"
+									:label="field.label"
+									:error="helperError(field)" />
+							</div>
+
 							<!-- Icon (widget: 'icon'): renders CnIconBrowser, forwarding the field's icon config.
 							     `searchable` is gone — the browser always searches. -->
 							<div v-else-if="field.widget === 'icon'" class="cn-form-dialog__icon-wrapper">
@@ -1047,6 +1071,7 @@ import InformationOutline from 'vue-material-design-icons/InformationOutline.vue
 import Plus from 'vue-material-design-icons/Plus.vue'
 import CnReplaceValuesDialog from '../../dialogs/CnReplaceValuesDialog.vue'
 import CnChildRecordsField from '../CnChildRecordsField/CnChildRecordsField.vue'
+import CnConditionGroupEditor from '../CnConditionGroupEditor/CnConditionGroupEditor.vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
 import CnDurationField from '../CnDurationField/CnDurationField.vue'
 import CnFieldHelper from '../CnFieldHelper/CnFieldHelper.vue'
@@ -1104,6 +1129,7 @@ import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { fieldsFromSchema, isTenantProperty } from '../../utils/schema.js'
 import { resolveSemanticType } from '../../utils/semanticResolve.js'
 import { resolveNextcloudUser, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
+import { conditionTreeTally } from '../CnConditionGroupEditor/conditionTree.js'
 
 /**
  * Widgets that take the full width of a two-column form.
@@ -1266,6 +1292,16 @@ const INLINE_FILE_CAP = 1024 * 1024
  *   formData holds the selected icon value (registry key, source value, URL, or
  *   raw SVG). The bundled NL-government sets are offered alongside the catalogues.
  *
+ * ## Condition group field
+ *
+ * - `widget: 'conditionGroup'` — Renders a `CnConditionGroupEditor`; formData holds the
+ *   group tree (`{ type: 'AND'|'OR', children: [...] }`). The field's `conditionGroup`
+ *   config forwards `fields` (an array, or a function of the form's values so the
+ *   fields can follow another field), `operators`, `maxDepth` (default 1), `errors`
+ *   and `emptyText`. `valuelessOperators` names operators that take no value. A
+ *   condition without a field, operator or value, or an empty inner group, blocks the
+ *   submit with "Complete every condition, or remove it."; an empty root is no value.
+ *
  * The dialog does NOT perform the save itself — it emits a `confirm` event
  * with the form data. The parent performs the actual API call and calls
  * `setResult()` via a ref.
@@ -1358,6 +1394,7 @@ export default {
 	components: {
 		CnFileField,
 		CnDurationField,
+		CnConditionGroupEditor,
 		CnPropertySourceField,
 		CnSearchSelect,
 		CnReplaceValuesDialog,
@@ -5658,6 +5695,38 @@ export default {
 		},
 
 		/**
+		 * The tree a condition-group field edits: the stored value, or an empty AND group.
+		 *
+		 * @param {object} field The field.
+		 * @return {object|Array} The tree.
+		 */
+		conditionGroupValue(field) {
+			const value = this.formData[field.key]
+			return value && typeof value === 'object' ? value : { type: 'AND', children: [] }
+		},
+
+		/**
+		 * The fields a condition may name; `conditionGroup.fields` may be a function of the form's values.
+		 *
+		 * @param {object} field The field.
+		 * @return {Array<object>} The fields.
+		 */
+		conditionGroupFields(field) {
+			const fields = field.conditionGroup ? field.conditionGroup.fields : null
+			const list = typeof fields === 'function' ? fields(this.formData) : fields
+			return Array.isArray(list) ? list : []
+		},
+
+		/**
+		 * @param {object} field The field.
+		 * @return {number} The deepest level Add group may build (default 1).
+		 */
+		conditionGroupMaxDepth(field) {
+			const depth = field.conditionGroup ? field.conditionGroup.maxDepth : undefined
+			return typeof depth === 'number' ? depth : 1
+		},
+
+		/**
 		 * Run client-side validation on all form fields.
 		 * Checks required, minLength, maxLength, pattern, minimum, maximum.
 		 *
@@ -5674,6 +5743,17 @@ export default {
 					const problems = this.childProblems[field.key]
 					if (Array.isArray(problems) && problems.length > 0) {
 						newErrors[field.key] = describeRowProblem(problems)
+					}
+					continue
+				}
+
+				// Condition group: an empty root is no value; an unfinished condition or an empty group blocks the submit.
+				if (field.widget === 'conditionGroup') {
+					const tally = conditionTreeTally(value, (field.conditionGroup && field.conditionGroup.valuelessOperators) || [])
+					if (tally.unfinished > 0) {
+						newErrors[field.key] = t('nextcloud-vue', 'Complete every condition, or remove it.')
+					} else if (field.required && tally.conditions === 0) {
+						newErrors[field.key] = `${field.label} is required.`
 					}
 					continue
 				}
