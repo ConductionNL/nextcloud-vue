@@ -1,7 +1,8 @@
 <template>
-	<div class="cn-tabs" :class="[{ 'cn-tabs--card': card, 'cn-tabs--segmented': variant === 'segmented', 'cn-tabs--underline': variant === 'underline', 'cn-tabs--board': boardStrip }, boardClass]">
+	<div class="cn-tabs" :class="[{ 'cn-tabs--card': card, 'cn-tabs--segmented': variant === 'segmented', 'cn-tabs--underline': variant === 'underline', 'cn-tabs--board': boardStrip, 'cn-tabs--fit': fitting }, boardClass]">
 		<div class="cn-tabs__bar">
 			<div
+				ref="strip"
 				class="cn-tabs__strip"
 				:class="{ 'cn-tabs__strip--more-start': moreStart, 'cn-tabs__strip--more-end': moreEnd }">
 				<div
@@ -14,14 +15,14 @@
 					@wheel="onNavWheel"
 					@scroll="measureOverflow">
 					<button
-						v-for="tab in visibleTabs"
+						v-for="tab in stripTabs"
 						:id="tab.tabId"
 						:key="tab.uid"
 						ref="navButtons"
 						type="button"
 						role="tab"
 						class="cn-tabs__nav-item"
-						:class="{ 'cn-tabs__nav-item--active': isActive(tab.uid) }"
+						:class="{ 'cn-tabs__nav-item--active': isActive(tab.uid), 'cn-tabs__nav-item--picked': fitPicked === tab.uid }"
 						:aria-selected="isActive(tab.uid) ? 'true' : 'false'"
 						:aria-controls="tab.panelId"
 						:tabindex="isActive(tab.uid) ? 0 : -1"
@@ -61,6 +62,39 @@
 					@click="scrollStrip(1)">
 					<ChevronRight :size="20" />
 				</button>
+				<!-- The tabs that do not fit the width, under a "More…" menu on
+				     the last tab. OUTSIDE the tablist for the same reason as the
+				     "More" menu below. A tab picked here is the last tab of the
+				     strip, so the menu then reads as that tab's own chevron. -->
+				<div
+					v-if="fitMenuTabs.length > 0"
+					ref="fitMore"
+					class="cn-tabs__fit-more"
+					:class="{ 'cn-tabs__fit-more--joined': fitPicked !== null }">
+					<NcActions
+						:forceMenu="true"
+						:forceName="fitPicked === null"
+						:menuName="fitPicked === null ? fitMoreLabel : ''"
+						:aria-label="moreAriaLabel"
+						variant="tertiary"
+						data-testid="cn-tabs-fit-more">
+						<template #icon>
+							<ChevronDown :size="20" />
+						</template>
+						<NcActionButton
+							v-for="tab in fitMenuTabs"
+							:key="tab.uid"
+							:disabled="tab.disabled || null"
+							:closeAfterClick="true"
+							data-testid="cn-tabs-fit-more-item"
+							@click="onOverflowPick(tab)">
+							<template #icon>
+								<span class="cn-tabs__more-spacer" />
+							</template>
+							{{ overflowLabel(tab) }}
+						</NcActionButton>
+					</NcActions>
+				</div>
 			</div>
 			<!-- The tabs that did not make the strip. OUTSIDE the tablist, like
 			     `#nav-end`: a menu button nested in it would be announced as
@@ -282,6 +316,19 @@ export default defineComponent({
 			default: false,
 		},
 
+		/**
+		 * In the board look, keep a `line` strip on one row: the tabs that do
+		 * not fit its width go under a "More…" menu on the last tab, and a tab
+		 * picked there becomes the last tab, under its own name, until another
+		 * is picked. `false` lets the strip wrap onto a second row as before.
+		 *
+		 * @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
+		 */
+		fitWidth: {
+			type: Boolean,
+			default: true,
+		},
+
 		/** Name of the menu that lists the `overflow` tabs. */
 		moreLabel: {
 			type: String,
@@ -473,6 +520,138 @@ export default defineComponent({
 
 		const moreAriaLabel = computed(() => t('nextcloud-vue', 'More tabs'))
 
+		// Fit to the width (board look). Tab widths are measured while every
+		// tab is drawn and kept per tab, so a resize or a pick only re-lays out.
+		const fitting = computed(() => boardStrip.value && props.fitWidth)
+		const strip = ref(null)
+		const fitMore = ref(null)
+		const measureAll = ref(false)
+		const availWidth = ref(0)
+		const widthsVersion = ref(0)
+		const moreWidth = ref(96)
+		const joinWidth = ref(34)
+		const tabWidths = new Map()
+		let navGap = 4
+
+		/**
+		 * Which tabs stay in the strip and which go under "More…": the tabs
+		 * that fit, in order, then the menu. An open tab that does not fit is
+		 * drawn last, joined to the menu. Null while all tabs fit or are being
+		 * measured.
+		 *
+		 * @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
+		 */
+		const fitLayout = computed(() => {
+			if (!fitting.value || measureAll.value || widthsVersion.value === 0) {
+				return null
+			}
+			const list = visibleTabs.value
+			const avail = availWidth.value
+			if (avail <= 0 || list.some((tab) => !tabWidths.has(tab.uid))) {
+				return null
+			}
+			const width = (tab) => tabWidths.get(tab.uid)
+			const total = list.reduce((sum, tab) => sum + width(tab), 0) + navGap * Math.max(0, list.length - 1)
+			if (total <= avail + 0.5) {
+				return null
+			}
+			const fill = (candidates, reserve) => {
+				const kept = []
+				let used = reserve
+				for (const tab of candidates) {
+					if (used + width(tab) + navGap > avail + 0.5) {
+						break
+					}
+					kept.push(tab)
+					used += width(tab) + navGap
+				}
+				return kept
+			}
+			const active = list.find((tab) => tab.uid === activeUid.value) || null
+			const kept = fill(list, moreWidth.value)
+			if (!active || kept.includes(active)) {
+				return { strip: kept, menu: list.filter((tab) => !kept.includes(tab)), picked: null }
+			}
+			const before = fill(list.filter((tab) => tab !== active), width(active) + joinWidth.value)
+			return { strip: [...before, active], menu: list.filter((tab) => tab !== active && !before.includes(tab)), picked: active.uid }
+		})
+
+		/** The tabs drawn in the strip: all visible tabs unless some do not fit. */
+		const stripTabs = computed(() => (fitLayout.value ? fitLayout.value.strip : visibleTabs.value))
+		/** The tabs under the "More…" menu on the last tab. */
+		const fitMenuTabs = computed(() => (fitLayout.value ? fitLayout.value.menu : []))
+		/** The open tab that did not fit and is drawn last, or null. */
+		const fitPicked = computed(() => (fitLayout.value ? fitLayout.value.picked : null))
+		const fitMoreLabel = computed(() => `${props.moreLabel}…`)
+
+		/**
+		 * Read the strip's width and, while every tab is drawn, each tab's.
+		 *
+		 * @return {void}
+		 */
+		function measureFit() {
+			if (!fitting.value || !strip.value || !nav.value) {
+				return
+			}
+			availWidth.value = strip.value.clientWidth
+			const gap = parseFloat(getComputedStyle(nav.value).columnGap)
+			navGap = Number.isFinite(gap) ? gap : 4
+			if (fitLayout.value === null) {
+				const buttons = nav.value.querySelectorAll('[role="tab"]')
+				stripTabs.value.forEach((tab, index) => {
+					if (buttons[index]) {
+						tabWidths.set(tab.uid, buttons[index].getBoundingClientRect().width)
+					}
+				})
+				widthsVersion.value++
+			}
+			measureFitMore()
+		}
+
+		/**
+		 * Read the "More…" control once drawn: its labelled width, and its
+		 * icon-only width (square, as tall as it is) for the joined case.
+		 *
+		 * @return {void}
+		 */
+		function measureFitMore() {
+			const element = fitMore.value
+			if (!element) {
+				return
+			}
+			const rect = element.getBoundingClientRect()
+			if (rect.height > 0) {
+				joinWidth.value = rect.height
+			}
+			if (fitPicked.value === null && rect.width > 0 && Math.abs(rect.width - moreWidth.value) > 1) {
+				moreWidth.value = rect.width
+			}
+		}
+
+		/**
+		 * Draw every tab once and measure them again, after a tab was added or
+		 * removed or its title or count changed.
+		 *
+		 * @return {void}
+		 */
+		function remeasureFit() {
+			if (!fitting.value) {
+				return
+			}
+			measureAll.value = true
+			nextTick(() => {
+				measureFit()
+				measureAll.value = false
+			})
+		}
+
+		watch(
+			() => visibleTabs.value.map((tab) => `${tab.uid}:${tab.label}:${tab.count}:${tab.disabled}`).join('|'),
+			remeasureFit,
+			{ flush: 'post' },
+		)
+		watch(fitting, remeasureFit, { flush: 'post' })
+
 		/**
 		 * Move the selection and DOM focus to a tab by index, skipping disabled
 		 * ones. Focus has to move with the selection: in the WAI-ARIA tabs
@@ -486,13 +665,13 @@ export default defineComponent({
 		function focusTab(index) {
 			// The strip's own tabs only: the arrow keys walk what is drawn, and
 			// the "More" menu has its own keyboard handling.
-			const enabled = visibleTabs.value.filter((tab) => !tab.disabled)
+			const enabled = stripTabs.value.filter((tab) => !tab.disabled)
 			if (enabled.length === 0) {
 				return
 			}
 			const wrapped = ((index % enabled.length) + enabled.length) % enabled.length
 			const target = enabled[wrapped]
-			const position = visibleTabs.value.indexOf(target)
+			const position = stripTabs.value.indexOf(target)
 			select(target.uid)
 			const button = navButtons.value?.[position]
 			if (button && typeof button.focus === 'function') {
@@ -508,7 +687,7 @@ export default defineComponent({
 		 * @return {void}
 		 */
 		function onNavKeydown(event) {
-			const enabled = visibleTabs.value.filter((tab) => !tab.disabled)
+			const enabled = stripTabs.value.filter((tab) => !tab.disabled)
 			const current = enabled.findIndex((tab) => tab.uid === activeUid.value)
 			let next = null
 
@@ -570,22 +749,41 @@ export default defineComponent({
 		}
 
 		let resizeObserver = null
+		let fitObserver = null
 
 		onMounted(() => {
 			measureOverflow()
+			measureFit()
+			if (typeof document !== 'undefined' && document.fonts?.ready) {
+				// Widths taken before the web font loaded are too narrow.
+				document.fonts.ready.then(remeasureFit).catch(() => {})
+			}
 			if (typeof ResizeObserver === 'undefined' || !nav.value) {
 				return
 			}
 			resizeObserver = new ResizeObserver(measureOverflow)
 			resizeObserver.observe(nav.value)
+			if (strip.value) {
+				fitObserver = new ResizeObserver(() => {
+					if (fitting.value && strip.value) {
+						availWidth.value = strip.value.clientWidth
+					}
+				})
+				fitObserver.observe(strip.value)
+			}
 		})
 
 		// A title change or a tab added can tip the strip into overflowing without resizing it.
-		onUpdated(measureOverflow)
+		onUpdated(() => {
+			measureOverflow()
+			measureFitMore()
+		})
 
 		onBeforeUnmount(() => {
 			resizeObserver?.disconnect()
 			resizeObserver = null
+			fitObserver?.disconnect()
+			fitObserver = null
 		})
 
 		/**
@@ -627,6 +825,13 @@ export default defineComponent({
 			tabs,
 			visibleTabs,
 			overflowTabs,
+			fitting,
+			strip,
+			fitMore,
+			stripTabs,
+			fitMenuTabs,
+			fitPicked,
+			fitMoreLabel,
 			hasCount,
 			overflowLabel,
 			onOverflowPick,

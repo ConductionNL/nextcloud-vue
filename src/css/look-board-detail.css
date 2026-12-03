@@ -468,6 +468,90 @@
 	row-gap: 4px;
 }
 
+/* Fit the width (CnTabs `fitWidth`, on by default): one row, never a wrap.
+   The tabs that do not fit go under a "More…" folder tab at the end; a tab
+   picked there is drawn last and the menu joins it as its chevron, so the
+   open tab reads "Contact persons ⌄" (Ruben's KVK review, 3 Dec, item 4).
+   @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab */
+.cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__strip {
+	align-items: flex-start;
+	display: flex;
+	gap: 4px;
+}
+
+.cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__nav {
+	flex: 0 1 auto;
+	flex-wrap: nowrap;
+	min-width: 0;
+}
+
+.cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__nav-item {
+	flex-shrink: 0;
+}
+
+.cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__scroll {
+	display: none;
+}
+
+.cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__strip::before,
+.cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__strip::after {
+	content: none;
+}
+
+/* "More…" looks like a closed folder tab. */
+.cn-look-board .cn-tabs--board .cn-tabs__fit-more {
+	background-color: var(--color-background-dark);
+	border: 1px solid var(--color-border);
+	border-bottom: none;
+	border-radius: 8px 8px 0 0;
+	box-sizing: border-box;
+	block-size: 37px;
+	flex-shrink: 0;
+	margin-bottom: -1px;
+}
+
+.cn-look-board .cn-tabs--board .cn-tabs__fit-more .button-vue {
+	--button-padding: 12px;
+	background-color: transparent;
+	border-radius: 8px 8px 0 0;
+	block-size: 36px;
+	font-weight: 400;
+	min-height: 0;
+}
+
+/* The label reads first and the chevron follows it, as on a picked tab. */
+.cn-look-board .cn-tabs--board .cn-tabs__fit-more .button-vue__wrapper {
+	flex-direction: row-reverse;
+}
+
+.cn-look-board .cn-tabs--board .cn-tabs__fit-more .button-vue__text {
+	font-size: 14px;
+	font-weight: 400;
+}
+
+/* Joined to the picked (open) tab: one tab, open, its chevron at the end. */
+.cn-look-board .cn-tabs--board .cn-tabs__nav-item.cn-tabs__nav-item--picked {
+	border-inline-end: none;
+	border-start-end-radius: 0;
+	padding-inline-end: 4px;
+}
+
+.cn-look-board .cn-tabs--board .cn-tabs__fit-more.cn-tabs__fit-more--joined {
+	background-color: var(--color-main-background);
+	border-bottom: 1px solid var(--color-main-background);
+	border-inline-start: none;
+	border-start-start-radius: 0;
+	block-size: 38px;
+	margin-inline-start: -4px;
+	position: relative;
+	z-index: 1;
+}
+
+.cn-look-board .cn-tabs--board .cn-tabs__fit-more.cn-tabs__fit-more--joined .button-vue {
+	--button-padding: 0;
+	border-start-start-radius: 0;
+}
+
 /* The same for a segmented strip (a tabs widget with `variant: "segmented"`):
    dossiq's case page drew 13 segments as a 1669px scroller in a 686px card.
    The look class sits on the strip itself, so this holds wherever the strip
