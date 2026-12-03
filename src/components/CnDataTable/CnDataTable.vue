@@ -62,7 +62,19 @@
 			@close="closeColumnFilter" />
 
 		<!-- Loading State -->
-		<div v-if="isLoading" class="cn-table-loading" data-testid="cn-object-list-loading">
+		<!-- `loadingPlaceholder`: a list that waits in the rows it loads into
+		     (a dashboard widget), not a spinner; the text stays for assistive
+		     technology. -->
+		<div
+			v-if="isLoading && loadingPlaceholder"
+			class="cn-table-loading cn-table-loading--placeholder"
+			data-testid="cn-object-list-loading">
+			<CnWidgetPlaceholder :shape="loadingPlaceholder" :count="loadingRows" />
+			<p class="hidden-visually">
+				{{ loadingText }}
+			</p>
+		</div>
+		<div v-else-if="isLoading" class="cn-table-loading" data-testid="cn-object-list-loading">
 			<!-- Decorative: the adjacent <p> already carries the accessible
 			     name (loadingText), so the spinner is hidden from the
 			     accessibility tree rather than exposed as an unlabelled
@@ -534,6 +546,7 @@ import DragVertical from 'vue-material-design-icons/DragVertical.vue'
 import FilterOutline from 'vue-material-design-icons/FilterOutline.vue'
 import CnCardNotices from '../CnCardNotices/CnCardNotices.vue'
 import CnPagination from '../CnPagination/CnPagination.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import CnColumnFilterPopover from './CnColumnFilterPopover.vue'
 import { useClickDragGuard } from '../../composables/useClickDragGuard.js'
 import { normalizeLook } from '../../composables/useLook.js'
@@ -643,6 +656,7 @@ export default {
 
 	components: {
 		CnCardNotices,
+		CnWidgetPlaceholder,
 		NcLoadingIcon,
 		NcCheckboxRadioSwitch,
 		CnCellRenderer,
@@ -948,6 +962,23 @@ export default {
 		scrollable: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Draw the loading state as `CnWidgetPlaceholder` rows of this shape
+		 * (`rows`, `dated`, `marked`, `timed`, ...) instead of the spinner, so a
+		 * list in a dashboard widget waits in the layout it loads into. Empty
+		 * keeps the spinner.
+		 */
+		loadingPlaceholder: {
+			type: String,
+			default: '',
+		},
+
+		/** How many placeholder rows `loadingPlaceholder` draws; null fills the space. */
+		loadingRows: {
+			type: Number,
+			default: null,
 		},
 
 		/** Text shown while loading */

@@ -192,6 +192,8 @@
 					:rows="facetedRows"
 					:rowClass="selectionRowClass"
 					:loading="loading"
+					:loadingPlaceholder="rowMark ? 'marked' : 'rows'"
+					:loadingRows="Math.min(pageSize, 6)"
 					:emptyText="emptyText"
 					:selectable="content.selectable === true"
 					:selectedIds="selectedIds"

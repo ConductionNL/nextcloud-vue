@@ -4,3 +4,4 @@
 - [x] 2. `CnWidgetPlaceholder` draws the three variants at the rows pitch; jest covers lead column, line count and snapshots
 - [x] 3. `css/widget-placeholder.css` draws `__date`, `__mark`, `__time` and stays under 2 KB minified
 - [x] 4. Docs: `docs/components/cn-widget-placeholder.md` lists the variants and their markup
+- [x] 5. `CnDataTable` takes `loadingPlaceholder` / `loadingRows` (default: the spinner as before); `CnObjectListWidget` waits in `marked` rows with a `rowMark`, else `rows`; `CnStatWidget` draws a value bone and caption bone instead of a spinner

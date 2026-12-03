@@ -76,6 +76,8 @@ Sortable data table with row selection, loading states, and schema-driven column
 | `rows` | Array | `[]` | Array of row data objects to display |
 | `loading` | Boolean | `false` | Shows a loading spinner overlay while `true` |
 | `loadingText` | String | `'Loading...'` | Accessible label for the loading spinner |
+| `loadingPlaceholder` | String | `''` | Draw the loading state as `CnWidgetPlaceholder` rows of this shape (`rows`, `dated`, `marked`, `timed`, ...) instead of the spinner, so a list in a dashboard widget waits in the layout it loads into; `loadingText` stays for assistive technology. `CnObjectListWidget` passes `marked` when it has a `rowMark`, else `rows`. |
+| `loadingRows` | Number | `null` | How many placeholder rows `loadingPlaceholder` draws; `null` fills the space. |
 | `sortKey` | String | `null` | Currently sorted column key; controls the direction chevron. `null` means no column is actively sorted. |
 | `sortOrder` | String | `'asc'` | Current sort direction — `'asc'`, `'desc'`, or `null` (no sort) |
 | `sortKeys` | Array | `[]` | Ordered multi-column ("shift+click") sort key list, `[{ key, order }, …]` (0–3 entries). When non-empty it takes precedence over `sortKey`/`sortOrder`; a single-key list is single-sort's behavior unchanged. Shift+click a sortable header to append/cycle a secondary or tertiary key. A numbered priority badge marks each sorted column only when two or more rendered, sortable columns are sorted; a key whose column is not rendered or not sortable (such as a `_uuid` tie-break) still sorts, but is not counted or numbered, and `aria-sort` goes to the first sort key whose column is rendered and sortable. |

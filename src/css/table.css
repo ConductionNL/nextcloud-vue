@@ -774,6 +774,11 @@
 	padding: calc(12 * var(--default-grid-baseline));
 }
 
+.cn-table-loading--placeholder {
+	padding: 0;
+	text-align: start;
+}
+
 .cn-table-loading p {
 	margin-top: calc(5 * var(--default-grid-baseline));
 	color: var(--color-text-maxcontrast);

@@ -114,13 +114,15 @@
 					:requestHint="content.endpointSource.requestHint ? effectiveTranslate(content.endpointSource.requestHint) : ''"
 					:requestDisabled="epBlocked"
 					@request="epRequest" />
-				<!-- The spinner sits in a box of the number's line height, so the
-				     tile is as tall loading as loaded (no layout shift). -->
+				<!-- While loading, a grey bone the shape of the number (and of its
+				     caption beside it) in a box of the number's line height: the
+				     tile is as tall loading as loaded and shows where the figure
+				     comes, not a spinner in an empty box. -->
 				<span
 					v-else-if="displayLoading"
 					class="cn-kpi-card__value cn-stat-widget__loading"
 					data-testid="cn-stat-widget-loading">
-					<NcLoadingIcon :size="22" />
+					<span class="cn-stat-widget__bone cn-stat-widget__bone--value" aria-hidden="true" />
 				</span>
 				<span v-else-if="displayError" class="cn-stat-widget__error" :title="displayError">—</span>
 				<template v-else>
@@ -164,6 +166,10 @@
 					</span>
 				</template>
 				<span
+					v-if="displayLoading && !isStacked && captionSourceText"
+					class="cn-stat-widget__bone cn-stat-widget__bone--caption"
+					aria-hidden="true" />
+				<span
 					v-if="!isStacked && !displayLoading && !displayError && resolvedCaption"
 					class="cn-kpi-card__label cn-stat-widget__caption"
 					:class="captionVariantClass"
@@ -185,7 +191,7 @@
 			<span
 				v-if="displayLoading && isStacked && captionSourceText"
 				class="cn-kpi-card__label cn-stat-widget__caption cn-kpi-card__caption-line cn-stat-widget__line--placeholder"
-				aria-hidden="true">&nbsp;</span>
+				aria-hidden="true">&nbsp;<span class="cn-stat-widget__bone cn-stat-widget__bone--caption" /></span>
 			<span
 				v-if="displayLoading && resolvedNote"
 				class="cn-kpi-card__label cn-stat-widget__note cn-kpi-card__caption-line cn-stat-widget__line--placeholder"
@@ -206,7 +212,6 @@
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
-import { NcLoadingIcon } from '@nextcloud/vue'
 import { inject, ref } from 'vue'
 import TrendingDown from 'vue-material-design-icons/TrendingDown.vue'
 import TrendingNeutral from 'vue-material-design-icons/TrendingNeutral.vue'
@@ -458,7 +463,6 @@ export default {
 	name: 'CnStatWidget',
 
 	components: {
-		NcLoadingIcon,
 		CnEndpointNotice,
 		CnWidgetIcon,
 		CnStatusBadge,
@@ -2700,6 +2704,44 @@ export default {
 /* The place of a caption or note line that arrives with the data. */
 .cn-stat-widget__line--placeholder {
 	visibility: hidden;
+}
+
+/* Loading bones: the number and its caption in grey, pulsing as the widget
+ * placeholders do (css/widget-placeholder.css); no spinner. */
+.cn-stat-widget__bone {
+	display: inline-block;
+	visibility: visible;
+	border-radius: var(--border-radius, 3px);
+	background-color: var(--color-background-dark);
+	animation: cn-stat-widget-bone 1.8s ease-in-out infinite alternate;
+}
+
+.cn-stat-widget__bone--value {
+	width: 2.2em;
+	height: 0.8em;
+}
+
+.cn-stat-widget__bone--caption {
+	flex: 0 1 7em;
+	min-width: 3em;
+	height: 0.75em;
+	align-self: center;
+}
+
+@keyframes cn-stat-widget-bone {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0.55;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cn-stat-widget__bone {
+		animation: none;
+	}
 }
 
 .cn-stat-widget__error {
