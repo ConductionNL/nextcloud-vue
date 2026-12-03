@@ -21,12 +21,14 @@
 			<div v-if="subLabel" class="cn-countdown-widget__sub" data-testid="cn-countdown-sub">
 				{{ subLabel }}
 			</div>
-			<dl v-if="facts.length" class="cn-countdown-widget__facts" data-testid="cn-countdown-facts">
-				<template v-for="fact in facts" :key="fact.label">
-					<dt>{{ fact.label }}</dt>
-					<dd>{{ fact.value }}</dd>
-				</template>
-			</dl>
+			<div v-if="facts.length" class="cn-countdown-widget__facts-box">
+				<dl class="cn-countdown-widget__facts" data-testid="cn-countdown-facts">
+					<template v-for="fact in facts" :key="fact.label">
+						<dt>{{ fact.label }}</dt>
+						<dd>{{ fact.value }}</dd>
+					</template>
+				</dl>
+			</div>
 			<span
 				v-if="progress !== null"
 				class="cn-countdown-widget__progress"
@@ -773,6 +775,25 @@ export default {
 .cn-countdown-widget__facts dd {
 	margin: 0;
 	padding: 0;
+	overflow-wrap: break-word;
+}
+
+/* The box is the query container, so the rows read the card's width rather than the page's. A container takes no width from its content, hence the explicit one. */
+.cn-countdown-widget__facts-box {
+	container-type: inline-size;
+	width: 100%;
+}
+
+/* In a narrow side column a long label (Ontvangstbevestiging) left its value too little room and the value was cut off at the card's edge: stack each label over its value there. */
+@container (max-width: 320px) {
+	.cn-countdown-widget__facts {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+	}
+
+	.cn-countdown-widget__facts dd + dt {
+		margin-top: 8px;
+	}
 }
 
 .cn-countdown-widget__action:not(:disabled):hover,

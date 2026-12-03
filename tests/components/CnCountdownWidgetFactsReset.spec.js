@@ -35,4 +35,13 @@ describe('CnCountdownWidget facts', () => {
 		expect(dt).toContain('padding: 0')
 		expect(rule(sfc, '.cn-countdown-widget__facts dd')).toContain('padding: 0')
 	})
+
+	it('stacks each label over its value in a narrow card, so a long label leaves the value whole', () => {
+		// Side column, 250px body: "Ontvangstbevestiging" plus the longest word of its value is wider than the card, and the card clips.
+		expect(rule(sfc, '.cn-countdown-widget__facts-box')).toContain('container-type: inline-size')
+		const narrow = sfc.slice(sfc.indexOf('@container (max-width: 320px)'))
+		expect(sfc).toContain('@container (max-width: 320px)')
+		expect(rule(narrow, '.cn-countdown-widget__facts')).toContain('grid-template-columns: minmax(0, 1fr)')
+		expect(rule(sfc, '.cn-countdown-widget__facts dd')).toContain('overflow-wrap: break-word')
+	})
 })
