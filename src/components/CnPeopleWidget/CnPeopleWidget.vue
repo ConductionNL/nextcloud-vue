@@ -227,6 +227,9 @@ function clampDays(value, fallback, min, max) {
  * `content.profileLinks: false` draws each row as plain text instead of a
  * link to the person's profile (default true), and `content.limit` caps the
  * rows shown without a search (no Load more then; default: no cap).
+ * `content.order` (a list of uids) puts those people first, in that order,
+ * and everyone else after them in the source's order; with a `limit` it
+ * chooses who shows (default: the source's order).
  *
  * Data origin (decoupling seam): the people directory is read through a
  * consumer-supplied `dataSource` prop OR the `cnPeopleSource` injection — an
@@ -258,7 +261,8 @@ function clampDays(value, fallback, min, max) {
  * with `content.presenceSummaryPlacement: 'header'` the widget does not draw
  * it but emits it as the card header's note (`header` event, `{ note }`),
  * for a host that shows it right of the title:
- * present is online, away or do not disturb, out of everyone listed. A
+ * present is online, away or do not disturb, out of everyone loaded (a
+ * `limit` shortens the list, not the count; a search counts its matches). A
  * source may answer `fetchStatuses()` itself; otherwise the widget reads the
  * user_status app, once a minute at most.
  *
@@ -401,13 +405,49 @@ export default {
 			if (this.content?.presenceSummary !== true || this.statuses === null || this.displayedUsers.length === 0) {
 				return ''
 			}
-			const present = this.displayedUsers.filter((user) => PRESENT_STATUSES.includes(this.statuses[user.uid]?.status)).length
-			const total = Math.max(this.displayedUsers.length, Number(this.total) || 0)
+			const counted = this.presenceUsers
+			const present = counted.filter((user) => PRESENT_STATUSES.includes(this.statuses[user.uid]?.status)).length
+			const total = Math.max(counted.length, Number(this.total) || 0)
 			const own = this.content?.presenceSummaryText
 			if (typeof own === 'string' && own.trim() !== '') {
 				return own.replace(/\{present\}/g, String(present)).replace(/\{total\}/g, String(total))
 			}
 			return t('nextcloud-vue', '{present} of {total} present', { present, total })
+		},
+
+		/**
+		 * The people the presence line counts: while nobody searches, every
+		 * loaded person, also those a `limit` keeps off the list (the line
+		 * speaks of the whole team, "9 of 11 present"); during a search, the
+		 * matches shown.
+		 *
+		 * @return {object[]}
+		 * @spec openspec/changes/people-chosen-order/specs/people-chosen-order/spec.md#requirement-the-presence-line-counts-everyone-loaded
+		 */
+		presenceUsers() {
+			if (this.serverQuery || this.search) {
+				return this.displayedUsers
+			}
+			return this.users
+		},
+
+		/**
+		 * The loaded people in the order `content.order` chooses: the uids it
+		 * names first, in its order, then everyone else in the source's order.
+		 * Without `content.order` the source's order stands.
+		 *
+		 * @return {object[]}
+		 * @spec openspec/changes/people-chosen-order/specs/people-chosen-order/spec.md#requirement-a-people-list-can-put-chosen-people-first
+		 */
+		orderedUsers() {
+			const order = Array.isArray(this.content?.order) ? this.content.order.filter((uid) => typeof uid === 'string' && uid !== '') : []
+			if (order.length === 0) {
+				return this.users
+			}
+			const rank = new Map(order.map((uid, index) => [uid, index]))
+			const chosen = this.users.filter((user) => rank.has(user?.uid)).sort((a, b) => rank.get(a.uid) - rank.get(b.uid))
+			const rest = this.users.filter((user) => !rank.has(user?.uid))
+			return [...chosen, ...rest]
 		},
 
 		/**
@@ -606,7 +646,7 @@ export default {
 				return this.searchResults
 			}
 			if (!this.search) {
-				return this.rowLimit > 0 ? this.users.slice(0, this.rowLimit) : this.users
+				return this.rowLimit > 0 ? this.orderedUsers.slice(0, this.rowLimit) : this.orderedUsers
 			}
 			const needle = this.search.toLowerCase()
 			return this.users.filter((user) => {

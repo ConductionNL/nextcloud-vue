@@ -1,0 +1,4 @@
+- [x] content.order in CnPeopleWidget
+- [x] presence line over everyone loaded
+- [x] jest spec CnPeopleWidgetChosenOrder
+- [x] docs/components/cn-people-widget.md
