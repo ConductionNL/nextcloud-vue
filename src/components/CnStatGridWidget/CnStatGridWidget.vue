@@ -178,4 +178,12 @@ export default {
 	font-weight: 400;
 	line-height: normal;
 }
+
+/* A boxed tile's caption runs on as long as it is (the board's month line
+   takes three lines), where a stacked caption stops at two. */
+.cn-stat-grid--tiles-box > .cn-stat-grid__cell :deep(.cn-kpi-card__caption-line) {
+	-webkit-line-clamp: unset;
+	line-clamp: unset;
+	overflow: visible;
+}
 </style>
