@@ -113,6 +113,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `showRequestFeature` | Boolean | `true` | Show the built-in "Request a feature" entry in the CnActionsBar overflow. Opens the CnSuggestFeatureModal with `surface: "index:<schema>"`. Requires a CnAppRoot ancestor (repo inject) to open — warns + no-ops otherwise |
 | `useAdvancedFormDialog` | Boolean | `false` | Use [CnAdvancedFormDialog](./cn-advanced-form-dialog.md) for create/edit (properties table, JSON tab, optional metadata) instead of CnFormDialog |
 | `createOverride` | Function | `null` | Opt-in async create hook. When set, a **create** confirmed from the built-in form dialog calls `await createOverride(formData, ctx)` instead of the store / self-store `saveObject`. The override owns persistence (e.g. an app posting through a contact-aware endpoint that fills a required FK before saving to OpenRegister) and must return the created object on success (falsy = failure; throwing surfaces the error in the dialog). `ctx` is `{ register, schema, objectType, effectiveSchema }`. Edits are never routed here; when absent, create behaviour is unchanged. See [Per-schema create-override hook](#per-schema-create-override-hook). |
+| `saveEndpoint` | Object | `null` | Save the built-in form through the app's own endpoint instead of the object store (manifest `config.saveEndpoint`): `{ create?, update?, updateMethod?, fields?, errorField? }`. `create` is POSTed; `update` (with `{id}` or `:id` for the edited object's id) is sent with `updateMethod` (default `PATCH`). `fields` limits the body to those keys. A 400/422 keeps the form open: an `{errors: {field: msg}}` body marks those fields, an `{error}` body lands on `errorField` when set; any other refusal fails the save with the body's `error`. A `createOverride` still wins for a create. See [Saving through the app's endpoint](#saving-through-the-apps-endpoint-saveendpoint). |
 | `showViewAction` | Boolean | `true` | Show the built-in View row action. It is left out of a row's menu whenever a click on that row already opens its detail page (the menu offers Edit instead); a row with no detail page keeps it. Emits a dedicated `@view` event — independent of `@row-click`. Set to `false` when the row has no separate "open detail" target. On a named `entitySource` page the effective default is `false` — the source's own open action navigates to the detail page, which is the view; an explicit prop still wins. |
 | `viewTo` | Function | `null` | `(row) => location \| null`: where the View row action links to. When it returns a location, View renders as a real link (middle-click, copy link) and does not emit `@view`; when it returns null, View stays a button that emits `@view`. Manifest pages get it from CnPageRenderer, pointing where a row click opens. |
 | `showEditAction` | Boolean | `true` | Show the built-in Edit row action. On a named `entitySource` page the effective default is `false` — a source has no schema, so the form modal could only render empty; the source declares its own Edit, which navigates. An explicit prop still wins. |
@@ -686,7 +687,33 @@ Set `store` and `objectType` to have the form dialog save directly to the store.
 
 No `@create` / `@edit` handlers or `setFormResult()` calls are needed when store integration is active. You can still listen to `@create` / `@edit` for side effects (e.g. refreshing the list) — the payload will be the object returned by the store.
 
-### Per-schema create-override hook
+### Saving through the app's endpoint (`saveEndpoint`)
+
+Some records are saved through an app endpoint that validates or checks more
+than the object API does (pipelinq's segments: `POST` / `PATCH /api/segments`
+validate the rule tree and check the privilege). Declare it on the page and
+the built-in form saves there, for create and edit alike:
+
+```json
+"config": {
+  "register": "pipelinq",
+  "schema": "segment",
+  "saveEndpoint": {
+    "create": "/apps/pipelinq/api/segments",
+    "update": "/apps/pipelinq/api/segments/{id}",
+    "fields": ["name", "description", "entityType", "rules"],
+    "errorField": "rules"
+  }
+}
+```
+
+The answer of a successful save is the `create` / `edit` payload and the list
+refreshes. A `400` or `422` keeps the dialog open: `{ "errors": { "name": "…" } }`
+marks those fields, a bare `{ "error": "…" }` shows on `errorField` (or above
+the form without it). Other refusals (403, 500) end the save with the body's
+`error`.
+
+## Per-schema create-override hook
 
 Some schemas can't be persisted by a plain `saveObject` straight to OpenRegister — they have a server-side prerequisite that must run first. The canonical example: a `client` whose required `contactsUid` is a foreign key to a Nextcloud addressbook contact. The generic create flow would POST without that FK and get a `400`. The app already has a contact-aware endpoint (`POST /api/contacts-sync/create`) that resolves/creates the contact and saves with the FK filled in — but the **generic** "Add" button on the list went straight through `saveObject`.
 
