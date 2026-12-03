@@ -769,11 +769,11 @@
 					"description": "Optional CSS class for the icon (e.g. \"icon-graph\")."
 				},
 				"placeholder": {
-					"description": "The shape this widget waits in while its content loads (schema 1.9.0, widget-placeholder-shape). Overrides the shape its type declares in the widget registry; without either the widget waits in `rows`. A shape name, or `{ shape, count }` where `count` (1 to 24) is how many rows, lines, tiles or counters to draw, clipped to the frame.",
+					"description": "The shape this widget waits in while its content loads (schema 1.9.0, widget-placeholder-shape). Overrides the shape its type declares in the widget registry; without either the widget waits in `rows`. A shape name, or `{ shape, count }` where `count` (1 to 24) is how many rows, lines, tiles or counters to draw, clipped to the frame. `dated`, `marked` and `timed` are rows that mirror a list whose rows lead with a date column, a coloured mark or a time column.",
 					"oneOf": [
 						{
 							"type": "string",
-							"enum": ["rows", "lines", "block", "tiles", "counter", "heading"]
+							"enum": ["rows", "dated", "marked", "timed", "lines", "block", "tiles", "counter", "heading"]
 						},
 						{
 							"type": "object",
@@ -782,7 +782,7 @@
 							"properties": {
 								"shape": {
 									"type": "string",
-									"enum": ["rows", "lines", "block", "tiles", "counter", "heading"]
+									"enum": ["rows", "dated", "marked", "timed", "lines", "block", "tiles", "counter", "heading"]
 								},
 								"count": {
 									"type": "integer",
