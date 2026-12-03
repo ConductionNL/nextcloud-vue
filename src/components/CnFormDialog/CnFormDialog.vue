@@ -1152,14 +1152,14 @@ import { asConditionGroup, conditionTreeTally } from '../CnConditionGroupEditor/
 /**
  * Widgets that take the full width of a two-column form.
  *
- * These are the multi-line ones: a textarea, the JSON editor and the code
- * editor are unusable in half a dialog. Every other widget in the template's
+ * These are the multi-line ones: a textarea, the JSON editor, the code
+ * editor and a condition group's rule tree are unusable in half a dialog. Every other widget in the template's
  * vocabulary (text, number, select, date, switch, checkbox and friends) is a
  * single line and pairs happily.
  *
  * @type {string[]}
  */
-const WIDE_WIDGETS = ['textarea', 'json', 'code']
+const WIDE_WIDGETS = ['textarea', 'json', 'code', 'conditionGroup']
 
 // The widget names the form draws itself; a registered component cannot take one over.
 const BUILT_IN_WIDGETS = new Set([
@@ -1193,6 +1193,7 @@ const BUILT_IN_WIDGETS = new Set([
 	'timezone',
 	'party',
 	'resource',
+	'conditionGroup',
 ])
 
 /** Largest file carried inline in the saved payload; bigger ones upload after save. */

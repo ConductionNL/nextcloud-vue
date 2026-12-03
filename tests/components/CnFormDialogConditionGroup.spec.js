@@ -223,3 +223,14 @@ describe('CnFormDialog: a hint widget reports on the value', () => {
 		expect(w.findComponent({ name: 'CnConditionGroupEditor' }).props('errors')).toEqual({ '$.children[9]': 'config', '$.children[0]': 'not declared' })
 	})
 })
+
+describe('CnFormDialog: a condition group in a two-column form', () => {
+	it('spans both columns', async () => {
+		const w = mount(CnFormDialog, { props: { schema, item: null, columns: 2, fieldOverrides: { rules: { widget: 'conditionGroup', conditionGroup: { fields: fieldsFor } } } }, global: { stubs } })
+		await flush()
+		const rules = w.vm.resolvedFields.find((f) => f.key === 'rules')
+		const audience = w.vm.resolvedFields.find((f) => f.key === 'entityType')
+		expect(w.vm.fieldSpansBothColumns(rules)).toBe(true)
+		expect(w.vm.fieldSpansBothColumns(audience)).toBe(false)
+	})
+})
