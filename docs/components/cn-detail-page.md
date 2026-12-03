@@ -197,6 +197,8 @@ Use this when your app offers Request a feature, Report a bug and Documentation 
 
 The card renders above the body and the side column. While it shows, the primary button sits inside it, next to the checklist that explains it, and not in the header as well. A stage without an entry shows no card and the button stays in the header.
 
+An item's label can name record fields and the answer of a stage `source` endpoint (`{@source.submissions} bids received`); see [CnNextStepCard](./cn-next-step-card.md#counts-in-a-checklist-item).
+
 ### Pills above the title
 
 ```json
