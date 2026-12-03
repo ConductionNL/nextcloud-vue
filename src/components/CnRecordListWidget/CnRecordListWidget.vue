@@ -37,7 +37,8 @@
 			{{ errorLabel }}
 		</p>
 		<div v-else-if="loading && rows.length === 0" class="cn-record-list__loading">
-			<NcLoadingIcon :size="20" :name="loadingLabel" />
+			<CnWidgetPlaceholder shape="rows" :count="3" />
+			<span class="hidden-visually">{{ loadingLabel }}</span>
 		</div>
 		<template v-else-if="rows.length === 0">
 			<p v-if="emptyLabel !== ''" class="cn-record-list__empty" data-testid="cn-record-list-empty">
@@ -749,7 +750,7 @@
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton, NcLoadingIcon } from '@nextcloud/vue'
+import { NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton } from '@nextcloud/vue'
 import { inject, ref } from 'vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
@@ -759,6 +760,7 @@ import FilterOutline from 'vue-material-design-icons/FilterOutline.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
 import CnReferencePreview from '../CnReferencePreview/CnReferencePreview.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import CnRecordNoteRows from './CnRecordNoteRows.vue'
 import { interpolateUrlTokens, useEndpointSource } from '../../composables/useEndpointSource.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
@@ -874,7 +876,7 @@ const SECTION_FOOTER_KEYS = ['footnote', 'footnoteVariant', 'footerLink', 'foote
 export default {
 	name: 'CnRecordListWidget',
 
-	components: { Check, ChevronDown, ChevronRight, ChevronUp, CnIcon, CnRecordNoteRows, CnReferencePreview, CnStatusBadge, FilterOutline, NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton, NcLoadingIcon },
+	components: { CnWidgetPlaceholder, Check, ChevronDown, ChevronRight, ChevronUp, CnIcon, CnRecordNoteRows, CnReferencePreview, CnStatusBadge, FilterOutline, NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton },
 
 	mixins: [widgetLoaded],
 

@@ -22,7 +22,10 @@
 			{{ manageError }}
 		</NcNoteCard>
 
-		<NcLoadingIcon v-if="loading" :size="24" />
+		<div v-if="loading" class="cn-widget-loading" data-testid="cn-object-parties-loading">
+			<CnWidgetPlaceholder shape="rows" :count="3" />
+			<span class="hidden-visually">{{ t('nextcloud-vue', 'Loading…') }}</span>
+		</div>
 
 		<NcEmptyContent
 			v-else-if="failed"
@@ -243,12 +246,13 @@ import axios from '@nextcloud/axios'
 import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcNoteCard } from '@nextcloud/vue'
 import EmailOutline from 'vue-material-design-icons/EmailOutline.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import CnConfirmDialog from '../../dialogs/CnConfirmDialog.vue'
 import CnPartyAddDialog from '../../dialogs/CnPartyAddDialog.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { interpolateUrlTokens } from '../../composables/useEndpointSource.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import innerHeading from '../../mixins/innerHeading.js'
@@ -363,7 +367,7 @@ function builtinKindLabel(code) {
 export default {
 	name: 'CnObjectPartiesWidget',
 
-	components: { CnConfirmDialog, CnPartyAddDialog, EmailOutline, NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, Plus, TrashCanOutline },
+	components: { CnWidgetPlaceholder, CnConfirmDialog, CnPartyAddDialog, EmailOutline, NcButton, NcEmptyContent, NcNoteCard, Plus, TrashCanOutline },
 
 	mixins: [widgetLoaded, innerHeading],
 

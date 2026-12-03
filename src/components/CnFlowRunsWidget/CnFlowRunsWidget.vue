@@ -13,7 +13,7 @@
 		     state: "no runs" would be a claim about a case the widget has not
 		     identified yet. -->
 		<div v-else-if="(loading || subjectPending) && rows.length === 0" class="cn-flow-runs-widget__loading">
-			<NcLoadingIcon :size="24" />
+			<CnWidgetPlaceholder shape="rows" :count="3" />
 		</div>
 		<!-- A subject where nothing EVER ran gets its own line: distinct from
 		     a case that is merely quiet right now. -->
@@ -116,8 +116,8 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcLoadingIcon } from '@nextcloud/vue'
 import { computed, inject, ref } from 'vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { useEndpointSource } from '../../composables/useEndpointSource.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
@@ -216,8 +216,8 @@ export default {
 	name: 'CnFlowRunsWidget',
 
 	components: {
+		CnWidgetPlaceholder,
 		CnStatusBadge,
-		NcLoadingIcon,
 	},
 
 	mixins: [widgetLoaded],
