@@ -836,7 +836,7 @@
 									:fields="conditionGroupFields(field)"
 									:operators="conditionGroupOperators(field)"
 									:maxDepth="conditionGroupMaxDepth(field)"
-									:errors="(field.conditionGroup && field.conditionGroup.errors) || {}"
+									:errors="conditionGroupErrors(field)"
 									:emptyText="(field.conditionGroup && field.conditionGroup.emptyText) || ''"
 									@input="value => updateField(field.key, value)" />
 								<CnFieldHelper
@@ -914,12 +914,16 @@
 							:value="formData[field.key]"
 							:formData="formData" />
 						<!-- `hintWidget` names a registered component mounted under the field. -->
+						<!-- It may report `invalid` (a message that holds Save, or null) and
+						     `node-errors` (messages by node path for a condition group). -->
 						<component
 							:is="resolveHintComponent(field)"
 							v-else
 							:field="field"
 							:value="formData[field.key]"
-							:formData="formData" />
+							:formData="formData"
+							@invalid="message => setHintInvalid(field.key, message)"
+							@nodeErrors="nodeErrors => setHintNodeErrors(field.key, nodeErrors)" />
 					</div>
 					<!-- `warnWhen`: notes under the field that do not block the save. -->
 					<p
@@ -1047,10 +1051,17 @@
 				data-testid="cn-form-dialog-unfinished-conditions">
 				{{ t('nextcloud-vue', 'Complete every condition, or remove it.') }}
 			</span>
+			<span
+				v-else-if="result === null && !loading && hintInvalidMessage !== ''"
+				class="cn-form-dialog__missing-required"
+				aria-live="polite"
+				data-testid="cn-form-dialog-hint-invalid">
+				{{ hintInvalidMessage }}
+			</span>
 			<NcButton
 				v-if="result === null"
 				variant="primary"
-				:disabled="loading || confirmDisabled || !requiredFieldsFilled || !jsonFieldsValid || unfinishedConditionGroups.length > 0"
+				:disabled="loading || confirmDisabled || !requiredFieldsFilled || !jsonFieldsValid || unfinishedConditionGroups.length > 0 || hintInvalidMessage !== ''"
 				@click="executeConfirm">
 				<template #icon>
 					<NcLoadingIcon v-if="loading" :size="20" />
@@ -1844,6 +1855,9 @@ export default {
 			jsonDrafts: {},
 			/** Per-field parse-error messages for `json` widgets (blocks confirm) */
 			jsonErrors: {},
+			// What a hint widget reported: a message that holds Save, and errors by condition-group node path.
+			hintInvalid: {},
+			hintNodeErrors: {},
 			/** Child rows as loaded, per child-records field, to diff against on save. */
 			childOriginals: {},
 			/** Row problems reported by each child-records field. */
@@ -2069,6 +2083,16 @@ export default {
 					}
 					return Array.isArray(val) && val.length === 0
 				})
+		},
+
+		/**
+		 * The first message a visible field's hint widget reported as holding Save, or ''.
+		 *
+		 * @return {string}
+		 */
+		hintInvalidMessage() {
+			const field = this.visibleFields.find((f) => typeof this.hintInvalid[f.key] === 'string' && this.hintInvalid[f.key] !== '')
+			return field ? this.hintInvalid[field.key] : ''
 		},
 
 		/**
@@ -3073,6 +3097,8 @@ export default {
 			this.formError = null
 			this.jsonDrafts = {}
 			this.jsonErrors = {}
+			this.hintInvalid = {}
+			this.hintNodeErrors = {}
 			this.touchedFields = {}
 			this.assignedFrom = {}
 			this.referenceLabels = {}
@@ -5742,6 +5768,36 @@ export default {
 		 */
 		isFieldAsync(field) {
 			return this.isAsyncEnum(field) || this.isAsyncItemsEnum(field)
+		},
+
+		/**
+		 * A condition group's errors by node path: the config's, then what its hint widget reported.
+		 *
+		 * @param {object} field The field.
+		 * @return {object} Messages by node path.
+		 */
+		conditionGroupErrors(field) {
+			return { ...((field.conditionGroup && field.conditionGroup.errors) || {}), ...(this.hintNodeErrors[field.key] || {}) }
+		},
+
+		/**
+		 * Record what a field's hint widget says about the value: a message holds Save, null releases it.
+		 *
+		 * @param {string} key The field key.
+		 * @param {string|null} message The message, or null.
+		 */
+		setHintInvalid(key, message) {
+			this.hintInvalid = { ...this.hintInvalid, [key]: typeof message === 'string' ? message : null }
+		},
+
+		/**
+		 * Record the node errors a condition group's hint widget reported.
+		 *
+		 * @param {string} key The field key.
+		 * @param {object|null} errors Messages by node path, or null.
+		 */
+		setHintNodeErrors(key, errors) {
+			this.hintNodeErrors = { ...this.hintNodeErrors, [key]: errors && typeof errors === 'object' ? errors : {} }
 		},
 
 		/**

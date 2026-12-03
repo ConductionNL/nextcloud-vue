@@ -556,6 +556,16 @@ fieldOverrides: {
 }
 ```
 
+A hint widget may also report on the value, for a check only the server can
+make (a segment's rules sized by a preview call):
+
+- `$emit('invalid', message)` holds Save and shows `message` in the footer;
+  `$emit('invalid', null)` releases it.
+- `$emit('node-errors', { '$.children[1]': 'message' })` shows those messages
+  on the nodes of a `conditionGroup` field, beside its `conditionGroup.errors`.
+
+Both reset when the form opens again.
+
 ### `look: "search"`
 
 A single select field drawn as a search field ([CnSearchSelect](./cn-search-select.md)): a magnifier instead of the chevron, and rows with initials or an icon, the name, a secondary line and a check on the chosen one (DqOverdragen "Nieuw team"). `optionSecondary` is a template filled from each option, `optionAvatar: true` draws the initials, `optionIcon` names one icon for every row. A Nextcloud-user field keeps its own picker.
