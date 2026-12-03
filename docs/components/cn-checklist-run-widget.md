@@ -46,6 +46,8 @@ the wording are all configuration; nothing in the widget knows what is being ins
 | `timeWarningSeconds` | From how many seconds left the line turns red and a screen reader hears it (default 300). |
 | `savedText` | Says the answers are saved, while nothing is unsaved and something is answered. |
 | `saveEachAnswer` | `true` saves each answer 800 ms after it is given, a number waits that many milliseconds. Without it (the default) the page saves when the user moves on or finishes. See [Saving each answer](#saving-each-answer). |
+| `keepOffline` | `true` keeps answers on the device when a save fails for want of a connection, and sends them when it returns. See [Working without a connection](#working-without-a-connection). |
+| `keptOfflineText` | What the run says while answers wait on the device. Default "Kept on this device. Sent when the connection returns." |
 | `submitLabel` | Adds a button that finishes from any page, such as "Toets inleveren". The last page then has no Finish. |
 | `pageSize` | Questions per page (default 1). |
 | `startAt` | `"firstOpen"` opens a run started earlier at the page of its first unanswered question (the last page when all are answered), once per record. `"lastAnswered"` opens it at the page of its last answered question (the first page when none is). Without it the run opens at the first page. |
@@ -158,6 +160,14 @@ With `saveEachAnswer` an answer saves a moment after it is given, so a closed ta
 
 ```json
 { "type": "checklist-run", "content": { "saveEachAnswer": true, "savedText": "Your answers are saved" } }
+```
+
+## Working without a connection
+
+With `keepOffline` an inspector keeps working when the connection drops. A save that fails because the browser is offline, or because the request got no answer, keeps the unsaved answers on the device and lets the inspector move on; the run shows `keptOfflineText` instead of an error. Values, notes and places go to the browser's local storage, keyed by the run, so a reload brings them back; held photos stay in the page while it is open. When the browser is online again every kept answer is saved, the stored copy is forgotten, and a finish asked for meanwhile follows. A save the server refuses is still an error.
+
+```json
+{ "type": "checklist-run", "content": { "keepOffline": true, "saveEachAnswer": true } }
 ```
 
 ## Keyboard and screen readers
