@@ -1,0 +1,4 @@
+- [x] Spec
+- [x] `sortsNewest`, sort in `shownItems`, API list when set
+- [x] Test: tests/components/CnNcWidgetWidgetItemSort.spec.js
+- [x] Docs: docs/components/cn-nc-widget-widget.md

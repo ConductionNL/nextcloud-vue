@@ -32,6 +32,8 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 
 `{since|relative:time-today}` reads "today, 08:52" for today and "yesterday" or the short date after that; `{since|ago}` reads "20 min ago", "this morning", "yesterday".
 
+`itemSort: 'newest'` lists the items newest first by that same moment (items without one last), whatever order the app sent them in.
+
 ## Fitting a dashboard cell (`limit`)
 
 A native widget draws as many items as it has, so in a short dashboard cell its list scrolls inside the cell. `limit` caps the list: the widget then reads its items from the items API (falling back to the native rendering when the API has none) and draws at most that many, with a "Show all" link under them to `showAllUrl`, else the page the widget names itself. Pick the limit by the cell: a vertical item takes about 52px (a 32px icon, 4px padding, 8px gap), the link about 36px.
