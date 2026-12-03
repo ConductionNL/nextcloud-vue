@@ -857,18 +857,53 @@ export default {
 		 * @return {object} the style object (empty when colouring is off).
 		 */
 		/**
-		 * The bar colour of a marked-list row: the event's calendar colour,
-		 * else the row-mark colour of the theme.
+		 * The bar colour of a marked-list row: the variant of the first
+		 * `content.markVariantWhen` rule the event matches, else the event's
+		 * calendar colour, else the row-mark colour of the theme.
 		 *
 		 * @param {object} event the event.
 		 * @return {object} the style object.
 		 */
 		markStyle(event) {
+			const variant = this.markVariant(event)
+			if (variant) {
+				return { 'background-color': `var(--cn-calendar-mark-${variant}, var(--cn-row-mark-ok, var(--color-primary-element)))` }
+			}
 			const color = event.color
 			if (this.colorByCalendar && typeof color === 'string' && color !== '') {
 				return { 'background-color': color }
 			}
 			return {}
+		},
+
+		/**
+		 * The mark variant of an event (`content.markVariantWhen`): a list of
+		 * `{ field: 'location'|'title', contains: string, variant: string }`;
+		 * the first rule whose field contains the text (case-insensitive) names
+		 * the variant, coloured by `--cn-calendar-mark-<variant>`.
+		 *
+		 * @param {object} event the event.
+		 * @return {string|null} the variant, or null when no rule matches.
+		 */
+		markVariant(event) {
+			const rules = this.content && this.content.markVariantWhen
+			if (!Array.isArray(rules)) {
+				return null
+			}
+			for (const rule of rules) {
+				if (!rule || !['location', 'title'].includes(rule.field)) {
+					continue
+				}
+				if (typeof rule.variant !== 'string' || !/^[a-z0-9-]+$/.test(rule.variant)) {
+					continue
+				}
+				const needle = typeof rule.contains === 'string' ? rule.contains.trim().toLowerCase() : ''
+				const value = typeof event[rule.field] === 'string' ? event[rule.field].toLowerCase() : ''
+				if (needle !== '' && value.includes(needle)) {
+					return rule.variant
+				}
+			}
+			return null
 		},
 
 		eventStyle(event) {
