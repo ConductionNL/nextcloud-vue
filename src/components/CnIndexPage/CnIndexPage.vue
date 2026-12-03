@@ -708,6 +708,8 @@
 				:columns="formColumns"
 				:eyebrow="formHeaderText(formEyebrow)"
 				:subtitle="formHeaderText(formSubtitle)"
+				:dialogTitle="formHeaderText(formTitle)"
+				:confirmLabel="formHeaderText(formConfirmLabel)"
 				:initialData="resolvedCreateDefaults"
 				:draftAppId="draftAppId"
 				:allowDraft="allowDraft && !rowFormTarget && (!editItem || editItem[draftField] === true)"
@@ -4162,6 +4164,24 @@ export default {
 		 * shape as `formEyebrow`.
 		 */
 		formSubtitle: {
+			type: [String, Object],
+			default: '',
+		},
+
+		/**
+		 * The built-in Add/Edit form's title instead of "Create {schema}" /
+		 * "Edit {schema}" ("New segment"). Same shape as `formEyebrow`.
+		 */
+		formTitle: {
+			type: [String, Object],
+			default: '',
+		},
+
+		/**
+		 * The built-in form's confirm button instead of "Create" / "Save"
+		 * ("Create segment"). Same shape as `formEyebrow`.
+		 */
+		formConfirmLabel: {
 			type: [String, Object],
 			default: '',
 		},
