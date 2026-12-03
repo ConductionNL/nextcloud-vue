@@ -14,6 +14,7 @@ jest.mock('../../src/utils/visibleWhen.js', () => ({ evaluateVisibleWhen: jest.f
 import { flushPromises, mount } from '@vue/test-utils'
 import CnStatGridWidget from '../../src/components/CnStatGridWidget/CnStatGridWidget.vue'
 import { evaluateVisibleWhen } from '../../src/utils/visibleWhen.js'
+import { isContentOnlyWidgetDef } from '../../src/utils/widgetDispatch.js'
 
 const CnStatWidget = { name: 'CnStatWidget', props: ['content'], template: '<div class="stat" :data-label="content.label" />' }
 
@@ -76,5 +77,9 @@ describe('CnStatGridWidget', () => {
 	it('draws nothing for a content without cells', async () => {
 		const wrapper = await mountGrid({ endpointSource: DAY })
 		expect(cells(wrapper)).toHaveLength(0)
+	})
+
+	it('takes the host\'s titled card on a detail page, since it draws no card of its own', () => {
+		expect(isContentOnlyWidgetDef({ type: 'stat-grid' })).toBe(true)
 	})
 })

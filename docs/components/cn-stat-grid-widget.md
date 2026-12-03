@@ -4,6 +4,7 @@ The `stat-grid` widget: several figures in a grid inside one card. Board DqDagAf
 
 - Each cell is a [`stat`](./cn-stat-widget.md) drawn flat and stacked: `label`, `valueField`, `caption`, `format` and the other stat keys.
 - The cells read the grid's `endpointSource`. A cell that names its own `endpointSource` reads that instead, so one figure can come from another app (the hours from humaniq beside dossiq's own counts).
+- On a detail page the grid takes the host's titled card (its `title` and `subtitle`), as a content-only widget: it draws no card of its own.
 - A cell with `visibleWhen` (the shared condition, `appInstalled` included) shows only once the condition holds. A condition that fails, or cannot be read, hides the cell; the other cells stay.
 
 ## Usage
