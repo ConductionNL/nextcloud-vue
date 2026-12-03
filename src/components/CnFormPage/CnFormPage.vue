@@ -183,11 +183,13 @@
 						class="cn-form-page__step"
 						:class="{
 							'cn-form-page__step--current': index === currentStepIndex,
-							'cn-form-page__step--done': index < currentStepIndex,
+							'cn-form-page__step--done': isStepDone(index),
+							'cn-form-page__step--skipped': isStepSkipped(index),
 						}"
 						:aria-current="index === currentStepIndex ? 'step' : null">
-						<span v-if="index < currentStepIndex" class="cn-form-page__step-check" aria-hidden="true">✓</span>
+						<span v-if="isStepDone(index)" class="cn-form-page__step-check" aria-hidden="true">✓</span>
 						{{ resolveLabel(step.title) }}
+						<span v-if="isStepSkipped(index)" class="cn-form-page__step-sr">{{ ', ' + t('nextcloud-vue', 'Skipped') }}</span>
 					</li>
 				</ol>
 			</nav>
@@ -839,7 +841,11 @@ export default {
 	computed: {
 		/** @return {Array<{id: string, label: string}>} The steps in the stepper's shape. */
 		boardSteps() {
-			return this.steps.map((step) => ({ id: step.id, label: this.resolveLabel(step.title) }))
+			return this.steps.map((step) => ({
+				id: step.id,
+				label: this.resolveLabel(step.title),
+				skipped: this.isStepHidden(step),
+			}))
 		},
 
 		/** @return {boolean} Whether the page has somewhere to cancel to. */
@@ -1562,6 +1568,28 @@ export default {
 		},
 
 		/**
+		 * Whether the step at `index` is skipped by its conditions and is not
+		 * the current step: the indicator shows it without a check.
+		 *
+		 * @param {number} index The step index.
+		 * @return {boolean}
+		 */
+		isStepSkipped(index) {
+			return index !== this.currentStepIndex && this.isStepHidden(this.steps[index])
+		},
+
+		/**
+		 * Whether the step at `index` is finished: before the current one and
+		 * not skipped.
+		 *
+		 * @param {number} index The step index.
+		 * @return {boolean}
+		 */
+		isStepDone(index) {
+			return index < this.currentStepIndex && !this.isStepSkipped(index)
+		},
+
+		/**
 		 * Whether `key`'s field is currently visible per the
 		 * `effectiveVisibility` cascade.
 		 *
@@ -2155,6 +2183,20 @@ export default {
 .cn-form-page__step-check {
 	color: var(--color-primary-element);
 	margin-right: 0.25rem;
+}
+
+.cn-form-page__step--skipped {
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-form-page__step-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 .cn-form-page__step-description {
