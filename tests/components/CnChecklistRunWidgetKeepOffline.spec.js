@@ -10,16 +10,21 @@
  *
  * @spec openspec/changes/checklist-run-keeps-answers-offline/specs/checklist-run-widget/spec.md
  */
+/* eslint-disable perfectionist/sort-imports -- `fake-indexeddb/auto` installs IndexedDB before the widget's photo store is used. */
+import 'fake-indexeddb/auto'
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn(), patch: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('../../src/utils/boardReferenceColumns.js', () => ({ __esModule: true, fetchReferenceObjects: jest.fn() }))
 jest.mock('../../src/composables/useHeldFileUpload.js', () => ({ __esModule: true, uploadHeldFiles: jest.fn() }))
 
 import axios from '@nextcloud/axios'
+import { uploadHeldFiles } from '../../src/composables/useHeldFileUpload.js'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import CnChecklistRunWidget from '../../src/components/CnChecklistRunWidget/CnChecklistRunWidget.vue'
 import { fetchReferenceObjects } from '../../src/utils/boardReferenceColumns.js'
+import { readPhotos } from '../../src/components/CnChecklistRunWidget/keptPhotos.js'
+/* eslint-enable perfectionist/sort-imports */
 
 const QUESTIONS = [
 	{ id: 'q1', text: 'Are the escape routes clear?', type: 'yes_no', position: 1 },
@@ -147,6 +152,39 @@ describe('CnChecklistRunWidget keepOffline', () => {
 		await flush()
 
 		expect(axios.post).toHaveBeenCalledWith('/apps/openregister/api/objects/app/answer', { run: 'run-1', question: 'q1', answer: 'no', note: '' })
+		second.unmount()
+	})
+
+	it('🔴 keeps a held photo through a reload and uploads it when the connection returns', async () => {
+		uploadHeldFiles.mockReset()
+		uploadHeldFiles.mockResolvedValue({ failed: [], attached: { photos: [{ id: 'file-1' }] } })
+		const first = mountRun()
+		await flush()
+		online = false
+		axios.post.mockRejectedValue(NETWORK_ERROR)
+		await first.findAll('[data-testid="cn-checklist-run-choice"]')[1].setValue(true)
+		const photo = new File(['jpeg bytes'], 'escape-route.jpg', { type: 'image/jpeg' })
+		first.vm.addPhotos({ target: { files: [photo], value: '' } }, 'q1')
+		await first.find('form').trigger('submit')
+		await flush()
+		await wait(50)
+		const key = Object.keys(window.localStorage).find((k) => k.startsWith('cn-checklist-run|'))
+		expect(Object.keys(await readPhotos(key))).toEqual(['q1'])
+		first.unmount()
+
+		online = true
+		axios.post.mockReset()
+		axios.post.mockResolvedValue({ data: { id: 'ans-new' } })
+		axios.patch.mockResolvedValue({ data: {} })
+		const second = mountRun({ answers: { ...CONTENT.answers, photosField: 'photos' } })
+		await flush()
+		await wait(50)
+		await flush()
+
+		expect(uploadHeldFiles).toHaveBeenCalled()
+		const held = uploadHeldFiles.mock.calls[0][0].held.photos
+		expect(held.map((file) => file.name)).toEqual(['escape-route.jpg'])
+		expect(await readPhotos(key)).toEqual({})
 		second.unmount()
 	})
 

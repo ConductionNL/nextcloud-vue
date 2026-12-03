@@ -231,6 +231,7 @@ import { parseDateValue } from '../../utils/dateVariant.js'
 import { readPath } from '../../utils/readPath.js'
 import { hasUnresolvedTokens, resolveDeepTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { CnGeoCaptureField } from '../CnGeoCaptureField/index.js'
+import { forgetPhotos, keepPhotos, readPhotos } from './keptPhotos.js'
 
 const OBJECT_API = '/apps/openregister/api/objects'
 const TICK_MS = 1000
@@ -419,8 +420,8 @@ function clockOf(seconds) {
  *
  * `keepOffline: true` lets an inspector work without a connection: a save
  * that fails for want of one keeps the unsaved answers on the device (their
- * values, notes and places in the browser's storage, held photos for as long
- * as the page stays open), says so, and lets the inspector move on. When the
+ * values, notes and places in the browser's local storage, held photos in its
+ * IndexedDB), says so, and lets the inspector move on. When the
  * connection returns every kept answer is saved, and a finish asked for in
  * the meantime follows. A reload restores the kept answers over the record's.
  *
@@ -1233,6 +1234,10 @@ export default {
 				this.storedPhotos = storedPhotos
 				this.dirty = this.restoreKept(draft)
 				this.keptOffline = Object.keys(this.dirty).length > 0
+				if (this.keptOffline) {
+					const keptPhotos = await readPhotos(this.deviceKey)
+					this.photos = { ...this.photos, ...Object.fromEntries(Object.entries(keptPhotos).filter(([id]) => this.dirty[id])) }
+				}
 				if (this.keptOffline && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
 					this.$nextTick(() => this.onOnline())
 				}
@@ -1429,6 +1434,8 @@ export default {
 				}
 			}
 			writeKept(this.deviceKey, kept)
+			const photos = Object.fromEntries(Object.keys(this.dirty).filter((id) => (this.photos[id] || []).length > 0).map((id) => [id, this.photos[id]]))
+			keepPhotos(this.deviceKey, photos).catch(() => {})
 		},
 
 		/**
@@ -1470,6 +1477,7 @@ export default {
 			}
 			this.keptOffline = false
 			writeKept(this.deviceKey, {})
+			await forgetPhotos(this.deviceKey)
 			this.liveText = t('nextcloud-vue', 'Your answers have been sent.')
 			if (this.finishWhenOnline) {
 				const reason = this.finishWhenOnline
