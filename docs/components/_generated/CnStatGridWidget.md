@@ -10,6 +10,6 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name      | Type                                                                 | Required | Default | Description                                                                                                                                        |
-| --------- | -------------------------------------------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content` | `{columns?: number, endpointSource?: object, cells?: Array<object>}` |          | `\{\}`  | `{ columns?: number, endpointSource?: object, cells: Array&lt;object&gt; }`. A cell is a stat's content plus `endpointSource?` and `visibleWhen?`. |
+| Name      | Type                                                                                | Required | Default | Description                                                                                                                                                                                                                   |
+| --------- | ----------------------------------------------------------------------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content` | `{columns?: number, tiles?: 'box', endpointSource?: object, cells?: Array<object>}` |          | `\{\}`  | `{ columns?: number, tiles?: 'box', endpointSource?: object, cells: Array&lt;object&gt; }`. A cell is a stat's content plus `endpointSource?` and `visibleWhen?`. `tiles: 'box'` draws each figure on a grey tile of its own. |

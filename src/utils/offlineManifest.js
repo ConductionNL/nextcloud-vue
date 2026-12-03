@@ -14,6 +14,8 @@
  * @module utils/offlineManifest
  */
 
+import { stripTrailingSlashes } from './trailingSlashes.js'
+
 /** Records downloaded per take-along entry when `limit` is left out. */
 export const DEFAULT_TAKE_ALONG_LIMIT = 100
 
@@ -141,7 +143,7 @@ export function isObjectUrlFor(endpoint, register, schema) {
 	if (!filled(endpoint)) {
 		return false
 	}
-	const path = endpoint.replace(/^\/index\.php/, '').replace(/\/+$/, '')
+	const path = stripTrailingSlashes(endpoint.replace(/^\/index\.php/, ''))
 	const base = `/apps/openregister/api/objects/${register}/${schema}`
 	if (path === base) {
 		return true

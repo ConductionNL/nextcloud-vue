@@ -25,6 +25,10 @@ const CASE_TYPES = {
 	'ct-own': { id: 'ct-own', nextStep: OWN },
 	'ct-wrapped': { id: 'ct-wrapped', nextStep: { stages: OWN } },
 	'ct-none': { id: 'ct-none' },
+	// A complaint keys its own steps on the status's own stage, not the page's.
+	'ct-keyed': { id: 'ct-keyed', nextStep: { field: 'statusStage', stages: { hoorgesprek: { title: 'Stap 3: hoorgesprek', checklist: [{ label: 'Leg het verslag vast' }] } } } },
+	// A bare map names no field; a stray `field` key there is a stage, not a key path.
+	'ct-bare-field': { id: 'ct-bare-field', nextStep: { field: { title: 'A stage called field', checklist: [{ label: 'x' }] }, in_behandeling: OWN.in_behandeling } },
 }
 
 const NEXT_STEP = {
@@ -48,7 +52,7 @@ async function mountPage(caseType, nextStep = NEXT_STEP) {
 			schema: 'case',
 			objectId: 'case-1',
 			objectStore: {
-				objects: { 'dossiq-case': { 'case-1': { id: 'case-1', caseType, status: 'in_behandeling', documentsReviewed: true } } },
+				objects: { 'dossiq-case': { 'case-1': { id: 'case-1', caseType, status: 'in_behandeling', statusStage: 'hoorgesprek', documentsReviewed: true } } },
 				schemas: {},
 				objectTypeRegistry: {},
 				registerObjectType: jest.fn(),
@@ -84,6 +88,23 @@ describe('CnDetailPage nextStep stages from the record', () => {
 
 	it('keeps the declared stages when the record holds none', async () => {
 		expect((await mountPage('ct-none')).vm.nextStepCard.title).toBe('In progress')
+	})
+
+	it('keys the record\'s stages on the field the record names', async () => {
+		const card = (await mountPage('ct-keyed')).vm.nextStepCard
+		expect(card.stage).toBe('hoorgesprek')
+		expect(card.title).toBe('Stap 3: hoorgesprek')
+	})
+
+	it('keeps the declared field for a bare stages map', async () => {
+		const card = (await mountPage('ct-bare-field')).vm.nextStepCard
+		expect(card.stage).toBe('in_behandeling')
+		expect(card.title).toBe('Stap 2: in behandeling')
+	})
+
+	it('keeps the declared field and stages when the record holds none', async () => {
+		const card = (await mountPage('ct-none')).vm.nextStepCard
+		expect(card.stage).toBe('in_behandeling')
 	})
 
 	it('changes nothing without stagesFrom', async () => {

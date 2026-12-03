@@ -37,13 +37,13 @@ describe('look-board: people list rows', () => {
 
 	it('rules every row with the board hairline, 10px above and below', () => {
 		const block = rule(['.cn-people-widget--list', '.cn-people-widget__item '])
-		expect(block).toMatch(/padding:\s*10px 0/)
+		expect(block).toMatch(/padding:\s*var\(--cn-people-list-row-padding,\s*10px 0\)/)
 		expect(block).toMatch(/border-top:\s*1px solid var\(--cn-board-hairline\)/)
 		expect(block).toMatch(/border-radius:\s*0/)
 	})
 
 	it('sets the name 15px bold and the lines 13px', () => {
-		expect(rule(['.cn-people-widget--list', '.cn-people-widget__name'])).toMatch(/font-size:\s*15px/)
-		expect(rule(['.cn-people-widget--list', '.cn-people-widget__sub'])).toMatch(/font-size:\s*13px/)
+		expect(rule(['.cn-people-widget--list', '.cn-people-widget__name'])).toMatch(/font-size:\s*var\(--cn-people-list-name-size,\s*15px\)/)
+		expect(rule(['.cn-people-widget--list', '.cn-people-widget__sub'])).toMatch(/font-size:\s*var\(--cn-people-list-sub-size,\s*13px\)/)
 	})
 })

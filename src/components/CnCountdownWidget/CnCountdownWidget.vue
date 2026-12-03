@@ -21,12 +21,14 @@
 			<div v-if="subLabel" class="cn-countdown-widget__sub" data-testid="cn-countdown-sub">
 				{{ subLabel }}
 			</div>
-			<dl v-if="facts.length" class="cn-countdown-widget__facts" data-testid="cn-countdown-facts">
-				<template v-for="fact in facts" :key="fact.label">
-					<dt>{{ fact.label }}</dt>
-					<dd>{{ fact.value }}</dd>
-				</template>
-			</dl>
+			<div v-if="facts.length" class="cn-countdown-widget__facts-box">
+				<dl class="cn-countdown-widget__facts" data-testid="cn-countdown-facts">
+					<template v-for="fact in facts" :key="fact.label">
+						<dt>{{ fact.label }}</dt>
+						<dd>{{ fact.value }}</dd>
+					</template>
+				</dl>
+			</div>
 			<span
 				v-if="progress !== null"
 				class="cn-countdown-widget__progress"
@@ -71,9 +73,12 @@ import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import { getByPath } from '../../composables/useEndpointSource.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
+import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
+import { firstFilled } from '../../utils/fillTemplate.js'
 import { resolveDeepTokens } from '../../utils/resolveFilterTokens.js'
 import { userLocale } from '../../utils/userLocale.js'
+import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
@@ -196,12 +201,12 @@ export default {
 		 * - `action` — one manifest action under the card (`{ label, type, variant?, ... }`, the headerActions shape; `variant: "primary"` draws it in the primary tint).
 		 * - `emptyLabel` — the headline while the date is unset (default a dash).
 		 * - `emptyCaption` — the line under it while the date is unset, with `{date}` read from `emptyDateField`.
-		 * - `facts` — `[{ label, field }]` rows under the caption.
+		 * - `facts` — rows under the caption: `[{ label, field }]` reads a property; a row with `text` (a template, or a list of candidates of which the first that fills wins, e.g. `"{statutoryTerm|termDuration}, until {statutoryDeadline|date}"`) or `cases` (`[{ when, text }]`, the first whose `when` holds on the record) writes a sentence instead, and `visibleWhen` (a condition over the record) leaves a row out where it does not hold. A row without a value is left out.
 		 * - `extendedField` — property on the record that is truthy once the term has been extended.
 		 * - `states` — per state (`onTrack`, `warning`, `danger`, `overdue`, `extended`) a `{ headline?, caption?, notice?: { lead?, text?, type? } }`; texts take `{date}` and `{count}` and run through the host's translate.
 		 * - `actions` — several manifest actions under the card, each with an optional `disabledIn` (greyed out) and `hiddenIn` (left out) list of states.
 		 *
-		 * @type {{ field?: string, label?: string, icon?: string, thresholds?: {warn?: number, danger?: number}, showDate?: boolean, settledField?: string, settledLabel?: string, daysLabel?: {one?: string, other?: string}, caption?: string, startField?: string, action?: object, emptyLabel?: string, emptyCaption?: string, emptyDateField?: string, facts?: Array<{label: string, field: string}>, extendedField?: string, states?: object, actions?: Array<object> }}
+		 * @type {{ field?: string, label?: string, icon?: string, thresholds?: {warn?: number, danger?: number}, showDate?: boolean, settledField?: string, settledLabel?: string, daysLabel?: {one?: string, other?: string}, caption?: string, startField?: string, action?: object, emptyLabel?: string, emptyCaption?: string, emptyDateField?: string, facts?: Array<{label: string, field?: string, text?: string|string[], cases?: Array<{when: object, text: string|string[]}>, visibleWhen?: object}>, extendedField?: string, states?: object, actions?: Array<object> }}
 		 */
 		content: {
 			type: Object,
@@ -227,6 +232,7 @@ export default {
 			cnTranslate: inject('cnTranslate', null),
 			cnLook: inject('cnLook', 'nextcloud'),
 			cnDispatchAction: inject('cnDispatchAction', null),
+			cnFormatters: inject('cnFormatters', null),
 		}
 	},
 
@@ -388,12 +394,11 @@ export default {
 		 */
 		facts() {
 			const rows = Array.isArray(this.content?.facts) ? this.content.facts : []
+			const record = this.record || {}
 			return rows
-				.filter((row) => row && typeof row.label === 'string' && typeof row.field === 'string')
-				.map((row) => {
-					const value = this.record ? getByPath(this.record, row.field) : null
-					return { label: this.translate(row.label), value: value === null || value === undefined ? '' : this.translate(String(value)) }
-				})
+				.filter((row) => row && typeof row.label === 'string' && (typeof row.field === 'string' || row.text !== undefined || Array.isArray(row.cases)))
+				.filter((row) => !row.visibleWhen || evaluateVisibleWhenLocal(row.visibleWhen, record))
+				.map((row) => ({ label: this.translate(row.label), value: this.factValue(row, record) }))
 				.filter((row) => row.value !== '')
 		},
 
@@ -586,6 +591,31 @@ export default {
 
 	methods: {
 		/**
+		 * One facts row's value: the text of its first case that holds, else its
+		 * own `text` template(s), else the property `field` names.
+		 *
+		 * @param {object} row The row config.
+		 * @param {object} record The bound record.
+		 * @return {string} The value, '' when nothing fills.
+		 * @spec openspec/changes/countdown-facts-templates/specs/countdown-facts-templates/spec.md#requirement-a-term-card-row-can-write-a-sentence-from-the-record
+		 */
+		factValue(row, record) {
+			const found = Array.isArray(row.cases)
+				? row.cases.find((entry) => entry && typeof entry === 'object' && entry.when && evaluateVisibleWhenLocal(entry.when, record))
+				: null
+			const text = found ? found.text : row.text
+			if (typeof text === 'string' || Array.isArray(text)) {
+				const context = { formatters: this.cnFormatters || BUILT_IN_FORMATTERS }
+				return firstFilled(text, record, (key) => this.translate(key), new Date(), context)
+			}
+			if (typeof row.field !== 'string') {
+				return ''
+			}
+			const value = getByPath(record, row.field)
+			return value === null || value === undefined ? '' : this.translate(String(value))
+		},
+
+		/**
 		 * The host's translate, or the text unchanged.
 		 *
 		 * @param {string} text The text.
@@ -733,12 +763,37 @@ export default {
 	margin: 10px 0 0;
 }
 
+/* Nextcloud's server.css draws every dt 130px wide, right-aligned and unwrapped, and pads dt and dd; a long label ran into its value. */
 .cn-countdown-widget__facts dt {
+	width: auto;
+	padding: 0;
 	color: var(--color-text-maxcontrast);
+	text-align: start;
+	white-space: normal;
 }
 
 .cn-countdown-widget__facts dd {
 	margin: 0;
+	padding: 0;
+	overflow-wrap: break-word;
+}
+
+/* The box is the query container, so the rows read the card's width rather than the page's. A container takes no width from its content, hence the explicit one. */
+.cn-countdown-widget__facts-box {
+	container-type: inline-size;
+	width: 100%;
+}
+
+/* In a narrow side column a long label (Ontvangstbevestiging) left its value too little room and the value was cut off at the card's edge: stack each label over its value there. */
+@container (max-width: 320px) {
+	.cn-countdown-widget__facts {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+	}
+
+	.cn-countdown-widget__facts dd + dt {
+		margin-top: 8px;
+	}
 }
 
 .cn-countdown-widget__action:not(:disabled):hover,

@@ -22,10 +22,10 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name          | Payload     | Description |
-| ------------- | ----------- | ----------- |
-| `week-change` | —           |             |
-| `item-click`  | `undefined` |             |
+| Name          | Payload     | Description                                                                                            |
+| ------------- | ----------- | ------------------------------------------------------------------------------------------------------ |
+| `week-change` | —           | The user asked for another week; the payload is the Monday of that week.                               |
+| `item-click`  | `undefined` | An entry was clicked: `(item, event)`, the entry as given and the click. A link also follows its href. |
 
 ### Slots
 

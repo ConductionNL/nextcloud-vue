@@ -162,6 +162,20 @@ dataSource: {
 
 Server-first: OpenRegister's `/grouped` facet endpoint does the aggregation (the same facet the `groupBy` shorthand reaches), so the client never pulls a collection just to count it. When that endpoint is unavailable (older OR) the widget falls back to fetching the collection (capped at 1000 objects) and grouping client-side. `labelResolve` resolves reference keys through the **shared object store** (per-id cache + in-flight dedup — the `fkResolve` cell pattern), degrading to the raw key when an object can't be loaded. An explicit `colorMap` prop wins over `labelResolve.colorField` colours.
 
+The categorical `groupBy` form takes `users: true` when its keys are Nextcloud user ids (an `assignee`, an `owner`): each bar or slice then reads the person's display name, resolved through core autocomplete (open to every signed-in user, shared per tab), and an id that does not resolve keeps its key. Drilldown and `select` still carry the raw id.
+
+```js
+dataSource: { register: 'dossiq', schema: 'case', groupBy: { field: 'assignee', metric: 'count', sort: 'desc', limit: 8, users: true } }
+```
+
+A host can set the row metrics of a `bar-list` with CSS variables on a parent element (launchpad `styleConfig.cssVars`): `--cn-chart-bar-list-gap` (row gap; 10px, wide 12px, avatars 14px), `--cn-chart-bar-line-columns` (the label, track and value columns of the default and wide lists), `--cn-chart-bar-track-height` (14px, wide 12px), `--cn-chart-bar-track-radius` (4px, wide 6px) and `--cn-chart-bar-value-weight` (600). Unset, each keeps the value in brackets.
+
+A `bar-list` fed by the categorical `groupBy` form takes `flag: { filter, tone?, label? }` to mark rows by a second filter. The widget reads a second grouped count with `flag.filter` added to the source's filter (the cases over their deadline). A row with at least one flagged record draws its bar in the flag tone (`error`, the default, or `warning`; CSS variable `--cn-chart-bar-flag-color`) and the flagged count, muted, before its value (`--cn-chart-bar-flag-count-color`, `--cn-chart-bar-flag-count-weight`). `label` (through the host's translate, `{n}` for the count) titles that number. A row without flagged records, or a failed second read, draws as before.
+
+```js
+groupBy: { field: 'assignee', sort: 'desc', limit: 8, users: true, flag: { filter: { deadline: { lt: '@today' } }, label: '{n} over tijd' } }
+```
+
 `mergeByLabel: true` folds the groups whose labels read the same into one bar or slice, summed, and only then sorts and keeps the `topN` (2.141.0). Status types are declared per case type, so each case type's "Received" is its own id; merged, they count as one "Received" bar. Every key behind a merged bar stays for the drilldown, which then puts all of them in the query as a list (`{ status: [id1, id2] }`); a bar with one key keeps a plain value. With `labelResolve`, merging resolves every group's label, not only the top N.
 
 ### Drilldown — segment/bar click → filtered route
@@ -214,6 +228,12 @@ An endpoint that answers an object of label: value pairs (pipelinq's `/api/rappo
 "endpointSource": { "url": "/apps/pipelinq/api/rapportage/channels", "responsePath": "distribution", "entries": true, "entriesName": "Contacts", "entryLabels": { "telefoon": "Phone", "email": "Email" } }
 ```
 
+For an array answer, `sort: "asc"` or `"desc"` orders the items by the first series' value (default: the answer's order), and `labels` (`{ "<answered label>": "<shown label>" }`) shows a shorter word for a label through the host's translate; a label it does not name stays as answered:
+
+```json
+"endpointSource": { "url": "/apps/dossiq/api/doorlooptijd/metrics", "responsePath": "caseTypeBreakdown", "labelsPath": "title", "sort": "asc", "labels": { "Inschrijving buitenlandse rechtspersoon": "Buitenlandse rechtspersoon" }, "series": [{ "name": "werkdagen", "path": "avgWorkingHours", "scale": 0.125 }] }
+```
+
 Pie-family charts (`pie` / `donut` / `radialBar`) flatten the FIRST mapped series into the flat value array ApexCharts expects. `params` re-resolve + the chart refetches when the dashboard date range changes (the page publishes `dateFrom` / `dateTo` / `datePreset` into the workspace context).
 
 
@@ -233,6 +253,10 @@ An endpoint whose every read is recorded (an audit trail per read, say) should n
 ```
 
 `CnWidgetObjectTable`, `CnChartWidget` and `CnStatWidget` all honour it; the labels go through the app's translate.
+
+### A quiet refusal (`refusedLabel`)
+
+A refused read (401 or 403) shows the server's own sentence in a warning card. On a page where not every reader may see every figure, `refusedLabel` in the `endpointSource` block replaces that card with a quiet muted line in the app's own words (through the app's translate): `"refusedLabel": "You have no access to these figures."`. A failed read still shows its error.
 
 ### A series the endpoint names (`namePath`)
 
@@ -437,9 +461,10 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 | `widgetId` | String | `''` | Matches `cn:widget:refresh` event-bus events (broadcast by CnWidgetWrapper's Refresh); on a matching id the chart re-queries its `dataSource`. |
 | `barValueAtEnd` | Boolean | `false` | A `bar-list` without a track: each bar as long as its share and its value right after the bar's end (DqProcesanalyse "Doorlooptijd per status"). False keeps the track and the value column. |
 | `barListWide` | Boolean | `false` | The wide `bar-list` of a share per category: a 220px label column, a 90px value column, 12px bars 12px apart, and on a subtitled board dashboard card right under the header (DqTermijnen "Op tijd beslist per zaaktype"). False keeps the compact list. |
+| `barListAvatars` | Boolean | `false` | A `bar-list` of people: a 28px round avatar with the initials before each label (first letter of the first word and of the next capitalised word), rows 42px apart (LpTeamLead "Werkvoorraad per medewerker"). False draws labels only. |
 | `barListFilter` | Boolean | `false` | The `bar-list` of a filtering dashboard (LpDemoDrilldown "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px apart, the chosen row bold with a darker bar instead of a ring, the footnote under a rule. False keeps the compact list. |
 | `barListTotal` | String | `''` | A line over a `bar-list` that sums its rows, in the host's words with `{total}` for the bold sum (`'Totaal {total} meldingen'`). With `groupBy.limit` the sum still covers every group. Empty draws no line. |
-| `barNorm` | Object | `null` | A norm for a `bar-list`: `{ value?, valuePath?, direction?: 'above'\|'below', tone?: 'warning'\|'error' }`. A row past the norm draws its bar and value in the tone colour, and each track gets a mark at the norm. `valuePath` reads the norm from the endpoint answer. Null draws no norm. |
+| `barNorm` | Object | `null` | A norm for a `bar-list`: `{ value?, valuePath?, direction?: 'above'\|'below', tone?: 'warning'\|'error', mark?: boolean }`. A row past the norm draws its bar and value in the tone colour, and each track gets a mark at the norm. `valuePath` reads the norm from the endpoint answer. `mark: false` keeps the colouring without the mark. Null draws no norm. |
 
 The chart also subscribes to `cn:page:refresh`, the channel the **page-level** Refresh action broadcasts on (`CnDashboardPage` / `CnDetailPage`). That one carries no widget id — a page refresh refreshes everything on the page — so a chart placed without a `widgetId` still reloads.
 

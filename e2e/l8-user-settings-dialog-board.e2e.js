@@ -14,7 +14,8 @@ import { expect, test } from '@playwright/test'
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 
 test('the dialog closes from its corner, its entries read in the main text colour and the select label stands above the control', async ({ page }) => {
-	await page.route('**/apps/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
+	// Not Vite's own /@fs/ module URLs: the checkout path can contain /apps/.
+	await page.route((url) => url.pathname.includes('/apps/') && !url.pathname.startsWith('/@'), (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
 	await page.goto('/?l8=user-settings-dialog-board', { waitUntil: 'domcontentloaded', timeout: 90_000 })
 	const close = page.locator('[data-testid="cn-user-settings-close"]')
 	await expect(close).toBeVisible({ timeout: 60_000 })

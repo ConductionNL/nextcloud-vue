@@ -70,6 +70,12 @@ module.exports = {
 		// real components (curated — see the target file's docblock), not
 		// the generic stub.
 		'^@nextcloud/vue$': '<rootDir>/tests/support/realNextcloudVue.js',
+		// A component loaded on demand by its own path gets what the barrel
+		// above gives it. The `./components/*` export has only an `import`
+		// condition, so Jest's CJS resolver needs the file itself.
+		// NcRichContenteditable stays the stub, as in realNextcloudVue.js.
+		'^@nextcloud/vue/components/NcRichContenteditable$': '<rootDir>/tests/__mocks__/nextcloud-vue-rich-contenteditable.js',
+		'^@nextcloud/vue/components/(Nc[A-Za-z]+)$': '<rootDir>/node_modules/@nextcloud/vue/dist/components/$1/index.mjs',
 		'^@nextcloud/axios$': '<rootDir>/tests/__mocks__/nextcloud-axios.js',
 		'^@nextcloud/password-confirmation$': '<rootDir>/tests/__mocks__/nextcloud-password-confirmation.js',
 		'^@microsoft/fetch-event-source$': '<rootDir>/tests/__mocks__/fetch-event-source.js',

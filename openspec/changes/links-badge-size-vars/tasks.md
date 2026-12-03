@@ -1,0 +1,3 @@
+- [x] CnLinksWidget badge padding, radius and line-height variables
+- [x] docs/components/cn-links-widget.md
+- [ ] launchpad kvk registratie Werkinstructies sets them after the release

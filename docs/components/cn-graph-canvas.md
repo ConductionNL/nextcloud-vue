@@ -155,7 +155,7 @@ The canvas never mutates `nodes`. Moves arrive on `@nodes-change` as Vue Flow's 
 
 | Slot | Bindings | Notes |
 |---|---|---|
-| `node` | `{ node }` — its `id`, `data` and `selected` | Renders a step's body. The focusable wrapper, the ARIA state and the keyboard contract stay the canvas's, so a host cannot replace a focusable node with an inert div. |
+| `node` | `{ node }` — its `id`, `data` and `selected` | Renders a step's body. The focusable wrapper, the ARIA state and the keyboard contract stay the canvas's, so a host cannot replace a focusable node with an inert div. A body that shows more than `data.label` sets `data.ariaLabel` (a string, or a function returning one) to its visible text in reading order, so the node's accessible name contains what it shows (WCAG 2.5.3). |
 | `edge-label` | `{ edge }` — its `id`, `data` and `selected` | The chrome of a connection's label, rendered inside a focusable `<button>` the canvas owns. Render **inert** content. A line whose host renders nothing here draws no label control at all — gated on what the slot *renders*, not on whether it exists, so unnamed lines carry no empty chip. |
 | `edge-adornment` | `{ edge }` | A host's own controls **beside** the label. Separate from `edge-label` because that one is a button and a button cannot contain another; a replay's "open the payload that passed along this line" control is the case it exists for. |
 

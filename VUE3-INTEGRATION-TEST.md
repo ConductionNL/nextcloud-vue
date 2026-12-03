@@ -7,7 +7,7 @@ and respond to interaction on the full Vue 3 stack** — Vue 3.5 runtime +
 
 ## What was built and driven
 
-A Vite harness mounts two *unmodified* app components against the Vue 3 lib
+A Vite harness mounts two _unmodified_ app components against the Vue 3 lib
 source (the apps alias `@conduction/nextcloud-vue` → `../nextcloud-vue/src`, so
 this is exactly how they consume it):
 
@@ -33,20 +33,20 @@ this is exactly how they consume it):
 Screenshots: `.playwright-mcp/vue3-both-clean.png` (both clean),
 `vue3-procest-openbuild.png` (the heavier ApplicationDetailActions path).
 
-### Two v9 *component* edges found (not migration blockers, but v9-rebase inputs)
+### Two v9 _component_ edges found (not migration blockers, but v9-rebase inputs)
 
 - **`NcActions` errors under `@vue/compat`** (`A.call is not a function` in its
   render). procest's + openbuild's NcButton render clean; only the complex
-  NcActions menu trips compat — a reason the migration must ultimately *remove*
+  NcActions menu trips compat — a reason the migration must ultimately _remove_
   compat, not ship on it.
 - **`NcTextField` with the v8 `:value` binding throws** (`undefined.toString()`)
   under v9. This is the v-model unification (task 4.3): v9 inputs want
   `:model-value`. Confirms the per-app `.sync`/`value`→`modelValue` codemod is
-  v9-gated and must run *with* the rebase.
+  v9-gated and must run _with_ the rebase.
 
 ## What the integration surfaced (drives the v9 rebase, tasks §4)
 
-Every one of these is a *real* v9 finding, verified by hitting it live:
+Every one of these is a _real_ v9 finding, verified by hitting it live:
 
 1. **`@nextcloud/vue` is ESM-only** in v9 — `require()` fails; must import.
 2. **The v8 deep-import path is dead**: `@nextcloud/vue/dist/Components/NcButton.js`
@@ -64,7 +64,7 @@ Every one of these is a *real* v9 finding, verified by hitting it live:
 
 ## Honest scope of the harness
 
-- It's a **render + interaction** proof, run against the lib *source* (the
+- It's a **render + interaction** proof, run against the lib _source_ (the
   real consumption path), not a full app deploy — the shared 8080 instance is
   off-limits (bind-mount write-through) and the apps can't be published-consumed
   until the lib ships its Vue 3 major.

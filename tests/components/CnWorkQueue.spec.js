@@ -88,6 +88,21 @@ describe('CnWorkQueue', () => {
 		expect(w.find('[data-testid="cn-work-queue-waiting-t2"]').text()).toBe('Waiting on the applicant for 4 days, chased 2 times')
 	})
 
+	// @spec openspec/changes/work-queue-cover-until/specs/work-queue/spec.md#requirement-a-covered-item-says-for-whom-and-until-when
+	it('says a covered item is for whom and until when, by display name, and falls back without the last day', async () => {
+		axios.get.mockResolvedValue({ data: { groups: [{ key: 'cases', label: 'Cases', items: [
+			{ id: 'c1', title: 'Dakkapel', covered: true, coveredFor: 'jan', coveredForName: 'Jan de Boer', coveredUntil: '2099-11-02' },
+			{ id: 'c2', title: 'Schutting', covered: true, coveredFor: 'jan', coveredUntil: 'not a date' },
+			{ id: 'c3', title: 'Aanbouw', covered: true, coveredFor: 'jan', coveredForName: 'Jan de Boer' },
+			{ id: 'c4', title: 'Eigen zaak', covered: false, coveredForName: 'Jan de Boer', coveredUntil: '2099-11-02' },
+		] }] } })
+		const w = await mountQueue()
+		expect(w.find('[data-testid="cn-work-queue-covered-c1"]').text()).toBe('For Jan de Boer, until Nov 2, 2099')
+		expect(w.find('[data-testid="cn-work-queue-covered-c2"]').text()).toBe('Covering for jan')
+		expect(w.find('[data-testid="cn-work-queue-covered-c3"]').text()).toBe('Covering for Jan de Boer')
+		expect(w.find('[data-testid="cn-work-queue-covered-c4"]').exists()).toBe(false)
+	})
+
 	it('hides a group until tomorrow through the server and shows it again', async () => {
 		const w = await mountQueue()
 		axios.post.mockResolvedValueOnce({ data: { hiddenGroups: ['tasks'] } })

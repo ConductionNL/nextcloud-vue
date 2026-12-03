@@ -336,4 +336,4 @@ Exported alongside the component:
 
 ## Facets as a toolbar menu
 
-`facet-presentation="menu"` draws each facet as a toolbar menu "<column>: all" instead of a row of chips, as DqZaakDocumenten draws "Trefwoord: alle": the menu holds "all" and each value in use with its count, one value at a time. `facet-all-label` names "all". CnFilesTab forwards `facetPresentation`.
+`facet-presentation="menu"` draws each facet as a toolbar menu "\<column>: all" instead of a row of chips, as DqZaakDocumenten draws "Trefwoord: alle": the menu holds "all" and each value in use with its count, one value at a time. `facet-all-label` names "all". CnFilesTab forwards `facetPresentation`.

@@ -13,6 +13,7 @@
  */
 
 import { fetchReferenceObjects } from './boardReferenceColumns.js'
+import { readPath } from './readPath.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from './resolveFilterTokens.js'
 
 /**
@@ -48,10 +49,31 @@ export async function resolveActionRecord(resolve, tokenCtx = {}) {
  * Whether an action looks a record up before it runs.
  *
  * @param {object} action The manifest action.
- * @return {boolean} True for an api-call or navigate action with a `resolve` block.
+ * @return {boolean} True for an api-call, navigate or open-form action with a `resolve` block.
  * @spec openspec/changes/screens-action-resolve/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
+ * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-a-create-form-can-be-seeded-from-a-looked-up-record
  */
 export function actionNeedsResolve(action) {
 	return Boolean(action && action.resolve && typeof action.resolve === 'object'
-		&& (action.type === 'api-call' || action.type === 'navigate'))
+		&& (action.type === 'api-call' || action.type === 'navigate' || action.type === 'open-form'))
+}
+
+/**
+ * Fill `{resolved.<path>}` in an already translated label from the looked-up
+ * record. Without a record, or a value at the path, the token is left out and
+ * the spaces around it collapse.
+ *
+ * @param {string} label The translated label.
+ * @param {object|null} record The looked-up record.
+ * @return {string} The label.
+ * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-label-can-name-the-looked-up-record
+ */
+export function fillResolvedLabel(label, record) {
+	if (typeof label !== 'string' || !label.includes('{resolved.')) {
+		return label
+	}
+	return label.replace(/\{resolved\.([A-Za-z0-9_.]+)\}/g, (_, path) => {
+		const value = record ? readPath(record, path) : undefined
+		return (value === undefined || value === null || typeof value === 'object') ? '' : String(value)
+	}).replace(/\s{2,}/g, ' ').trim()
 }

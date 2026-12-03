@@ -1,0 +1,4 @@
+- [x] CnCalendarWidget: one-day empty message
+- [x] l10n en/nl
+- [x] jest: CnCalendarWidgetEmptyOneDay.spec.js
+- [ ] checked live on the kvk KCC page after the launchpad lock bump

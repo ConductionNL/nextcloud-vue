@@ -199,6 +199,10 @@ export default {
 				this.revealed = true
 				this.askingReason = false
 				this.reason = ''
+				/**
+				 * @event revealed Emitted once the value shows, with the reason given.
+				 * @type {{ reason: string }}
+				 */
 				this.$emit('revealed', { reason })
 			} catch {
 				this.error = t('nextcloud-vue', 'The value could not be shown. Try again later.')
@@ -215,6 +219,9 @@ export default {
 		hide() {
 			this.revealed = false
 			this.revealedValue = ''
+			/**
+			 * @event hidden Emitted when the user masks the value again.
+			 */
 			this.$emit('hidden')
 		},
 	},

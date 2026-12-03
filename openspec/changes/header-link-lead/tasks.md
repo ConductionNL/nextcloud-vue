@@ -1,0 +1,4 @@
+- [x] CnWidgetWrapper headerLinkLead + span + style
+- [x] docs/components/cn-widget-wrapper.md
+- [x] CnWidgetWrapperHeaderLink.spec.js
+- [ ] launchpad WidgetWrapper passes `lead` through (launchpad change)

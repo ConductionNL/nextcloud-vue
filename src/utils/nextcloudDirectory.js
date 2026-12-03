@@ -128,20 +128,59 @@ export async function fetchPresence(axios, userId, status) {
 	return { state: 'unknown', until: null, message: '' }
 }
 
+/** The most people {@link fetchStatusesOf} reads one by one. */
+export const MAX_STATUS_READS = 100
+
 /**
  * The user statuses Nextcloud shares with the reader, by user id. Empty when
  * the user status app is off.
  *
+ * Nextcloud answers the status list with nothing whenever user enumeration is
+ * off or limited to the reader's groups or phone book, but still answers a
+ * status per user id. So when the list is empty and `userIds` names people,
+ * their statuses are read one by one ({@link fetchStatusesOf}).
+ *
  * @param {object} axios The axios instance.
+ * @param {string[]} [userIds] The people to read one by one when the list answers nothing.
  * @return {Promise<Record<string, object>>}
  * @spec openspec/changes/index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
+ * @spec openspec/changes/people-presence-per-user-fallback/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
  */
-export async function fetchStatuses(axios) {
+export async function fetchStatuses(axios, userIds = []) {
+	let byUser
 	try {
 		const res = await axios.get(generateOcsUrl('apps/user_status/api/v1/statuses'), { params: { limit: 500, format: 'json' }, headers: OCS_HEADERS })
 		const list = ocsData(res) || []
-		return Object.fromEntries((Array.isArray(list) ? list : []).map((entry) => [entry.userId, entry]))
+		byUser = Object.fromEntries((Array.isArray(list) ? list : []).filter((entry) => entry && entry.userId).map((entry) => [entry.userId, entry]))
 	} catch {
 		return {}
 	}
+	if (Object.keys(byUser).length > 0) {
+		return byUser
+	}
+	return fetchStatusesOf(axios, userIds)
+}
+
+/**
+ * The statuses of these people, read one by one, by user id. A person without
+ * a status (404) or whose read fails is absent. At most
+ * {@link MAX_STATUS_READS} people.
+ *
+ * @param {object} axios The axios instance.
+ * @param {string[]} userIds The user ids.
+ * @return {Promise<Record<string, object>>}
+ * @spec openspec/changes/people-presence-per-user-fallback/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+ */
+export async function fetchStatusesOf(axios, userIds) {
+	const wanted = [...new Set((Array.isArray(userIds) ? userIds : []).filter((uid) => typeof uid === 'string' && uid !== ''))].slice(0, MAX_STATUS_READS)
+	const answers = await Promise.all(wanted.map(async (uid) => {
+		try {
+			const res = await axios.get(generateOcsUrl('apps/user_status/api/v1/statuses/{uid}', { uid }), { params: { format: 'json' }, headers: OCS_HEADERS })
+			const data = ocsData(res)
+			return data && typeof data === 'object' ? [uid, { ...data, userId: uid }] : null
+		} catch {
+			return null
+		}
+	}))
+	return Object.fromEntries(answers.filter(Boolean))
 }

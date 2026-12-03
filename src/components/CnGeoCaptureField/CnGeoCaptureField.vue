@@ -116,6 +116,10 @@ export default {
 			const fix = await captureLocation()
 			this.capturing = false
 			if (fix) {
+				/**
+				 * @event update:modelValue The new value after a location fix or an address edit (v-model).
+				 * @type {object}
+				 */
 				this.$emit('update:modelValue', { ...this.modelValue, ...fix, low: fix.accuracy > this.goodAccuracy })
 			}
 		},
