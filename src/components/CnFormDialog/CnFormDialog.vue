@@ -834,7 +834,7 @@
 									:id="'cn-form-' + field.key"
 									:value="conditionGroupValue(field)"
 									:fields="conditionGroupFields(field)"
-									:operators="(field.conditionGroup && field.conditionGroup.operators) || null"
+									:operators="conditionGroupOperators(field)"
 									:maxDepth="conditionGroupMaxDepth(field)"
 									:errors="(field.conditionGroup && field.conditionGroup.errors) || {}"
 									:emptyText="(field.conditionGroup && field.conditionGroup.emptyText) || ''"
@@ -1297,7 +1297,8 @@ const INLINE_FILE_CAP = 1024 * 1024
  * - `widget: 'conditionGroup'` — Renders a `CnConditionGroupEditor`; formData holds the
  *   group tree (`{ type: 'AND'|'OR', children: [...] }`). The field's `conditionGroup`
  *   config forwards `fields` (an array, or a function of the form's values so the
- *   fields can follow another field), `operators`, `maxDepth` (default 1), `errors`
+ *   fields can follow another field), `operators` (both may also name a function
+ *   registered on CnAppRoot, for a manifest), `maxDepth` (default 1), `errors`
  *   and `emptyText`. `valuelessOperators` names operators that take no value. A
  *   condition without a field, operator or value, or an empty inner group, blocks the
  *   submit with "Complete every condition, or remove it."; an empty root is no value.
@@ -5712,9 +5713,24 @@ export default {
 		 * @return {Array<object>} The fields.
 		 */
 		conditionGroupFields(field) {
-			const fields = field.conditionGroup ? field.conditionGroup.fields : null
+			const given = field.conditionGroup ? field.conditionGroup.fields : null
+			const fields = typeof given === 'string' ? resolveRegisteredHandler(given, this.cnRegistry, this.cnCustomComponents) : given
 			const list = typeof fields === 'function' ? fields(this.formData) : fields
 			return Array.isArray(list) ? list : []
+		},
+
+		/**
+		 * The operators a condition offers: a map or function, or the name of a registered function.
+		 *
+		 * @param {object} field The field.
+		 * @return {object|Function|null} The operators, or null for the editor's own.
+		 */
+		conditionGroupOperators(field) {
+			const given = field.conditionGroup ? field.conditionGroup.operators : null
+			if (typeof given === 'string') {
+				return resolveRegisteredHandler(given, this.cnRegistry, this.cnCustomComponents)
+			}
+			return given && (typeof given === 'object' || typeof given === 'function') ? given : null
 		},
 
 		/**
