@@ -543,6 +543,7 @@ export default {
 .cn-links-widget__link--text-card .cn-links-widget__description {
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
+	line-height: var(--cn-links-widget-text-card-description-line-height, 1.4);
 }
 
 .cn-links-widget__badge {
