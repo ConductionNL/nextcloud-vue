@@ -1512,6 +1512,7 @@ import { isActivityWidget, resolveHeaderMeta } from '../../utils/headerMeta.js'
 import { prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
+import { languageMapText } from '../../utils/languageMapText.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick } from '../../utils/linkNavigation.js'
 import { parentCrumb } from '../../utils/parentCrumb.js'
@@ -5460,7 +5461,7 @@ export default {
 			const inline = [this.stagePrimary, ...this.pinnedQuickActions]
 				.filter((pinned) => pinned && pinned.inline && !known.has(pinned.id))
 				.map((pinned) => pinned.inline)
-			const combined = inline.length > 0 ? [...authored, ...inline] : authored
+			const combined = this.withLabelsFrom(inline.length > 0 ? [...authored, ...inline] : authored)
 			// An entry (or child) with `href` becomes a link CnActionButtons renders as an anchor.
 			const linked = combined.map((action) => headerActionAsLink(action, this.headerLinkTokenCtx))
 			const shown = linked.some((action, index) => action !== combined[index]) ? linked : combined
@@ -6902,6 +6903,29 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Header actions whose `labelFrom` names a path in the record's context
+		 * (`@context.caseType.sessions.0.actionLabel`, `@object.kind`) take
+		 * their label from it: a string, or a language map read in the user's
+		 * language. A path that answers nothing keeps the declared `label`.
+		 *
+		 * @param {Array<object>} actions The header actions.
+		 * @return {Array<object>} The actions, relabelled where they ask.
+		 * @spec openspec/changes/header-action-label-from/specs/detail-page/spec.md#requirement-a-header-action-can-take-its-label-from-the-record
+		 */
+		withLabelsFrom(actions) {
+			if (!actions.some((action) => action && typeof action.labelFrom === 'string' && action.labelFrom !== '')) {
+				return actions
+			}
+			return actions.map((action) => {
+				if (!action || typeof action.labelFrom !== 'string' || action.labelFrom === '' || !this.widgetVisibilityData) {
+					return action
+				}
+				const label = languageMapText(readVisibleWhenPath(this.widgetVisibilityData, action.labelFrom))
+				return label !== '' ? { ...action, label } : action
+			})
+		},
+
 		/**
 		 * Read the actions OpenRegister lists for the record (`actionsFrom`).
 		 *
