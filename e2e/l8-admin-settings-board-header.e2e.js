@@ -13,7 +13,8 @@ import { expect, test } from '@playwright/test'
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 
 test('the board header has a path line, and a wide section is not capped at 900px', async ({ page }) => {
-	await page.route('**/apps/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
+	// Not Vite's own /@fs/ module URLs: the checkout path can contain /apps/.
+	await page.route((url) => url.pathname.includes('/apps/') && !url.pathname.startsWith('/@'), (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
 	await page.goto('/?l8=admin-header', { waitUntil: 'domcontentloaded', timeout: 90_000 })
 	const host = page.locator('[data-testid="admin-header"]')
 	await expect(host.getByRole('heading', { level: 1, name: 'Launchpad-beheer: algemeen' })).toBeVisible({ timeout: 60_000 })

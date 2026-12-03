@@ -1,0 +1,4 @@
+- [x] CnWidgetWrapper `singleRow` prop + modifier class + styles
+- [x] docs/components/cn-widget-wrapper.md
+- [x] CnWidgetWrapperSingleRow.spec.js
+- [ ] launchpad WidgetWrapper passes `content.singleRow` (launchpad change)

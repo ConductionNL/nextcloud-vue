@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { translate as t } from '@nextcloud/l10n'
-import { boardDateLocale, formatAgo, formatBoardDate, formatBoardWeekday, formatRelativeDate, formatSoon, formatTimeOfDay, isoWeek } from './boardDate.js'
+import { ageInDays, boardDateLocale, formatAgo, formatBoardDate, formatBoardWeekday, formatRelativeDate, formatSoon, formatTimeOfDay, isoWeek } from './boardDate.js'
 import { BUILT_IN_FORMATTERS } from './builtInFormatters.js'
 import { parseDateValue } from './dateVariant.js'
 import { formatMoney, metricLocale } from './formatMetric.js'
@@ -14,7 +14,8 @@ const TOKEN = /\{([^{}\s|]+)(?:\|([A-Za-z]+)(?::([^{}\s]+))?)?\}/g
 
 /**
  * A moment in the board's short form with the time: "4 okt, 10:52", or
- * "14 feb 2024, 09:00" outside the current year.
+ * "14 feb 2024, 09:00" outside the current year. A day without a time
+ * ("2026-11-27") writes the day alone: it has no time to show.
  *
  * @param {unknown} value A Date, a timestamp or an ISO string.
  * @param {Date} [now] The reference moment.
@@ -26,6 +27,9 @@ export function formatBoardDateTime(value, now = new Date()) {
 	const date = parseDateValue(value)
 	if (day === '' || date === null) {
 		return ''
+	}
+	if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+		return day
 	}
 	let time
 	try {
@@ -136,10 +140,15 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
 		const count = Array.isArray(value) ? countEntries(value, arg) : Number(value)
 		return Number.isFinite(count) && count > 0 ? String(count) : ''
 	}
-	// `{map|values}`: the plain values of a map or list in one line.
+	// `{map|values}`: the plain values of a map or list in one line;
+	// `{list|values:name}` writes each through the app's formatter `name`
+	// (a list of codes as their labels), leaving out what it cannot show.
 	if (format === 'values' && value !== null && typeof value === 'object') {
+		const through = arg !== '' && formatters && typeof formatters[arg] === 'function' ? formatters[arg] : null
 		return Object.values(value)
 			.filter((entry) => (typeof entry === 'string' && entry !== '') || (typeof entry === 'number' && Number.isFinite(entry)))
+			.map((entry) => (through ? through(entry, object) : entry))
+			.filter((entry) => entry !== null && entry !== undefined && String(entry) !== '')
 			.join(' · ')
 	}
 	if (value === null || value === undefined || value === '' || typeof value === 'object') {
@@ -191,6 +200,12 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
 		return formatMoney(value, { currency: isCode ? arg : undefined, currencyField: !isCode && arg ? arg : undefined }, object, config)
 	}
 	if (format === 'relative') {
+		// `{path|relative:time-today}`: the time of day after "today" only
+		// ("vandaag, 08.52", then "gisteren", "5 okt"), as a mail list says it.
+		if (arg === 'time-today') {
+			const date = parseDateValue(value)
+			return formatRelativeDate(value, { now, withTime: date !== null && ageInDays(date, now) === 0 })
+		}
 		return formatRelativeDate(value, { now })
 	}
 	if (format === 'relativetime') {
@@ -246,7 +261,7 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
  * currency (a code, or the row field that holds it; without either, or when
  * the row field is empty, the app's reporting currency), `{path|relative}` and
  * `{path|relativetime}` say "today", "yesterday" and then the short date
- * ("vandaag, 09.42"), `{path|ago}` says how long ago it was ("10 min
+ * ("vandaag, 09.42"; `{path|relative:time-today}` adds the time for today only), `{path|ago}` says how long ago it was ("10 min
  * geleden", "vanochtend", "vrijdag"), `{path|soon}` says when a coming moment
  * is due ("13.00" today, "morgen", "woensdag", then the short date), and `{path|days}` is the
  * whole days since that date ("has waited {createdAt|days} days"),

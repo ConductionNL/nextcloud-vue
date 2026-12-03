@@ -80,6 +80,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
+import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
 import { isSafeRelativePath } from '../../utils/widgetUrl.js'
 import { isCustomIconUrl } from '../CnWidgetGrid/widgetIcons.js'
 
@@ -98,7 +99,7 @@ const ICON_PX = Object.freeze({ small: 24, medium: 40, large: 64 })
  * Empty sections are filtered at render time but retained in config. Icon
  * resolution: URL-shaped icons render as `<img>`, otherwise registry names
  * route through {@link CnWidgetIcon}, and an empty or unknown icon draws the
- * link glyph. The grid column count is clamped 1–6 (default 3). In a new tab,
+ * link glyph. The grid column count is clamped 1–8 (default 3). In a new tab,
  * external URLs use `rel="noopener noreferrer"` and internal ones
  * `rel="opener"`; edit-mode clicks are suppressed.
  *
@@ -148,7 +149,7 @@ export default {
 		},
 
 		/**
-		 * The grid column count, clamped to 1–6 (default 3).
+		 * The grid column count, clamped to 1–8 (default 3).
 		 *
 		 * @return {number} the column count.
 		 */
@@ -157,7 +158,7 @@ export default {
 			if (!Number.isFinite(raw)) {
 				return 3
 			}
-			return Math.max(1, Math.min(6, Math.round(raw)))
+			return Math.max(1, Math.min(8, Math.round(raw)))
 		},
 
 		/**
@@ -315,7 +316,7 @@ export default {
 		 */
 		shortUrl(url) {
 			return typeof url === 'string'
-				? url.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '')
+				? stripTrailingSlashes(url.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, ''))
 				: ''
 		},
 
@@ -480,7 +481,8 @@ export default {
 
 .cn-links-widget__link--tile {
 	flex-direction: column;
-	justify-content: center;
+	/* flex-start puts the icon at the tile's top padding, whatever the row height. */
+	justify-content: var(--cn-links-widget-tile-justify, center);
 	gap: 10px;
 	padding: 18px 12px 16px;
 	border: 1px solid var(--color-border);
@@ -508,6 +510,7 @@ export default {
 
 .cn-links-widget__link--tile .cn-links-widget__label {
 	white-space: normal;
+	color: var(--cn-links-widget-tile-label-color, inherit);
 }
 
 /* `text-card`: a plain card without icon, label and description stacked,
@@ -526,16 +529,21 @@ export default {
 
 .cn-links-widget__link--text-card .cn-links-widget__text {
 	flex: 1;
+	line-height: var(--cn-links-widget-text-card-line-height, inherit);
 }
 
+/* Set on the label itself, so a theme that colours every link with
+   !important does not reach it through inheritance. */
 .cn-links-widget__link--text-card .cn-links-widget__label {
 	font-size: 15px;
 	font-weight: 500;
+	color: var(--cn-links-widget-text-card-label-color, inherit);
 }
 
 .cn-links-widget__link--text-card .cn-links-widget__description {
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
+	line-height: var(--cn-links-widget-text-card-description-line-height, 1.4);
 }
 
 .cn-links-widget__badge {

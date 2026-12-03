@@ -687,7 +687,9 @@
 
 .cn-table-row--selected {
 	background-color: var(--color-primary-light);
-	box-shadow: inset 3px 0 0 0 var(--color-primary);
+	/* The rail: 3px in the primary colour unless a token set says otherwise
+	   (`--cn-table-row-selected-rail-width`, -color; board frankendesk/DqCases 2px). */
+	box-shadow: inset var(--cn-table-row-selected-rail-width, 3px) 0 0 0 var(--cn-table-row-selected-rail-color, var(--color-primary));
 }
 
 .cn-table-row--selected:hover {

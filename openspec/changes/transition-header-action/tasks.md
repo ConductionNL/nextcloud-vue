@@ -20,3 +20,10 @@
 
 ### Task 4: Docs
 - [x] `docs/components/cn-action-buttons.md`, `docs/components/cn-detail-page.md`
+
+### Task 5: A greyed header button says why
+- **spec_ref**: `openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle`
+- **files**: `src/components/CnDetailPage/CnDetailPage.vue`
+- Found in dossiq's live pass of case-type-transition-actions (30 Nov 2026): a blocked transition drawn as a quick or primary button was greyed out without the guard's sentence; only the Actions menu showed it.
+- [x] Implement: the quick and primary buttons take the entry's `disabledReason` as their `title` while disabled (`primaryActionDisabledReason`)
+- [x] Test: `tests/components/CnDetailPageActionModel.spec.js` "CnDetailPage greyed header buttons say why"

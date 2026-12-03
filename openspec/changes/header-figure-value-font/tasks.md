@@ -1,0 +1,5 @@
+- [x] kpi-card.css: stacked value line-height hook
+- [x] CnHeaderWidget: value font family and line-height variables
+- [x] docs/components/cn-header-widget.md
+- [x] jest spec CnHeaderWidgetFigureValueFont
+- [ ] launchpad: kvk teamleider title sets both; re-measure kvk/LpTeamLead

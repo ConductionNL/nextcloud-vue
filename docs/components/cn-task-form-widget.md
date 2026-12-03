@@ -24,9 +24,9 @@ The form of the flow task a detail page shows, as a card of its own, as board Dq
 | `completeUrl` | the engine's flow-task route | Where Complete posts `{ outcome: "done", data }`. `{id}` is the task uuid. |
 | `draft` | | `{ url, method? }`. A GET on mount answers `{ values, savedAt }` (a kept draft); Save as provisional sends `{ values }` (`method`, POST by default). `{id}` is the task uuid. Without it there is no draft button and no read. |
 | `draftLabel`, `completeLabel`, `successMessage`, `draftSavedText`, `emptyText` | Save as provisional, Complete, Task completed., Saved as provisional., This task asks nothing to fill in. | Texts, through the host translate. |
-| `restoredText` | Unsaved input restored: {count} of {total} fields from your previous visit, {date}. Check them and save. | The status notice when a draft comes back. |
+| `restoredText` | Unsaved input restored: \{count\} of \{total\} fields from your previous visit, \{date\}. Check them and save. | The status notice when a draft comes back. |
 
-Complete checks the required fields first. A required field left empty gets "Completing was refused: fill in {field}." under it and nothing is sent. A completed task shows `successMessage` and emits `cn:page:refresh`. A refusal stays in the card as an alert in the server's words ([card notices](./cn-card-notices.md)). The fields are drawn by [CnTaskFormFields](./cn-task-form-fields.md): a text area, a date, a choice, or one line of text.
+Complete checks the required fields first. A required field left empty gets "Completing was refused: fill in \{field\}." under it and nothing is sent. A completed task shows `successMessage` and emits `cn:page:refresh`. A refusal stays in the card as an alert in the server's words ([card notices](./cn-card-notices.md)). The fields are drawn by [CnTaskFormFields](./cn-task-form-fields.md): a text area, a date, a choice, or one line of text.
 
 ## Props
 

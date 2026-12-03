@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.215.0",
+	"version": "2.219.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -3510,6 +3510,16 @@
 					"type": "string",
 					"description": "Registry handler name that owns the persist for an `open-form` action, replacing the default objectStore.saveObject. Resolved exactly as CnIndexPage resolves its own `createOverride` prop (a kind:'create-override' entry's `.handler`, a function-valued registry entry, or a function in the legacy customComponents map). Needed when the schema requires a field the create form cannot supply on its own — a server-minted foreign key, say — where a straight save would 400."
 				},
+				"layoutFrom": {
+					"type": "object",
+					"description": "open-form: a layout served for the value one field holds, laid over fieldOverrides. Whenever the form's `key` field changes, the registry handler named by `handler` is called with (value, formData) and answers a per-field overrides map (order, section, label, ...) or null. Absent, a null answer or a failed call: the form stays as fieldOverrides built it.",
+					"required": ["key", "handler"],
+					"properties": {
+						"key": { "type": "string", "description": "The field whose value the layout is asked for, e.g. caseType." },
+						"handler": { "type": "string", "description": "Registry handler name (a kind:'handler' entry, a function-valued entry, or a legacy customComponents function)." }
+					},
+					"additionalProperties": false
+				},
 				"includeFields": {
 					"type": "array",
 					"items": { "type": "string" },
@@ -3881,7 +3891,8 @@
 				"properties": {
 					"children": { "items": { "$ref": "#/$defs/headerAction" } },
 					"tabs": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "As a `primaryActionByStage` entry: the body tabs beside which its header button shows (2.155.0)." },
-					"notTabs": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "As a `primaryActionByStage` entry: the body tabs beside which its header button stands aside; it stays in the Actions menu (2.155.0)." }
+					"notTabs": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "As a `primaryActionByStage` entry: the body tabs beside which its header button stands aside; it stays in the Actions menu (2.155.0)." },
+					"labelFrom": { "type": "string", "minLength": 1, "description": "On a detail page: a path in the record's context (`@context.caseType.sessions.0.actionLabel`, `@object.kind`) whose value, a string or a language map read in the user's language, the action shows as its label; `label` stays the fallback when the path answers nothing (header-action-label-from)." }
 				},
 				"unevaluatedProperties": false
 			}
@@ -4960,7 +4971,7 @@
 								"stagesFrom": {
 									"type": "string",
 									"minLength": 1,
-									"description": "A field path, read like a `visibleWhen` field, whose value holds the stages in the `stages` shape, e.g. `@context.caseType.nextStep`, so each case type keeps its own stage texts and checklist. The declared `stages` apply otherwise (2.129.0)."
+									"description": "A field path, read like a `visibleWhen` field, whose value holds the stages in the `stages` shape, e.g. `@context.caseType.nextStep`, so each case type keeps its own stage texts and checklist. The declared `stages` apply otherwise (2.129.0). An object with `stages` may also name `field`, the dot-path its stages are keyed on."
 								},
 								"variants": {
 									"type": "array",
@@ -5095,7 +5106,7 @@
 						"tabsFrom": {
 							"type": "string",
 							"minLength": 1,
-							"description": "type='detail': a field path, read like a `visibleWhen` field, whose value picks the tabs of the page's tabs widgets and their order for this record, e.g. `@context.caseType.tabs` (DqAanbesteding). A non-empty list of tab ids keeps those tabs in that order; otherwise the declared tabs stay, and edit mode shows them all (2.128.0)."
+							"description": "type='detail': a field path, read like a `visibleWhen` field, whose value picks the tabs of the page's tabs widgets and their order for this record, e.g. `@context.caseType.tabs` (DqAanbesteding). A non-empty list of tab ids keeps those tabs in that order; otherwise the declared tabs stay, and edit mode shows them all (2.128.0). A tab declared `pinned: true` stays when the pick leaves it out, right after the picked tab declared before it."
 						},
 						"quickActionsFrom": {
 							"oneOf": [
@@ -5510,6 +5521,11 @@
 												"type": "integer",
 												"minimum": 0,
 												"description": "Same as config.quickFilterMaxVisible."
+											},
+											"quickFilterStyle": {
+												"type": "string",
+												"enum": ["chips", "tabs"],
+												"description": "Same as config.quickFilterStyle (quick-filter-tabs-style)."
 											},
 											"segmentFilters": {
 												"type": ["array", "null"],
@@ -6448,6 +6464,12 @@
 									"description": "A count line under the map: `true` for \"Showing {located} of {total} located\", or a template with `{located}` and `{total}` through the app's translate."
 								}
 							}
+						},
+						"quickFilterStyle": {
+							"type": "string",
+							"enum": ["chips", "tabs"],
+							"default": "chips",
+							"description": "type='index', chips mode: how the quickFilters are drawn. `chips` (the default) as pills; `tabs` as underlined tabs on a hairline, the current one in the primary colour with a 2px indicator and each count in a pill (board frankendesk/DqCases), a tablist in every look. Restyled through the --cn-quick-filter-tab-* CSS variables. Maps to CnIndexPage `quickFilterStyle` (quick-filter-tabs-style)."
 						},
 						"quickFilterMaxVisible": {
 							"type": "integer",

@@ -1408,7 +1408,8 @@
 	padding: 3px 10px;
 	border-radius: 12px;
 	font-size: 13px;
-	font-weight: 600;
+	/* Same option as the general board tag; this rule is more specific, so it reads it too. */
+	font-weight: var(--cn-board-tag-font-weight, 600);
 	line-height: normal;
 }
 

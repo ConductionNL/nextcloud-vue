@@ -126,6 +126,7 @@
 				inline
 				:tabs="tabStripEntries"
 				:mode="quickFilterMode"
+				:variant="quickFilterStyle"
 				:maxVisible="quickFilterMaxVisible"
 				:fit="false"
 				:multiple="quickFilterMultiple"
@@ -405,6 +406,7 @@
 					inline
 					:tabs="tabStripEntries"
 					:mode="quickFilterMode"
+					:variant="quickFilterStyle"
 					:maxVisible="quickFilterMaxVisible"
 					:fit="effectiveQuickFilterPlacement === 'toolbar'"
 					:multiple="quickFilterMultiple"
@@ -673,7 +675,7 @@
 		<!-- @binding {boolean} show Whether the form dialog is currently visible. -->
 		<!-- @binding {?object} item The item being edited, or null in create mode. -->
 		<!-- @binding {object} schema The effective JSON schema driving the form. -->
-		<!-- @binding {Function} confirm Persists the form data through the page's own save path (store / self-store / createOverride) and emits `create`/`edit`. Call this instead of saving in the replacement dialog, so a create or edit made there behaves exactly like one made in the built-in dialog. Takes the complete object to save. List refresh is automatic on the self-fetch and `createOverride` paths; with the `store` prop, refresh is driven by the consumer's `create`/`edit` handler as usual. -->
+		<!-- @binding {Function} confirm Persists the form data through the page's own save path (store / self-store / createOverride / saveEndpoint) and emits `create`/`edit`. Call this instead of saving in the replacement dialog, so a create or edit made there behaves exactly like one made in the built-in dialog. Takes the complete object to save. List refresh is automatic on the self-fetch and `createOverride` paths; with the `store` prop, refresh is driven by the consumer's `create`/`edit` handler as usual. -->
 		<!-- @binding {Function} close Closes the form dialog. -->
 		<!-- @binding {Function} refresh Re-reads the list. For a replacement dialog that saves through its own endpoint rather than `confirm`, so the list still shows what it saved. -->
 		<!--
@@ -706,6 +708,8 @@
 				:columns="formColumns"
 				:eyebrow="formHeaderText(formEyebrow)"
 				:subtitle="formHeaderText(formSubtitle)"
+				:dialogTitle="formHeaderText(formTitle)"
+				:confirmLabel="formHeaderText(formConfirmLabel)"
 				:initialData="resolvedCreateDefaults"
 				:draftAppId="draftAppId"
 				:allowDraft="allowDraft && !rowFormTarget && (!editItem || editItem[draftField] === true)"
@@ -1500,6 +1504,7 @@
 			:columnGroups="sidebarColumnGroups"
 			:filterFields="resolvedSidebar.fields || null"
 			:facetData="effectiveFacetData"
+			:columnOverrides="columnOverrides"
 			:showMetadata="resolvedSidebar.showMetadata !== false"
 			:personalColumns="personalColumns"
 			:pinnedCount="pinnedColumnCount"
@@ -1585,6 +1590,7 @@ import { isColumnSortable } from '../../utils/columnFilters.js'
 import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
+import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
@@ -3132,6 +3138,22 @@ export default {
 		},
 
 		/**
+		 * How the quick-filter chips are drawn (manifest
+		 * `config.quickFilterStyle`, a saved view may carry its own):
+		 * `'chips'` (pills, the default) or `'tabs'`, underlined tabs on a
+		 * hairline with each count in a pill (board frankendesk/DqCases).
+		 * Chips mode only.
+		 *
+		 * @spec openspec/changes/quick-filter-tabs-style/specs/index-page/spec.md#requirement-quick-filters-can-draw-as-underlined-tabs
+		 * @type {'chips'|'tabs'}
+		 */
+		quickFilterStyle: {
+			type: String,
+			default: 'chips',
+			validator: (v) => ['chips', 'tabs'].includes(v),
+		},
+
+		/**
 		 * Allow several quick filters active at once. Selected tabs' filters
 		 * are OR-ed together into the fetch (same field → array value →
 		 * `field[]=` IN query). Sourced from `pages[].config.quickFilterMultiple`.
@@ -3724,7 +3746,11 @@ export default {
 			default: null,
 		},
 
-		/** Per-column overrides in schema mode */
+		/**
+		 * Per-column overrides in schema mode, keyed by column key. Also applied
+		 * to a schema column the person turns on in the sidebar's Columns tab,
+		 * and to its label in both column pickers.
+		 */
 		columnOverrides: {
 			type: Object,
 			default: () => ({}),
@@ -4143,6 +4169,24 @@ export default {
 		},
 
 		/**
+		 * The built-in Add/Edit form's title instead of "Create {schema}" /
+		 * "Edit {schema}" ("New segment"). Same shape as `formEyebrow`.
+		 */
+		formTitle: {
+			type: [String, Object],
+			default: '',
+		},
+
+		/**
+		 * The built-in form's confirm button instead of "Create" / "Save"
+		 * ("Create segment"). Same shape as `formEyebrow`.
+		 */
+		formConfirmLabel: {
+			type: [String, Object],
+			default: '',
+		},
+
+		/**
 		 * The app a form draft belongs to, forwarded to every form this page
 		 * opens as CnFormDialog's `draftAppId`, so what a user typed and did not
 		 * save is kept and offered back under this app's key.
@@ -4227,6 +4271,23 @@ export default {
 		 */
 		createOverride: {
 			type: Function,
+			default: null,
+		},
+
+		/**
+		 * Save the built-in form through the app's own endpoint instead of the
+		 * object store, for a record whose endpoint validates or checks more
+		 * than the object API (manifest `config.saveEndpoint`). `create` is
+		 * POSTed; `update` (with `{id}` or `:id` for the edited object's id) is
+		 * sent with `updateMethod` (default PATCH). `fields` limits the body to
+		 * those keys. A 400/422 keeps the form open: an `{errors: {field: msg}}`
+		 * body marks those fields, an `{error}` body lands on `errorField` when
+		 * set. A `createOverride` still wins for a create. Absent: unchanged.
+		 *
+		 * @type {{create?: string, update?: string, updateMethod?: ('PATCH'|'PUT'|'POST'), fields?: Array<string>, errorField?: string}|null}
+		 */
+		saveEndpoint: {
+			type: Object,
 			default: null,
 		},
 
@@ -5337,6 +5398,8 @@ export default {
 			refLooks: {},
 			/** Whether the list's first load is over, so a change of its total is a real one (onlyFirstTotalArrived). */
 			countsFirstLoadDone: false,
+			/** The count key a load still in flight now answers, when only the first total moved: `{ from, to }`. */
+			countKeyCarried: null,
 			/** Count per tab-strip index, for the entries that asked for one; null = none. */
 			tabCounts: null,
 			countValueResults: {},
@@ -8939,7 +9002,10 @@ export default {
 		 * and any external columnGroups. Mirrors CnIndexSidebar's column
 		 * universe, and doubles as the source of definitions for columns the
 		 * user enables that aren't in the configured `columns` list (metadata
-		 * fields, schema properties beyond the default set).
+		 * fields, schema properties beyond the default set). The page's
+		 * `columnOverrides` apply, so such a column renders like a declared one.
+		 *
+		 * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-a-column-turned-on-in-the-sidebar-gets-the-pages-column-overrides
 		 */
 		governedColumns() {
 			const defs = []
@@ -8949,7 +9015,7 @@ export default {
 				// injection. Translating here too would double-translate. The
 				// column-picker menu that renders these labels directly applies
 				// `cnTranslate` at render instead.
-				defs.push(...columnsFromSchema(this.effectiveSchema, {}))
+				defs.push(...columnsFromSchema(this.effectiveSchema, { overrides: this.columnOverrides }))
 				if (this.resolvedSidebar.showMetadata !== false) {
 					defs.push(...METADATA_COLUMNS)
 				}
@@ -9234,6 +9300,27 @@ export default {
 					// Source-declared actions only: the manifest grammar for navigation is `type`/`handler`, and stays so.
 					if (!manifestDeclared && a.action === 'open' && typeof a.handler !== 'function') {
 						return { ...a, handler: (row) => this.openSourceRow(row) }
+					}
+					// A source-declared action with a STRING handler names a
+					// registry entry the consuming app is expected to supply
+					// (a source is shared across apps and cannot import one
+					// app's handler) — see indexSources.js's flowsSource().
+					// Unlike a manifest action's `handler: 'emit'`/`'none'`,
+					// nothing here bubbles an `@action` event a page might
+					// still listen for, so an app that never registered it
+					// would otherwise get a menu item that silently does
+					// nothing on click. Drop it instead, with a dev warning so
+					// the gap is visible before a user finds it.
+					if (!manifestDeclared && typeof a.handler === 'string') {
+						const fn = resolveRegisteredHandler(a.handler, ctx.registry, ctx.customComponents)
+						if (typeof fn !== 'function') {
+							if (process.env.NODE_ENV !== 'production') {
+								// eslint-disable-next-line no-console
+								console.warn(`[CnIndexPage] "${this.title}": source action ${JSON.stringify(a.id ?? a.label)} `
+									+ `names handler "${a.handler}", which this app has not registered; hiding the action.`)
+							}
+							return null
+						}
 					}
 					return dispatchAction(a, ctx)
 				},
@@ -10416,6 +10503,8 @@ export default {
 		 * Snapshot of every prop the hoisted CnIndexSidebar needs.
 		 * Reactive — the sidebar in CnAppRoot re-renders whenever
 		 * any of these change.
+		 *
+		 * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-both-column-pickers-show-a-columns-override-label
 		 */
 		hoistedSidebarProps() {
 			return {
@@ -10430,6 +10519,7 @@ export default {
 				columnGroups: this.sidebarColumnGroups,
 				filterFields: this.resolvedSidebar.fields || null,
 				facetData: this.effectiveFacetData,
+				columnOverrides: this.columnOverrides,
 				showMetadata: this.resolvedSidebar.showMetadata !== false,
 				personalColumns: this.personalColumns,
 				pinnedCount: this.pinnedColumnCount,
@@ -10801,6 +10891,9 @@ export default {
 			 */
 			handler(now, before) {
 				if (this.onlyFirstTotalArrived(now, before)) {
+					// The load asked under `before` still answers: it must not
+					// drop its counts because the key moved on.
+					this.countKeyCarried = { from: before, to: now }
 					return
 				}
 				this.loadFilterCounts()
@@ -11775,6 +11868,22 @@ export default {
 			return JSON.stringify({ ...next, t: 0 }) === JSON.stringify({ ...prev, t: 0 })
 		},
 
+		/**
+		 * Whether counts asked under `requestKey` still belong on the page: the
+		 * key is current, or only the list's first total moved it since.
+		 *
+		 * @param {string} requestKey The count key the load was asked under.
+		 * @return {boolean} True when the counts may be shown.
+		 */
+		countAnswersCurrentKey(requestKey) {
+			const current = this.countRequestKey
+			if (requestKey === current) {
+				return true
+			}
+			const carried = this.countKeyCarried
+			return carried !== null && carried.from === requestKey && carried.to === current
+		},
+
 		async loadFilterCounts() {
 			const requestKey = this.countRequestKey
 			if (this.isNamedSource) {
@@ -11813,7 +11922,7 @@ export default {
 			// and that newer load counts instead).
 			if (usesMyTeam(request.entries) || usesMyTeam(request.baseFilter)) {
 				await loadMyTeam().catch(() => null)
-				if (requestKey !== this.countRequestKey) {
+				if (!this.countAnswersCurrentKey(requestKey)) {
 					return
 				}
 				request = build()
@@ -11826,7 +11935,7 @@ export default {
 				// The chips count what the list shows: the list's own request.
 				via: 'list',
 			}, fetchFilterCounts)
-			if (requestKey !== this.countRequestKey) {
+			if (!this.countAnswersCurrentKey(requestKey)) {
 				return
 			}
 			const tabCounts = {}
@@ -16094,6 +16203,42 @@ export default {
 			}
 		},
 
+		/**
+		 * Save the form through `saveEndpoint`.
+		 *
+		 * @param {object} formData The form's values.
+		 * @return {Promise<boolean>} False when the endpoint config has no url for this save, so the normal path runs.
+		 */
+		async saveThroughEndpoint(formData) {
+			const wasCreate = !this.editItem
+			const request = endpointSaveRequest(this.saveEndpoint, formData, this.editItem)
+			if (!request) {
+				return false
+			}
+			try {
+				const answer = await cnFetchJson(request.url, { method: request.method, body: JSON.stringify(request.body) })
+				const saved = answer && typeof answer === 'object' ? answer : { ...(this.editItem || {}), ...request.body }
+				this.setFormResult({ success: true })
+				this.$emit(wasCreate ? 'create' : 'edit', saved)
+				if (wasCreate) {
+					this.notifyWalkthroughObjectCreated(saved)
+					this.afterCreateSuccess(saved)
+				}
+				if (this.list && typeof this.list.refresh === 'function') {
+					this.list.refresh()
+				}
+			} catch (err) {
+				if (err && (err.status === 400 || err.status === 422)) {
+					const { fields, message } = endpointSaveErrors(err, this.saveEndpoint)
+					this.setFormValidationErrors(fields, message || null)
+				} else {
+					// Not a validation refusal: the whole save failed, so no field is marked.
+					this.setFormResult({ error: endpointSaveErrors(err).message })
+				}
+			}
+			return true
+		},
+
 		async onFormConfirm(formData) {
 			// Opt-in create-override hook: an app supplies a custom async create
 			// handler (e.g. a contact-aware endpoint that fills a required FK)
@@ -16125,6 +16270,9 @@ export default {
 				} catch (err) {
 					this.setFormResult({ error: (err && err.message) || 'Save failed' })
 				}
+				return
+			}
+			if (this.saveEndpoint && await this.saveThroughEndpoint(formData)) {
 				return
 			}
 			if (this.store) {

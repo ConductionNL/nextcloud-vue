@@ -269,6 +269,8 @@ its placeholders. Nothing is drawn over an empty list.
 
 `content.rowTitle` sets how the table draws its title column, as CnDataTable's `rowTitle`: `link` (the default), `plain` or `text`. `text` is an ordinary cell for a log table whose first column is a date (DqZaakContact's contact moments, with a `date` column `widgetProps: { short: true, showTime: true }` and the channel as `iconLabel` with `widgetProps.icons`).
 
+`content.showUnreadRows: false` draws an unread record (`@self.unread`) like any other row: no unread dot before the title and no bold row. Unset or true keeps the marking, as CnDataTable's `showUnread`. A team overview whose reader is not the record's handler sets it off.
+
 `content.rowMark` marks each row with a 4px bar at its start in the colour of a date's due state, as CnDataTable's `rowMark`: a due rule `{ field, soonDays?, variantWhen? }` (the shape of the board views' due rules). Overdue rows draw the error colour, rows due within `soonDays` (default 3) or matching a `warning` rule the warning colour, the rest the primary colour; a row without a readable date draws none. Example: `"rowMark": { "field": "slaDeadline", "variantWhen": [{ "op": "lt", "value": 0, "variant": "error" }, { "op": "lte", "value": 7, "variant": "warning" }] }`.
 
 A column's `cellClass` reaches the table: `"cn-cell--wrap"` wraps a column of prose instead of cutting it off (DqZaakContact's Samenvatting). Add `"cn-cell--leading-normal"` next to it for a short value that wraps, so it keeps the table's normal line height (DqZaakAssistent's AI log).

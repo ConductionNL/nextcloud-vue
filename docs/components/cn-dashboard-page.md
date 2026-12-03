@@ -512,6 +512,17 @@ The `appConfig` prop is a page-level config map exposed to declarative widget / 
 
 A manifest renderer typically seeds `appConfig` from `loadState(appId, 'config', {})`. `@config.<key>` also interpolates into an endpoint source's URL / params and into OpenRegister filter values. It is **backwards-compatible**: a literal `"EUR"` still works, and a required `@config.<key>` that is unset falls back to the format's default (`EUR` for currency, empty for prefix/suffix) rather than rendering the raw token. A trailing `?` marks the token optional (dropped from filters when unset). The page merges its own `appConfig` over a config an ancestor provides on `cnAppConfig` (an app root's settings), key by key, so an app can provide its settings once. A registry widget's `content` takes the token too, at any depth: `{ "type": "kb-search", "content": { "space": "@config.xwiki_default_space?" } }` searches the admin's default space, and an unset optional token becomes empty.
 
+## A description read from an endpoint (`descriptionSource`)
+
+`descriptionSource: { url, path? }` replaces `description` with the text at `path` (default `text`) of the url's answer; an unreadable answer keeps `description`. The url may name the page's tokens, `@workspace.<key>` (a page filter's value), `@config.<key>` and `@objectId`, filled as a widget's `endpointSource` is. It does not read while a workspace value the url names (without `?`) is still empty, so a filter that sets its value after the page opens causes no half-built request. When a page filter changes the filled url, the page reads the description again; when that read fails it shows `description`, not the line of the previous value. A url without tokens is read once per load.
+
+```json
+"descriptionSource": {
+  "url": "/apps/dossiq/api/supervision-plans/year/@workspace.year/progress",
+  "path": "description"
+}
+```
+
 ## Reference (auto-generated)
 
 The tables below are generated from the SFC source via `vue-docgen-cli`. They reflect what's actually in [`CnDashboardPage.vue`](https://github.com/ConductionNL/nextcloud-vue/blob/beta/src/components/CnDashboardPage/CnDashboardPage.vue) and update automatically whenever the component changes.
@@ -698,7 +709,7 @@ leave a single view, the page draws no switch, and an address naming a hidden vi
 |---|---|---|---|
 | `layoutPanel` | `Boolean` | `false` | Manifest `config.layoutPanel: true` (schema 2.189.0). Adds an "Arrange page" button to the header that opens a side panel, "Arrange this page", listing the grid's sections in reading order. Each has a checkbox to show or hide it and a handle to drag it into another place (or move it with the arrow keys). "Save layout" stores the result per user and "Back to default" returns to the manifest layout. Turns `userLayout` on. |
 | `layoutPanelLocked` | `Array<string>` | `[]` | Manifest `config.layoutPanelLocked` (schema 2.201.0). Widget ids the layout panel lists but does not let the user hide, such as the page's main work list. They can still be moved; their checkbox stays checked and disabled and reads "Always shown". Saving never stores them hidden, and a stored layout that hid one draws it anyway. |
-| `autoRefresh` | `boolean \| object` | `null` | Manifest `config.autoRefresh`. Reads the widgets again every `intervalSeconds` (default 300) by firing `cn:page:refresh`, in place (no reload, the scroll position stays), and draws a refresh button in the header (`button`, default true) that spins while the reads land. When the reads keep failing and the last good one is older than `staleAfterSeconds` (default 600), a warning reads "Data may be outdated. Last updated: <time>" with Retry. A widget's read counts as failed when the promise it hands to `waitUntil` answers `false` (useEndpointSource does). The timer is cleared when the page goes. |
+| `autoRefresh` | `boolean \| object` | `null` | Manifest `config.autoRefresh`. Reads the widgets again every `intervalSeconds` (default 300) by firing `cn:page:refresh`, in place (no reload, the scroll position stays), and draws a refresh button in the header (`button`, default true) that spins while the reads land. When the reads keep failing and the last good one is older than `staleAfterSeconds` (default 600), a warning reads "Data may be outdated. Last updated: \<time>" with Retry. A widget's read counts as failed when the promise it hands to `waitUntil` answers `false` (useEndpointSource does). The timer is cleared when the page goes. |
 | `notificationsBadge` | `boolean \| string` | `false` | Manifest `config.notificationsBadge` (schema 2.203.0). A header badge with the signed-in user's unread Nextcloud notifications of an app (`true`: this page's `appId`; a string: that app id). It opens their list (icon, summary, relative time, link); opening one marks it read and lowers the count. Nothing shows at 0 or without the notifications app. See CnNotificationsBadge. |
 | widget `collapsible` | `boolean` | `false` | On a widget definition (or layout entry): the card draws a chevron that folds it to its header. With `userLayout` / `layoutPanel` the fold is stored with the user's layout and survives a reload; Back to default opens it again. See CnWidgetWrapper `collapsible`. |
 

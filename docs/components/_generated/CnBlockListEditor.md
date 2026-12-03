@@ -20,15 +20,15 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name                | Payload | Description |
-| ------------------- | ------- | ----------- |
-| `update:modelValue` | —       |             |
-| `add`               | —       |             |
-| `remove`            | —       |             |
-| `move`              | —       |             |
-| `keep-draft`        | —       |             |
-| `discard-draft`     | —       |             |
-| `pending-drafts`    | —       |             |
+| Name                | Payload | Description                                                                                                                               |
+| ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `update:modelValue` | —       | The new list of blocks, on every add, remove, move, edit and kept draft (v-model).                                                        |
+| `add`               | —       | A block was added from the palette, above any pinned blocks at the end.                                                                   |
+| `remove`            | —       | A block was removed.                                                                                                                      |
+| `move`              | —       | A block moved, by button or by drag.                                                                                                      |
+| `keep-draft`        | —       | The user kept a draft block; it is no longer a draft.                                                                                     |
+| `discard-draft`     | —       | The user threw a draft block away; it left the list.                                                                                      |
+| `pending-drafts`    | —       | The 1-based positions of the blocks still in draft, on mount and on every change. A host holds its save back while the list is not empty. |
 
 ### Slots
 

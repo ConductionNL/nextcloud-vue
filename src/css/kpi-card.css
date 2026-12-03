@@ -396,7 +396,7 @@
 .cn-kpi-card--stacked .cn-kpi-card__value {
 	font-size: var(--cn-kpi-stacked-value-size, 34px);
 	font-weight: var(--cn-kpi-value-weight, 700);
-	line-height: 1;
+	line-height: var(--cn-kpi-stacked-value-line-height, 1);
 	letter-spacing: -0.01em;
 	color: var(--cn-kpi-stacked-value-color, var(--color-main-text));
 }
@@ -443,7 +443,7 @@ a.cn-kpi-card--stacked:focus-visible {
 }
 
 .cn-kpi-card--board.cn-kpi-card--stacked .cn-kpi-card__value {
-	line-height: 1.1;
+	line-height: var(--cn-kpi-stacked-value-line-height, 1.1);
 	color: var(--color-main-text);
 }
 

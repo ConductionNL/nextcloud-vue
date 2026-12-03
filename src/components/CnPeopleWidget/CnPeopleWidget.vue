@@ -78,9 +78,18 @@
 				:key="user.uid"
 				class="cn-people-widget__item"
 				role="listitem">
-				<a :href="profileUrl(user.uid)" class="cn-people-widget__link">
+				<component
+					:is="profileLinks ? 'a' : 'div'"
+					:href="profileLinks ? profileUrl(user.uid) : null"
+					class="cn-people-widget__link"
+					:class="{ 'cn-people-widget__link--plain': !profileLinks }">
+					<span
+						v-if="showAvatar && listInitials"
+						class="cn-people-widget__list-initials"
+						data-testid="cn-people-list-initials"
+						aria-hidden="true">{{ initialsOf(user) }}</span>
 					<img
-						v-if="showAvatar && user.avatarUrl"
+						v-else-if="showAvatar && user.avatarUrl"
 						:src="user.avatarUrl"
 						:width="avatarSize"
 						:height="avatarSize"
@@ -103,11 +112,11 @@
 					<span
 						v-if="showStatus && layout !== 'grid'"
 						class="cn-people-widget__status"
-						:class="`cn-people-widget__status--${statusOf(user).tone}`"
+						:class="[`cn-people-widget__status--${statusOf(user).tone}`, { 'cn-people-widget__status--dot': statusMarker === 'dot' }]"
 						data-testid="cn-people-status">
 						{{ statusOf(user).label }}
 					</span>
-				</a>
+				</component>
 				<div v-if="layout !== 'grid' && customFieldsOf(user).length > 0" class="cn-people-widget__fields">
 					<template v-for="field in customFieldsOf(user)" :key="field.key">
 						<ul
@@ -162,6 +171,8 @@ const NEW_UNTIL_DEFAULT = 14
 // A status that counts as present; offline and invisible do not.
 const PRESENT_STATUSES = ['online', 'away', 'dnd', 'busy']
 const STATUS_TONES = { online: 'success', away: 'warning', dnd: 'error', busy: 'error' }
+// Tones a placement may give a status or message (`content.statusTones`).
+const ALLOWED_TONES = ['success', 'warning', 'error', 'muted', 'info']
 
 /**
  * A whole number of days inside [min, max], or the default when unset.
@@ -195,6 +206,31 @@ function clampDays(value, fallback, min, max) {
  * `-fg`, `--cn-people-avatars-me-bg` / `-fg` and
  * `--cn-people-avatars-highlight-bg` / `-fg`.
  *
+ * List initials: with `layout: 'list'` and `content.listAvatar: 'initials'`
+ * each row starts with a filled initials badge instead of the profile
+ * picture (default `'image'`). Size and colours are CSS variables:
+ * `--cn-people-list-initials-size` (32px), `--cn-people-list-initials-bg`,
+ * `--cn-people-list-initials-fg` and `--cn-people-list-initials-font-size`
+ * (12px). The list row reads `--cn-people-list-gap` (8px) between badge,
+ * name and status, and in the board look `--cn-people-list-row-padding`
+ * (10px 0), `--cn-people-list-name-size` (15px), `--cn-people-list-name-weight`
+ * (700) and `--cn-people-list-sub-size` (13px); the defaults are the
+ * current look.
+ *
+ * Status look: `content.statusMarker: 'dot'` draws a dot in the status
+ * colour before each status (`--cn-people-status-dot-size`, 8px);
+ * `content.statusTones` maps a status message or status to a tone
+ * (success, warning, error, muted, info) and `content.statusIcons: false`
+ * leaves out a status message's emoji. Tone colours:
+ * `--cn-people-status-<tone>-color`. Defaults are the current look.
+ *
+ * `content.profileLinks: false` draws each row as plain text instead of a
+ * link to the person's profile (default true), and `content.limit` caps the
+ * rows shown without a search (no Load more then; default: no cap).
+ * `content.order` (a list of uids) puts those people first, in that order,
+ * and everyone else after them in the source's order; with a `limit` it
+ * chooses who shows (default: the source's order).
+ *
  * Data origin (decoupling seam): the people directory is read through a
  * consumer-supplied `dataSource` prop OR the `cnPeopleSource` injection — an
  * object exposing `fetchPeople({ offset, limit, filters, excludeDisabled,
@@ -219,11 +255,14 @@ function clampDays(value, fallback, min, max) {
  * Presence: `showFields.status: true` shows each person's Nextcloud user
  * status (their own status message, else Present, Away, Do not disturb or
  * Offline) at the end of the row, in a colour per status.
- * `content.presenceSummary: true` puts "9 of 11 present" over the list;
+ * `content.presenceSummary: true` puts "9 of 11 present" over the list
+ * (`content.presenceSummaryText` words it otherwise, with `{present}` and
+ * `{total}`: "{total} collega's, {present} aanwezig");
  * with `content.presenceSummaryPlacement: 'header'` the widget does not draw
  * it but emits it as the card header's note (`header` event, `{ note }`),
  * for a host that shows it right of the title:
- * present is online, away or do not disturb, out of everyone listed. A
+ * present is online, away or do not disturb, out of everyone loaded (a
+ * `limit` shortens the list, not the count; a search counts its matches). A
  * source may answer `fetchStatuses()` itself; otherwise the widget reads the
  * user_status app, once a minute at most.
  *
@@ -366,9 +405,49 @@ export default {
 			if (this.content?.presenceSummary !== true || this.statuses === null || this.displayedUsers.length === 0) {
 				return ''
 			}
-			const present = this.displayedUsers.filter((user) => PRESENT_STATUSES.includes(this.statuses[user.uid]?.status)).length
-			const total = Math.max(this.displayedUsers.length, Number(this.total) || 0)
+			const counted = this.presenceUsers
+			const present = counted.filter((user) => PRESENT_STATUSES.includes(this.statuses[user.uid]?.status)).length
+			const total = Math.max(counted.length, Number(this.total) || 0)
+			const own = this.content?.presenceSummaryText
+			if (typeof own === 'string' && own.trim() !== '') {
+				return own.replace(/\{present\}/g, String(present)).replace(/\{total\}/g, String(total))
+			}
 			return t('nextcloud-vue', '{present} of {total} present', { present, total })
+		},
+
+		/**
+		 * The people the presence line counts: while nobody searches, every
+		 * loaded person, also those a `limit` keeps off the list (the line
+		 * speaks of the whole team, "9 of 11 present"); during a search, the
+		 * matches shown.
+		 *
+		 * @return {object[]}
+		 * @spec openspec/changes/people-chosen-order/specs/people-chosen-order/spec.md#requirement-the-presence-line-counts-everyone-loaded
+		 */
+		presenceUsers() {
+			if (this.serverQuery || this.search) {
+				return this.displayedUsers
+			}
+			return this.users
+		},
+
+		/**
+		 * The loaded people in the order `content.order` chooses: the uids it
+		 * names first, in its order, then everyone else in the source's order.
+		 * Without `content.order` the source's order stands.
+		 *
+		 * @return {object[]}
+		 * @spec openspec/changes/people-chosen-order/specs/people-chosen-order/spec.md#requirement-a-people-list-can-put-chosen-people-first
+		 */
+		orderedUsers() {
+			const order = Array.isArray(this.content?.order) ? this.content.order.filter((uid) => typeof uid === 'string' && uid !== '') : []
+			if (order.length === 0) {
+				return this.users
+			}
+			const rank = new Map(order.map((uid, index) => [uid, index]))
+			const chosen = this.users.filter((user) => rank.has(user?.uid)).sort((a, b) => rank.get(a.uid) - rank.get(b.uid))
+			const rest = this.users.filter((user) => !rank.has(user?.uid))
+			return [...chosen, ...rest]
 		},
 
 		/**
@@ -435,6 +514,66 @@ export default {
 		highlightUsers() {
 			const value = this.content && this.content.highlightUsers
 			return Array.isArray(value) ? value.map(String) : []
+		},
+
+		/**
+		 * Whether list rows start with an initials badge instead of the
+		 * profile picture (`content.listAvatar: 'initials'`, list layout only).
+		 *
+		 * @return {boolean} true when the list draws initials.
+		 * @spec openspec/changes/people-list-initials/specs/people-widget/spec.md#requirement-a-people-list-can-start-each-row-with-initials
+		 */
+		listInitials() {
+			return this.layout === 'list' && this.content?.listAvatar === 'initials'
+		},
+
+		/**
+		 * Whether each row links to the person's profile (`content.profileLinks`,
+		 * default true); false draws the row as plain text.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/people-plain-rows/specs/people-plain-rows/spec.md#requirement-a-people-list-can-draw-its-rows-without-profile-links
+		 */
+		profileLinks() {
+			return this.content?.profileLinks !== false
+		},
+
+		/**
+		 * The marker drawn before each status (`content.statusMarker`):
+		 * 'dot' draws a small dot in the status colour; default none.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/people-status-look/specs/people-status-look/spec.md#requirement-a-people-list-can-mark-each-status-with-a-dot
+		 */
+		statusMarker() {
+			return this.content?.statusMarker === 'dot' ? 'dot' : ''
+		},
+
+		/**
+		 * Tone overrides by status message or status (`content.statusTones`),
+		 * keeping only the known tones.
+		 *
+		 * @return {{[key: string]: string}}
+		 * @spec openspec/changes/people-status-look/specs/people-status-look/spec.md#requirement-a-people-list-can-choose-the-tone-of-a-status
+		 */
+		statusTones() {
+			const tones = this.content?.statusTones
+			if (!tones || typeof tones !== 'object') {
+				return {}
+			}
+			return Object.fromEntries(Object.entries(tones).filter(([, tone]) => ALLOWED_TONES.includes(tone)))
+		},
+
+		/**
+		 * The most rows the list shows (`content.limit`, a positive whole
+		 * number), or 0 for no cap.
+		 *
+		 * @return {number}
+		 * @spec openspec/changes/people-plain-rows/specs/people-plain-rows/spec.md#requirement-a-people-list-can-cap-its-rows
+		 */
+		rowLimit() {
+			const limit = Number(this.content?.limit)
+			return Number.isInteger(limit) && limit > 0 ? limit : 0
 		},
 
 		/**
@@ -507,7 +646,7 @@ export default {
 				return this.searchResults
 			}
 			if (!this.search) {
-				return this.users
+				return this.rowLimit > 0 ? this.orderedUsers.slice(0, this.rowLimit) : this.orderedUsers
 			}
 			const needle = this.search.toLowerCase()
 			return this.users.filter((user) => {
@@ -523,6 +662,9 @@ export default {
 		 * @return {boolean} true when Load more applies.
 		 */
 		canLoadMore() {
+			if (this.rowLimit > 0 && !this.search) {
+				return false
+			}
 			return this.serverQuery ? this.searchHasMore : this.hasMore
 		},
 
@@ -690,9 +832,11 @@ export default {
 		statusOf(user) {
 			const entry = this.statuses ? this.statuses[user.uid] : null
 			const status = entry ? entry.status : 'offline'
-			const tone = STATUS_TONES[status] || 'muted'
-			if (entry && entry.message) {
-				return { tone, label: entry.icon ? `${entry.icon} ${entry.message}` : entry.message }
+			const message = entry && entry.message ? entry.message : ''
+			const tone = this.statusTones[message] || this.statusTones[status] || STATUS_TONES[status] || 'muted'
+			if (message) {
+				const icon = entry.icon && this.content?.statusIcons !== false ? entry.icon : ''
+				return { tone, label: icon ? `${icon} ${message}` : message }
 			}
 			const labels = {
 				online: t('nextcloud-vue', 'Present'),
@@ -1079,6 +1223,22 @@ export default {
 
 .cn-people-widget--list .cn-people-widget__link {
 	flex: 1 1 auto;
+	gap: var(--cn-people-list-gap, 8px);
+}
+
+.cn-people-widget__list-initials {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: var(--cn-people-list-initials-size, 32px);
+	height: var(--cn-people-list-initials-size, 32px);
+	border-radius: 50%;
+	background: var(--cn-people-list-initials-bg, var(--color-primary-element-light));
+	color: var(--cn-people-list-initials-fg, var(--color-primary-element-light-text));
+	font-size: var(--cn-people-list-initials-font-size, 12px);
+	font-weight: 700;
+	line-height: 1;
 }
 
 .cn-people-widget--card .cn-people-widget__link,
@@ -1235,19 +1395,38 @@ export default {
 }
 
 .cn-people-widget__status--success {
-	color: var(--color-success-text, var(--color-success));
+	color: var(--cn-people-status-success-color, var(--color-success-text, var(--color-success)));
 }
 
 .cn-people-widget__status--warning {
-	color: var(--color-warning-text, var(--color-warning));
+	color: var(--cn-people-status-warning-color, var(--color-warning-text, var(--color-warning)));
 }
 
 .cn-people-widget__status--error {
-	color: var(--color-error-text, var(--color-error));
+	color: var(--cn-people-status-error-color, var(--color-error-text, var(--color-error)));
 }
 
 .cn-people-widget__status--muted {
-	color: var(--color-text-maxcontrast);
+	color: var(--cn-people-status-muted-color, var(--color-text-maxcontrast));
+}
+
+.cn-people-widget__status--info {
+	color: var(--cn-people-status-info-color, var(--color-primary-element));
+}
+
+.cn-people-widget__status--dot {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.cn-people-widget__status--dot::before {
+	content: '';
+	flex: none;
+	width: var(--cn-people-status-dot-size, 8px);
+	height: var(--cn-people-status-dot-size, 8px);
+	border-radius: 50%;
+	background: currentColor;
 }
 
 .cn-people-widget__sub {

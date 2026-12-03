@@ -6,6 +6,7 @@
 <template>
 	<div
 		class="cn-stat-grid"
+		:class="{ 'cn-stat-grid--tiles-box': content.tiles === 'box' }"
 		:style="{ '--cn-stat-grid-columns': columnCount }"
 		data-testid="cn-stat-grid">
 		<CnStatWidget
@@ -29,6 +30,8 @@ import { CnStatWidget } from '../CnStatWidget/index.js'
  * that names its own `endpointSource` reads that instead, so one figure can
  * come from another app. A cell with `visibleWhen` shows only once the
  * condition holds; a condition that fails or cannot be read hides it.
+ * With `tiles: "box"` each figure sits on a small grey tile of its own
+ * (DqTenant "Facturatie").
  */
 export default {
 	name: 'CnStatGridWidget',
@@ -42,10 +45,11 @@ export default {
 
 	props: {
 		/**
-		 * `{ columns?: number, endpointSource?: object, cells: Array<object> }`.
+		 * `{ columns?: number, tiles?: 'box', endpointSource?: object, cells: Array<object> }`.
 		 * A cell is a stat's content plus `endpointSource?` and `visibleWhen?`.
+		 * `tiles: 'box'` draws each figure on a grey tile of its own.
 		 *
-		 * @type {{columns?: number, endpointSource?: object, cells?: Array<object>}}
+		 * @type {{columns?: number, tiles?: 'box', endpointSource?: object, cells?: Array<object>}}
 		 */
 		content: {
 			type: Object,
@@ -144,5 +148,42 @@ export default {
 	display: grid;
 	grid-template-columns: repeat(var(--cn-stat-grid-columns, 2), minmax(0, 1fr));
 	gap: 16px 20px;
+}
+
+/* `tiles: "box"`: each figure on a grey tile of its own, 10px apart, padded
+   10px 12px with an 8px radius; its 13px label 2px over a 17px value and a
+   13px caption, all at the normal line height (board DqTenant "Facturatie").
+   @spec openspec/changes/stat-grid-tiles-box/specs/stat-grid-widget/spec.md */
+.cn-stat-grid--tiles-box {
+	gap: 10px;
+}
+
+.cn-stat-grid--tiles-box > .cn-stat-grid__cell {
+	--cn-kpi-stacked-padding: 0;
+	--cn-kpi-stacked-gap: 2px;
+	--cn-kpi-stacked-title-size: 13px;
+	--cn-kpi-stacked-value-size: 17px;
+	--cn-kpi-stacked-value-line-height: normal;
+	box-sizing: border-box;
+	min-height: 0;
+	padding: 10px 12px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--color-background-hover);
+}
+
+.cn-stat-grid--tiles-box > .cn-stat-grid__cell :deep(.cn-kpi-card__title),
+.cn-stat-grid--tiles-box > .cn-stat-grid__cell :deep(.cn-kpi-card__caption-line) {
+	font-size: 13px;
+	font-weight: 400;
+	line-height: normal;
+}
+
+/* A boxed tile's caption runs on as long as it is (the board's month line
+   takes three lines), where a stacked caption stops at two. */
+.cn-stat-grid--tiles-box > .cn-stat-grid__cell :deep(.cn-kpi-card__caption-line) {
+	-webkit-line-clamp: unset;
+	line-clamp: unset;
+	overflow: visible;
 }
 </style>
