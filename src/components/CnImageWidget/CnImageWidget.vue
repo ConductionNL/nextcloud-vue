@@ -37,6 +37,20 @@ const ALLOWED_FITS = ['cover', 'contain', 'fill', 'none']
 const DEFAULT_FIT = 'cover'
 
 /**
+ * The value at a dot-path of a record, or undefined.
+ *
+ * @param {object|null} record The record.
+ * @param {string} path The dot-path.
+ * @return {string|object|undefined} The value.
+ */
+function fieldValue(record, path) {
+	return path.split('.').reduce(
+		(value, key) => (value && typeof value === 'object' ? value[key] : undefined),
+		record,
+	)
+}
+
+/**
  * CnImageWidget — renders a single image inside a dashboard cell. The
  * persisted shape is `{url, alt, link, fit}` with `fit` restricted to
  * `'cover' | 'contain' | 'fill' | 'none'` and defaulting to `'cover'`.
@@ -50,6 +64,11 @@ const DEFAULT_FIT = 'cover'
  * copied; a plain click calls `window.open(link, '_blank',
  * 'noopener,noreferrer')`. An empty `link` renders a plain `<div>`.
  *
+ * On a detail page `content.urlField` names a field of the record (a
+ * dot-path into `objectData`) whose value is the image URL, in place of
+ * `url`: a field the record leaves empty shows the placeholder, never an
+ * error.
+ *
  * Registered as the `image` dashboard widget type via the renderer's
  * `index.js`.
  */
@@ -62,13 +81,26 @@ export default {
 
 	props: {
 		/**
-		 * Persisted widget content blob: `{url, alt, link, fit}`.
+		 * Persisted widget content blob: `{url, alt, link, fit, urlField}`.
+		 * `urlField` (a dot-path into `objectData`) reads the URL from the
+		 * record and wins over `url`.
 		 *
-		 * @type {{url: string, alt: string, link: string, fit: string}}
+		 * @type {{url: string, alt: string, link: string, fit: string, urlField: string}}
 		 */
 		content: {
 			type: Object,
 			default: () => ({}),
+		},
+
+		/**
+		 * The record a detail page shows, read by `content.urlField`.
+		 * Null outside a detail page.
+		 *
+		 * @type {object|null}
+		 */
+		objectData: {
+			type: Object,
+			default: null,
 		},
 
 		/**
@@ -101,7 +133,10 @@ export default {
 	computed: {
 		/** The image URL, or '' when absent / non-string. */
 		url() {
-			const value = this.content && this.content.url
+			const field = this.content && this.content.urlField
+			const value = typeof field === 'string' && field !== ''
+				? fieldValue(this.objectData, field)
+				: this.content && this.content.url
 			return typeof value === 'string' ? value : ''
 		},
 
