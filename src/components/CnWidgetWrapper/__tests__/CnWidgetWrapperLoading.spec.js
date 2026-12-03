@@ -44,6 +44,17 @@ describe('CnWidgetWrapper loading', () => {
 		expect(wrapper.html()).not.toMatch(/loading-icon|NcLoadingIcon/i)
 	})
 
+	it('holds the height of the rows it draws, so a card sized to its content does not collapse them', async () => {
+		const content = (w) => w.find('.cn-widget-wrapper__content').element.style.minHeight
+		expect(content(wrap({ loading: true, placeholder: { shape: 'marked', count: 4 } }))).toBe('196px')
+		expect(content(wrap({ loading: true, placeholder: 'timed' }))).toBe('64px')
+		expect(content(wrap({ loading: true, placeholder: { shape: 'lines', count: 3 } }))).toBe('92px')
+		expect(content(wrap({ loading: true, placeholder: 'block' }))).toBe('')
+		const done = wrap({ loading: true, placeholder: 'rows' })
+		await done.setProps({ loading: false })
+		expect(content(done)).toBe('')
+	})
+
 	it('keeps the content mounted behind the placeholder, so it can fetch', () => {
 		const wrapper = wrap({ loading: true })
 		expect(fetched).toHaveBeenCalledTimes(1)
