@@ -514,7 +514,7 @@ A manifest renderer typically seeds `appConfig` from `loadState(appId, 'config',
 
 ## A description read from an endpoint (`descriptionSource`)
 
-`descriptionSource: { url, path? }` replaces `description` with the text at `path` (default `text`) of the url's answer; an unreadable answer keeps `description`. The url may name the page's tokens, `@workspace.<key>` (a page filter's value), `@config.<key>` and `@objectId`, filled as a widget's `endpointSource` is. When a page filter changes the filled url, the page reads the description again; when that read fails it shows `description`, not the line of the previous value. A url without tokens is read once per load.
+`descriptionSource: { url, path? }` replaces `description` with the text at `path` (default `text`) of the url's answer; an unreadable answer keeps `description`. The url may name the page's tokens, `@workspace.<key>` (a page filter's value), `@config.<key>` and `@objectId`, filled as a widget's `endpointSource` is. It does not read while a workspace value the url names (without `?`) is still empty, so a filter that sets its value after the page opens causes no half-built request. When a page filter changes the filled url, the page reads the description again; when that read fails it shows `description`, not the line of the previous value. A url without tokens is read once per load.
 
 ```json
 "descriptionSource": {

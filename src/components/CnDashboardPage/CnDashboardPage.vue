@@ -3859,7 +3859,9 @@ export default {
 		/**
 		 * The `descriptionSource` url with the page's tokens filled
 		 * (`@workspace.<key>` from a page control, `@config.<key>`,
-		 * `@objectId`); '' when the page has no source.
+		 * `@objectId`); '' when the page has no source, or while a workspace
+		 * value the url names is still empty (a page control that sets its
+		 * value after the page is created), so no half-built url is read.
 		 *
 		 * @spec openspec/changes/dashboard-description-follows-the-workspace/specs/dashboard-description-source/spec.md#requirement-a-description-source-follows-the-pages-workspace
 		 * @return {string} The url to read.
@@ -3867,6 +3869,12 @@ export default {
 		descriptionSourceUrl() {
 			const source = this.descriptionSource
 			if (!source || typeof source.url !== 'string' || source.url === '') {
+				return ''
+			}
+			const workspace = this.workspaceContext || {}
+			const waiting = [...source.url.matchAll(/@(?:workspace|page)\.([A-Za-z0-9_]+)(\?)?/g)]
+				.some(([, key, optional]) => optional !== '?' && (workspace[key] === undefined || workspace[key] === null || workspace[key] === ''))
+			if (waiting) {
 				return ''
 			}
 			return interpolateUrlTokens(source.url, this.sectionContext)
@@ -4226,6 +4234,9 @@ export default {
 				return
 			}
 			const url = this.descriptionSourceUrl
+			if (url === '') {
+				return
+			}
 			try {
 				const data = await this.readDescriptionSource()
 				const text = String(source.path || 'text').split('.').reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), data)
