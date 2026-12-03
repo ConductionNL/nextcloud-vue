@@ -812,6 +812,15 @@
 	text-decoration: none;
 }
 
+/* A bordered next-action (a table's Actie button) keeps the colour its host
+   sets in --cn-next-action-color; unset it is the main ink, as above.
+   @spec openspec/changes/next-action-color-board-look/specs/next-action-color-board-look/spec.md#requirement-the-bordered-next-action-colour-holds-under-the-board-look */
+.cn-look-board a.button-vue.cn-cell-renderer__next-action--bordered:not(.cn-look-nextcloud *):not(.vue-crumb *) {
+	--nldesign-color-on-surface: var(--cn-next-action-color, var(--color-main-text));
+	--nldesign-component-link-color: var(--cn-next-action-color, var(--color-main-text));
+	color: var(--cn-next-action-color, var(--color-main-text));
+}
+
 .cn-look-board a.button-vue--primary:not(.cn-look-nextcloud *):not(.vue-crumb *),
 .cn-look-board a.button-vue--vue-primary:not(.cn-look-nextcloud *):not(.vue-crumb *) {
 	--nldesign-color-on-surface: var(--color-primary-element-text);
