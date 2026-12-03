@@ -202,7 +202,11 @@ fieldOverrides: {
 ```
 
 `fields` as a function receives the form's values, so the offered fields can
-follow another field (the audience of a segment). An empty root is no value
+follow another field (the audience of a segment). In a manifest, where no function can be
+written, `fields` and `operators` may name a function registered on CnAppRoot
+(`registry` or `customComponents`): `"fields": "segmentConditionFields"` calls
+it with the form's values, `"operators": "segmentConditionOperators"` is
+passed to the editor as its operator function. An empty root is no value
 (`required` then refuses it); a condition without a field, an operator or a
 value, or an inner group without conditions, blocks confirm with
 "Complete every condition, or remove it."

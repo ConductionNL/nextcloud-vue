@@ -101,3 +101,28 @@ describe('CnFormDialog conditionGroup field', () => {
 		expect(w.vm.errors.rules).toBe('Rules is required.')
 	})
 })
+
+describe('CnFormDialog conditionGroup by registered name', () => {
+	it('resolves fields and operators named in a manifest against the registry', async () => {
+		const ops = () => [{ value: 'equals', label: 'equals' }]
+		const w = mount(CnFormDialog, {
+			props: { schema, item: { entityType: 'contact', rules: { type: 'AND', children: [] } }, fieldOverrides: { rules: { widget: 'conditionGroup', conditionGroup: { fields: 'segmentFields', operators: 'segmentOperators' } } } },
+			global: { stubs, provide: { cnRegistry: { segmentFields: { handler: fieldsFor } }, cnCustomComponents: { segmentOperators: ops } } },
+		})
+		await flush()
+		const editor = w.findComponent({ name: 'CnConditionGroupEditor' })
+		expect(editor.props('fields')).toEqual([{ id: 'email', label: 'Email' }])
+		expect(editor.props('operators')).toBe(ops)
+	})
+
+	it('offers no fields for a name nothing answers to', async () => {
+		const w = mount(CnFormDialog, {
+			props: { schema, item: null, fieldOverrides: { rules: { widget: 'conditionGroup', conditionGroup: { fields: 'missing', operators: 'missing' } } } },
+			global: { stubs },
+		})
+		await flush()
+		const editor = w.findComponent({ name: 'CnConditionGroupEditor' })
+		expect(editor.props('fields')).toEqual([])
+		expect(editor.props('operators')).toBeNull()
+	})
+})
