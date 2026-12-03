@@ -1167,6 +1167,11 @@ export default {
 
 .cn-header-widget__figure :deep(.cn-kpi-card__caption-line) {
 	font-weight: 400;
+}
+
+/* A caption or note line without a colour variant is muted; one that asks for
+   a variant (`noteVariant` / `captionVariant`) keeps that colour. */
+.cn-header-widget__figure :deep(.cn-kpi-card__caption-line:not([class*='cn-kpi-card__label--'])) {
 	color: var(--color-text-maxcontrast);
 }
 
