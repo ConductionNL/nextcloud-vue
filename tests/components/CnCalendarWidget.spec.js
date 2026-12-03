@@ -207,6 +207,36 @@ describe('CnCalendarWidget agenda times, failed sources and slow loads', () => {
 		expect(marks[1].attributes('style')).toBeUndefined()
 	})
 
+	it('colours a marked row by the first markVariantWhen rule it matches', async () => {
+		const at = (h) => {
+			const d = new Date()
+			d.setHours(h, 0, 0, 0)
+			return d.toISOString()
+		}
+		const wrapper = await mountWith(
+			{
+				events: [
+					{ uid: 'a', title: 'Week start', location: 'Room 3.08', start: at(9), color: '#00526e' },
+					{ uid: 'b', title: 'Visit', location: 'Balie 2', start: at(11), color: '#00526e' },
+					{ uid: 'c', title: 'Call back', location: 'telefonisch', start: at(14) },
+				],
+				failures: [],
+			},
+			{
+				agendaLayout: 'marked',
+				markVariantWhen: [
+					{ field: 'location', contains: 'balie', variant: 'counter' },
+					{ field: 'location', contains: 'Telefonisch', variant: 'phone' },
+					{ field: 'location', contains: 'room', variant: 'Bad Name;' },
+				],
+			},
+		)
+		const marks = wrapper.findAll('.cn-calendar-widget__list-mark').map((m) => m.attributes('style') || '')
+		expect(marks[0]).not.toContain('--cn-calendar-mark-')
+		expect(marks[1]).toContain('var(--cn-calendar-mark-counter')
+		expect(marks[2]).toContain('var(--cn-calendar-mark-phone')
+	})
+
 	it('reads daysAhead 0 as today alone', async () => {
 		const wrapper = await mountWith({ events: [], failures: [] }, { daysAhead: 0 })
 		expect(wrapper.vm.daysAhead).toBe(0)
