@@ -259,7 +259,7 @@ Event `toggle-collapse` carries the state asked for (`true` = fold). On a dashbo
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `singleRow` | `Boolean` | `false` | Lays the card out as one wrapping row: the title group (icon, title, `title-meta`), then the body, then the header actions (header link, `actions` slot, menu) at the far end. The header band's padding and rule give way to one card padding. For a strip such as a team bar (kvk/LpStart: title, presence line, initials, "Ruud Hofstede is teamleider · weekstart ..."). Theme hooks: `--cn-widget-single-row-padding` (`18px 22px`), `--cn-widget-single-row-gap` (`16px`), `--cn-widget-single-row-body-offset` (`0`). |
+| `singleRow` | `Boolean` | `false` | Lays the card out as one wrapping row: the title group (icon, title, `title-meta`), then the body, then the header actions (header link, `actions` slot, menu) at the far end. The header band's padding and rule give way to one card padding. For a strip such as a team bar (kvk/LpStart: title, presence line, initials, "Ruud Hofstede is teamleider · weekstart ..."). Theme hooks: `--cn-widget-single-row-padding` (`18px 22px`), `--cn-widget-single-row-gap` (`16px`), `--cn-widget-single-row-body-offset` (`0`), `--cn-widget-single-row-title-grow` (`1`: the title group takes the free space, so the body sits next to the actions; `0`: the body follows the title group and the actions take the free space). |
 
 ## A text link in the header (`headerLink`)
 
