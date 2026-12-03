@@ -79,6 +79,14 @@ describe('CnStatGridWidget', () => {
 		expect(cells(wrapper)).toHaveLength(0)
 	})
 
+	it('boxes its figures with tiles: "box", and keeps them flat without it', async () => {
+		const boxed = await mountGrid({ tiles: 'box', columns: 4, endpointSource: DAY, cells: [{ label: 'Oktober', valueField: 'month.amount' }] })
+		expect(boxed.find('.cn-stat-grid').classes()).toContain('cn-stat-grid--tiles-box')
+
+		const flat = await mountGrid({ endpointSource: DAY, cells: [{ label: 'Opened', valueField: 'opened' }] })
+		expect(flat.find('.cn-stat-grid').classes()).not.toContain('cn-stat-grid--tiles-box')
+	})
+
 	it('takes the host\'s titled card on a detail page, since it draws no card of its own', () => {
 		expect(isContentOnlyWidgetDef({ type: 'stat-grid' })).toBe(true)
 	})
