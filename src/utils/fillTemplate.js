@@ -14,7 +14,8 @@ const TOKEN = /\{([^{}\s|]+)(?:\|([A-Za-z]+)(?::([^{}\s]+))?)?\}/g
 
 /**
  * A moment in the board's short form with the time: "4 okt, 10:52", or
- * "14 feb 2024, 09:00" outside the current year.
+ * "14 feb 2024, 09:00" outside the current year. A day without a time
+ * ("2026-11-27") writes the day alone: it has no time to show.
  *
  * @param {unknown} value A Date, a timestamp or an ISO string.
  * @param {Date} [now] The reference moment.
@@ -26,6 +27,9 @@ export function formatBoardDateTime(value, now = new Date()) {
 	const date = parseDateValue(value)
 	if (day === '' || date === null) {
 		return ''
+	}
+	if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+		return day
 	}
 	let time
 	try {
