@@ -1502,6 +1502,7 @@
 			:columnGroups="sidebarColumnGroups"
 			:filterFields="resolvedSidebar.fields || null"
 			:facetData="effectiveFacetData"
+			:columnOverrides="columnOverrides"
 			:showMetadata="resolvedSidebar.showMetadata !== false"
 			:personalColumns="personalColumns"
 			:pinnedCount="pinnedColumnCount"
@@ -3742,7 +3743,11 @@ export default {
 			default: null,
 		},
 
-		/** Per-column overrides in schema mode */
+		/**
+		 * Per-column overrides in schema mode, keyed by column key. Also applied
+		 * to a schema column the person turns on in the sidebar's Columns tab,
+		 * and to its label in both column pickers.
+		 */
 		columnOverrides: {
 			type: Object,
 			default: () => ({}),
@@ -8959,7 +8964,10 @@ export default {
 		 * and any external columnGroups. Mirrors CnIndexSidebar's column
 		 * universe, and doubles as the source of definitions for columns the
 		 * user enables that aren't in the configured `columns` list (metadata
-		 * fields, schema properties beyond the default set).
+		 * fields, schema properties beyond the default set). The page's
+		 * `columnOverrides` apply, so such a column renders like a declared one.
+		 *
+		 * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-a-column-turned-on-in-the-sidebar-gets-the-pages-column-overrides
 		 */
 		governedColumns() {
 			const defs = []
@@ -8969,7 +8977,7 @@ export default {
 				// injection. Translating here too would double-translate. The
 				// column-picker menu that renders these labels directly applies
 				// `cnTranslate` at render instead.
-				defs.push(...columnsFromSchema(this.effectiveSchema, {}))
+				defs.push(...columnsFromSchema(this.effectiveSchema, { overrides: this.columnOverrides }))
 				if (this.resolvedSidebar.showMetadata !== false) {
 					defs.push(...METADATA_COLUMNS)
 				}
@@ -9254,6 +9262,27 @@ export default {
 					// Source-declared actions only: the manifest grammar for navigation is `type`/`handler`, and stays so.
 					if (!manifestDeclared && a.action === 'open' && typeof a.handler !== 'function') {
 						return { ...a, handler: (row) => this.openSourceRow(row) }
+					}
+					// A source-declared action with a STRING handler names a
+					// registry entry the consuming app is expected to supply
+					// (a source is shared across apps and cannot import one
+					// app's handler) — see indexSources.js's flowsSource().
+					// Unlike a manifest action's `handler: 'emit'`/`'none'`,
+					// nothing here bubbles an `@action` event a page might
+					// still listen for, so an app that never registered it
+					// would otherwise get a menu item that silently does
+					// nothing on click. Drop it instead, with a dev warning so
+					// the gap is visible before a user finds it.
+					if (!manifestDeclared && typeof a.handler === 'string') {
+						const fn = resolveRegisteredHandler(a.handler, ctx.registry, ctx.customComponents)
+						if (typeof fn !== 'function') {
+							if (process.env.NODE_ENV !== 'production') {
+								// eslint-disable-next-line no-console
+								console.warn(`[CnIndexPage] "${this.title}": source action ${JSON.stringify(a.id ?? a.label)} `
+									+ `names handler "${a.handler}", which this app has not registered; hiding the action.`)
+							}
+							return null
+						}
 					}
 					return dispatchAction(a, ctx)
 				},
@@ -10436,6 +10465,8 @@ export default {
 		 * Snapshot of every prop the hoisted CnIndexSidebar needs.
 		 * Reactive — the sidebar in CnAppRoot re-renders whenever
 		 * any of these change.
+		 *
+		 * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-both-column-pickers-show-a-columns-override-label
 		 */
 		hoistedSidebarProps() {
 			return {
@@ -10450,6 +10481,7 @@ export default {
 				columnGroups: this.sidebarColumnGroups,
 				filterFields: this.resolvedSidebar.fields || null,
 				facetData: this.effectiveFacetData,
+				columnOverrides: this.columnOverrides,
 				showMetadata: this.resolvedSidebar.showMetadata !== false,
 				personalColumns: this.personalColumns,
 				pinnedCount: this.pinnedColumnCount,
