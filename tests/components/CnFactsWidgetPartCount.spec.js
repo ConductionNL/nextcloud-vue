@@ -69,4 +69,27 @@ describe('CnFactsWidget part countFrom', () => {
 		expect(w.text()).not.toContain('Received')
 		expect(w.text()).not.toContain('tenderers')
 	})
+
+	it('counts a part of a figure tile\'s note, so the note reads under the value', async () => {
+		const ENDING = { register: 'dossiq', schema: 'supplierContract', filter: { endDate: { lt: '@today+90d' } } }
+		const RUNNING = { register: 'dossiq', schema: 'supplierContract', filter: { status: ['active'] } }
+		fetchListTotal.mockImplementation((register, schema, filter) => Promise.resolve(filter.endDate ? 4 : 23))
+		const w = mount(CnFactsWidget, {
+			propsData: {
+				objectData: CASE,
+				objectId: 'case-1',
+				content: {
+					layout: 'tiles',
+					tileStyle: 'figures',
+					fields: [{ label: 'Ending within 90 days', countFrom: ENDING, note: { separator: ' ', parts: [{ text: 'Of the' }, { countFrom: RUNNING, phrase: '{n} running contracts' }] } }],
+				},
+			},
+			provide: { cnTranslate: (s) => s },
+			stubs: { NcLoadingIcon: true },
+		})
+		await flush()
+		expect(fetchListTotal).toHaveBeenCalledTimes(2)
+		expect(w.text()).toContain('4')
+		expect(w.text()).toContain('Of the 23 running contracts')
+	})
 })

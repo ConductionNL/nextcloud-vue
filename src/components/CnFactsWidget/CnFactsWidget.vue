@@ -538,7 +538,7 @@ export default {
 		 * - `hideEmpty` — drop an entry whose value is empty (default true).
 		 * - `columns` — `2` lays the rows out in two columns with the label above the value (board DqContact), `3` in three (board DqSociaalDomein "De melding"); a row with `parts` joins them like a line (an address on one row). `1` stacks each label above its value in one column, for a narrow card with long labels (board DqHandhaving "Afwijking en definitief").
 		 * - `layout` — `"tiles"` draws each fact as a tile, a small caps label above its value, the tiles side by side and wrapping (board PqJourney's steps). With `columns` (2 or more) the tiles sit in that many columns, and a field with `wide: true` spans the whole row (PqJourney's Actie tile).
-		 * - `tileStyle` — `"figures"` with `layout: "tiles"`: white tiles, a plain label above a large value (board PqKassadienst "Kasverschil"). A row's `note` (`{ parts, separator? }`, as a line's parts) is written under its value; its `tone` (`[{ when: { field, op, value }, variant }]`) colours the value with the first variant whose condition the record meets.
+		 * - `tileStyle` — `"figures"` with `layout: "tiles"`: white tiles, a plain label above a large value (board PqKassadienst "Kasverschil"). A row's `note` (`{ parts, separator? }`, as a line's parts, a counted part included) is written under its value; its `tone` (`[{ when: { field, op, value }, variant }]`) colours the value with the first variant whose condition the record meets.
 		 * - `notice.visibleWhen` — a condition on the record shown; the band shows only while it holds.
 		 * - A row's `pill` (`{ variantMap }`) draws its value as a status pill toned by the raw value.
 		 * - `input` — `{ key, label, placeholder?, visibleWhen? }`, one labelled text field under the facts (only while the record meets `visibleWhen`); an action reads what was typed as `@input.<key>` ('' when empty).
@@ -702,7 +702,8 @@ export default {
 		},
 
 		/**
-		 * Every list this card counts: the entries' `countFrom` and the link's.
+		 * Every list this card counts: the entries' `countFrom`, their parts' and
+		 * their notes' parts (a figure tile's "of the 23 running contracts"), and the link's.
 		 *
 		 * @return {Array<{register: string, schema: string, filter?: object}>}
 		 * @spec openspec/changes/facts-link-count/specs/facts-widget/spec.md#requirement-a-facts-link-can-name-a-count
@@ -711,7 +712,7 @@ export default {
 			const linkCount = this.content?.link?.countFrom
 			const partCounts = (parts) => (Array.isArray(parts) ? parts : [])
 				.flatMap((part) => (part && typeof part === 'object' ? [part.countFrom, ...partCounts(part.parts)] : []))
-			return [...this.entries.flatMap((field) => (field ? [field.countFrom, ...partCounts(field.parts)] : [])), linkCount]
+			return [...this.entries.flatMap((field) => (field ? [field.countFrom, ...partCounts(field.parts), ...partCounts(field.note?.parts)] : [])), linkCount]
 				.filter((countFrom) => countFrom && typeof countFrom === 'object' && countFrom.register && countFrom.schema)
 		},
 
