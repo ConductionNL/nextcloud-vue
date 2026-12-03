@@ -37,9 +37,15 @@ With `layout: 'list'`, `listAvatar: 'initials'` starts each row with a filled in
 { "type": "people", "content": { "layout": "list", "listAvatar": "initials", "profileLinks": false, "limit": 7 } }
 ```
 
+`order` (a list of uids) puts those people first, in that order, and everyone else after them in the source's order; together with `limit` it chooses who shows. Without it the source's order stands:
+
+```json
+{ "type": "people", "content": { "layout": "list", "limit": 7, "order": ["sanne.verhoeven", "yusuf.demir", "iris.brouwer"] } }
+```
+
 ## Presence
 
-`showFields.status: true` shows each person's Nextcloud user status at the end of the row (card and list layouts): their own status message with its emoji ("🏠 Thuis"), else Present, Away, Do not disturb or Offline, in the success, warning, error or muted colour. `presenceSummary: true` puts "9 of 11 present" over the list; `presenceSummaryText` words it otherwise, a text with `{present}` and `{total}` (for example `"{total} collega's, {present} aanwezig"`; empty keeps the default). Present means online, away or do not disturb, out of everyone listed. Both are off by default. With `presenceSummaryPlacement: 'header'` the widget does not draw the line but emits it as `header` (`{ note }`), for a host that shows it right of the card title; any other value keeps it over the list.
+`showFields.status: true` shows each person's Nextcloud user status at the end of the row (card and list layouts): their own status message with its emoji ("🏠 Thuis"), else Present, Away, Do not disturb or Offline, in the success, warning, error or muted colour. `presenceSummary: true` puts "9 of 11 present" over the list; `presenceSummaryText` words it otherwise, a text with `{present}` and `{total}` (for example `"{total} collega's, {present} aanwezig"`; empty keeps the default). Present means online, away or do not disturb, out of everyone loaded: a `limit` shortens the list, not the count; a search counts its matches. Both are off by default. With `presenceSummaryPlacement: 'header'` the widget does not draw the line but emits it as `header` (`{ note }`), for a host that shows it right of the card title; any other value keeps it over the list.
 
 The status look is configurable, defaults unchanged: `statusMarker: 'dot'` draws a dot in the status colour before the status (`--cn-people-status-dot-size`, 8px); `statusTones` maps a status message or a status to a tone (`success`, `warning`, `error`, `muted` or `info`; a message wins over a status, other values are ignored); `statusIcons: false` leaves out a status message's emoji. Each tone reads `--cn-people-status-<tone>-color`, with today's colour as the default (`info`: the primary colour):
 
