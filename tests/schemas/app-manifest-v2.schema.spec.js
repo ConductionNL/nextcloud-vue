@@ -1492,7 +1492,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.216.0 lets an index page draw its quick filters as underlined tabs (quickFilterStyle; quick-filter-tabs-style).
 		// 2.217.0 lets an open-form action lay a layout served for a field's value over its form (layoutFrom; served-form-layout).
 		// 2.218.0 lets a header action take its label from the record (labelFrom; header-action-label-from), and a stagesFrom value's stages name the field they key on (detail-next-step-from-record).
-		expect(schema.version).toBe('2.218.0')
+		// 2.219.0 keeps a pinned tab on a detail page whose record picks its tabs (tabsFrom; tabs-from-keeps-pinned-tabs).
+		expect(schema.version).toBe('2.219.0')
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {
