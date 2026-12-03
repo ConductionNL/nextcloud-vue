@@ -3881,6 +3881,17 @@ export default {
 				this.evaluateWidgetConditions()
 			},
 		},
+
+		/**
+		 * A widget's `visibleWhen` endpoint may name the page's workspace
+		 * (`@workspace.<key>`), so a page control's choice re-asks it.
+		 */
+		workspaceContext: {
+			deep: true,
+			handler() {
+				this.evaluateWidgetConditions()
+			},
+		},
 	},
 
 	created() {
@@ -5383,9 +5394,12 @@ export default {
 				&& !isWorkspaceCondition(this.widgetDisplayConfig(def).visibleWhen))
 			// Skip when the CONDITIONAL SET is unchanged: the deep `widgets`
 			// watch fires on any def edit, but only an added/removed/edited
-			// predicate warrants refetching every conditional endpoint.
+			// predicate warrants refetching every conditional endpoint. The
+			// predicate is signed with its page tokens filled, so a workspace
+			// change re-asks only the conditions whose url it changes.
+			const ctx = this.sectionContext
 			const signature = JSON.stringify(conditional
-				.map((def) => [def.id, this.widgetDisplayConfig(def).visibleWhen])
+				.map((def) => [def.id, interpolateUrlTokens(JSON.stringify(this.widgetDisplayConfig(def).visibleWhen), ctx)])
 				.sort((a, b) => String(a[0]).localeCompare(String(b[0]))))
 			if (signature === this.widgetEvalSignature && this.widgetConditionsSettled) {
 				return
@@ -5407,13 +5421,15 @@ export default {
 					// like a composition; next to a query it gates that query.
 					const needsApp = typeof cond.appInstalled === 'string' && cond.appInstalled !== ''
 					if (isComposition(cond) || (needsApp && !cond.endpoint && !cond.source && !cond.field)) {
-						outcome = { met: await evaluateVisibleWhen(cond), value: null }
+						outcome = { met: await evaluateVisibleWhen(cond, ctx), value: null }
 					} else if (needsApp && !isAppInstalled(cond.appInstalled)) {
 						outcome = { met: false, value: null }
 					} else {
 						const sink = {}
-						const value = await readVisibleWhenValue(cond, undefined, sink)
-						outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value), value }
+						// The page context fills `@workspace.<key>` / `@config.<key>` in the url,
+						// as the widget's own endpointSource does.
+						const value = await readVisibleWhenValue(cond, ctx, sink)
+						outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value, ctx), value }
 						if (sink.row) {
 							outcome.row = sink.row
 						}
