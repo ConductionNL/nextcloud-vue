@@ -51,3 +51,24 @@ describe('CnWidgetWrapper — singleRow', () => {
 		expect(mountWrapper().classes()).not.toContain('cn-widget-wrapper--single-row')
 	})
 })
+
+/**
+ * @spec openspec/changes/widget-single-row-title-grow/specs/cn-widget-library/spec.md#requirement-a-single-row-card-can-give-the-free-space-to-its-actions
+ */
+describe('CnWidgetWrapper — singleRow title grow hook', () => {
+	const fs = require('fs')
+	const path = require('path')
+	const sfc = fs.readFileSync(path.join(__dirname, '../../src/components/CnWidgetWrapper/CnWidgetWrapper.vue'), 'utf8')
+
+	it('reads the title group grow from --cn-widget-single-row-title-grow, default 1', () => {
+		const rule = /\.cn-widget-wrapper--single-row > \.cn-widget-wrapper__header > \.cn-widget-wrapper__header-left \{\s*flex-grow: var\(--cn-widget-single-row-title-grow, 1\);\s*\}/
+		expect(sfc).toMatch(rule)
+	})
+
+	it('places the hook after the base title group rule, so it wins', () => {
+		const base = sfc.indexOf('.cn-widget-wrapper__header-left {\n')
+		const hook = sfc.indexOf('flex-grow: var(--cn-widget-single-row-title-grow, 1)')
+		expect(base).toBeGreaterThan(-1)
+		expect(hook).toBeGreaterThan(base)
+	})
+})

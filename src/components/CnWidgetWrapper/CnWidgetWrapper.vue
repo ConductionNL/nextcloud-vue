@@ -1651,8 +1651,11 @@ export default {
 /* `singleRow`: header left group, body and header actions as one wrapping row.
    The header box dissolves (display: contents) so its children join the row;
    the card padding replaces the header band and the content padding. Theme
-   hooks: --cn-widget-single-row-padding, --cn-widget-single-row-gap and
-   --cn-widget-single-row-body-offset (extra space before the body). */
+   hooks: --cn-widget-single-row-padding, --cn-widget-single-row-gap,
+   --cn-widget-single-row-body-offset (extra space before the body) and
+   --cn-widget-single-row-title-grow (1: the title group takes the free
+   space so the body sits by the actions; 0: the body follows the title
+   group and the actions take the free space). */
 .cn-widget-wrapper--single-row {
 	flex-direction: row;
 	flex-wrap: wrap;
@@ -1712,6 +1715,12 @@ export default {
 	/* Grow so the title hugs the (optional) title-icon on the left instead
 	   of centering between icon and actions (header is space-between). */
 	flex: 1 1 auto;
+}
+
+/* singleRow: whether the title group takes the row's free space (see the
+   single-row block above). Placed after the base rule for stylelint. */
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__header > .cn-widget-wrapper__header-left {
+	flex-grow: var(--cn-widget-single-row-title-grow, 1);
 }
 
 .cn-widget-wrapper__icon {
