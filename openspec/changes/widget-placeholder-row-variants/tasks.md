@@ -1,0 +1,6 @@
+# Tasks: widget-placeholder-row-variants
+
+- [x] 1. `WIDGET_PLACEHOLDER_SHAPES`, the build's shape list and the manifest schema enum accept `dated`, `marked`, `timed`
+- [x] 2. `CnWidgetPlaceholder` draws the three variants at the rows pitch; jest covers lead column, line count and snapshots
+- [x] 3. `css/widget-placeholder.css` draws `__date`, `__mark`, `__time` and stays under 2 KB minified
+- [x] 4. Docs: `docs/components/cn-widget-placeholder.md` lists the variants and their markup

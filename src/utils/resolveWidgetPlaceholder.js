@@ -5,7 +5,8 @@
  * resolveWidgetPlaceholder — the one place that knows where a dashboard
  * widget's placeholder shape comes from (widget-placeholder-shape, design D2).
  *
- * A widget waits for its content in one of six shapes (design D1). Its shape is
+ * A widget waits for its content in one of nine shapes (design D1, plus the
+ * row variants `dated`, `marked` and `timed` of widget-placeholder-row-variants). Its shape is
  * the first of: the manifest widget declaration (`widgetDef.placeholder`), the
  * registry entry of its type (`entry.placeholder`), the descriptor a host passes
  * for a Nextcloud dashboard API widget (`{ placeholder }`), and otherwise
@@ -16,11 +17,13 @@
  */
 
 /**
- * The closed set of placeholder shapes (design D1).
+ * The closed set of placeholder shapes (design D1). `dated`, `marked` and
+ * `timed` are rows led by a date column, a coloured mark or a time column, so
+ * a list waits in the layout it loads into (widget-placeholder-row-variants).
  *
  * @type {ReadonlyArray<string>}
  */
-export const WIDGET_PLACEHOLDER_SHAPES = Object.freeze(['rows', 'lines', 'block', 'tiles', 'counter', 'heading'])
+export const WIDGET_PLACEHOLDER_SHAPES = Object.freeze(['rows', 'dated', 'marked', 'timed', 'lines', 'block', 'tiles', 'counter', 'heading'])
 
 /**
  * The lowest and highest count a declaration may carry.

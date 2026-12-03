@@ -25,7 +25,7 @@ const fs = require('fs')
 const path = require('path')
 
 const ROOT = path.resolve(__dirname, '..')
-const SHAPES = ['rows', 'lines', 'block', 'tiles', 'counter', 'heading']
+const SHAPES = ['rows', 'dated', 'marked', 'timed', 'lines', 'block', 'tiles', 'counter', 'heading']
 const CALL = /registerDashboardWidget\('([^']+)',\s*\{\s*placeholder:\s*('([a-z]+)'|\{\s*shape:\s*'([a-z]+)'\s*(?:,\s*count:\s*(\d+)\s*)?,?\s*\})\s*,/g
 
 /**
