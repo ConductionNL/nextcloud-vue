@@ -2610,7 +2610,9 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	padding: 3px 10px;
 	border-radius: 12px;
 	font-size: 13px;
-	font-weight: 600;
+	/* A surface whose board draws its tags at another weight sets this on an ancestor.
+	   @spec openspec/changes/board-tag-font-weight-option/specs/board-tag-font-weight-option/spec.md */
+	font-weight: var(--cn-board-tag-font-weight, 600);
 	line-height: normal;
 	/* One line, as every board tag (DqBeheerGeavanceerd AWB "Verschuift van een
 	   gesloten dag" wrapped to 51px and made its row 71.4, board 55). */
