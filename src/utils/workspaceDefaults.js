@@ -15,9 +15,10 @@
  * workspace and writes nothing.
  *
  * A filter seeds when its value is a plain choice (`chips`, `radio`, `select`
- * and alike; not an input, a switch or a multiple choice) with a scalar
- * `default`, or an address value under its `urlKey` that names one of its
- * configured options. With an address value it cannot check (options read
+ * and alike; not an input or a multiple choice) with a scalar `default`, or an
+ * address value under its `urlKey` that names one of its configured options. A
+ * switch (`toggle`) seeds the value it starts with: the on or off value the
+ * address names, else its `default`, else off. With an address value it cannot check (options read
  * from a source) it does not seed: the filter decides, as before. A filter gated by
  * `visibleWhen` seeds only with `seedDefault: true`: while it is hidden its
  * key otherwise stays empty, and only the app knows whether its default is
@@ -40,17 +41,42 @@ function keyOf(writes) {
 }
 
 /**
+ * The value a switch starts with, as the filter itself starts it: the on or
+ * off value the address names, else its `default`, else off.
+ *
+ * @param {object} control The toggle control.
+ * @param {object} query The address query.
+ * @return {string|number|boolean} The value.
+ * @spec openspec/changes/dashboard-conditions-read-the-page-context/specs/visible-when-reads/spec.md#requirement-a-switch-holds-its-value-before-the-widgets-read
+ */
+function toggleSeedOf(control, query) {
+	const on = control.onValue !== undefined ? control.onValue : true
+	const off = control.offValue !== undefined ? control.offValue : false
+	const raw = typeof control.urlKey === 'string' && control.urlKey !== '' ? query[control.urlKey] : undefined
+	if (raw !== undefined) {
+		const named = [on, off].find((value) => String(value) === String(raw))
+		if (named !== undefined) {
+			return named
+		}
+	}
+	return control.default !== undefined ? control.default : off
+}
+
+/**
  * The value one filter control starts with, or undefined when it does not seed.
  *
  * @param {object} control The control (a filter widget's content, or one control of its bar).
  * @param {object} query The address query.
- * @return {string|number|undefined} The value.
+ * @return {string|number|boolean|undefined} The value.
  */
 function seedOf(control, query) {
 	if (!control || typeof control !== 'object' || !keyOf(control.writes)) {
 		return undefined
 	}
-	if (control.style === 'input' || control.style === 'toggle' || control.multiple === true) {
+	if (control.style === 'toggle') {
+		return toggleSeedOf(control, query)
+	}
+	if (control.style === 'input' || control.multiple === true) {
 		return undefined
 	}
 	const fromAddress = typeof control.urlKey === 'string' && control.urlKey !== '' ? query[control.urlKey] : undefined
