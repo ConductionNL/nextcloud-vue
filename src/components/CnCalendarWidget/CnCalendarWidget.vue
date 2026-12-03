@@ -1213,23 +1213,36 @@ export default {
 	font-size: 13px;
 }
 
+/* The start-time list reads --cn-calendar-start-* so a theme or a placement
+   can set its row rhythm and type; each fallback is the list's own look. */
 .cn-calendar-widget__list--start .cn-calendar-widget__list-row {
-	grid-template-columns: 48px minmax(0, 1fr);
-	gap: 12px;
-	padding: 10px 0;
-	line-height: 1.2;
+	grid-template-columns: var(--cn-calendar-start-time-width, 48px) minmax(0, 1fr);
+	gap: var(--cn-calendar-start-gap, 12px);
+	padding: var(--cn-calendar-start-row-padding, 10px 0);
+	line-height: var(--cn-calendar-start-line-height, 1.2);
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-row + .cn-calendar-widget__list-row {
+	margin-top: var(--cn-calendar-start-row-gap, 0);
 }
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-time {
-	font-size: 14px;
+	color: var(--cn-calendar-start-time-color, inherit);
+	font-size: var(--cn-calendar-start-time-size, 14px);
+	font-weight: var(--cn-calendar-start-time-weight, 600);
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-text {
+	gap: var(--cn-calendar-start-text-gap, 0);
 }
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-title {
-	font-weight: 600;
+	font-size: var(--cn-calendar-start-title-size, 15px);
+	font-weight: var(--cn-calendar-start-title-weight, 600);
 }
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-place {
-	font-size: 13px;
+	font-size: var(--cn-calendar-start-place-size, 13px);
 }
 
 .cn-calendar-widget__list-row--join {
@@ -1267,7 +1280,7 @@ export default {
 }
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-row--join {
-	grid-template-columns: 48px minmax(0, 1fr) auto;
+	grid-template-columns: var(--cn-calendar-start-time-width, 48px) minmax(0, 1fr) auto;
 }
 
 .cn-calendar-widget__list-join {
