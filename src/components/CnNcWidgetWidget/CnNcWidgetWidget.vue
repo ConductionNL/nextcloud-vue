@@ -148,7 +148,7 @@ export default {
 
 	props: {
 		/**
-		 * Persisted widget content `{widgetId, displayMode, limit?, showAllUrl?, showAllLabel?, showHeader?, excludeApps?, excludeTypes?, itemTones?, itemLayout?}`.
+		 * Persisted widget content `{widgetId, displayMode, limit?, showAll?, showAllUrl?, showAllLabel?, showHeader?, excludeApps?, excludeTypes?, itemTones?, itemLayout?}`.
 		 * `excludeApps` (`["systemtags"]`) and `excludeTypes` leave out the
 		 * items of those apps or types (an item's own `app` / `type`, else the
 		 * app in its link or icon URL); the list then comes from the items API.
@@ -156,7 +156,8 @@ export default {
 		 * it is dropped too when the hosting card draws a title row.
 		 * `limit` is the most items shown (the list then comes from the items
 		 * API, so it fits its cell); `showAllUrl` / `showAllLabel` the link to
-		 * the rest (default the widget's own page and "Show all").
+		 * the rest (default the widget's own page and "Show all"); `showAll: false`
+		 * keeps the limit but draws no such link.
 		 *
 		 * @type {object}
 		 */
@@ -326,13 +327,17 @@ export default {
 
 		/**
 		 * Where "Show all" goes: `content.showAllUrl`, else the page the widget
-		 * names itself (its `url`). Only with a limit; '' for no link.
+		 * names itself (its `url`). Only with a limit and without
+		 * `content.showAll: false`; '' for no link.
 		 *
 		 * @spec openspec/changes/screens-nc-widget-limit/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-shows-at-most-its-limit
+		 * @spec openspec/changes/nc-widget-show-all-off/specs/nc-widget/spec.md#requirement-a-limited-nextcloud-widget-can-leave-out-its-show-all-link
 		 * @return {string} the URL.
 		 */
 		showAllHref() {
-			if (this.itemLimit === 0) {
+			// `content.showAll: false` keeps the list to its limit without the link,
+			// for a card whose header already links to the rest.
+			if (this.itemLimit === 0 || (this.content && this.content.showAll === false)) {
 				return ''
 			}
 			const own = this.content && typeof this.content.showAllUrl === 'string' ? this.content.showAllUrl : ''
