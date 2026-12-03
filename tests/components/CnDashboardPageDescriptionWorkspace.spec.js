@@ -78,6 +78,18 @@ describe('CnDashboardPage: a description source that names the workspace', () =>
 		expect(wrapper.vm.subtitleText).toBe('Planned and completed inspections')
 	})
 
+	it('waits for a workspace value the url names before it reads', async () => {
+		const later = { ...yearControl, content: { ...yearControl.content, default: undefined } }
+		const wrapper = await mountWith({ widgets: [later], descriptionSource: source })
+		expect(axios.get).not.toHaveBeenCalled()
+		expect(wrapper.vm.subtitleText).toBe('Planned and completed inspections')
+		wrapper.vm.workspaceContext = { ...wrapper.vm.workspaceContext, year: '2026' }
+		await flushPromises()
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/dossiq/api/supervision-plans/year/2026/progress')
+		expect(wrapper.vm.subtitleText).toBe('Plan 2026 · as of October 2026')
+	})
+
 	it('reads a url without tokens once, whatever the workspace does', async () => {
 		axios.get.mockResolvedValue({ data: { text: '9 items are with you' } })
 		const wrapper = await mountWith({ descriptionSource: { url: '/apps/pipelinq/api/worklist/summary' } })
