@@ -1040,10 +1040,17 @@
 				@click="goToFirstMissingField">
 				{{ missingRequiredLabel }}
 			</button>
+			<span
+				v-else-if="result === null && !loading && unfinishedConditionGroups.length > 0"
+				class="cn-form-dialog__missing-required"
+				aria-live="polite"
+				data-testid="cn-form-dialog-unfinished-conditions">
+				{{ t('nextcloud-vue', 'Complete every condition, or remove it.') }}
+			</span>
 			<NcButton
 				v-if="result === null"
 				variant="primary"
-				:disabled="loading || confirmDisabled || !requiredFieldsFilled || !jsonFieldsValid"
+				:disabled="loading || confirmDisabled || !requiredFieldsFilled || !jsonFieldsValid || unfinishedConditionGroups.length > 0"
 				@click="executeConfirm">
 				<template #icon>
 					<NcLoadingIcon v-if="loading" :size="20" />
@@ -1129,7 +1136,7 @@ import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { fieldsFromSchema, isTenantProperty } from '../../utils/schema.js'
 import { resolveSemanticType } from '../../utils/semanticResolve.js'
 import { resolveNextcloudUser, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
-import { conditionTreeTally } from '../CnConditionGroupEditor/conditionTree.js'
+import { asConditionGroup, conditionTreeTally } from '../CnConditionGroupEditor/conditionTree.js'
 
 /**
  * Widgets that take the full width of a two-column form.
@@ -1302,6 +1309,14 @@ const INLINE_FILE_CAP = 1024 * 1024
  *   and `emptyText`. `valuelessOperators` names operators that take no value. A
  *   condition without a field, operator or value, or an empty inner group, blocks the
  *   submit with "Complete every condition, or remove it."; an empty root is no value.
+ *   A stored bare condition, or a list of them, opens as one AND group.
+ *
+ * ## Fields that depend on the create
+ *
+ * - `readOnlyOnEdit: true` — the field may be set on create only; editing an existing
+ *   object shows it read-only (a segment's audience).
+ * - `clearsOnChange: ['<key>', ...]` — changing this field empties those fields (a
+ *   condition group back to an empty AND group, others to their default or null).
  *
  * The dialog does NOT perform the save itself — it emits a `confirm` event
  * with the form data. The parent performs the actual API call and calls
@@ -2049,8 +2064,22 @@ export default {
 					if (val === null || val === undefined || val === '') {
 						return true
 					}
+					if (f.widget === 'conditionGroup') {
+						return conditionTreeTally(val).conditions === 0
+					}
 					return Array.isArray(val) && val.length === 0
 				})
+		},
+
+		/**
+		 * The visible condition-group fields holding an unfinished condition or an empty inner group.
+		 *
+		 * @return {object[]} The field definitions.
+		 */
+		unfinishedConditionGroups() {
+			return this.visibleFields
+				.filter((f) => f.widget === 'conditionGroup' && this.formData[f.key] && typeof this.formData[f.key] === 'object')
+				.filter((f) => conditionTreeTally(this.formData[f.key], (f.conditionGroup && f.conditionGroup.valuelessOperators) || []).unfinished > 0)
 		},
 
 		/** Whether all required fields have a non-empty value (hidden fields are skipped) */
@@ -2265,12 +2294,16 @@ export default {
 						language: getLanguage(),
 					}).concat(this.dynamicFields)
 
+			// `readOnlyOnEdit`: a field that may be set on create only (a segment's audience).
+			const editable = this.isCreateMode
+				? base
+				: base.map((field) => (field.readOnlyOnEdit === true ? { ...field, readOnly: true } : field))
 			// Render locked fields (parent references seeded via initialData) as
 			// read-only so the disabled binding on every widget branch applies.
 			if (!this.lockedFields.length) {
-				return base
+				return editable
 			}
-			return base.map((field) => (
+			return editable.map((field) => (
 				this.lockedFields.includes(field.key)
 					? { ...field, readOnly: true }
 					: field
@@ -3022,6 +3055,12 @@ export default {
 				}
 				this.formData = data
 			}
+			// A condition group opens as a group: a stored bare condition or list reads as one AND group.
+			for (const field of this.resolvedFields) {
+				if (field.widget === 'conditionGroup') {
+					this.formData[field.key] = asConditionGroup(this.formData[field.key])
+				}
+			}
 			// Multi-tenancy auto-fill (multi-tenancy-context REQ-MT-4).
 			// When the schema declares an `organisation` field and the
 			// active form data does NOT already carry a value for it,
@@ -3434,8 +3473,18 @@ export default {
 		},
 
 		updateField(key, value) {
+			const changed = this.formData[key] !== value
 			this.formData[key] = value
 			this.touchedFields[key] = true
+			// `clearsOnChange`: a changed answer empties the fields that depend on it (a segment's audience its rules).
+			const own = this.resolvedFields.find((f) => f.key === key)
+			if (changed && own && Array.isArray(own.clearsOnChange)) {
+				for (const other of this.resolvedFields.filter((f) => own.clearsOnChange.includes(f.key))) {
+					this.formData[other.key] = other.widget === 'conditionGroup'
+						? { type: 'AND', children: [] }
+						: (other.default !== undefined ? other.default : null)
+				}
+			}
 			// Clear errors when a field is edited
 			if (this.errors[key]) {
 				delete this.errors[key]
@@ -5702,8 +5751,7 @@ export default {
 		 * @return {object|Array} The tree.
 		 */
 		conditionGroupValue(field) {
-			const value = this.formData[field.key]
-			return value && typeof value === 'object' ? value : { type: 'AND', children: [] }
+			return asConditionGroup(this.formData[field.key])
 		},
 
 		/**
@@ -5723,7 +5771,7 @@ export default {
 		 * The operators a condition offers: a map or function, or the name of a registered function.
 		 *
 		 * @param {object} field The field.
-		 * @return {object|Function|null} The operators, or null for the editor's own.
+		 * @return {object|function(object): Array<object>|null} The operators, or null for the editor's own.
 		 */
 		conditionGroupOperators(field) {
 			const given = field.conditionGroup ? field.conditionGroup.operators : null

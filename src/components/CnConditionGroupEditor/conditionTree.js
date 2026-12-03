@@ -48,3 +48,28 @@ function sumTally(children, valueless) {
 		return { conditions: sum.conditions + sub.conditions, unfinished: sum.unfinished + sub.unfinished }
 	}, { conditions: 0, unfinished: 0 })
 }
+
+/**
+ * A stored rule value as a group: a group keeps its shape (its `type`
+ * upper-cased, AND when missing), a list of nodes or a bare condition becomes
+ * one AND group of them, and nothing becomes an empty AND group.
+ *
+ * @param {object|Array|null} value The stored value.
+ * @return {{type: string, children: Array}} The group.
+ */
+export function asConditionGroup(value) {
+	if (Array.isArray(value)) {
+		return { type: 'AND', children: value }
+	}
+	if (!value || typeof value !== 'object') {
+		return { type: 'AND', children: [] }
+	}
+	if (Array.isArray(value.children)) {
+		// A proper group is returned as it is, so the editor is not handed a new object on every render.
+		if (typeof value.type === 'string' && value.type !== '' && value.type === value.type.toUpperCase()) {
+			return value
+		}
+		return { ...value, type: typeof value.type === 'string' && value.type !== '' ? value.type.toUpperCase() : 'AND' }
+	}
+	return { type: 'AND', children: [value] }
+}
