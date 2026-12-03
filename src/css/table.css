@@ -662,6 +662,10 @@
 	background-color: var(--cn-row-mark-soon, var(--color-warning));
 }
 
+.cn-table-row__mark--muted {
+	background-color: var(--cn-row-mark-muted, var(--color-text-maxcontrast));
+}
+
 .cn-table-row__handle {
 	display: inline-flex;
 	float: inline-start;
