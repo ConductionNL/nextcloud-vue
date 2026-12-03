@@ -206,7 +206,19 @@ follow another field (the audience of a segment). In a manifest, where no functi
 written, `fields` and `operators` may name a function registered on CnAppRoot
 (`registry` or `customComponents`): `"fields": "segmentConditionFields"` calls
 it with the form's values, `"operators": "segmentConditionOperators"` is
-passed to the editor as its operator function. An empty root is no value
+passed to the editor as its operator function.
+
+A stored bare condition, or a list of conditions, opens as one AND group. Save
+stays disabled while the tree is empty (for a `required` field) or holds an
+unfinished condition or an empty inner group; the footer then reads
+"Complete every condition, or remove it.".
+
+Two keys on other fields go with it:
+
+| Key | What it does |
+|-----|--------------|
+| `readOnlyOnEdit: true` | The field can be set on create only; editing an existing object shows it read-only (a segment's audience). |
+| `clearsOnChange: ['rules']` | Changing this field empties those fields: a condition group back to an empty AND group, any other field to its default or null (a new audience offers other fields, so the rules start over). | An empty root is no value
 (`required` then refuses it); a condition without a field, an operator or a
 value, or an inner group without conditions, blocks confirm with
 "Complete every condition, or remove it."

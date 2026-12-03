@@ -126,3 +126,69 @@ describe('CnFormDialog conditionGroup by registered name', () => {
 		expect(editor.props('operators')).toBeNull()
 	})
 })
+
+describe('CnFormDialog: what a segment form needs', () => {
+	const segmentOverrides = {
+		entityType: { readOnlyOnEdit: true, clearsOnChange: ['rules'] },
+		rules: { widget: 'conditionGroup', required: true, conditionGroup: { fields: fieldsFor } },
+	}
+	const open = (item) => mount(CnFormDialog, { props: { schema, item, fieldOverrides: segmentOverrides }, global: { stubs } })
+
+	it('opens a stored bare condition or list as one AND group', async () => {
+		const leaf = await open({ id: 's1', entityType: 'client', rules: place })
+		await flush()
+		expect(leaf.vm.formData.rules).toEqual({ type: 'AND', children: [place] })
+		expect(leaf.findComponent({ name: 'CnConditionGroupEditor' }).props('value')).toEqual({ type: 'AND', children: [place] })
+		const list = open({ id: 's2', entityType: 'client', rules: [place] })
+		await flush()
+		expect(list.vm.formData.rules).toEqual({ type: 'AND', children: [place] })
+		const lower = open({ id: 's3', entityType: 'client', rules: { type: 'or', children: [place] } })
+		await flush()
+		expect(lower.vm.formData.rules.type).toBe('OR')
+	})
+
+	it('locks a readOnlyOnEdit field on edit only', async () => {
+		const edit = open({ id: 's1', entityType: 'client', rules: { type: 'AND', children: [place] } })
+		await flush()
+		expect(edit.vm.resolvedFields.find((f) => f.key === 'entityType').readOnly).toBe(true)
+		const create = open(null)
+		await flush()
+		expect(create.vm.resolvedFields.find((f) => f.key === 'entityType').readOnly).toBe(false)
+	})
+
+	it('empties the rules when the audience changes, not when it is set to the same value', async () => {
+		const w = open(null)
+		await flush()
+		w.vm.updateField('entityType', 'client')
+		w.vm.updateField('rules', { type: 'AND', children: [place] })
+		w.vm.updateField('entityType', 'client')
+		expect(w.vm.formData.rules).toEqual({ type: 'AND', children: [place] })
+		w.vm.updateField('entityType', 'contact')
+		expect(w.vm.formData.rules).toEqual({ type: 'AND', children: [] })
+	})
+
+	it('keeps Save disabled while the rules are empty or unfinished, and says why', async () => {
+		const w = open(null)
+		await flush()
+		expect(w.vm.missingRequiredFields.map((f) => f.key)).toContain('rules')
+		w.vm.updateField('rules', { type: 'AND', children: [place, { type: 'OR', children: [] }] })
+		await flush()
+		expect(w.vm.missingRequiredFields.map((f) => f.key)).not.toContain('rules')
+		expect(w.vm.unfinishedConditionGroups.map((f) => f.key)).toEqual(['rules'])
+		expect(w.find('[data-testid="cn-form-dialog-unfinished-conditions"]').exists()).toBe(true)
+		w.vm.updateField('rules', { type: 'AND', children: [place] })
+		await flush()
+		expect(w.vm.unfinishedConditionGroups).toEqual([])
+		expect(w.find('[data-testid="cn-form-dialog-unfinished-conditions"]').exists()).toBe(false)
+	})
+})
+
+describe('asConditionGroup', () => {
+	const { asConditionGroup } = require('../../src/components/CnConditionGroupEditor/conditionTree.js')
+	it('keeps a proper group as the same object', () => {
+		const g = { type: 'AND', children: [] }
+		expect(asConditionGroup(g)).toBe(g)
+		expect(asConditionGroup(null)).toEqual({ type: 'AND', children: [] })
+		expect(asConditionGroup({ children: [place] })).toEqual({ type: 'AND', children: [place] })
+	})
+})
