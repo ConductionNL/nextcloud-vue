@@ -145,6 +145,15 @@
 	background: var(--color-background-hover) !important;
 }
 
+/* A quick action whose action asks for `variant: "outline"` keeps the
+   primary-coloured border and label over the neutral rule above
+   (kvk/DqCompany "Wijziging doorgeven"). */
+.cn-look-board .cn-detail-page .cn-detail-page__header-actions > .button-vue--secondary.cn-button--outline,
+.cn-look-board .cn-detail-page .cn-detail-page__header-actions > .button-vue--secondary.cn-button--outline .button-vue__text {
+	border-color: var(--color-primary-element) !important;
+	color: var(--color-primary-element) !important;
+}
+
 /* Each header icon is 16px; NcButton draws 20px in a 30px slot. The 8px to
    the label is the board's icon-and-label gap (look-board.css). */
 .cn-look-board .cn-detail-page .cn-detail-page__header-actions > .button-vue--secondary .button-vue__icon {
