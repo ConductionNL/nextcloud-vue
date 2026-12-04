@@ -336,7 +336,8 @@
 				<NcButton
 					v-for="entry in quickActionEntries"
 					:key="`quick-${entry.id}`"
-					variant="secondary"
+					:variant="quickActionVariant(entry)"
+					:class="quickActionClass(entry)"
 					:href="entry.href || undefined"
 					:target="entry.href ? (entry.linkTarget || undefined) : undefined"
 					:disabled="entry.disabled"
@@ -3167,6 +3168,10 @@ export default {
 		 * which then leaves the Actions menu. `{ id, tabs?, notTabs? }` names
 		 * a declared action that is a button only beside those body tabs, as
 		 * a side card follows them; elsewhere it stays in the Actions menu.
+		 * A button takes its action's `variant`: `primary`, `tertiary` and
+		 * `error` as NcButton draws them, `outline` a white button with a
+		 * primary-coloured border and label, `tonal` the tonal pill; any
+		 * other value or none is secondary.
 		 *
 		 * @type {Array<string|object>}
 		 */
@@ -7777,6 +7782,36 @@ export default {
 			if (focusable?.focus) {
 				event.preventDefault()
 				focusable.focus()
+			}
+		},
+
+		/**
+		 * The NcButton variant of a quick action's button, from its declared
+		 * action's `variant`.
+		 *
+		 * @param {object} entry The quick action entry.
+		 * @return {string} The variant.
+		 */
+		quickActionVariant(entry) {
+			const variant = this.headerActionsById[entry.id]?.variant
+			if (variant === 'tonal') {
+				return 'tertiary'
+			}
+			return ['primary', 'tertiary', 'error'].includes(variant) ? variant : 'secondary'
+		},
+
+		/**
+		 * The extra class of a quick action's button: the outline or the tonal
+		 * pill its declared action's `variant` asks for.
+		 *
+		 * @param {object} entry The quick action entry.
+		 * @return {object} The class map.
+		 */
+		quickActionClass(entry) {
+			const variant = this.headerActionsById[entry.id]?.variant
+			return {
+				'cn-button--outline': variant === 'outline',
+				'cn-button--tonal': variant === 'tonal',
 			}
 		},
 

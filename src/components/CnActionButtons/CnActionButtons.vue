@@ -860,7 +860,7 @@ export default {
 		 * @spec openspec/changes/action-error-outline/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
 		 */
 		buttonVariant(entry) {
-			if (!entry.variant || entry.variant === 'error-outline') {
+			if (!entry.variant || entry.variant === 'error-outline' || entry.variant === 'outline') {
 				return 'secondary'
 			}
 			if (entry.variant === 'tonal') {
@@ -871,7 +871,8 @@ export default {
 
 		/**
 		 * The extra class of an entry's button: the red outline for
-		 * `variant: "error-outline"`, the tonal pill for `variant: "tonal"`.
+		 * `variant: "error-outline"`, the tonal pill for `variant: "tonal"`,
+		 * the primary-coloured outline for `variant: "outline"`.
 		 *
 		 * @param {object} entry The action entry.
 		 * @return {object} The class map.
@@ -881,6 +882,7 @@ export default {
 			return {
 				'cn-action-buttons__button--error-outline': entry.variant === 'error-outline',
 				'cn-button--tonal': entry.variant === 'tonal',
+				'cn-button--outline': entry.variant === 'outline',
 			}
 		},
 
