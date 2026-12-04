@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.224.0",
+	"version": "2.225.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -6379,6 +6379,21 @@
 									}
 								}
 							]
+						},
+						"headerFacts": {
+							"type": "array",
+							"description": "type='detail': labelled facts under the record's name (detail-header-facts), a muted label and a bold value each, side by side, as kvk/DqCompany draws KVK-nummer, Hoofdvestiging and Bezoekadres. Each { key?, label, text, when? }: text a template like headerLine's ({path}, {path|format}, {path|postcode}), when an optional local visibleWhen; a fact whose when fails or whose text fills no token is left out. Maps to CnDetailPage `headerFacts`.",
+							"items": {
+								"type": "object",
+								"additionalProperties": false,
+								"required": ["label", "text"],
+								"properties": {
+									"key": { "type": "string", "minLength": 1 },
+									"label": { "type": "string", "minLength": 1 },
+									"text": { "type": "string", "minLength": 1 },
+									"when": { "type": "object" }
+								}
+							}
 						},
 						"headerTile": {
 							"type": "object",

@@ -166,6 +166,22 @@
 							data-testid="cn-detail-page-header-line">
 							{{ headerLineText }}
 						</p>
+						<!-- Labelled facts under the name (manifest `config.headerFacts`),
+						     as kvk/DqCompany draws its KVK number, main establishment
+						     and visiting address. -->
+						<dl
+							v-if="headerFactRows.length > 0"
+							class="cn-detail-page__header-facts"
+							data-testid="cn-detail-page-header-facts">
+							<div
+								v-for="fact in headerFactRows"
+								:key="fact.key"
+								class="cn-detail-page__header-fact"
+								:data-testid="`cn-detail-page-header-fact-${fact.key}`">
+								<dt>{{ fact.label }}</dt>
+								<dd>{{ fact.text }}</dd>
+							</div>
+						</dl>
 						<!--
 							@slot translation-badge
 							@description Replace the default `CnTranslatedBadge` rendered when the
@@ -3490,6 +3506,23 @@ export default {
 		},
 
 		/**
+		 * Labelled facts under the record's name (manifest `config.headerFacts`):
+		 * `[{ label, text, when? }]`, each `text` a template filled from the
+		 * record as `headerLine` is ("{address.postcode|postcode}"), the label
+		 * muted and the value bold, as kvk/DqCompany draws "KVK-nummer 90733105
+		 * Hoofdvestiging 990000733101 Bezoekadres Veenbloemweg 5, 3812 ZX
+		 * Amersfoort". A fact whose `when` does not hold, or whose template
+		 * fills no token, is left out.
+		 *
+		 * @type {Array<{label: string, text: string, when?: object}>}
+		 * @spec openspec/changes/detail-header-facts/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-labelled-facts-under-the-name
+		 */
+		headerFacts: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
 		 * A line under the record's name, filled from the record (manifest
 		 * `config.headerLine`): a template like `headerMeta`'s (`{path}`,
 		 * `{path|format}`; an empty token drops itself and its separator), or
@@ -4213,6 +4246,28 @@ export default {
 				return ''
 			}
 			return resolveHeaderMeta(this.effectiveTranslate(form), record, { schema: this.currentSchema, translate: this.effectiveTranslate })
+		},
+
+		/**
+		 * The header facts to draw, translated and filled from the record.
+		 *
+		 * @return {Array<{key: string, label: string, text: string}>}
+		 * @spec openspec/changes/detail-header-facts/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-labelled-facts-under-the-name
+		 */
+		headerFactRows() {
+			const record = this.resolvedObject
+			if (!record || typeof record !== 'object' || !Array.isArray(this.headerFacts)) {
+				return []
+			}
+			return this.headerFacts
+				.map((fact, index) => {
+					if (!fact || typeof fact.label !== 'string' || typeof fact.text !== 'string' || (fact.when && !evaluateVisibleWhenLocal(fact.when, record))) {
+						return null
+					}
+					const text = resolveHeaderMeta(this.effectiveTranslate(fact.text), record, { schema: this.currentSchema, translate: this.effectiveTranslate })
+					return text === '' ? null : { key: String(fact.key || index), label: this.effectiveTranslate(fact.label), text }
+				})
+				.filter(Boolean)
 		},
 
 		/**
