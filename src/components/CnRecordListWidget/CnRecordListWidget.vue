@@ -278,6 +278,7 @@
 					v-for="item in group.items"
 					:key="item.key"
 					class="cn-record-list__item"
+					:class="{ 'cn-record-list__item--band': item.band, 'cn-record-list__item--lead-pair': !!item.secondLeading }"
 					data-testid="cn-record-list-item">
 					<!-- rows with `rowAction`: the title is the link, and one action
 					     ends the row instead of the chevron ("Beoordelen"). -->
@@ -287,6 +288,9 @@
 						<span v-if="item.leading"
 							class="cn-record-list__leading"
 							data-testid="cn-record-list-leading">{{ item.leading }}</span>
+						<span v-if="item.secondLeading"
+							class="cn-record-list__second-leading"
+							data-testid="cn-record-list-second-leading">{{ item.secondLeading }}</span>
 						<span v-if="item.initials || item.avatarIcon"
 							class="cn-record-list__avatar"
 							:class="item.avatarTone ? 'cn-status-badge--' + item.avatarTone : ''"
@@ -366,6 +370,9 @@
 						<span v-if="item.leading"
 							class="cn-record-list__leading"
 							data-testid="cn-record-list-leading">{{ item.leading }}</span>
+						<span v-if="item.secondLeading"
+							class="cn-record-list__second-leading"
+							data-testid="cn-record-list-second-leading">{{ item.secondLeading }}</span>
 						<span v-if="pillFirst && !headLine && item.pill" class="cn-record-list__pill-start">
 							<CnStatusBadge
 								:label="item.pill.label"
@@ -899,7 +906,7 @@ export default {
 	props: {
 		/**
 		 * The list config: `{ register, schema, filter?, sort?, limit?, offset?, extend?,
-		 * presentation?, variant?, lead?, leading?, title?, meta?, text?, label?, pill?, trailing?, icon?, aggregates?,
+		 * presentation?, variant?, lead?, leading?, secondLeading?, bandWhen?, title?, meta?, text?, label?, pill?, trailing?, icon?, aggregates?,
 		 * rowRoute?, rowIdField?, headerLink?, headerNote?, emptyText?, errorText?,
 		 * valueLabels?, endpointSource?, bar? }`. `bar` (`{ valueField, maxField?,
 		 * overVariant? }`) draws a thin track under each row: filled to
@@ -964,6 +971,10 @@ export default {
 		 * a row for which `done` (a condition over the row) holds ticked, and
 		 * `progress: true` adds a bar of the done share (DqTenant Inrichten);
 		 * `headerNote` can say "{count:status=completed} of {total} steps done".
+		 * In `rows`, `secondLeading` is a second short column after `leading`
+		 * (the lesson's time after its hour, LqToday "Mijn lessen vandaag"),
+		 * and `bandWhen` (a condition over the row) draws the rows where it
+		 * holds on a tinted band ("uw volgende les").
 		 * `aggregates` (`{ key: { register, schema, op: "count" | "max",
 		 * field?, where, text? } }`, `@self.<path>` in `where` read off the
 		 * row) asks a figure over each row's related objects, as a table's
@@ -1592,6 +1603,8 @@ export default {
 					label: this.fill(c.label, row),
 					trailing: c.trailing ? firstFilled(c.trailing, row, this.translate, new Date(), this.templateContext) : '',
 					leading: c.leading ? firstFilled(c.leading, row, this.translate, new Date(), this.templateContext) : '',
+					secondLeading: c.secondLeading ? firstFilled(c.secondLeading, row, this.translate, new Date(), this.templateContext) : '',
+					band: Boolean(c.bandWhen && typeof c.bandWhen === 'object' && row && evaluateVisibleWhenLocal(c.bandWhen, row)),
 					pill: this.pillOf(row),
 					badges: this.badgesOf(row),
 					due: this.dueOf(row),
@@ -4332,6 +4345,28 @@ button.cn-record-list__row:hover,
 	font-size: 14px;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
+}
+
+.cn-record-list__second-leading {
+	flex: 0 0 100px;
+	color: var(--color-main-text);
+	font-size: 14px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+/* With a second column, the first holds a short number (the lesson hour). */
+.cn-record-list__item--lead-pair .cn-record-list__leading {
+	flex: 0 0 22px;
+}
+
+/* bandWhen: the row on a tinted band, without its rule. */
+.cn-record-list--rows .cn-record-list__item.cn-record-list__item--band {
+	background: var(--color-primary-element-light);
+	border-radius: var(--border-radius-large, 8px);
+	border-top-color: transparent;
+	margin: 0 -12px;
+	padding: 0 12px;
 }
 
 .cn-record-list__trailing {
