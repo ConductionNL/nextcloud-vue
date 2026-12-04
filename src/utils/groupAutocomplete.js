@@ -16,7 +16,7 @@ import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
 import { reactive } from 'vue'
 import { fetchAutocompleteNow } from './autocompleteNow.js'
-import { forgetRememberedNames, recallName, rememberName } from './rememberedNames.js'
+import { forgetRememberedNames, isAnswered, markAnswered, recallName, rememberName } from './rememberedNames.js'
 
 const OCS_HEADERS = {
 	'OCS-APIRequest': 'true',
@@ -118,7 +118,8 @@ export async function resolveNextcloudGroup(gid) {
 		return fallback
 	}
 	const results = await searchNextcloudGroups(String(gid))
-	return results.find((opt) => opt.id === String(gid)) || fallback
+	// searchNextcloudGroups answers [] on failure too, so only a match counts as answered.
+	return markAnswered(results.find((opt) => opt.id === String(gid))) || fallback
 }
 
 /**
@@ -182,17 +183,18 @@ export function loadGroupDisplayName(gid) {
  * Cache the label a lookup of `key` gives (the id on failure), sharing the
  * lookup with every caller while it runs.
  *
+ * @spec openspec/changes/answered-names-remembered/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
  * @param {string} key The group id.
  * @param {Promise<{label: string}|null>} lookup The lookup.
  * @return {Promise<string>} The display name, or the id.
  */
 function cacheGroupName(key, lookup) {
 	const request = lookup
-		.then((option) => (option && option.label) || key)
-		.catch(() => key)
-		.then((label) => {
+		.then((option) => ({ label: (option && option.label) || key, serverAnswered: isAnswered(option) }))
+		.catch(() => ({ label: key, serverAnswered: false }))
+		.then(({ label, serverAnswered }) => {
 			groupNames[key] = label
-			rememberName('group', key, label)
+			rememberName('group', key, label, serverAnswered)
 			pendingNames.delete(key)
 			return label
 		})
@@ -225,7 +227,7 @@ export function primeGroupDisplayName(gid) {
 		if (groups.length === 0) {
 			return resolveNextcloudGroup(key)
 		}
-		return groups.find((opt) => opt.id === key) || null
+		return markAnswered(groups.find((opt) => opt.id === key)) || null
 	}, () => resolveNextcloudGroup(key))
 	cacheGroupName(key, lookup)
 }
