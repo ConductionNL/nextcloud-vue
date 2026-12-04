@@ -91,6 +91,21 @@ describe('CnDetailPage: the board header', () => {
 		expect(header.find('.cn-detail-page__header-text [data-testid="cn-detail-page-pills"]').exists()).toBe(false)
 	})
 
+	it('draws the breadcrumb above the header, and not on row 2, with breadcrumbPlacement above', () => {
+		const w = mountPage({ breadcrumbPlacement: 'above' })
+		const crumbs = w.findAll('[data-testid="cn-detail-page-breadcrumbs"]')
+		expect(crumbs).toHaveLength(1)
+		expect(crumbs[0].classes()).toContain('cn-detail-page__breadcrumbs--above')
+		expect(crumbs[0].text()).toContain('All cases')
+		// It comes before the header, and row 2 keeps the pills and the meta line.
+		const header = w.find('[data-testid="cn-detail-page-header"]')
+		expect(crumbs[0].element.compareDocumentPosition(header.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+		expect(row2(w).find('[data-testid="cn-detail-page-breadcrumbs"]').exists()).toBe(false)
+		expect(row2(w).find('[data-testid="cn-detail-page-pills"]').exists()).toBe(true)
+		expect(row2(w).find('[data-testid="cn-detail-page-header-meta"]').exists()).toBe(true)
+		expect(row2(w).find('[data-testid="cn-detail-page-header-dot"]').exists()).toBe(false)
+	})
+
 	it('ends the breadcrumb on the kenmerk, and on the title when the record has none', () => {
 		const withKenmerk = mountPage()
 		expect(row2(withKenmerk).find('[data-testid="cn-detail-page-breadcrumbs"]').text()).toContain('2026-0082')
@@ -194,6 +209,11 @@ describe('manifest: the board header keys on a detail page', () => {
 	it('accepts headerMeta, tabsLabel and identifierField', () => {
 		const result = validateManifestV2(manifest({ look: 'board', headerMeta: 'via {channel}', tabsLabel: 'Case parts', identifierField: 'identifier' }))
 		expect(result.errors).toEqual([])
+	})
+
+	it('accepts breadcrumbPlacement in the manifest and refuses an unknown place', () => {
+		expect(validateManifestV2(manifest({ breadcrumbPlacement: 'above' })).errors).toEqual([])
+		expect(validateManifestV2(manifest({ breadcrumbPlacement: 'left' })).valid).toBe(false)
 	})
 
 	it('refuses an empty or non-text value', () => {

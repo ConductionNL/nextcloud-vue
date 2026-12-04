@@ -221,6 +221,7 @@ export default {
 | `fieldOverrides` (`field-overrides`) | Object | `{}` | Per-field widget / label overrides for the create and edit forms, keyed by field name. Forwarded to `CnFormDialog`. |
 | `sideColumnOrder` | String | `'board'` | Board look: the side column's order (manifest `config.sideColumnOrder`). `board` puts a notice first and the History card last; `declared` keeps the order of `sideColumn`. A list the record picks (`sideColumnFrom`) keeps its own order either way. |
 | `headerActionsBelow` | Boolean | `false` | The header buttons on a row of their own under the title (manifest `config.headerActionsBelow`), instead of beside it. |
+| `breadcrumbPlacement` | String | `'row2'` | Where the board look draws the breadcrumb (manifest `config.breadcrumbPlacement`): `'row2'` in the header's second row beside the pills, as DqZaak draws it, or `'above'` on a line of its own above the header, as the KVK detail boards draw it. The Nextcloud look always draws it above. |
 | `headerMetaWhen` | Array | `[]` | `[{ when, text }]` (manifest `config.headerMetaWhen`): the first entry whose local `visibleWhen` holds for the record replaces `headerMeta`; none leaves it. |
 
 ## Each view arranged per user
