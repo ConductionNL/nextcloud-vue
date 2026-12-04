@@ -1496,7 +1496,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.220.0 lets a what-now checklist item name record fields and a stage endpoint's answer (label/hint tokens, stage source; next-step-checklist-tokens).
 		// 2.221.0 adds a detail header's line under the name, tile beside it and record states (headerLine, headerTile, headerStateWhen; detail-header-line-tile-state).
 		// 2.222.0 lets the cards after an index list form a headed section of columns and show the record a list beside them chose (afterListSection, afterList[].selectionFrom; list-chooses-the-record-beside-it).
-		expect(schema.version).toBe('2.222.0')
+		// 2.223.0 lets a detail page put its header actions below the title per record (headerActionsBelowWhen; detail-header-line-tile-state).
+		expect(schema.version).toBe('2.223.0')
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {
