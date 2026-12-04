@@ -243,6 +243,18 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
 		}
 		return `${number} ${number === 1 ? one : other}`
 	}
+	// `{count|words:nul:een:twee:drie}`: a small number written as a word, the
+	// words listed by number from 0 in the (translated) template, so "Twee van
+	// de drie beoordelaars" reads as the board writes it. A number past the
+	// list, or one that is not a whole number from 0, is written as digits.
+	if (format === 'words') {
+		const number = Number(value)
+		const words = arg.split(':')
+		if (!Number.isInteger(number) || number < 0 || number >= words.length || words[number] === '') {
+			return String(value)
+		}
+		return words[number]
+	}
 	// `{count|number}`: grouped in the user's locale, "2.180" in Dutch.
 	if (format === 'number') {
 		const number = Number(value)
@@ -282,6 +294,9 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
  * joined by " · " (a variant's attributes: "Huishouden · grijze en blauwe containers"),
  * `{path|plural:one:other}` writes a number with the noun that agrees with it
  * ("{bids|plural:bid:bids}" reads "1 bid", "5 bids"),
+ * `{path|words:zero:one:two:three}` writes a small number as the word at
+ * its place in the list ("{n|words:nul:een:twee:drie}" reads "twee" for 2;
+ * digits past the list),
  * `{path|lower}` writes the value in lower case ("Step 2: {statusLabel|lower}"
  * reads "Step 2: in progress" mid-sentence), and any other name is one of
  * the app's formatters, passed as `context.formatters` (`{id|caseAddress}`).
