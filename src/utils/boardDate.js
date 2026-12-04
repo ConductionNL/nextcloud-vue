@@ -21,6 +21,7 @@
 
 import { getCanonicalLocale, getLanguage, translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { parseDateValue } from './dateVariant.js'
+import { dateTimeFormat } from './intlCache.js'
 import { compareVisibleWhen } from './visibleWhen.js'
 
 const MS_PER_HOUR = 3600000
@@ -82,9 +83,9 @@ export function formatBoardDate(value, now = new Date(), locale = boardDateLocal
 		options.year = 'numeric'
 	}
 	try {
-		return new Intl.DateTimeFormat(locale, options).format(date)
+		return dateTimeFormat(locale, options).format(date)
 	} catch {
-		return new Intl.DateTimeFormat(undefined, options).format(date)
+		return dateTimeFormat(undefined, options).format(date)
 	}
 }
 
@@ -112,9 +113,9 @@ export function formatBoardWeekday(value, now = new Date(), options = {}) {
 	}
 	let text
 	try {
-		text = new Intl.DateTimeFormat(options.locale || boardDateLocale(), parts).format(date)
+		text = dateTimeFormat(options.locale || boardDateLocale(), parts).format(date)
 	} catch {
-		text = new Intl.DateTimeFormat(undefined, parts).format(date)
+		text = dateTimeFormat(undefined, parts).format(date)
 	}
 	if (options.today === true && ageInDays(date, now) === 0) {
 		return t('nextcloud-vue', 'Today, {date}', { date: text })
@@ -236,9 +237,9 @@ export function formatAgo(value, now = new Date()) {
 	}
 	if (days < 7) {
 		try {
-			return new Intl.DateTimeFormat(boardDateLocale(), { weekday: 'long' }).format(date)
+			return dateTimeFormat(boardDateLocale(), { weekday: 'long' }).format(date)
 		} catch {
-			return new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(date)
+			return dateTimeFormat(undefined, { weekday: 'long' }).format(date)
 		}
 	}
 	return formatBoardDate(date, now)
@@ -269,9 +270,9 @@ export function formatSoon(value, now = new Date()) {
 	}
 	if (days <= -2 && days >= -6) {
 		try {
-			return new Intl.DateTimeFormat(boardDateLocale(), { weekday: 'long' }).format(date)
+			return dateTimeFormat(boardDateLocale(), { weekday: 'long' }).format(date)
 		} catch {
-			return new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(date)
+			return dateTimeFormat(undefined, { weekday: 'long' }).format(date)
 		}
 	}
 	return formatBoardDate(date, now)
