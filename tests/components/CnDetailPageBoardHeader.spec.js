@@ -165,6 +165,16 @@ describe('CnDetailPage: the board header', () => {
 		expect(none.classes().some((name) => name.startsWith('cn-detail-page__header--state-'))).toBe(false)
 	})
 
+	it('puts the actions below the title only for the records headerActionsBelowWhen holds for', () => {
+		const below = 'cn-detail-page__header--actions-below'
+		const when = { field: 'kind', value: 'Woo request' }
+		expect(mountPage({ headerActionsBelowWhen: when }).find('[data-testid="cn-detail-page-header"]').classes()).toContain(below)
+		expect(mountPage({ headerActionsBelowWhen: { field: 'kind', value: 'Company' } }).find('[data-testid="cn-detail-page-header"]').classes()).not.toContain(below)
+		// headerActionsBelow stays the switch for every record.
+		expect(mountPage({ headerActionsBelow: true, headerActionsBelowWhen: { field: 'kind', value: 'Company' } }).find('[data-testid="cn-detail-page-header"]').classes()).toContain(below)
+		expect(mountPage().find('[data-testid="cn-detail-page-header"]').classes()).not.toContain(below)
+	})
+
 	it('ends the breadcrumb on the kenmerk, and on the title when the record has none', () => {
 		const withKenmerk = mountPage()
 		expect(row2(withKenmerk).find('[data-testid="cn-detail-page-breadcrumbs"]').text()).toContain('2026-0082')
@@ -285,6 +295,11 @@ describe('manifest: the board header keys on a detail page', () => {
 		expect(validateManifestV2(manifest({ headerTile: {} })).valid).toBe(false)
 		expect(validateManifestV2(manifest({ headerStateWhen: [{ when: { field: 'a' }, state: 'Late!' }] })).valid).toBe(false)
 		expect(validateManifestV2(manifest({ headerLine: [{ when: { field: 'a' } }] })).valid).toBe(false)
+	})
+
+	it('accepts headerActionsBelowWhen as a condition object and refuses another shape', () => {
+		expect(validateManifestV2(manifest({ headerActionsBelowWhen: { field: 'caseType.identifier', value: 'deponering' } })).errors).toEqual([])
+		expect(validateManifestV2(manifest({ headerActionsBelowWhen: true })).valid).toBe(false)
 	})
 
 	it('refuses an empty or non-text value', () => {

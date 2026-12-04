@@ -62,7 +62,7 @@
 		<div
 			v-if="!objectNotFound && !contentWithheld"
 			class="cn-detail-page__header"
-			:class="[{ 'cn-detail-page__header--card': headerCard && !isBoard, 'cn-detail-page__header--with-widget': headerWidgetShown, 'cn-detail-page__header--board': isBoard, 'cn-detail-page__header--actions-below': headerActionsBelow, 'cn-detail-page__header--with-tile': headerTileShown }, headerStateClasses]"
+			:class="[{ 'cn-detail-page__header--card': headerCard && !isBoard, 'cn-detail-page__header--with-widget': headerWidgetShown, 'cn-detail-page__header--board': isBoard, 'cn-detail-page__header--actions-below': actionsBelow, 'cn-detail-page__header--with-tile': headerTileShown }, headerStateClasses]"
 			:data-header-state="headerStateNames.length > 0 ? headerStateNames.join(' ') : null"
 			data-testid="cn-detail-page-header">
 			<!-- Header (left block) — overridable via #header slot. Default
@@ -3439,6 +3439,23 @@ export default {
 		},
 
 		/**
+		 * Put the header buttons under the title only for the records this
+		 * local `visibleWhen` holds for (manifest `config.headerActionsBelowWhen`),
+		 * so one detail page can follow two boards: kvk/DqCaseAnnualAccounts
+		 * draws a filing case's actions under the header line, and
+		 * kvk/DqCaseSoleProprietorship draws them on the pills row. `null` (the
+		 * default) leaves it to `headerActionsBelow`; `headerActionsBelow: true`
+		 * puts them below for every record.
+		 *
+		 * @type {object|null}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-put-its-actions-below-for-some-records
+		 */
+		headerActionsBelowWhen: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Where the board look draws the breadcrumb (manifest
 		 * `config.breadcrumbPlacement`): `'row2'` (the default) in the header's
 		 * second row beside the pills, as DqZaak draws it, or `'above'` on a
@@ -4209,6 +4226,26 @@ export default {
 				.filter((entry) => entry && typeof entry.state === 'string' && /^[a-z0-9-]+$/.test(entry.state) && entry.when && evaluateVisibleWhenLocal(entry.when, record))
 				.map((entry) => entry.state)
 			return [...new Set(names)]
+		},
+
+		/**
+		 * Whether the header buttons sit on a row under the title for the
+		 * loaded record: always with `headerActionsBelow`, else when
+		 * `headerActionsBelowWhen` holds for the record.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-put-its-actions-below-for-some-records
+		 */
+		actionsBelow() {
+			if (this.headerActionsBelow === true) {
+				return true
+			}
+			const when = this.headerActionsBelowWhen
+			const record = this.resolvedObject
+			if (!when || typeof when !== 'object' || !record || typeof record !== 'object') {
+				return false
+			}
+			return evaluateVisibleWhenLocal(when, record)
 		},
 
 		/**

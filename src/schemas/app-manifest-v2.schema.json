@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.222.0",
+	"version": "2.223.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -6401,6 +6401,10 @@
 									"state": { "type": "string", "pattern": "^[a-z0-9-]+$" }
 								}
 							}
+						},
+						"headerActionsBelowWhen": {
+							"type": "object",
+							"description": "type='detail': put the header buttons on a row under the title only for the records this local visibleWhen holds for (detail-header-line-tile-state), so one page follows two boards: kvk/DqCaseAnnualAccounts draws a filing case's actions under the header line, kvk/DqCaseSoleProprietorship on the pills row. headerActionsBelow true puts them below for every record. Maps to CnDetailPage `headerActionsBelowWhen`."
 						},
 						"headerCard": {
 							"type": "boolean",

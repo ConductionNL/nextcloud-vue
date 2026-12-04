@@ -31,3 +31,12 @@ A detail page SHALL add, for every `headerStateWhen` entry whose condition holds
 - **GIVEN** a case page with `headerStateWhen: [{ when: <deadline passed and not closed>, state: "late" }]`
 - **WHEN** the page renders a case past its deadline
 - **THEN** the header SHALL carry `cn-detail-page__header--state-late` and `data-header-state="late"`, and a theme MAY draw its top line red
+
+### Requirement: A detail header can put its actions below for some records
+
+A detail page SHALL put the header buttons on a row under the title for a record its `headerActionsBelowWhen` (a local `visibleWhen`) holds for, and beside the title for any other record. `headerActionsBelow: true` SHALL keep putting them below for every record.
+
+#### Scenario: Two KVK case types on one page
+- **GIVEN** a case page with `headerActionsBelowWhen: { field: <the case's type>, value: <the annual-accounts filing type> }`
+- **WHEN** it renders an annual-accounts case and a sole-proprietorship case
+- **THEN** the filing case's actions SHALL sit under the header line (kvk/DqCaseAnnualAccounts) and the other case's on the pills row (kvk/DqCaseSoleProprietorship)
