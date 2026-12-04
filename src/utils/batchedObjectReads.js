@@ -21,10 +21,15 @@
  *
  * A read that is alone, carries a header of its own (other than the ones the
  * batch request carries too), has an abort signal or a non-JSON response
- * type, is not answered 2xx by the batch (a refusal, a read the batch sends
- * back with `batchable: false`), every read of a batch that fails, and every
- * read on an OpenRegister without the batch go out as their own GET, exactly
- * as before, so their errors are the GET's errors.
+ * type, is answered by the batch with a status the GET could answer
+ * differently (a read the batch sends back with `batchable: false`, an
+ * authentication, request-token or rate-limit answer, a server error), every
+ * read of a batch that fails, and every read on an OpenRegister without the
+ * batch go out as their own GET, exactly as before, so their errors are the
+ * GET's errors. A read the batch refuses with a final status
+ * ({@link FINAL_REFUSALS}: not found, forbidden, bad request, gone) is that
+ * GET's answer already, so the caller gets it as the GET's error without
+ * sending the GET again.
  *
  * Installed on the app's client by {@link applyOpenRegisterReadBatching}
  * (registerTranslations() calls it). It sets a per-request axios adapter, so
@@ -50,6 +55,35 @@ export const LIST_READ_PATH = /\/apps\/openregister\/api\/(?:v1\/)?objects\/([^/
  * @type {string[]}
  */
 const NOT_A_SCHEMA = ['reads', 'counts', 'aggregations', 'batch']
+
+/**
+ * Statuses a batched read can be refused with that its own GET would answer
+ * the same: OpenRegister answers each read through index() as the same
+ * caller, with its middlewares. Sending the GET again only repeats the
+ * refusal a wave later (a board widget on a register that is not installed).
+ *
+ * @type {number[]}
+ */
+export const FINAL_REFUSALS = [400, 403, 404, 410]
+
+/**
+ * Whether a batch result is the read's answer: a 2xx, or a final refusal
+ * the batch did not mark `batchable: false`.
+ *
+ * @param {object} result One entry of the batch answer's `results`.
+ * @return {boolean} True when the caller can take it as its GET's answer.
+ * @spec openspec/changes/batched-read-refusal-is-the-answer/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
+ */
+export function isFinalBatchAnswer(result) {
+	if (!result || typeof result.status !== 'number') {
+		return false
+	}
+	if (result.status >= 200 && result.status < 300) {
+		return true
+	}
+	const unbatchable = result.batchable === false || (result.data && typeof result.data === 'object' && result.data.batchable === false)
+	return FINAL_REFUSALS.includes(result.status) && !unbatchable
+}
 
 /**
  * Request headers the batch request carries itself (or that do not change a read's answer).
@@ -267,11 +301,7 @@ async function flushGroup(batch, carried) {
 		if (response.ok) {
 			const data = await response.json()
 			if (data && Array.isArray(data.results) && data.results.length === reads.length) {
-				answers = data.results.map((result) => (
-					result && typeof result.status === 'number' && result.status >= 200 && result.status < 300
-						? result
-						: undefined
-				))
+				answers = data.results.map((result) => (isFinalBatchAnswer(result) ? result : undefined))
 			}
 		}
 	} catch {
@@ -336,15 +366,44 @@ export function batchingAdapter(client) {
 			const { adapter, ...unbatched } = config
 			return client.request({ ...unbatched, adapter: config.cnDefaultAdapter, cnObjectReadBatch: false })
 		}
-		return {
+		const response = {
 			data: answer.data,
 			status: answer.status,
-			statusText: 'OK',
+			statusText: answer.status >= 200 && answer.status < 300 ? 'OK' : '',
 			headers: lowerCaseHeaders(answer.headers),
 			config,
 			request: null,
 		}
+		const valid = typeof config.validateStatus === 'function'
+			? config.validateStatus(answer.status)
+			: answer.status >= 200 && answer.status < 300
+		if (!valid) {
+			throw refusalError(response)
+		}
+		return response
 	}
+}
+
+/**
+ * The error axios rejects a GET's refusal with (its `settle`), built for a
+ * refusal the batch answered: same message, code and `response`, and
+ * `isAxiosError`, so the caller's error handling sees the GET's error.
+ *
+ * @param {object} response The refused read's response.
+ * @return {Error} The error.
+ * @spec openspec/changes/batched-read-refusal-is-the-answer/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
+ */
+export function refusalError(response) {
+	const error = new Error('Request failed with status code ' + response.status)
+	error.name = 'AxiosError'
+	error.code = response.status >= 500 ? 'ERR_BAD_RESPONSE' : 'ERR_BAD_REQUEST'
+	error.isAxiosError = true
+	error.config = response.config
+	error.request = response.request
+	error.response = response
+	error.status = response.status
+	error.toJSON = () => ({ message: error.message, name: error.name, code: error.code, status: error.status })
+	return error
 }
 
 /**
