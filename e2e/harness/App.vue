@@ -255,6 +255,20 @@
 		<!--
 			Help text under form fields (?fieldhint=1). See FieldHintHarness.vue.
 		-->
+		<!-- Long multiselect chips (?msellong=1): a CnFormDialog in edit mode whose
+		     multiselect already holds three long labels, as dossiq's Edit case
+		     'Sbi activiteiten'. See e2e/form-dialog-multiselect-chips.e2e.js. -->
+		<template v-else-if="showMselLong">
+			<h2>Form dialog — long multiselect chips</h2>
+			<CnFormDialog
+				:fields="mselLongFields"
+				:item="mselLongItem"
+				size="large"
+				:columns="2"
+				@confirm="() => {}"
+				@close="() => {}" />
+		</template>
+
 		<template v-else-if="showFieldHint">
 			<FieldHintHarness />
 		</template>
@@ -889,6 +903,37 @@ export default {
 			// Table cells in a real browser (?celllabels=1).
 			showCellLabels: (typeof window !== 'undefined' && /[?&]celllabels=/.test(window.location.search)),
 			// Help text under form fields (?fieldhint=1).
+			// Long multiselect chips (?msellong=1).
+			showMselLong: (typeof window !== 'undefined' && /[?&]msellong=/.test(window.location.search)),
+			mselLongFields: [
+				{ key: 'title', type: 'string', widget: 'text', label: 'Title' },
+				{
+					key: 'sbiActiviteiten',
+					type: 'array',
+					widget: 'multiselect',
+					label: 'Sbi activiteiten',
+					items: {
+						type: 'string',
+						enum: [
+							'10711 Brood- en banketbakkerijen',
+							'47241 Winkels in brood en banketbakkerswerk',
+							'47819 Markthandel in overige voedings- en genotmiddelen',
+							'56101 Restaurants',
+						],
+					},
+				},
+			],
+
+			mselLongItem: {
+				id: 'msel-1',
+				title: 'Bakkerij De Korenaar',
+				sbiActiviteiten: [
+					'10711 Brood- en banketbakkerijen',
+					'47241 Winkels in brood en banketbakkerswerk',
+					'47819 Markthandel in overige voedings- en genotmiddelen',
+				],
+			},
+
 			showFieldHint: (typeof window !== 'undefined' && /[?&]fieldhint=/.test(window.location.search)),
 			showFilesTabOr: (typeof window !== 'undefined' && /[?&]filestabor=/.test(window.location.search)),
 			// Zuiddrecht pixel gaps, round 2 (?pixgaps2=nav|crumbs).
