@@ -46,6 +46,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `quickFiltersFrom` | Object | `null` | Quick filters made from the values a field holds: `{ field, register?, schema?, labelField?, allLabel? }`. One grouped request reads the distinct values of `field` with their counts (within `filter`); the page draws "All" (or `allLabel`) plus one tab per value, the most frequent first, each with its count. With `register` and `schema` the values are record ids and each tab shows the record's `labelField` (else title or name), as for a case type per install (DqTeamwachtrij). Ignored when `quickFilters` is set. Fed from `pages[].config.quickFiltersFrom`. |
 | `filterStrip` | Object | `null` | A second filter strip under the toolbar on one field: `{ field, label?, allLabel?, options?: [{ value, label }], showCount? }`. All and one pill per value (options, else the schema enum); a pill filters the list on that value, All clears it; with `showCount` each pill counts its rows within the active quick filter (manifest: `config.filterStrip`) |
 | `quickFilterMode` | String | `'chips'` | How the quick filters render: `'chips'` (pill strip) or `'dropdown'` (a single `NcSelect`; the empty-filter "All" tab is dropped). Fed from `pages[].config.quickFilterMode`. |
+| `quickFilterStyle` | String | `'chips'` | Chips mode: `'chips'` (pills) or `'tabs'` (underlined tabs, each count in a pill). Fed from `pages[].config.quickFilterStyle`. |
 | `quickFilterMultiple` | Boolean | `false` | Allow several quick filters active at once. Selected tabs' filters are OR-ed together into the fetch (same field → array value → `field[]=` IN query). Fed from `pages[].config.quickFilterMultiple`. |
 | `viewSwitch` | Array | `null` | Board look only: the segments the view switch draws (`table`, `cards`, `board`, `map`), always in that order. A listed mode the page cannot open (no board config, no `mapConfig`) is drawn disabled with the tooltip "not available on this list". Fed from `pages[].config.viewSwitch`. |
 | `viewSwitchLinks` | Object | `null` | Board look: view switch segments that open another page, by mode (`table`, `cards`, `board`, `map`): `{ board: { route, params?, query? } }` or `{ map: { href } }`. The segment is a link in its place in the switch, for a board or a map that is a page of its own; a mode the page opens in place stays a button (manifest: `config.viewSwitchLinks`) |
@@ -59,6 +60,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `loadingText` | String | `'Loading…'` | Accessible label for the loading spinner (NcLoadingIcon aria-label) |
 | `selectable` | Boolean | `true` | Enable row selection checkboxes |
 | `hideTableHeader` | Boolean | `false` | Draw the table without its column-header row (manifest `config.hideTableHeader`), for a list the board draws as plain rows (DqTeamwachtrij). Pair it with `selectable: false` for no checkboxes. |
+| `fitWidth` | Boolean | `false` | Fit the table to the page (manifest `config.fitWidth`): the title column takes the width the other columns leave and cuts a long title with an ellipsis at its end, the other columns keep their content on one line. Without it the board-look list fixes the title at 18%, so a page with many columns cut a long title to a few letters. |
 | `rowClickToView` | Boolean | `false` | When true, a row/card click emits `row-click` (to open/navigate) even while `selectable` — selection then via the checkbox only. Only takes effect when something can open the row (a `row-click` listener, or a named source that routes its rows); otherwise the click selects, so it is never dead. With `selectable: false` a click always emits `row-click`. Manifest-driven pages set this automatically when a matching detail page, `rowRoute` or split view exists, and ignore an explicit `true` when none does. |
 | `selectedIds` | Array | `[]` | Currently selected IDs |
 | `viewMode` | String | `'table'` | `'table'`, `'cards'`, or `'map'`. The `'map'` mode is only offered when the page opts in — see [Map view mode](#map-view-mode). |
@@ -78,7 +80,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `columns` | Array | `[]` | Manual column definitions (overrides schema) |
 | `excludeColumns` | Array | `[]` | Schema columns to hide |
 | `includeColumns` | Array | `null` | Schema columns to show (whitelist) |
-| `columnOverrides` | Object | `\{\}` | Per-column overrides |
+| `columnOverrides` | Object | `\{\}` | Per-column overrides, keyed by column key. Also applied to a schema column the person turns on in the sidebar's Columns tab, and to its label in both column pickers |
 | `actions` | Array | `[]` | Custom row action definitions. Each entry accepts the runtime `{label, icon, handler, …}` shape (function-typed `handler` fires directly) AND the manifest shape with a string `handler` resolved through the v2 `registry` first, then `customComponents` — see "Action handlers" below. An entry may also be a `"builtin:view"` / `"builtin:edit"` / `"builtin:copy"` / `"builtin:delete"` placeholder that puts that built-in at its position — see [Placing built-in row actions](#placing-built-in-row-actions). |
 | `customComponents` | Object | `null` | Custom-component / handler registry. When set takes precedence over the injected `cnCustomComponents` from a CnAppRoot ancestor. Used to resolve `actions[].handler` registry names (manifest-actions-dispatch). Named handlers resolve out of the v2 `registry` (a `kind: "handler"` entry) FIRST and fall back to this map. |
 | `emptyText` | String | `'No items found'` | Empty state message |
@@ -86,6 +88,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `lensReasonTexts` | Object \| null | `null` | App wording for an unavailable lens, keyed `<lens>.<reason>` or `<reason>`. |
 | `searchRefusalHint` | String | `''` | Self-fetch only. What to do after a search the server refused for its grammar, through the app's translate; the default explains AND, OR, NOT and quotes. See [A refused search](#a-refused-search). |
 | `rowClass` | Function \| Array | `null` | CSS class(es) for a row: a function `(row) => string`, or (manifest `config.rowClass`) rules `[{ when: { field, op?, value }, class }]`, each adding its class to a row whose field compares to the value with the `visibleWhen` operators; two dates compare as moments, so `{ when: { field: "dueAt", op: "lt", value: "@today" }, class: "cn-row--overdue" }` marks an overdue task (DqTaken). A `when` list holds when every condition holds: `[{ field: "expectedCloseDate", op: "lt", value: "@today" }, { field: "status", value: "open" }]` marks an open lead past its date and not a won one. The class is the app's to style. |
+| `rowGroups` | Object | `null` | The table's rows in sections by one field, each opened by a head that names the group (manifest `config.rowGroups`). Forwarded to CnDataTable `rowGroups`; see [Rows in sections](#rows-in-sections-by-a-field). |
 | `addLabel` | String | `''` | Add button label |
 | `inlineActionCount` | Number | `2` | Number of inline action buttons before overflow menu |
 | `showMassImport` | Boolean | `true` | Show mass import action |
@@ -111,6 +114,9 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `showRequestFeature` | Boolean | `true` | Show the built-in "Request a feature" entry in the CnActionsBar overflow. Opens the CnSuggestFeatureModal with `surface: "index:<schema>"`. Requires a CnAppRoot ancestor (repo inject) to open — warns + no-ops otherwise |
 | `useAdvancedFormDialog` | Boolean | `false` | Use [CnAdvancedFormDialog](./cn-advanced-form-dialog.md) for create/edit (properties table, JSON tab, optional metadata) instead of CnFormDialog |
 | `createOverride` | Function | `null` | Opt-in async create hook. When set, a **create** confirmed from the built-in form dialog calls `await createOverride(formData, ctx)` instead of the store / self-store `saveObject`. The override owns persistence (e.g. an app posting through a contact-aware endpoint that fills a required FK before saving to OpenRegister) and must return the created object on success (falsy = failure; throwing surfaces the error in the dialog). `ctx` is `{ register, schema, objectType, effectiveSchema }`. Edits are never routed here; when absent, create behaviour is unchanged. See [Per-schema create-override hook](#per-schema-create-override-hook). |
+| `saveEndpoint` | Object | `null` | Save the built-in form through the app's own endpoint instead of the object store (manifest `config.saveEndpoint`): `{ create?, update?, updateMethod?, fields?, errorField? }`. `create` is POSTed; `update` (with `{id}` or `:id` for the edited object's id) is sent with `updateMethod` (default `PATCH`). `fields` limits the body to those keys. A 400/422 keeps the form open: an `{errors: {field: msg}}` body marks those fields, an `{error}` body lands on `errorField` when set; any other refusal fails the save with the body's `error`. A `createOverride` still wins for a create. See [Saving through the app's endpoint](#saving-through-the-apps-endpoint-saveendpoint). |
+| `formTitle` | String \| Object | `''` | The built-in Add/Edit form's title instead of "Create {schema}" / "Edit {schema}" ("New segment"). A string for both, or `{ create, edit }` per mode; through the host `cnTranslate`. |
+| `formConfirmLabel` | String \| Object | `''` | The built-in form's confirm button instead of "Create" / "Save" ("Create segment"). Same shape as `formTitle`. |
 | `showViewAction` | Boolean | `true` | Show the built-in View row action. It is left out of a row's menu whenever a click on that row already opens its detail page (the menu offers Edit instead); a row with no detail page keeps it. Emits a dedicated `@view` event — independent of `@row-click`. Set to `false` when the row has no separate "open detail" target. On a named `entitySource` page the effective default is `false` — the source's own open action navigates to the detail page, which is the view; an explicit prop still wins. |
 | `viewTo` | Function | `null` | `(row) => location \| null`: where the View row action links to. When it returns a location, View renders as a real link (middle-click, copy link) and does not emit `@view`; when it returns null, View stays a button that emits `@view`. Manifest pages get it from CnPageRenderer, pointing where a row click opens. |
 | `showEditAction` | Boolean | `true` | Show the built-in Edit row action. On a named `entitySource` page the effective default is `false` — a source has no schema, so the form modal could only render empty; the source declares its own Edit, which navigates. An explicit prop still wins. |
@@ -379,6 +385,32 @@ board, without a second index page on the same schema.
 With `selectable` the board's cards carry a checkbox, so the bulk band works on
 the board as on the table. The column switch emits `board-column-field-change`
 with the field name.
+
+## Rows in sections by a field
+
+`config.rowGroups` splits the table into sections by one field of the rows. Each
+section opens with a head row: the title, description and a meta line of the
+record that describes the group. The records come from `groups` (inline) or one
+GET of `source.url`, any Nextcloud path, so an app endpoint can describe groups
+that are not OpenRegister objects.
+
+```json
+{
+  "rowGroups": {
+    "field": "package",
+    "source": { "url": "/apps/dossiq/api/packages", "path": "results" },
+    "descriptionField": "summary",
+    "metaTemplate": "{count} zaaktypen · versie {version}",
+    "ungroupedTitle": "Eigen zaaktypen"
+  }
+}
+```
+
+Sections follow the order of the records, then groups no record describes
+(titled by their raw value), and the rows without a value come last under
+`ungroupedTitle`. A failed read of `source.url` leaves the heads on the raw
+values. The table stays one `<tbody>`, so columns line up across sections.
+Grouping is off while `reorderable` is on.
 
 ## Saved views: the tree, the labels and what a view is called
 
@@ -658,7 +690,33 @@ Set `store` and `objectType` to have the form dialog save directly to the store.
 
 No `@create` / `@edit` handlers or `setFormResult()` calls are needed when store integration is active. You can still listen to `@create` / `@edit` for side effects (e.g. refreshing the list) — the payload will be the object returned by the store.
 
-### Per-schema create-override hook
+### Saving through the app's endpoint (`saveEndpoint`)
+
+Some records are saved through an app endpoint that validates or checks more
+than the object API does (pipelinq's segments: `POST` / `PATCH /api/segments`
+validate the rule tree and check the privilege). Declare it on the page and
+the built-in form saves there, for create and edit alike:
+
+```json
+"config": {
+  "register": "pipelinq",
+  "schema": "segment",
+  "saveEndpoint": {
+    "create": "/apps/pipelinq/api/segments",
+    "update": "/apps/pipelinq/api/segments/{id}",
+    "fields": ["name", "description", "entityType", "rules"],
+    "errorField": "rules"
+  }
+}
+```
+
+The answer of a successful save is the `create` / `edit` payload and the list
+refreshes. A `400` or `422` keeps the dialog open: `{ "errors": { "name": "…" } }`
+marks those fields, a bare `{ "error": "…" }` shows on `errorField` (or above
+the form without it). Other refusals (403, 500) end the save with the body's
+`error`.
+
+## Per-schema create-override hook
 
 Some schemas can't be persisted by a plain `saveObject` straight to OpenRegister — they have a server-side prerequisite that must run first. The canonical example: a `client` whose required `contactsUid` is a foreign key to a Nextcloud addressbook contact. The generic create flow would POST without that FK and get a `400`. The app already has a contact-aware endpoint (`POST /api/contacts-sync/create`) that resolves/creates the contact and saves with the FK filled in — but the **generic** "Add" button on the list went straight through `saveObject`.
 
@@ -1562,6 +1620,7 @@ A column `{ key: "do", label: "Doen", widget: "actions", widgetProps: { actions:
 |------|------|---------|-------------|
 | `statRow` | `Array` | `[]` | KPI tiles above the list (manifest `config.statRow`): widget definitions `{ id, type, title?, content }`, usually `type: "stat"`, drawn between the header and the toolbar in an auto-fit row (each tile at least 200px), in the listed order. |
 | `afterList` | `Array` | `[]` | Cards after the list (manifest `config.afterList`): widget definitions `{ id, type, title?, content, headerLink? }` stacked full width under the list, in the listed order. A query preset or a folder scope can set its own. |
+| `afterListSection` | `Object` | `null` | The section the cards after the list form (manifest `config.afterListSection`): `{ title?, subtitle?, columns? }`. A title draws a heading with the subtitle under it; `columns: 'auto'` sets the cards side by side (at least 300px each) instead of stacked. |
 | `fixedFilters` | `Object` | `null` | The route query pairs that chose the page's query preset, set by CnPageRenderer. An active filter with one of these keys and values shows no removable chip. |
 | `sidePanel` | `Array` | `[]` | Cards beside the list (manifest `config.sidePanel`): widget definitions `{ id, type, title?, content, headerLink? }` in a 300px column right of the toolbar and the list. Below 1024px the column sits above the toolbar. |
 
@@ -1576,6 +1635,20 @@ Types resolve like dashboard widgets: the app's widget registry first, then the 
   ],
   "sidePanel": [
     { "id": "team", "type": "TeamToday", "title": "Team today" }
+  ]
+}
+```
+
+### A list that chooses what the cards beside it show (`selectionFrom`)
+
+A `record-list` card after the list with `content.selects: true` makes each row a button that chooses its record; the first row is chosen once the rows are read. A card with `selectionFrom: "<that card's id>"` shows the chosen record as its own record, so a detail-page widget's `@objectId` / `@object.<field>` tokens read it unchanged, and `{field}` in its title is filled from it. It is not drawn until the list has chosen a record (an empty list chooses none). Board DqContracts draws the supplier list with the chosen supplier's qualification and performance beside it:
+
+```json
+{
+  "afterListSection": { "title": "Suppliers", "subtitle": "The supplier register, ...", "columns": "auto" },
+  "afterList": [
+    { "id": "suppliers", "type": "record-list", "title": "Supplier list", "content": { "register": "dossiq", "schema": "supplier", "title": "{legalName}", "presentation": "rows", "selects": true } },
+    { "id": "qualification", "type": "record-list", "title": "Qualification: {legalName}", "selectionFrom": "suppliers", "content": { "register": "dossiq", "schema": "supplierQualification", "filter": { "supplier": "@objectId" } } }
   ]
 }
 ```

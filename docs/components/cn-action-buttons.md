@@ -15,8 +15,9 @@ dispatcher — with a confirm gate first when the action asks for it.
 
 | `type` | Behaviour |
 |--------|-----------|
-| `open-form` | Fetches the action's `schema` through the object store and mounts `CnFormDialog`; saves the new object on confirm, toasts, bumps `cn:page:refresh`, and navigates to `onSuccessRoute` when set. Optional `props` seeds fixed field values, `includeFields` / `excludeFields` / `fieldOverrides` narrow what the button asks for, `createOverride` names a registry handler that owns the persist, and `advanced: true` swaps in the properties/JSON table. `preloadedDefinitions` (set at runtime, not in a manifest) hands the dialog definition records the caller already read, so it does not read them again. |
+| `open-form` | Fetches the action's `schema` through the object store and mounts `CnFormDialog`; saves the new object on confirm, toasts, bumps `cn:page:refresh`, and navigates to `onSuccessRoute` when set. Optional `props` seeds fixed field values, `includeFields` / `excludeFields` / `fieldOverrides` narrow what the button asks for, `createOverride` names a registry handler that owns the persist, `layoutFrom` (`{ key, handler }`) lays a layout served for the value one field holds over the form (see CnFormDialog), and `advanced: true` swaps in the properties/JSON table. `preloadedDefinitions` (set at runtime, not in a manifest) hands the dialog definition records the caller already read, so it does not read them again. |
 | `toggle` | Two-way state button: GETs `stateSource` on mount, renders `labelOn` / `labelOff`, and on click writes the flipped value **optimistically** (reverting on failure). |
+| `transition` | Moves the page's record through its lifecycle via OpenRegister's `/transition` endpoint, the same path (and guards) as a stage click. `to` names the target state (the button takes whichever offered move reaches it) or `transition` names the action key(s). The button reads `/available-actions` once per record: it is hidden while its move is not offered and disabled, with the guard's sentence as tooltip, while the move is `blocked`. `reason` (`true` or `{ field?, label?, required?, placeholder? }`) asks for a reason first, sent as the move's `comment`; inputs the move declares itself (a closing result) are asked in the same dialog. On success it toasts (`successMessage`) and sends `cn:page:refresh`. |
 | `api-call` | POST/PUT `url` + success/error toast + page refresh — via `dispatchAction`. `payload` (preferred, deep @-token resolution) or `params` (legacy, shallow) supplies the JSON body; `download: true` requests a blob response and triggers a browser file download instead (no auto-refresh unless `refresh: true`). See [dispatchAction](../utilities/dispatch-action.md#api-call-wave-3-91). |
 | `agent` | Run a governed hermiq agent against the page object (hermiq#41). POSTs `{ register, schema, objectId, resultField?, skill?, prompt? }` to `/apps/hermiq/api/agents/{agent}/run-on-object` — `register` / `schema` / `objectId` default to the page's `@register` / `@schema` / `@objectId` context. A first-class companion to `api-call` (still the fallback for a bespoke body); hermiq is not hard-required — an app-level 404 toasts "Agent runtime unavailable". See [dispatchAction](../utilities/dispatch-action.md#agent-hermiq41). |
 | `navigate` / `open-page` | Rendered as a real link, so it can be middle-clicked, opened in a new tab or copied: an external `navigate` target opens in a new tab, an in-app target (or `open-page` route name) gets the router-resolved `href` and a plain click routes in place. A `confirm: true` action, one carrying an `onSelect` function, or one whose route the router cannot resolve stays a button routed through `dispatchAction`. In `display: "menu"` an in-app link is published as a `run()` entry, not an `href`. |
@@ -153,6 +154,35 @@ current record without extra wiring.
 ### Acting on a looked-up record (`resolve`)
 
 An `api-call` or `navigate` action can act on a record it looks up first, such as a programme's open cycle (board PqProject, "Close cycle"). `resolve` names the register, schema and filter (filter values take the token grammar, so `@objectId` is the page's record); the first match is `@resolved.<field>` in `url`, `target` and `payload`. Schema 2.188.0.
+
+### Quick actions into another app
+
+An `open-form` takes `resolve` too, so a create form can be seeded from a record the page does not hold: a note on the
+caller's running case. `@resolved.<path>` fills its `props`, and the record is looked up again when the form opens.
+`{resolved.<path>}` in any resolved action's label is filled after translation ("Note on case `{resolved.reference}`");
+without a record the token is left out.
+
+`requires` checks the reader's rights before the action writes. Its `register` and `schema` take `@config.<key>` and `@object.<field>` (a register the app only knows at runtime; while one has no value the action is refused). `true` takes the action's own `register` and
+`schema` with action `create`; a block names them: `{ register, schema, action?, whenDenied? }` (`action` is one of
+`create`, `read`, `update`, `delete`, `list`; `whenDenied` is `disable`, the default, or `hide`). The answer comes from
+OpenRegister's effective scopes (`/apps/openregister/api/scopes?register=&schema=`), once per pair while the page is
+open, and again, uncached, when the action is pressed. Refused, the action is disabled with `requiresReason` as its
+title; a press shows the reason and opens or posts nothing. A failed read counts as refused. The server still decides
+every write; the check spares the reader a form they cannot save. Schema 2.205.0.
+
+```json
+{
+  "id": "note-on-case",
+  "type": "open-form",
+  "label": "Note on case {resolved.reference}",
+  "register": "cases",
+  "schema": "note",
+  "resolve": { "register": "cases", "schema": "case", "filter": { "client": "@object.client", "status": "open" }, "unresolved": "hide" },
+  "props": { "case": "@resolved.id" },
+  "requires": true,
+  "requiresReason": "You may not add notes to cases."
+}
+```
 
 ```json
 { "id": "close-cycle", "label": "Close cycle", "type": "api-call", "confirm": true,

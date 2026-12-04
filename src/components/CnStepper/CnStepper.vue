@@ -11,11 +11,12 @@
 			:key="step.id"
 			class="cn-stepper__item cn-wizard-dialog__progress-item"
 			:class="{
-				'cn-stepper__item--done': idx < currentIndex,
+				'cn-stepper__item--done': isDone(idx),
+				'cn-stepper__item--skipped': isSkipped(idx),
 				'cn-stepper__item--current': idx === currentIndex,
-				'cn-stepper__item--upcoming': idx > currentIndex,
+				'cn-stepper__item--upcoming': idx > currentIndex && !isSkipped(idx),
 				'cn-wizard-dialog__progress-item--active': idx === currentIndex,
-				'cn-wizard-dialog__progress-item--done': idx < currentIndex,
+				'cn-wizard-dialog__progress-item--done': isDone(idx),
 				'cn-wizard-dialog__progress-item--clickable': isJumpable(idx),
 			}"
 			:aria-current="idx === currentIndex ? 'step' : undefined"
@@ -25,7 +26,7 @@
 				:type="isJumpable(idx) ? 'button' : undefined"
 				@click="isJumpable(idx) ? onJump(step.id) : null">
 				<span class="cn-stepper__dot cn-wizard-dialog__progress-dot" aria-hidden="true">
-					<template v-if="idx < currentIndex">
+					<template v-if="isDone(idx)">
 						<Check v-if="isBoard"
 							class="cn-stepper__check cn-wizard-dialog__progress-check"
 							:size="16" />
@@ -34,7 +35,8 @@
 					<span v-else>{{ idx + 1 }}</span>
 				</span>
 				<span class="cn-stepper__label cn-wizard-dialog__progress-label">{{ step.label }}</span>
-				<span v-if="idx < currentIndex" class="cn-stepper__sr">{{ ', ' + completedLabel }}</span>
+				<span v-if="isDone(idx)" class="cn-stepper__sr">{{ ', ' + completedLabel }}</span>
+				<span v-else-if="isSkipped(idx)" class="cn-stepper__sr">{{ ', ' + skippedLabel }}</span>
 			</component>
 			<span v-if="idx < steps.length - 1"
 				class="cn-stepper__connector cn-wizard-dialog__progress-connector"
@@ -74,7 +76,13 @@ export default {
 	components: { Check },
 
 	props: {
-		/** The steps: `{ id, label }`. */
+		/**
+		 * The steps: `{ id, label, skipped? }`. A step with `skipped: true` that
+		 * is not the current one is drawn muted, with its number and no check,
+		 * and is never a button.
+		 *
+		 * @type {Array<{id: string, label: string, skipped: boolean}>}
+		 */
 		steps: { type: Array, required: true },
 		/** Index of the current step. */
 		currentIndex: { type: Number, default: 0 },
@@ -92,6 +100,8 @@ export default {
 		ariaLabel: { type: String, default: () => t('nextcloud-vue', 'Steps') },
 		/** Visually hidden text after a finished step's label. */
 		completedLabel: { type: String, default: () => t('nextcloud-vue', 'completed') },
+		/** Visually hidden text after a skipped step's label. */
+		skippedLabel: { type: String, default: () => t('nextcloud-vue', 'Skipped') },
 	},
 
 	emits: ['jump'],
@@ -122,10 +132,30 @@ export default {
 		 * @spec openspec/changes/stepper-export-reachable/specs/wizard-dialog/spec.md#requirement-the-stepper-can-reach-ahead-to-a-step-already-filled-in
 		 */
 		isJumpable(idx) {
-			if (!this.allowJumpBack || idx === this.currentIndex) {
+			if (!this.allowJumpBack || idx === this.currentIndex || this.isSkipped(idx)) {
 				return false
 			}
 			return idx < this.currentIndex || idx <= this.reachableIndex
+		},
+
+		/**
+		 * Whether a step is marked skipped and is not the current one.
+		 *
+		 * @param {number} idx The step index.
+		 * @return {boolean}
+		 */
+		isSkipped(idx) {
+			return idx !== this.currentIndex && !!(this.steps[idx] && this.steps[idx].skipped)
+		},
+
+		/**
+		 * Whether a step is finished: before the current one and not skipped.
+		 *
+		 * @param {number} idx The step index.
+		 * @return {boolean}
+		 */
+		isDone(idx) {
+			return idx < this.currentIndex && !this.isSkipped(idx)
 		},
 	},
 }
@@ -357,5 +387,18 @@ button.cn-stepper__step {
 
 .cn-stepper--board .cn-stepper__item--upcoming .cn-stepper__label {
 	color: var(--color-text-maxcontrast);
+}
+
+/* Skipped (its conditions left nothing to fill in): no check, a dashed
+   muted circle and a muted label, in both looks. */
+.cn-stepper__item--skipped .cn-stepper__dot {
+	border: 2px dashed var(--color-border-dark);
+	background: transparent;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-stepper__item--skipped .cn-stepper__label {
+	color: var(--color-text-maxcontrast);
+	font-weight: 400;
 }
 </style>

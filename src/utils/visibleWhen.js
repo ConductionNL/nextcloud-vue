@@ -51,6 +51,7 @@
  * @module utils/visibleWhen
  */
 
+import { rememberEndpointResponse } from '../composables/useEndpointSource.js'
 import { isAppInstalled } from './appInstalled.js'
 import { featureEnabled } from './featureFlags.js'
 import { buildHeaders, buildQueryString, prefixUrl } from './headers.js'
@@ -279,6 +280,13 @@ function inFlightRead(url, kind) {
 			throw new Error(`${kind} returned ${response.status}`)
 		}
 		return response.json()
+	}).then((data) => {
+		// A widget gated by this condition may read the same url as its
+		// endpointSource once it shows: serve that read from this answer.
+		if (kind === 'endpoint') {
+			rememberEndpointResponse(url, data)
+		}
+		return data
 	})
 	IN_FLIGHT_READS.set(url, read)
 	const forget = () => {

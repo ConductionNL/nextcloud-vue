@@ -140,6 +140,19 @@ export default {
 
 	methods: {
 		t,
+
+		/**
+		 * Emit declarations for the template `$emit(...)` sites, so
+		 * vue-docgen-api picks up the events for the generated docs.
+		 *
+		 * @private
+		 */
+		_emitDocs() {
+			/**
+			 * @event resume The user pressed Resume on a paused transfer.
+			 */
+			this.$emit('resume')
+		},
 	},
 }
 </script>

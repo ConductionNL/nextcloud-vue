@@ -2,7 +2,8 @@
 
 ### Props
 
-| Name      | Type     | Required | Default      | Description                                                                                                                           |
-| --------- | -------- | -------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `widgets` | `array`  |          | `[]`         | Widget definitions `{ id, type, title?, content?, headerLink? }`. An entry without an id or with a type no layer resolves is skipped. |
-| `variant` | `string` |          | `'stat-row'` | Where the widgets sit: `stat-row` above the list, `side-panel` beside it, `after-list` under it.                                      |
+| Name      | Type     | Required | Default      | Description                                                                                                                                                                                                                      |
+| --------- | -------- | -------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `widgets` | `array`  |          | `[]`         | Widget definitions `{ id, type, title?, content?, headerLink? }`. An entry without an id or with a type no layer resolves is skipped.                                                                                            |
+| `variant` | `string` |          | `'stat-row'` | Where the widgets sit: `stat-row` above the list, `side-panel` beside it, `after-list` under it.                                                                                                                                 |
+| `section` | `object` |          | `null`       | The section the widgets form (`after-list` only): `{ title?, subtitle?, columns? }`. A title draws a heading with the subtitle under it; `columns: 'auto'` sets the cards side by side (at least 300px each) instead of stacked. |

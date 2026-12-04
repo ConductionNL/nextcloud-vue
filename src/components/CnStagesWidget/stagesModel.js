@@ -26,6 +26,7 @@
  */
 
 import { getByPath } from '../../composables/useEndpointSource.js'
+import { stepRowFacts } from '../../utils/stepProgress.js'
 
 /**
  * Read an id off a row, whichever shape OpenRegister or an app handed it in.
@@ -92,8 +93,8 @@ export function isTrue(value) {
  * @param {Array<object>} rows The stage rows.
  * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
  * @spec openspec/changes/stages-off-path/specs/stages-widget/spec.md#requirement-a-side-status-stays-off-the-strip-unless-it-is-current
- * @param {{idField?: string, labelField?: string, descriptionField?: string, dateField?: string, orderField?: string, finalField?: string, offPathField?: string, currentId?: string|null}} [cfg] The field mapping.
- * @return {Array<{id: string, label: string, subtitle: string, date: string, final: boolean}>} The stages.
+ * @param {{idField?: string, labelField?: string, descriptionField?: string, dateField?: string, orderField?: string, finalField?: string, offPathField?: string, missedField?: string, deadlineField?: string, currentId?: string|null}} [cfg] The field mapping.
+ * @return {Array<{id: string, label: string, subtitle: string, date: string, final: boolean, missed: boolean, deadline: unknown}>} The stages.
  */
 export function normalizeStages(rows, cfg = {}) {
 	const list = Array.isArray(rows)
@@ -120,6 +121,8 @@ export function normalizeStages(rows, cfg = {}) {
 				// An optional date line (`dateField`), drawn by the bars variant.
 				date: cfg.dateField ? labelText(getByPath(row, cfg.dateField)) : '',
 				final: cfg.finalField ? isTrue(getByPath(row, cfg.finalField)) : false,
+				// Whether the row marks the step missed, and its deadline.
+				...stepRowFacts(row, cfg),
 			}
 		})
 		.filter((stage) => stage.id !== '')

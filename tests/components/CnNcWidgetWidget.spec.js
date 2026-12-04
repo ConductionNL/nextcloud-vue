@@ -91,6 +91,48 @@ describe('CnNcWidgetWidget renderer', () => {
 		expect(state.text()).not.toContain('No items available')
 	})
 
+	it('lists the items of a widget that only the v1 items API serves (nc-widget-v1-items)', async () => {
+		// The shape measured on Nextcloud 34 for the Recommendations app's
+		// widget (itemApiVersions [1]): v2 answers with no entry for it, v1
+		// answers with a flat list of items.
+		axios.get.mockClear()
+		axios.get.mockResolvedValueOnce({ status: 200, data: { ocs: { data: [] } } })
+		axios.get.mockResolvedValueOnce({
+			status: 200,
+			data: { ocs: { data: { recommendations: [{ title: 'Yellow idea.odp', subtitle: '', link: '/f/66', sinceId: '1' }] } } },
+		})
+		const wrapper = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'recommendations' } } })
+		await flushPromises()
+
+		expect(axios.get.mock.calls[0][0]).toContain('/apps/dashboard/api/v2/widget-items')
+		expect(axios.get.mock.calls[1][0]).toContain('/apps/dashboard/api/v1/widget-items')
+		expect(wrapper.find('[data-testid="nc-widget-unsupported"]').exists()).toBe(false)
+		expect(wrapper.findAll('.cn-nc-widget-widget__item')).toHaveLength(1)
+		expect(wrapper.text()).toContain('Yellow idea.odp')
+	})
+
+	it('does not ask v1 when v2 has an entry for the widget (nc-widget-v1-items)', async () => {
+		axios.get.mockClear()
+		axios.get.mockResolvedValueOnce({
+			status: 200,
+			data: { ocs: { data: { mail: { items: [{ id: 'm1', title: 'Hello' }] } } } },
+		})
+		const wrapper = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'mail' } } })
+		await flushPromises()
+
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(wrapper.text()).toContain('Hello')
+	})
+
+	it('still says the widget cannot be shown here when v1 fails too (nc-widget-v1-items)', async () => {
+		axios.get.mockResolvedValueOnce({ status: 200, data: { ocs: { data: [] } } })
+		axios.get.mockRejectedValueOnce(new Error('network'))
+		const wrapper = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'tasks' } } })
+		await flushPromises()
+
+		expect(wrapper.find('[data-testid="nc-widget-unsupported"]').exists()).toBe(true)
+	})
+
 	it('keeps "No items available" for a widget that answers with an empty list', async () => {
 		// The shape measured for the Mail app's widget with an empty inbox:
 		// the widget IS in the response, and it has nothing right now.

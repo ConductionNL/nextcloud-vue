@@ -1,0 +1,2 @@
+- [x] relationIdOf / inlineRelationLabel; relationLabel, isRelationPending, resolveRelations and relationSelectedOption use them
+- [x] Spec tests/components/CnObjectDataWidgetExtendedRelation.spec.js

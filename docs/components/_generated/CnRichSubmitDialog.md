@@ -45,6 +45,6 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Slots
 
-| Name           | Bindings   | Description |
-| -------------- | ---------- | ----------- |
-| `file-sources` | `addFiles` |             |
+| Name           | Bindings   | Description                                                                                                                       |
+| -------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `file-sources` | `addFiles` | Another source of files: the consumer's own picker, such as "Choose from my files", which hands the files it fetched to addFiles. |

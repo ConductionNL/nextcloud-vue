@@ -365,6 +365,7 @@ function describeOpenRegisterEntity(kind, idOrSlug) {
 }
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { rememberDetailRead } from '../../utils/detailWarmRead.js'
+import { applyDocumentTitle, withoutEnvironmentPrefix } from '../../utils/documentTitle.js'
 import { defaultPageSidebars, defaultPageTypes } from './pageTypes.js'
 
 const CnWidgetGrid = defineAsyncComponent(() => import('../CnWidgetGrid/CnWidgetGrid.vue').then((m) => m.default))
@@ -540,6 +541,18 @@ export default {
 
 			cnPageSidebarVisible: this.pageSidebarVisible,
 			cnPageSidebarComponent: this.pageSidebarComponent,
+			// The tab title's record part: a CnDetailPage this renderer shows
+			// names its record here (REQ-PGT-002). Absent outside a renderer,
+			// so a detail page elsewhere leaves the title alone.
+			cnDocumentTitle: {
+				setRecord(name) {
+					self.documentTitleRecord = {
+						pageId: self.currentPage?.id ?? null,
+						name: typeof name === 'string' ? name : '',
+					}
+				},
+			},
+
 			// Loaded object for a type:"detail" page (reactive holder). See
 			// data().detailObjectContext. Descendant CnWidgetGrid reads this
 			// to feed `objectData` / `schema` / `objectType` to detail widgets.
@@ -727,6 +740,13 @@ export default {
 		// `provide()` returns the same references so descendant injects
 		// observe each update.
 		return {
+			// The tab title as Nextcloud rendered it ("Pipelinq - Nextcloud"),
+			// without an environment prefix: the end of every page title, and
+			// what is put back when the renderer unmounts (REQ-PGT-001).
+			documentTitleBase: typeof document === 'undefined' ? '' : withoutEnvironmentPrefix(document.title),
+			// The record a detail page reported through `cnDocumentTitle`, with
+			// the page it was on: another page does not show it.
+			documentTitleRecord: { pageId: null, name: '' },
 			// Bumped when an async custom page (defineAsyncComponent) resolves, so the
 			// props it declares are read again: `__asyncResolved` is not reactive.
 			asyncPageResolved: 0,
@@ -1039,6 +1059,24 @@ export default {
 			}
 
 			return this.tr('This page needs the following app to be installed and enabled.')
+		},
+
+		/**
+		 * The parts of the tab title: the record a detail page reported, the
+		 * page's translated title and the title Nextcloud rendered.
+		 *
+		 * @return {{record: string, page: string, base: string}} The parts.
+		 * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
+		 */
+		documentTitleParts() {
+			const page = this.currentPage
+			const title = page?.title
+			const reported = this.documentTitleRecord
+			return {
+				record: page && reported.pageId === page.id ? reported.name : '',
+				page: typeof title === 'string' && title !== '' ? this.tr(title) : '',
+				base: this.documentTitleBase,
+			}
 		},
 
 		/**
@@ -1766,6 +1804,18 @@ export default {
 
 	watch: {
 		/**
+		 * Name the page in the tab title on every route (WCAG 2.4.2).
+		 *
+		 * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
+		 */
+		documentTitleParts: {
+			immediate: true,
+			handler(parts) {
+				applyDocumentTitle(parts)
+			},
+		},
+
+		/**
 		 * An async custom page that has not resolved yet receives none of the
 		 * lifted fields (see `resolvedProps`). Load it here and bump the
 		 * counter once it resolves, so its declared props (title, icon, ...)
@@ -1906,6 +1956,15 @@ export default {
 			// eslint-disable-next-line no-console
 			console.warn(`[CnPageRenderer] No page found for $route.name = "${this.$route.name}". The renderer will mount nothing.`)
 		}
+	},
+
+	/**
+	 * Put back the tab title the renderer found (REQ-PGT-001).
+	 *
+	 * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
+	 */
+	beforeUnmount() {
+		applyDocumentTitle({ base: this.documentTitleBase })
 	},
 
 	methods: {

@@ -14,12 +14,13 @@ import EmailOutline from 'vue-material-design-icons/EmailOutline.vue'
 import HandBackRight from 'vue-material-design-icons/HandBackRight.vue'
 import LightningBolt from 'vue-material-design-icons/LightningBolt.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
+import Play from 'vue-material-design-icons/Play.vue'
 import Undo from 'vue-material-design-icons/Undo.vue'
 import { formatRelativeDate } from '../utils/boardDate.js'
 import { fetchReferenceObjects } from '../utils/boardReferenceColumns.js'
 import { fillTemplate } from '../utils/fillTemplate.js'
 import { FLOW_RUN_ERROR_STATUSES, flowRunCounters, flowRunOutcome, flowRunStatuses, flowRunSubjects } from '../utils/flowRunStatus.js'
-import { fetchGroupMembers, fetchPresence, fetchStatuses, fetchUsers } from '../utils/nextcloudDirectory.js'
+import { fetchGroupMembers, fetchPresence, fetchStatuses, fetchStatusesOf, fetchUsers } from '../utils/nextcloudDirectory.js'
 import { readPath } from '../utils/readPath.js'
 import { resolveNextcloudUser } from '../utils/userAutocomplete.js'
 import { useFlowStore } from './useFlowStore.js'
@@ -305,6 +306,15 @@ function flowsSource(config = {}) {
 		// render empty).
 		rowActions: [
 			{ id: 'edit', label: t('nextcloud-vue', 'Edit'), icon: Pencil, action: 'open' },
+			// `handler` is a REGISTRY NAME, not a function: a named source is
+			// shared across apps (Integriq, Hermiq, ...) and must not import one
+			// app's handler. An app enables this action by registering
+			// 'runFlowHandler', which is called with { actionId, item } (the
+			// clicked row) — same contract as any other app-registered row
+			// action. An app that registers nothing never sees the action: an
+			// unresolvable source handler is dropped rather than rendered dead
+			// (see CnIndexPage's mergedActions).
+			{ id: 'run', label: t('nextcloud-vue', 'Force run'), icon: Play, handler: 'runFlowHandler' },
 		],
 
 		/**
@@ -826,6 +836,12 @@ function tasksSource() {
 			kind: { param: 'kind', single: true },
 			dueAt: { range: ['dueAfter', 'dueBefore'] },
 		},
+
+		// The page's search box sends its term as `_search`, so the inbox
+		// narrows in the datastore to the tasks whose title or description
+		// holds it. Without this the term never left the page and the list
+		// stayed as it was (found live on a task list, 30 Nov 2026).
+		searchParam: '_search',
 
 		// The column headers filter through these same search fields: a column
 		// with a field behind it gets a funnel, the others none.
@@ -1741,10 +1757,13 @@ function usersSource() {
 			state.loading = true
 			try {
 				const { default: axios } = await import('@nextcloud/axios')
-				const [members, statuses] = await Promise.all([
+				const [members, listed] = await Promise.all([
 					group === '' ? fetchUsers(axios, { limit: (config && config.limit) || 500 }) : fetchGroupMembers(axios, group),
 					fetchStatuses(axios),
 				])
+				// The list answers nothing when user enumeration is limited:
+				// then read the members one by one.
+				const statuses = Object.keys(listed).length > 0 ? listed : await fetchStatusesOf(axios, members.map((user) => user.id))
 				const functionField = (config && config.functionField) || 'headline'
 				const rolesField = (config && config.rolesField) || 'role'
 				const rows = await Promise.all(members.map(async (user) => {

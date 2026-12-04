@@ -110,6 +110,10 @@ Fallback slot — shown when ApexCharts is not available:
 | `legendPosition` | String | `''` | Legend placement override (`top`/`bottom`/`left`/`right`); empty keeps the automatic placement |
 | `legendValues` | Boolean | `false` | Write each slice's value after its name in a pie or donut legend ("Afval 18"), in the value format of the chart. |
 | `barListWide` | Boolean | `false` | The wide `bar-list` of a share per category: a 220px label column, a 90px value column and 12px bars 12px apart. False keeps the compact list. |
+| `barListAvatars` | Boolean | `false` | A `bar-list` of people: a 28px round avatar with the person's initials before each label (the first letter of the first word and of the next capitalised word: "Lotte de Graaf" reads LG), rows 42px apart. False draws labels only. |
+| `barListFilter` | Boolean | `false` | The `bar-list` of a filtering dashboard (LpDemoDrilldown "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px apart, the chosen row bold with a darker bar instead of a ring, the footnote under a rule. False keeps the compact list. |
+| `barListTotal` | String | `''` | A line over a `bar-list` that sums its rows, in the host's words with `{total}` for the bold sum (`'Totaal {total} meldingen'`). With `groupBy.limit` the sum still covers every group. Empty draws no line. |
+| `barNorm` | Object | `null` | A norm for a `bar-list`: `{ value?, valuePath?, direction?: 'above'\|'below', tone?: 'warning'\|'error' }`. A row past the norm draws its bar and value in the tone colour, and each track gets a mark at the norm. `valuePath` reads the norm from the endpoint answer. Null draws no norm. |
 | `barMax` | Number | `null` | `bar-list`: the value a full track stands for (100 for percentages); null takes the largest value |
 | `matrixLabelWidth` | Number | `null` | `matrix`: the row-label column's width in px; a long label wraps (DqProcesanalyse "Dagen per fase": 240). Null sizes the column to its longest label, at least 120px |
 | `footnote` | String | `''` | A line under the chart, through the host's translate: under the rows of a `bar-list` or `matrix`, under the plot of a `line`, `area` or `bar` chart |

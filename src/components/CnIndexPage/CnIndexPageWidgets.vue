@@ -15,17 +15,25 @@
 		v-if="entries.length > 0"
 		:columns="variant === 'stat-row' ? 'auto' : undefined"
 		class="cn-index-page-widgets"
-		:class="['cn-index-page-widgets--' + variant]"
+		:class="['cn-index-page-widgets--' + variant, { 'cn-index-page-widgets--columns': sectionColumns }]"
+		:aria-label="sectionTitle || undefined"
 		:data-testid="'cn-index-page-' + variant">
+		<!-- `afterListSection`: the section's heading and the line under it (DqContracts Leveranciers). -->
+		<header v-if="sectionTitle" class="cn-index-page-widgets__head" data-testid="cn-index-page-widgets-head">
+			<h2 class="cn-index-page-widgets__title">
+				{{ sectionTitle }}
+			</h2>
+			<span v-if="sectionSubtitle" class="cn-index-page-widgets__subtitle">{{ sectionSubtitle }}</span>
+		</header>
 		<div
-			v-for="entry in entries"
+			v-for="entry in shownEntries"
 			:key="entry.id"
 			class="cn-index-page-widgets__cell"
 			:data-testid="'cn-index-page-widget-' + entry.id">
 			<CnWidgetWrapper
 				:widgetId="entry.id"
-				:title="entry.title"
-				:showTitle="variant !== 'stat-row' && entry.title !== ''"
+				:title="titleOf(entry)"
+				:showTitle="variant !== 'stat-row' && titleOf(entry) !== ''"
 				:showActions="false"
 				:showRefresh="false"
 				:headerLink="entry.headerLink"
@@ -35,10 +43,12 @@
 				</template>
 				<component
 					:is="entry.renderer"
+					:key="entry.id + ':' + chosenIdOf(entry)"
 					:widgetId="entry.id"
 					:content="entry.content"
-					v-bind="declaredContent(entry)"
-					@header="onHeader(entry.id, $event)" />
+					v-bind="{ ...declaredContent(entry), ...chosenBindings(entry) }"
+					@header="onHeader(entry.id, $event)"
+					@select="onSelect(entry.id, $event)" />
 			</CnWidgetWrapper>
 		</div>
 	</component>
@@ -47,7 +57,8 @@
 <script>
 import CnKpiGrid from '../CnKpiGrid/CnKpiGrid.vue'
 import CnWidgetWrapper from '../CnWidgetWrapper/CnWidgetWrapper.vue'
-import { pickDeclaredProps } from '../../utils/declaredProps.js'
+import { declaredPropNames, pickDeclaredProps } from '../../utils/declaredProps.js'
+import { fillTemplate } from '../../utils/fillTemplate.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
 import { BUILT_IN_WIDGETS } from '../CnWidgetGrid/builtInWidgets.js'
 import { getWidgetTypeEntry } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
@@ -87,12 +98,24 @@ export default {
 			default: 'stat-row',
 			validator: (v) => ['stat-row', 'side-panel', 'after-list'].includes(v),
 		},
+
+		/**
+		 * The section the widgets form (`after-list` only): `{ title?, subtitle?, columns? }`.
+		 * A title draws a heading with the subtitle under it; `columns: 'auto'` sets the
+		 * cards side by side (at least 300px each) instead of stacked.
+		 */
+		section: {
+			type: Object,
+			default: null,
+		},
 	},
 
 	data() {
 		return {
 			/** The header note each widget reported (`header` event), by widget id. */
 			headerNotes: {},
+			/** The row each choosing list (`content.selects`) chose (`select` event), by widget id. */
+			chosen: {},
 		}
 	},
 
@@ -122,6 +145,7 @@ export default {
 				out.push({
 					id: def.id,
 					type: def.type,
+					selectionFrom: typeof def.selectionFrom === 'string' ? def.selectionFrom : '',
 					title: typeof def.title === 'string' && def.title !== '' ? translate(def.title) : '',
 					content: (def.content && typeof def.content === 'object') ? def.content : {},
 					headerLink: (def.headerLink && typeof def.headerLink === 'object') ? def.headerLink : null,
@@ -130,9 +154,123 @@ export default {
 			}
 			return out
 		},
+
+		/**
+		 * The entries to draw: a card that shows the record a list chose
+		 * (`selectionFrom`) waits until that list has chosen one.
+		 *
+		 * @return {Array<object>}
+		 * @spec openspec/changes/list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-a-card-after-the-list-can-show-the-record-a-list-beside-it-chose
+		 */
+		shownEntries() {
+			return this.entries.filter((entry) => entry.selectionFrom === '' || Boolean(this.chosen[entry.selectionFrom]))
+		},
+
+		/** @return {string} The section heading (`section.title`), translated. */
+		sectionTitle() {
+			return this.sectionText('title')
+		},
+
+		/** @return {string} The line under the section heading (`section.subtitle`), translated. */
+		sectionSubtitle() {
+			return this.sectionText('subtitle')
+		},
+
+		/** @return {boolean} Whether the cards stand side by side (`section.columns: 'auto'`). */
+		sectionColumns() {
+			return this.variant === 'after-list' && this.section?.columns === 'auto'
+		},
 	},
 
 	methods: {
+		/**
+		 * A text of the section, translated; '' when not set.
+		 *
+		 * @param {string} key `title` or `subtitle`.
+		 * @return {string}
+		 */
+		sectionText(key) {
+			const value = this.variant === 'after-list' ? this.section?.[key] : ''
+			if (typeof value !== 'string' || value === '') {
+				return ''
+			}
+			return typeof this.cnTranslate === 'function' ? this.cnTranslate(value) : value
+		},
+
+		/**
+		 * Keep the row a choosing list chose; a card showing it draws again.
+		 *
+		 * @param {string} id The list widget's id.
+		 * @param {object|null} row The chosen row, or null.
+		 * @return {void}
+		 */
+		onSelect(id, row) {
+			const value = row && typeof row === 'object' ? row : null
+			if ((this.chosen[id] || null) === value) {
+				return
+			}
+			this.chosen = { ...this.chosen, [id]: value }
+		},
+
+		/**
+		 * The record a `selectionFrom` card shows.
+		 *
+		 * @param {{selectionFrom: string}} entry A resolved entry.
+		 * @return {object|null}
+		 */
+		chosenOf(entry) {
+			return entry.selectionFrom ? (this.chosen[entry.selectionFrom] || null) : null
+		},
+
+		/**
+		 * The id of the record a `selectionFrom` card shows, '' otherwise.
+		 *
+		 * @param {{selectionFrom: string}} entry A resolved entry.
+		 * @return {string}
+		 */
+		chosenIdOf(entry) {
+			const row = this.chosenOf(entry)
+			const id = row ? (row.id || row['@self']?.id || '') : ''
+			return String(id)
+		},
+
+		/**
+		 * The card's title with `{field}` filled from the chosen record
+		 * ("Kwalificatie: {legalName}").
+		 *
+		 * @param {{title: string, selectionFrom: string}} entry A resolved entry.
+		 * @return {string}
+		 */
+		titleOf(entry) {
+			const row = this.chosenOf(entry)
+			return row && entry.title !== '' ? fillTemplate(entry.title, row) : entry.title
+		},
+
+		/**
+		 * For a `selectionFrom` card, the chosen record as the widget's own
+		 * record (`objectId`, `objectData`), so its `@objectId` / `@object.<field>`
+		 * tokens read it as on that record's detail page. Only the props the
+		 * widget declares are passed.
+		 *
+		 * @param {{renderer: object, selectionFrom: string}} entry A resolved entry.
+		 * @return {object}
+		 */
+		chosenBindings(entry) {
+			const row = this.chosenOf(entry)
+			if (!row) {
+				return {}
+			}
+			const declared = declaredPropNames(entry.renderer)
+			const out = {}
+			if (!declared || declared.has('objectId')) {
+				out.objectId = this.chosenIdOf(entry)
+			}
+			if (!declared || declared.has('objectData')) {
+				out.objectData = row
+			}
+			return out
+		},
+
 		/**
 		 * Keep the header note a widget reports ("4 van 5 aanwezig"); only a
 		 * changed note is stored, so a report on render does not loop.
@@ -214,6 +352,30 @@ export default {
 	gap: var(--cn-board-section-gap, 16px);
 	margin-top: var(--cn-board-section-gap, 16px);
 	min-width: 0;
+}
+
+/* `section.columns: 'auto'`: the cards side by side, at least 300px each (DqContracts Leveranciers). */
+.cn-index-page-widgets--columns {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	align-items: start;
+}
+
+.cn-index-page-widgets__head {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	grid-column: 1 / -1;
+}
+
+.cn-index-page-widgets__title {
+	font-size: 20px;
+	font-weight: 600;
+	margin: 0;
+}
+
+.cn-index-page-widgets__subtitle {
+	color: var(--color-text-maxcontrast);
 }
 
 /* The side panel column (DqTeamwachtrij: 300px, 16px between cards). Its

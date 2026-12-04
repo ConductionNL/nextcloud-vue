@@ -114,7 +114,16 @@
 					:requestHint="content.endpointSource.requestHint ? effectiveTranslate(content.endpointSource.requestHint) : ''"
 					:requestDisabled="epBlocked"
 					@request="epRequest" />
-				<NcLoadingIcon v-else-if="displayLoading" :size="22" />
+				<!-- While loading, a grey bone the shape of the number (and of its
+				     caption beside it) in a box of the number's line height: the
+				     tile is as tall loading as loaded and shows where the figure
+				     comes, not a spinner in an empty box. -->
+				<span
+					v-else-if="displayLoading"
+					class="cn-kpi-card__value cn-stat-widget__loading"
+					data-testid="cn-stat-widget-loading">
+					<span class="cn-stat-widget__bone cn-stat-widget__bone--value" aria-hidden="true" />
+				</span>
 				<span v-else-if="displayError" class="cn-stat-widget__error" :title="displayError">—</span>
 				<template v-else>
 					<!-- Badge mode: the value is a state name, so it reads as the
@@ -157,6 +166,10 @@
 					</span>
 				</template>
 				<span
+					v-if="displayLoading && !isStacked && captionSourceText"
+					class="cn-stat-widget__bone cn-stat-widget__bone--caption"
+					aria-hidden="true" />
+				<span
 					v-if="!isStacked && !displayLoading && !displayError && resolvedCaption"
 					class="cn-kpi-card__label cn-stat-widget__caption"
 					:class="captionVariantClass"
@@ -173,6 +186,16 @@
 				data-testid="cn-stat-widget-caption">
 				{{ resolvedCaption }}
 			</span>
+			<!-- While loading, an invisible line holds the place of the stacked
+			     caption and of the note, so the tile does not grow when they arrive. -->
+			<span
+				v-if="displayLoading && isStacked && captionSourceText"
+				class="cn-kpi-card__label cn-stat-widget__caption cn-kpi-card__caption-line cn-stat-widget__line--placeholder"
+				aria-hidden="true">&nbsp;<span class="cn-stat-widget__bone cn-stat-widget__bone--caption" /></span>
+			<span
+				v-if="displayLoading && resolvedNote"
+				class="cn-kpi-card__label cn-stat-widget__note cn-kpi-card__caption-line cn-stat-widget__line--placeholder"
+				aria-hidden="true">&nbsp;</span>
 			<!-- A second caption line (`content.note`), as LpStart's "3
 			     deadlines this week" under the count. Static text for now. -->
 			<span
@@ -189,7 +212,6 @@
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
-import { NcLoadingIcon } from '@nextcloud/vue'
 import { inject, ref } from 'vue'
 import TrendingDown from 'vue-material-design-icons/TrendingDown.vue'
 import TrendingNeutral from 'vue-material-design-icons/TrendingNeutral.vue'
@@ -441,7 +463,6 @@ export default {
 	name: 'CnStatWidget',
 
 	components: {
-		NcLoadingIcon,
 		CnEndpointNotice,
 		CnWidgetIcon,
 		CnStatusBadge,
@@ -584,7 +605,7 @@ export default {
 		 * counted between LOCAL CALENDAR DAYS, not as elapsed milliseconds, so
 		 * the time of day on a deadline never moves the answer.
 		 *
-		 * @type {{label?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
+		 * @type {{label?: string, labelFrom?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
 		 */
 		content: {
 			type: Object,
@@ -725,10 +746,21 @@ export default {
 		/**
 		 * The tile label, run through the host translate function so a
 		 * manifest-authored source string localises to the user's language.
+		 * With `labelFrom` (a dot-path into the endpoint payload) the payload's
+		 * text names the tile once read, as the board names the month itself
+		 * ("Oktober"); `label` stands until then and when that text is empty.
 		 *
 		 * @return {string}
+		 * @spec openspec/specs/tile-widget/spec.md
 		 */
 		resolvedLabel() {
+			const from = this.content.labelFrom
+			if (typeof from === 'string' && from !== '' && this.endpointMode && this.epData) {
+				const read = getByPath(this.epData, from)
+				if (typeof read === 'string' && read.trim() !== '') {
+					return read.trim()
+				}
+			}
 			const label = this.content.label
 			return label ? this.effectiveTranslate(label) : ''
 		},
@@ -2662,6 +2694,56 @@ export default {
    error dash is literally a `cn-kpi-card__value`, and two components showing
    the same failure at two different sizes is the drift this consolidation
    exists to remove. Only the colour differs: a failure is not a number. */
+/* The loading spinner in a box of the number's line height (no layout shift). */
+.cn-stat-widget__loading {
+	display: inline-flex;
+	align-items: center;
+	min-height: calc(var(--cn-kpi-value-line, 1.1) * 1em);
+}
+
+/* The place of a caption or note line that arrives with the data. */
+.cn-stat-widget__line--placeholder {
+	visibility: hidden;
+}
+
+/* Loading bones: the number and its caption in grey, pulsing as the widget
+ * placeholders do (css/widget-placeholder.css); no spinner. */
+.cn-stat-widget__bone {
+	display: inline-block;
+	visibility: visible;
+	border-radius: var(--border-radius, 3px);
+	background-color: var(--color-background-dark);
+	animation: cn-stat-widget-bone 1.8s ease-in-out infinite alternate;
+}
+
+.cn-stat-widget__bone--value {
+	width: 2.2em;
+	height: 0.8em;
+}
+
+.cn-stat-widget__bone--caption {
+	flex: 0 1 7em;
+	min-width: 3em;
+	height: 0.75em;
+	align-self: center;
+}
+
+@keyframes cn-stat-widget-bone {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0.55;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cn-stat-widget__bone {
+		animation: none;
+	}
+}
+
 .cn-stat-widget__error {
 	font-size: var(--cn-kpi-value-size, 2rem);
 	font-weight: var(--cn-kpi-value-weight, 700);

@@ -25,7 +25,10 @@
  *     (`"Edit {{label}}"`) is replaced by string interpolation. A `{{set:NAME}}`
  *     placeholder resolves against the manifest's shared `sets` registry, so a
  *     repeated field/column/sidebar block is declared once and shared. This is
- *     pure value replacement — NOT a merge model.
+ *     pure value replacement — NOT a merge model. An array element written
+ *     exactly as `"{{...param}}"` spreads the parameter's list into the
+ *     array (nothing when the optional parameter is absent), so a template
+ *     can leave room for an app's own cards, tabs or actions.
  *
  *  2. **Structural override (delta)** — an instantiation may carry an
  *     `override` object applied over the substituted page via the SAME
@@ -34,6 +37,11 @@
  *     DELTA over that base — the layered-versioned-app-deltas alignment. This
  *     module reuses `mergeManifestDelta` verbatim; it introduces NO second
  *     merge implementation.
+ *
+ * Library templates: an instantiation may name a template the library ships
+ * (`LIBRARY_PAGE_TEMPLATES`, ids prefixed `cn:`) without declaring it, so a
+ * page that several apps share (the organisation page) is written once. A
+ * manifest's own `pageTemplates[]` entry with the same id wins.
  *
  * Named errors: an instantiation referencing an unknown `templateRef`, omitting
  * a required template parameter, referencing an undeclared parameter, or
@@ -46,6 +54,7 @@
  * @module utils/expandPageTemplates
  */
 
+import { LIBRARY_PAGE_TEMPLATES } from '../pageTemplates/index.js'
 import { mergeManifestDelta } from './mergeManifestDelta.js'
 
 /**
@@ -55,6 +64,9 @@ import { mergeManifestDelta } from './mergeManifestDelta.js'
 const DROP = Symbol('cn-template-drop')
 
 const PLACEHOLDER_RE = /\{\{\s*([^}]+?)\s*\}\}/g
+
+/** An array element that spreads a list parameter: `"{{...name}}"`. */
+const SPREAD_RE = /^\{\{\s*\.\.\.\s*([^}]+?)\s*\}\}$/
 
 /**
  * Expand a manifest's `pageTemplates[]` + `pageInstances[]` into concrete
@@ -80,6 +92,7 @@ const PLACEHOLDER_RE = /\{\{\s*([^}]+?)\s*\}\}/g
  * @return {{ manifest: object, pages: object[], expandedCount: number, errors: string[] }}
  *   `manifest` is the new manifest with instantiations materialised into
  *   `pages[]`; `errors` is the (possibly empty) list of named expansion errors.
+ * @spec openspec/changes/organisation-page-template/specs/page-templates/spec.md#requirement-an-instantiation-may-name-a-library-template
  */
 export function expandPageTemplates(manifest, options = {}) {
 	const { throwOnError = false, stripTemplates = false } = options
@@ -94,7 +107,7 @@ export function expandPageTemplates(manifest, options = {}) {
 	}
 
 	const sets = isPlainObject(manifest.sets) ? manifest.sets : {}
-	const templateById = new Map()
+	const templateById = new Map(Object.entries(LIBRARY_PAGE_TEMPLATES))
 	for (const tpl of (templates || [])) {
 		if (isPlainObject(tpl) && typeof tpl.id === 'string') {
 			templateById.set(tpl.id, tpl)
@@ -179,6 +192,7 @@ export function expandPageTemplates(manifest, options = {}) {
  * @param {string[]} errors Accumulator for named errors.
  * @param {string} label Instantiation label for error messages.
  * @return {unknown} Substituted value, or the DROP sentinel.
+ * @spec openspec/changes/organisation-page-template/specs/page-templates/spec.md#requirement-a-list-parameter-spreads-into-an-array
  */
 function substitute(node, params, declared, sets, _sets, errors, label) {
 	if (typeof node === 'string') {
@@ -187,6 +201,16 @@ function substitute(node, params, declared, sets, _sets, errors, label) {
 	if (Array.isArray(node)) {
 		const out = []
 		for (const item of node) {
+			const spread = typeof item === 'string' ? item.match(SPREAD_RE) : null
+			if (spread) {
+				const v = resolveToken(spread[1], params, declared, sets, errors, label)
+				if (Array.isArray(v)) {
+					out.push(...v)
+				} else if (v !== DROP) {
+					out.push(v)
+				}
+				continue
+			}
 			const v = substitute(item, params, declared, sets, _sets, errors, label)
 			if (v !== DROP) {
 				out.push(v)

@@ -393,6 +393,10 @@ export default {
 			immediate: true,
 			handler(next, previous) {
 				if (this.pickPerRow && JSON.stringify(next) !== JSON.stringify(previous)) {
+					/**
+					 * @event score-change With `pickPerRow`, on mount and on every change.
+					 * @type {{ score: number, max: number, complete: boolean }}
+					 */
 					this.$emit('score-change', next)
 				}
 			},
@@ -582,7 +586,15 @@ export default {
 		pick(row, option) {
 			const rowId = this.rowId(row)
 			const previous = this.pickedKey(row)
+			/**
+			 * @event update:modelValue The whole new map after a cell changed (v-model).
+			 * @type {object}
+			 */
 			this.$emit('update:modelValue', { ...this.modelValue, [rowId]: option.key })
+			/**
+			 * @event cell-change One changed cell.
+			 * @type {{ rowId: string, columnKey: string, value: unknown, previous: unknown }}
+			 */
 			this.$emit('cell-change', { rowId, columnKey: option.key, value: option.key, previous })
 		},
 
@@ -616,6 +628,10 @@ export default {
 			const next = { ...this.modelValue }
 			delete next[rowId]
 			this.$emit('update:modelValue', next)
+			/**
+			 * @event remove-row A row's choice was cleared and the row taken out of the value.
+			 * @type {{ rowId: string, row: object }}
+			 */
 			this.$emit('remove-row', { rowId, row })
 			this.status = t('nextcloud-vue', 'Removed {row}.', { row: String(row[this.rowLabelKey] ?? '') })
 			const index = this.rows.indexOf(row)

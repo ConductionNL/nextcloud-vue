@@ -40,6 +40,7 @@ Instead of an OpenRegister `source`, the tile can bind to an arbitrary app REST 
 ```
 
 - `valueField` — dot-path into the payload for the displayed value (omitted = the payload itself).
+- `labelFrom` — dot-path into the payload whose text names the tile once read, for a label that is data rather than fixed text (a billing tile named after its month, "Oktober"). `label` stands while the payload loads and when the path is empty, so give both. The text is shown as the payload holds it, untranslated.
 - `previousField` — previous-period value → **trend sublabel** (arrow + percent-vs-previous, the pipelinq KPI contract), tinted good/bad by `goodDirection` (`'up'` default).
 - `deltaField` — a server-computed delta percent; wins over `previousField`.
 - `noPreviousText` — sublabel shown instead of the trend when `previousField` is set but the previous value is missing, not numeric or `0` (e.g. `"No earlier period to compare with"`). Translated like the other tile texts; omitted = no sublabel.

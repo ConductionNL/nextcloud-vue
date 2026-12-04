@@ -12,6 +12,27 @@
 		dialogClasses="cn-add-widget-modal"
 		:closeOnClickOutside="true"
 		@closing="onCancel">
+		<!-- Ready-made widgets the page offers (`config.userWidgets[]`): a
+		     widget the app has already configured, added as it is. -->
+		<section
+			v-if="showPresets"
+			class="cn-add-widget-modal__section cn-add-widget-modal__presets"
+			data-testid="cn-add-widget-modal-presets">
+			<h3 class="cn-add-widget-modal__section-title">
+				{{ t('nextcloud-vue', 'Ready-made widgets') }}
+			</h3>
+			<ul class="cn-add-widget-modal__preset-list">
+				<li v-for="preset in availablePresets" :key="preset.id">
+					<NcButton
+						variant="secondary"
+						:data-testid="`cn-add-widget-modal-preset-${preset.id}`"
+						@click="onPresetPick(preset)">
+						{{ preset.label }}
+					</NcButton>
+				</li>
+			</ul>
+		</section>
+
 		<!-- Type selector: shown only in pure-create mode (no preselected
 		     type, no editing widget). -->
 		<div v-if="showTypeSelect" class="cn-add-widget-modal__type">
@@ -78,35 +99,13 @@
 		<!-- The language the text fields edit (board LpWidgetInstellen), only
 		     when the dashboard has more than one language. Every other
 		     control is the same for every language. -->
-		<div
+		<CnLanguageSwitch
 			v-if="showLanguageSwitch"
-			class="cn-add-widget-modal__languages"
-			data-testid="cn-add-widget-modal-languages">
-			<span :id="languageSwitchLabelId" class="cn-add-widget-modal__languages-label">
-				{{ t('nextcloud-vue', 'Language of the texts') }}
-			</span>
-			<div
-				role="group"
-				class="cn-add-widget-modal__languages-switch"
-				:aria-labelledby="languageSwitchLabelId"
-				@keydown="onLanguageKeydown">
-				<button
-					v-for="language in languageOptions"
-					:key="language.code"
-					ref="languageButtons"
-					type="button"
-					class="cn-add-widget-modal__language"
-					:class="{ 'cn-add-widget-modal__language--active': language.code === languageState.active }"
-					:aria-pressed="language.code === languageState.active ? 'true' : 'false'"
-					:tabindex="language.code === languageState.active ? 0 : -1"
-					:data-testid="`cn-add-widget-modal-language-${language.code}`"
-					@click="activeLanguage = language.code">
-					<span class="cn-add-widget-modal__language-name">{{ language.name }}</span>
-					<span class="cn-add-widget-modal__language-meta">{{ language.meta }}</span>
-				</button>
-			</div>
-			<span class="cn-add-widget-modal__languages-help">{{ languageSwitchHelp }}</span>
-		</div>
+			v-model="activeLanguage"
+			:options="languageOptions"
+			:primary="languageState.primary"
+			:help="languageSwitchHelp"
+			testIdPrefix="cn-add-widget-modal" />
 
 		<!-- Active per-type sub-form. Driven by `<component :is>` from the
 		     shared registry; sub-forms expose `validate()` and either an
@@ -245,6 +244,7 @@ import Close from 'vue-material-design-icons/Close.vue'
 import CnColorPicker from '../components/CnColorPicker/CnColorPicker.vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
+import CnLanguageSwitch from '../components/CnLanguageSwitch/CnLanguageSwitch.vue'
 import CnTranslatableTextField from '../components/CnTranslatableTextField/CnTranslatableTextField.vue'
 import CnWidgetIcon from '../components/CnWidgetGrid/CnWidgetIcon.vue'
 import {
@@ -289,6 +289,7 @@ export default {
 		Check,
 		Close,
 		CnIconBrowser,
+		CnLanguageSwitch,
 		CnColorPicker,
 		CnWidgetIcon,
 	},
@@ -447,8 +448,8 @@ export default {
 		},
 
 		/**
-		 * The hosting page's config, read for `userWidgets[]` when
-		 * `userAddableOnly` is on.
+		 * The hosting page's config, read for `userWidgets[]`: its ready-made
+		 * widgets are offered above the type picker in pure-create mode.
 		 *
 		 * @type {object|null}
 		 */
@@ -537,7 +538,6 @@ export default {
 			// existing widget only enables Save once something actually changed.
 			initialSnapshot: '',
 			titleId: `cn-add-widget-modal-title-${++titleIdCounter}`,
-			languageSwitchLabelId: `cn-add-widget-modal-languages-${titleIdCounter}`,
 			typeSelectId: `cn-add-widget-modal-type-${++selectIdCounter}`,
 			// Widget chrome (title / background / icon) edited in the same modal
 			// as the per-type content and emitted back under `payload.chrome`.
@@ -580,7 +580,18 @@ export default {
 		 * @return {Array<object>} The offerable presets.
 		 */
 		availablePresets() {
-			return this.userAddableOnly ? userWidgetPresets(this.pageConfig) : []
+			return userWidgetPresets(this.pageConfig)
+		},
+
+		/**
+		 * Whether the ready-made widgets are shown: in pure-create mode, when
+		 * the page offers at least one.
+		 *
+		 * @return {boolean} true when the preset list renders.
+		 * @spec openspec/changes/buildiq-adds-page-presets/specs/buildiq-adds-page-presets/spec.md
+		 */
+		showPresets() {
+			return this.showTypeSelect && this.availablePresets.length > 0
 		},
 
 		/**
@@ -1065,35 +1076,6 @@ export default {
 		},
 
 		/**
-		 * Move between the language buttons with the arrow keys, Home and End.
-		 *
-		 * @param {KeyboardEvent} event The keydown event.
-		 * @return {void}
-		 */
-		onLanguageKeydown(event) {
-			const codes = this.languageOptions.map((option) => option.code)
-			const index = codes.indexOf(this.languageState?.active)
-			const moves = {
-				ArrowRight: index + 1,
-				ArrowDown: index + 1,
-				ArrowLeft: index - 1,
-				ArrowUp: index - 1,
-				Home: 0,
-				End: codes.length - 1,
-			}
-			if (!(event.key in moves) || codes.length === 0) {
-				return
-			}
-			event.preventDefault()
-			const next = (moves[event.key] + codes.length) % codes.length
-			this.activeLanguage = codes[next]
-			this.$nextTick(() => {
-				const buttons = this.$refs.languageButtons || []
-				buttons[next]?.focus?.()
-			})
-		},
-
-		/**
 		 * Mirror a sub-form `update:content` payload into the composable state
 		 * (so `assembleContent()` can fall back to it) and bump the validation
 		 * tick so the submit button enables/disables reactively on input.
@@ -1141,6 +1123,33 @@ export default {
 			if (this.show && event.key === 'Escape') {
 				this.$emit('close')
 			}
+		},
+
+		/**
+		 * Add a ready-made widget as the page declares it: its type, content,
+		 * title and icon, in one step. The content is copied, so adding the
+		 * same preset twice does not share one object between two widgets.
+		 *
+		 * @param {{ id: string, kind: string, label: string, widget: object }} preset The picked preset.
+		 * @return {void}
+		 * @spec openspec/changes/buildiq-adds-page-presets/specs/buildiq-adds-page-presets/spec.md
+		 */
+		onPresetPick(preset) {
+			const widget = preset && preset.widget && typeof preset.widget === 'object' ? preset.widget : {}
+			const content = widget.content && typeof widget.content === 'object'
+				? JSON.parse(JSON.stringify(widget.content))
+				: {}
+			this.$emit('submit', {
+				type: widget.type || preset.kind,
+				content,
+				chrome: {
+					showTitle: typeof widget.showTitle === 'boolean' ? widget.showTitle : undefined,
+					customTitle: widget.title || preset.label,
+					customIcon: widget.icon || '',
+					backgroundColor: '',
+				},
+				preset: preset.id,
+			})
 		},
 
 		/**
@@ -1212,68 +1221,13 @@ export default {
 </script>
 
 <style scoped>
-.cn-add-widget-modal__languages {
+.cn-add-widget-modal__preset-list {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
-	gap: 10px 14px;
-	padding: 12px 14px;
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-large);
-	background: var(--color-background-hover);
-}
-
-.cn-add-widget-modal__languages-label {
-	font-size: 14px;
-	font-weight: 600;
-}
-
-.cn-add-widget-modal__languages-switch {
-	display: inline-flex;
-	overflow: hidden;
-	border: 1px solid var(--color-border-maxcontrast);
-	border-radius: var(--border-radius-element, 8px);
-}
-
-.cn-add-widget-modal__language {
-	display: inline-flex;
-	align-items: center;
 	gap: 8px;
-	min-height: 36px;
 	margin: 0;
-	padding: 0 14px;
-	border: 0;
-	border-radius: 0;
-	background: var(--color-main-background);
-	color: var(--color-main-text);
-	font-size: 14px;
-	font-weight: 600;
-	white-space: nowrap;
-	cursor: pointer;
-}
-
-.cn-add-widget-modal__language + .cn-add-widget-modal__language {
-	border-inline-start: 1px solid var(--color-border-maxcontrast);
-}
-
-.cn-add-widget-modal__language--active {
-	background: var(--color-primary-element);
-	color: var(--color-primary-element-text);
-}
-
-.cn-add-widget-modal__language:focus-visible {
-	outline: 2px solid var(--color-main-text);
-	outline-offset: -4px;
-}
-
-.cn-add-widget-modal__language-meta {
-	font-size: 12px;
-	font-weight: 500;
-}
-
-.cn-add-widget-modal__languages-help {
-	color: var(--color-text-maxcontrast);
-	font-size: 13px;
+	padding: 0;
+	list-style: none;
 }
 
 .cn-add-widget-modal__type {
@@ -1312,10 +1266,11 @@ export default {
 
 .cn-add-widget-modal__form {
 	overflow-y: auto;
-	/* Prefer a roomy ~340px for the type-specific fields (data-driven widgets
-	   carry tall forms — columns, thresholds, data source); still shrinks with
-	   its own scroll on short viewports so the Appearance + actions stay visible. */
-	flex: 1 1 340px;
+	/* The type's fields take their own height, as the set-up boards draw the
+	   whole form (LpWidgetInstellen, LpMenuWidgetInstellen); only when the
+	   window reaches the viewport's height does this part scroll, so the
+	   Appearance and the actions stay visible. */
+	flex: 1 1 auto;
 	min-height: 0;
 }
 

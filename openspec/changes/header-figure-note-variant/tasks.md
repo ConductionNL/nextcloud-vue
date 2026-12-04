@@ -1,0 +1,3 @@
+- [x] CnHeaderWidget: muted colour only for lines without a variant
+- [x] jest spec CnHeaderWidgetFigureNoteVariant
+- [ ] launchpad lock bump; re-measure kvk/LpTeamLead

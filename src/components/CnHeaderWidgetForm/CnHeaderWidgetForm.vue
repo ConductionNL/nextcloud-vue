@@ -184,6 +184,25 @@
 				:clearable="false"
 				@update:modelValue="updateCta('style', $event)" />
 		</fieldset>
+
+		<!-- The texts of the figures beside the greeting (`content.figures`);
+		     their sources are set in the stored content, not here. -->
+		<fieldset v-if="figures.length > 0" class="cn-header-widget-form__fieldset">
+			<legend class="cn-header-widget-form__legend">
+				{{ t('nextcloud-vue', 'Figures beside the greeting') }}
+			</legend>
+
+			<template v-for="(figure, index) in figures" :key="index">
+				<CnTranslatableTextField
+					:modelValue="figureText(figure.caption)"
+					:label="t('nextcloud-vue', 'Figure {number}: caption', { number: index + 1 })"
+					@update:modelValue="updateFigure(index, 'caption', $event)" />
+				<CnTranslatableTextField
+					:modelValue="figureText(figure.label)"
+					:label="t('nextcloud-vue', 'Figure {number}: label (optional)', { number: index + 1 })"
+					@update:modelValue="updateFigure(index, 'label', $event)" />
+			</template>
+		</fieldset>
 	</div>
 </template>
 
@@ -222,7 +241,7 @@ const DEFAULT_CONTENT = Object.freeze({
  * `showWeek`, `greetingLine`, `kicker` or `emblem`) is kept as it was, so
  * editing a header never turns it back into a plain one.
  */
-const FORM_KEYS = Object.freeze([...Object.keys(DEFAULT_CONTENT), 'greeting', 'showDate', 'plain', 'overlayMode'])
+const FORM_KEYS = Object.freeze([...Object.keys(DEFAULT_CONTENT), 'greeting', 'showDate', 'plain', 'overlayMode', 'figures'])
 
 /**
  * The stored content keys the form has no field for.
@@ -391,6 +410,8 @@ export default {
 			pendingFile: null,
 			// Stored keys the form has no field for, written back unchanged.
 			keptContent: keptContent(initial),
+			// Stored figures, edited for their texts only; non-objects stay as written.
+			figures: Array.isArray(initial.figures) ? initial.figures.map((figure) => (figure && typeof figure === 'object' && !Array.isArray(figure) ? { ...figure } : figure)) : [],
 		}
 	},
 
@@ -512,6 +533,7 @@ export default {
 				verticalAlign: this.verticalAlign,
 				height: this.height,
 				cta: this.ctaPayload,
+				...(this.figures.length > 0 ? { figures: this.figures } : {}),
 			}
 		},
 	},
@@ -614,6 +636,33 @@ export default {
 			if (this.$refs.fileInput) {
 				this.$refs.fileInput.value = ''
 			}
+		},
+
+		/**
+		 * The text a figure field edits: a stored text or language map, else empty.
+		 *
+		 * @param {unknown} value The stored caption or label.
+		 * @return {string|object}
+		 */
+		figureText(value) {
+			return asWidgetText(value)
+		},
+
+		/**
+		 * Set a figure's caption or label and re-emit.
+		 *
+		 * @param {number} index The figure's position.
+		 * @param {string} field `caption` or `label`.
+		 * @param {string|object} value The new text.
+		 * @return {void}
+		 */
+		updateFigure(index, field, value) {
+			const figure = this.figures[index]
+			if (!figure || typeof figure !== 'object') {
+				return
+			}
+			this.figures.splice(index, 1, { ...figure, [field]: value })
+			this.$emit('update:content', this.assembledContent)
 		},
 
 		/**

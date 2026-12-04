@@ -5,8 +5,8 @@
 <template>
 	<div class="cn-stacked-bar" :class="{ 'cn-stacked-bar--inset': inset, 'cn-stacked-bar--compact': compact }" data-testid="cn-stacked-bar">
 		<div v-if="isLoading" class="cn-stacked-bar__state" role="status">
-			<NcLoadingIcon :size="20" />
-			<span>{{ loadingLabel }}</span>
+			<CnWidgetPlaceholder shape="lines" :count="2" />
+			<span class="hidden-visually">{{ loadingLabel }}</span>
 		</div>
 		<p v-else-if="loadError" class="cn-stacked-bar__state" role="status">
 			{{ errorLabel }}
@@ -58,9 +58,9 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcLoadingIcon } from '@nextcloud/vue'
 import { inject, isRef } from 'vue'
 import CnWidgetEmptyState from '../CnWidgetEmptyState/CnWidgetEmptyState.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { useEndpointSource } from '../../composables/useEndpointSource.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { fetchGroupedCounts } from '../../utils/fetchAggregate.js'
@@ -150,7 +150,7 @@ export function rampColor(index, count) {
 export default {
 	name: 'CnStackedBarWidget',
 
-	components: { CnWidgetEmptyState, NcLoadingIcon },
+	components: { CnWidgetPlaceholder, CnWidgetEmptyState },
 
 	mixins: [widgetLoaded],
 

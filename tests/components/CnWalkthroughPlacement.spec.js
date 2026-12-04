@@ -78,3 +78,28 @@ describe('CnWalkthrough coachmark placement', () => {
 		expect(source).toMatch(/\.cn-walkthrough--board \.cn-walkthrough__card \{[^}]*width: 360px;/)
 	})
 })
+
+describe('CnWalkthrough coachmark beside an anchor', () => {
+	it('sets a right card beside the anchor\'s right edge, at the target\'s top', () => {
+		Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 })
+		Object.defineProperty(window, 'innerHeight', { configurable: true, value: 760 })
+		const ctx = {
+			$refs: { card: { offsetWidth: 340, offsetHeight: 330 } },
+			rect: { top: 186, left: 345, width: 180, height: 84 },
+			anchorRect: { top: 70, left: 161, width: 718, height: 437 },
+			_hostOffset: { top: 0, left: 0 },
+			step: { placement: 'right' },
+			focusCard: jest.fn(),
+			cardPlacement: null,
+			cardPos: null,
+		}
+		CnWalkthrough.methods.placeCard.call(ctx)
+		expect(ctx.cardPlacement).toBe('right')
+		expect(ctx.cardPos).toEqual({ top: 186, left: 161 + 718 + 12 })
+	})
+
+	it('places beside the target when the step has no anchor', () => {
+		const ctx = place({ rect: { top: 186, left: 345, width: 180, height: 84 }, placement: 'right', vw: 1440, vh: 760, card: { w: 340, h: 330 } })
+		expect(ctx.cardPos.left).toBe(345 + 180 + 12)
+	})
+})

@@ -37,8 +37,8 @@ describe('headerFields helpers', () => {
 	it('normalises strings and objects, dropping unusable entries', () => {
 		expect(normalizeHeaderFields(['identifier', { key: 'status', format: 'badge' }, '', { format: 'text' }, { key: 'x', format: 'nope' }, 'identifier']))
 			.toEqual([
-				{ key: 'identifier', format: 'text', labelField: '', colorField: '', warnWhenPast: false },
-				{ key: 'status', format: 'badge', labelField: '', colorField: '', warnWhenPast: false },
+				{ key: 'identifier', format: 'text', labelField: '', colorField: '', warnWhenPast: false, widgetProps: {}, visibleWhen: null, text: '' },
+				{ key: 'status', format: 'badge', labelField: '', colorField: '', warnWhenPast: false, widgetProps: {}, visibleWhen: null, text: '' },
 			])
 	})
 
@@ -166,7 +166,7 @@ describe('headerFields strong format (DqTenant "waterland")', () => {
 
 	it('accepts the strong format in a v2 manifest', () => {
 		const schema = require('../../src/schemas/app-manifest-v2.schema.json')
-		expect(JSON.stringify(schema)).toContain('"enum":["text","mono","badge","user","date","strong","pill"]')
+		expect(JSON.stringify(schema)).toContain('"enum":["text","mono","badge","user","date","strong","pill","steps"]')
 	})
 })
 
@@ -187,7 +187,7 @@ describe('headerFields pill format (DqTenant slug "waterland")', () => {
 
 	it('accepts the pill format in a v2 manifest', () => {
 		const schema = require('../../src/schemas/app-manifest-v2.schema.json')
-		expect(JSON.stringify(schema)).toContain('"enum":["text","mono","badge","user","date","strong","pill"]')
+		expect(JSON.stringify(schema)).toContain('"enum":["text","mono","badge","user","date","strong","pill","steps"]')
 		const page = { id: 'organisation', route: '/organisations/:id', type: 'detail', title: 'Organisation', config: { register: 'dossiq', schema: 'tenant', headerFields: [{ key: 'slug', format: 'pill' }] } }
 		expect(validateManifestV2({ $schema: 'https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json', version: '2.0.0', menu: [], pages: [page] }).valid).toBe(true)
 	})

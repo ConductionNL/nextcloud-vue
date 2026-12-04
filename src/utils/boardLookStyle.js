@@ -27,6 +27,16 @@
  * bundle the library source get every rule in one sheet, as before; there
  * this is a no-op apart from the flag.
  *
+ * Overlays that Nextcloud teleports to `<body>` (menus, dropdowns, the modal
+ * mask) follow the board look while a board-look surface is on the page and
+ * no Nextcloud-look surface is. The rules used to say that with
+ * `body:has(.cn-look-board):not(:has(.cn-look-nextcloud))`; a `<body>` that is
+ * a `:has()` subject makes every DOM insert restyle the whole page (a
+ * LaunchPad workspace load: ~4,000 extra elements restyled, ~90 ms). The
+ * rules now start with `html[data-cn-board-look][data-cn-board-overlays]`
+ * (the same specificity), and {@link watchBoardOverlays} keeps
+ * {@link BOARD_OVERLAY_FLAG} equal to that condition.
+ *
  * @module utils/boardLookStyle
  */
 
@@ -38,6 +48,61 @@ import { BOARD_LOOK_BUILT, BOARD_LOOK_CSS } from './boardLookSheet.js'
  * @type {string}
  */
 export const BOARD_LOOK_FLAG = 'data-cn-board-look'
+
+/**
+ * The attribute on `<html>` that says teleported overlays follow the board
+ * look: a `.cn-look-board` surface is on the page and no `.cn-look-nextcloud` one.
+ *
+ * @type {string}
+ */
+export const BOARD_OVERLAY_FLAG = 'data-cn-board-overlays'
+
+/** Documents whose overlay flag is already watched. */
+const watched = new WeakSet()
+
+/**
+ * Set or clear {@link BOARD_OVERLAY_FLAG} from the surfaces on the page now.
+ *
+ * @param {Document} target The document.
+ * @return {boolean} Whether the flag is set.
+ * @spec openspec/changes/board-overlay-flag/specs/library-stylesheet/spec.md#requirement-teleported-overlays-follow-the-board-look-without-a-body-has-rule
+ */
+export function syncBoardOverlayFlag(target) {
+	const on = Boolean(target.querySelector('.cn-look-board')) && !target.querySelector('.cn-look-nextcloud')
+	const root = target.documentElement
+	if (on !== root.hasAttribute(BOARD_OVERLAY_FLAG)) {
+		root.toggleAttribute(BOARD_OVERLAY_FLAG, on)
+	}
+	return on
+}
+
+/**
+ * Keep {@link BOARD_OVERLAY_FLAG} in step with the page: once now, then after
+ * every batch of DOM changes that adds, removes or reclasses an element. The
+ * observer runs before the browser renders, so an overlay never paints in the
+ * wrong look. Idempotent per document.
+ *
+ * @param {Document} target The document.
+ * @return {boolean} True when this call started watching.
+ * @spec openspec/changes/board-overlay-flag/specs/library-stylesheet/spec.md#requirement-teleported-overlays-follow-the-board-look-without-a-body-has-rule
+ */
+export function watchBoardOverlays(target) {
+	if (!target || !target.documentElement || watched.has(target)) {
+		return false
+	}
+	watched.add(target)
+	syncBoardOverlayFlag(target)
+	const View = target.defaultView
+	if (View && typeof View.MutationObserver === 'function') {
+		new View.MutationObserver(() => syncBoardOverlayFlag(target)).observe(target.documentElement, {
+			subtree: true,
+			childList: true,
+			attributes: true,
+			attributeFilter: ['class'],
+		})
+	}
+	return true
+}
 
 /**
  * Switch the board-look rules on for this page. Idempotent and cheap after the first call.
@@ -52,6 +117,7 @@ export function enableBoardLookStyle(doc) {
 		return false
 	}
 	const root = target.documentElement
+	watchBoardOverlays(target)
 	if (root.hasAttribute(BOARD_LOOK_FLAG)) {
 		return false
 	}

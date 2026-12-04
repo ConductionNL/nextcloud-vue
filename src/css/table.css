@@ -143,7 +143,8 @@
 
    The cap is a variable: widen it, narrow it, or lift it with
    `--cn-table-cell-max-width: none`. Per-column control is finer still — a
-   declared `width` is an inline style and wins over both.
+   declared `width` is an inline style on both the header and the body cell
+   (as `width` and `max-width`) and wins over both.
 
    IT DOES NOT DECIDE WHO GETS THE SURPLUS, and cannot. `table-layout: auto`
    shares spare width content-blind, and single-line cells give it no signal at
@@ -301,6 +302,23 @@
 .cn-data-table--fit th,
 .cn-data-table--fit td {
 	width: 1%;
+}
+
+/* A head beside the growing column keeps its label whole: the label of a
+   sortable head may shrink to fit its cell, and under `width: 1%` the cell
+   was only as wide as its values, so a list fitted to the page (decidiq's
+   Besluiten, CnIndexPage `fitWidth`) cut "Fase" to "F". */
+.cn-data-table--fit th:not(.cn-table-col--grow) {
+	white-space: nowrap;
+}
+
+.cn-data-table--fit th:not(.cn-table-col--grow) .cn-table-header__sort {
+	max-width: none;
+}
+
+.cn-data-table--fit th:not(.cn-table-col--grow) .cn-table-header__sort > span:first-child {
+	flex-shrink: 0;
+	overflow: visible;
 }
 
 .cn-data-table--fit th.cn-table-col--grow,
@@ -638,6 +656,33 @@
 /* The handle before a reorderable row's name: a muted 16px grip 10px before
    it. It floats, so a name that wraps in a narrow cell wraps beside the grip
    instead of dropping under it. */
+/* A row mark (CnDataTable `rowMark`): a 4px bar at the row's start in the
+   colour of its state; the first cell's text starts 12px after it. */
+.cn-data-table td.cn-table-col--marked {
+	position: relative;
+	padding-inline-start: calc(var(--cn-row-mark-width, 4px) + var(--cn-row-mark-gap, 12px));
+}
+
+.cn-table-row__mark {
+	position: absolute;
+	inset-block: var(--cn-row-mark-inset, 8px);
+	inset-inline-start: 0;
+	width: var(--cn-row-mark-width, 4px);
+	background-color: var(--cn-row-mark-ok, var(--color-primary-element));
+}
+
+.cn-table-row__mark--overdue {
+	background-color: var(--cn-row-mark-overdue, var(--color-error));
+}
+
+.cn-table-row__mark--soon {
+	background-color: var(--cn-row-mark-soon, var(--color-warning));
+}
+
+.cn-table-row__mark--muted {
+	background-color: var(--cn-row-mark-muted, var(--color-text-maxcontrast));
+}
+
 .cn-table-row__handle {
 	display: inline-flex;
 	float: inline-start;
@@ -663,7 +708,9 @@
 
 .cn-table-row--selected {
 	background-color: var(--color-primary-light);
-	box-shadow: inset 3px 0 0 0 var(--color-primary);
+	/* The rail: 3px in the primary colour unless a token set says otherwise
+	   (`--cn-table-row-selected-rail-width`, -color; board frankendesk/DqCases 2px). */
+	box-shadow: inset var(--cn-table-row-selected-rail-width, 3px) 0 0 0 var(--cn-table-row-selected-rail-color, var(--color-primary));
 }
 
 .cn-table-row--selected:hover {
@@ -748,6 +795,11 @@
 	padding: calc(12 * var(--default-grid-baseline));
 }
 
+.cn-table-loading--placeholder {
+	padding: 0;
+	text-align: start;
+}
+
 .cn-table-loading p {
 	margin-top: calc(5 * var(--default-grid-baseline));
 	color: var(--color-text-maxcontrast);
@@ -761,6 +813,32 @@
 	white-space: normal;
 	padding: 0 0 calc(2 * var(--default-grid-baseline)) calc(6 * var(--default-grid-baseline));
 	border-bottom: 1px solid var(--color-border);
+}
+
+/* Section head (`rowGroups`): the group's title, description and meta line
+   across the full width, set apart from the section before it. Not a data
+   row: no hover, its text wraps. */
+.cn-data-table .cn-table-group > td {
+	max-width: none;
+	white-space: normal;
+	padding: calc(4 * var(--default-grid-baseline)) calc(3 * var(--default-grid-baseline)) calc(2 * var(--default-grid-baseline));
+	background: var(--color-main-background);
+	border-top: calc(2 * var(--default-grid-baseline)) solid var(--color-background-dark);
+	border-bottom: 1px solid var(--color-border);
+}
+
+.cn-data-table tbody > .cn-table-group:first-child > td {
+	border-top: none;
+}
+
+.cn-table-group__title {
+	margin: 0;
+}
+
+.cn-table-group__description,
+.cn-table-group__meta {
+	display: block;
+	color: var(--color-text-maxcontrast);
 }
 
 /* Empty State (inside table) */

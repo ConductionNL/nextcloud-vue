@@ -199,6 +199,10 @@ export default {
 			try {
 				const { data } = await axios.put(generateUrl(DELIVERY_WINDOW_PATH), this.body())
 				this.apply(data)
+				/**
+				 * @event saved The quiet hours were saved; the payload is the server's answer.
+				 * @type {object}
+				 */
 				this.$emit('saved', data)
 			} catch (error) {
 				const status = error?.response?.status

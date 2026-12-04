@@ -5,22 +5,24 @@
 
 <template>
 	<CnNextStepCard
-		v-if="step"
+		v-if="step && items.length > 0"
 		:title="filled(step.title)"
-		:items="step.items"
+		:items="items"
 		:after="filled(step.after)" />
 </template>
 
 <script>
 import CnNextStepCard from './CnNextStepCard.vue'
-import { resolveNextStep } from '../../utils/detailActionModel.js'
+import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
+import { nextStepSourceOf, resolveNextStep } from '../../utils/detailActionModel.js'
 import { firstFilled } from '../../utils/fillTemplate.js'
 
 /**
  * CnNextStepWidget: the `next-step` detail widget type.
  *
  * Renders CnNextStepCard for the bound record's stage from
- * `content: { field?, stages: { <stage>: { title?, checklist, after? } } }`.
+ * `content: { field?, stages: { <stage>: { title?, checklist, after?, source? } } }`.
+ * Labels take `{path}` tokens; a stage's `source` endpoint answers under `@source`.
  * The checklist only: the page's own primary button stays where the page
  * puts it. Resolved by its registry key, and exported for an app that renders it itself.
  */
@@ -45,7 +47,45 @@ export default {
 		},
 	},
 
+	data() {
+		return {
+			/** What the stage's `source` answered, or null while unknown. */
+			sourceAnswer: null,
+			sourceSeq: 0,
+		}
+	},
+
 	computed: {
+		/**
+		 * The stage's `source`, or null.
+		 *
+		 * @return {object|null}
+		 */
+		source() {
+			return nextStepSourceOf(this.content, this.objectData)
+		},
+
+		/**
+		 * The record the card reads, with the source's answer under `@source`.
+		 *
+		 * @return {object|null}
+		 * @spec openspec/changes/next-step-checklist-tokens/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-checklist-item-can-name-record-fields-and-counts
+		 */
+		record() {
+			return this.sourceAnswer === null ? this.objectData : { ...(this.objectData || {}), '@source': this.sourceAnswer }
+		},
+
+		/**
+		 * The checklist with its tokens filled; an item none of whose candidates fills is left out.
+		 *
+		 * @return {Array<object>}
+		 */
+		items() {
+			return (this.step ? this.step.items : [])
+				.map((item) => ({ ...item, label: this.filled(item.label), hint: this.filled(item.hint) }))
+				.filter((item) => item.label !== '')
+		},
+
 		/**
 		 * The card for the record's stage.
 		 *
@@ -53,7 +93,16 @@ export default {
 		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
 		 */
 		step() {
-			return resolveNextStep(this.content, this.objectData)
+			return resolveNextStep(this.content, this.record)
+		},
+	},
+
+	watch: {
+		source: {
+			immediate: true,
+			handler() {
+				this.readSource()
+			},
 		},
 	},
 
@@ -67,7 +116,26 @@ export default {
 		 * @spec openspec/changes/next-step-title-tokens/specs/next-step-title-tokens/spec.md#requirement-a-what-now-title-can-name-record-fields
 		 */
 		filled(text) {
-			return firstFilled(text, this.objectData)
+			return firstFilled(text, this.record)
+		},
+
+		/**
+		 * Read the stage's `source`; a failed read leaves the card on the record alone.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/next-step-checklist-tokens/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
+		 */
+		async readSource() {
+			const seq = ++this.sourceSeq
+			const objectId = this.objectData ? (this.objectData.id || this.objectData.uuid || null) : null
+			if (!this.source || !objectId) {
+				this.sourceAnswer = null
+				return
+			}
+			const answer = await fetchEndpointSource(this.source, { objectId, object: this.objectData }, { force: true }).catch(() => null)
+			if (seq === this.sourceSeq) {
+				this.sourceAnswer = answer === undefined ? null : answer
+			}
 		},
 	},
 }

@@ -14,6 +14,26 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 { "id": "activity", "type": "nc-widget", "content": { "widgetId": "activity", "limit": 4, "excludeApps": ["systemtags"] } }
 ```
 
+## Marked rows (`itemLayout: 'marked'`)
+
+`itemLayout: 'marked'` draws each item as a straight 4px bar, the title on one line (ellipsis) and the subtitle as a grey meta line, rows ruled apart, without the item's icon, avatar or thumbnail (a file preview that fails to load no longer shows as a broken image). The bar takes `--cn-nc-widget-item-mark-color`, else the primary colour; set it per placement through `styleConfig.cssVars`. The list then comes from the items API, never the native rendering. Without the option nothing changes.
+
+```json
+{ "id": "files", "type": "nc-widget", "content": { "widgetId": "recommendations", "limit": 3, "itemLayout": "marked" } }
+```
+
+## Item lines from templates (`itemTitle`, `itemMeta`)
+
+`itemTitle` and `itemMeta` write an item's title line and grey line from templates (a string, or a list of fallbacks where the first that fills wins), with the same tokens and formats as a table column template. `{since}` is the moment of the item's numeric `sinceId` (Unix seconds), which Mail and Recommendations set. A title template that does not fill falls back to the item's title; a meta template that does not fill leaves the grey line out. The list then comes from the items API. Without the options nothing changes.
+
+```json
+{ "widgetId": "mail-unread", "itemLayout": "marked", "itemTitle": ["{title}: {subtitle}", "{title}"], "itemMeta": "{since|relative:time-today}" }
+```
+
+`{since|relative:time-today}` reads "today, 08:52" for today and "yesterday" or the short date after that; `{since|ago}` reads "20 min ago", "this morning", "yesterday".
+
+`itemSort: 'newest'` lists the items newest first by that same moment (items without one last), whatever order the app sent them in.
+
 ## Fitting a dashboard cell (`limit`)
 
 A native widget draws as many items as it has, so in a short dashboard cell its list scrolls inside the cell. `limit` caps the list: the widget then reads its items from the items API (falling back to the native rendering when the API has none) and draws at most that many, with a "Show all" link under them to `showAllUrl`, else the page the widget names itself. Pick the limit by the cell: a vertical item takes about 52px (a 32px icon, 4px padding, 8px gap), the link about 36px.

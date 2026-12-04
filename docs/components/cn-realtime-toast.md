@@ -14,7 +14,7 @@ On an index page: `config.realtime: { "url": "/apps/dossiq/api/cases/changes", "
 |------|------|---------|-------------|
 | `source` | Object | `null` | `{ url, interval?, sinceParam? }`: poll `GET <url>?since=<now>` every `interval` ms (default 15000, at least 2000). The answer is `{ changes: [{ id, actor, actorId, text, at }], now }`; the first poll only learns `now`. |
 | `channel` | String | `''` | Or listen on this `@nextcloud/event-bus` channel; each payload is one change. |
-| `titleTemplate` | String | `''` | The title with `{actor}`, through the host translate. Default "Just updated by {actor}". |
+| `titleTemplate` | String | `''` | The title with `{actor}`, through the host translate. Default "Just updated by \{actor\}". |
 | `textField` | String | `text` | Where the change's text is read. |
 | `actorField` | String | `actor` | Where the actor's name is read. |
 | `refreshOnChange` | Boolean | `true` | Emit `cn:page:refresh` on a change, so the page's lists read again. |

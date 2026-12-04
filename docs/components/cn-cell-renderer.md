@@ -82,7 +82,7 @@ Without a user id the cell shows the initials of the name, such as "PV" for "Pie
 }
 ```
 
-Each rule compares the number of days until the date: `0` is today, a negative number is overdue. The first rule that matches wins. `variant` is `success`, `warning`, `error` or `default`. A date that matched a rule is also set in a heavier weight, so the signal does not rest on colour alone. The same rules are available as [`resolveDateVariant`](../utilities/resolve-date-variant.md), for a board card or any other place a deadline shows.
+Each rule compares the number of days until the date: `0` is today, a negative number is overdue. The first rule that matches wins. `variant` is `success`, `warning`, `error` or `default`. A date that matched a rule is also set in a heavier weight, so the signal does not rest on colour alone. A surrounding element can recolour a variant with `--cn-cell-date-success-color`, `--cn-cell-date-warning-color` or `--cn-cell-date-error-color` (for a widget: `styleConfig.cssVars`); unset, the Nextcloud text colour of that variant is used. The same rules are available as [`resolveDateVariant`](../utilities/resolve-date-variant.md), for a board card or any other place a deadline shows.
 
 Under the board look (`look: "board"`) a date cell, the `"date"` widget without `showTime` or `timeOnly` and a schema `date` / `date-time` property alike, reads the board's short form: day and short month in the user's language ("5 okt"), with the year only outside the current year ("14 feb 2024"). The full date is the tooltip. Without the look nothing changes.
 
@@ -93,6 +93,25 @@ Under the board look (`look: "board"`) a date cell, the `"date"` widget without 
 ```
 
 A cell that matched a rule is set in weight 600; under the board look every age cell is. The full date and time is the tooltip.
+
+## Next action cells
+
+`widget: "nextAction"` draws the step a row asks for next as a small tertiary button ("Rappel sturen"), so a list of records at risk says what to do about each one. `widgetProps.rules` is a list tried in order; the first whose `when` holds for the row names the action. `when` is the local `visibleWhen` grammar (`field`, `op`, `value`, `all`, `any`, `@today`). A rule without `when` always applies, so it works as the last, default entry. Without a matching rule the cell's own value is the label, and an empty value draws nothing.
+
+Each rule (or `widgetProps` itself, as the default for every rule) says where the button goes: `route` + `params` (a manifest page, params map route param to row field, default `{ id: row[rowKey] }`) or `href` with `{field}` tokens filled from the row; an unsafe result (`javascript:`) draws plain text. A label goes through the host's translate and then takes `{field}` tokens. A click does not reach the row.
+
+```json
+{ "key": "nextAction", "label": "Actie", "widget": "nextAction", "widgetProps": {
+  "href": "/apps/dossiq/#/cases/{id}",
+  "rules": [
+    { "when": { "field": "pauseWaitingOn", "op": "notEmpty" }, "label": "Rappel sturen" },
+    { "when": { "field": "deadline", "op": "lt", "value": "@today" }, "label": "Signaal aan het OM" },
+    { "when": { "field": "deadline", "op": "lte", "value": "@today" }, "label": "Voorrang geven" },
+    { "label": "Volgen" }
+  ] } }
+```
+
+`widgetProps.bordered: true` draws it as an outlined button. The host tunes it through CSS variables on the placement: `--cn-next-action-height` (32px), `--cn-next-action-padding-inline` (10px), `--cn-next-action-border-color` (`var(--color-border-dark)`), `--cn-next-action-radius` (4px), `--cn-next-action-font-size` (13px) and `--cn-next-action-color` (the label colour, `var(--color-main-text)`). Set the colour on the placement when a theme redefines `--color-main-text` on tertiary buttons.
 
 ## Progress cells
 
@@ -118,6 +137,31 @@ A cell that matched a rule is set in weight 600; under the board look every age 
 | `thresholds` | `{ good, warn }`, default `{ good: 60, warn: 30 }`: at or above `good` success, at or above `warn` warning, below error. |
 | `lowerIsBetter` | Turn the scale around (a risk score). |
 | `badge` | `{ label, dateField?, afterDays, when?, tone? }`: shown when the row's `dateField` (default `@self.updated`) lies `afterDays` or more calendar days back and every `when` field equals its value (an empty field does not block). `label` goes through the host translate function and takes `{days}`. `tone` is `error` (default), `warning` or `success`. |
+
+## Step progress cells
+
+`widget: "steps"` shows where the row stands in its ordered steps, "Step 4 of 5" over a row of small dots (done, current, missed, todo), through [CnStepProgress](./cn-step-progress.md). The `widgetProps` are that component's configuration. The column names no property of its own, so give it a key of its own and `sortable: false`:
+
+```json
+{
+  "key": "step",
+  "label": "Step",
+  "sortable": false,
+  "widget": "steps",
+  "widgetProps": {
+    "stepsSource": {
+      "url": "/apps/myapp/api/case-types/@object.caseType/blueprint?case=@objectId",
+      "path": "statusTypes",
+      "labelField": "name",
+      "orderField": "order",
+      "dateField": "reachedAt",
+      "offPathField": "offPath"
+    },
+    "currentField": "status",
+    "missedWhenSkipped": true
+  }
+}
+```
 
 ## Number cells
 

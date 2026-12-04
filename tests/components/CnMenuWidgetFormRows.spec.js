@@ -121,6 +121,27 @@ describe('CnMenuWidgetForm row editor', () => {
 		expect(lastContent(wrapper).items[1]).toMatchObject({ id: 'b', openInNewTab: true, groupVisibility: ['kcc'] })
 	})
 
+	it('reads a row\'s groups as one line, names stored ids, and says Everyone when none are picked', async () => {
+		const wrapper = mount(CnMenuWidgetForm, { propsData: { value: { items: nineItems() } } })
+		await nextTick()
+		await nextTick()
+		const kcc = nineItems()[1]
+		expect(wrapper.vm.groupsSummary(kcc)).toBe('KCC')
+		expect(wrapper.vm.groupsSummary({ groupVisibility: ['kcc', 'team-informatie'] })).toBe('KCC, Team informatie')
+		expect(wrapper.vm.isFirstGroup(kcc, { id: 'kcc' })).toBe(true)
+		expect(wrapper.vm.isFirstGroup({ groupVisibility: ['kcc', 'team-informatie'] }, { id: 'team-informatie' })).toBe(false)
+		const rows = wrapper.findAll('[role="treeitem"]')
+		expect(rows.at(0).find('.cn-menu-form__groups-everyone').text()).toBe('Everyone')
+		expect(rows.at(5).find('.cn-menu-form__groups-everyone').exists()).toBe(false)
+	})
+
+	it('takes the title the card had when the menu has none of its own', () => {
+		const wrapper = mount(CnMenuWidgetForm, { propsData: { editingWidget: { customTitle: 'Intranetmenu', content: { items: [] } } } })
+		expect(wrapper.vm.assembledContent.title).toBe('Intranetmenu')
+		const own = mount(CnMenuWidgetForm, { propsData: { editingWidget: { customTitle: 'Intranetmenu', content: { title: 'Organisatiemenu', items: [] } } } })
+		expect(own.vm.assembledContent.title).toBe('Organisatiemenu')
+	})
+
 	it('hides Show headings open for a bar', async () => {
 		const wrapper = mount(CnMenuWidgetForm, { propsData: { value: { style: 'dropdown', items: [] } } })
 		expect(wrapper.find('[data-testid="cn-menu-form-expanded"]').exists()).toBe(false)

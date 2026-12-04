@@ -516,7 +516,8 @@
    side panel taller than the toolbar never opens a gap under the toolbar.
    Below 1024px the panel moves above the toolbar. A board page's open record
    (`--split-side`) takes the same second column. */
-:is(.cn-index-page--with-side-panel, .cn-index-page--split-side) {
+.cn-index-page--with-side-panel,
+.cn-index-page--split-side {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) var(--cn-index-side-panel-width, 300px);
 	grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr) auto;
@@ -572,7 +573,8 @@
 }
 
 @media (max-width: 1024px) {
-	:is(.cn-index-page--with-side-panel, .cn-index-page--split-side) {
+	.cn-index-page--with-side-panel,
+	.cn-index-page--split-side {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-areas:
 			"head"
@@ -694,6 +696,38 @@
 
 .cn-index-page__board-select--strong {
 	font-weight: 500;
+}
+
+/* Filter selects before the search (`filterSelects`): one bordered control
+   reading "Case type: All", the label quiet and the value in the text colour. */
+.cn-index-page__filter-select {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: 36px;
+	padding: 0 4px 0 12px;
+	border: 1px solid var(--cn-filter-select-border, var(--color-border-maxcontrast));
+	border-radius: var(--cn-filter-select-radius, var(--border-radius-element, 8px));
+	background-color: var(--color-main-background);
+	font-size: 14px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.cn-index-page__filter-select-label {
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-index-page__filter-select-input {
+	height: 34px;
+	min-height: 34px;
+	margin: 0;
+	padding: 0 4px;
+	border: 0;
+	background-color: transparent;
+	color: var(--color-main-text);
+	font: inherit;
+	cursor: pointer;
 }
 
 .cn-index-page__board-hint {

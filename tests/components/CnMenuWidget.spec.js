@@ -313,6 +313,8 @@ describe('menu registry registration', () => {
 			expandedByDefault: true,
 			activeItemHighlight: 'background',
 		})
+		// The form is the window's one Appearance part (LpMenuWidgetInstellen).
+		expect(entry.ownsTitle && entry.ownsBackground && entry.ownsIcon).toBe(true)
 		expect(mod.listWidgetTypes()).toContain('menu')
 	})
 })

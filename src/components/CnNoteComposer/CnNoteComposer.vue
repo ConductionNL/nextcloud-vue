@@ -10,7 +10,9 @@
 		@dragover.prevent="dragging = canUpload"
 		@dragleave="dragging = false"
 		@drop.prevent="onDrop">
-		<NcRichContenteditable
+		<component
+			:is="richEditor"
+			v-if="richEditor"
 			class="cn-note-composer__input"
 			:modelValue="modelValue"
 			:autoComplete="fetchMentionSuggestions"
@@ -20,6 +22,10 @@
 			@paste="onPaste"
 			@keydown.enter.ctrl.prevent="$emit('submit')"
 			@keydown.enter.meta.prevent="$emit('submit')" />
+		<div v-else
+			class="cn-note-composer__input cn-note-composer__input--loading"
+			aria-busy="true"
+			data-testid="cn-note-composer-loading" />
 		<p v-if="uploading"
 			class="cn-note-composer__status"
 			role="status"
@@ -37,7 +43,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcRichContenteditable } from '@nextcloud/vue'
+import { markRaw } from 'vue'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { imageMarkdown, isRecordFileUrl } from '../../utils/noteBody.js'
 import { searchNextcloudGroups, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
@@ -60,8 +66,6 @@ import { searchNextcloudGroups, searchNextcloudUsers } from '../../utils/userAut
  */
 export default {
 	name: 'CnNoteComposer',
-
-	components: { NcRichContenteditable },
 
 	props: {
 		/** The note text (v-model). */
@@ -117,7 +121,7 @@ export default {
 	],
 
 	data() {
-		return { uploading: false, error: '', dragging: false }
+		return { uploading: false, error: '', dragging: false, richEditor: null }
 	},
 
 	computed: {
@@ -138,11 +142,28 @@ export default {
 	},
 
 	mounted() {
-		this.nameInput()
+		this.loadEditor()
 	},
 
 	methods: {
 		t,
+		/**
+		 * Load the rich text box on demand. NcRichContenteditable brings
+		 * tributejs and the whole emoji-mart data set (~850 kB minified), and
+		 * the composer sits inside dashboard widgets that every app registers
+		 * on boot (CnTimelineWidget, CnNotesCard), so a static import put
+		 * that weight in every app's first bundle. It is fetched once the
+		 * composer mounts, and the box is named as soon as it renders.
+		 *
+		 * @spec PERF-HANDOFF.md: nc-vue barrel eager bytes (helper-larpinq-1, 29 Nov 2026)
+		 * @return {Promise<void>}
+		 */
+		async loadEditor() {
+			const module = await import('@nextcloud/vue/components/NcRichContenteditable')
+			this.richEditor = markRaw(module.default)
+			await this.$nextTick()
+			this.nameInput()
+		},
 
 		/**
 		 * Name the contenteditable box. NcRichContenteditable only names it
@@ -263,6 +284,13 @@ export default {
 .cn-note-composer--dragging {
 	outline: 2px dashed var(--color-primary-element);
 	outline-offset: 2px;
+}
+
+/* Holds the box's place while the rich text box loads, so nothing jumps. */
+.cn-note-composer__input--loading {
+	min-height: var(--default-clickable-area, 34px);
+	border: 2px solid var(--color-border-maxcontrast);
+	border-radius: var(--border-radius-large);
 }
 
 .cn-note-composer__status {

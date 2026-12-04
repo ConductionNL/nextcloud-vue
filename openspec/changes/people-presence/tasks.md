@@ -1,0 +1,7 @@
+- [x] `showFields.status` and `presenceSummary` on CnPeopleWidget
+- [x] `peopleStatus.js`: one cached read of the user_status list
+- [x] nl strings (Present, Away, Do not disturb, Busy, Offline, {present} of {total} present)
+- [x] docs section in docs/components/cn-people-widget.md
+- [x] jest tests/components/CnPeopleWidgetPresence.spec.js
+- [ ] the two switches in CnPeopleWidgetForm (configurable through JSON until then)
+- [ ] checked live on a launchpad team lead page

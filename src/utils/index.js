@@ -1,6 +1,7 @@
 export { buildHeaders, buildQueryString, prefixUrl } from './headers.js'
 export { openRegisterApiPath, openRegisterVersionedPrefix } from './openRegisterApiPath.js'
-export { applyOpenRegisterApiVersioning } from './axiosDefaults.js'
+export { applyOpenRegisterApiVersioning, applyOpenRegisterListReadBatching } from './axiosDefaults.js'
+export { batchedObjectRead, objectReadBatchServed } from './batchedObjectReads.js'
 export { cnFetch, cnFetchJson, CnHttpError, configureCnFetch } from './cnFetch.js'
 export { genericError, networkError, parseAxiosError, parseResponseError } from './errors.js'
 export { findRepeatingWrite, journeyItemTargets } from './journeyRepeatingWrite.js'

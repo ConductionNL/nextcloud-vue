@@ -316,3 +316,30 @@ describe('a property says how it wants to be asked for', () => {
 		expect(filters[0].type).toBe('select')
 	})
 })
+
+describe('the page search reaches the inbox', () => {
+	it('sends the search term as _search and reloads when it changes', async () => {
+		const searchTerm = ref('')
+		mount({
+			template: '<div />',
+			setup() {
+				const named = useNamedSource(
+					{ entitySource: 'tasks', objects: [], quickFilters: null, sourceConfig: null },
+					{ activeQuickFilterIndex: ref(null), activeFilters: ref({}), searchTerm },
+				)
+				return { named }
+			},
+		})
+		await flushPromises()
+		expect(lastParams()._search).toBeUndefined()
+
+		searchTerm.value = 'bouwtekeningen'
+		await flushPromises()
+
+		expect(lastParams()._search).toBe('bouwtekeningen')
+	})
+
+	it('declares _search as the parameter its search is sent as', () => {
+		expect(indexSources.tasks().searchParam).toBe('_search')
+	})
+})

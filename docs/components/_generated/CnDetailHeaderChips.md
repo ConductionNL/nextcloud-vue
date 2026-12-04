@@ -2,9 +2,11 @@
 
 ### Props
 
-| Name       | Type     | Required | Default | Description                                                                                      |
-| ---------- | -------- | -------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `fields`   | `union`  |          | `[]`    | The declared header fields (strings or `{ key, format, labelField, colorField, warnWhenPast }`). |
-| `object`   | `union`  |          | `null`  | The object the chips read their values from.                                                     |
-| `schema`   | `union`  |          | `null`  | The JSON Schema of the object, for property titles and `$ref` targets.                           |
-| `register` | `string` |          | `''`    | The OpenRegister register slug a reference resolves in.                                          |
+| Name        | Type      | Required | Default             | Description                                                                                                       |
+| ----------- | --------- | -------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `fields`    | `union`   |          | `[]`                | The declared header fields (strings or `{ key, format, labelField, colorField, warnWhenPast }`).                  |
+| `object`    | `union`   |          | `null`              | The object the chips read their values from.                                                                      |
+| `schema`    | `union`   |          | `null`              | The JSON Schema of the object, for property titles and `$ref` targets.                                            |
+| `register`  | `string`  |          | `''`                | The OpenRegister register slug a reference resolves in.                                                           |
+| `plain`     | `boolean` |          | `false`             | Draw the chips as one plain text line, middle dots between them, no chip frames (the KVK case boards' meta line). |
+| `translate` | `func`    |          | `(text) =&gt; text` | Translates an entry's `text` template and a steps entry's `widgetProps.text` (the page's translate function).     |

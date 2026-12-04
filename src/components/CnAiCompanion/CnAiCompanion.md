@@ -4,7 +4,7 @@ Top-level mount for the AI Chat Companion widget. Auto-mounted inside `CnAppRoot
 
 ## Behaviour
 
-On `created()`, issues `GET /index.php/apps/hermiq/api/chat/health` via axios with a 5-second timeout. When the response is non-2xx, the component renders nothing (no FAB, no panel) and emits no console output above `info` level. The probe result is cached for the component lifetime.
+On `created()`, issues `GET /index.php/apps/hermiq/api/chat/health` via axios with a 5-second timeout, once per page and chat app: every companion on the page (also from another app's bundle built with this library) shares that probe. The chat window (`CnAiChatPanel`) loads and mounts on the first open (at once when `embedded`), so its reads (agents, conversations, speech capabilities) are made only for a user who opens the companion; it stays mounted after it is closed. When the response is non-2xx, the component renders nothing (no FAB, no panel) and emits no console output above `info` level. The probe result is cached for the component lifetime.
 
 When the health probe succeeds:
 
@@ -19,6 +19,7 @@ The FAB and panel are both hidden when `useAiContext().pageKind === 'chat'` (i.e
 |---|---|---|---|
 | `position` | `'bottom-right'` \| `'bottom-left'` \| `'top-right'` \| `'top-left'` | `'bottom-right'` | Corner at which to anchor the FAB |
 | `chatAppId` | `String` | `'hermiq'` | Backend app id the chat/agent endpoints resolve against; passed through to `useAiChatStream`. Pass `'openregister'` to ride OR's compat window (openregister#305). |
+| `defaultAgent` | `String` | `''` | The agent to start on, by uuid or name; see CnAiChatPanel `defaultAgent`. |
 | `embedded` | `Boolean` | `false` | Render the chat as a panel of the page (no launcher, always open, no close button). It does not take the page's single floating-companion slot. `CnAiChatWidget` (`type: "ai-chat"`) uses it. |
 | `titled` | `Boolean` | `false` | An embedded chat in a card that draws its title: the panel drops its own titlebar and emits its controls as `menu`. `CnAiChatWidget` sets it. |
 | `note` | `String` | `''` | A line above the input, already translated. |

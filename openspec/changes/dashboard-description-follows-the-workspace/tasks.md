@@ -1,0 +1,3 @@
+- [x] CnDashboardPage fills the page tokens in `descriptionSource.url` and reads again when the filled url changes; a failed read for a new value falls back to the manifest description
+- [x] jest CnDashboardPageDescriptionWorkspace: token filled, re-read on a workspace change, fallback, no re-read for a url without tokens
+- [x] No read while a workspace value the url names is empty (a `year//progress` request at load, seen live on dossiq's supervision plan); read once it is set

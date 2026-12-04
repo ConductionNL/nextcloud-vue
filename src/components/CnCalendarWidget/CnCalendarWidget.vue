@@ -143,21 +143,36 @@
 				<ul
 					v-else-if="listLayout"
 					class="cn-calendar-widget__list"
-					:class="{ 'cn-calendar-widget__list--stacked': stackedLayout, 'cn-calendar-widget__list--start': startTimeLayout }"
+					:class="{ 'cn-calendar-widget__list--stacked': stackedLayout, 'cn-calendar-widget__list--start': startTimeLayout, 'cn-calendar-widget__list--marked': markedLayout }"
 					data-testid="cn-calendar-widget-list">
 					<template v-for="group in agendaGroups" :key="group.iso">
-						<li v-if="agendaGroups.length > 1" class="cn-calendar-widget__agenda-header">
+						<li v-if="agendaGroups.length > 1 && !startTimeLayout && !markedLayout" class="cn-calendar-widget__agenda-header">
 							{{ group.label }}
 						</li>
 						<li
 							v-for="event in group.events"
 							:key="event.uid + '-' + event.start"
-							class="cn-calendar-widget__list-row">
-							<span class="cn-calendar-widget__list-time">{{ startTimeLayout ? formatTime(event) : formatTimeRange(event, ' - ') }}</span>
+							class="cn-calendar-widget__list-row"
+							:class="{ 'cn-calendar-widget__list-row--join': showsJoin(event) }">
+							<span
+								v-if="markedLayout"
+								class="cn-calendar-widget__list-mark"
+								:style="markStyle(event)"
+								aria-hidden="true" />
+							<span v-else class="cn-calendar-widget__list-time">{{ startTimeLayout ? formatStart(event) : formatTimeRange(event, ' - ') }}</span>
 							<span class="cn-calendar-widget__list-text">
-								<span class="cn-calendar-widget__list-title">{{ event.title }}</span>
+								<span class="cn-calendar-widget__list-title">{{ markedLayout ? formatStart(event) + ' ' + event.title : event.title }}</span>
 								<span v-if="event.location" class="cn-calendar-widget__list-place">{{ event.location }}</span>
 							</span>
+							<a
+								v-if="showsJoin(event)"
+								class="cn-calendar-widget__list-join"
+								:href="event.url"
+								target="_blank"
+								rel="noopener noreferrer"
+								:aria-label="t('nextcloud-vue', 'Join {title}', { title: event.title }, undefined, { escape: false })">
+								{{ t('nextcloud-vue', 'Join') }}
+							</a>
 						</li>
 					</template>
 				</ul>
@@ -296,7 +311,7 @@ export default {
 		 * @return {boolean} true for the list layout.
 		 */
 		listLayout() {
-			return Boolean(this.content && ['list', 'stacked', 'start'].includes(this.content.agendaLayout))
+			return Boolean(this.content && ['list', 'stacked', 'start', 'marked'].includes(this.content.agendaLayout))
 		},
 
 		/**
@@ -319,6 +334,17 @@ export default {
 		 */
 		startTimeLayout() {
 			return Boolean(this.content && this.content.agendaLayout === 'start')
+		},
+
+		/**
+		 * Whether the list opens each title with its start time and marks the
+		 * row with a bar in the event's colour (`content.agendaLayout:
+		 * 'marked'`), as a list of row-marked work items reads beside it.
+		 *
+		 * @return {boolean} true for the marked list.
+		 */
+		markedLayout() {
+			return Boolean(this.content && this.content.agendaLayout === 'marked')
 		},
 
 		/**
@@ -408,10 +434,15 @@ export default {
 		 * The empty-agenda message.
 		 *
 		 * @return {string} the empty message.
+		 * @spec openspec/changes/agenda-empty-one-day-text/specs/calendar-widget/spec.md
 		 */
 		emptyMessage() {
 			if (this.daysAhead === 0) {
 				return t('nextcloud-vue', 'No events today')
+			}
+			// One day ahead is today and tomorrow (computeRange); "the next 1 days" read wrong.
+			if (this.daysAhead === 1) {
+				return t('nextcloud-vue', 'No events today or tomorrow')
 			}
 			return t('nextcloud-vue', 'No events in the next {n} days').replace('{n}', String(this.daysAhead))
 		},
@@ -723,6 +754,34 @@ export default {
 		},
 
 		/**
+		 * Whether a list row ends with Join: the event carries an http(s)
+		 * address and the row is not the stacked layout, which has no column
+		 * for it.
+		 *
+		 * @param {object} event the event.
+		 * @return {boolean} true when the row draws Join.
+		 */
+		showsJoin(event) {
+			return !this.stackedLayout && typeof event.url === 'string' && /^https?:\/\//i.test(event.url)
+		},
+
+		/**
+		 * The start-time list's time: the start today, the weekday and the
+		 * start on a later day (`wo 10:00`), as the LpDemo boards draw a week
+		 * without day headings.
+		 *
+		 * @param {object} event the event.
+		 * @return {string} the time label.
+		 */
+		formatStart(event) {
+			const date = this.parseDate(event.start)
+			if (this.toIsoDate(date) === this.toIsoDate(this.today)) {
+				return this.formatTime(event)
+			}
+			return `${this.weekdayHeaders[date.getDay()]} ${this.formatTime(event)}`
+		},
+
+		/**
 		 * Format an event's start time (or "All day").
 		 *
 		 * @param {object} event the event.
@@ -797,6 +856,56 @@ export default {
 		 * @param {object} event the event.
 		 * @return {object} the style object (empty when colouring is off).
 		 */
+		/**
+		 * The bar colour of a marked-list row: the variant of the first
+		 * `content.markVariantWhen` rule the event matches, else the event's
+		 * calendar colour, else the row-mark colour of the theme.
+		 *
+		 * @param {object} event the event.
+		 * @return {object} the style object.
+		 */
+		markStyle(event) {
+			const variant = this.markVariant(event)
+			if (variant) {
+				return { 'background-color': `var(--cn-calendar-mark-${variant}, var(--cn-row-mark-ok, var(--color-primary-element)))` }
+			}
+			const color = event.color
+			if (this.colorByCalendar && typeof color === 'string' && color !== '') {
+				return { 'background-color': color }
+			}
+			return {}
+		},
+
+		/**
+		 * The mark variant of an event (`content.markVariantWhen`): a list of
+		 * `{ field: 'location'|'title', contains: string, variant: string }`;
+		 * the first rule whose field contains the text (case-insensitive) names
+		 * the variant, coloured by `--cn-calendar-mark-<variant>`.
+		 *
+		 * @param {object} event the event.
+		 * @return {string|null} the variant, or null when no rule matches.
+		 */
+		markVariant(event) {
+			const rules = this.content && this.content.markVariantWhen
+			if (!Array.isArray(rules)) {
+				return null
+			}
+			for (const rule of rules) {
+				if (!rule || !['location', 'title'].includes(rule.field)) {
+					continue
+				}
+				if (typeof rule.variant !== 'string' || !/^[a-z0-9-]+$/.test(rule.variant)) {
+					continue
+				}
+				const needle = typeof rule.contains === 'string' ? rule.contains.trim().toLowerCase() : ''
+				const value = typeof event[rule.field] === 'string' ? event[rule.field].toLowerCase() : ''
+				if (needle !== '' && value.includes(needle)) {
+					return rule.variant
+				}
+			}
+			return null
+		},
+
 		eventStyle(event) {
 			if (!this.colorByCalendar) {
 				return {}
@@ -1104,22 +1213,98 @@ export default {
 	font-size: 13px;
 }
 
+/* The start-time list reads --cn-calendar-start-* so a theme or a placement
+   can set its row rhythm and type; each fallback is the list's own look. */
 .cn-calendar-widget__list--start .cn-calendar-widget__list-row {
-	grid-template-columns: 48px minmax(0, 1fr);
-	gap: 12px;
-	padding: 9px 0;
+	grid-template-columns: var(--cn-calendar-start-time-width, 48px) minmax(0, 1fr);
+	gap: var(--cn-calendar-start-gap, 12px);
+	padding: var(--cn-calendar-start-row-padding, 10px 0);
+	line-height: var(--cn-calendar-start-line-height, 1.2);
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-row + .cn-calendar-widget__list-row {
+	margin-top: var(--cn-calendar-start-row-gap, 0);
 }
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-time {
-	font-size: 14px;
+	color: var(--cn-calendar-start-time-color, inherit);
+	font-size: var(--cn-calendar-start-time-size, 14px);
+	font-weight: var(--cn-calendar-start-time-weight, 600);
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-text {
+	gap: var(--cn-calendar-start-text-gap, 0);
 }
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-title {
-	font-weight: 600;
+	font-size: var(--cn-calendar-start-title-size, 15px);
+	font-weight: var(--cn-calendar-start-title-weight, 600);
 }
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-place {
+	font-size: var(--cn-calendar-start-place-size, 13px);
+}
+
+.cn-calendar-widget__list-row--join {
+	grid-template-columns: 96px minmax(0, 1fr) auto;
+}
+
+/* The marked list: a bar at the row's start in the event's colour, the
+   title (start time first) and place after it, on the row-mark variables
+   CnDataTable's `rowMark` uses, so both lists line up in one theme. */
+.cn-calendar-widget__list--marked .cn-calendar-widget__list-row {
+	position: relative;
+	grid-template-columns: minmax(0, 1fr);
+	padding: 12px 0 12px calc(var(--cn-row-mark-width, 4px) + var(--cn-row-mark-gap, 12px));
+	line-height: 1.2;
+}
+
+.cn-calendar-widget__list--marked .cn-calendar-widget__list-row--join {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.cn-calendar-widget__list-mark {
+	position: absolute;
+	inset-block: var(--cn-row-mark-inset, 8px);
+	inset-inline-start: 0;
+	width: var(--cn-row-mark-width, 4px);
+	background-color: var(--cn-row-mark-ok, var(--color-primary-element));
+}
+
+.cn-calendar-widget__list--marked .cn-calendar-widget__list-title {
+	font-weight: 600;
+}
+
+.cn-calendar-widget__list--marked .cn-calendar-widget__list-place {
 	font-size: 13px;
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-row--join {
+	grid-template-columns: var(--cn-calendar-start-time-width, 48px) minmax(0, 1fr) auto;
+}
+
+.cn-calendar-widget__list-join {
+	display: inline-flex;
+	align-items: center;
+	height: 30px;
+	margin-inline-start: 12px;
+	padding: 0 10px;
+	border-radius: 8px;
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-join {
+	margin-inline-start: 0;
+}
+
+.cn-calendar-widget__list-join:hover,
+.cn-calendar-widget__list-join:focus-visible {
+	background: var(--color-primary-element-hover);
 }
 
 .cn-calendar-widget__list-time {

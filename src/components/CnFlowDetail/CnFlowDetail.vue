@@ -150,7 +150,7 @@
 					</template>
 				</NcButton>
 				<NcButton variant="tertiary"
-					:aria-label="t('nextcloud-vue', 'Reset zoom')"
+					:aria-label="t('nextcloud-vue', 'Reset zoom from {percent}%', { percent: Math.round(zoom * 100) })"
 					@click="zoomTo(1)">
 					{{ Math.round(zoom * 100) }}%
 				</NcButton>
@@ -244,48 +244,51 @@
 						runStateOf(node.id) ? `cn-flow-detail__node--run-${runStateOf(node.id)}` : null,
 					]"
 					@dblclick.stop="store.editingNodeId = node.id">
+					<!-- ONE SPACE BETWEEN THE LINES, ON THE SAME LINE AS THE TAGS
+					     (`</span> <span`). The template drops whitespace that
+					     holds a line break, so the node's text would read "Edit
+					     fieldsLonely" and not match its accessible name (WCAG
+					     2.5.3). The column layout renders none of these spaces.
+
+					     The run state is IN WORDS at the end, next to the colour.
+					     A state told by colour alone is invisible to anyone who
+					     cannot tell the colours apart (WCAG 1.4.1), so every
+					     coloured node also says what it is. -->
 					<template v-if="node.data.badge">
-						<span class="cn-flow-detail__node-label">{{ node.data.label }}</span>
-						<CnStatusBadge class="cn-flow-detail__node-badge"
+						<span class="cn-flow-detail__node-label">{{ node.data.label }}</span> <CnStatusBadge
+							class="cn-flow-detail__node-badge"
 							:label="node.data.badge.label"
 							:variant="node.data.badge.variant || 'default'"
 							size="small" />
 					</template>
 					<template v-else-if="node.data.named">
-						<span class="cn-flow-detail__node-kind">{{ typeLabel(node.data.stepType) }}</span>
-						<span class="cn-flow-detail__node-type">{{ node.data.label }}</span>
-						<span v-if="node.data.summary" class="cn-flow-detail__node-label">{{ node.data.summary }}</span>
+						<span class="cn-flow-detail__node-kind">{{ typeLabel(node.data.stepType) }}</span> <span
+							class="cn-flow-detail__node-type">{{ node.data.label }}</span> <span
+							v-if="node.data.summary"
+							class="cn-flow-detail__node-label">{{ node.data.summary }}</span>
 					</template>
 					<template v-else>
-						<span class="cn-flow-detail__node-type">{{ typeLabel(node.data.stepType) }}</span>
-						<span class="cn-flow-detail__node-label">{{ node.data.label }}</span>
-					</template>
-					<span
+						<span class="cn-flow-detail__node-type">{{ typeLabel(node.data.stepType) }}</span> <span
+							class="cn-flow-detail__node-label">{{ node.data.label }}</span>
+					</template> <span
 						v-if="node.data.formDrift && node.data.formDrift.length"
 						class="cn-flow-detail__node-warning"
 						data-testid="flow-node-form-drift"
 						:title="t('nextcloud-vue', 'A field this step asks for is no longer available in the schema.')">
 						{{ t('nextcloud-vue', 'Form out of date') }}
-					</span>
-					<span
+					</span> <span
 						v-if="isUnknown(node.data.stepType)"
 						class="cn-flow-detail__node-warning"
 						:title="t('nextcloud-vue', 'The engine does not know this node type, so this step will fail when the flow runs.')">
 						{{ t('nextcloud-vue', 'Unknown step') }}
-					</span>
-					<!-- The run state IN WORDS, next to the colour. A state told
-					     by colour alone is invisible to anyone who cannot tell
-					     the colours apart (WCAG 1.4.1), so every coloured node
-					     also says what it is. -->
-					<span
+					</span> <span
 						v-if="runLinesOf(node.id)"
 						class="cn-flow-detail__node-count"
 						:class="`cn-flow-detail__node-count--${runStateOf(node.id)}`"
 						:aria-label="runLinesLabel(node.id)"
 						data-testid="flow-node-log-count">
 						{{ runLinesOf(node.id) }}
-					</span>
-					<span
+					</span> <span
 						v-if="runStateOf(node.id)"
 						class="cn-flow-detail__node-run"
 						:class="`cn-flow-detail__node-run--${runStateOf(node.id)}`">
@@ -1021,6 +1024,7 @@ export default {
 				data: {
 					stepType: node.type,
 					label: this.nodeLabel(node),
+					ariaLabel: () => this.nodeAccessibleName(node),
 					named: Boolean(this.nodeName(node)),
 					summary: this.nodeSummary(node),
 					badge: this.nodeBadge ? this.nodeBadge(node) : null,
@@ -2557,6 +2561,45 @@ export default {
 		 */
 		nodeLabel(node) {
 			return this.nodeName(node) || this.nodeSummary(node) || this.t('nextcloud-vue', 'not configured')
+		},
+
+		/**
+		 * What a step's node shows, in the order the `#node` body draws it, so
+		 * its accessible name holds its visible text (WCAG 2.5.3).
+		 *
+		 * @param {object} node The node.
+		 * @return {string} The accessible name.
+		 */
+		nodeAccessibleName(node) {
+			const badge = this.nodeBadge ? this.nodeBadge(node) : null
+			const parts = [this.nodeLabel(node)]
+			if (badge) {
+				parts.push(badge.label)
+			} else {
+				parts.unshift(this.typeLabel(node.type))
+				if (this.nodeName(node)) {
+					parts.push(this.nodeSummary(node))
+				}
+			}
+			if (this.formDriftOf(node).length) {
+				parts.push(this.t('nextcloud-vue', 'Form out of date'))
+			}
+			if (this.isUnknown(node.type)) {
+				parts.push(this.t('nextcloud-vue', 'Unknown step'))
+			}
+			const lines = this.runLinesOf(node.id)
+			const state = this.runStateOf(node.id)
+			if (lines) {
+				parts.push(String(lines))
+			}
+			if (state) {
+				parts.push(this.runStateLabel(state))
+			}
+			// The count says what it counts after the visible text.
+			if (lines) {
+				parts.push(this.runLinesLabel(node.id))
+			}
+			return parts.filter(Boolean).join(', ')
 		},
 	},
 }

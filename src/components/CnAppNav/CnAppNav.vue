@@ -218,7 +218,7 @@
 				</li>
 				<NcAppNavigationItem
 					v-else
-					:key="item.id"
+					:key="renderKey(item)"
 					:name="resolveLabel(item)"
 					:title="itemTooltip(item)"
 					:to="linkTo(item)"
@@ -264,7 +264,7 @@
 					</template>
 					<NcAppNavigationItem
 						v-for="child in visibleChildren(item)"
-						:key="child.id"
+						:key="renderKey(child)"
 						:name="resolveLabel(child)"
 						:to="linkTo(child)"
 						:href="linkHref(child)"
@@ -353,7 +353,7 @@
 				</NcAppNavigationItem>
 				<NcAppNavigationItem
 					v-for="item in footerItems"
-					:key="item.id"
+					:key="renderKey(item)"
 					:name="resolveLabel(item)"
 					:to="linkTo(item)"
 					:href="linkHref(item)"
@@ -484,7 +484,7 @@
 						</NcAppNavigationCaption>
 						<NcAppNavigationItem
 							v-else
-							:key="item.id"
+							:key="renderKey(item)"
 							:name="resolveLabel(item)"
 							:to="linkTo(item)"
 							:href="linkHref(item)"
@@ -2112,6 +2112,23 @@ export default {
 			const name = `item-${item.id}-actions`
 			return Boolean((this.$slots && this.$slots[name])
 				|| (this.$slots && this.$slots[name]))
+		},
+
+		/**
+		 * The render key of a menu entry: its id, plus a marker once it shows
+		 * a count. NcAppNavigationItem does not reliably draw a `#counter`
+		 * slot that appears after its first render: on a production build an
+		 * `href` entry (rendered through NcVNodes) resolved its late `@myTeam`
+		 * count and still drew no badge, while a `to` entry drew its own. A
+		 * new key remounts the entry once, with the counter in place from its
+		 * first render; nothing else about the entry changes.
+		 *
+		 * @spec openspec/changes/nav-late-count-renders/specs/nav-late-count-renders/spec.md#requirement-a-count-that-arrives-after-the-first-render-shows
+		 * @param {object} item The menu entry.
+		 * @return {string}
+		 */
+		renderKey(item) {
+			return this.resolveCount(item) ? `${item.id}:counted` : item.id
 		},
 
 		/**

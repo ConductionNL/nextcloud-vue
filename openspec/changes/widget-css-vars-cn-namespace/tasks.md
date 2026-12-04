@@ -1,0 +1,3 @@
+- [x] widgetCssVars accepts `--cn-*`
+- [x] prop JSDoc, cn-widget-wrapper.md and the generated partial updated
+- [x] CnWidgetWrapperCssVars.spec.js: widget hooks pass, `--color-*` and other names still dropped

@@ -210,6 +210,7 @@ export { CnColorPicker } from './CnColorPicker/index.js'
 export { CnTranslatableTextField } from './CnTranslatableTextField/index.js'
 export { CnDetailGrid } from './CnDetailGrid/index.js'
 export { CnProgressBar } from './CnProgressBar/index.js'
+export { CnStepProgress } from './CnStepProgress/index.js'
 export { CnChartWidget } from './CnChartWidget/index.js'
 // Dashboard widget library (v2) — renderers + their config forms. Consumed by
 // LaunchPad's widget registry; data-driven widgets take a dataSource /
@@ -374,6 +375,7 @@ export { CnDependencyMissing } from './CnDependencyMissing/index.js'
 export { CnAppRoot } from './CnAppRoot/index.js'
 export { CnTenantBadge } from './CnTenantBadge/index.js'
 export { CnTranslatedBadge } from './CnTranslatedBadge/index.js'
+export { CnLanguageSwitch } from './CnLanguageSwitch/index.js'
 
 // V2 widget components (manifest-v2-renderer)
 export { default as CnWidgetGrid } from './CnWidgetGrid/CnWidgetGrid.vue'
@@ -458,6 +460,7 @@ export { CnCospendCreate } from './CnCospendCreate/index.js'
 // Time-tracker integration leaf (Tier-2)
 export { CnTimeTrackerPicker } from './CnTimeTrackerPicker/index.js'
 export { CnTimeTrackerCreate } from './CnTimeTrackerCreate/index.js'
+export { CnTimeCapture } from './CnTimeCapture/index.js'
 
 // Buildiq in-app edit shell (ADR-041).
 //

@@ -1,0 +1,26 @@
+## ADDED Requirements
+
+### Requirement: a bar list can show a norm
+
+A `bar-list` chart with `barNorm` MUST draw every row whose value is past the norm (greater than it, or smaller with `direction: 'below'`) with its bar and its value in the `tone` colour (`warning` by default, or `error`), and MUST draw a mark on each track at the norm's position. The norm MUST be read from `valuePath` in the endpoint answer when one is given. The full track MUST stand for at least the norm, so the mark lies on the track. Without `barNorm` the bar list MUST stay unchanged.
+
+#### Scenario: lead time per case type against a norm of 5 working days
+- GIVEN rows of 1.2, 4.1 and 6.5 and `barNorm: { value: 5 }`
+- THEN only the 6.5 row is drawn in the warning colour
+- AND each track carries a mark at 5 / 6.5 of its width
+
+#### Scenario: a norm above every value
+- GIVEN rows of 2 and 3 and `barNorm: { value: 5 }`
+- THEN no row is in the warning colour and the mark sits at the end of each track
+
+#### Scenario: a norm read from the endpoint
+- GIVEN an endpoint answer with `summary.normDays: 5` and `barNorm: { valuePath: 'summary.normDays' }`
+- THEN the norm is 5
+
+### Requirement: an endpoint series can be scaled
+
+An `endpointSource` series with a `scale` MUST multiply each of its values by that number before it is drawn.
+
+#### Scenario: working hours shown as working days
+- GIVEN an endpoint row with `avgWorkingHours: 27.2` and `series: [{ path: 'avgWorkingHours', scale: 0.125 }]`
+- THEN the bar's value is 3.4

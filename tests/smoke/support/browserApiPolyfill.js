@@ -75,3 +75,9 @@ if (typeof window !== 'undefined') {
 		Element.prototype.scrollIntoView = function scrollIntoView() {}
 	}
 }
+
+// jsdom has no TextEncoder; CnQrCode encodes its text with it while it renders.
+// Node's is the same WHATWG implementation a browser has.
+if (typeof globalThis.TextEncoder === 'undefined') {
+	globalThis.TextEncoder = require('node:util').TextEncoder
+}

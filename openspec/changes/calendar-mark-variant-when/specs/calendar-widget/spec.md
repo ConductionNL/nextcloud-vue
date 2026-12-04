@@ -1,0 +1,18 @@
+## ADDED Requirements
+
+### Requirement: Marked agenda rows can be coloured by rule
+With `agendaLayout: 'marked'`, CnCalendarWidget SHALL colour a row's bar by the first `content.markVariantWhen` rule
+whose `field` (location or title) contains `contains`, case-insensitive, using `--cn-calendar-mark-<variant>`.
+
+#### Scenario: a counter appointment
+- GIVEN the rule `{ field: 'location', contains: 'balie', variant: 'counter' }`
+- AND an event at "Balie 2"
+- THEN its bar is `var(--cn-calendar-mark-counter, ...)`
+
+#### Scenario: no rule matches
+- GIVEN an event at "Room 3.08" and no matching rule
+- THEN its bar keeps the calendar colour (or the theme's row-mark colour)
+
+#### Scenario: an unsafe variant name
+- GIVEN a rule whose variant is not `^[a-z0-9-]+$`
+- THEN the rule is ignored

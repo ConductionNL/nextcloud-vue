@@ -19,8 +19,20 @@
 			</li>
 		</ul>
 
-		<div v-if="loading && items.length === 0" class="cn-status-list__state">
-			<NcLoadingIcon :size="20" :name="t('nextcloud-vue', 'Loading…')" />
+		<!-- While loading, grey bones in the shape of the items (a title, a
+		     meta line, a status pill), not a spinner; the words stay for
+		     assistive technology. -->
+		<div v-if="loading && items.length === 0" class="cn-status-list__state cn-status-list__state--loading" data-testid="cn-status-list-loading">
+			<ul class="cn-status-list__items" aria-hidden="true">
+				<li v-for="n in 3" :key="n" class="cn-status-list__item cn-status-list__item--bone">
+					<span class="cn-status-list__main">
+						<span class="cn-status-list__bone cn-status-list__bone--title" />
+						<span class="cn-status-list__bone cn-status-list__bone--meta" />
+					</span>
+					<span class="cn-status-list__bone cn-status-list__bone--pill" />
+				</li>
+			</ul>
+			<span class="hidden-visually">{{ t('nextcloud-vue', 'Loading…') }}</span>
 		</div>
 		<p v-else-if="error"
 			class="cn-status-list__state cn-status-list__state--error"
@@ -69,7 +81,6 @@
 
 <script>
 import { getLanguage, translate as t } from '@nextcloud/l10n'
-import { NcLoadingIcon } from '@nextcloud/vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
 
@@ -89,7 +100,7 @@ import { isBadgeVariant } from '../../utils/badgeVariants.js'
 export default {
 	name: 'CnStatusList',
 
-	components: { CnStatusBadge, NcLoadingIcon },
+	components: { CnStatusBadge },
 
 	props: {
 		/** The items, in the order they show. */
@@ -304,6 +315,53 @@ a.cn-status-list__title:focus-visible {
 .cn-status-list__state {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
+}
+
+/* Loading bones, pulsing as the widget placeholders do. */
+.cn-status-list__bone {
+	display: block;
+	height: 12px;
+	border-radius: var(--border-radius, 3px);
+	background-color: var(--color-background-dark);
+	animation: cn-status-list-bone 1.8s ease-in-out infinite alternate;
+}
+
+.cn-status-list__item--bone .cn-status-list__main {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.cn-status-list__bone--title {
+	width: 70%;
+}
+
+.cn-status-list__bone--meta {
+	width: 40%;
+}
+
+.cn-status-list__bone--pill {
+	flex: none;
+	width: 64px;
+	height: 20px;
+	border-radius: var(--border-radius-pill, 10px);
+}
+
+@keyframes cn-status-list-bone {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0.55;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cn-status-list__bone {
+		animation: none;
+	}
 }
 
 .cn-status-list__state--error {

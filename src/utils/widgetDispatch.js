@@ -63,10 +63,12 @@ import { canonicalWidgetType } from './widgetTypeAliases.js'
  * its own; the card, title and subtitle come from the host, and it has no Add.
  * `kb-search` draws a bare search field and its results; on a side card it
  * needs the titled wrapper (PqKlant "Kennisbank"), and it has no Add.
+ * `stat-grid` draws its figures flat, with no card of its own; on a detail page the
+ * card, title and subtitle come from the host (DqTenant "Facturatie"), and it has no Add.
  *
  * @type {string[]}
  */
-export const CONTENT_ONLY_TYPES = Object.freeze(['object-list', 'table', 'files', 'flow-runs', 'tasks', 'events', 'facts', 'linked', 'field-list', 'record-list', 'parties', 'map', 'settings-form', 'switch-rows', 'radio-cards', 'chips-field', 'toggle-table', 'choice-picker', 'checklist', 'object-translations', 'row-mark-list', 'slot-grid', 'handoff', 'macros', 'ai-chat', 'grouped-cards', 'plan', 'record-notes', 'field-groups', 'object-links', 'kb-search', 'share-list', 'task-form'])
+export const CONTENT_ONLY_TYPES = Object.freeze(['object-list', 'table', 'files', 'flow-runs', 'tasks', 'events', 'facts', 'linked', 'field-list', 'record-list', 'parties', 'map', 'settings-form', 'switch-rows', 'radio-cards', 'chips-field', 'toggle-table', 'choice-picker', 'checklist', 'object-translations', 'row-mark-list', 'slot-grid', 'handoff', 'macros', 'ai-chat', 'grouped-cards', 'plan', 'record-notes', 'field-groups', 'object-links', 'kb-search', 'share-list', 'task-form', 'stat-grid'])
 
 /**
  * The stored content/config blob for a widget definition.

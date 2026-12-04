@@ -123,6 +123,6 @@ describe('pill ink', () => {
 		expect(rule).toContain('padding: 3px 10px')
 		expect(rule).toContain('border-radius: 12px')
 		expect(rule).toContain('font-size: 13px')
-		expect(rule).toContain('font-weight: 600')
+		expect(rule).toContain('font-weight: var(--cn-board-tag-font-weight, 600)')
 	})
 })

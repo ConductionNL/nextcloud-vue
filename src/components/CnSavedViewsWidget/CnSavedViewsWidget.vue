@@ -9,7 +9,8 @@
 			{{ tr(content.errorText) || t('nextcloud-vue', 'Your saved views could not be loaded.') }}
 		</p>
 		<div v-else-if="loading" class="cn-saved-views-widget__loading">
-			<NcLoadingIcon :size="20" :name="t('nextcloud-vue', 'Loading …')" />
+			<CnWidgetPlaceholder shape="rows" :count="3" />
+			<span class="hidden-visually">{{ t('nextcloud-vue', 'Loading …') }}</span>
 		</div>
 		<p v-else-if="items.length === 0" class="cn-saved-views-widget__note" data-testid="cn-saved-views-empty">
 			{{ tr(content.emptyText) || t('nextcloud-vue', 'You have no saved views yet.') }}
@@ -108,9 +109,10 @@
 import { getCurrentUser } from '@nextcloud/auth'
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcTextField } from '@nextcloud/vue'
 import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
 import DeleteOutline from 'vue-material-design-icons/DeleteOutline.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
 import { useSavedViewsApi } from '../../composables/useSavedViewsApi.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
@@ -152,7 +154,7 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
 export default {
 	name: 'CnSavedViewsWidget',
 
-	components: { NcButton, NcLoadingIcon, NcTextField, ContentSaveOutline, DeleteOutline },
+	components: { CnWidgetPlaceholder, NcButton, NcTextField, ContentSaveOutline, DeleteOutline },
 
 	mixins: [widgetLoaded],
 

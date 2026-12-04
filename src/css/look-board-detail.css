@@ -145,6 +145,15 @@
 	background: var(--color-background-hover) !important;
 }
 
+/* A quick action whose action asks for `variant: "outline"` keeps the
+   primary-coloured border and label over the neutral rule above
+   (kvk/DqCompany "Wijziging doorgeven"). */
+.cn-look-board .cn-detail-page .cn-detail-page__header-actions > .button-vue--secondary.cn-button--outline,
+.cn-look-board .cn-detail-page .cn-detail-page__header-actions > .button-vue--secondary.cn-button--outline .button-vue__text {
+	border-color: var(--color-primary-element) !important;
+	color: var(--color-primary-element) !important;
+}
+
 /* Each header icon is 16px; NcButton draws 20px in a 30px slot. The 8px to
    the label is the board's icon-and-label gap (look-board.css). */
 .cn-look-board .cn-detail-page .cn-detail-page__header-actions > .button-vue--secondary .button-vue__icon {
@@ -244,9 +253,27 @@
 .cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs.cn-detail-page__breadcrumbs {
 	flex: 0 1 auto;
 	height: auto;
+	max-width: 100%;
 	min-height: 0;
 	min-width: 0;
 	width: auto;
+}
+
+/* A crumb longer than the row ends in an ellipsis instead of pushing the row
+   past the page edge (WCAG 1.4.10, pipelinq issue 4426). The record's crumb repeats
+   the title, which is whole above it.
+   @spec openspec/changes/detail-header-reflows/specs/detail-header-reflows/spec.md#requirement-the-board-detail-header-fits-a-320px-viewport-req-dhr-001 */
+.cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .breadcrumb__crumbs,
+.cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .vue-crumb.vue-crumb,
+.cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .vue-crumb .button-vue.button-vue,
+.cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .vue-crumb .button-vue__wrapper {
+	max-width: 100%;
+	min-width: 0;
+}
+
+.cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .vue-crumb .button-vue__text {
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .cn-look-board .cn-detail-page__header-row2 .cn-detail-page__breadcrumbs .breadcrumb__crumbs {
@@ -450,6 +477,100 @@
 	row-gap: 4px;
 }
 
+/* Fit the width (CnTabs `fitWidth`, on by default): one row, never a wrap.
+   The tabs that do not fit go under a "More…" folder tab at the end; a tab
+   picked there is drawn last and the menu joins it as its chevron, so the
+   open tab reads "Contact persons ⌄" (Ruben's KVK review, 3 Dec, item 4).
+   @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab */
+.cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__strip {
+	align-items: flex-start;
+	display: flex;
+	gap: 4px;
+}
+
+.cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__nav {
+	flex: 0 1 auto;
+	flex-wrap: nowrap;
+	min-width: 0;
+}
+
+.cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__nav-item {
+	flex-shrink: 0;
+}
+
+.cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__scroll {
+	display: none;
+}
+
+.cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__strip::before,
+.cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__strip::after {
+	content: none;
+}
+
+/* The last tab ("More", or the hidden section it carries) is an ordinary
+   folder tab with a 16px chevron after its label. */
+.cn-look-board .cn-tabs--board .cn-tabs__more-chevron {
+	align-items: center;
+	display: inline-flex;
+	margin-inline-start: 6px;
+	vertical-align: middle;
+}
+
+/* The hidden sections' menu: Nextcloud's popover menu, left-aligned under
+   the last tab; each item reads its label first and its count at the right. */
+.cn-look-board .cn-tabs__fit-menu {
+	background-color: var(--color-main-background);
+	border-radius: var(--border-radius-large, 8px);
+	box-shadow: 0 1px 10px var(--color-box-shadow);
+	list-style: none;
+	margin: 0;
+	min-width: 200px;
+	padding: 4px;
+	position: fixed;
+	z-index: 10000;
+}
+
+.cn-look-board .cn-tabs__fit-menu-item {
+	align-items: center;
+	background: transparent;
+	border: none;
+	border-radius: var(--border-radius-element, 8px);
+	color: var(--color-main-text);
+	cursor: pointer;
+	display: flex;
+	font-size: 14px;
+	font-weight: 400;
+	gap: 12px;
+	justify-content: space-between;
+	margin: 0;
+	min-height: 34px;
+	padding: 0 12px;
+	text-align: start;
+	width: 100%;
+}
+
+.cn-look-board .cn-tabs__fit-menu-item:hover,
+.cn-look-board .cn-tabs__fit-menu-item:focus-visible {
+	background-color: var(--color-background-hover);
+}
+
+.cn-look-board .cn-tabs__fit-menu-item[disabled] {
+	cursor: default;
+	opacity: .5;
+}
+
+.cn-look-board .cn-tabs__fit-menu-item .cn-tabs__count {
+	background-color: var(--color-border);
+	border-radius: 10px;
+	color: var(--cn-board-text-soft, var(--color-text-maxcontrast));
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 20px;
+	min-width: 20px;
+	padding: 0 6px;
+	text-align: center;
+}
+
 /* The same for a segmented strip (a tabs widget with `variant: "segmented"`):
    dossiq's case page drew 13 segments as a 1669px scroller in a 686px card.
    The look class sits on the strip itself, so this holds wherever the strip
@@ -473,16 +594,18 @@
    through its button tokens, which drew every tab bold with four rounded
    corners; the tab hands the board's values to those tokens. A tab is 37px
    with or without a count (DqZaak), not 34px without one. Its outline is
-   the widget card's border, so tab and card meet in one line.
+   the widget card's border, so tab and card meet in one line. Its top
+   corners read the theme's --cn-tab-radius (8px unset; square in the KvK
+   style, board Tabs rule 7).
    @spec openspec/changes/board-tabs-widget-border/specs/board-tabs-widget-border/spec.md#requirement-board-folder-tabs-draw-the-widget-card-border
    @spec openspec/changes/board-tabs-theme/specs/board-tabs-theme/spec.md#requirement-board-folder-tabs-keep-the-boards-weight-shape-and-height-under-a-theme */
 .cn-look-board .cn-tabs--board .cn-tabs__nav-item {
 	--nldesign-component-button-font-weight: 400;
-	--nldesign-component-button-border-radius: 8px 8px 0 0;
+	--nldesign-component-button-border-radius: var(--cn-tab-radius, 8px) var(--cn-tab-radius, 8px) 0 0;
 	background-color: var(--color-background-dark);
 	border: 1px solid var(--color-border);
 	border-bottom: none;
-	border-radius: 8px 8px 0 0;
+	border-radius: var(--cn-tab-radius, 8px) var(--cn-tab-radius, 8px) 0 0;
 	font-size: 14px;
 	font-weight: 400;
 	margin: 0;
@@ -1961,10 +2084,21 @@
 }
 
 /* Below 768px the header is a column (detail-page.css), where the 320px basis
-   above would be a 320px HEIGHT: the title sat in a band of white on a phone. */
+   above would be a 320px HEIGHT: the title sat in a band of white on a phone.
+   In that column the header's `align-items: flex-start` sized the title block
+   and the breadcrumb row to their unwrapped text, so at 320px a long record
+   name ran off the right edge and the page scrolled sideways (WCAG 1.4.10
+   Reflow, pipelinq issue 4426). Both now take the column's width and wrap in it.
+   @spec openspec/changes/detail-header-reflows/specs/detail-header-reflows/spec.md#requirement-the-board-detail-header-fits-a-320px-viewport-req-dhr-001 */
 @media (max-width: 768px) {
 	.cn-look-board .cn-detail-page__header--board > :first-child {
 		flex: none;
+	}
+
+	.cn-look-board .cn-detail-page__header--board > :first-child,
+	.cn-look-board .cn-detail-page__header--board > .cn-detail-page__header-row2 {
+		align-self: stretch;
+		max-width: 100%;
 	}
 }
 

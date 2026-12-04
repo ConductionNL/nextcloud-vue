@@ -582,7 +582,7 @@
 										<slot :name="'field-' + field.key + '-selected-option'" v-bind="optionProps" />
 									</template>
 									<template v-else #selected-option="optionProps">
-										<span class="cn-form-dialog__option">{{ optionText(optionProps) }}</span>
+										<span class="cn-form-dialog__option cn-form-dialog__option--chip" :title="optionText(optionProps)">{{ optionText(optionProps) }}</span>
 									</template>
 								</NcSelect>
 								<CnFieldHelper
@@ -627,7 +627,7 @@
 										<slot :name="'field-' + field.key + '-selected-option'" v-bind="optionProps" />
 									</template>
 									<template v-else #selected-option="optionProps">
-										<span class="cn-form-dialog__option">{{ optionText(optionProps) }}</span>
+										<span class="cn-form-dialog__option cn-form-dialog__option--chip" :title="optionText(optionProps)">{{ optionText(optionProps) }}</span>
 									</template>
 								</NcSelect>
 								<CnFieldHelper
@@ -824,6 +824,30 @@
 									:error="helperError(field)" />
 							</div>
 
+							<!-- Condition group (widget: 'conditionGroup'): CnConditionGroupEditor over the
+							     field's `conditionGroup` config; the value is the group tree. -->
+							<div v-else-if="field.widget === 'conditionGroup'" class="cn-form-dialog__condition-group-wrapper">
+								<label v-if="!showsOuterLabel(field)" :for="'cn-form-' + field.key" class="cn-form-dialog__label">
+									{{ field.label }}{{ requiredSuffix(field) }}
+								</label>
+								<CnConditionGroupEditor
+									:id="'cn-form-' + field.key"
+									:value="conditionGroupValue(field)"
+									:fields="conditionGroupFields(field)"
+									:operators="conditionGroupOperators(field)"
+									:maxDepth="conditionGroupMaxDepth(field)"
+									:errors="conditionGroupErrors(field)"
+									:emptyText="(field.conditionGroup && field.conditionGroup.emptyText) || ''"
+									@input="value => updateField(field.key, value)" />
+								<CnFieldHelper
+									:id="helpId(field)"
+									:text="field.description"
+									:more="field.descriptionLong"
+									:help="field.help"
+									:label="field.label"
+									:error="helperError(field)" />
+							</div>
+
 							<!-- Icon (widget: 'icon'): renders CnIconBrowser, forwarding the field's icon config.
 							     `searchable` is gone — the browser always searches. -->
 							<div v-else-if="field.widget === 'icon'" class="cn-form-dialog__icon-wrapper">
@@ -890,12 +914,16 @@
 							:value="formData[field.key]"
 							:formData="formData" />
 						<!-- `hintWidget` names a registered component mounted under the field. -->
+						<!-- It may report `invalid` (a message that holds Save, or null) and
+						     `node-errors` (messages by node path for a condition group). -->
 						<component
 							:is="resolveHintComponent(field)"
 							v-else
 							:field="field"
 							:value="formData[field.key]"
-							:formData="formData" />
+							:formData="formData"
+							@invalid="message => setHintInvalid(field.key, message)"
+							@nodeErrors="nodeErrors => setHintNodeErrors(field.key, nodeErrors)" />
 					</div>
 					<!-- `warnWhen`: notes under the field that do not block the save. -->
 					<p
@@ -1016,10 +1044,24 @@
 				@click="goToFirstMissingField">
 				{{ missingRequiredLabel }}
 			</button>
+			<span
+				v-else-if="result === null && !loading && unfinishedConditionGroups.length > 0"
+				class="cn-form-dialog__missing-required"
+				aria-live="polite"
+				data-testid="cn-form-dialog-unfinished-conditions">
+				{{ t('nextcloud-vue', 'Complete every condition, or remove it.') }}
+			</span>
+			<span
+				v-else-if="result === null && !loading && hintInvalidMessage !== ''"
+				class="cn-form-dialog__missing-required"
+				aria-live="polite"
+				data-testid="cn-form-dialog-hint-invalid">
+				{{ hintInvalidMessage }}
+			</span>
 			<NcButton
 				v-if="result === null"
 				variant="primary"
-				:disabled="loading || confirmDisabled || !requiredFieldsFilled || !jsonFieldsValid"
+				:disabled="loading || confirmDisabled || !requiredFieldsFilled || !jsonFieldsValid || unfinishedConditionGroups.length > 0 || hintInvalidMessage !== ''"
 				@click="executeConfirm">
 				<template #icon>
 					<NcLoadingIcon v-if="loading" :size="20" />
@@ -1047,6 +1089,7 @@ import InformationOutline from 'vue-material-design-icons/InformationOutline.vue
 import Plus from 'vue-material-design-icons/Plus.vue'
 import CnReplaceValuesDialog from '../../dialogs/CnReplaceValuesDialog.vue'
 import CnChildRecordsField from '../CnChildRecordsField/CnChildRecordsField.vue'
+import CnConditionGroupEditor from '../CnConditionGroupEditor/CnConditionGroupEditor.vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
 import CnDurationField from '../CnDurationField/CnDurationField.vue'
 import CnFieldHelper from '../CnFieldHelper/CnFieldHelper.vue'
@@ -1070,7 +1113,7 @@ import { useWriteFeedback } from '../../composables/useWriteFeedback.js'
 import { cnSelectAria } from '../../directives/cnSelectAria.js'
 import { dialogBoardMixin } from '../../mixins/dialogBoard.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
-import { resolveCreateOverrideHandler } from '../../utils/actionsDispatcher.js'
+import { resolveCreateOverrideHandler, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
 import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { foldDottedFields, spreadDottedFields } from '../../utils/dottedFields.js'
@@ -1104,18 +1147,19 @@ import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { fieldsFromSchema, isTenantProperty } from '../../utils/schema.js'
 import { resolveSemanticType } from '../../utils/semanticResolve.js'
 import { resolveNextcloudUser, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
+import { asConditionGroup, conditionTreeTally } from '../CnConditionGroupEditor/conditionTree.js'
 
 /**
  * Widgets that take the full width of a two-column form.
  *
- * These are the multi-line ones: a textarea, the JSON editor and the code
- * editor are unusable in half a dialog. Every other widget in the template's
+ * These are the multi-line ones: a textarea, the JSON editor, the code
+ * editor and a condition group's rule tree are unusable in half a dialog. Every other widget in the template's
  * vocabulary (text, number, select, date, switch, checkbox and friends) is a
  * single line and pairs happily.
  *
  * @type {string[]}
  */
-const WIDE_WIDGETS = ['textarea', 'json', 'code']
+const WIDE_WIDGETS = ['textarea', 'json', 'code', 'conditionGroup']
 
 // The widget names the form draws itself; a registered component cannot take one over.
 const BUILT_IN_WIDGETS = new Set([
@@ -1149,6 +1193,7 @@ const BUILT_IN_WIDGETS = new Set([
 	'timezone',
 	'party',
 	'resource',
+	'conditionGroup',
 ])
 
 /** Largest file carried inline in the saved payload; bigger ones upload after save. */
@@ -1266,6 +1311,25 @@ const INLINE_FILE_CAP = 1024 * 1024
  *   formData holds the selected icon value (registry key, source value, URL, or
  *   raw SVG). The bundled NL-government sets are offered alongside the catalogues.
  *
+ * ## Condition group field
+ *
+ * - `widget: 'conditionGroup'` — Renders a `CnConditionGroupEditor`; formData holds the
+ *   group tree (`{ type: 'AND'|'OR', children: [...] }`). The field's `conditionGroup`
+ *   config forwards `fields` (an array, or a function of the form's values so the
+ *   fields can follow another field), `operators` (both may also name a function
+ *   registered on CnAppRoot, for a manifest), `maxDepth` (default 1), `errors`
+ *   and `emptyText`. `valuelessOperators` names operators that take no value. A
+ *   condition without a field, operator or value, or an empty inner group, blocks the
+ *   submit with "Complete every condition, or remove it."; an empty root is no value.
+ *   A stored bare condition, or a list of them, opens as one AND group.
+ *
+ * ## Fields that depend on the create
+ *
+ * - `readOnlyOnEdit: true` — the field may be set on create only; editing an existing
+ *   object shows it read-only (a segment's audience).
+ * - `clearsOnChange: ['<key>', ...]` — changing this field empties those fields (a
+ *   condition group back to an empty AND group, others to their default or null).
+ *
  * The dialog does NOT perform the save itself — it emits a `confirm` event
  * with the form data. The parent performs the actual API call and calls
  * `setResult()` via a ref.
@@ -1358,6 +1422,7 @@ export default {
 	components: {
 		CnFileField,
 		CnDurationField,
+		CnConditionGroupEditor,
 		CnPropertySourceField,
 		CnSearchSelect,
 		CnReplaceValuesDialog,
@@ -1598,6 +1663,23 @@ export default {
 		},
 
 		/**
+		 * A layout served for the value one field holds, laid over
+		 * `fieldOverrides`. `{ key, handler }`: whenever the form's `key`
+		 * field changes, `handler(value, formData)` is called and answers a
+		 * per-field overrides map (`order`, `section`, `label`, … as in
+		 * `fieldOverrides`) or null. `handler` is a function or the name of a
+		 * registry handler. Nothing chosen, a null answer or a failed call
+		 * leaves the form as `fieldOverrides` built it, so a layout service
+		 * that is absent or down never blocks the form.
+		 *
+		 * @spec openspec/changes/served-form-layout/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
+		 */
+		layoutFrom: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Object context forwarded to integration single-entity
 		 * widgets rendered for fields that declare a `referenceType`
 		 * (AD-18): `{ register, schema, objectId }`. Optional.
@@ -1774,6 +1856,9 @@ export default {
 			jsonDrafts: {},
 			/** Per-field parse-error messages for `json` widgets (blocks confirm) */
 			jsonErrors: {},
+			// What a hint widget reported: a message that holds Save, and errors by condition-group node path.
+			hintInvalid: {},
+			hintNodeErrors: {},
 			/** Child rows as loaded, per child-records field, to diff against on save. */
 			childOriginals: {},
 			/** Row problems reported by each child-records field. */
@@ -1840,6 +1925,10 @@ export default {
 			 * overwritten by the first pick's slower response.
 			 */
 			dynamicToken: '',
+			/** The overrides `layoutFrom` answered for the current driving value. */
+			servedOverrides: {},
+			/** The driving value the last `layoutFrom` call was made for. */
+			servedLayoutToken: '',
 			/**
 			 * The prefill signature the most recent prefill ran for. A slower
 			 * earlier fetch is discarded against this, the same way
@@ -1990,8 +2079,32 @@ export default {
 					if (val === null || val === undefined || val === '') {
 						return true
 					}
+					if (f.widget === 'conditionGroup') {
+						return conditionTreeTally(val).conditions === 0
+					}
 					return Array.isArray(val) && val.length === 0
 				})
+		},
+
+		/**
+		 * The first message a visible field's hint widget reported as holding Save, or ''.
+		 *
+		 * @return {string}
+		 */
+		hintInvalidMessage() {
+			const field = this.visibleFields.find((f) => typeof this.hintInvalid[f.key] === 'string' && this.hintInvalid[f.key] !== '')
+			return field ? this.hintInvalid[field.key] : ''
+		},
+
+		/**
+		 * The visible condition-group fields holding an unfinished condition or an empty inner group.
+		 *
+		 * @return {object[]} The field definitions.
+		 */
+		unfinishedConditionGroups() {
+			return this.visibleFields
+				.filter((f) => f.widget === 'conditionGroup' && this.formData[f.key] && typeof this.formData[f.key] === 'object')
+				.filter((f) => conditionTreeTally(this.formData[f.key], (f.conditionGroup && f.conditionGroup.valuelessOperators) || []).unfinished > 0)
 		},
 
 		/** Whether all required fields have a non-empty value (hidden fields are skipped) */
@@ -2159,6 +2272,39 @@ export default {
 			)
 		},
 
+		/**
+		 * `fieldOverrides` with the served layout laid over it, key by key:
+		 * what the layout says for a field wins, what it leaves out stays.
+		 *
+		 * @return {object} The per-field overrides the form is built with.
+		 * @spec openspec/changes/served-form-layout/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
+		 */
+		effectiveFieldOverrides() {
+			const served = this.servedOverrides || {}
+			if (Object.keys(served).length === 0) {
+				return this.fieldOverrides
+			}
+			const merged = { ...(this.fieldOverrides || {}) }
+			for (const [key, override] of Object.entries(served)) {
+				merged[key] = { ...(merged[key] || {}), ...override }
+			}
+			return merged
+		},
+
+		/**
+		 * The value of the field `layoutFrom` follows, as a string ('' when
+		 * unset or when no layout is asked for).
+		 *
+		 * @return {string} The driving value.
+		 */
+		servedLayoutDriver() {
+			const key = this.layoutFrom && typeof this.layoutFrom.key === 'string' ? this.layoutFrom.key : ''
+			if (key === '') {
+				return ''
+			}
+			return this.dynamicDriverValue(this.formData[key])
+		},
+
 		resolvedFields() {
 			// Manual fields take priority
 			const base = this.fields
@@ -2166,19 +2312,23 @@ export default {
 				: fieldsFromSchema(this.schema, {
 						exclude: this.excludeFields,
 						include: this.includeFields,
-						overrides: this.fieldOverrides,
+						overrides: this.effectiveFieldOverrides,
 						hideTenant: true,
 						form: true,
 						translate: this.cnTranslate,
 						language: getLanguage(),
 					}).concat(this.dynamicFields)
 
+			// `readOnlyOnEdit`: a field that may be set on create only (a segment's audience).
+			const editable = this.isCreateMode
+				? base
+				: base.map((field) => (field.readOnlyOnEdit === true ? { ...field, readOnly: true } : field))
 			// Render locked fields (parent references seeded via initialData) as
 			// read-only so the disabled binding on every widget branch applies.
 			if (!this.lockedFields.length) {
-				return base
+				return editable
 			}
-			return base.map((field) => (
+			return editable.map((field) => (
 				this.lockedFields.includes(field.key)
 					? { ...field, readOnly: true }
 					: field
@@ -2381,6 +2531,19 @@ export default {
 			immediate: true,
 			handler(token) {
 				this.loadDynamicProperties(token)
+			},
+		},
+
+		/**
+		 * Ask for the layout of a newly chosen driving value. Immediate, so a
+		 * form opened with the value already set is laid out at once.
+		 *
+		 * @param {string} value The new driving value.
+		 */
+		servedLayoutDriver: {
+			immediate: true,
+			handler(value) {
+				this.loadServedLayout(value)
 			},
 		},
 
@@ -2917,6 +3080,12 @@ export default {
 				}
 				this.formData = data
 			}
+			// A condition group opens as a group: a stored bare condition or list reads as one AND group.
+			for (const field of this.resolvedFields) {
+				if (field.widget === 'conditionGroup') {
+					this.formData[field.key] = asConditionGroup(this.formData[field.key])
+				}
+			}
 			// Multi-tenancy auto-fill (multi-tenancy-context REQ-MT-4).
 			// When the schema declares an `organisation` field and the
 			// active form data does NOT already carry a value for it,
@@ -2929,6 +3098,8 @@ export default {
 			this.formError = null
 			this.jsonDrafts = {}
 			this.jsonErrors = {}
+			this.hintInvalid = {}
+			this.hintNodeErrors = {}
 			this.touchedFields = {}
 			this.assignedFrom = {}
 			this.referenceLabels = {}
@@ -3329,8 +3500,18 @@ export default {
 		},
 
 		updateField(key, value) {
+			const changed = this.formData[key] !== value
 			this.formData[key] = value
 			this.touchedFields[key] = true
+			// `clearsOnChange`: a changed answer empties the fields that depend on it (a segment's audience its rules).
+			const own = this.resolvedFields.find((f) => f.key === key)
+			if (changed && own && Array.isArray(own.clearsOnChange)) {
+				for (const other of this.resolvedFields.filter((f) => own.clearsOnChange.includes(f.key))) {
+					this.formData[other.key] = other.widget === 'conditionGroup'
+						? { type: 'AND', children: [] }
+						: (other.default !== undefined ? other.default : null)
+				}
+			}
 			// Clear errors when a field is edited
 			if (this.errors[key]) {
 				delete this.errors[key]
@@ -4523,18 +4704,21 @@ export default {
 				return
 			}
 			const [head, ...rest] = key.split('.')
-			if (isPrototypeKey(head) || rest.some(isPrototypeKey)) {
+			const leaf = rest.pop()
+			// The leaf is compared inline because CodeQL does not follow an imported guard.
+			if (leaf === '__proto__' || leaf === 'constructor' || leaf === 'prototype'
+				|| isPrototypeKey(head) || rest.some(isPrototypeKey)) {
 				return
 			}
 			const clone = JSON.parse(JSON.stringify(this.formData[head] ?? {}))
 			let cur = clone
-			rest.slice(0, -1).forEach((k) => {
+			rest.forEach((k) => {
 				if (cur[k] === null || typeof cur[k] !== 'object') {
 					cur[k] = {}
 				}
 				cur = cur[k]
 			})
-			cur[rest[rest.length - 1]] = value
+			cur[leaf] = value
 			this.updateField(head, clone)
 		},
 
@@ -4773,6 +4957,39 @@ export default {
 				return null
 			}
 			return preloaded.records
+		},
+
+		/**
+		 * Ask `layoutFrom` for the layout of a driving value and install it.
+		 * An empty value, a missing handler, a null or non-object answer and
+		 * a failed call all clear it; a slower earlier answer never replaces
+		 * a later choice's.
+		 *
+		 * @param {string} value The driving value.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/served-form-layout/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
+		 */
+		async loadServedLayout(value) {
+			this.servedLayoutToken = value
+			const name = this.layoutFrom ? this.layoutFrom.handler : null
+			const handler = typeof name === 'function'
+				? name
+				: resolveRegisteredHandler(name, this.cnRegistry, this.cnCustomComponents)
+			if (value === '' || typeof handler !== 'function') {
+				this.servedOverrides = {}
+				return
+			}
+			let answer = null
+			try {
+				answer = await handler(value, { ...this.formData })
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error('CnFormDialog: could not read the layout for this selection:', err)
+			}
+			if (this.servedLayoutToken !== value) {
+				return
+			}
+			this.servedOverrides = answer && typeof answer === 'object' && !Array.isArray(answer) ? answer : {}
 		},
 
 		/**
@@ -5555,6 +5772,82 @@ export default {
 		},
 
 		/**
+		 * A condition group's errors by node path: the config's, then what its hint widget reported.
+		 *
+		 * @param {object} field The field.
+		 * @return {object} Messages by node path.
+		 */
+		conditionGroupErrors(field) {
+			return { ...((field.conditionGroup && field.conditionGroup.errors) || {}), ...(this.hintNodeErrors[field.key] || {}) }
+		},
+
+		/**
+		 * Record what a field's hint widget says about the value: a message holds Save, null releases it.
+		 *
+		 * @param {string} key The field key.
+		 * @param {string|null} message The message, or null.
+		 */
+		setHintInvalid(key, message) {
+			this.hintInvalid = { ...this.hintInvalid, [key]: typeof message === 'string' ? message : null }
+		},
+
+		/**
+		 * Record the node errors a condition group's hint widget reported.
+		 *
+		 * @param {string} key The field key.
+		 * @param {object|null} errors Messages by node path, or null.
+		 */
+		setHintNodeErrors(key, errors) {
+			this.hintNodeErrors = { ...this.hintNodeErrors, [key]: errors && typeof errors === 'object' ? errors : {} }
+		},
+
+		/**
+		 * The tree a condition-group field edits: the stored value, or an empty AND group.
+		 *
+		 * @param {object} field The field.
+		 * @return {object|Array} The tree.
+		 */
+		conditionGroupValue(field) {
+			return asConditionGroup(this.formData[field.key])
+		},
+
+		/**
+		 * The fields a condition may name; `conditionGroup.fields` may be a function of the form's values.
+		 *
+		 * @param {object} field The field.
+		 * @return {Array<object>} The fields.
+		 */
+		conditionGroupFields(field) {
+			const given = field.conditionGroup ? field.conditionGroup.fields : null
+			const fields = typeof given === 'string' ? resolveRegisteredHandler(given, this.cnRegistry, this.cnCustomComponents) : given
+			const list = typeof fields === 'function' ? fields(this.formData) : fields
+			return Array.isArray(list) ? list : []
+		},
+
+		/**
+		 * The operators a condition offers: a map or function, or the name of a registered function.
+		 *
+		 * @param {object} field The field.
+		 * @return {object|function(object): Array<object>|null} The operators, or null for the editor's own.
+		 */
+		conditionGroupOperators(field) {
+			const given = field.conditionGroup ? field.conditionGroup.operators : null
+			if (typeof given === 'string') {
+				return resolveRegisteredHandler(given, this.cnRegistry, this.cnCustomComponents)
+			}
+			return given && (typeof given === 'object' || typeof given === 'function') ? given : null
+		},
+
+		/**
+		 * @param {object} field The field.
+		 * @return {number} The deepest level Add group may build (default 1).
+		 */
+		conditionGroupMaxDepth(field) {
+			const depth = field.conditionGroup ? field.conditionGroup.maxDepth : undefined
+			return typeof depth === 'number' ? depth : 1
+		},
+
+		/**
 		 * Run client-side validation on all form fields.
 		 * Checks required, minLength, maxLength, pattern, minimum, maximum.
 		 *
@@ -5571,6 +5864,17 @@ export default {
 					const problems = this.childProblems[field.key]
 					if (Array.isArray(problems) && problems.length > 0) {
 						newErrors[field.key] = describeRowProblem(problems)
+					}
+					continue
+				}
+
+				// Condition group: an empty root is no value; an unfinished condition or an empty group blocks the submit.
+				if (field.widget === 'conditionGroup') {
+					const tally = conditionTreeTally(value, (field.conditionGroup && field.conditionGroup.valuelessOperators) || [])
+					if (tally.unfinished > 0) {
+						newErrors[field.key] = t('nextcloud-vue', 'Complete every condition, or remove it.')
+					} else if (field.required && tally.conditions === 0) {
+						newErrors[field.key] = `${field.label} is required.`
 					}
 					continue
 				}
@@ -5831,9 +6135,14 @@ export default {
 			this.formError = null
 			this.loading = true
 			const payload = { ...this.buildSubmitPayload(), [this.draftField]: true }
+			// OpenRegister keeps a draft as the object itself in lifecycle
+			// status `draft` (decision 180): only that status excuses the empty
+			// required fields, so the marker alone is refused as incomplete.
+			const self = payload['@self'] && typeof payload['@self'] === 'object' ? payload['@self'] : {}
+			payload['@self'] = { ...self, status: 'draft' }
 
 			/**
-			 * @event draft-saved Emitted when the user asks to store the record as a draft. Payload: the form data with the draft field set. The host saves it and calls `setResult()` as it would for a confirm.
+			 * @event draft-saved Emitted when the user asks to store the record as a draft. Payload: the form data with the draft field set and `@self.status` set to `draft`. The host saves it and calls `setResult()` as it would for a confirm.
 			 */
 			this.$emit('draft-saved', payload)
 		},
@@ -6219,6 +6528,29 @@ export default {
 	overflow-wrap: normal;
 	word-break: normal;
 	hyphens: manual;
+}
+
+/* A chosen value of a multiselect or tags field is a chip of fixed height
+   (NcSelect). The wrapping option text above made a long label three lines
+   tall inside a one-line chip, so it spilled over the chips below it. A chip
+   keeps one line, ends in an ellipsis (full label in its title) and the chips
+   wrap as whole chips, one per line when the label is long. */
+.cn-form-dialog__select-wrapper :deep(.vs__selected-options) {
+	flex-wrap: wrap;
+	min-width: 0;
+}
+
+.cn-form-dialog__select-wrapper :deep(.vs__selected) {
+	max-width: calc(100% - var(--default-grid-baseline, 4px));
+	min-width: 0;
+}
+
+.cn-form-dialog__option--chip {
+	display: block;
+	flex: 1 1 auto;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
 }
 
 .cn-form-dialog__draft-actions {

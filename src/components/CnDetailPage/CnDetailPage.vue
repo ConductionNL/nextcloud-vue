@@ -44,11 +44,12 @@
 		<!-- Breadcrumb line (manifest `config.breadcrumb`): the list the record
 		     belongs to, then the record itself as the current crumb. -->
 		<CnBreadcrumbs
-			v-if="breadcrumbCrumbs.length > 0 && !objectNotFound && !contentWithheld && !isBoard"
+			v-if="breadcrumbCrumbs.length > 0 && !objectNotFound && !contentWithheld && (!isBoard || breadcrumbAbove)"
 			class="cn-detail-page__breadcrumbs"
+			:class="{ 'cn-detail-page__breadcrumbs--above': breadcrumbAbove }"
 			:crumbs="breadcrumbCrumbs"
 			:rootText="breadcrumbCrumbs[0].icon === undefined"
-			:separator="breadcrumbSeparator"
+			:separator="breadcrumbAbove ? (breadcrumbSeparator || '/') : breadcrumbSeparator"
 			data-testid="cn-detail-page-breadcrumbs" />
 		<!-- Offline: the record is the copy downloaded to this device (manifest offline.takeAlong). -->
 		<p v-if="takeAlongActive"
@@ -61,7 +62,8 @@
 		<div
 			v-if="!objectNotFound && !contentWithheld"
 			class="cn-detail-page__header"
-			:class="{ 'cn-detail-page__header--card': headerCard && !isBoard, 'cn-detail-page__header--with-widget': headerWidgetShown, 'cn-detail-page__header--board': isBoard, 'cn-detail-page__header--actions-below': headerActionsBelow }"
+			:class="[{ 'cn-detail-page__header--card': headerCard && !isBoard, 'cn-detail-page__header--with-widget': headerWidgetShown, 'cn-detail-page__header--board': isBoard, 'cn-detail-page__header--actions-below': actionsBelow, 'cn-detail-page__header--with-tile': headerTileShown, 'cn-detail-page__header--with-tabs': headerTabsShown }, headerStateClasses]"
+			:data-header-state="headerStateNames.length > 0 ? headerStateNames.join(' ') : null"
 			data-testid="cn-detail-page-header">
 			<!-- Header (left block) — overridable via #header slot. Default
 			     renders the icon + title + description. The right-hand
@@ -95,6 +97,15 @@
 							:size="iconSize"
 							class="cn-detail-page__icon" />
 					</slot>
+					<!-- A tile beside the record's name (manifest `config.headerTile`),
+					     as kvk/DqCompany draws the company's building tile. -->
+					<span
+						v-if="headerTileShown"
+						class="cn-detail-page__header-tile"
+						aria-hidden="true"
+						data-testid="cn-detail-page-header-tile">
+						<CnIcon :name="headerTile.icon" :size="34" />
+					</span>
 					<div class="cn-detail-page__header-text">
 						<!-- Type and status pills (manifest `config.typePill` /
 						     `config.statusPill`). What kind of record this is and
@@ -146,6 +157,31 @@
 								<CnFollowToggle v-bind="followToggleProps" />
 							</span>
 						</div>
+						<!-- A line under the name filled from the record (manifest
+						     `config.headerLine`), as the KVK case boards draw who filed
+						     the case and when. -->
+						<p
+							v-if="headerLineText"
+							class="cn-detail-page__header-line"
+							data-testid="cn-detail-page-header-line">
+							{{ headerLineText }}
+						</p>
+						<!-- Labelled facts under the name (manifest `config.headerFacts`),
+						     as kvk/DqCompany draws its KVK number, main establishment
+						     and visiting address. -->
+						<dl
+							v-if="headerFactRows.length > 0"
+							class="cn-detail-page__header-facts"
+							data-testid="cn-detail-page-header-facts">
+							<div
+								v-for="fact in headerFactRows"
+								:key="fact.key"
+								class="cn-detail-page__header-fact"
+								:data-testid="`cn-detail-page-header-fact-${fact.key}`">
+								<dt>{{ fact.label }}</dt>
+								<dd>{{ fact.text }}</dd>
+							</div>
+						</dl>
 						<!--
 							@slot translation-badge
 							@description Replace the default `CnTranslatedBadge` rendered when the
@@ -163,11 +199,13 @@
 						<!-- Identifying field chips (manifest `config.headerFields`):
 						     number, status, assignee, deadline. Absent without the key. -->
 						<CnDetailHeaderChips
-							v-if="headerFields.length > 0 && !isBoard"
-							:fields="headerFields"
+							v-if="shownHeaderFields.length > 0 && !isBoard"
+							:fields="shownHeaderFields"
 							:object="resolvedObject"
 							:schema="currentSchema"
-							:register="register" />
+							:register="register"
+							:plain="headerFieldsPlain"
+							:translate="effectiveTranslate" />
 						<!-- Declarative cross-schema summary chips (manifest
 						     `config.summaryAggregates`). Count/sum/avg over a
 						     related schema scoped to this object via @objectId. -->
@@ -267,6 +305,7 @@
 					:href="primaryActionHref || undefined"
 					:target="primaryActionHref ? primaryActionTarget : undefined"
 					:disabled="primaryActionDisabled"
+					:title="primaryActionDisabledReason || undefined"
 					data-testid="cn-detail-page-primary-action"
 					@click="onPrimaryActionClick">
 					<template v-if="primaryActionIconName" #icon>
@@ -297,10 +336,12 @@
 				<NcButton
 					v-for="entry in quickActionEntries"
 					:key="`quick-${entry.id}`"
-					variant="secondary"
+					:variant="quickActionVariant(entry)"
+					:class="quickActionClass(entry)"
 					:href="entry.href || undefined"
 					:target="entry.href ? (entry.linkTarget || undefined) : undefined"
 					:disabled="entry.disabled"
+					:title="(entry.disabled && entry.disabledReason) || undefined"
 					:data-testid="`cn-detail-page-quick-${entry.id}`"
 					@click="onPinnedActionClick(entry)">
 					<template v-if="entry.iconName" #icon>
@@ -398,6 +439,26 @@
 				     button would duplicate it. -->
 				<!-- In-app edit button (ADR-041): icon-only, self-wires from CnAppRoot. -->
 				<CnBuildiqEditButton />
+				<!-- The record's own primary action (`primaryActionFrom`, a
+				     case type's Record finding or Adopt) while a "what now" card
+				     shows: the card keeps the stage's action (Next step) and the
+				     record's primary closes the header row, as the boards draw
+				     both (DqKlachten, DqSubsidie, DqAanbesteding). Without a card
+				     the record's primary is the page's one primary button above. -->
+				<NcButton
+					v-if="headerRecordPrimaryEntry"
+					variant="primary"
+					:href="headerRecordPrimaryEntry.href || undefined"
+					:target="headerRecordPrimaryEntry.href ? (headerRecordPrimaryEntry.linkTarget || undefined) : undefined"
+					:disabled="headerRecordPrimaryEntry.disabled"
+					:title="(headerRecordPrimaryEntry.disabled && headerRecordPrimaryEntry.disabledReason) || undefined"
+					data-testid="cn-detail-page-record-primary"
+					@click="onRecordPrimaryClick">
+					<template v-if="headerRecordPrimaryEntry.iconName" #icon>
+						<CnIcon :name="headerRecordPrimaryEntry.iconName" :size="20" />
+					</template>
+					{{ headerRecordPrimaryEntry.label }}
+				</NcButton>
 				<CnActionsMenu
 					:showRefresh="menuShowsRefresh"
 					:refreshing="effectiveRefreshing"
@@ -529,20 +590,22 @@
 					</CnStatusBadge>
 				</div>
 				<CnBreadcrumbs
-					v-if="breadcrumbCrumbs.length > 0"
+					v-if="breadcrumbInRow2"
 					class="cn-detail-page__breadcrumbs cn-detail-page__breadcrumbs--row2"
 					:crumbs="breadcrumbCrumbs"
 					:rootText="breadcrumbCrumbs[0].icon === undefined"
 					:separator="breadcrumbSeparator || '/'"
 					data-testid="cn-detail-page-breadcrumbs" />
 				<CnDetailHeaderChips
-					v-if="headerFields.length > 0"
-					:fields="headerFields"
+					v-if="shownHeaderFields.length > 0"
+					:fields="shownHeaderFields"
 					:object="resolvedObject"
 					:schema="currentSchema"
-					:register="register" />
+					:register="register"
+					:plain="headerFieldsPlain"
+					:translate="effectiveTranslate" />
 				<span
-					v-if="(breadcrumbCrumbs.length > 0 || headerFields.length > 0) && headerMetaText"
+					v-if="(breadcrumbInRow2 || shownHeaderFields.length > 0) && headerMetaText"
 					class="cn-detail-page__header-dot"
 					aria-hidden="true"
 					data-testid="cn-detail-page-header-dot">&middot;</span>
@@ -562,7 +625,11 @@
 					v-if="presenceSentence"
 					class="cn-detail-page__presence"
 					data-testid="cn-detail-page-presence">
-					<CnPresenceAvatars :present="presentOthers" :max="3" :size="24" />
+					<CnPresenceAvatars
+						:present="presentOthers"
+						:max="3"
+						:size="24"
+						:showLabel="false" />
 					<span>{{ presenceSentence }}</span>
 					<span aria-hidden="true">·</span>
 				</span>
@@ -615,6 +682,40 @@
 						@selectObject="onRelatedObjectSelect" />
 				</slot>
 			</div>
+			<!-- The body's tab strip at the foot of the header card
+			     (`tabsInHeader`, kvk/DqCompany). The `tabs` widget keeps its
+			     panels and its open tab; a click here opens the tab there. -->
+			<div
+				v-if="headerTabsShown"
+				class="cn-detail-page__header-tabs"
+				data-testid="cn-detail-page-header-tabs">
+				<div
+					class="cn-detail-page__header-tablist"
+					role="tablist"
+					:aria-label="headerTabs.ariaLabel || null"
+					@keydown="onHeaderTabsKeydown">
+					<button
+						v-for="(tab, index) in headerTabs.tabs"
+						:key="tab.key"
+						type="button"
+						role="tab"
+						class="cn-detail-page__header-tab"
+						:class="{ 'cn-detail-page__header-tab--active': index === headerTabs.activeIndex }"
+						:aria-selected="index === headerTabs.activeIndex ? 'true' : 'false'"
+						:tabindex="index === headerTabs.activeIndex ? 0 : -1"
+						:disabled="tab.disabled || null"
+						:data-testid="`cn-detail-page-header-tab-${tab.key}`"
+						@click="chooseHeaderTab(index)">
+						<!-- The space before the count keeps the name "Vestigingen 1". -->
+						{{ tab.label }} <span
+							v-if="tab.count !== null && tab.count !== undefined && tab.count !== ''"
+							class="cn-detail-page__header-tab-count"
+							:aria-hidden="tab.countLabel ? 'true' : null">{{ tab.count }}</span><span
+								v-if="tab.countLabel && tab.count !== null && tab.count !== undefined && tab.count !== ''"
+								class="hidden-visually">{{ tab.countLabel }}</span>
+					</button>
+				</div>
+			</div>
 		</div>
 
 		<!-- The locked card, under the title, for ANY active lock — not only a
@@ -665,6 +766,7 @@
 					:href="primaryActionHref || undefined"
 					:target="primaryActionHref ? primaryActionTarget : undefined"
 					:disabled="primaryActionDisabled"
+					:title="primaryActionDisabledReason || undefined"
 					data-testid="cn-detail-page-primary-action"
 					@click="onPrimaryActionClick">
 					<template v-if="primaryActionIconName" #icon>
@@ -1340,6 +1442,7 @@
 				:allowDraft="allowDraft"
 				:draftField="draftField"
 				@confirm="onCreateFormConfirm"
+				@draftSaved="onCreateFormConfirm"
 				@close="onCreateFormClose" />
 
 			<!-- Record edit form. Same component and same schema the index table's
@@ -1371,6 +1474,7 @@
 				:allowDraft="allowDraft && currentObject?.[draftField] === true"
 				:draftField="draftField"
 				@confirm="onEditFormConfirm"
+				@draftSaved="onEditFormConfirm"
 				@close="closeEditForm" />
 		</slot>
 
@@ -1465,6 +1569,7 @@ import { defaultDetailGrid } from '../../utils/defaultDetailGrid.js'
 import {
 	groupMenuEntries,
 	MAX_QUICK_ACTIONS,
+	nextStepSourceOf,
 	normalisePinnedAction,
 	onTab,
 	pillCountSource,
@@ -1487,6 +1592,7 @@ import { isActivityWidget, resolveHeaderMeta } from '../../utils/headerMeta.js'
 import { prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
+import { languageMapText } from '../../utils/languageMapText.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick } from '../../utils/linkNavigation.js'
 import { parentCrumb } from '../../utils/parentCrumb.js'
@@ -1722,6 +1828,27 @@ function pillLabelFilled(label, object) {
 	return label.replace(/\{[^{}]*\}/g, '').replace(/\s+/g, ' ').trim()
 }
 
+/**
+ * The picked tabs with every declared `pinned: true` tab the pick left out put
+ * back, right after the nearest declared tab before it that was picked (first
+ * when there is none).
+ *
+ * @spec openspec/changes/tabs-from-keeps-pinned-tabs/specs/detail-page/spec.md#requirement-a-pinned-tab-stays-when-a-record-picks-its-tabs
+ * @param {Array<string|object>} declared The declared tabs.
+ * @param {Array<string|object>} picked The tabs the record picked, in its order.
+ * @return {Array<string|object>} The tabs to draw.
+ */
+function withPinnedTabs(declared, picked) {
+	const tabs = [...picked]
+	declared.forEach((tab, index) => {
+		if (!tab || typeof tab !== 'object' || tab.pinned !== true || tabs.includes(tab)) {
+			return
+		}
+		const before = declared.slice(0, index).reverse().find((other) => tabs.includes(other))
+		tabs.splice(before === undefined ? 0 : tabs.indexOf(before) + 1, 0, tab)
+	})
+	return tabs
+}
 export default {
 	name: 'CnDetailPage',
 
@@ -1815,6 +1942,11 @@ export default {
 		cnTranslate: { default: () => (key) => key },
 		/** The app's look, provided by CnAppRoot or CnPageRenderer (`nextcloud` or `board`). */
 		cnLook: { default: 'nextcloud' },
+		/**
+		 * The tab title's record part, provided by CnPageRenderer (REQ-PGT-002).
+		 * Null outside a renderer: then this page leaves the title alone.
+		 */
+		cnDocumentTitle: { default: null },
 	},
 
 	/**
@@ -1836,6 +1968,7 @@ export default {
 		const recordCan = computed(() => this.recordCan)
 		const lastChange = computed(() => this.lastChange)
 		const tabInAddress = computed(() => this.tabInAddress === true)
+		const tabsInHeaderOn = computed(() => this.tabsInHeader === true)
 		return {
 			// The page's own record edit form, for a widget header button whose
 			// action is `edit-record` (DqZaaktype "Termijnen" Bewerken).
@@ -1901,6 +2034,16 @@ export default {
 			// with `tabs` shows only beside those tabs.
 			cnDetailReportTab: (id) => {
 				this.activeBodyTab = typeof id === 'string' ? id : ''
+			},
+
+			// The header's tab strip (`tabsInHeader`): the first `tabs` widget
+			// that publishes hands the page its tabs, and the page draws them.
+			cnDetailHeaderTabs: {
+				get enabled() {
+					return tabsInHeaderOn.value
+				},
+
+				publish: (owner, strip) => this.onHeaderTabsPublish(owner, strip),
 			},
 
 			// The address's `_tab` (`tabInAddress`), for a `tabs` widget in the
@@ -2810,6 +2953,17 @@ export default {
 		},
 
 		/**
+		 * Put this page's Edit in the Actions menu instead of a button, in every
+		 * look. Unlike `inlineActions`, which the board look ignores, this folds
+		 * Edit in there too, for a board whose header row draws only the
+		 * record's own moves (the kvk cases and companies). Default keeps Edit a button.
+		 */
+		editInMenu: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Declarative related-object list sections (manifest
 		 * `config.relatedCollections`). Each entry renders a titled
 		 * `CnObjectListWidget` below the detail body, filtered to this object via
@@ -3014,6 +3168,10 @@ export default {
 		 * which then leaves the Actions menu. `{ id, tabs?, notTabs? }` names
 		 * a declared action that is a button only beside those body tabs, as
 		 * a side card follows them; elsewhere it stays in the Actions menu.
+		 * A button takes its action's `variant`: `primary`, `tertiary` and
+		 * `error` as NcButton draws them, `outline` a white button with a
+		 * primary-coloured border and label, `tonal` the tonal pill; any
+		 * other value or none is secondary.
 		 *
 		 * @type {Array<string|object>}
 		 */
@@ -3046,7 +3204,9 @@ export default {
 		 * `stagesFrom` is a field path read like a `visibleWhen` field
 		 * (`@context.caseType.nextStep`): when it holds a stages map (or an
 		 * object with `stages`), that map replaces `stages` for this record, so
-		 * a case type keeps its own stage texts. Otherwise `stages` stays.
+		 * a case type keeps its own stage texts. Otherwise `stages` stays. An
+		 * object with `stages` may also name `field`, the dot-path its stages
+		 * are keyed on, for a record type whose steps share the page's stage.
 		 * Rendered above the body for a stage that declares a checklist, with
 		 * the primary button inside it. `tabs` / `notTabs` tie the card to
 		 * body tabs as a side card. See `CnNextStepCard`.
@@ -3094,14 +3254,29 @@ export default {
 		/**
 		 * Fields shown as chips under the title (manifest `config.headerFields`):
 		 * each entry a property key, or `{ key, format, labelField, colorField,
-		 * warnWhenPast }`. `format` is `text` (default), `mono`, `strong` (bold text, no chip frame), `badge`, `user`
-		 * or `date`. An empty value shows no chip; no row without chips.
+		 * warnWhenPast, text }`. `format` is `text` (default), `mono`, `strong` (bold text, no chip frame), `badge`, `user`
+		 * or `date`. `text` is a template filled from the record as `headerMeta`
+		 * is ("behandelaar {assignee|user}"). An empty value shows no chip; no row without chips.
 		 *
-		 * @type {Array<string|{key: string, format?: string, labelField?: string, colorField?: string, warnWhenPast?: boolean}>}
+		 * @type {Array<string|{key: string, format?: string, labelField?: string, colorField?: string, warnWhenPast?: boolean, text?: string}>}
 		 */
 		headerFields: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * Draw the header fields as one plain line of muted text with a middle
+		 * dot between the values, without chip frames (manifest
+		 * `config.headerFieldsPlain`): "HR-2026-0412 · stap 4 van 5 ·
+		 * behandelaar Sanne Verhoeven", as the KVK case boards draw it beside
+		 * the pills.
+		 *
+		 * @spec openspec/changes/detail-header-fields-plain/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-its-fields-as-one-plain-line
+		 */
+		headerFieldsPlain: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**
@@ -3171,8 +3346,10 @@ export default {
 		 * like a `visibleWhen` field: `@context.caseType.tabs` reads the list a
 		 * case type keeps. A non-empty list of tab ids (a tab's `id`, else its
 		 * `widgetId`, or the string entry itself) keeps those tabs in that
-		 * order and leaves the rest out. Any other value keeps the declared
-		 * tabs. Edit mode shows them all.
+		 * order and leaves the rest out. An entry `{ id, label }` also renames
+		 * that tab (a string, or a language map). Any other value keeps the
+		 * declared tabs. Edit mode shows them all. A tab declared
+		 * `pinned: true` stays when the pick leaves it out.
 		 *
 		 * @spec openspec/changes/detail-tabs-from/specs/detail-page/spec.md#requirement-a-record-can-pick-its-tabs-and-their-order
 		 */
@@ -3312,6 +3489,27 @@ export default {
 		},
 
 		/**
+		 * A field path, read like a `visibleWhen` field, whose list of
+		 * transition actions joins this record's header actions (manifest
+		 * `config.transitionActionsFrom`, e.g.
+		 * `@context.caseType.transitionActions`). Each entry is
+		 * `{ id, label, to | transition, reason?, icon?, successMessage? }`
+		 * and becomes a header action of type `transition`; nothing else the
+		 * data says becomes an action. A transition action is offered only
+		 * while OpenRegister's `/available-actions` offers its move, and the
+		 * move goes through the same transition endpoint a stage click uses,
+		 * so the record's data cannot widen what a reader may do. Its id can
+		 * be named by `quickActionsFrom` and `primaryActionFrom`; an id the
+		 * page already declares keeps the page's action.
+		 *
+		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
+		 */
+		transitionActionsFrom: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Draw the header as a card (manifest `config.headerCard: true`): the
 		 * pills, the title and the actions on the page's surface colour inside
 		 * a bordered, rounded box, as the board's case header. Off by default,
@@ -3334,6 +3532,121 @@ export default {
 		headerActionsBelow: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Put the header buttons under the title only for the records this
+		 * local `visibleWhen` holds for (manifest `config.headerActionsBelowWhen`),
+		 * so one detail page can follow two boards: kvk/DqCaseAnnualAccounts
+		 * draws a filing case's actions under the header line, and
+		 * kvk/DqCaseSoleProprietorship draws them on the pills row. `null` (the
+		 * default) leaves it to `headerActionsBelow`; `headerActionsBelow: true`
+		 * puts them below for every record.
+		 *
+		 * @type {object|null}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-put-its-actions-below-for-some-records
+		 */
+		headerActionsBelowWhen: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Where the board look draws the breadcrumb (manifest
+		 * `config.breadcrumbPlacement`): `'row2'` (the default) in the header's
+		 * second row beside the pills, as DqZaak draws it, or `'above'` on a
+		 * line of its own above the header, as the KVK detail boards draw it.
+		 * The Nextcloud look always draws it above.
+		 *
+		 * @spec openspec/changes/detail-breadcrumb-above-header/specs/detail-page/spec.md#requirement-the-board-look-can-draw-the-breadcrumb-above-the-header
+		 */
+		breadcrumbPlacement: {
+			type: String,
+			default: 'row2',
+			validator: (value) => ['row2', 'above'].includes(value),
+		},
+
+		/**
+		 * Labelled facts under the record's name (manifest `config.headerFacts`):
+		 * `[{ label, text, when? }]`, each `text` a template filled from the
+		 * record as `headerLine` is ("{address.postcode|postcode}"), the label
+		 * muted and the value bold, as kvk/DqCompany draws "KVK-nummer 90733105
+		 * Hoofdvestiging 990000733101 Bezoekadres Veenbloemweg 5, 3812 ZX
+		 * Amersfoort". A fact whose `when` does not hold, or whose template
+		 * fills no token, is left out.
+		 *
+		 * @type {Array<{label: string, text: string, when?: object}>}
+		 * @spec openspec/changes/detail-header-facts/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-labelled-facts-under-the-name
+		 */
+		headerFacts: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
+		 * Draw the tab strip of the body's `tabs` widget at the foot of the
+		 * header card (manifest `config.tabsInHeader`), across the card's full
+		 * width above the body and the side column, as kvk/DqCompany draws it.
+		 * The widget keeps its panels and its open tab; only its strip moves.
+		 * Every tab is drawn in that strip, including ones marked `overflow`,
+		 * and the widget's Actions menu beside the strip is not drawn. Off (the
+		 * default), or with no `tabs` widget on the page, the strip stays in the
+		 * widget.
+		 *
+		 * @type {boolean}
+		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 */
+		tabsInHeader: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * A line under the record's name, filled from the record (manifest
+		 * `config.headerLine`): a template like `headerMeta`'s (`{path}`,
+		 * `{path|format}`; an empty token drops itself and its separator), or
+		 * `[{ when?, text }]`, where the first entry whose local `visibleWhen`
+		 * holds for the record (or that has no `when`) gives the template. No
+		 * entry, or a line with no value, draws nothing. Both looks draw it.
+		 *
+		 * @type {string|Array<{when?: object, text: string}>}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-a-line-under-the-name
+		 */
+		headerLine: {
+			type: [String, Array],
+			default: '',
+		},
+
+		/**
+		 * A square tile with an icon beside the record's name (manifest
+		 * `config.headerTile`): `{ icon, when? }`, `icon` an icon name CnIcon
+		 * resolves, `when` an optional local `visibleWhen` on the record. Its
+		 * colours are `--cn-detail-header-tile-background` and
+		 * `--cn-detail-header-tile-color`. `null` (the default) draws none.
+		 *
+		 * @type {{icon: string, when?: object}|null}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-a-tile-beside-the-name
+		 */
+		headerTile: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * States the header carries for the record (manifest
+		 * `config.headerStateWhen`): `[{ when, state }]`. Every entry whose
+		 * local `visibleWhen` holds adds the class
+		 * `cn-detail-page__header--state-<state>` and its name to the header's
+		 * `data-header-state`, so a theme can style a late case's header
+		 * (kvk/DqCaseAnnualAccounts draws its top line red). A state is
+		 * lowercase letters, digits and dashes; anything else is ignored.
+		 *
+		 * @type {Array<{when: object, state: string}>}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-carries-the-states-its-record-is-in
+		 */
+		headerStateWhen: {
+			type: Array,
+			default: () => [],
 		},
 
 		/**
@@ -3752,6 +4065,11 @@ export default {
 			accessPurposeError: '',
 			/** The id of the open body tab a `tabs` widget reported, '' before one did. */
 			activeBodyTab: '',
+			/**
+			 * The strip a `tabs` widget hands the header (`tabsInHeader`):
+			 * `{ owner, ariaLabel, tabs, activeIndex, choose }`, null while none does.
+			 */
+			headerTabs: null,
 			// A `tabs` widget in the body keeps the tab in the address (see
 			// `cnDetailTabAddress`), so the sidebar does not.
 			bodyTabsOwnAddress: false,
@@ -3773,6 +4091,9 @@ export default {
 			// The values the header's endpoint pills read, by pill key (detail-pill-from-endpoint).
 			pillEndpointValues: {},
 			pillEndpointSeq: 0,
+			/** What the "what now" stage's `source` answered, or null while unknown. */
+			nextStepSourceAnswer: null,
+			nextStepSourceSeq: 0,
 			/** Sequence of the last pill count round, so a late answer does not overwrite a newer one. */
 			pillCountSeq: 0,
 			/** The labels of the records pills with `resolve` point at, by pill key. */
@@ -3792,6 +4113,14 @@ export default {
 			 * form. Empty whenever the form opened.
 			 */
 			editLockRefusal: '',
+			/**
+			 * Whether this page took the lock for the open edit. Kept apart
+			 * from `lockedByMe`, which reads the cached record: a save writes
+			 * the server's reply into that cache, and a reply without
+			 * `@self.locked` made the page skip its release and leave the
+			 * lock behind.
+			 */
+			editLockHeld: false,
 			/**
 			 * Whether a lock release is in flight, so the locked card's Unlock
 			 * button can disable itself for the round trip. Without it a slow
@@ -3983,6 +4312,123 @@ export default {
 		},
 
 		/**
+		 * The line under the name, translated and filled from the record.
+		 *
+		 * @return {string} The line, or ''.
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-a-line-under-the-name
+		 */
+		headerLineText() {
+			const record = this.resolvedObject
+			if (!record || typeof record !== 'object') {
+				return ''
+			}
+			const line = this.headerLine
+			const form = Array.isArray(line)
+				? (line.find((entry) => entry && typeof entry.text === 'string' && (!entry.when || evaluateVisibleWhenLocal(entry.when, record))) || {}).text
+				: line
+			if (typeof form !== 'string' || form === '') {
+				return ''
+			}
+			return resolveHeaderMeta(this.effectiveTranslate(form), record, { schema: this.currentSchema, translate: this.effectiveTranslate })
+		},
+
+		/**
+		 * The header facts to draw, translated and filled from the record.
+		 *
+		 * @return {Array<{key: string, label: string, text: string}>}
+		 * @spec openspec/changes/detail-header-facts/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-labelled-facts-under-the-name
+		 */
+		headerFactRows() {
+			const record = this.resolvedObject
+			if (!record || typeof record !== 'object' || !Array.isArray(this.headerFacts)) {
+				return []
+			}
+			return this.headerFacts
+				.map((fact, index) => {
+					if (!fact || typeof fact.label !== 'string' || typeof fact.text !== 'string' || (fact.when && !evaluateVisibleWhenLocal(fact.when, record))) {
+						return null
+					}
+					const text = resolveHeaderMeta(this.effectiveTranslate(fact.text), record, { schema: this.currentSchema, translate: this.effectiveTranslate })
+					return text === '' ? null : { key: String(fact.key || index), label: this.effectiveTranslate(fact.label), text }
+				})
+				.filter(Boolean)
+		},
+
+		/**
+		 * Whether the header draws the body's tab strip (`tabsInHeader`).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 */
+		headerTabsShown() {
+			return this.tabsInHeader === true
+				&& this.headerTabs !== null
+				&& Array.isArray(this.headerTabs.tabs)
+				&& this.headerTabs.tabs.length > 0
+		},
+
+		/**
+		 * Whether the header draws its tile: an icon is named and its
+		 * condition, if any, holds for the loaded record.
+		 *
+		 * @return {boolean}
+		 */
+		headerTileShown() {
+			const tile = this.headerTile
+			if (!tile || typeof tile.icon !== 'string' || tile.icon === '') {
+				return false
+			}
+			return !tile.when || evaluateVisibleWhenLocal(tile.when, this.resolvedObject || {})
+		},
+
+		/**
+		 * The states whose condition holds for the loaded record, in
+		 * declaration order, once each.
+		 *
+		 * @return {string[]}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-carries-the-states-its-record-is-in
+		 */
+		headerStateNames() {
+			const record = this.resolvedObject
+			if (!record || typeof record !== 'object' || !Array.isArray(this.headerStateWhen)) {
+				return []
+			}
+			const names = this.headerStateWhen
+				.filter((entry) => entry && typeof entry.state === 'string' && /^[a-z0-9-]+$/.test(entry.state) && entry.when && evaluateVisibleWhenLocal(entry.when, record))
+				.map((entry) => entry.state)
+			return [...new Set(names)]
+		},
+
+		/**
+		 * Whether the header buttons sit on a row under the title for the
+		 * loaded record: always with `headerActionsBelow`, else when
+		 * `headerActionsBelowWhen` holds for the record.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-put-its-actions-below-for-some-records
+		 */
+		actionsBelow() {
+			if (this.headerActionsBelow === true) {
+				return true
+			}
+			const when = this.headerActionsBelowWhen
+			const record = this.resolvedObject
+			if (!when || typeof when !== 'object' || !record || typeof record !== 'object') {
+				return false
+			}
+			return evaluateVisibleWhenLocal(when, record)
+		},
+
+		/**
+		 * The header's state classes.
+		 *
+		 * @return {string[]}
+		 */
+		headerStateClasses() {
+			return this.headerStateNames.map((name) => `cn-detail-page__header--state-${name}`)
+		},
+
+		/**
 		 * The meta line of row 2, translated and filled from the record.
 		 *
 		 * @return {string} The line, or ''.
@@ -4054,7 +4500,7 @@ export default {
 		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
 		 */
 		hasHeaderMeta() {
-			return this.headerMetaText !== '' || this.headerFields.length > 0
+			return this.headerMetaText !== '' || this.shownHeaderFields.length > 0
 		},
 
 		/**
@@ -4064,7 +4510,28 @@ export default {
 		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
 		 */
 		showsHeaderRow2() {
-			return this.headerPills.length > 0 || this.breadcrumbCrumbs.length > 0 || this.hasHeaderMeta
+			return this.headerPills.length > 0 || this.breadcrumbInRow2 || this.hasHeaderMeta
+		},
+
+		/**
+		 * Whether the board look draws the breadcrumb above the header
+		 * (`breadcrumbPlacement: 'above'`, the KVK detail boards).
+		 *
+		 * @return {boolean} True in the board look with the breadcrumb placed above.
+		 * @spec openspec/changes/detail-breadcrumb-above-header/specs/detail-page/spec.md#requirement-the-board-look-can-draw-the-breadcrumb-above-the-header
+		 */
+		breadcrumbAbove() {
+			return this.isBoard && this.breadcrumbPlacement === 'above'
+		},
+
+		/**
+		 * Whether row 2 of the board look's header carries the breadcrumb.
+		 *
+		 * @return {boolean} True when there are crumbs and they are not drawn above.
+		 * @spec openspec/changes/detail-breadcrumb-above-header/specs/detail-page/spec.md#requirement-the-board-look-can-draw-the-breadcrumb-above-the-header
+		 */
+		breadcrumbInRow2() {
+			return this.breadcrumbCrumbs.length > 0 && !this.breadcrumbAbove
 		},
 
 		/**
@@ -4200,11 +4667,88 @@ export default {
 		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
 		 */
 		stagePrimary() {
-			const fromRecord = this.recordPrimary
-			if (fromRecord && this.menuHeaderActions.some((entry) => entry && entry.id === fromRecord.id)) {
+			const fromRecord = this.recordPrimaryShown
+			if (fromRecord && !this.showsNextStepCard) {
 				return fromRecord
 			}
 			return normalisePinnedAction(stageEntry(this.primaryActionByStage, this.recordStage), 'cn-stage-primary')
+		},
+
+		/**
+		 * The record's named primary action while its own `visibleWhen` shows
+		 * it (the menu lists it), else null.
+		 *
+		 * @return {{id: string, inline: null}|null} The named action, or null.
+		 * @spec openspec/changes/detail-header-row-from-record/specs/detail-page/spec.md#requirement-a-record-can-name-its-primary-action
+		 */
+		recordPrimaryShown() {
+			const fromRecord = this.recordPrimary
+			return fromRecord && this.menuHeaderActions.some((entry) => entry && entry.id === fromRecord.id) ? fromRecord : null
+		},
+
+		/**
+		 * The record's primary action as a header button: only while a "what
+		 * now" card shows, which keeps the stage's own action. Null without a
+		 * card (the record's primary is then the page's primary button), and
+		 * null when the stage names the same action, so it is drawn once.
+		 *
+		 * @return {object|null} The menu entry, or null.
+		 * @spec openspec/changes/record-primary-beside-the-next-step-card/specs/detail-page/spec.md#requirement-the-records-primary-stays-in-the-header-beside-a-next-step-card
+		 */
+		headerRecordPrimaryEntry() {
+			const fromRecord = this.recordPrimaryShown
+			if (!fromRecord || !this.showsNextStepCard || this.stagePrimary?.id === fromRecord.id) {
+				return null
+			}
+			return this.menuHeaderActions.find((entry) => entry && entry.id === fromRecord.id) || null
+		},
+
+		/**
+		 * The transition actions the record declares through
+		 * `transitionActionsFrom`, as header actions of type `transition`.
+		 * An entry needs an id, a label and a move (`to` or `transition`);
+		 * an id the page declares itself is left out.
+		 *
+		 * @return {Array<object>} The actions.
+		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
+		 */
+		recordTransitionActions() {
+			if (!this.transitionActionsFrom || !this.widgetVisibilityData) {
+				return []
+			}
+			const listed = readVisibleWhenPath(this.widgetVisibilityData, this.transitionActionsFrom)
+			if (!Array.isArray(listed)) {
+				return []
+			}
+			const declared = new Set((Array.isArray(this.headerActions) ? this.headerActions : []).map((action) => action && action.id))
+			return listed
+				.filter((entry) => entry && typeof entry === 'object'
+					&& typeof entry.id === 'string' && entry.id !== '' && !declared.has(entry.id)
+					&& typeof entry.label === 'string' && entry.label !== ''
+					&& ((typeof entry.to === 'string' && entry.to !== '') || entry.transition))
+				.map((entry) => ({
+					id: entry.id,
+					type: 'transition',
+					label: entry.label,
+					...(entry.to ? { to: entry.to } : {}),
+					...(entry.transition ? { transition: entry.transition } : {}),
+					...(entry.reason ? { reason: entry.reason } : {}),
+					...(typeof entry.icon === 'string' && entry.icon !== '' ? { icon: entry.icon } : {}),
+					...(typeof entry.successMessage === 'string' ? { successMessage: entry.successMessage } : {}),
+					...(typeof entry.group === 'string' ? { group: entry.group } : {}),
+				}))
+		},
+
+		/**
+		 * The header actions this page offers: the declared ones, then the
+		 * transition actions the record declares.
+		 *
+		 * @return {Array<object>} The actions.
+		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
+		 */
+		declaredHeaderActions() {
+			const declared = Array.isArray(this.headerActions) ? this.headerActions : []
+			return this.recordTransitionActions.length > 0 ? [...declared, ...this.recordTransitionActions] : declared
 		},
 
 		/**
@@ -4224,7 +4768,7 @@ export default {
 			if (typeof id !== 'string' || id === '') {
 				return null
 			}
-			const known = (Array.isArray(this.headerActions) ? this.headerActions : []).some((action) => action && action.id === id)
+			const known = this.declaredHeaderActions.some((action) => action && action.id === id)
 			return known ? { id, inline: null } : null
 		},
 
@@ -4244,7 +4788,7 @@ export default {
 			if (paths.length === 0 || !this.widgetVisibilityData) {
 				return declared
 			}
-			const known = new Set((Array.isArray(this.headerActions) ? this.headerActions : []).map((action) => action && action.id))
+			const known = new Set(this.declaredHeaderActions.map((action) => action && action.id))
 			const idOf = (entry) => {
 				if (typeof entry === 'string') {
 					return entry
@@ -4270,10 +4814,10 @@ export default {
 		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-quick-actions
 		 */
 		pinnedQuickActions() {
-			const primaryId = this.stagePrimary?.id
+			const primaryIds = [this.stagePrimary?.id, this.showsNextStepCard ? this.recordPrimaryShown?.id : null]
 			return this.effectiveQuickActions
 				.map((entry, index) => normalisePinnedAction(entry, `cn-quick-${index}`))
-				.filter((pinned) => pinned && pinned.id !== primaryId)
+				.filter((pinned) => pinned && !primaryIds.includes(pinned.id))
 				.slice(0, MAX_QUICK_ACTIONS)
 		},
 
@@ -4345,7 +4889,7 @@ export default {
 			}
 			const id = this.stagePrimary.id
 			const definition = this.stagePrimary.inline
-				|| (Array.isArray(this.headerActions) ? this.headerActions : []).find((action) => action && action.id === id)
+				|| this.declaredHeaderActions.find((action) => action && action.id === id)
 			const template = definition && typeof definition.primaryLabel === 'string' ? definition.primaryLabel : ''
 			const filled = template
 				? resolveHeaderMeta(this.effectiveTranslate(template), this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate })
@@ -4423,6 +4967,19 @@ export default {
 		 */
 		primaryActionDisabled() {
 			return Boolean(this.stagePrimaryEntry?.disabled)
+		},
+
+		/**
+		 * Why the primary button is disabled, for its tooltip: the entry's
+		 * `disabledReason` (a guard's sentence on a blocked transition, or a
+		 * `disabledWhen` reason), or '' while it is enabled. A greyed button
+		 * that does not say why sends the handler looking for the cause.
+		 *
+		 * @return {string} The sentence, or ''.
+		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
+		 */
+		primaryActionDisabledReason() {
+			return this.primaryActionDisabled ? String(this.stagePrimaryEntry?.disabledReason || '') : ''
 		},
 
 		/**
@@ -4625,9 +5182,11 @@ export default {
 
 		/**
 		 * `nextStep` with its stages read from the record when `stagesFrom`
-		 * names a stages map there (a case type's own texts), else as declared.
+		 * names a stages map there (a case type's own texts), with the `field`
+		 * a wrapped map names, else as declared.
 		 *
 		 * @spec openspec/changes/detail-next-step-from-record/specs/detail-page/spec.md#requirement-the-next-step-stages-can-come-from-the-record
+		 * @spec openspec/changes/next-step-field-from-record/specs/detail-page/spec.md#requirement-the-record-may-name-the-field-its-stages-are-keyed-on
 		 * @return {object|null}
 		 */
 		effectiveNextStep() {
@@ -4636,10 +5195,15 @@ export default {
 				return config
 			}
 			const found = readVisibleWhenPath(this.widgetVisibilityData, config.stagesFrom)
-			const stages = found && typeof found === 'object' && !Array.isArray(found)
-				? (found.stages && typeof found.stages === 'object' && !Array.isArray(found.stages) ? found.stages : found)
-				: null
-			return stages && Object.keys(stages).length > 0 ? { ...config, stages } : config
+			const wrapped = found && typeof found === 'object' && !Array.isArray(found)
+				&& found.stages && typeof found.stages === 'object' && !Array.isArray(found.stages)
+			const stages = found && typeof found === 'object' && !Array.isArray(found) ? (wrapped ? found.stages : found) : null
+			if (!stages || Object.keys(stages).length === 0) {
+				return config
+			}
+			// A wrapped map may say which field its stages are keyed on (a complaint's own steps).
+			const field = wrapped && typeof found.field === 'string' && found.field !== '' ? found.field : null
+			return field ? { ...config, stages, field } : { ...config, stages }
 		},
 
 		/**
@@ -4649,18 +5213,65 @@ export default {
 		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
 		 */
 		nextStepCard() {
-			const card = resolveNextStep(this.effectiveNextStep, this.currentObject, this.stageField)
+			const data = this.nextStepData
+			const card = resolveNextStep(this.effectiveNextStep, data, this.stageField)
 			if (!card) {
 				return null
 			}
 			const tr = (text) => (text ? this.effectiveTranslate(text) : '')
+			// An item whose every candidate misses a value is left out, as an empty line would read as a step.
+			const items = card.items
+				.map((item) => ({ ...item, label: firstFilled(item.label, data, tr), hint: firstFilled(item.hint, data, tr) }))
+				.filter((item) => item.label !== '')
+			if (items.length === 0) {
+				return null
+			}
 			return {
 				...card,
-				title: firstFilled(card.title, this.currentObject, tr),
-				after: firstFilled(card.after, this.currentObject, tr),
-				afterTitle: firstFilled(card.afterTitle, this.currentObject, tr),
-				items: card.items.map((item) => ({ ...item, label: tr(item.label), hint: tr(item.hint) })),
+				title: firstFilled(card.title, data, tr),
+				after: firstFilled(card.after, data, tr),
+				afterTitle: firstFilled(card.afterTitle, data, tr),
+				items,
 			}
+		},
+
+		/**
+		 * The endpoint the "what now" stage reads its counts from, or null.
+		 *
+		 * @return {object|null}
+		 * @spec openspec/changes/next-step-checklist-tokens/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
+		 */
+		nextStepSource() {
+			return nextStepSourceOf(this.effectiveNextStep, this.currentObject, this.stageField)
+		},
+
+		/**
+		 * The request behind `nextStepSource` for this record and its last save, so
+		 * a score handed in reads again; '' without a source or a record id.
+		 *
+		 * @return {string}
+		 */
+		nextStepSourceKey() {
+			if (!this.nextStepSource || this.objectId === null || this.objectId === undefined || this.objectId === '') {
+				return ''
+			}
+			const ctx = { objectId: this.objectId, object: this.resolvedObject || undefined }
+			const updated = this.currentObject && this.currentObject['@self'] ? this.currentObject['@self'].updated : null
+			return JSON.stringify([resolveEndpointRequest(this.nextStepSource, ctx), updated || null])
+		},
+
+		/**
+		 * The record the "what now" card reads, with the stage source's answer
+		 * under `@source` once it is known.
+		 *
+		 * @return {object|null}
+		 * @spec openspec/changes/next-step-checklist-tokens/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-checklist-item-can-name-record-fields-and-counts
+		 */
+		nextStepData() {
+			if (this.nextStepSourceAnswer === null || this.nextStepSourceAnswer === undefined) {
+				return this.currentObject
+			}
+			return { ...(this.currentObject || {}), '@source': this.nextStepSourceAnswer }
 		},
 
 		/**
@@ -5205,6 +5816,7 @@ export default {
 			// action, is not listed a second time in the menu.
 			const pinned = new Set([
 				...(this.stagePrimaryEntry ? [this.stagePrimaryEntry.id] : []),
+				...(this.headerRecordPrimaryEntry ? [this.headerRecordPrimaryEntry.id] : []),
 				...this.quickActionEntries.map((entry) => entry.id),
 			])
 			const inMenu = pinned.size > 0
@@ -5283,6 +5895,9 @@ export default {
 		 * @return {boolean}
 		 */
 		foldsEditIntoActions() {
+			if (this.editInMenu) {
+				return true
+			}
 			// Edit keeps its own labelled button in the board look.
 			return typeof this.inlineActions === 'number' && !this.isBoard
 		},
@@ -5297,7 +5912,7 @@ export default {
 		 * @return {Array<object>} The action descriptors.
 		 */
 		effectiveHeaderActions() {
-			const headerDeclared = Array.isArray(this.headerActions) ? this.headerActions : []
+			const headerDeclared = this.declaredHeaderActions
 			const authored = this.objectActionEntries.length > 0 ? [...headerDeclared, ...this.objectActionEntries] : headerDeclared
 			// Inline pinned actions (a stage's primary action, a quick action
 			// written out in place) join the list CnActionButtons dispatches,
@@ -5309,7 +5924,7 @@ export default {
 			const inline = [this.stagePrimary, ...this.pinnedQuickActions]
 				.filter((pinned) => pinned && pinned.inline && !known.has(pinned.id))
 				.map((pinned) => pinned.inline)
-			const combined = inline.length > 0 ? [...authored, ...inline] : authored
+			const combined = this.withLabelsFrom(inline.length > 0 ? [...authored, ...inline] : authored)
 			// An entry (or child) with `href` becomes a link CnActionButtons renders as an anchor.
 			const linked = combined.map((action) => headerActionAsLink(action, this.headerLinkTokenCtx))
 			const shown = linked.some((action, index) => action !== combined[index]) ? linked : combined
@@ -5671,6 +6286,19 @@ export default {
 		 */
 		widgetVisibilityData() {
 			return widgetConditionData(this.resolvedObject, this.visibilityRows)
+		},
+
+		/**
+		 * The header chips whose own `visibleWhen` holds for the record, read
+		 * like a widget's (`@context.caseType.stepProgress`). An entry without
+		 * one always shows.
+		 *
+		 * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-a-header-chip-can-show-the-step-progress
+		 * @return {Array<string|object>}
+		 */
+		shownHeaderFields() {
+			return (this.headerFields || []).filter((entry) => !entry || typeof entry !== 'object' || !entry.visibleWhen
+				|| detailWidgetVisible({ visibleWhen: entry.visibleWhen }, this.widgetVisibilityData))
 		},
 
 		/**
@@ -6209,7 +6837,29 @@ export default {
 				return null
 			}
 			const ids = readVisibleWhenPath(this.widgetVisibilityData, this.tabsFrom)
-			return Array.isArray(ids) && ids.length > 0 ? ids.map((id) => String(id)) : null
+			return Array.isArray(ids) && ids.length > 0 ? ids.map((id) => String(id && typeof id === 'object' ? (id.id ?? '') : id)) : null
+		},
+
+		/**
+		 * The labels `tabsFrom` gives its tabs: an entry `{ id, label }` names
+		 * that tab its own way for this record (a string, or a language map in
+		 * the user's language). Plain id entries keep the tab's own label.
+		 *
+		 * @spec openspec/changes/tabs-from-labels/specs/detail-page/spec.md#requirement-a-record-can-name-the-tabs-it-picks
+		 * @return {{[id: string]: string}} The labels by tab id.
+		 */
+		pickedTabLabels() {
+			if (!this.pickedTabIds) {
+				return {}
+			}
+			const labels = {}
+			for (const entry of readVisibleWhenPath(this.widgetVisibilityData, this.tabsFrom)) {
+				const label = entry && typeof entry === 'object' ? languageMapText(entry.label) : ''
+				if (label !== '') {
+					labels[String(entry.id ?? '')] = label
+				}
+			}
+			return labels
 		},
 
 		/**
@@ -6391,6 +7041,18 @@ export default {
 	},
 
 	watch: {
+		/**
+		 * Name the record in the tab title once it has loaded (WCAG 2.4.2).
+		 *
+		 * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-a-detail-page-names-its-record-req-pgt-002
+		 */
+		objectDisplayName: {
+			immediate: true,
+			handler(name) {
+				this.cnDocumentTitle?.setRecord?.(name)
+			},
+		},
+
 		// A body `tabs` widget took the address over: the sidebar lets go of it.
 		bodyTabsOwnAddress() {
 			this.syncSidebarState()
@@ -6477,6 +7139,14 @@ export default {
 			immediate: true,
 			handler() {
 				this.refreshPillEndpoints()
+			},
+		},
+
+		// The "what now" stage's source reads again for another record, stage or save.
+		nextStepSourceKey: {
+			immediate: true,
+			handler() {
+				this.refreshNextStepSource()
 			},
 		},
 
@@ -6704,6 +7374,8 @@ export default {
 	},
 
 	beforeUnmount() {
+		// The record leaves the tab title with its page (REQ-PGT-002).
+		this.cnDocumentTitle?.setRecord?.('')
 		if (this._onPageRefresh) {
 			unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
 			this._onPageRefresh = null
@@ -6724,6 +7396,91 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * A `tabs` widget hands the header its strip (`tabsInHeader`), or takes
+		 * it back with null. The first widget to publish owns the strip; the
+		 * others keep their own.
+		 *
+		 * @param {object} owner The publishing widget.
+		 * @param {object|null} strip `{ ariaLabel, tabs, activeIndex, choose }`, or null.
+		 * @return {boolean} Whether the header draws this widget's strip.
+		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 */
+		onHeaderTabsPublish(owner, strip) {
+			if (this.headerTabs !== null && this.headerTabs.owner !== owner) {
+				return false
+			}
+			this.headerTabs = strip ? markRaw({ ...strip, owner }) : null
+			return strip !== null
+		},
+
+		/**
+		 * Open the header strip's tab in its `tabs` widget.
+		 *
+		 * @param {number} index The tab's index.
+		 * @return {void}
+		 */
+		chooseHeaderTab(index) {
+			if (this.headerTabs && typeof this.headerTabs.choose === 'function') {
+				this.headerTabs.choose(index)
+			}
+		},
+
+		/**
+		 * Arrow keys, Home and End move between the header strip's tabs and
+		 * open the one they land on, as the widget's own strip does.
+		 *
+		 * @param {KeyboardEvent} event The key event.
+		 * @return {void}
+		 */
+		onHeaderTabsKeydown(event) {
+			const tabs = this.headerTabs?.tabs || []
+			const enabled = tabs.map((tab, index) => (tab.disabled ? -1 : index)).filter((index) => index >= 0)
+			if (enabled.length === 0) {
+				return
+			}
+			const at = enabled.indexOf(this.headerTabs.activeIndex)
+			const moves = {
+				ArrowRight: () => enabled[(at + 1) % enabled.length],
+				ArrowLeft: () => enabled[(at - 1 + enabled.length) % enabled.length],
+				Home: () => enabled[0],
+				End: () => enabled[enabled.length - 1],
+			}
+			if (!moves[event.key]) {
+				return
+			}
+			event.preventDefault()
+			const next = moves[event.key]()
+			this.chooseHeaderTab(next)
+			this.$nextTick(() => {
+				const buttons = this.$el?.querySelectorAll?.('.cn-detail-page__header-tabs [role="tab"]') || []
+				buttons[next]?.focus?.()
+			})
+		},
+
+		/**
+		 * Header actions whose `labelFrom` names a path in the record's context
+		 * (`@context.caseType.sessions.0.actionLabel`, `@object.kind`) take
+		 * their label from it: a string, or a language map read in the user's
+		 * language. A path that answers nothing keeps the declared `label`.
+		 *
+		 * @param {Array<object>} actions The header actions.
+		 * @return {Array<object>} The actions, relabelled where they ask.
+		 * @spec openspec/changes/header-action-label-from/specs/detail-page/spec.md#requirement-a-header-action-can-take-its-label-from-the-record
+		 */
+		withLabelsFrom(actions) {
+			if (!actions.some((action) => action && typeof action.labelFrom === 'string' && action.labelFrom !== '')) {
+				return actions
+			}
+			return actions.map((action) => {
+				if (!action || typeof action.labelFrom !== 'string' || action.labelFrom === '' || !this.widgetVisibilityData) {
+					return action
+				}
+				const label = languageMapText(readVisibleWhenPath(this.widgetVisibilityData, action.labelFrom))
+				return label !== '' ? { ...action, label } : action
+			})
+		},
+
 		/**
 		 * Read the actions OpenRegister lists for the record (`actionsFrom`).
 		 *
@@ -6899,6 +7656,8 @@ export default {
 		/**
 		 * The widget definitions with each `tabs` widget's tabs narrowed and
 		 * ordered by `pickedTabIds`; the definitions as given without a pick.
+		 * A tab declared `pinned: true` stays when the pick leaves it out,
+		 * after the declared tab before it that the pick kept.
 		 * A new definition is returned for a changed widget; the declared one
 		 * is never mutated.
 		 *
@@ -6916,11 +7675,30 @@ export default {
 				if (!widget || widget.type !== 'tabs' || !Array.isArray(widget.content?.tabs)) {
 					return widget
 				}
-				const tabs = ids
+				const labels = this.pickedTabLabels
+				const picked = ids
 					.map((id) => widget.content.tabs.find((tab) => idOf(tab) === id))
 					.filter(Boolean)
+				const tabs = withPinnedTabs(widget.content.tabs, picked)
+					.map((tab) => this.labelledTab(tab, labels[idOf(tab)]))
 				return tabs.length > 0 ? { ...widget, content: { ...widget.content, tabs } } : widget
 			})
+		},
+
+		/**
+		 * A picked tab with the label its record gives it; a tab written as a
+		 * plain widget id becomes `{ id, widgetId, label }` for that.
+		 *
+		 * @spec openspec/changes/tabs-from-labels/specs/detail-page/spec.md#requirement-a-record-can-name-the-tabs-it-picks
+		 * @param {string|object} tab The declared tab.
+		 * @param {string|undefined} label The record's label for it.
+		 * @return {string|object} The tab.
+		 */
+		labelledTab(tab, label) {
+			if (!label) {
+				return tab
+			}
+			return typeof tab === 'string' ? { id: tab, widgetId: tab, label } : { ...tab, label }
 		},
 
 		/**
@@ -7008,6 +7786,36 @@ export default {
 		},
 
 		/**
+		 * The NcButton variant of a quick action's button, from its declared
+		 * action's `variant`.
+		 *
+		 * @param {object} entry The quick action entry.
+		 * @return {string} The variant.
+		 */
+		quickActionVariant(entry) {
+			const variant = this.headerActionsById[entry.id]?.variant
+			if (variant === 'tonal') {
+				return 'tertiary'
+			}
+			return ['primary', 'tertiary', 'error'].includes(variant) ? variant : 'secondary'
+		},
+
+		/**
+		 * The extra class of a quick action's button: the outline or the tonal
+		 * pill its declared action's `variant` asks for.
+		 *
+		 * @param {object} entry The quick action entry.
+		 * @return {object} The class map.
+		 */
+		quickActionClass(entry) {
+			const variant = this.headerActionsById[entry.id]?.variant
+			return {
+				'cn-button--outline': variant === 'outline',
+				'cn-button--tonal': variant === 'tonal',
+			}
+		},
+
+		/**
 		 * The primary button was pressed.
 		 *
 		 * A stage's action is dispatched the way a header action is, through
@@ -7032,6 +7840,22 @@ export default {
 				return
 			}
 			if (entry.href) {
+				return
+			}
+			this.$emit('primary-action', this.headerActionsById[entry.id] || { id: entry.id, label: entry.label })
+			this.onPinnedActionClick(entry)
+		},
+
+		/**
+		 * The record's primary button in the header was pressed: tell the
+		 * host as the page's primary button does, and run the action.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/record-primary-beside-the-next-step-card/specs/detail-page/spec.md#requirement-the-records-primary-stays-in-the-header-beside-a-next-step-card
+		 */
+		onRecordPrimaryClick() {
+			const entry = this.headerRecordPrimaryEntry
+			if (!entry || entry.href) {
 				return
 			}
 			this.$emit('primary-action', this.headerActionsById[entry.id] || { id: entry.id, label: entry.label })
@@ -7131,6 +7955,7 @@ export default {
 				return
 			}
 			this.releasingLock = true
+			this.editLockHeld = false
 			try {
 				await this.lockState.release()
 			} finally {
@@ -7327,6 +8152,26 @@ export default {
 				return resolveEndpointPill(config, this.pillEndpointValues[key])
 			}
 			return resolvePill(config, this.resolvedObject)
+		},
+
+		/**
+		 * Read what the "what now" stage's `source` answers. A failed read, or a
+		 * record without an id, leaves the card on the record alone.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/next-step-checklist-tokens/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
+		 */
+		async refreshNextStepSource() {
+			const seq = ++this.nextStepSourceSeq
+			if (this.nextStepSourceKey === '') {
+				this.nextStepSourceAnswer = null
+				return
+			}
+			const ctx = { objectId: this.objectId, object: this.resolvedObject || undefined }
+			const answer = await fetchEndpointSource(this.nextStepSource, ctx, { force: true }).catch(() => null)
+			if (seq === this.nextStepSourceSeq) {
+				this.nextStepSourceAnswer = answer === undefined ? null : answer
+			}
 		},
 
 		/**
@@ -7963,7 +8808,9 @@ export default {
 			if (!this.lockState) {
 				return
 			}
-			this.lockState.acquire().catch((e) => {
+			this.lockState.acquire().then(() => {
+				this.editLockHeld = true
+			}).catch((e) => {
 				if (e?.name !== 'LockConflictError') {
 					return
 				}
@@ -7990,13 +8837,14 @@ export default {
 		 * `release()` is a no-op when the viewer does not hold the lock, so
 		 * calling it on a page that opened no form takes nothing from anybody.
 		 *
-		 * @return {void}
+		 * @return {Promise<void>} Settles once the release is done (or failed).
 		 */
 		releaseEditLock() {
-			if (!this.lockState || !this.lockState.lockedByMe.value) {
-				return
+			if (!this.lockState || (!this.editLockHeld && !this.lockState.lockedByMe.value)) {
+				return Promise.resolve()
 			}
-			this.lockState.release().catch(() => {})
+			this.editLockHeld = false
+			return this.lockState.release().catch(() => {})
 		},
 
 		/**
@@ -8065,7 +8913,9 @@ export default {
 					dialog.setResult({ success: true })
 				}
 				this.editFormOpen = false
-				this.releaseEditLock()
+				// The release lands before the reload, so the reload reads the
+				// record unlocked rather than racing the unlock.
+				await this.releaseEditLock()
 				/**
 				 * @event edited Emitted after the record edit form saves successfully.
 				 * @type {object} The saved record.
@@ -8283,6 +9133,7 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
+		 * @spec openspec/changes/detail-ref-label-from-row/specs/object-store/spec.md#requirement-a-label-lookup-reuses-a-whole-row-read-in-flight
 		 */
 		async refreshVisibilityRows() {
 			const key = this.visibilityRefsKey
@@ -8302,7 +9153,15 @@ export default {
 			if (!this._visibilityRowCache) {
 				this._visibilityRowCache = new Map()
 			}
-			const rows = await fetchVisibilityRows(refs, this._visibilityRowCache)
+			// A label lookup of the same record (a resolve pill) waits for this read.
+			let store = null
+			try {
+				store = this.objectStore || useObjectStore()
+			} catch {
+				store = null
+			}
+			const track = store && typeof store.trackWholeRowRead === 'function' ? (read) => store.trackWholeRowRead(read) : null
+			const rows = await fetchVisibilityRows(refs, this._visibilityRowCache, track)
 			if (seq !== this.visibilityRowsSeq) {
 				return
 			}

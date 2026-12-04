@@ -43,11 +43,11 @@ describe('CnChartWidget bar-list: wide', () => {
 	})
 
 	it('draws 220px labels, 90px values and 12px bars 12px apart', () => {
-		expect(rule(widget, '.cn-chart-widget__bar-list--wide')).toContain('gap: 12px;')
-		expect(rule(widget, '.cn-chart-widget__bar-list--wide .cn-chart-widget__bar-line')).toContain('grid-template-columns: 220px minmax(0, 1fr) 90px;')
+		expect(rule(widget, '.cn-chart-widget__bar-list--wide')).toContain('gap: var(--cn-chart-bar-list-gap, 12px);')
+		expect(rule(widget, '.cn-chart-widget__bar-list--wide .cn-chart-widget__bar-line')).toContain('grid-template-columns: var(--cn-chart-bar-line-columns, 220px minmax(0, 1fr) 90px);')
 		const track = rule(widget, '.cn-chart-widget__bar-list--wide .cn-chart-widget__bar-track')
-		expect(track).toContain('height: 12px;')
-		expect(track).toContain('border-radius: 6px;')
+		expect(track).toContain('height: var(--cn-chart-bar-track-height, 12px);')
+		expect(track).toContain('border-radius: var(--cn-chart-bar-track-radius, 6px);')
 	})
 
 	it('starts right under a subtitled board dashboard card header', () => {

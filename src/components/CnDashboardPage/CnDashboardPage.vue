@@ -605,7 +605,9 @@
 		     in the emitted layout. -->
 		<CnKpiGrid
 			v-if="gridSectionsShown && kpiRowItems.length > 0"
+			ref="kpiRow"
 			:columns="kpiColumns"
+			:style="kpiRowHeldPx ? { minHeight: `${kpiRowHeldPx}px` } : undefined"
 			class="cn-dashboard-page__kpi-row"
 			data-testid="cn-dashboard-page-kpi-row">
 			<div
@@ -613,8 +615,35 @@
 				:key="`kpi-${item.widgetId}`"
 				class="cn-dashboard-page__kpi-cell"
 				:data-testid="`cn-dashboard-page-kpi-${item.widgetId}`">
+				<!-- The requiresApp gate of the grid below holds in the KPI row
+				     too: a tile on another app's data says "Install …" while
+				     that app is absent, instead of an empty value. -->
 				<CnWidgetWrapper
-					v-if="isStatsBlock(item)"
+					v-if="missingRequiredApp(item)"
+					:widgetId="item.widgetId"
+					:title="getWidgetTitle(item)"
+					:eyebrow="getWidgetEyebrow(item)"
+					:titleTone="getWidgetTitleTone(item)"
+					:subtitle="getWidgetSubtitle(item)"
+					:showTitle="widgetShowTitle(item)"
+					:showRefresh="false">
+					<div class="cn-dashboard-page__requires-app cn-requires-app cn-requires-app--compact"
+						data-testid="cn-requires-app">
+						<p class="cn-requires-app__description">
+							{{ t('nextcloud-vue', 'This widget shows data from another app that isn\'t installed yet.') }}
+						</p>
+						<NcButton
+							variant="primary"
+							:href="appInstallUrl(missingRequiredApp(item))">
+							<template #icon>
+								<Download :size="18" />
+							</template>
+							{{ installAppLabel(missingRequiredApp(item)) }}
+						</NcButton>
+					</div>
+				</CnWidgetWrapper>
+				<CnWidgetWrapper
+					v-else-if="isStatsBlock(item)"
 					v-bind="kpiWrapperProps(item)"
 					@refresh="onWidgetRefresh(item)"
 					@requestFeature="onWidgetRequestFeature(item)">
@@ -703,6 +732,7 @@
 			:float="gridFloat"
 			:sideColumn="section.sideColumn"
 			:columnWeights="section.columnWeights"
+			:heightMemoryKey="gridHeightMemoryKey(section)"
 			@layoutChange="section.view ? onViewLayoutChange($event) : onLayoutChange($event)">
 			<template #widget="{ item }">
 				<!-- In-app edit overlay (ADR-041): a single launchpad-style
@@ -1245,7 +1275,7 @@ import { getCurrentUser } from '@nextcloud/auth'
 import { emit as emitOnBus, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActionInput, NcActionLink, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
-import { defineAsyncComponent, inject, provide, ref, watch } from 'vue'
+import { defineAsyncComponent, getCurrentInstance, inject, provide, ref, watch } from 'vue'
 import CalendarRange from 'vue-material-design-icons/CalendarRange.vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
@@ -1294,6 +1324,7 @@ import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, is
 import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
 import { getTranslatableContentPaths, readWidgetReaderLanguage, resolveWidgetContent, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
+import { workspaceDefaults } from '../../utils/workspaceDefaults.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
 import { CnIcon } from '../CnIcon/index.js'
@@ -1359,6 +1390,10 @@ const CHART_PROP_KEYS = [
 	'barMax',
 	'barValueAtEnd',
 	'barListWide',
+	'barListAvatars',
+	'barListFilter',
+	'barListTotal',
+	'barNorm',
 	'matrixLabelWidth',
 	'footnote',
 	'highlight',
@@ -1500,6 +1535,64 @@ const DESCRIPTION_REFRESH_EVENT = 'cn:dashboard:description-refresh'
 /** Longest a page refresh (`autoRefresh`) waits on its widgets' reads. */
 const AUTO_REFRESH_MAX_WAIT_MS = 15000
 
+/** The KPI row is held at most this long while its widgets load, in ms. */
+const KPI_ROW_HOLD_MS = 4000
+
+/** How often the held KPI row checks whether its widgets have drawn, in ms. */
+const KPI_ROW_CHECK_MS = 50
+
+/** Wait this long after the release before remembering the KPI row's height, in ms. */
+const KPI_ROW_SAVE_DELAY_MS = 1500
+
+/** Where KPI row heights are kept in localStorage, before the page's key. */
+const KPI_ROW_STORAGE_PREFIX = 'cn-kpi-row-height:'
+
+/**
+ * The viewport width bucket a remembered KPI row height holds for.
+ *
+ * @return {number} The width in 100px steps, or 0 without a window.
+ */
+function kpiViewportBucket() {
+	return typeof window !== 'undefined' && Number.isFinite(window.innerWidth) ? Math.round(window.innerWidth / 100) : 0
+}
+
+/**
+ * The remembered KPI row height for a page, when saved at the same viewport width.
+ *
+ * @spec openspec/changes/kpi-row-keeps-its-height/specs/dashboard-page/spec.md#requirement-the-kpi-row-starts-at-its-remembered-height
+ * @param {string} key The page key (empty: none).
+ * @return {number|null} The height in px, or null.
+ */
+export function readKpiRowHeight(key) {
+	if (!key) {
+		return null
+	}
+	try {
+		const saved = JSON.parse(window.localStorage.getItem(KPI_ROW_STORAGE_PREFIX + key) || 'null')
+		return saved && saved.width === kpiViewportBucket() && Number.isFinite(saved.height) && saved.height > 0 ? Math.round(saved.height) : null
+	} catch {
+		return null
+	}
+}
+
+/**
+ * Remember a page's KPI row height (`readKpiRowHeight` reads it).
+ *
+ * @param {string} key The page key (empty: none).
+ * @param {number} height The height in px.
+ * @return {void}
+ */
+export function writeKpiRowHeight(key, height) {
+	if (!key || !Number.isFinite(height) || height <= 0) {
+		return
+	}
+	try {
+		window.localStorage.setItem(KPI_ROW_STORAGE_PREFIX + key, JSON.stringify({ width: kpiViewportBucket(), height: Math.round(height) }))
+	} catch {
+		// Storage full or blocked: the next visit starts unheld, as before.
+	}
+}
+
 export default {
 	name: 'CnDashboardPage',
 
@@ -1612,6 +1705,10 @@ export default {
 			cnWidgetTitleSource: (widgetId) => this.getWidgetTitleSource(widgetId),
 			// The page id, for widgets that key per-person state by dashboard (notepad).
 			cnDashboardPageId: () => this.resolvedPageId,
+			// The page's one `descriptionSource` read, shared with a header
+			// component that needs the same answer (pipelinq's availability
+			// toggle reads the same state endpoint): null for any other url.
+			cnDescriptionSourceRead: (url) => this.sharedDescriptionRead(url),
 			// Widget titles sit one level under the page title: h1 in the board
 			// look, h2 in the Nextcloud look and as the hidden title.
 			[HEADING_LEVEL]: () => (this.showHeader && this.title && this.isBoardLook ? 2 : 3),
@@ -2523,7 +2620,12 @@ export default {
 		// `@workspace.selectedClient`). Provided ALWAYS — like cnDashboardDateRange — so
 		// descendants can `inject('cnWorkspaceContext')` without a fallback dance;
 		// the bag starts empty and stays inert for dashboards that don't use it.
-		const workspaceContext = ref({})
+		// It starts with the values the page's workspace filters will hold
+		// (their defaults or address values), so widgets that read a key fetch
+		// with it the first time instead of once empty and again when the lazy
+		// filter mounts (workspaceDefaults).
+		const route = getCurrentInstance()?.proxy?.$route
+		const workspaceContext = ref(workspaceDefaults(props.widgets, (route && route.query) || {}))
 		provide('cnWorkspaceContext', workspaceContext)
 
 		// Page-level APP CONFIG — exposed to declarative widget / section config
@@ -2562,6 +2664,8 @@ export default {
 	data() {
 		return {
 			isEditing: false,
+			/** The KPI row's remembered height in px, held while its widgets load; null once released. */
+			kpiRowHeldPx: null,
 			/** The CSV rows of `download`, or null until they are read. */
 			downloadRows: null,
 			/** Whether the CSV rows are being read. */
@@ -2571,6 +2675,12 @@ export default {
 			viewportQuery: null,
 			/** The description `descriptionSource` answered; '' until then. */
 			fetchedDescription: '',
+			/** The `descriptionSource` read in flight or answered (a Promise of the body); null until asked. */
+			descriptionRead: null,
+			/** The filled url `descriptionRead` was asked with; '' until asked. */
+			descriptionReadUrl: '',
+			/** The filled url the shown `fetchedDescription` came from; '' until one arrived. */
+			descriptionShownUrl: '',
 			/**
 			 * This user's arranged layout, when `userLayout` is on.
 			 *
@@ -3745,6 +3855,30 @@ export default {
 				config: this.appConfigRef,
 			}
 		},
+
+		/**
+		 * The `descriptionSource` url with the page's tokens filled
+		 * (`@workspace.<key>` from a page control, `@config.<key>`,
+		 * `@objectId`); '' when the page has no source, or while a workspace
+		 * value the url names is still empty (a page control that sets its
+		 * value after the page is created), so no half-built url is read.
+		 *
+		 * @spec openspec/changes/dashboard-description-follows-the-workspace/specs/dashboard-description-source/spec.md#requirement-a-description-source-follows-the-pages-workspace
+		 * @return {string} The url to read.
+		 */
+		descriptionSourceUrl() {
+			const source = this.descriptionSource
+			if (!source || typeof source.url !== 'string' || source.url === '') {
+				return ''
+			}
+			const workspace = this.workspaceContext || {}
+			const waiting = [...source.url.matchAll(/@(?:workspace|page)\.([A-Za-z0-9_]+)(\?)?/g)]
+				.some(([, key, optional]) => optional !== '?' && (workspace[key] === undefined || workspace[key] === null || workspace[key] === ''))
+			if (waiting) {
+				return ''
+			}
+			return interpolateUrlTokens(source.url, this.sectionContext)
+		},
 	},
 
 	watch: {
@@ -3775,6 +3909,31 @@ export default {
 				this.evaluateWidgetConditions()
 			},
 		},
+
+		/**
+		 * A widget's `visibleWhen` endpoint may name the page's workspace
+		 * (`@workspace.<key>`), so a page control's choice re-asks it.
+		 */
+		workspaceContext: {
+			deep: true,
+			handler() {
+				this.evaluateWidgetConditions()
+			},
+		},
+
+		/**
+		 * A page control changed what the description's url names: read it
+		 * again for the new value.
+		 *
+		 * @spec openspec/changes/dashboard-description-follows-the-workspace/specs/dashboard-description-source/spec.md#requirement-a-description-source-follows-the-pages-workspace
+		 * @param {string} url The newly filled url.
+		 * @param {string} previous The url before.
+		 */
+		descriptionSourceUrl(url, previous) {
+			if (url !== previous && url !== '') {
+				this.refreshDescription()
+			}
+		},
 	},
 
 	created() {
@@ -3786,13 +3945,19 @@ export default {
 		this.loadUserLayout()
 		this.watchViewport()
 		this.loadDescription()
-		subscribe(DESCRIPTION_REFRESH_EVENT, this.loadDescription)
+		subscribe(DESCRIPTION_REFRESH_EVENT, this.refreshDescription)
 		this.startAutoRefresh()
+		this.kpiRowHeldPx = readKpiRowHeight(this.kpiRowMemoryKey())
+	},
+
+	mounted() {
+		this.holdKpiRowUntilDrawn()
 	},
 
 	beforeUnmount() {
+		clearTimeout(this.kpiRowTimer)
 		this.stopAutoRefresh()
-		unsubscribe(DESCRIPTION_REFRESH_EVENT, this.loadDescription)
+		unsubscribe(DESCRIPTION_REFRESH_EVENT, this.refreshDescription)
 		if (this.viewportQuery && typeof this.viewportQuery.removeEventListener === 'function') {
 			this.viewportQuery.removeEventListener('change', this.onViewportChange)
 		}
@@ -3804,6 +3969,79 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The key under which the KPI row remembers its height: the page's grid
+		 * key for a `kpi-row` section, empty while editing.
+		 *
+		 * @return {string} The key.
+		 */
+		kpiRowMemoryKey() {
+			return this.gridHeightMemoryKey({ key: 'kpi-row', editable: this.gridEditable })
+		},
+
+		/**
+		 * Hold the KPI row at its remembered height until every KPI cell has
+		 * drawn its widget (a lazily loaded widget draws nothing at first: on
+		 * pipelinq My work the row was 2px, then 128px, and moved the grid under
+		 * it), at most KPI_ROW_HOLD_MS, then remember the height it settles at.
+		 *
+		 * @spec openspec/changes/kpi-row-keeps-its-height/specs/dashboard-page/spec.md#requirement-the-kpi-row-starts-at-its-remembered-height
+		 * @return {void}
+		 */
+		holdKpiRowUntilDrawn() {
+			const started = Date.now()
+			const check = () => {
+				const row = this.$refs.kpiRow && this.$refs.kpiRow.$el
+				if (!row || typeof row.querySelectorAll !== 'function') {
+					this.kpiRowHeldPx = null
+					return
+				}
+				const contents = Array.from(row.querySelectorAll('.cn-dashboard-page__kpi-cell .cn-widget-wrapper__content'))
+				const drawn = contents.every((content) => content.firstElementChild !== null)
+				if (!drawn && Date.now() - started < KPI_ROW_HOLD_MS) {
+					this.kpiRowTimer = setTimeout(check, KPI_ROW_CHECK_MS)
+					return
+				}
+				this.kpiRowHeldPx = null
+				this.kpiRowTimer = setTimeout(() => {
+					const settled = this.$refs.kpiRow && this.$refs.kpiRow.$el
+					if (settled && typeof settled.getBoundingClientRect === 'function') {
+						writeKpiRowHeight(this.kpiRowMemoryKey(), settled.getBoundingClientRect().height)
+					}
+				}, KPI_ROW_SAVE_DELAY_MS)
+			}
+			check()
+		},
+
+		/**
+		 * The key under which a grid section remembers its size-to-content
+		 * cell heights (CnDashboardGrid `heightMemoryKey`): per user, app,
+		 * page and section, so the cards start at the height they settled at
+		 * last time instead of growing in steps as the data arrives. The page
+		 * is named by its `pageId`, else the address. Empty while editing.
+		 *
+		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @param {{key: string, editable: boolean}} section The grid section.
+		 * @return {string} The key.
+		 */
+		gridHeightMemoryKey(section) {
+			if (!section || section.editable) {
+				return ''
+			}
+			const here = typeof window !== 'undefined' && window.location ? window.location.pathname + window.location.hash : ''
+			const pageName = this.pageId || here
+			if (!pageName) {
+				return ''
+			}
+			let user
+			try {
+				user = getCurrentUser()
+			} catch {
+				user = null
+			}
+			return [user && user.uid ? user.uid : '', this.appId, pageName, section.key].join(':')
+		},
+
 		/**
 		 * Start the `autoRefresh` timer, once.
 		 *
@@ -3927,6 +4165,64 @@ export default {
 		},
 
 		/**
+		 * The page's `descriptionSource` body, read once per load and shared:
+		 * the description and any header component asking the same url get
+		 * the same request.
+		 *
+		 * @spec openspec/changes/dashboard-description-read-shared/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @return {Promise<object>} The endpoint's answer body.
+		 */
+		readDescriptionSource() {
+			const sourceUrl = this.descriptionSourceUrl
+			if (this.descriptionRead === null || this.descriptionReadUrl !== sourceUrl) {
+				this.descriptionReadUrl = sourceUrl
+				this.descriptionRead = (async () => {
+					const [{ default: axios }, { generateUrl }] = await Promise.all([
+						import('@nextcloud/axios'),
+						import('@nextcloud/router'),
+					])
+					const url = /^https?:/.test(sourceUrl) ? sourceUrl : generateUrl(sourceUrl.replace(/^\/index\.php/, ''))
+					const { data } = await axios.get(url)
+					return data
+				})()
+			}
+			return this.descriptionRead
+		},
+
+		/**
+		 * The shared `descriptionSource` read for a component that asks the
+		 * same url (an app path, with or without `/index.php`); null when the
+		 * page has no source or another one, so the caller reads on its own.
+		 *
+		 * @spec openspec/changes/dashboard-description-read-shared/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @param {string} url The url the component would read.
+		 * @return {Promise<object>|null} The shared read, or null.
+		 */
+		sharedDescriptionRead(url) {
+			const source = this.descriptionSource
+			if (!source || typeof source.url !== 'string' || source.url === '' || typeof url !== 'string') {
+				return null
+			}
+			const bare = (path) => path.replace(/^\/index\.php/, '')
+			if (bare(source.url) !== bare(url) && bare(this.descriptionSourceUrl) !== bare(url)) {
+				return null
+			}
+			return this.readDescriptionSource()
+		},
+
+		/**
+		 * Something on the page changed what the description says (the
+		 * availability toggle saved): read the source again.
+		 *
+		 * @spec openspec/changes/dashboard-description-read-shared/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @return {Promise<void>}
+		 */
+		refreshDescription() {
+			this.descriptionRead = null
+			return this.loadDescription()
+		},
+
+		/**
 		 * Read the description from `descriptionSource`, once.
 		 *
 		 * @spec openspec/changes/dashboard-description-source/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
@@ -3937,19 +4233,23 @@ export default {
 			if (!source || typeof source.url !== 'string' || source.url === '') {
 				return
 			}
+			const url = this.descriptionSourceUrl
+			if (url === '') {
+				return
+			}
 			try {
-				const [{ default: axios }, { generateUrl }] = await Promise.all([
-					import('@nextcloud/axios'),
-					import('@nextcloud/router'),
-				])
-				const url = /^https?:/.test(source.url) ? source.url : generateUrl(source.url.replace(/^\/index\.php/, ''))
-				const { data } = await axios.get(url)
+				const data = await this.readDescriptionSource()
 				const text = String(source.path || 'text').split('.').reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), data)
-				if (typeof text === 'string') {
+				if (typeof text === 'string' && url === this.descriptionSourceUrl) {
 					this.fetchedDescription = text
+					this.descriptionShownUrl = url
 				}
 			} catch {
-				// An unreadable answer keeps the manifest description.
+				// An unreadable answer keeps the manifest description, also
+				// in place of a description read for another workspace value.
+				if (this.descriptionShownUrl !== this.descriptionSourceUrl) {
+					this.fetchedDescription = ''
+				}
 			}
 		},
 
@@ -5146,9 +5446,12 @@ export default {
 				&& !isWorkspaceCondition(this.widgetDisplayConfig(def).visibleWhen))
 			// Skip when the CONDITIONAL SET is unchanged: the deep `widgets`
 			// watch fires on any def edit, but only an added/removed/edited
-			// predicate warrants refetching every conditional endpoint.
+			// predicate warrants refetching every conditional endpoint. The
+			// predicate is signed with its page tokens filled, so a workspace
+			// change re-asks only the conditions whose url it changes.
+			const ctx = this.sectionContext
 			const signature = JSON.stringify(conditional
-				.map((def) => [def.id, this.widgetDisplayConfig(def).visibleWhen])
+				.map((def) => [def.id, interpolateUrlTokens(JSON.stringify(this.widgetDisplayConfig(def).visibleWhen), ctx)])
 				.sort((a, b) => String(a[0]).localeCompare(String(b[0]))))
 			if (signature === this.widgetEvalSignature && this.widgetConditionsSettled) {
 				return
@@ -5170,13 +5473,15 @@ export default {
 					// like a composition; next to a query it gates that query.
 					const needsApp = typeof cond.appInstalled === 'string' && cond.appInstalled !== ''
 					if (isComposition(cond) || (needsApp && !cond.endpoint && !cond.source && !cond.field)) {
-						outcome = { met: await evaluateVisibleWhen(cond), value: null }
+						outcome = { met: await evaluateVisibleWhen(cond, ctx), value: null }
 					} else if (needsApp && !isAppInstalled(cond.appInstalled)) {
 						outcome = { met: false, value: null }
 					} else {
 						const sink = {}
-						const value = await readVisibleWhenValue(cond, undefined, sink)
-						outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value), value }
+						// The page context fills `@workspace.<key>` / `@config.<key>` in the url,
+						// as the widget's own endpointSource does.
+						const value = await readVisibleWhenValue(cond, ctx, sink)
+						outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value, ctx), value }
 						if (sink.row) {
 							outcome.row = sink.row
 						}
@@ -7007,14 +7312,16 @@ export default {
 
 /* What a registry widget reports for its card header (`header` event): the
    note beside the link ("3 in total") and one action, as on a detail page. */
+/* The --cn-widget-count-* variables (a placement's styleConfig.cssVars) draw
+   the total as plain text instead of a chip; unset, the chip is unchanged. */
 .cn-dashboard-page__widget-count {
-	align-self: center;
-	padding: 1px 8px;
-	border-radius: 10px;
-	background: var(--color-background-dark);
-	color: var(--color-main-text);
-	font-size: 13px;
-	font-weight: 600;
+	align-self: var(--cn-widget-count-align, center);
+	padding: var(--cn-widget-count-padding, 1px 8px);
+	border-radius: var(--cn-widget-count-radius, 10px);
+	background: var(--cn-widget-count-background, var(--color-background-dark));
+	color: var(--cn-widget-count-color, var(--color-main-text));
+	font-size: var(--cn-widget-count-font-size, 13px);
+	font-weight: var(--cn-widget-count-font-weight, 600);
 }
 
 .cn-dashboard-page__widget-note {

@@ -48,7 +48,7 @@ function onStageClick({ stage, index }) {
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `stages` | Array | ✓ | — | Stage objects: `{ id, label, subtitle?, disabled?, blocked?, hint? }`. `id` must be unique; `subtitle` is optional secondary text. See [a stage that cannot be chosen](#a-stage-that-cannot-be-chosen) for the last three |
+| `stages` | Array | ✓ | — | Stage objects: `{ id, label, subtitle?, disabled?, blocked?, hint?, missed? }`. `id` must be unique; `subtitle` is optional secondary text; `missed: true` draws a stage that is not the current one in the error colour with a cross and the word "Missed". See [a stage that cannot be chosen](#a-stage-that-cannot-be-chosen) for the last three |
 | `currentStage` | String \| Number | | `null` | `id` of the active stage. Stages before it are completed, stages after are upcoming. `null` = all upcoming |
 | `orientation` | String | | `'horizontal'` | Layout direction: `'horizontal'` or `'vertical'` |
 | `size` | String | | `'medium'` | Indicator size: `'medium'` (32px) or `'small'` (20px) |

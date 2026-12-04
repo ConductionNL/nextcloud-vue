@@ -422,6 +422,31 @@ describe('CnFormPage — manifest-form-logic', () => {
 			await wrapper.vm.$nextTick()
 			expect(wrapper.vm.currentStepIndex).toBe(2)
 		})
+
+		it('the step indicator shows a skipped step without the completed check', async () => {
+			const fields = [
+				{ key: 'kind', type: 'enum', label: 'Kind', enum: ['a', 'b'] },
+				{ key: 'never', type: 'string', label: 'Never', visibleWhen: { field: 'kind', op: 'eq', value: 'impossible' } },
+				{ key: 'c', type: 'string', label: 'C' },
+			]
+			const steps = [
+				{ id: 's1', title: 'One', fields: ['kind'] },
+				{ id: 's2', title: 'Two', fields: ['never'] },
+				{ id: 's3', title: 'Three', fields: ['c'] },
+			]
+			const wrapper = mountForm({ fields, steps, submitHandler: 'submit' })
+			wrapper.vm.next()
+			await wrapper.vm.$nextTick()
+
+			const items = wrapper.findAll('.cn-form-page__step')
+			expect(items[0].classes()).toContain('cn-form-page__step--done')
+			expect(items[0].find('.cn-form-page__step-check').exists()).toBe(true)
+			expect(items[1].classes()).toContain('cn-form-page__step--skipped')
+			expect(items[1].classes()).not.toContain('cn-form-page__step--done')
+			expect(items[1].find('.cn-form-page__step-check').exists()).toBe(false)
+			expect(items[1].find('.cn-form-page__step-sr').text()).toContain('Skipped')
+			expect(wrapper.vm.boardSteps.map((st) => st.skipped)).toEqual([false, true, false])
+		})
 	})
 
 	describe('validation gating (REQ-MFL-7)', () => {

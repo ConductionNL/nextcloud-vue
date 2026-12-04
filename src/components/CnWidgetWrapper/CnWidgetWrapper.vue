@@ -18,6 +18,7 @@
 			'cn-widget-wrapper--high-contrast': highContrast,
 			'cn-widget-wrapper--side-title': titleTone === 'side',
 			'cn-widget-wrapper--collapsed': isCollapsed,
+			'cn-widget-wrapper--single-row': singleRow,
 		}"
 		:data-cn-high-contrast="highContrast ? 'true' : undefined"
 		:aria-busy="loading ? 'true' : undefined"
@@ -99,9 +100,15 @@
 				<!-- One text link in the header (`headerLink`): "All deadlines",
 				     "To the board". A route is a router link, an href a plain
 				     anchor. Sits before the slot and the overflow menu. -->
+				<!-- `headerLink.lead`: plain text right before the link
+				     ("Ruud Hofstede is teamleider · "). -->
+				<span
+					v-if="headerLinkInActions && headerLinkLead"
+					class="cn-widget-wrapper__header-link-lead"
+					data-testid="cn-widget-wrapper-header-link-lead">{{ headerLinkLead }}</span>
 				<component
 					:is="headerLinkTag"
-					v-if="headerLinkTag && !headerLinkUnderTitle"
+					v-if="headerLinkInActions"
 					class="cn-widget-wrapper__header-link"
 					data-testid="cn-widget-wrapper-header-link"
 					v-bind="headerLinkAttrs">
@@ -192,6 +199,7 @@
 			:id="contentId"
 			class="cn-widget-wrapper__content"
 			:class="{ 'cn-widget-wrapper__content--loading': loading }"
+			:style="loading ? loadingMinHeight : null"
 			tabindex="0"
 			role="region"
 			:aria-labelledby="titleVisible ? titleId : null"
@@ -220,6 +228,18 @@
 				</slot>
 			</div>
 			<slot />
+		</div>
+
+		<!-- `headerLink.placement: "footer"`: the link at the foot of the card,
+		     under a rule (LpDemo "Mail openen", LpVandaag "Agenda openen"). -->
+		<div v-if="!isCollapsed && headerLinkInFooter" class="cn-widget-wrapper__link-footer">
+			<component
+				:is="headerLinkTag"
+				class="cn-widget-wrapper__header-link cn-widget-wrapper__header-link--footer"
+				data-testid="cn-widget-wrapper-header-link"
+				v-bind="headerLinkAttrs">
+				{{ headerLinkLabel }}
+			</component>
 		</div>
 
 		<!-- Footer -->
@@ -290,6 +310,36 @@ const TITLE_ICON_VARIANT_COLORS = {
 	error: 'var(--color-error)',
 	info: 'var(--color-info, var(--color-primary-element))',
 	neutral: 'var(--color-text-maxcontrast)',
+}
+
+/**
+ * The `--cn-*` custom properties of a styleConfig.cssVars map: the wrapper's
+ * own `--cn-widget-*` and the hooks of the widget inside it (e.g.
+ * `--cn-links-widget-badge-background`). Other names, non-scalar values and
+ * values that load a resource are dropped.
+ *
+ * @param {object} vars name to value
+ * @return {object} style bindings
+ */
+function widgetCssVars(vars) {
+	const out = {}
+	if (!vars || typeof vars !== 'object' || Array.isArray(vars)) {
+		return out
+	}
+	for (const [name, value] of Object.entries(vars)) {
+		if (!/^--cn-[a-z0-9-]+$/.test(name)) {
+			continue
+		}
+		if (typeof value !== 'string' && typeof value !== 'number') {
+			continue
+		}
+		const text = String(value).trim()
+		if (text === '' || /url\(|expression\(|[;{}]/i.test(text)) {
+			continue
+		}
+		out[name] = text
+	}
+	return out
 }
 
 export default {
@@ -385,6 +435,16 @@ export default {
 		 * row, instead of squeezing it (widget `headerWrap`).
 		 */
 		headerWrap: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Lay the card out as one row: the title group, then the body, then the
+		 * header actions (header link, menu) at the end. For a strip such as a
+		 * team bar: title, presence line, initials, link (widget `singleRow`).
+		 */
+		singleRow: {
 			type: Boolean,
 			default: false,
 		},
@@ -557,14 +617,15 @@ export default {
 
 		/**
 		 * One text link in the header's actions group, before the overflow
-		 * menu: `{ label, route?, params?, query?, href? }`. A `route` is a
+		 * menu: `{ label, route?, params?, query?, href?, lead? }`; `lead` is
+		 * plain text drawn right before the link. A `route` is a
 		 * named router link (needs a router), an `href` a plain anchor. The
 		 * label goes through the host translate function. Null (the
 		 * default) draws nothing. Manifest: `headerLink` on the widget
 		 * definition or its layout entry.
 		 *
 		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
-		 * @type {{label: string, route?: string, params?: object, query?: object, href?: string}|null}
+		 * @type {{label: string, route?: string, params?: object, query?: object, href?: string, lead?: string}|null}
 		 */
 		headerLink: {
 			type: Object,
@@ -585,7 +646,12 @@ export default {
 		/**
 		 * Style configuration for the wrapper.
 		 *
-		 * @type {{ backgroundColor: string, borderStyle: string, borderWidth: number, borderColor: string, borderRadius: number, padding: { top: number, right: number, bottom: number, left: number } }}
+		 * `cssVars` sets `--cn-*` custom properties on this one widget (other
+		 * names are ignored): the wrapper's `--cn-widget-*` and the hooks of the
+		 * widget inside it, e.g. `{ '--cn-widget-accent-color': 'var(--color-error)' }`
+		 * or `{ '--cn-links-widget-badge-background': 'var(--color-warning)' }`.
+		 *
+		 * @type {{ backgroundColor: string, borderStyle: string, borderWidth: number, borderColor: string, borderRadius: number, padding: { top: number, right: number, bottom: number, left: number }, cssVars: {[name: string]: (string|number)} }}
 		 */
 		styleConfig: {
 			type: Object,
@@ -899,6 +965,24 @@ export default {
 		},
 
 		/**
+		 * While loading, the content area is at least as tall as the rows or
+		 * lines its placeholder draws (the declared count, else one), so a card
+		 * that sizes to its content shows them instead of collapsing to nothing.
+		 *
+		 * @return {object|null} A `min-height` style, or null for the other shapes.
+		 * @spec openspec/changes/widget-placeholder-row-variants/tasks.md#task-6
+		 */
+		loadingMinHeight() {
+			const { shape, count } = this.resolvedPlaceholder
+			const pitch = ['rows', 'dated', 'marked', 'timed'].includes(shape) ? 44 : (shape === 'lines' ? 24 : 0)
+			if (pitch === 0) {
+				return null
+			}
+			// N items 12 px apart, plus the placeholder's 16 px padding on both ends.
+			return { minHeight: `${(count || 1) * pitch - 12 + 32}px` }
+		},
+
+		/**
 		 * The provided header actions, unwrapped.
 		 *
 		 * @return {Array<object>} The buttons, or none.
@@ -1009,6 +1093,17 @@ export default {
 		},
 
 		/**
+		 * The plain text before the header link (`headerLink.lead`) through
+		 * the host translate, or ''.
+		 *
+		 * @return {string}
+		 */
+		headerLinkLead() {
+			const lead = this.headerLink && this.headerLink.lead
+			return typeof lead === 'string' && lead.trim() !== '' ? this.effectiveTranslate(lead) : ''
+		},
+
+		/**
 		 * The eyebrow through the host translate, or ''.
 		 *
 		 * @return {string}
@@ -1036,6 +1131,28 @@ export default {
 		 */
 		headerLinkUnderTitle() {
 			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'title'
+		},
+
+		/**
+		 * Whether the header link sits at the foot of the card, under a rule
+		 * (`placement: "footer"`).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 */
+		headerLinkInFooter() {
+			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'footer'
+		},
+
+		/**
+		 * Whether the header link sits among the header's actions: a usable
+		 * link without a placement elsewhere.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 */
+		headerLinkInActions() {
+			return Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle && !this.headerLinkInFooter
 		},
 
 		/**
@@ -1236,6 +1353,8 @@ export default {
 				styles.padding = `${p.top || 0}px ${p.right || 0}px ${p.bottom || 0}px ${p.left || 0}px`
 			}
 
+			Object.assign(styles, widgetCssVars(this.styleConfig.cssVars))
+
 			return styles
 		},
 
@@ -1345,7 +1464,7 @@ export default {
 		 * @return {boolean} True when the group would hold a visible control.
 		 */
 		actionsAreVisible() {
-			return this.showActions || this.collapsible || this.actionsSlotRenders() || (Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle) || this.declaredHeaderActions.length > 0
+			return this.showActions || this.collapsible || this.actionsSlotRenders() || this.headerLinkInActions || this.declaredHeaderActions.length > 0
 		},
 
 		/**
@@ -1417,8 +1536,10 @@ export default {
 	background: var(--color-main-background);
 	border: 1px solid var(--color-border);
 	/* NC design system: every content card is rounded — same token as
-	   CnDetailCard so detail pages read as ONE card family (ADR-062). */
-	border-radius: var(--border-radius-large, 8px);
+	   CnDetailCard so detail pages read as ONE card family (ADR-062).
+	   A theme squares every card family at once through --cn-surface-radius;
+	   one placement through --cn-widget-radius. */
+	border-radius: var(--cn-widget-radius, var(--cn-surface-radius, var(--border-radius-large, 8px)));
 	overflow: hidden;
 }
 
@@ -1548,6 +1669,41 @@ export default {
 	flex-wrap: wrap;
 }
 
+/* `singleRow`: header left group, body and header actions as one wrapping row.
+   The header box dissolves (display: contents) so its children join the row;
+   the card padding replaces the header band and the content padding. Theme
+   hooks: --cn-widget-single-row-padding, --cn-widget-single-row-gap,
+   --cn-widget-single-row-body-offset (extra space before the body) and
+   --cn-widget-single-row-title-grow (1: the title group takes the free
+   space so the body sits by the actions; 0: the body follows the title
+   group and the actions take the free space). */
+.cn-widget-wrapper--single-row {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--cn-widget-single-row-gap, 16px);
+	padding: var(--cn-widget-single-row-padding, 18px 22px);
+}
+
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__header {
+	display: contents;
+}
+
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__content {
+	order: 1;
+	flex: 0 1 auto;
+	min-width: 0;
+	padding: 0;
+	overflow: visible;
+	margin-inline-start: var(--cn-widget-single-row-body-offset, 0);
+}
+
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__header > .cn-widget-wrapper__actions {
+	order: 2;
+	align-items: center;
+	margin-inline-start: auto;
+}
+
 /* Actions with no title beside them. `header-left` is not rendered at all in
    this mode, and the header is `space-between`, so a single child would sit
    flush LEFT where every other surface puts its actions on the right. */
@@ -1580,6 +1736,12 @@ export default {
 	/* Grow so the title hugs the (optional) title-icon on the left instead
 	   of centering between icon and actions (header is space-between). */
 	flex: 1 1 auto;
+}
+
+/* singleRow: whether the title group takes the row's free space (see the
+   single-row block above). Placed after the base rule for stylelint. */
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__header > .cn-widget-wrapper__header-left {
+	flex-grow: var(--cn-widget-single-row-title-grow, 1);
 }
 
 .cn-widget-wrapper__icon {
@@ -1629,7 +1791,7 @@ export default {
 	-webkit-backdrop-filter: var(--cn-widget-backdrop-filter, none);
 	backdrop-filter: var(--cn-widget-backdrop-filter, none);
 	border: none;
-	border-radius: var(--border-radius-container-large, 16px);
+	border-radius: var(--cn-widget-radius, var(--cn-surface-radius, var(--border-radius-container-large, 16px)));
 }
 
 .cn-widget-wrapper--nc-dashboard .cn-widget-wrapper__header {
@@ -1710,6 +1872,14 @@ export default {
 	white-space: nowrap;
 }
 
+/* `headerLink.lead`: the plain text right before the header link. */
+.cn-widget-wrapper__header-link-lead {
+	align-self: center;
+	color: var(--color-main-text);
+	font-size: var(--cn-widget-header-link-size, 14px);
+	white-space: nowrap;
+}
+
 /* Under the title it starts at the title's edge and reads as a link. */
 .cn-widget-wrapper__header-link--under-title {
 	align-self: flex-start;
@@ -1762,6 +1932,21 @@ export default {
    colour above reaches them; this makes it reach a raw <svg> in the slot too. */
 .cn-widget-wrapper__title-icon :deep(svg) {
 	fill: currentcolor;
+}
+
+/* The header link at the foot of the card: start-aligned under a rule that
+   spans the content's inset, 10px above the label. */
+.cn-widget-wrapper__link-footer {
+	display: flex;
+	flex-shrink: 0;
+	padding: 0 16px 12px;
+}
+
+.cn-widget-wrapper__header-link--footer {
+	flex: 1;
+	align-self: auto;
+	padding: 10px 0 0;
+	border-top: 1px solid var(--color-border);
 }
 
 .cn-widget-wrapper__footer {

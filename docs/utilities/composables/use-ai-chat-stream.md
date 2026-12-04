@@ -26,6 +26,27 @@ const { state, send, abort } = useAiChatStream(this)
 - POSTs `/index.php/apps/openregister/api/chat/stream` via `@microsoft/fetch-event-source` and handles the six-event envelope: `token`, `tool_call`, `tool_result`, `heartbeat`, `final`, `error`.
 - Falls back to POST `/index.php/apps/openregister/api/chat/send` (axios) when the streaming endpoint returns 404/501 or fails mid-handshake, synthesising a single `final` event so rendering code never branches.
 
+## Tool events on the page
+
+Every tool step is also announced as a `window` event, so a script of the app that owns a tool can act on its answer on the page the companion runs on (for example an edit that the open office editor must make). The companion itself never interprets a tool.
+
+| Event | Constant | `detail` |
+|---|---|---|
+| `cn-ai:tool-call` | `AI_TOOL_CALL_EVENT` | `{ toolId, arguments, conversationUuid }` |
+| `cn-ai:tool-result` | `AI_TOOL_RESULT_EVENT` | `{ toolId, arguments, result, isError, conversationUuid }` |
+
+The non-streaming fallback announces its answered steps once the reply arrives, in order. A listener that throws does not break the conversation.
+
+```js
+import { AI_TOOL_RESULT_EVENT } from '@conduction/nextcloud-vue'
+
+window.addEventListener(AI_TOOL_RESULT_EVENT, ({ detail }) => {
+	if (detail.toolId === 'myapp.doSomething' && !detail.isError) {
+		// apply detail.result on this page
+	}
+})
+```
+
 ## Return value
 
 A reactive state object — `{ isStreaming, currentText, toolCalls, error, messages }` — plus the methods to drive it (`send`, `abort`, new-thread toggle).

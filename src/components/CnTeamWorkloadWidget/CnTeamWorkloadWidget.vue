@@ -48,7 +48,7 @@ import { getCurrentUser } from '@nextcloud/auth'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
-import { fetchStatuses } from '../../utils/nextcloudDirectory.js'
+import { fetchStatuses, fetchStatusesOf } from '../../utils/nextcloudDirectory.js'
 import { readPath } from '../../utils/readPath.js'
 import { userLocale } from '../../utils/userLocale.js'
 
@@ -222,7 +222,12 @@ export default {
 				const body = answer && answer.data
 				const rows = source.responsePath ? readPath(body, source.responsePath) : body
 				this.rows = Array.isArray(rows) ? rows : []
-				this.statuses = statuses || {}
+				// The list answers nothing when user enumeration is limited:
+				// then read the listed people one by one.
+				const userField = source.userField || 'userId'
+				this.statuses = statuses && Object.keys(statuses).length > 0
+					? statuses
+					: await fetchStatusesOf(axios, this.rows.map((row) => (row && typeof row === 'object' ? String(readPath(row, userField) || '') : '')))
 			} catch {
 				this.rows = []
 			} finally {
