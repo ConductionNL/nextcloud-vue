@@ -37,6 +37,7 @@ function page(filters, view) {
 		activeFilterValueLabel: (key, value) => String(value),
 		cnTranslate: (key) => key,
 		appliedSavedView: view,
+		appliedDefaultView: null,
 	}
 }
 
@@ -55,5 +56,43 @@ describe('CnIndexPage — the Active line under an applied view', () => {
 	it('names the filter when its value differs from the view\'s, or no view is applied', () => {
 		expect(CnIndexPage.computed.activeFilterChips.call(page({ waitingOnApplicant: false }, VIEW)).map((chip) => chip.key)).toEqual(['waitingOnApplicant'])
 		expect(CnIndexPage.computed.activeFilterChips.call(page({ waitingOnApplicant: true }, null)).map((chip) => chip.key)).toEqual(['waitingOnApplicant'])
+	})
+})
+
+describe('CnIndexPage — the Active line under a default view the page ships', () => {
+	const DEFAULT = {
+		id: 'default:parliamentary-questions',
+		slug: 'parliamentary-questions',
+		query: {
+			filters: { caseTypeIdentifier: 'kamervragen', isDraft: false },
+			overrides: { lockedFilters: { caseTypeIdentifier: 'kamervragen', statusHiddenInLists: false, isTemplate: false } },
+		},
+	}
+
+	/**
+	 * A page with the default view applied and no stored view.
+	 *
+	 * @param {object} filters The active filters.
+	 * @return {object} The context.
+	 */
+	function withDefault(filters) {
+		return { ...page(filters, null), appliedDefaultView: DEFAULT }
+	}
+
+	it('names no chip for the default view\'s filters or the filters it locks', () => {
+		const filters = { caseTypeIdentifier: 'kamervragen', isDraft: 'false', statusHiddenInLists: false, isTemplate: false }
+		expect(CnIndexPage.computed.activeFilterChips.call(withDefault(filters))).toEqual([])
+	})
+
+	it('still names a filter the reader added on top', () => {
+		const chips = CnIndexPage.computed.activeFilterChips.call(withDefault({ caseTypeIdentifier: 'kamervragen', assignee: 'wouter' }))
+		expect(chips.map((chip) => chip.key)).toEqual(['assignee'])
+	})
+
+	it('finds the applied default view by its id or slug', () => {
+		const ctx = { appliedSavedViewId: 'default:parliamentary-questions', defaultFilterViews: [DEFAULT] }
+		expect(CnIndexPage.computed.appliedDefaultView.call(ctx)).toBe(DEFAULT)
+		expect(CnIndexPage.computed.appliedDefaultView.call({ ...ctx, appliedSavedViewId: 'parliamentary-questions' })).toBe(DEFAULT)
+		expect(CnIndexPage.computed.appliedDefaultView.call({ ...ctx, appliedSavedViewId: '' })).toBeNull()
 	})
 })
