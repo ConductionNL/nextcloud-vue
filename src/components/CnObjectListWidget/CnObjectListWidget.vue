@@ -651,7 +651,8 @@ export default {
 		 * inside the card's padding, a white head with a rule under it and
 		 * 18px outer insets (PqKassabon "Regels").
 		 * `headerSubtitle` is a line under the card title with the list's
-		 * counts: `{total}` and `{count:<field>=<value>}` ("{total} vastgelegd").
+		 * counts: `{total}`, `{count:<field>=<value>}` and `{sum:<field>}`
+		 * ("{total} vastgelegd").
 		 * `headerNote` takes the same counts beside the card title instead.
 		 * `headerCount: true` reports the list's total to the card, which draws
 		 * it right after its title (as CnRecordListWidget's `headerCount`).
