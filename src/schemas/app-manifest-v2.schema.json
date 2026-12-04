@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.225.0",
+	"version": "2.226.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -6379,6 +6379,10 @@
 									}
 								}
 							]
+						},
+						"tabsInHeader": {
+							"type": "boolean",
+							"description": "type='detail': draw the tab strip of the body's tabs widget at the foot of the header card, across its full width above the body and the side column, as kvk/DqCompany draws it (detail-tabs-in-header). The widget keeps its panels and open tab; every tab is drawn in that strip and the widget's Actions menu beside the strip is not. Maps to CnDetailPage `tabsInHeader`."
 						},
 						"headerFacts": {
 							"type": "array",
