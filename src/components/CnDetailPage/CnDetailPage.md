@@ -222,6 +222,9 @@ export default {
 | `sideColumnOrder` | String | `'board'` | Board look: the side column's order (manifest `config.sideColumnOrder`). `board` puts a notice first and the History card last; `declared` keeps the order of `sideColumn`. A list the record picks (`sideColumnFrom`) keeps its own order either way. |
 | `headerActionsBelow` | Boolean | `false` | The header buttons on a row of their own under the title (manifest `config.headerActionsBelow`), instead of beside it. |
 | `breadcrumbPlacement` | String | `'row2'` | Where the board look draws the breadcrumb (manifest `config.breadcrumbPlacement`): `'row2'` in the header's second row beside the pills, as DqZaak draws it, or `'above'` on a line of its own above the header, as the KVK detail boards draw it. The Nextcloud look always draws it above. |
+| `headerLine` | String \| Array | `''` | A line under the record's name filled from the record (manifest `config.headerLine`): a template like `headerMeta`'s, or `[{ when?, text }]` where the first entry whose local `visibleWhen` holds (or that has no `when`) gives the template. Nothing is drawn when no entry holds or no token has a value. |
+| `headerTile` | Object | `null` | `{ icon, when? }` (manifest `config.headerTile`): a 64px tile with that icon beside the record's name, as kvk/DqCompany draws the company's building. Colours: `--cn-detail-header-tile-background`, `--cn-detail-header-tile-color`. |
+| `headerStateWhen` | Array | `[]` | `[{ when, state }]` (manifest `config.headerStateWhen`): every entry whose local `visibleWhen` holds adds `cn-detail-page__header--state-<state>` to the header and the name to its `data-header-state`, so a theme can draw, say, a late case's top line red. |
 | `headerMetaWhen` | Array | `[]` | `[{ when, text }]` (manifest `config.headerMetaWhen`): the first entry whose local `visibleWhen` holds for the record replaces `headerMeta`; none leaves it. |
 
 ## Each view arranged per user

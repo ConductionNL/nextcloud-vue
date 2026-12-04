@@ -62,7 +62,8 @@
 		<div
 			v-if="!objectNotFound && !contentWithheld"
 			class="cn-detail-page__header"
-			:class="{ 'cn-detail-page__header--card': headerCard && !isBoard, 'cn-detail-page__header--with-widget': headerWidgetShown, 'cn-detail-page__header--board': isBoard, 'cn-detail-page__header--actions-below': headerActionsBelow }"
+			:class="[{ 'cn-detail-page__header--card': headerCard && !isBoard, 'cn-detail-page__header--with-widget': headerWidgetShown, 'cn-detail-page__header--board': isBoard, 'cn-detail-page__header--actions-below': headerActionsBelow, 'cn-detail-page__header--with-tile': headerTileShown }, headerStateClasses]"
+			:data-header-state="headerStateNames.length > 0 ? headerStateNames.join(' ') : null"
 			data-testid="cn-detail-page-header">
 			<!-- Header (left block) — overridable via #header slot. Default
 			     renders the icon + title + description. The right-hand
@@ -96,6 +97,15 @@
 							:size="iconSize"
 							class="cn-detail-page__icon" />
 					</slot>
+					<!-- A tile beside the record's name (manifest `config.headerTile`),
+					     as kvk/DqCompany draws the company's building tile. -->
+					<span
+						v-if="headerTileShown"
+						class="cn-detail-page__header-tile"
+						aria-hidden="true"
+						data-testid="cn-detail-page-header-tile">
+						<CnIcon :name="headerTile.icon" :size="34" />
+					</span>
 					<div class="cn-detail-page__header-text">
 						<!-- Type and status pills (manifest `config.typePill` /
 						     `config.statusPill`). What kind of record this is and
@@ -147,6 +157,15 @@
 								<CnFollowToggle v-bind="followToggleProps" />
 							</span>
 						</div>
+						<!-- A line under the name filled from the record (manifest
+						     `config.headerLine`), as the KVK case boards draw who filed
+						     the case and when. -->
+						<p
+							v-if="headerLineText"
+							class="cn-detail-page__header-line"
+							data-testid="cn-detail-page-header-line">
+							{{ headerLineText }}
+						</p>
 						<!--
 							@slot translation-badge
 							@description Replace the default `CnTranslatedBadge` rendered when the
@@ -3435,6 +3454,54 @@ export default {
 		},
 
 		/**
+		 * A line under the record's name, filled from the record (manifest
+		 * `config.headerLine`): a template like `headerMeta`'s (`{path}`,
+		 * `{path|format}`; an empty token drops itself and its separator), or
+		 * `[{ when?, text }]`, where the first entry whose local `visibleWhen`
+		 * holds for the record (or that has no `when`) gives the template. No
+		 * entry, or a line with no value, draws nothing. Both looks draw it.
+		 *
+		 * @type {string|Array<{when?: object, text: string}>}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-a-line-under-the-name
+		 */
+		headerLine: {
+			type: [String, Array],
+			default: '',
+		},
+
+		/**
+		 * A square tile with an icon beside the record's name (manifest
+		 * `config.headerTile`): `{ icon, when? }`, `icon` an icon name CnIcon
+		 * resolves, `when` an optional local `visibleWhen` on the record. Its
+		 * colours are `--cn-detail-header-tile-background` and
+		 * `--cn-detail-header-tile-color`. `null` (the default) draws none.
+		 *
+		 * @type {{icon: string, when?: object}|null}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-a-tile-beside-the-name
+		 */
+		headerTile: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * States the header carries for the record (manifest
+		 * `config.headerStateWhen`): `[{ when, state }]`. Every entry whose
+		 * local `visibleWhen` holds adds the class
+		 * `cn-detail-page__header--state-<state>` and its name to the header's
+		 * `data-header-state`, so a theme can style a late case's header
+		 * (kvk/DqCaseAnnualAccounts draws its top line red). A state is
+		 * lowercase letters, digits and dashes; anything else is ignored.
+		 *
+		 * @type {Array<{when: object, state: string}>}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-carries-the-states-its-record-is-in
+		 */
+		headerStateWhen: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
 		 * The id of a widget declared in `widgets` to render inside the header,
 		 * on its own row under the title and the actions (manifest
 		 * `config.headerWidget`), e.g. the stages bars. It renders without a
@@ -4089,6 +4156,68 @@ export default {
 			}
 			const form = total === 1 ? meta.one : meta.other
 			return typeof form === 'string' ? form : ''
+		},
+
+		/**
+		 * The line under the name, translated and filled from the record.
+		 *
+		 * @return {string} The line, or ''.
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-a-line-under-the-name
+		 */
+		headerLineText() {
+			const record = this.resolvedObject
+			if (!record || typeof record !== 'object') {
+				return ''
+			}
+			const line = this.headerLine
+			const form = Array.isArray(line)
+				? (line.find((entry) => entry && typeof entry.text === 'string' && (!entry.when || evaluateVisibleWhenLocal(entry.when, record))) || {}).text
+				: line
+			if (typeof form !== 'string' || form === '') {
+				return ''
+			}
+			return resolveHeaderMeta(this.effectiveTranslate(form), record, { schema: this.currentSchema, translate: this.effectiveTranslate })
+		},
+
+		/**
+		 * Whether the header draws its tile: an icon is named and its
+		 * condition, if any, holds for the loaded record.
+		 *
+		 * @return {boolean}
+		 */
+		headerTileShown() {
+			const tile = this.headerTile
+			if (!tile || typeof tile.icon !== 'string' || tile.icon === '') {
+				return false
+			}
+			return !tile.when || evaluateVisibleWhenLocal(tile.when, this.resolvedObject || {})
+		},
+
+		/**
+		 * The states whose condition holds for the loaded record, in
+		 * declaration order, once each.
+		 *
+		 * @return {string[]}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-carries-the-states-its-record-is-in
+		 */
+		headerStateNames() {
+			const record = this.resolvedObject
+			if (!record || typeof record !== 'object' || !Array.isArray(this.headerStateWhen)) {
+				return []
+			}
+			const names = this.headerStateWhen
+				.filter((entry) => entry && typeof entry.state === 'string' && /^[a-z0-9-]+$/.test(entry.state) && entry.when && evaluateVisibleWhenLocal(entry.when, record))
+				.map((entry) => entry.state)
+			return [...new Set(names)]
+		},
+
+		/**
+		 * The header's state classes.
+		 *
+		 * @return {string[]}
+		 */
+		headerStateClasses() {
+			return this.headerStateNames.map((name) => `cn-detail-page__header--state-${name}`)
 		},
 
 		/**
