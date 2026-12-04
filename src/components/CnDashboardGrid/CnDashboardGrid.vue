@@ -80,7 +80,7 @@
 import { translate as t } from '@nextcloud/l10n'
 import { GridStack } from 'gridstack'
 import { toRaw } from 'vue'
-import { planClearRows, planGrowth, planSameHeights } from '../../utils/gridStack.js'
+import { planClearRows, planGrowth, planRowOrder, planSameHeights } from '../../utils/gridStack.js'
 // `gridstack` is a peerDependency (see package.json), not bundled — this
 // component's JS and the consumer's GridStack stylesheet MUST come from the
 // exact same installed copy, because GridStack's JS writes layout state
@@ -1480,6 +1480,7 @@ export default {
 				this.resizeKeepingOrder(grid, resize, growing, el)
 				if (growing.size === 0) {
 					this.placeClearRows()
+					this.placeInRowOrder()
 				}
 			}
 		},
@@ -1645,6 +1646,7 @@ export default {
 				})
 			}
 			this.placeClearRows()
+			this.placeInRowOrder()
 			for (const el of rest) {
 				grid.resizeToContent(el)
 			}
@@ -1764,6 +1766,91 @@ export default {
 				this.matchingRowHeights = false
 			}
 			return stretched
+		},
+
+		/**
+		 * Put every card back in its authored row order with the heights the
+		 * cards have now (`planRowOrder`), in one batch: after a layout change
+		 * and after each round of cells measured to their content. Moves only;
+		 * nothing is measured or reported as the user's arrangement. Edit mode,
+		 * a reflowed or filling grid and a layout with `clear` rows (which
+		 * `placeClearRows` places) are left as they are.
+		 *
+		 * @spec openspec/changes/dashboard-shown-card-under-grown-cells/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
+		 * @return {void}
+		 */
+		placeInRowOrder() {
+			const grid = this.grid ? toRaw(this.grid) : null
+			if (this.placingRowOrder || this.editable || this.filling || !grid || !grid.engine || !Array.isArray(grid.engine.nodes) || typeof grid.update !== 'function') {
+				return
+			}
+			if (this.isReflowed() || this.layout.some((item) => item && item.clear === true)) {
+				return
+			}
+			const byId = new Map(this.layout.map((item) => [String(item.id), item]))
+			const nodes = []
+			for (const n of grid.engine.nodes) {
+				const item = byId.get(String(n.id))
+				if (!item || !n.el) {
+					return
+				}
+				nodes.push(Object.assign(Object.create(null), { node: n, x: n.x, y: n.y, w: n.w, h: n.h, row: this.scaledRow(item.gridY ?? 0) }))
+			}
+			const { down, up } = planRowOrder(nodes, typeof grid.getColumn === 'function' ? grid.getColumn() : this.columns)
+			if (down.length === 0 && up.length === 0) {
+				return
+			}
+			// Inside another batch its commit would pack these moves again.
+			if (grid.engine.batchMode) {
+				return
+			}
+			const applying = this.applyingLayout
+			this.placingRowOrder = true
+			this.applyingLayout = true
+			try {
+				this.applyRowOrder(grid, [...down, ...up])
+			} finally {
+				this.applyingLayout = applying
+				this.placingRowOrder = false
+			}
+		},
+
+		/**
+		 * Give the cards the rows `planRowOrder` worked out. The plan is free
+		 * of overlaps as a whole, so the rows are written onto the engine's
+		 * nodes in one batch and GridStack only redraws them: moving the cards
+		 * one by one let each move push a card the plan had not reached yet,
+		 * and the order came out wrong again. Without an engine batch (a stub)
+		 * each card goes through `update()`.
+		 *
+		 * @param {object} grid The raw GridStack.
+		 * @param {Array<{node: {node: object}, y: number}>} steps The moves, down bottom-most first, then up top-most first.
+		 * @return {void}
+		 */
+		applyRowOrder(grid, steps) {
+			const engine = grid.engine
+			if (typeof engine.batchUpdate !== 'function') {
+				this.moveCardsOnly(() => {
+					for (const step of steps) {
+						grid.update(step.node.node.el, { y: step.y })
+					}
+				})
+				return
+			}
+			engine.batchUpdate(true)
+			try {
+				for (const step of steps) {
+					step.node.node.y = step.y
+					step.node.node._dirty = true
+				}
+			} finally {
+				// No pack: GridStack's float pack would pull the cards back
+				// towards where they stood before.
+				engine.batchUpdate(false, false)
+			}
+			if (typeof grid._updateContainerHeight === 'function') {
+				grid._updateContainerHeight()
+			}
 		},
 
 		/**
@@ -1979,6 +2066,15 @@ export default {
 			this.syncInteractivity()
 
 			if (this.applyingLayout) {
+				return
+			}
+
+			// Out of edit mode the grid is disabled: no one drags or resizes,
+			// so a `change` is GridStack packing or measuring a card to its
+			// content. Reported, the page wrote those pushed rows into the
+			// authored layout and the row order drifted with every size change
+			// (dossiq's supervision plan put its schedule above the forecast).
+			if (!this.editable) {
 				return
 			}
 
@@ -2456,6 +2552,38 @@ export default {
 		},
 
 		/**
+		 * Put a card the layout brings in (a widget whose condition is met
+		 * again) under the cards above it as the grid holds them. The page
+		 * places it at its authored row, but a size-to-content cell above may
+		 * have grown past that; adding it there made GridStack push the grown
+		 * cell below it (the supervision plan's forecast landed above the
+		 * quarterly overview). Records the card in the skyline.
+		 *
+		 * @spec openspec/changes/dashboard-shown-card-under-grown-cells/specs/dashboard-grid/spec.md#requirement-a-card-the-layout-brings-back-stands-under-the-cards-above-it
+		 * @param {HTMLElement} el The card's element.
+		 * @param {object} item Its layout item.
+		 * @param {number[]} skyline The skyline of the cards placed so far.
+		 * @param {number[]} addedSkyline The skyline of the cards this pass adds.
+		 * @return {void}
+		 */
+		placeUnderCardsAbove(el, item, skyline, addedSkyline) {
+			if (this.isReflowed()) {
+				return
+			}
+			const x = Number.isFinite(item.gridX) ? item.gridX : 0
+			const w = Number.isFinite(item.gridWidth) ? item.gridWidth : 1
+			let y = Number.isFinite(item.gridY) ? item.gridY * this.rowSplit : 0
+			const under = this.skylineOver(skyline, x, w)
+			if (y < under) {
+				y = under
+				el.setAttribute('gs-y', String(y))
+			}
+			const bottom = y + (this.startRows(item) || this.rowSplit)
+			this.raiseSkyline(skyline, x, w, bottom)
+			this.raiseSkyline(addedSkyline, x, w, bottom)
+		},
+
+		/**
 		 * An empty skyline: the first free row of every grid column.
 		 *
 		 * @param {object} grid The raw GridStack.
@@ -2514,6 +2642,8 @@ export default {
 				const grid = toRaw(this.grid)
 				const added = []
 				const skyline = this.newSkyline(grid)
+				// The rows the cards this pass brings in will take.
+				const addedSkyline = this.newSkyline(grid)
 				for (const item of this.itemsInRowOrder) {
 					const el = this.$refs.gridContainer.querySelector(`[gs-id="${item.id}"]`)
 					if (!el) {
@@ -2521,6 +2651,7 @@ export default {
 					}
 					const node = grid.engine.nodes.find((n) => String(n.id) === String(item.id))
 					if (!node) {
+						this.placeUnderCardsAbove(el, item, skyline, addedSkyline)
 						added.push(el)
 					} else if (node.el === el) {
 						// On a reflowed grid the cards stand where the narrow
@@ -2551,7 +2682,14 @@ export default {
 						// bottom). A card moving up stops under the cards above it.
 						if (y < node.y) {
 							y = Math.min(node.y, Math.max(y, this.skylineOver(skyline, x, w)))
+						} else if (y > node.y) {
+							// A card moved down (a hidden card came back above
+							// it) stops under them too, never on a grown cell.
+							y = Math.max(y, this.skylineOver(skyline, x, w))
 						}
+						// A card brought back above it is added after these
+						// moves; make room for it instead of letting it push.
+						y = Math.max(y, this.skylineOver(addedSkyline, x, w))
 						if (x !== node.x || y !== node.y || w !== node.w || h !== node.h) {
 							// The layout said where it goes; GridStack's `change`
 							// for it is not a user's arrangement and is not
@@ -2579,6 +2717,7 @@ export default {
 					}
 				}
 				this.addWidgetsInOrder(added)
+				this.placeInRowOrder()
 			})
 
 			// Remove items no longer in layout
