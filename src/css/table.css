@@ -304,6 +304,23 @@
 	width: 1%;
 }
 
+/* A head beside the growing column keeps its label whole: the label of a
+   sortable head may shrink to fit its cell, and under `width: 1%` the cell
+   was only as wide as its values, so a list fitted to the page (decidiq's
+   Besluiten, CnIndexPage `fitWidth`) cut "Fase" to "F". */
+.cn-data-table--fit th:not(.cn-table-col--grow) {
+	white-space: nowrap;
+}
+
+.cn-data-table--fit th:not(.cn-table-col--grow) .cn-table-header__sort {
+	max-width: none;
+}
+
+.cn-data-table--fit th:not(.cn-table-col--grow) .cn-table-header__sort > span:first-child {
+	flex-shrink: 0;
+	overflow: visible;
+}
+
 .cn-data-table--fit th.cn-table-col--grow,
 .cn-data-table--fit td.cn-table-col--grow {
 	width: auto;

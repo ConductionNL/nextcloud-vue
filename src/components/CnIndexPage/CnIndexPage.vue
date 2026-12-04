@@ -955,6 +955,7 @@
 					:sortKeys="effectiveSortKeys"
 					:selectable="selectable && !takeAlongActive"
 					:hideHeader="hideTableHeader"
+					:fitWidth="fitWidth"
 					:rowClickToView="rowClickOpens"
 					:rowClickRoute="rowLinkRoute"
 					:selectedIds="internalSelectedIds"
@@ -3353,6 +3354,18 @@ export default {
 		 * (DqTeamwachtrij). Pair it with `selectable: false` for no checkboxes.
 		 */
 		hideTableHeader: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Fit the table to the page (manifest `config.fitWidth`): the title
+		 * column takes the width the other columns leave and cuts a long title
+		 * with an ellipsis at its end, the other columns keep their content on
+		 * one line. Without it the board-look list fixes the title at 18%, so
+		 * a page with many columns cut a long title to a few letters.
+		 */
+		fitWidth: {
 			type: Boolean,
 			default: false,
 		},
