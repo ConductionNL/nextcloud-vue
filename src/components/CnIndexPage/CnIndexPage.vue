@@ -1427,6 +1427,7 @@
 					v-if="presentedAfterList.length > 0"
 					class="cn-index-page__after-list"
 					variant="after-list"
+					:section="afterListSection"
 					:widgets="presentedAfterList" />
 			</div>
 
@@ -4667,6 +4668,21 @@ export default {
 		afterList: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * The section the cards after the list form (manifest `config.afterListSection`):
+		 * `{ title?, subtitle?, columns? }`. A title draws a heading with the subtitle under it;
+		 * `columns: 'auto'` sets the cards side by side (at least 300px each) instead of stacked.
+		 * Pair it with a record list carrying `content.selects` and cards carrying
+		 * `selectionFrom` for a list that chooses what the cards beside it show (board DqContracts).
+		 *
+		 * @spec openspec/changes/list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-the-cards-after-the-list-can-form-a-headed-section-of-columns
+		 * @type {{title?: string, subtitle?: string, columns?: 'auto'}|null}
+		 */
+		afterListSection: {
+			type: Object,
+			default: null,
 		},
 
 		/**

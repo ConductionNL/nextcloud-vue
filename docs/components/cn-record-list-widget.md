@@ -186,6 +186,10 @@ With `groupBy`, `footerAction.group` names a group value: the action then ends t
 }
 ```
 
+### Choosing a record (`selects`)
+
+`selects: true` makes each `rows` row without a link a button that chooses its record and emits `select` with it; the chosen row carries `aria-pressed="true"` and a hover-coloured background, and no chevron. The first row is chosen once the rows are read. On an index page a card after the list with `selectionFrom` shows the chosen record (see CnIndexPage, *A list that chooses what the cards beside it show*).
+
 ### Header
 
 On a card surface the detail page or the dashboard page draws the titled card. The widget reports its header through the `header` event, and the card shows it:
@@ -269,6 +273,7 @@ In `rows`, `text` is a muted line under the meta line (`"text": "{idleDays} dage
 | Event | Payload | Description |
 |-------|---------|-------------|
 | `header` | `{ link, note, count? }` | After every read: the header link (resolved, or null), the note (or ''), and with `headerCount` the total. |
+| `select` | `object\|null` | With `content.selects`: the row whose record the cards beside the list show. The first row once the rows are read (kept while it is still listed), the clicked row after a click, null for an empty list. |
 
 <GeneratedRef />
 
