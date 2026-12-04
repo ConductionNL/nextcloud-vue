@@ -106,6 +106,65 @@ describe('CnDetailPage: the board header', () => {
 		expect(row2(w).find('[data-testid="cn-detail-page-header-dot"]').exists()).toBe(false)
 	})
 
+	it('draws a line under the name filled from the record, and the first entry whose condition holds', () => {
+		const w = mountPage({ headerLine: 'Ingediend via {channel} · {missing}' })
+		const line = w.find('[data-testid="cn-detail-page-header-line"]')
+		expect(line.text()).toBe('Ingediend via Mijn Zuiddrecht')
+		// It reads under the title, inside the title block.
+		const title = w.find('.cn-detail-page__header-text h1.cn-detail-page__title')
+		expect(title.element.compareDocumentPosition(line.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+		const picked = mountPage({ headerLine: [
+			{ when: { field: 'kind', value: 'Complaint' }, text: 'Klacht {identifier}' },
+			{ when: { field: 'kind', value: 'Woo request' }, text: 'Woo {identifier}' },
+			{ text: 'Anders' },
+		] })
+		expect(picked.find('[data-testid="cn-detail-page-header-line"]').text()).toBe('Woo 2026-0082')
+		const fallback = mountPage({ headerLine: [{ when: { field: 'kind', value: 'Complaint' }, text: 'Klacht' }, { text: 'Anders' }] })
+		expect(fallback.find('[data-testid="cn-detail-page-header-line"]').text()).toBe('Anders')
+	})
+
+	it('draws no line when none is declared, no entry holds or no token has a value', () => {
+		expect(mountPage().find('[data-testid="cn-detail-page-header-line"]').exists()).toBe(false)
+		expect(mountPage({ headerLine: [{ when: { field: 'kind', value: 'Complaint' }, text: 'Klacht' }] }).find('[data-testid="cn-detail-page-header-line"]').exists()).toBe(false)
+		expect(mountPage({ headerLine: 'via {missing}' }).find('[data-testid="cn-detail-page-header-line"]').exists()).toBe(false)
+	})
+
+	it('draws a tile beside the name when headerTile names an icon and its condition holds', () => {
+		const w = mountPage({ headerTile: { icon: 'OfficeBuildingOutline' } })
+		const header = w.find('[data-testid="cn-detail-page-header"]')
+		const tile = header.find('.cn-detail-page__header-left > [data-testid="cn-detail-page-header-tile"]')
+		expect(tile.exists()).toBe(true)
+		expect(tile.attributes('aria-hidden')).toBe('true')
+		expect(header.classes()).toContain('cn-detail-page__header--with-tile')
+		// The tile comes before the name block.
+		const text = header.find('.cn-detail-page__header-text')
+		expect(tile.element.compareDocumentPosition(text.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+		const off = mountPage({ headerTile: { icon: 'OfficeBuildingOutline', when: { field: 'kind', value: 'Company' } } })
+		expect(off.find('[data-testid="cn-detail-page-header-tile"]').exists()).toBe(false)
+		expect(off.find('[data-testid="cn-detail-page-header"]').classes()).not.toContain('cn-detail-page__header--with-tile')
+		expect(mountPage().find('[data-testid="cn-detail-page-header-tile"]').exists()).toBe(false)
+	})
+
+	it('carries the states whose condition holds on the header, as a class and data-header-state', () => {
+		const w = mountPage({ headerStateWhen: [
+			{ when: { field: 'status', value: 'In progress' }, state: 'late' },
+			{ when: { field: 'status', value: 'Closed' }, state: 'closed' },
+			{ when: { field: 'kind', value: 'Woo request' }, state: 'public' },
+			{ when: { field: 'kind', value: 'Woo request' }, state: 'Not A State' },
+		] })
+		const header = w.find('[data-testid="cn-detail-page-header"]')
+		expect(header.classes()).toContain('cn-detail-page__header--state-late')
+		expect(header.classes()).toContain('cn-detail-page__header--state-public')
+		expect(header.classes()).not.toContain('cn-detail-page__header--state-closed')
+		expect(header.attributes('data-header-state')).toBe('late public')
+
+		const none = mountPage().find('[data-testid="cn-detail-page-header"]')
+		expect(none.attributes('data-header-state')).toBeUndefined()
+		expect(none.classes().some((name) => name.startsWith('cn-detail-page__header--state-'))).toBe(false)
+	})
+
 	it('ends the breadcrumb on the kenmerk, and on the title when the record has none', () => {
 		const withKenmerk = mountPage()
 		expect(row2(withKenmerk).find('[data-testid="cn-detail-page-breadcrumbs"]').text()).toContain('2026-0082')
@@ -214,6 +273,18 @@ describe('manifest: the board header keys on a detail page', () => {
 	it('accepts breadcrumbPlacement in the manifest and refuses an unknown place', () => {
 		expect(validateManifestV2(manifest({ breadcrumbPlacement: 'above' })).errors).toEqual([])
 		expect(validateManifestV2(manifest({ breadcrumbPlacement: 'left' })).valid).toBe(false)
+	})
+
+	it('accepts headerLine, headerTile and headerStateWhen and refuses a malformed one', () => {
+		expect(validateManifestV2(manifest({
+			headerLine: [{ when: { field: 'kind', value: 'x' }, text: 'Line {a}' }, { text: 'Other' }],
+			headerTile: { icon: 'OfficeBuildingOutline' },
+			headerStateWhen: [{ when: { field: 'deadline', op: 'lt', value: '@today' }, state: 'late' }],
+		})).errors).toEqual([])
+		expect(validateManifestV2(manifest({ headerLine: 'Line {a}' })).errors).toEqual([])
+		expect(validateManifestV2(manifest({ headerTile: {} })).valid).toBe(false)
+		expect(validateManifestV2(manifest({ headerStateWhen: [{ when: { field: 'a' }, state: 'Late!' }] })).valid).toBe(false)
+		expect(validateManifestV2(manifest({ headerLine: [{ when: { field: 'a' } }] })).valid).toBe(false)
 	})
 
 	it('refuses an empty or non-text value', () => {

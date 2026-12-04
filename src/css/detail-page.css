@@ -136,6 +136,36 @@
 	color: var(--color-text-maxcontrast);
 }
 
+/* The line under the name (`headerLine`), as the KVK case boards draw it:
+   the body face at 15px, light, in the main ink. */
+.cn-detail-page__header-line {
+	margin: 8px 0 0;
+	font-size: 15px;
+	font-weight: 300;
+	line-height: 1.4;
+	color: var(--color-main-text);
+}
+
+/* The tile beside the name (`headerTile`), 64px with 8px corners, as
+   kvk/DqCompany draws the company's building. */
+.cn-detail-page__header-tile {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 64px;
+	height: 64px;
+	border-radius: 8px;
+	background: var(--cn-detail-header-tile-background, var(--color-primary-element-light));
+	color: var(--cn-detail-header-tile-color, var(--color-primary-element));
+}
+
+/* The name block starts 18px after the tile, level with its top. */
+.cn-detail-page__header--with-tile .cn-detail-page__header-left {
+	align-items: flex-start;
+	gap: 18px;
+}
+
 .cn-detail-page__header-actions {
 	display: flex;
 	align-items: center;

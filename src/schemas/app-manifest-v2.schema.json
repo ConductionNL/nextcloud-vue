@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.220.0",
+	"version": "2.221.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -6358,6 +6358,48 @@
 							"enum": ["row2", "above"],
 							"default": "row2",
 							"description": "type='detail', board look: where the breadcrumb is drawn; 'row2' in the header's second row beside the pills (DqZaak), 'above' on a line of its own above the header (the KVK detail boards; detail-breadcrumb-above-header). Maps to CnDetailPage `breadcrumbPlacement`."
+						},
+						"headerLine": {
+							"description": "type='detail': a line under the record's name filled from the record (detail-header-line-tile-state), as the KVK case boards draw who filed the case and when. A template like headerMeta's, or a list of { when?, text } where the first entry whose local visibleWhen holds (or that has no when) gives the template. Maps to CnDetailPage `headerLine`.",
+							"oneOf": [
+								{ "type": "string", "minLength": 1 },
+								{
+									"type": "array",
+									"minItems": 1,
+									"items": {
+										"type": "object",
+										"additionalProperties": false,
+										"required": ["text"],
+										"properties": {
+											"when": { "type": "object" },
+											"text": { "type": "string" }
+										}
+									}
+								}
+							]
+						},
+						"headerTile": {
+							"type": "object",
+							"additionalProperties": false,
+							"required": ["icon"],
+							"description": "type='detail': a 64px tile with an icon beside the record's name (detail-header-line-tile-state), as kvk/DqCompany draws the company's building. `icon` an icon name CnIcon resolves; `when` an optional local visibleWhen on the record. Maps to CnDetailPage `headerTile`.",
+							"properties": {
+								"icon": { "type": "string", "minLength": 1 },
+								"when": { "type": "object" }
+							}
+						},
+						"headerStateWhen": {
+							"type": "array",
+							"description": "type='detail': states the header carries for the record (detail-header-line-tile-state). Every { when, state } whose local visibleWhen holds adds the class cn-detail-page__header--state-<state> and the name to data-header-state, so a theme can draw a late case's header (kvk/DqCaseAnnualAccounts). Maps to CnDetailPage `headerStateWhen`.",
+							"items": {
+								"type": "object",
+								"additionalProperties": false,
+								"required": ["when", "state"],
+								"properties": {
+									"when": { "type": "object" },
+									"state": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+								}
+							}
 						},
 						"headerCard": {
 							"type": "boolean",
