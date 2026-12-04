@@ -297,6 +297,11 @@ describe('manifest: the board header keys on a detail page', () => {
 		expect(validateManifestV2(manifest({ headerLine: [{ when: { field: 'a' } }] })).valid).toBe(false)
 	})
 
+	it('accepts headerFacts and refuses a fact without a label', () => {
+		expect(validateManifestV2(manifest({ headerFacts: [{ key: 'kvk', label: 'KVK-nummer', text: '{kvkNumber}' }, { label: 'Bezoekadres', text: '{address.postcode|postcode}', when: { field: 'address', op: 'exists' } }] })).errors).toEqual([])
+		expect(validateManifestV2(manifest({ headerFacts: [{ text: '{kvkNumber}' }] })).valid).toBe(false)
+	})
+
 	it('accepts headerActionsBelowWhen as a condition object and refuses another shape', () => {
 		expect(validateManifestV2(manifest({ headerActionsBelowWhen: { field: 'caseType.identifier', value: 'deponering' } })).errors).toEqual([])
 		expect(validateManifestV2(manifest({ headerActionsBelowWhen: true })).valid).toBe(false)
@@ -306,5 +311,47 @@ describe('manifest: the board header keys on a detail page', () => {
 		expect(validateManifestV2(manifest({ headerMeta: '' })).valid).toBe(false)
 		expect(validateManifestV2(manifest({ tabsLabel: 3 })).valid).toBe(false)
 		expect(validateManifestV2(manifest({ identifierField: '' })).valid).toBe(false)
+	})
+})
+
+describe('CnDetailPage headerFacts (kvk/DqCompany)', () => {
+	const COMPANY = {
+		name: 'Groenwerk Van Dijk B.V.',
+		kvkNumber: '90733105',
+		establishments: [{ main: true, identifier: '990000733101' }],
+		address: { streetName: 'Veenbloemweg', houseNumber: 5, postcode: '3812ZX', place: 'Amersfoort' },
+	}
+	const FACTS = [
+		{ key: 'kvk', label: 'KVK-nummer', text: '{kvkNumber}' },
+		{ key: 'main', label: 'Hoofdvestiging', text: '{establishments.0.identifier}' },
+		{ key: 'address', label: 'Bezoekadres', text: '{address.streetName} {address.houseNumber}, {address.postcode|postcode} {address.place}' },
+		{ key: 'seat', label: 'Statutaire zetel', text: '{statutorySeat}' },
+		{ key: 'gone', label: 'Opgeheven', text: '{name}', when: { field: 'legalStatus', value: 'Opgeheven' } },
+	]
+
+	it('draws each fact as a muted label and a bold value, in the declared order', async () => {
+		const w = mountPage({ headerFacts: FACTS }, 'board', COMPANY)
+		await w.vm.$nextTick()
+		const facts = w.findAll('[data-testid^="cn-detail-page-header-fact-"]')
+		expect(facts.map((f) => [f.find('dt').text(), f.find('dd').text()])).toEqual([
+			['KVK-nummer', '90733105'],
+			['Hoofdvestiging', '990000733101'],
+			['Bezoekadres', 'Veenbloemweg 5, 3812 ZX Amersfoort'],
+		])
+	})
+
+	it('leaves out a fact whose condition fails or whose template fills nothing, and draws no list without facts', async () => {
+		const w = mountPage({ headerFacts: FACTS }, 'board', COMPANY)
+		await w.vm.$nextTick()
+		expect(w.find('[data-testid="cn-detail-page-header-fact-seat"]').exists()).toBe(false)
+		expect(w.find('[data-testid="cn-detail-page-header-fact-gone"]').exists()).toBe(false)
+		const none = mountPage({}, 'board', COMPANY)
+		await none.vm.$nextTick()
+		expect(none.find('[data-testid="cn-detail-page-header-facts"]').exists()).toBe(false)
+	})
+
+	it('writes a Dutch postcode with its space through {path|postcode}', () => {
+		expect(resolveHeaderMeta('{p|postcode}', { p: '3812zx' })).toBe('3812 ZX')
+		expect(resolveHeaderMeta('{p|postcode}', { p: 'SW1A 1AA' })).toBe('SW1A 1AA')
 	})
 })

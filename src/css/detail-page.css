@@ -146,6 +146,34 @@
 	color: var(--color-main-text);
 }
 
+/* Labelled facts under the name (`headerFacts`): a muted label and a
+   bold value per fact, the facts side by side and wrapping (kvk/DqCompany). */
+.cn-detail-page__header-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 22px;
+	margin: 8px 0 0;
+	font-size: 15px;
+}
+
+.cn-detail-page__header-fact {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 6px;
+	min-width: 0;
+}
+
+.cn-detail-page__header-fact dt {
+	color: var(--color-text-maxcontrast);
+	font-weight: 400;
+}
+
+.cn-detail-page__header-fact dd {
+	margin: 0;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+
 /* The tile beside the name (`headerTile`), 64px with 8px corners, as
    kvk/DqCompany draws the company's building. */
 .cn-detail-page__header-tile {

@@ -260,6 +260,10 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
 		const number = Number(value)
 		return Number.isFinite(number) ? new Intl.NumberFormat(metricLocale()).format(number) : String(value)
 	}
+	if (format === 'postcode') {
+		// A Dutch postcode with its space ("3812ZX" reads "3812 ZX").
+		return BUILT_IN_FORMATTERS.postcode(value)
+	}
 	if (format === 'days') {
 		// Whole days from the date to now (0 for today; negative for a future date).
 		const date = parseDateValue(value)
@@ -286,7 +290,7 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
  * `{path|relativetime}` say "today", "yesterday" and then the short date
  * ("vandaag, 09.42"; `{path|relative:time-today}` adds the time for today only), `{path|ago}` says how long ago it was ("10 min
  * geleden", "vanochtend", "vrijdag"), `{path|soon}` says when a coming moment
- * is due ("13.00" today, "morgen", "woensdag", then the short date), and `{path|days}` is the
+ * is due ("13.00" today, "morgen", "woensdag", then the short date), `{path|postcode}` writes a Dutch postcode with its space ("3812 ZX"), and `{path|days}` is the
  * whole days since that date ("has waited {createdAt|days} days"),
  * `{path|count}` is how many entries a list holds (nothing for an empty one;
  * `{path|count:key}` sums the `key` list of each entry),
