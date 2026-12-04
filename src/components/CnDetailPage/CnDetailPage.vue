@@ -62,7 +62,7 @@
 		<div
 			v-if="!objectNotFound && !contentWithheld"
 			class="cn-detail-page__header"
-			:class="[{ 'cn-detail-page__header--card': headerCard && !isBoard, 'cn-detail-page__header--with-widget': headerWidgetShown, 'cn-detail-page__header--board': isBoard, 'cn-detail-page__header--actions-below': actionsBelow, 'cn-detail-page__header--with-tile': headerTileShown }, headerStateClasses]"
+			:class="[{ 'cn-detail-page__header--card': headerCard && !isBoard, 'cn-detail-page__header--with-widget': headerWidgetShown, 'cn-detail-page__header--board': isBoard, 'cn-detail-page__header--actions-below': actionsBelow, 'cn-detail-page__header--with-tile': headerTileShown, 'cn-detail-page__header--with-tabs': headerTabsShown }, headerStateClasses]"
 			:data-header-state="headerStateNames.length > 0 ? headerStateNames.join(' ') : null"
 			data-testid="cn-detail-page-header">
 			<!-- Header (left block) — overridable via #header slot. Default
@@ -680,6 +680,40 @@
 						@openIntegration="onAutoBodyOpenIntegration"
 						@selectObject="onRelatedObjectSelect" />
 				</slot>
+			</div>
+			<!-- The body's tab strip at the foot of the header card
+			     (`tabsInHeader`, kvk/DqCompany). The `tabs` widget keeps its
+			     panels and its open tab; a click here opens the tab there. -->
+			<div
+				v-if="headerTabsShown"
+				class="cn-detail-page__header-tabs"
+				data-testid="cn-detail-page-header-tabs">
+				<div
+					class="cn-detail-page__header-tablist"
+					role="tablist"
+					:aria-label="headerTabs.ariaLabel || null"
+					@keydown="onHeaderTabsKeydown">
+					<button
+						v-for="(tab, index) in headerTabs.tabs"
+						:key="tab.key"
+						type="button"
+						role="tab"
+						class="cn-detail-page__header-tab"
+						:class="{ 'cn-detail-page__header-tab--active': index === headerTabs.activeIndex }"
+						:aria-selected="index === headerTabs.activeIndex ? 'true' : 'false'"
+						:tabindex="index === headerTabs.activeIndex ? 0 : -1"
+						:disabled="tab.disabled || null"
+						:data-testid="`cn-detail-page-header-tab-${tab.key}`"
+						@click="chooseHeaderTab(index)">
+						<!-- The space before the count keeps the name "Vestigingen 1". -->
+						{{ tab.label }} <span
+							v-if="tab.count !== null && tab.count !== undefined && tab.count !== ''"
+							class="cn-detail-page__header-tab-count"
+							:aria-hidden="tab.countLabel ? 'true' : null">{{ tab.count }}</span><span
+								v-if="tab.countLabel && tab.count !== null && tab.count !== undefined && tab.count !== ''"
+								class="hidden-visually">{{ tab.countLabel }}</span>
+					</button>
+				</div>
 			</div>
 		</div>
 
@@ -1933,6 +1967,7 @@ export default {
 		const recordCan = computed(() => this.recordCan)
 		const lastChange = computed(() => this.lastChange)
 		const tabInAddress = computed(() => this.tabInAddress === true)
+		const tabsInHeaderOn = computed(() => this.tabsInHeader === true)
 		return {
 			// The page's own record edit form, for a widget header button whose
 			// action is `edit-record` (DqZaaktype "Termijnen" Bewerken).
@@ -1998,6 +2033,16 @@ export default {
 			// with `tabs` shows only beside those tabs.
 			cnDetailReportTab: (id) => {
 				this.activeBodyTab = typeof id === 'string' ? id : ''
+			},
+
+			// The header's tab strip (`tabsInHeader`): the first `tabs` widget
+			// that publishes hands the page its tabs, and the page draws them.
+			cnDetailHeaderTabs: {
+				get enabled() {
+					return tabsInHeaderOn.value
+				},
+
+				publish: (owner, strip) => this.onHeaderTabsPublish(owner, strip),
 			},
 
 			// The address's `_tab` (`tabInAddress`), for a `tabs` widget in the
@@ -3523,6 +3568,24 @@ export default {
 		},
 
 		/**
+		 * Draw the tab strip of the body's `tabs` widget at the foot of the
+		 * header card (manifest `config.tabsInHeader`), across the card's full
+		 * width above the body and the side column, as kvk/DqCompany draws it.
+		 * The widget keeps its panels and its open tab; only its strip moves.
+		 * Every tab is drawn in that strip, including ones marked `overflow`,
+		 * and the widget's Actions menu beside the strip is not drawn. Off (the
+		 * default), or with no `tabs` widget on the page, the strip stays in the
+		 * widget.
+		 *
+		 * @type {boolean}
+		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 */
+		tabsInHeader: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * A line under the record's name, filled from the record (manifest
 		 * `config.headerLine`): a template like `headerMeta`'s (`{path}`,
 		 * `{path|format}`; an empty token drops itself and its separator), or
@@ -3986,6 +4049,11 @@ export default {
 			accessPurposeError: '',
 			/** The id of the open body tab a `tabs` widget reported, '' before one did. */
 			activeBodyTab: '',
+			/**
+			 * The strip a `tabs` widget hands the header (`tabsInHeader`):
+			 * `{ owner, ariaLabel, tabs, activeIndex, choose }`, null while none does.
+			 */
+			headerTabs: null,
 			// A `tabs` widget in the body keeps the tab in the address (see
 			// `cnDetailTabAddress`), so the sidebar does not.
 			bodyTabsOwnAddress: false,
@@ -4268,6 +4336,19 @@ export default {
 					return text === '' ? null : { key: String(fact.key || index), label: this.effectiveTranslate(fact.label), text }
 				})
 				.filter(Boolean)
+		},
+
+		/**
+		 * Whether the header draws the body's tab strip (`tabsInHeader`).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 */
+		headerTabsShown() {
+			return this.tabsInHeader === true
+				&& this.headerTabs !== null
+				&& Array.isArray(this.headerTabs.tabs)
+				&& this.headerTabs.tabs.length > 0
 		},
 
 		/**
@@ -7296,6 +7377,68 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * A `tabs` widget hands the header its strip (`tabsInHeader`), or takes
+		 * it back with null. The first widget to publish owns the strip; the
+		 * others keep their own.
+		 *
+		 * @param {object} owner The publishing widget.
+		 * @param {object|null} strip `{ ariaLabel, tabs, activeIndex, choose }`, or null.
+		 * @return {boolean} Whether the header draws this widget's strip.
+		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 */
+		onHeaderTabsPublish(owner, strip) {
+			if (this.headerTabs !== null && this.headerTabs.owner !== owner) {
+				return false
+			}
+			this.headerTabs = strip ? markRaw({ ...strip, owner }) : null
+			return strip !== null
+		},
+
+		/**
+		 * Open the header strip's tab in its `tabs` widget.
+		 *
+		 * @param {number} index The tab's index.
+		 * @return {void}
+		 */
+		chooseHeaderTab(index) {
+			if (this.headerTabs && typeof this.headerTabs.choose === 'function') {
+				this.headerTabs.choose(index)
+			}
+		},
+
+		/**
+		 * Arrow keys, Home and End move between the header strip's tabs and
+		 * open the one they land on, as the widget's own strip does.
+		 *
+		 * @param {KeyboardEvent} event The key event.
+		 * @return {void}
+		 */
+		onHeaderTabsKeydown(event) {
+			const tabs = this.headerTabs?.tabs || []
+			const enabled = tabs.map((tab, index) => (tab.disabled ? -1 : index)).filter((index) => index >= 0)
+			if (enabled.length === 0) {
+				return
+			}
+			const at = enabled.indexOf(this.headerTabs.activeIndex)
+			const moves = {
+				ArrowRight: () => enabled[(at + 1) % enabled.length],
+				ArrowLeft: () => enabled[(at - 1 + enabled.length) % enabled.length],
+				Home: () => enabled[0],
+				End: () => enabled[enabled.length - 1],
+			}
+			if (!moves[event.key]) {
+				return
+			}
+			event.preventDefault()
+			const next = moves[event.key]()
+			this.chooseHeaderTab(next)
+			this.$nextTick(() => {
+				const buttons = this.$el?.querySelectorAll?.('.cn-detail-page__header-tabs [role="tab"]') || []
+				buttons[next]?.focus?.()
+			})
+		},
+
 		/**
 		 * Header actions whose `labelFrom` names a path in the record's context
 		 * (`@context.caseType.sessions.0.actionLabel`, `@object.kind`) take

@@ -667,3 +667,73 @@ li[data-cn-admin-tag] > .action-link::after {
 	font-weight: 400;
 	white-space: nowrap;
 }
+
+/* The body's tab strip at the foot of the header (`tabsInHeader`,
+   kvk/DqCompany): a row across the header under a hairline, text tabs with a
+   line under the open one. In a card the strip reaches the card's sides and
+   its foot, so the card drops its bottom padding.
+   @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header */
+.cn-detail-page__header--with-tabs {
+	flex-wrap: wrap;
+}
+
+.cn-detail-page__header--card.cn-detail-page__header--with-tabs {
+	--cn-detail-header-tabs-inset: 24px;
+	padding-bottom: 0;
+}
+
+.cn-detail-page__header-tabs {
+	flex: 1 0 100%;
+	min-width: 0;
+	margin-inline: calc(-1 * var(--cn-detail-header-tabs-inset, 0px));
+	padding-inline: var(--cn-detail-header-tabs-inset, 0px);
+	border-top: 1px solid var(--cn-detail-header-tabs-rule, var(--color-border));
+}
+
+.cn-detail-page__header-tablist {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.cn-detail-page .cn-detail-page__header-tablist .cn-detail-page__header-tab {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+	margin: 0;
+	padding: 0 14px;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	color: var(--color-main-text);
+	font-size: 15px;
+	font-weight: 400;
+	cursor: pointer;
+}
+
+.cn-detail-page .cn-detail-page__header-tablist .cn-detail-page__header-tab:hover {
+	background: var(--color-background-hover);
+}
+
+.cn-detail-page .cn-detail-page__header-tablist .cn-detail-page__header-tab--active {
+	border-bottom-color: var(--cn-detail-header-tab-line, var(--color-primary-element));
+	color: var(--cn-detail-header-tab-active-color, var(--color-main-text));
+	font-weight: 500;
+}
+
+.cn-detail-page .cn-detail-page__header-tablist .cn-detail-page__header-tab:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: -2px;
+}
+
+.cn-detail-page .cn-detail-page__header-tablist .cn-detail-page__header-tab[disabled] {
+	cursor: default;
+	opacity: 0.5;
+}
+
+.cn-detail-page__header-tab-count {
+	margin-inline-start: 6px;
+	color: var(--color-text-maxcontrast);
+	font-weight: 400;
+}
