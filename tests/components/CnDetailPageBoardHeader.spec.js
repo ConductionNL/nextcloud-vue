@@ -350,6 +350,15 @@ describe('CnDetailPage headerFacts (kvk/DqCompany)', () => {
 		expect(none.find('[data-testid="cn-detail-page-header-facts"]').exists()).toBe(false)
 	})
 
+	it('undoes core\'s dl/dt column so a fact reads label then value', () => {
+		const css = require('fs').readFileSync(require('path').join(__dirname, '../../src/css/detail-page.css'), 'utf8')
+		const rule = css.match(/\.cn-detail-page__header-fact dt,\s*\.cn-detail-page__header-fact dd \{([^}]*)\}/)
+		expect(rule).not.toBeNull()
+		expect(rule[1]).toMatch(/width: auto/)
+		expect(rule[1]).toMatch(/padding: 0/)
+		expect(rule[1]).toMatch(/text-align: start/)
+	})
+
 	it('writes a Dutch postcode with its space through {path|postcode}', () => {
 		expect(resolveHeaderMeta('{p|postcode}', { p: '3812zx' })).toBe('3812 ZX')
 		expect(resolveHeaderMeta('{p|postcode}', { p: 'SW1A 1AA' })).toBe('SW1A 1AA')

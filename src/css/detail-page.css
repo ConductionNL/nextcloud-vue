@@ -147,12 +147,15 @@
 }
 
 /* Labelled facts under the name (`headerFacts`): a muted label and a
-   bold value per fact, the facts side by side and wrapping (kvk/DqCompany). */
+   bold value per fact, the facts side by side and wrapping (kvk/DqCompany).
+   Core's server.css gives every dl padding and every dt a 130px
+   right-aligned column; a header fact is neither. */
 .cn-detail-page__header-facts {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px 22px;
 	margin: 8px 0 0;
+	padding: 0;
 	font-size: 15px;
 }
 
@@ -163,13 +166,22 @@
 	min-width: 0;
 }
 
+.cn-detail-page__header-fact dt,
+.cn-detail-page__header-fact dd {
+	display: inline;
+	width: auto;
+	margin: 0;
+	padding: 0;
+	text-align: start;
+}
+
 .cn-detail-page__header-fact dt {
 	color: var(--color-text-maxcontrast);
 	font-weight: 400;
+	white-space: nowrap;
 }
 
 .cn-detail-page__header-fact dd {
-	margin: 0;
 	font-weight: 700;
 	overflow-wrap: anywhere;
 }
