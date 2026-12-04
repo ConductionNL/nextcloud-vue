@@ -96,6 +96,25 @@ describe('CnStatWidget: count tiles in one request', () => {
 		b.unmount()
 	})
 
+	it('settles a tile whose count the batch withholds without asking again', async () => {
+		// The source app is not installed: OpenRegister withholds both counts.
+		global.fetch = jest.fn(async (url, init) => ({
+			ok: true,
+			json: async () => ({ results: JSON.parse(init.body).counts.map(() => ({ count: null })) }),
+		}))
+		const a = tile({ isDraft: false })
+		const b = tile({ isDraft: true })
+		await flush()
+		expect(global.fetch).toHaveBeenCalledTimes(1)
+		expect(axios.get).not.toHaveBeenCalled()
+		expect(a.vm.value).toBeNull()
+		expect(a.vm.displayError).toBe('count withheld')
+		expect(a.vm.displayLoading).toBe(false)
+		expect(b.vm.displayError).toBe('count withheld')
+		a.unmount()
+		b.unmount()
+	})
+
 	it('keeps a lone tile on its own aggregation read', async () => {
 		global.fetch = jest.fn()
 		axios.get.mockResolvedValue({ data: { value: 5 } })
