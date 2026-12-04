@@ -910,7 +910,9 @@ export default {
 		 * of `register` / `schema`. `objectRows` (`{ path, where?, valuePath? }`)
 		 * lists rows the page record holds, with no request. `valueLabels` maps a field's stored values to the labels
 		 * the templates show. `headerNote` and `headerLink.label` fill `{total}`
-		 * and `{count:<field>=<value>}`, the loaded rows with that value.
+		 * and `{count:<field>=<value>}`, the loaded rows with that value, and
+		 * `{sum:<field>}`, that field added up over the loaded rows
+		 * ("{sum:toMark} stukken in {total} opdrachten").
 		 * A row that is a plain string or number (an endpoint
 		 * answering `["…", "…"]`) is read as `{ value }`: templates reach it as
 		 * `{value}`, and without `title` a row shows the value itself.
@@ -2630,9 +2632,9 @@ export default {
 		/**
 		 * Fill a translated label's counts: `{total}` is the list's total, and
 		 * `{count:<field>=<value>}` the loaded rows whose field reads that
-		 * value ("{count:status=done} van {total} stappen klaar"). The count
-		 * reads the rows the list loaded, so it is exact when `limit` covers
-		 * the list.
+		 * value ("{count:status=done} van {total} stappen klaar"), and
+		 * `{sum:<field>}` that field added up over them. Both read the rows the
+		 * list loaded, so they are exact when `limit` covers the list.
 		 *
 		 * @param {string} label The label.
 		 * @return {string} The text.
