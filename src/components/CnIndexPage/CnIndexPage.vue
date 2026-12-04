@@ -8609,6 +8609,22 @@ export default {
 		},
 
 		/**
+		 * The page's own default view (`config.defaultSavedViews`) the page
+		 * has applied, or null. Kept apart from `appliedSavedView`, which
+		 * only knows the stored views.
+		 *
+		 * @return {object|null}
+		 * @spec openspec/changes/default-view-no-own-chip/specs/saved-views/spec.md
+		 */
+		appliedDefaultView() {
+			const id = this.appliedSavedViewId
+			if (!id) {
+				return null
+			}
+			return (this.defaultFilterViews || []).find((view) => view && (String(view.id) === id || String(view.slug) === id)) || null
+		},
+
+		/**
 		 * The search field's placeholder: the open view's own
 		 * (`searchPlaceholderByView`), else the page's or its preset's.
 		 *
@@ -9838,8 +9854,12 @@ export default {
 			}
 			// An applied saved view names itself; its own filters are not chips
 			// (DqFilterBeheren draws "Wacht op inwoner" with no chip for it).
-			const view = this.appliedSavedView
-			const viewFilters = view && view.query && view.query.filters && typeof view.query.filters === 'object' ? view.query.filters : {}
+			// That holds for a view the page ships (`default:<slug>`) too, and
+			// for the filters it locks (DqKamervragen: no "Concept: false").
+			const view = this.appliedSavedView || this.appliedDefaultView
+			const query = view && view.query && typeof view.query === 'object' ? view.query : {}
+			const locked = query.overrides && query.overrides.lockedFilters && typeof query.overrides.lockedFilters === 'object' ? query.overrides.lockedFilters : {}
+			const viewFilters = { ...locked, ...(query.filters && typeof query.filters === 'object' ? query.filters : {}) }
 			const ownToView = (key, value) => Object.hasOwn(viewFilters, key)
 				&& (Array.isArray(viewFilters[key]) ? viewFilters[key].map(String) : [String(viewFilters[key])]).includes(String(value))
 			return [
