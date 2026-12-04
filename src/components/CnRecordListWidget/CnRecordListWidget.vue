@@ -360,8 +360,9 @@
 						:is="item.tag"
 						v-else-if="presentation === 'rows'"
 						class="cn-record-list__row"
-						:class="{ 'cn-record-list__row--link': item.tag !== 'div' }"
-						v-bind="item.attrs">
+						:class="{ 'cn-record-list__row--link': item.tag !== 'div', 'cn-record-list__row--chosen': item.chosen }"
+						v-bind="item.attrs"
+						v-on="item.chooses ? { click: () => chooseRow(item.key, item.row) } : {}">
 						<span v-if="item.leading"
 							class="cn-record-list__leading"
 							data-testid="cn-record-list-leading">{{ item.leading }}</span>
@@ -476,7 +477,7 @@
 							<span v-if="item.trailing" class="cn-record-list__trailing">{{ item.trailing }}</span>
 						</span>
 						<ChevronRight
-							v-if="item.tag !== 'div' && content.chevron !== false"
+							v-if="item.tag !== 'div' && !item.chooses && content.chevron !== false"
 							class="cn-record-list__chevron"
 							:size="18"
 							aria-hidden="true" />
@@ -1008,7 +1009,7 @@ export default {
 		},
 	},
 
-	emits: ['header'],
+	emits: ['header', 'select'],
 
 	/**
 	 * @param {object} props The component props.
@@ -1123,6 +1124,8 @@ export default {
 			/** The reader's head filters of a `table`: `{ [columnKey]: cellTexts[] }`. */
 			tableFilters: {},
 			rows: [],
+			/** With `selects`: the key of the row whose record the cards beside the list show. */
+			selectedKey: '',
 			/** The `aggregates` figures per row id: `{ [rowId]: { [key]: value } }`. */
 			aggregateValues: {},
 			total: 0,
@@ -1527,6 +1530,11 @@ export default {
 		},
 
 		/** @return {number} The fetch cap. */
+		/** @return {boolean} Whether a row chooses its record for the cards beside the list (`content.selects`). */
+		selects() {
+			return this.content?.selects === true
+		},
+
 		limit() {
 			const value = Number(this.content?.limit)
 			return Number.isFinite(value) && value > 0 ? Math.floor(value) : 5
@@ -1555,12 +1563,23 @@ export default {
 				// With reference previews on, the title is the reference (it
 				// opens the record) and the row is no link around it.
 				const preview = link ? this.previewOf(link) : null
+				const key = (row && (row.id || row['@self']?.id)) || `row-${index}`
+				// `selects`: a row without a link chooses its record for the cards beside the list.
+				const chooses = this.selects && !link && !href
+				let tag = link && !preview ? 'router-link' : (href ? 'a' : 'div')
+				let attrs = link && !preview ? { to: link } : (href ? { href } : {})
+				if (chooses) {
+					tag = 'button'
+					attrs = { type: 'button', 'aria-pressed': String(key === this.selectedKey), 'data-testid': 'cn-record-list-select' }
+				}
 				return {
-					key: (row && (row.id || row['@self']?.id)) || `row-${index}`,
+					key,
 					row,
 					action: this.rowActionOf(row),
-					tag: link && !preview ? 'router-link' : (href ? 'a' : 'div'),
-					attrs: link && !preview ? { to: link } : (href ? { href } : {}),
+					tag,
+					attrs,
+					chooses,
+					chosen: chooses && key === this.selectedKey,
 					preview,
 					initials: this.initialsFor(row),
 					avatarIcon: this.avatarIconFor(row),
@@ -2222,6 +2241,7 @@ export default {
 		rows() {
 			this.evaluateEmptyTexts()
 			this.loadAggregates()
+			this.keepChoice()
 		},
 
 		footerDisabledKey: {
@@ -2857,6 +2877,42 @@ export default {
 			if (this.$router && to) {
 				this.$router.push(to).catch?.(() => {})
 			}
+		},
+
+		/**
+		 * Choose a row's record for the cards beside the list (`selects`).
+		 *
+		 * @param {string} key The row's key.
+		 * @param {object|null} row The row, or null when there is none to choose.
+		 * @return {void}
+		 * @spec openspec/changes/list-chooses-the-record-beside-it/specs/record-list/spec.md#requirement-a-record-list-can-choose-the-record-the-cards-beside-it-show
+		 */
+		chooseRow(key, row) {
+			this.selectedKey = row ? String(key) : ''
+			/**
+			 * @event select With `content.selects`: the row whose record the cards beside the list show; the first row once the rows are read, null when the list is empty.
+			 * @type {object|null} The chosen row (with its aggregates), or null.
+			 */
+			this.$emit('select', row || null)
+		},
+
+		/**
+		 * Keep the choice when the rows are read again, else choose the first
+		 * row, so the cards beside the list always show a listed record.
+		 *
+		 * @return {void}
+		 */
+		keepChoice() {
+			if (!this.selects) {
+				return
+			}
+			const items = this.items.filter((item) => item.chooses)
+			const kept = items.find((item) => item.key === this.selectedKey)
+			if (kept) {
+				return
+			}
+			const first = items[0] || null
+			this.chooseRow(first ? first.key : '', first ? first.row : null)
 		},
 
 		rowLink(row) {
@@ -4124,6 +4180,25 @@ export default {
 .cn-record-list__row--link:hover .cn-record-list__title,
 .cn-record-list__row--link:focus-visible .cn-record-list__title {
 	text-decoration: underline;
+}
+
+/* `selects`: a row is a button that chooses its record for the cards beside the list. */
+button.cn-record-list__row {
+	background: none;
+	border: 0;
+	border-radius: var(--border-radius-element, 8px);
+	cursor: pointer;
+	font: inherit;
+	margin: 0;
+	min-height: 0;
+	padding-inline: 8px;
+	text-align: start;
+	width: 100%;
+}
+
+button.cn-record-list__row:hover,
+.cn-record-list__row--chosen {
+	background: var(--color-background-hover);
 }
 
 .cn-record-list__dot {

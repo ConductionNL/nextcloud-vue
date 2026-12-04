@@ -18,7 +18,8 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name     | Payload | Description                                                                                                                      |
-| -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `header` | —       | Emitted after every read with the card header's parts.                                                                           |
-| `loaded` | —       | The widget's first load has settled (items, empty or error), so its host can swap the placeholder for the content. Emitted once. |
+| Name     | Payload | Description                                                                                                                                     |
+| -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `header` | —       | Emitted after every read with the card header's parts.                                                                                          |
+| `loaded` | —       | The widget's first load has settled (items, empty or error), so its host can swap the placeholder for the content. Emitted once.                |
+| `select` | —       | With `content.selects`: the row whose record the cards beside the list show; the first row once the rows are read, null when the list is empty. |

@@ -1619,6 +1619,7 @@ A column `{ key: "do", label: "Doen", widget: "actions", widgetProps: { actions:
 |------|------|---------|-------------|
 | `statRow` | `Array` | `[]` | KPI tiles above the list (manifest `config.statRow`): widget definitions `{ id, type, title?, content }`, usually `type: "stat"`, drawn between the header and the toolbar in an auto-fit row (each tile at least 200px), in the listed order. |
 | `afterList` | `Array` | `[]` | Cards after the list (manifest `config.afterList`): widget definitions `{ id, type, title?, content, headerLink? }` stacked full width under the list, in the listed order. A query preset or a folder scope can set its own. |
+| `afterListSection` | `Object` | `null` | The section the cards after the list form (manifest `config.afterListSection`): `{ title?, subtitle?, columns? }`. A title draws a heading with the subtitle under it; `columns: 'auto'` sets the cards side by side (at least 300px each) instead of stacked. |
 | `fixedFilters` | `Object` | `null` | The route query pairs that chose the page's query preset, set by CnPageRenderer. An active filter with one of these keys and values shows no removable chip. |
 | `sidePanel` | `Array` | `[]` | Cards beside the list (manifest `config.sidePanel`): widget definitions `{ id, type, title?, content, headerLink? }` in a 300px column right of the toolbar and the list. Below 1024px the column sits above the toolbar. |
 
@@ -1633,6 +1634,20 @@ Types resolve like dashboard widgets: the app's widget registry first, then the 
   ],
   "sidePanel": [
     { "id": "team", "type": "TeamToday", "title": "Team today" }
+  ]
+}
+```
+
+### A list that chooses what the cards beside it show (`selectionFrom`)
+
+A `record-list` card after the list with `content.selects: true` makes each row a button that chooses its record; the first row is chosen once the rows are read. A card with `selectionFrom: "<that card's id>"` shows the chosen record as its own record, so a detail-page widget's `@objectId` / `@object.<field>` tokens read it unchanged, and `{field}` in its title is filled from it. It is not drawn until the list has chosen a record (an empty list chooses none). Board DqContracts draws the supplier list with the chosen supplier's qualification and performance beside it:
+
+```json
+{
+  "afterListSection": { "title": "Suppliers", "subtitle": "The supplier register, ...", "columns": "auto" },
+  "afterList": [
+    { "id": "suppliers", "type": "record-list", "title": "Supplier list", "content": { "register": "dossiq", "schema": "supplier", "title": "{legalName}", "presentation": "rows", "selects": true } },
+    { "id": "qualification", "type": "record-list", "title": "Qualification: {legalName}", "selectionFrom": "suppliers", "content": { "register": "dossiq", "schema": "supplierQualification", "filter": { "supplier": "@objectId" } } }
   ]
 }
 ```
