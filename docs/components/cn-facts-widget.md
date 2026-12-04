@@ -52,6 +52,7 @@ The object is the current detail-page object, or one other object named by `sour
 | `limitPath` / `limit` | On a `meter`: the path of the limit, or a constant limit. |
 | `countFrom` | `{ register, schema, filter? }`: the row shows how many records that list holds, counted with the list endpoint's total; `@objectId` and `@object.<field>` in the filter name this record (DqZaaktype "Lopende zaken 43"). The row is left out while the count cannot be read; a zero shows. |
 | `parts[].countFrom` | `{ countFrom, phrase? }` as a part of a row or line: that list's total inside the text, with `phrase` (`{n}`) around it, so one row reads "Ontvangen 5 van 5 inschrijvers, ondertekend" (DqTender Eigen verklaringen). The row says nothing until every count in it is read. |
+| `parts[].firstFrom` | `{ firstFrom: { register, schema, filter?, sort?: { field, dir } }, path, label?, resolve? }` as a part of a row or line: the value at `path` on the first record of that list (newest first by `sort`), with `resolve` naming a referenced record by its `labelField`, so "1 overschrijding" goes on "in contract C-2025-014" (DqContracts Prestaties, the contract of the latest breached delivery). The part is left out while the record is not read, when the list is empty and when it cannot be read. |
 
 Consecutive rows form one two-column list (`max-content 1fr`, gap 8px 16px, label muted), as the boards draw it.
 
