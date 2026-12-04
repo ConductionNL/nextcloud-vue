@@ -125,6 +125,34 @@ export async function fetchListTotal(register, schema, filter, ctx) {
 }
 
 /**
+ * The first record of a filtered list, in the order asked (`sort: { field, dir }`,
+ * newest first by default): the latest breach of a supplier, read for one of its
+ * fields. Null when the list is empty.
+ *
+ * @param {string} register The register slug.
+ * @param {string} schema The schema slug.
+ * @param {object} filter The filter map (tokens resolved against `ctx`).
+ * @param {{field: string, dir?: string}|undefined} sort The order to take the first of.
+ * @param {object} [ctx] Token-resolution context for the filter.
+ * @return {Promise<object|null>} The record, or null.
+ * @spec openspec/changes/facts-part-first-record/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
+ */
+export async function fetchFirstRecord(register, schema, filter, sort, ctx) {
+	let qs = listCountQuery(filter, ctx)
+	if (sort && typeof sort.field === 'string' && sort.field !== '') {
+		qs += `&${encodeURIComponent(`_order[${sort.field}]`)}=${sort.dir === 'asc' ? 'asc' : 'desc'}`
+	}
+	const url = prefixUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}${qs}`)
+	const response = await fetch(url, { headers: buildHeaders() })
+	if (!response.ok) {
+		throw new Error(`list returned ${response.status}`)
+	}
+	const data = await response.json()
+	const results = Array.isArray(data.results) ? data.results : []
+	return results[0] && typeof results[0] === 'object' ? results[0] : null
+}
+
+/**
  * The query string of the one-record list request that counts a filter.
  *
  * @param {object} filter The filter map.
