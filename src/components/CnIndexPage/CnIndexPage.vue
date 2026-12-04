@@ -1707,6 +1707,22 @@ const CALENDAR_PAGE_SIZE = 200
 const RANGE_SEPARATOR = '..'
 
 /**
+ * The schema's fields for the given keys only, with read-only ones: the
+ * reference look-ups need a few keys, and building every field of a large
+ * schema cost ~9 ms per call (236 properties). Dotted keys are left out, as
+ * the full list never held them.
+ *
+ * @param {object} schema The page schema.
+ * @param {Array<string>} keys The keys looked up.
+ * @return {Array<object>} The fields, as fieldsFromSchema gives them.
+ * @spec openspec/changes/reference-specs-read-named-fields/specs/index-page/spec.md#requirement-a-reference-look-up-builds-only-the-fields-it-reads
+ */
+function fieldsNamed(schema, keys) {
+	const include = [...new Set(keys.filter((key) => typeof key === 'string' && key !== '' && !key.includes('.')))]
+	return include.length > 0 ? fieldsFromSchema(schema, { includeReadOnly: true, include }) : []
+}
+
+/**
  * Whether a filter map names the `@myTeam` token anywhere.
  *
  * @param {object} filters A view's filters.
@@ -7860,7 +7876,7 @@ export default {
 			if (cols.length === 0 || !this.effectiveSchema) {
 				return []
 			}
-			const fields = fieldsFromSchema(this.effectiveSchema, { includeReadOnly: true })
+			const fields = fieldsNamed(this.effectiveSchema, cols.map((col) => col.key))
 			const specs = []
 			for (const col of cols) {
 				const field = fields.find((f) => f.key === col.key)
@@ -8090,7 +8106,7 @@ export default {
 			if (cols.length === 0) {
 				return []
 			}
-			const fields = this.effectiveSchema ? fieldsFromSchema(this.effectiveSchema, { includeReadOnly: true }) : []
+			const fields = this.effectiveSchema ? fieldsNamed(this.effectiveSchema, cols.map((col) => col.key)) : []
 			const specs = []
 			for (const col of cols) {
 				const resolve = col.resolve
@@ -9925,7 +9941,7 @@ export default {
 				return []
 			}
 			const covered = new Set(this.refLabelSpecs.map((spec) => spec.key))
-			const fields = fieldsFromSchema(this.effectiveSchema, { includeReadOnly: true })
+			const fields = fieldsNamed(this.effectiveSchema, keys.filter((key) => !covered.has(key)))
 			const specs = []
 			for (const key of keys) {
 				if (covered.has(key)) {
