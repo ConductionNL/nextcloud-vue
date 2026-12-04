@@ -129,3 +129,14 @@ test('every hidden section, opened as the last tab, still ends inside the strip'
 		}
 	}
 })
+
+test('the folder tabs\' top corners follow the theme\'s --cn-tab-radius', async ({ page }) => {
+	await openHarness(page, 1400)
+	const radius = () => page.evaluate(() => {
+		const cs = getComputedStyle(document.querySelector('.tabs-fit [role="tab"]'))
+		return [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius]
+	})
+	expect(await radius()).toEqual(['8px', '8px', '0px'])
+	await page.evaluate(() => document.querySelector('.tabs-fit').style.setProperty('--cn-tab-radius', '0px'))
+	expect(await radius()).toEqual(['0px', '0px', '0px'])
+})
