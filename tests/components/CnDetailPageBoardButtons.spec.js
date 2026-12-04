@@ -100,6 +100,12 @@ describe('CnDetailPage: the board header buttons', () => {
 		expect(wrapper.vm.menuHeaderActions.map((entry) => entry.id)).not.toContain('cn-detail-page-edit')
 	})
 
+	it('moves Edit into the menu in the board look when editInMenu is set', async () => {
+		const wrapper = await mountPage({ editInMenu: true })
+		expect(wrapper.find('[data-testid="cn-detail-page-edit"]').exists()).toBe(false)
+		expect(wrapper.vm.menuHeaderActions.map((entry) => entry.id)).toContain('cn-detail-page-edit')
+	})
+
 	it('renders no primary button when the next-step card shows, and the card holds it', async () => {
 		const wrapper = await mountPage({
 			primaryAction: { label: 'Continue' },

@@ -2952,6 +2952,17 @@ export default {
 		},
 
 		/**
+		 * Put this page's Edit in the Actions menu instead of a button, in every
+		 * look. Unlike `inlineActions`, which the board look ignores, this folds
+		 * Edit in there too, for a board whose header row draws only the
+		 * record's own moves (the kvk cases and companies). Default keeps Edit a button.
+		 */
+		editInMenu: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Declarative related-object list sections (manifest
 		 * `config.relatedCollections`). Each entry renders a titled
 		 * `CnObjectListWidget` below the detail body, filtered to this object via
@@ -5879,6 +5890,9 @@ export default {
 		 * @return {boolean}
 		 */
 		foldsEditIntoActions() {
+			if (this.editInMenu) {
+				return true
+			}
 			// Edit keeps its own labelled button in the board look.
 			return typeof this.inlineActions === 'number' && !this.isBoard
 		},
