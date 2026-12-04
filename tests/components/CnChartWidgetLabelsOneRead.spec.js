@@ -30,7 +30,7 @@ const axios = require('@nextcloud/axios').default
 const CnChartWidget = require('../../src/components/CnChartWidget/CnChartWidget.vue').default
 const { readRowsByIds } = require('../../src/utils/readRowsByIds.js')
 
-const { resolveAggregateRefs, resolveGroupByLabels, displayString } = CnChartWidget.methods
+const { resolveGroupByLabels, displayString } = CnChartWidget.methods
 const ctx = { displayString }
 
 const rows = [
@@ -69,12 +69,24 @@ describe('CnChartWidget reference labels in one read', () => {
 		expect(axios.get).toHaveBeenCalledTimes(2)
 	})
 
-	it('labelResolve: labels and colours from the one read', async () => {
-		const out = await resolveAggregateRefs.call(ctx, 'dossiq', { schema: 'statusType', labelField: 'title', colorField: 'colour' }, ['a', 'b', ''])
-		expect(out[0]).toEqual({ label: 'Alpha', color: 'red' })
-		expect(out[1]).toEqual({ label: 'Bee', color: 'blue' })
-		expect(out[2]).toEqual({ label: '', color: '' })
+	it('groupBy.reference with a keyField: one read filtered on that field, no single read for a key it lacks', async () => {
+		// @spec openspec/changes/chart-reference-labels-by-key/specs/chart-widget/spec.md#requirement-a-charts-reference-group-labels-come-from-one-read
+		axios.get.mockImplementation((url, config) => (config && config.params && config.params.key
+			? Promise.resolve({ data: { results: [{ id: 'u1', key: 'vergunningen', name: 'Permits' }, { id: 'u2', key: 'sales', name: 'Sales' }] } })
+			: answer(url, config)))
+		const labels = await resolveGroupByLabels.call(ctx, 'pipelinq', { schema: 'ticketCategory', keyField: 'key', labelField: 'name' }, [{ key: 'vergunningen' }, { key: 'sales' }, { key: 'bezwaar' }])
+		expect(labels).toEqual(['Permits', 'Sales', 'bezwaar'])
 		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(axios.get.mock.calls[0][0]).toBe('/nc/apps/openregister/api/objects/pipelinq/ticketCategory')
+		expect(axios.get.mock.calls[0][1].params).toEqual({ key: ['vergunningen', 'sales', 'bezwaar'], _limit: 20 })
+	})
+
+	it('groupBy.reference with a keyField reads one key at a time when the filtered read fails', async () => {
+		// @spec openspec/changes/chart-reference-labels-by-key/specs/chart-widget/spec.md#requirement-a-charts-reference-group-labels-come-from-one-read
+		axios.get.mockImplementation((url, config) => (config && config.params && config.params.key ? Promise.reject(new Error('down')) : answer(url, config)))
+		const labels = await resolveGroupByLabels.call(ctx, 'pipelinq', { schema: 'ticketCategory', keyField: 'key', labelField: 'title' }, [{ key: 'a' }, { key: 'b' }])
+		expect(labels).toEqual(['Single a', 'Single b'])
+		expect(axios.get).toHaveBeenCalledTimes(3)
 	})
 
 	it('falls back to single reads when the list read fails', async () => {
