@@ -32,3 +32,30 @@ describe('fillCountLabel', () => {
 		expect(fillCountLabel('{sum:title}', 1, [{ title: 'x' }])).toBe('0')
 	})
 })
+
+describe('fillCountLabel word forms', () => {
+	const assignments = [{ toMark: 14 }]
+	const note = '{sum:toMark} {sum:toMark|stuk|stukken} in {total} {total|opdracht|opdrachten}'
+
+	it('picks each count its own form (LqToday Nakijken)', () => {
+		expect(fillCountLabel(note, 1, assignments)).toBe('14 stukken in 1 opdracht')
+		expect(fillCountLabel(note, 2, [{ toMark: 19 }, { toMark: 12 }])).toBe('31 stukken in 2 opdrachten')
+		expect(fillCountLabel(note, 1, [{ toMark: 1 }])).toBe('1 stuk in 1 opdracht')
+	})
+
+	it('reads other for zero without a zero form, and the zero form when given', () => {
+		expect(fillCountLabel('{total} {total|opdracht|opdrachten}', 0, [])).toBe('0 opdrachten')
+		expect(fillCountLabel('{total|geen opdrachten|één opdracht|veel opdrachten}', 0, [])).toBe('geen opdrachten')
+		expect(fillCountLabel('{total|geen opdrachten|één opdracht|veel opdrachten}', 1, [])).toBe('één opdracht')
+	})
+
+	it('takes forms on a per-value count', () => {
+		const rows = [{ status: 'done' }, { status: 'open' }]
+		expect(fillCountLabel('{count:status=done} {count:status=done|stap|stappen} klaar', 2, rows)).toBe('1 stap klaar')
+	})
+
+	it('leaves a token with one form or more than three as written', () => {
+		expect(fillCountLabel('{total|opdracht}', 2, [])).toBe('{total|opdracht}')
+		expect(fillCountLabel('{total|a|b|c|d}', 2, [])).toBe('{total|a|b|c|d}')
+	})
+})
