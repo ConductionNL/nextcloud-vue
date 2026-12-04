@@ -71,6 +71,7 @@
 <script>
 import CnDetailWidgetHost from '../CnDetailWidgetHost/CnDetailWidgetHost.vue'
 import { normalizeLook } from '../../composables/useLook.js'
+import { isAppInstalled } from '../../utils/appInstalled.js'
 import { detailWidgetVisible } from '../../utils/detailWidgetVisibility.js'
 import { DEFAULT_HEADING_LEVEL, HEADING_LEVEL, headingTag, resolveHeadingLevel } from '../../utils/headingLevel.js'
 import { isLocallyDecidableVisibleWhen, isWorkspaceCondition } from '../../utils/visibleWhen.js'
@@ -313,7 +314,7 @@ export default {
 				if (!widget || !widget.type) {
 					return
 				}
-				if (this.hiddenByRecord(widget)) {
+				if (this.hiddenByApp(widget) || this.hiddenByRecord(widget)) {
 					return
 				}
 				out.push({
@@ -420,6 +421,25 @@ export default {
 				return widget
 			}
 			return { ...widget, content: { ...content, fit: false } }
+		},
+
+		/**
+		 * Whether a section's widget needs an app that is not here: its
+		 * `visibleWhen` names `appInstalled` and that app is not installed and
+		 * enabled. With or without a record: the app's absence does not depend
+		 * on it. The section is left out, so a widget backed by a missing app
+		 * (an integration leaf) says nothing rather than "not available".
+		 *
+		 * @param {object} widget The section's widget definition.
+		 * @return {boolean}
+		 * @spec openspec/changes/sections-child-visible-when/specs/sections-child-visible-when/spec.md#requirement-a-section-whose-widget-needs-a-missing-app-is-not-drawn
+		 */
+		hiddenByApp(widget) {
+			const cond = widget.visibleWhen
+			if (!cond || typeof cond !== 'object' || typeof cond.appInstalled !== 'string' || cond.appInstalled === '') {
+				return false
+			}
+			return !isAppInstalled(cond.appInstalled)
 		},
 
 		/**
