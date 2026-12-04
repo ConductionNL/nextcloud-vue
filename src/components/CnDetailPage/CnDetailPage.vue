@@ -187,7 +187,9 @@
 							:fields="shownHeaderFields"
 							:object="resolvedObject"
 							:schema="currentSchema"
-							:register="register" />
+							:register="register"
+							:plain="headerFieldsPlain"
+							:translate="effectiveTranslate" />
 						<!-- Declarative cross-schema summary chips (manifest
 						     `config.summaryAggregates`). Count/sum/avg over a
 						     related schema scoped to this object via @objectId. -->
@@ -582,7 +584,9 @@
 					:fields="shownHeaderFields"
 					:object="resolvedObject"
 					:schema="currentSchema"
-					:register="register" />
+					:register="register"
+					:plain="headerFieldsPlain"
+					:translate="effectiveTranslate" />
 				<span
 					v-if="(breadcrumbInRow2 || shownHeaderFields.length > 0) && headerMetaText"
 					class="cn-detail-page__header-dot"
@@ -3173,14 +3177,29 @@ export default {
 		/**
 		 * Fields shown as chips under the title (manifest `config.headerFields`):
 		 * each entry a property key, or `{ key, format, labelField, colorField,
-		 * warnWhenPast }`. `format` is `text` (default), `mono`, `strong` (bold text, no chip frame), `badge`, `user`
-		 * or `date`. An empty value shows no chip; no row without chips.
+		 * warnWhenPast, text }`. `format` is `text` (default), `mono`, `strong` (bold text, no chip frame), `badge`, `user`
+		 * or `date`. `text` is a template filled from the record as `headerMeta`
+		 * is ("behandelaar {assignee|user}"). An empty value shows no chip; no row without chips.
 		 *
-		 * @type {Array<string|{key: string, format?: string, labelField?: string, colorField?: string, warnWhenPast?: boolean}>}
+		 * @type {Array<string|{key: string, format?: string, labelField?: string, colorField?: string, warnWhenPast?: boolean, text?: string}>}
 		 */
 		headerFields: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * Draw the header fields as one plain line of muted text with a middle
+		 * dot between the values, without chip frames (manifest
+		 * `config.headerFieldsPlain`): "HR-2026-0412 · stap 4 van 5 ·
+		 * behandelaar Sanne Verhoeven", as the KVK case boards draw it beside
+		 * the pills.
+		 *
+		 * @spec openspec/changes/detail-header-fields-plain/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-its-fields-as-one-plain-line
+		 */
+		headerFieldsPlain: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**

@@ -19,6 +19,7 @@
 	<ul
 		v-if="chips.length > 0"
 		class="cn-detail-header-chips"
+		:class="{ 'cn-detail-header-chips--plain': plain }"
 		data-testid="cn-detail-header-chips">
 		<li
 			v-for="chip in chips"
@@ -31,6 +32,9 @@
 				:record="object"
 				:config="chip.config"
 				inline />
+			<span
+				v-else-if="chip.template"
+				class="cn-detail-header-chips__value">{{ chip.text }}</span>
 			<template v-else>
 				<span class="hidden-visually">{{ chip.title }}: </span>
 				<CnStatusBadge
@@ -65,6 +69,7 @@ import CnStepProgress from '../CnStepProgress/CnStepProgress.vue'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
 import { isEmptyChipValue, isPastDate, normalizeHeaderFields, pickRefLabel, variantForColor } from '../../utils/headerFieldChips.js'
+import { resolveHeaderMeta } from '../../utils/headerMeta.js'
 import { schemaRefSlug } from '../../utils/schemaRefSlug.js'
 import { userLocale } from '../../utils/userLocale.js'
 
@@ -113,6 +118,18 @@ export default {
 		register: {
 			type: String,
 			default: '',
+		},
+
+		/** Draw the chips as one plain text line, middle dots between them, no chip frames (the KVK case boards' meta line). */
+		plain: {
+			type: Boolean,
+			default: false,
+		},
+
+		/** Translates an entry's `text` template and a steps entry's `widgetProps.text` (the page's translate function). */
+		translate: {
+			type: Function,
+			default: (text) => text,
 		},
 	},
 
@@ -185,7 +202,16 @@ export default {
 		buildChip(entry, obj) {
 			// The steps chip reads its own source; its key names no property.
 			if (entry.format === 'steps') {
-				return { key: entry.key, title: entry.key, format: 'steps', variant: 'default', config: entry.widgetProps }
+				const config = typeof entry.widgetProps.text === 'string' && entry.widgetProps.text !== ''
+					? { ...entry.widgetProps, text: this.translate(entry.widgetProps.text) }
+					: entry.widgetProps
+				return { key: entry.key, title: entry.key, format: 'steps', variant: 'default', config }
+			}
+			// A `text` template fills from the record as a header line does
+			// ("behandelaar {assignee|user}"); with no token filled there is no chip.
+			if (entry.text !== '') {
+				const text = resolveHeaderMeta(this.translate(entry.text), obj, { schema: this.schema, translate: this.translate })
+				return text === '' ? null : { key: entry.key, title: entry.key, format: entry.format, variant: 'default', template: true, text }
 			}
 			const raw = obj[entry.key]
 			if (isEmptyChipValue(raw)) {
@@ -361,6 +387,29 @@ export default {
 
 .cn-detail-header-chips__value--mono {
 	font-family: var(--font-family-monospace, ui-monospace, monospace);
+}
+
+/* `plain`: one line of muted text, a middle dot between the values
+   ("HR-2026-0412 · stap 4 van 5 · behandelaar Sanne Verhoeven",
+   kvk/DqCaseSoleProprietorship). */
+.cn-detail-header-chips--plain {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+}
+
+.cn-detail-header-chips--plain .cn-detail-header-chips__chip {
+	padding: 0;
+	border: none;
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font-size: inherit;
+}
+
+.cn-detail-header-chips--plain .cn-detail-header-chips__chip:not(:last-child)::after {
+	content: '·';
+	margin-inline-start: 6px;
 }
 
 /* Printed, the row is plain text: no pill, border or background. */

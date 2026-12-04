@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.223.0",
+	"version": "2.224.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -4567,7 +4567,8 @@
 											"labelField": { "type": "string" },
 											"colorField": { "type": "string" },
 											"warnWhenPast": { "type": "boolean" },
-											"widgetProps": { "type": "object", "description": "`format: steps` only: the step progress configuration, as the `steps` cell's widgetProps ({ stepsSource, currentField, missedWhenSkipped, label, dots })." },
+											"widgetProps": { "type": "object", "description": "`format: steps` only: the step progress configuration, as the `steps` cell's widgetProps ({ stepsSource, currentField, missedWhenSkipped, label, text, dots }); `text` is a template with {current}, {total} and {name} that replaces the visible label (\"stap {current} van {total}\")." },
+											"text": { "type": "string", "description": "A template filled from the record as headerMeta is (`{path}`, `{path|user}`, ...), shown instead of the field's value: \"behandelaar {assignee|user}\". No chip when no token has a value." },
 											"visibleWhen": { "type": "object", "description": "A local visibleWhen condition read off the record (and `@context.<name>` records); the chip shows only while it holds." }
 										}
 									}
@@ -6401,6 +6402,11 @@
 									"state": { "type": "string", "pattern": "^[a-z0-9-]+$" }
 								}
 							}
+						},
+						"headerFieldsPlain": {
+							"type": "boolean",
+							"default": false,
+							"description": "type='detail': draw headerFields as one plain line of muted text with a middle dot between the values, without chip frames (detail-header-fields-plain), as the KVK case boards draw 'HR-2026-0412 · stap 4 van 5 · behandelaar Sanne Verhoeven' beside the pills. Maps to CnDetailPage `headerFieldsPlain`."
 						},
 						"headerActionsBelowWhen": {
 							"type": "object",
