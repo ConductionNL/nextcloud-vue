@@ -813,7 +813,6 @@
 		"share",
 		"write",
 		"{count} attendees",
-		"{count} others also have this open",
 		"{count} places have no position",
 		"{count} properties",
 		"{count} records",
@@ -850,8 +849,6 @@
 		"{property}: {kind} (from {old} to {new})",
 		"{shown} of {total} calls",
 		"{step}: entry",
-		"{user} also has this open",
-		"{user}, since {time}",
 		"{waiting} waiting to be sent, {stuck} stuck",
 		"— choose —"
 	],

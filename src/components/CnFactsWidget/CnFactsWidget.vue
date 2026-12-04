@@ -19,7 +19,7 @@
 			</button>
 		</p>
 		<div v-else-if="loading && !record" class="cn-facts-widget__loading">
-			<NcLoadingIcon :size="20" />
+			<CnWidgetPlaceholder shape="lines" :count="3" />
 		</div>
 		<div v-else-if="blocks.length === 0 && showsEmpty" class="cn-facts-widget__empty">
 			<p class="cn-facts-widget__muted" data-testid="cn-facts-empty">
@@ -283,13 +283,14 @@ import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { formatFileSize } from '@nextcloud/files'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcNoteCard } from '@nextcloud/vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import EyeOutline from 'vue-material-design-icons/EyeOutline.vue'
 import CnActionButtons from '../CnActionButtons/CnActionButtons.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useRefLabels } from '../../composables/useRefLabels.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
@@ -480,7 +481,7 @@ export const FACTS_REVEAL_CHANNEL = 'cn:facts:reveal'
 export default {
 	name: 'CnFactsWidget',
 
-	components: { Check, CnActionButtons, CnIcon, CnStatusBadge, ContentCopy, EyeOutline, NcLoadingIcon, NcNoteCard },
+	components: { CnWidgetPlaceholder, Check, CnActionButtons, CnIcon, CnStatusBadge, ContentCopy, EyeOutline, NcNoteCard },
 
 	mixins: [widgetLoaded],
 

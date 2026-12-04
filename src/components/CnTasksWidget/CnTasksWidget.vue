@@ -10,7 +10,7 @@
 			{{ tr('Could not load the tasks') }}
 		</p>
 		<div v-else-if="loading && rows.length === 0" class="cn-tasks-widget__loading">
-			<NcLoadingIcon :size="24" />
+			<CnWidgetPlaceholder shape="rows" :count="3" />
 		</div>
 		<!-- An empty inbox is the GOOD state, not an error and not a void:
 		     one muted line, no illustration. -->
@@ -436,7 +436,7 @@ import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcActionButton, NcActionCheckbox, NcActions, NcAvatar, NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
+import { NcActionButton, NcActionCheckbox, NcActions, NcAvatar, NcButton, NcTextField } from '@nextcloud/vue'
 import { computed, inject, ref } from 'vue'
 import CheckCircle from 'vue-material-design-icons/CheckCircle.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
@@ -445,6 +445,7 @@ import CircleOutline from 'vue-material-design-icons/CircleOutline.vue'
 import FilterOutline from 'vue-material-design-icons/FilterOutline.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnTaskFormDialog from '../CnTaskFormDialog/CnTaskFormDialog.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import CnTaskDelegateDialog from './CnTaskDelegateDialog.vue'
 import CnTaskWorkCard from './CnTaskWorkCard.vue'
 import { taskDeepLink, taskDueLabel } from '../../composables/indexSources.js'
@@ -524,6 +525,7 @@ export default {
 	name: 'CnTasksWidget',
 
 	components: {
+		CnWidgetPlaceholder,
 		CheckCircle,
 		ChevronDown,
 		ChevronUp,
@@ -538,7 +540,6 @@ export default {
 		NcActionCheckbox,
 		NcAvatar,
 		NcButton,
-		NcLoadingIcon,
 		NcTextField,
 	},
 

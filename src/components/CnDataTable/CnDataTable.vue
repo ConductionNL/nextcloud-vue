@@ -934,9 +934,10 @@ export default {
 		},
 
 		/**
-		 * Function naming a row's mark: `(row) => 'overdue'|'soon'|'ok'|null`. A
-		 * named row draws a 4px bar at its start in that state's colour
-		 * (`--cn-row-mark-overdue`, `--cn-row-mark-soon`, `--cn-row-mark-ok`);
+		 * Function naming a row's mark: `(row) => 'overdue'|'soon'|'ok'|'muted'|null`.
+		 * A named row draws a 4px bar at its start in that state's colour
+		 * (`--cn-row-mark-overdue`, `--cn-row-mark-soon`, `--cn-row-mark-ok`,
+		 * `--cn-row-mark-muted`);
 		 * null or any other value draws none. Decorative only: the state must
 		 * also be readable in the row's cells.
 		 * @type {Function|null}
@@ -2378,14 +2379,14 @@ export default {
 		 * The mark a row draws (`rowMark`), or null.
 		 *
 		 * @param {object} row The row.
-		 * @return {string|null} 'overdue', 'soon' or 'ok'; null for none.
+		 * @return {string|null} 'overdue', 'soon', 'ok' or 'muted'; null for none.
 		 */
 		rowMarkOf(row) {
 			if (typeof this.rowMark !== 'function') {
 				return null
 			}
 			const state = this.rowMark(row)
-			return ['overdue', 'soon', 'ok'].includes(state) ? state : null
+			return ['overdue', 'soon', 'ok', 'muted'].includes(state) ? state : null
 		},
 
 		/**

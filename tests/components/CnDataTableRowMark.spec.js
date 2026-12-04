@@ -84,4 +84,23 @@ describe('CnDataTable row mark', () => {
 		expect(fn({ due: '2000-01-01' })).toBe('overdue')
 		expect(fn({})).toBeNull()
 	})
+
+	it('draws the muted mark for a muted row, as a known state', () => {
+		const wrapper = mount(CnDataTable, { propsData: { rows: [{ id: '1', title: 'Paused', state: 'muted' }], columns, rowMark: (row) => row.state }, stubs })
+		expect(marks(wrapper)).toEqual(['muted'])
+	})
+
+	it('mutes a CnObjectListWidget row matching content.rowMark.mutedWhen, whatever its date', () => {
+		const rowMark = CnObjectListWidget.computed.rowMark
+		const fn = rowMark.call({ content: { rowMark: { field: 'due', mutedWhen: { field: 'waitingOn', op: 'notEmpty' } } } })
+		expect(fn({ due: '2000-01-01', waitingOn: 'initiator' })).toBe('muted')
+		expect(fn({ waitingOn: 'initiator' })).toBe('muted')
+		expect(fn({ due: '2000-01-01', waitingOn: '' })).toBe('overdue')
+		expect(fn({ due: '2000-01-01' })).toBe('overdue')
+		const list = rowMark.call({ content: { rowMark: { field: 'due', mutedWhen: [{ field: 'waitingOn', op: 'notEmpty' }, { field: 'kind', value: 'case' }] } } })
+		expect(list({ due: '2000-01-01', waitingOn: 'x', kind: 'case' })).toBe('muted')
+		expect(list({ due: '2000-01-01', waitingOn: 'x', kind: 'task' })).toBe('overdue')
+		const empty = rowMark.call({ content: { rowMark: { field: 'due', mutedWhen: [] } } })
+		expect(empty({ due: '2000-01-01', waitingOn: 'x' })).toBe('overdue')
+	})
 })
