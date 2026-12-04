@@ -6353,6 +6353,12 @@
 								{ "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/breadcrumbCrumb" } }
 							]
 						},
+						"breadcrumbPlacement": {
+							"type": "string",
+							"enum": ["row2", "above"],
+							"default": "row2",
+							"description": "type='detail', board look: where the breadcrumb is drawn; 'row2' in the header's second row beside the pills (DqZaak), 'above' on a line of its own above the header (the KVK detail boards; detail-breadcrumb-above-header). Maps to CnDetailPage `breadcrumbPlacement`."
+						},
 						"headerCard": {
 							"type": "boolean",
 							"default": false,

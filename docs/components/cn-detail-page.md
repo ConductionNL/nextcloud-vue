@@ -75,6 +75,7 @@ A generic detail/overview page component. The simpler counterpart to CnIndexPage
 | `allowDraft` | Boolean | `false` | Offer "Save draft" on the create form, forwarded as CnFormDialog's `allowDraft`. On an edit form it is offered only while the record is still a draft (manifest `config.allowDraft`). |
 | `draftField` | String | `'isDraft'` | The boolean property that marks a record as a draft, CnFormDialog's `draftField` (manifest `config.draftField`). |
 | `headerActionsBelow` | Boolean | `false` | The header buttons on a row of their own under the title (manifest `config.headerActionsBelow`), instead of beside it. |
+| `breadcrumbPlacement` | String | `'row2'` | Where the board look draws the breadcrumb (manifest `config.breadcrumbPlacement`): `'row2'` in the header's second row beside the pills, as DqZaak draws it, or `'above'` on a line of its own above the header, as the KVK detail boards draw it. The Nextcloud look always draws it above. |
 
 ## The action model
 

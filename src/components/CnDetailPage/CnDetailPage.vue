@@ -44,11 +44,12 @@
 		<!-- Breadcrumb line (manifest `config.breadcrumb`): the list the record
 		     belongs to, then the record itself as the current crumb. -->
 		<CnBreadcrumbs
-			v-if="breadcrumbCrumbs.length > 0 && !objectNotFound && !contentWithheld && !isBoard"
+			v-if="breadcrumbCrumbs.length > 0 && !objectNotFound && !contentWithheld && (!isBoard || breadcrumbAbove)"
 			class="cn-detail-page__breadcrumbs"
+			:class="{ 'cn-detail-page__breadcrumbs--above': breadcrumbAbove }"
 			:crumbs="breadcrumbCrumbs"
 			:rootText="breadcrumbCrumbs[0].icon === undefined"
-			:separator="breadcrumbSeparator"
+			:separator="breadcrumbAbove ? (breadcrumbSeparator || '/') : breadcrumbSeparator"
 			data-testid="cn-detail-page-breadcrumbs" />
 		<!-- Offline: the record is the copy downloaded to this device (manifest offline.takeAlong). -->
 		<p v-if="takeAlongActive"
@@ -551,7 +552,7 @@
 					</CnStatusBadge>
 				</div>
 				<CnBreadcrumbs
-					v-if="breadcrumbCrumbs.length > 0"
+					v-if="breadcrumbInRow2"
 					class="cn-detail-page__breadcrumbs cn-detail-page__breadcrumbs--row2"
 					:crumbs="breadcrumbCrumbs"
 					:rootText="breadcrumbCrumbs[0].icon === undefined"
@@ -564,7 +565,7 @@
 					:schema="currentSchema"
 					:register="register" />
 				<span
-					v-if="(breadcrumbCrumbs.length > 0 || shownHeaderFields.length > 0) && headerMetaText"
+					v-if="(breadcrumbInRow2 || shownHeaderFields.length > 0) && headerMetaText"
 					class="cn-detail-page__header-dot"
 					aria-hidden="true"
 					data-testid="cn-detail-page-header-dot">&middot;</span>
@@ -3419,6 +3420,21 @@ export default {
 		},
 
 		/**
+		 * Where the board look draws the breadcrumb (manifest
+		 * `config.breadcrumbPlacement`): `'row2'` (the default) in the header's
+		 * second row beside the pills, as DqZaak draws it, or `'above'` on a
+		 * line of its own above the header, as the KVK detail boards draw it.
+		 * The Nextcloud look always draws it above.
+		 *
+		 * @spec openspec/changes/detail-breadcrumb-above-header/specs/detail-page/spec.md#requirement-the-board-look-can-draw-the-breadcrumb-above-the-header
+		 */
+		breadcrumbPlacement: {
+			type: String,
+			default: 'row2',
+			validator: (value) => ['row2', 'above'].includes(value),
+		},
+
+		/**
 		 * The id of a widget declared in `widgets` to render inside the header,
 		 * on its own row under the title and the actions (manifest
 		 * `config.headerWidget`), e.g. the stages bars. It renders without a
@@ -4157,7 +4173,28 @@ export default {
 		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
 		 */
 		showsHeaderRow2() {
-			return this.headerPills.length > 0 || this.breadcrumbCrumbs.length > 0 || this.hasHeaderMeta
+			return this.headerPills.length > 0 || this.breadcrumbInRow2 || this.hasHeaderMeta
+		},
+
+		/**
+		 * Whether the board look draws the breadcrumb above the header
+		 * (`breadcrumbPlacement: 'above'`, the KVK detail boards).
+		 *
+		 * @return {boolean} True in the board look with the breadcrumb placed above.
+		 * @spec openspec/changes/detail-breadcrumb-above-header/specs/detail-page/spec.md#requirement-the-board-look-can-draw-the-breadcrumb-above-the-header
+		 */
+		breadcrumbAbove() {
+			return this.isBoard && this.breadcrumbPlacement === 'above'
+		},
+
+		/**
+		 * Whether row 2 of the board look's header carries the breadcrumb.
+		 *
+		 * @return {boolean} True when there are crumbs and they are not drawn above.
+		 * @spec openspec/changes/detail-breadcrumb-above-header/specs/detail-page/spec.md#requirement-the-board-look-can-draw-the-breadcrumb-above-the-header
+		 */
+		breadcrumbInRow2() {
+			return this.breadcrumbCrumbs.length > 0 && !this.breadcrumbAbove
 		},
 
 		/**
