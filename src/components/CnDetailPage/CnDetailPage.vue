@@ -584,7 +584,11 @@
 					v-if="presenceSentence"
 					class="cn-detail-page__presence"
 					data-testid="cn-detail-page-presence">
-					<CnPresenceAvatars :present="presentOthers" :max="3" :size="24" />
+					<CnPresenceAvatars
+						:present="presentOthers"
+						:max="3"
+						:size="24"
+						:showLabel="false" />
 					<span>{{ presenceSentence }}</span>
 					<span aria-hidden="true">·</span>
 				</span>
