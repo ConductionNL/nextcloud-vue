@@ -174,6 +174,37 @@ describe('CnIndexPage select all matching', () => {
 		expect(dialog.props('query')).not.toHaveProperty('_page')
 	})
 
+	it('a host-managed list offers it from its listQuery, and a listQuery change empties it', async () => {
+		const rows = PAGE.map((r) => ({ ...r }))
+		const wrapper = await mountPage({
+			schema: { id: 21, title: 'Publication', properties: { theme: { type: 'string' } } },
+			register: '4',
+			objects: rows,
+			pagination: { total: 260, page: 1, pages: 11, limit: 25 },
+			listQuery: { _search: 'park', _limit: 25, _page: 1, theme: 'werk' },
+			bulkEdit: { fields: ['theme'] },
+		})
+		wrapper.vm.onSelect(rows.map((r) => r.id))
+		await tick()
+		expect(wrapper.findComponent({ name: 'CnActionsBar' }).props('allMatchingTotal')).toBe(260)
+		expect(wrapper.vm.allMatchingQuery).toEqual({ _search: 'park', theme: 'werk' })
+
+		wrapper.findComponent({ name: 'CnActionsBar' }).vm.$emit('selectAllMatching')
+		await tick()
+		await wrapper.setProps({ listQuery: { _search: 'dak', _limit: 25, _page: 1 } })
+		await tick()
+		expect(wrapper.vm.allMatchingSelected).toBe(false)
+	})
+
+	it('a host-managed list without listQuery makes no offer', async () => {
+		const rows = PAGE.map((r) => ({ ...r }))
+		const wrapper = await mountPage({ schema: { id: 21, properties: {} }, register: '4', objects: rows, pagination: { total: 260, page: 1, pages: 11, limit: 25 }, bulkEdit: { fields: ['theme'] } })
+		wrapper.vm.onSelect(rows.map((r) => r.id))
+		await tick()
+
+		expect(wrapper.findComponent({ name: 'CnActionsBar' }).props('allMatchingTotal')).toBe(0)
+	})
+
 	it('a search change empties a widened selection', async () => {
 		const wrapper = await mountPage({ bulkEdit: { fields: ['theme'] } })
 		wrapper.vm.onSelect(PAGE.map((r) => r.id))

@@ -373,6 +373,7 @@ export default {
 | `actionsFrom` | String | `''` | `openregister` adds to the selection strip every action OpenRegister offers on the bulk surface of this schema (`GET /api/object-actions/{register}/{schema}`, actions whose `surfaces` include `bulk`). Choosing one posts `{ ids, inputs }` to `/api/object-actions/{register}/{schema}/{action}` in one request; a `202` reads as queued. A manifest `bulkActions` entry with `type: "object-action"` and `action: "<key>"` runs the same way. |
 | `bulkEdit` | Object | `null` | `{ fields: [...] }` adds **Change a field** to the selection strip: one value on every selected row as one previewed OpenRegister bulk job (`CnBulkEditDialog`). Hidden when the instance lacks `openregister:set-properties`. |
 | `bulkTransitions` | Boolean | `false` | Adds **Run a step**: one lifecycle action, from those the selected rows allow, as one previewed bulk job. Hidden when the instance lacks `openregister:transition`. |
+| `listQuery` | Object | `null` | A host-managed list's request without paging; lets it offer **Select all N matching** to its bulk edits. Ignored on a self-fetched list. |
 | `actionsInclude` | Array | `[]` | The action keys `actionsFrom` offers, in this order. Empty offers them all. |
 | `massActionNameField` | String | `'title'` | Property name used to display item names in dialogs |
 | `nameFormatter` | Function | `null` | Custom formatter for item names in dialogs; overrides `massActionNameField` |
