@@ -35,7 +35,7 @@ export default {
 
 ## Reference
 
-- Spec: `openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md`
+- Spec: `openspec/specs/features-roadmap-component/spec.md`
   → Requirement "useSpecRef composable"
 - Implementation: [src/composables/useSpecRef.js](../../../src/composables/useSpecRef.js)
 - Related helper: [useSuggestFeatureAction](./use-suggest-feature-action.md)

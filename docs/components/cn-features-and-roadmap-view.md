@@ -73,11 +73,11 @@ manifest in `main.js`).
 The Roadmap view inside this component consumes
 `GET /index.php/apps/openregister/api/github/issues?labels=enhancement,feature`
 and the Suggest modal POSTs to the same endpoint. Full backend contract:
-[`openregister/openspec/changes/add-features-roadmap-menu/specs/github-issue-proxy/spec.md`](https://github.com/ConductionNL/openregister/tree/development/openspec/changes/add-features-roadmap-menu/specs/github-issue-proxy).
+[`openregister/openspec/changes/archive/2026-12-05-add-features-roadmap-menu/specs/github-issue-proxy/spec.md`](https://github.com/ConductionNL/openregister/tree/development/openspec/changes/archive/2026-12-05-add-features-roadmap-menu/specs/github-issue-proxy).
 
 ## Reference
 
-- Spec: `openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md`
+- Spec: `openspec/specs/features-roadmap-component/spec.md`
   → Requirement "CnFeaturesAndRoadmapView"
 - Implementation: [src/components/CnFeaturesAndRoadmapView/CnFeaturesAndRoadmapView.vue](../../src/components/CnFeaturesAndRoadmapView/CnFeaturesAndRoadmapView.vue)
 

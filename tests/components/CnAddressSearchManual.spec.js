@@ -6,7 +6,7 @@
  * beschikbaar"): when the PDOK proxy does not answer, the field becomes a
  * warning and fields to type the address in.
  *
- * @spec openspec/changes/address-search-manual-fallback/specs/address-search/spec.md#requirement-an-unavailable-address-search-falls-back-to-typed-fields
+ * @spec openspec/specs/address-search/spec.md#requirement-an-unavailable-address-search-falls-back-to-typed-fields
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
