@@ -44,3 +44,22 @@ followed by "You save the order along with a view." The Nextcloud look SHALL kee
 
 - GIVEN the Cases cards sorted by deadline, ascending, with the side panel open in Dutch
 - THEN the line reads "Nu: op termijn, oplopend. De sortering bewaart u mee in een weergave."
+
+### Requirement: The board look draws the sort direction as two segments
+
+On the board look the index sidebar's Sort section SHALL draw the direction as a "Direction" heading over a stretched
+segmented control with "Ascending" (an up arrow) and "Descending" (a down arrow), the current direction checked and the
+heading naming the group. Picking a segment SHALL emit the order in that direction. Both segments SHALL be disabled when
+no field is chosen or the chosen order is one of its own. The Nextcloud look SHALL keep two radio buttons.
+
+#### Scenario: Sorted on deadline, ascending
+
+- **GIVEN** the cases list on the board look, sorted on Termijn ascending
+- **WHEN** the sidebar's Search tab opens
+- **THEN** "Richting" shows over "Oplopend" (checked) and "Aflopend"
+
+#### Scenario: Turning the order round
+
+- **GIVEN** the same list
+- **WHEN** the reader picks "Aflopend"
+- **THEN** the list is sorted on Termijn descending
