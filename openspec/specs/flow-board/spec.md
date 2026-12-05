@@ -161,3 +161,23 @@ read-only.
 #### Scenario: The path meta
 - GIVEN `metaParts: ["version"]` and `metaNote: "changes apply to new cases"`
 - THEN the path reads "version 4 · changes apply to new cases" after the flow's name
+
+### Requirement: The flow board path names every level and carries the pill
+
+With `breadcrumb` CnFlowBoard SHALL draw each crumb as its own link before the flow's name, a crumb without an href
+linking to the flow list, and SHALL draw its pill at the start of the path row rather than beside the title. Without
+`breadcrumb` it SHALL draw the one `listLabel` link.
+
+#### Scenario: DqFlow
+
+- **GIVEN** `breadcrumb: [{ label: "Instellingen", href: "/index.php/settings/admin/dossiq" }, { label: "Flows" }]` and pill "Flow van zaaktype"
+- **THEN** the path reads "Flow van zaaktype Instellingen / Flows / Omgevingsvergunning regulier" with two links
+
+### Requirement: The flow board notice can name the flow
+
+CnFlowBoard SHALL replace `{name}` in its notice with the flow's name.
+
+#### Scenario: DqFlow
+
+- **GIVEN** the notice "Deze flow is de werkwijze van het zaaktype {name}." on the flow Omgevingsvergunning regulier
+- **THEN** the notice reads "Deze flow is de werkwijze van het zaaktype Omgevingsvergunning regulier."
