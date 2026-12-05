@@ -5,7 +5,7 @@
  * A board dialog's checkbox is the boards' native box (DqZaakSamenwerken,
  * r32). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-dialog-checkbox-native-box/specs/dialog/spec.md
+ * @spec openspec/specs/dialog/spec.md
  */
 const fs = require('fs')
 const path = require('path')

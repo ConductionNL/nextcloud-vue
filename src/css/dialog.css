@@ -811,7 +811,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    a white tick once checked (DqZaakSamenwerken "Alleen een deel van de
    zaakvelden delen" drew NcCheckboxRadioSwitch's primary outline glyph, r32).
    The glyph keeps its place but is hidden.
-   @spec openspec/changes/board-dialog-checkbox-native-box/specs/dialog/spec.md */
+   @spec openspec/specs/dialog/spec.md */
 .cn-dialog-board .dialog__content .checkbox-radio-switch-checkbox:not(.checkbox-radio-switch--button-variant) .checkbox-content__icon {
 	position: relative;
 	flex: none;
