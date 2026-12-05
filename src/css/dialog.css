@@ -756,7 +756,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    the normal line, as DqVolgendeStap draws "Opschorten": the row's 12px
    bottom padding plus the cell's 8px gap and a 21px label line put them
    11.6px lower (r31).
-   @spec openspec/changes/board-choice-card-fields-under-the-text/specs/dialog/spec.md */
+   @spec openspec/specs/dialog/spec.md */
 .cn-dialog-board .cn-choice-cards .cn-choice-cards__cell--with-details {
 	gap: 12px;
 }
