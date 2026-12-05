@@ -1347,7 +1347,7 @@
 
 /* `widgetProps.tone: "neutral"`: the grey person chip (DqContacten), 13px,
    12px before the name.
-   @spec openspec/changes/board-avatar-chip/specs/data-table/spec.md#requirement-a-board-avatar-cell-draws-the-initials-chip */
+   @spec openspec/changes/archive/2026-12-05-board-avatar-chip/specs/data-table/spec.md#requirement-a-board-avatar-cell-draws-the-initials-chip */
 .cn-look-board .cn-table-container--board .cn-data-table .cn-cell-renderer__avatar-initials--neutral {
 	background: var(--color-background-dark);
 	color: var(--cn-board-text-soft);
@@ -1358,7 +1358,7 @@
 /* A grey chip of 32px or less sets its initials at 12px (PqLeads' owner,
    DqUwWachtrij, PtToegangsverzoeken' requester); the 36px chip keeps 13px
    (DqContacten).
-   @spec openspec/changes/board-avatar-chip/specs/data-table/spec.md#requirement-a-board-avatar-cell-draws-the-initials-chip */
+   @spec openspec/changes/archive/2026-12-05-board-avatar-chip/specs/data-table/spec.md#requirement-a-board-avatar-cell-draws-the-initials-chip */
 .cn-look-board .cn-table-container--board .cn-data-table .cn-cell-renderer__avatar-initials--neutral.cn-cell-renderer__avatar-initials--compact {
 	font-size: 12px;
 }
