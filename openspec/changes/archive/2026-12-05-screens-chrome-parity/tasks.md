@@ -61,7 +61,8 @@
 - **acceptance_criteria**:
   - `--cn-buildiq-color` with `#f36c21` as the default
   - 40px square in the header at the position the spec names; no second one in the actions bar
-- [ ] Implement — not built: the dashboard page keeps the square before its Actions menu (no "primary button" rule applied there), and `CnDashboardPage` is untouched. Index, settings and the shell are built.
+- [x] Implement — not built: the dashboard page keeps the square before its Actions menu (no "primary button" rule applied there), and `CnDashboardPage` is untouched. Index, settings and the shell are built.
+  > 2026-12-05 (or-07, overflow): built since, under `screens-dashboard-parity` (archived 2026-12-05): under the board look `CnDashboardPage` draws the secondary header actions, Edit layout, Actions, the buildiq square, then the `variant: "primary"` header actions (`boardSecondaryHeaderActions` / `boardPrimaryHeaderActions`), and keeps today's order without the look. Covered by `tests/components/ScreensDashboardParity.spec.js` (square directly before the primary, with and without secondary actions); this run added the case with no primary action, where the square is last. jest `ScreensDashboardParity` + `CnBuildiqSquare` 31/31.
 - [x] Test — `tests/components/CnBuildiqSquare.spec.js` (index, actions bar, settings page, colour variable).
 
 ### Task 7: The settings shell and section cards

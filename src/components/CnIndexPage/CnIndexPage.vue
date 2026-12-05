@@ -10411,7 +10411,7 @@ export default {
 		 * actions bar: under the board look, when the header shows (a hidden
 		 * header or a `#header` slot keeps the square in the bar).
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-the-buildiq-square-is-one-square-everywhere
+		 * @spec openspec/specs/layout-components/spec.md#requirement-the-buildiq-square-is-one-square-everywhere
 		 * @return {boolean}
 		 */
 		buildiqInHeader() {
@@ -10422,7 +10422,7 @@ export default {
 		 * Index of the header button the buildiq square sits directly before:
 		 * the first primary one. -1 puts it after the last button.
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-the-buildiq-square-is-one-square-everywhere
+		 * @spec openspec/specs/layout-components/spec.md#requirement-the-buildiq-square-is-one-square-everywhere
 		 * @return {number}
 		 */
 		buildiqBeforeIndex() {

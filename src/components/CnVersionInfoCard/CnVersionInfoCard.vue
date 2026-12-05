@@ -158,7 +158,7 @@ export default {
 		 * the `cnLook` that CnAppRoot provides. Under `board` the facts are a
 		 * two-column list and the actions sit in a footer row.
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-the-version-card-takes-the-board-facts-and-footer
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-version-card-takes-the-board-facts-and-footer
 		 */
 		look: {
 			type: String,

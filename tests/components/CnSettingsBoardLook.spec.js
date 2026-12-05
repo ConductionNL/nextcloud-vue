@@ -5,9 +5,9 @@
  * The admin settings shell, section cards and version card under the board
  * look. Without the look they render as before.
  *
- * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-the-admin-settings-shell-takes-the-board-header
- * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-settings-sections-are-cards-in-a-grid
- * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-the-version-card-takes-the-board-facts-and-footer
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-settings-shell-takes-the-board-header
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-settings-sections-are-cards-in-a-grid
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-version-card-takes-the-board-facts-and-footer
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn(), put: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))
