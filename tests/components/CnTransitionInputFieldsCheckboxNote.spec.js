@@ -5,7 +5,7 @@
  * A note under a switch (DqVolgendeStap "Herinner de verzoeker als het
  * antwoord uitblijft"), as a text field already carries one.
  *
- * @spec openspec/changes/transition-checkbox-note/specs/transition-checkbox-note/spec.md#requirement-a-switch-input-can-carry-a-note
+ * @spec openspec/changes/archive/2026-12-05-transition-checkbox-note/specs/transition-checkbox-note/spec.md#requirement-a-switch-input-can-carry-a-note
  */
 import { mount } from '@vue/test-utils'
 import CnTransitionInputFields from '../../src/components/CnTransitionInputFields/CnTransitionInputFields.vue'

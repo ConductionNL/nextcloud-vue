@@ -24,3 +24,14 @@ The `share-list` widget SHALL read `content.url` (`{objectId}` filled) and SHALL
 ### Requirement: Revoking a share says a refusal in the card
 
 Revoke SHALL be offered for a share that is not revoked and whose `revocable` field is not false, and only with `content.revoke.url`. It SHALL run as an `api-call` (`{field}` placeholders from the row, method default `DELETE`) through the page dispatcher with `noticeInline: 'error'`, so a refusal shows in the card in the server's words and the row stays; a revoke that lands SHALL read the list again.
+
+#### Scenario: The server refuses a revoke
+
+- **GIVEN** an active share with a link and `content.revoke.url` set
+- **WHEN** the person chooses Revoke and the server answers with a refusal
+- **THEN** the card shows the server's message and the row stays in the list
+
+#### Scenario: A revoked share offers no Revoke
+
+- **GIVEN** a share whose status is revoked, or whose `revocable` is false
+- **THEN** its row offers no Revoke button
