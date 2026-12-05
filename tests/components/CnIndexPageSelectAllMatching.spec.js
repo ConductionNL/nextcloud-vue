@@ -116,6 +116,17 @@ describe('CnIndexPage built-in bulk edits', () => {
 		expect(stripIds(wrapper)).toEqual(['run-step'])
 	})
 
+	it('reads the catalogue when the page asks for a bulk edit only after mounting', async () => {
+		const wrapper = await mountPage({})
+		expect(axios.get).not.toHaveBeenCalled()
+
+		await wrapper.setProps({ bulkEdit: { fields: ['theme'] } })
+		await tick()
+		await tick()
+
+		expect(stripIds(wrapper)).toEqual(['edit-field'])
+	})
+
 	it('drops a host bulkActions entry that uses a reserved id', async () => {
 		const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
 		const wrapper = await mountPage({ bulkActions: [{ id: 'edit-field', label: 'Mine' }, { id: 'tag', label: 'Tag' }] })

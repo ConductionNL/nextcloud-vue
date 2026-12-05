@@ -10182,6 +10182,15 @@ export default {
 		},
 
 		/**
+		 * Whether the page asks for a built-in bulk edit.
+		 *
+		 * @return {boolean}
+		 */
+		bulkEditWanted() {
+			return this.bulkEditFields.length > 0 || this.bulkTransitions === true
+		},
+
+		/**
 		 * The built-in Change a field and Run a step entries, each only when the page asked for it
 		 * and the instance runs its bulk action.
 		 *
@@ -11292,6 +11301,18 @@ export default {
 
 		selectedIds(val) {
 			this.internalSelectedIds = [...val]
+		},
+
+		/**
+		 * A page that asks for a bulk edit after mounting (its schema arrived later, as on
+		 * OpenRegister's Tables page) reads the bulk catalogue then.
+		 *
+		 * @param {boolean} wanted Whether a built-in bulk edit is asked for.
+		 */
+		bulkEditWanted(wanted) {
+			if (wanted && this.bulkCatalogueIds === null) {
+				this.loadBulkCatalogue()
+			}
 		},
 
 		/**
@@ -15879,7 +15900,7 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async loadBulkCatalogue() {
-			if (this.bulkEditFields.length === 0 && this.bulkTransitions !== true) {
+			if (!this.bulkEditWanted) {
 				return
 			}
 			this.bulkCatalogueIds = await useBulkJob().actionIds()
