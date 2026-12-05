@@ -1102,7 +1102,7 @@ export default {
 		 * @param {string|Array<string>} templates The template or templates, in order.
 		 * @param {object} entry The entry.
 		 * @return {string}
-		 * @spec openspec/changes/organisation-page-template/specs/field-list/spec.md#requirement-a-table-column-can-be-a-template
+		 * @spec openspec/specs/field-list/spec.md
 		 */
 		fillFirst(templates, entry) {
 			for (const template of (Array.isArray(templates) ? templates : [templates])) {
