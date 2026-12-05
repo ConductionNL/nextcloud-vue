@@ -2,9 +2,9 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 11 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 19 files reached through imports.
 
-Through: `CnEmailPicker`.
+Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnEmailPicker`, `CnIndexPage`.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 

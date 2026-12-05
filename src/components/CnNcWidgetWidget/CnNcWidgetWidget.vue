@@ -135,7 +135,7 @@ function getDashboardGlobal() {
  * no `widgetId` is configured the widget renders an empty state and never hits
  * the network.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnNcWidgetWidget',

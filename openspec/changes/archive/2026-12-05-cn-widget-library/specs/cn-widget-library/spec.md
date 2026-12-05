@@ -34,7 +34,7 @@ The registry SHALL let a consuming app add a new widget type or override a built
 
 ### Requirement: CnAddWidgetModal hosts the type picker and per-type sub-form
 
-The library SHALL provide `CnAddWidgetModal` as an isolated modal under `src/modals/` that renders a type `<select>` (filtered to `listWidgetTypes()`), mounts the active type's sub-form via `<component :is>`, and emits `submit({ type, content })` for the parent to persist, performing NO API and NO grid operations itself.
+The library SHALL provide `CnAddWidgetModal` as an isolated modal under `src/dialogs/` that renders a type `<select>` (filtered to `listWidgetTypes()`), mounts the active type's sub-form via `<component :is>`, and emits `submit({ type, content })` for the parent to persist, performing NO API and NO grid operations itself.
 
 #### Scenario: Create mode shows the type picker
 - **WHEN** `CnAddWidgetModal` opens with no `editingWidget` and no `preselectedType`
@@ -115,7 +115,7 @@ The library SHALL export the `CnMenuItemEditor`, `CnTextTableEditor`, and `CnNcW
 
 ### Requirement: Portable content widgets move with config schemas intact
 
-The library SHALL move the thirteen app-coupling-free content widgets — label, text, image, link, divider, header, quicklinks, video, news, container, tile, menu, and links — to `Cn<Name>Widget` renderers and `Cn<Name>WidgetForm` forms, registered in the shared registry with their original `type` keys and `defaultContent` shapes unchanged, usable in any app with no app dependency.
+The library SHALL move the twelve app-coupling-free content widgets — label, text, image, link, divider, header, quicklinks, video, container, tile, menu, and links — to `Cn<Name>Widget` renderers and `Cn<Name>WidgetForm` forms, registered in the shared registry with their original `type` keys and `defaultContent` shapes unchanged, usable in any app with no app dependency.
 
 #### Scenario: Label widget renders and is configurable anywhere
 - **WHEN** any consuming app renders a `label` placement and opens it in `CnAddWidgetModal`
@@ -131,11 +131,15 @@ The library SHALL move the thirteen app-coupling-free content widgets — label,
 
 #### Scenario: Tile widget reads new and legacy shapes
 - **WHEN** a `tile` placement created via the inline `content.{...}` shape and one carrying legacy flat `tile*` columns are both rendered
-- **THEN** `CnTileWidget` renders both without a migration step
+- **THEN** `CnDashTileWidget` renders both without a migration step (the `tile` type is named `CnDashTileWidget` / `CnDashTileWidgetForm` because `CnTileWidget` is the library's existing quick-access tile)
 
 #### Scenario: Remaining portable widgets register unchanged
-- **WHEN** image, link, divider, header, quicklinks, video, news, menu, and links placements are rendered and edited in any app
+- **WHEN** image, link, divider, header, quicklinks, video, menu, and links placements are rendered and edited in any app
 - **THEN** each resolves to its `Cn<Name>Widget` / `Cn<Name>WidgetForm` pair with its original `defaultContent` shape and no app coupling
+
+#### Scenario: News stays with LaunchPad
+- **WHEN** a consuming app looks for a `news` (RSS/Atom) widget in the library
+- **THEN** there is none: the feed is fetched server-side through LaunchPad's own endpoint, which a library renderer cannot reach, so LaunchPad keeps and registers `news` itself
 
 ### Requirement: NC-integration-coupled widgets degrade gracefully
 
@@ -157,6 +161,10 @@ The library SHALL move the four Nextcloud-app-coupled widgets — files (Files),
 - **WHEN** `CnNcWidgetWidget` mounts a Nextcloud Dashboard widget
 - **THEN** it reads the Nextcloud `OCA.Dashboard` global for the native path and the Nextcloud dashboard OCS endpoint for the API path, imports NO LaunchPad service, and degrades to an empty state when neither is available
 
+#### Scenario: nc-widget is offered in the add-widget picker
+- **WHEN** `CnAddWidgetModal` lists the addable types
+- **THEN** `nc-widget` is among them, with `CnNcDashboardWidgetForm` (widget picker and vertical or horizontal display mode) as its form
+
 ### Requirement: Spend-analytics widget is data-source-decoupled
 
 The library SHALL move the `spend-analytics` widget such that its component imports NO sibling app (financeq/procest); its data source MUST be supplied by the consumer via a `dataSource` prop or a `provide`d injection key exposing `fetchSummary` / `fetchVendorCommitments` / `fetchNarrative`, and the `requires.graphql` declaration MUST remain a soft metadata hint that is never promoted to `manifest.dependencies`.
@@ -175,15 +183,15 @@ The library SHALL move the `spend-analytics` widget such that its component impo
 
 ### Requirement: Widget style editor and visibility rules move as isolated modals
 
-The library SHALL move the widget style editor and the widget visibility-rules surface to `CnWidgetStyleEditorModal` and `CnWidgetVisibilityRulesModal`, each in its own file under `src/modals/`, reusing the existing `CnWidgetWrapper` for widget header/title/actions chrome rather than introducing a duplicate wrapper component.
+The library SHALL move the widget style editor and the widget visibility-rules surface to `CnWidgetStyleEditorModal` and `CnWidgetVisibilityRulesModal`, each in its own file under `src/dialogs/`, reusing the existing `CnWidgetWrapper` for widget header/title/actions chrome rather than introducing a duplicate wrapper component.
 
 #### Scenario: Style editor is an isolated modal
 - **WHEN** a consumer opens the widget style editor
-- **THEN** `CnWidgetStyleEditorModal` renders as its own `src/modals/` file and emits its style result without inlined-modal markup in a parent
+- **THEN** `CnWidgetStyleEditorModal` renders as its own `src/dialogs/` file and emits its style result without inlined-modal markup in a parent
 
 #### Scenario: Visibility rules modal is isolated
 - **WHEN** a consumer opens the visibility-rules surface
-- **THEN** `CnWidgetVisibilityRulesModal` renders include/exclude rules (group, time-of-day, date-range, user-attribute) as its own `src/modals/` file
+- **THEN** `CnWidgetVisibilityRulesModal` renders include/exclude rules (group, time-of-day, date-range, user-attribute) as its own `src/dialogs/` file
 
 #### Scenario: Chrome reuses CnWidgetWrapper
 - **WHEN** a catalog widget renders with header and actions in a consuming context
@@ -207,7 +215,7 @@ The change SHALL preserve LaunchPad's observable behaviour by having LaunchPad i
 
 ### Requirement: New components meet library hygiene gates
 
-The library SHALL export every new component from the `src/components/index.js` and `src/index.js` barrels, ship a docs page per public export so `check:docs` passes, carry 100% prop/event/slot JSDoc so `check:jsdoc` meets its baseline, isolate every modal under `src/modals/`, use only Nextcloud CSS variables with the `cn-` class prefix, and emit all user strings through the library's own `t()`.
+The library SHALL export every new component from the `src/components/index.js` and `src/index.js` barrels, ship a docs page per public export so `check:docs` passes, carry 100% prop/event/slot JSDoc so `check:jsdoc` meets its baseline, isolate every modal under `src/dialogs/`, use only Nextcloud CSS variables with the `cn-` class prefix, and emit all user strings through the library's own `t()`.
 
 #### Scenario: Barrel and docs coverage
 - **WHEN** `npm run check:docs` runs after the move

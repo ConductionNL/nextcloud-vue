@@ -57,7 +57,7 @@ import { getIconComponent, hasRegistryIcon, isCustomIconUrl } from './widgetIcon
  *     icon picked from them renders here without its catalogue being present.
  *   - SVG path string (e.g. from CnIconBrowser) → an inline `<svg>`
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnWidgetIcon',

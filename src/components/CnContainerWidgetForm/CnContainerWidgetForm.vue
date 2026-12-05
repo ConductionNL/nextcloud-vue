@@ -62,7 +62,7 @@ const DEFAULT_CONTENT = Object.freeze({
  * an optional title. Children are managed via the container's own inner grid,
  * not this form, so `validate()` always returns an empty array.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnContainerWidgetForm',

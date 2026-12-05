@@ -290,7 +290,7 @@ function clampDays(value, fallback, min, max) {
  * offset-based: each "Load more" appends one {@link PAGE_SIZE} page. A failed
  * fetch surfaces a retryable error state rather than throwing.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnPeopleWidget',

@@ -101,7 +101,7 @@ const DEFAULT_CONTENT = Object.freeze({
  * URL and pre-computes the canonical embed URL. `validate()` returns errors
  * when the URL is empty or does not parse to a known source.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnVideoWidgetForm',

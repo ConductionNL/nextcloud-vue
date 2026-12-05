@@ -290,7 +290,7 @@ function defaultStyleConfig() {
  * object, so the parent can persist. The draft is a working copy; nothing on the
  * `widget` changes until Save (Cancel / Esc / backdrop discard the draft).
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnWidgetStyleEditorModal',
@@ -400,7 +400,7 @@ export default {
 		/**
 		 * The border styles REQ-WDG-011 names, as select options.
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 * @return {Array<{id: string, label: string}>} the options.
 		 */
 		borderStyleOptions() {
@@ -547,7 +547,7 @@ export default {
 		/**
 		 * Read a pixel field: a whole number of at least 0, else the fallback.
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 * @param {string|number} value The field value.
 		 * @param {number} fallback Used when the value is empty or not a number.
 		 * @return {number} the pixels.
