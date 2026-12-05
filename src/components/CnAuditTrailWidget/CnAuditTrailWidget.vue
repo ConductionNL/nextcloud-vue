@@ -270,7 +270,7 @@ export default {
 		/**
 		 * The actions to leave out: explicit prop → content → none.
 		 *
-		 * @spec openspec/changes/audit-trail-exclude-actions/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-events-by-action
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-events-by-action
 		 * @return {Array<string>}
 		 */
 		resolvedExcludeActions() {

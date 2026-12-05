@@ -202,7 +202,7 @@ export default {
 		 * for a history of what changed. It then reads more entries than it
 		 * shows, so the rows it leaves out do not crowd the rest away.
 		 *
-		 * @spec openspec/changes/audit-trail-exclude-actions/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-events-by-action
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-events-by-action
 		 */
 		excludeActions: { type: Array, default: () => [] },
 		/**
