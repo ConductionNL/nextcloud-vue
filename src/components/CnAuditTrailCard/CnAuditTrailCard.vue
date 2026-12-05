@@ -265,7 +265,7 @@ export default {
 		 * `actionLabels["<as>.<action>"]` first. Object scope only.
 		 *
 		 * @type {Array<{as: string, register: string, schema: string, filter?: object, limit?: number}>}
-		 * @spec openspec/changes/audit-trail-related-sources/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
 		 */
 		relatedSources: { type: Array, default: () => [] },
 		/** Shown when a `source` or `endpoint` read failed. */
@@ -477,7 +477,7 @@ export default {
 		 * source out.
 		 *
 		 * @return {Promise<Array<object>>} The entries.
-		 * @spec openspec/changes/audit-trail-related-sources/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
 		 */
 		async fetchRelatedEntries() {
 			if (this.scope !== 'object' || this.sourceUrl !== null || !this.objectId || !Array.isArray(this.relatedSources)) {
