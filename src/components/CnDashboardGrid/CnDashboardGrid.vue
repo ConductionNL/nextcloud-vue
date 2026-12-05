@@ -1495,7 +1495,7 @@ export default {
 		 * hidden cards above them and only went back on the next growth, a
 		 * visible jump that also showed below-the-fold widgets as in view.
 		 *
-		 * @spec openspec/changes/dashboard-resize-keeps-row-order/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
 		 * @return {void}
 		 */
 		keepOrderOnResize() {
