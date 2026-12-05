@@ -3,4 +3,4 @@
 - [x] 3 Manifest schema keys; docs
 - [x] 4 Bulk bar on index pages: CnIndexPage `actionsFrom` / `actionsInclude` (tests/components/CnIndexPageObjectActions.spec.js)
 - [x] 5 Row menu on index pages: `type: "object-action"` row actions (tests/components/manifestActionDispatchObjectAction.spec.js)
-- [ ] 6 CnMacrosWidget over the same list
+- [x] 6 CnMacrosWidget over the same list: `content.actionsFrom: "openregister"` (tests/components/CnMacrosWidget.spec.js)
