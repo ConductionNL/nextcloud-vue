@@ -1844,8 +1844,10 @@
 
 /* The board sets the card at the browser's normal line height: a step row is
    the 20px marker, 28px apart (DqZaak "Wat nu?"). */
+/* Square: the accent edge must not bend round a rounded corner (Ruben's
+   ban, 5 Dec 2026). */
 .cn-look-board .cn-next-step-card--board {
-	border-radius: 12px;
+	border-radius: 0;
 	gap: 16px 32px;
 	line-height: normal;
 	padding: 20px 24px 20px 28px;
