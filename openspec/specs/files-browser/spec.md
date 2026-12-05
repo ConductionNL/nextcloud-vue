@@ -349,3 +349,23 @@ A column or card field with `colorMap` SHALL look its value (or, with `colorKey`
 
 - **GIVEN** the Scan column `{ widget: "badge", colorMap: { clean: "success", infected: "error" } }` and the visibility column `{ colorKey: "level", colorMap: { restricted: "warning" } }`
 - **THEN** a clean file shows a green pill, an infected one a red pill, and a restricted file's visibility text is drawn in the warning colour
+
+### Requirement: The host chooses whether the bar has a New menu
+
+With `newMenu: false` CnFilesBrowser SHALL draw no New menu and SHALL keep the host's `headerActions` buttons and, with
+`uploadButton`, the upload button. Without the key it SHALL draw the New menu as before.
+
+#### Scenario: DqZaakDocumenten
+
+- **GIVEN** the case Files tab with `newMenu: false`, `uploadButton: true` and the request-file action in `headerActions`
+- **THEN** the bar shows "Vraag een bestand aan een partij" and "Bestanden toevoegen", and no "Nieuw"
+
+### Requirement: The host can put New folder in the bar as a button
+
+With `folderButton: true` CnFilesBrowser SHALL draw a New folder button in the bar that opens the new-folder dialog,
+also when `newMenu` is `false`. Without the key it SHALL draw no such button.
+
+#### Scenario: DqZaakDocumenten without the New menu
+
+- **GIVEN** the case Files tab with `newMenu: false` and `folderButton: true`
+- **THEN** the bar shows "Nieuwe map", and choosing it asks for the folder's name
