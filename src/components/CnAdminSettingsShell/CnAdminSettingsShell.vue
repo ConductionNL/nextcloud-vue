@@ -997,7 +997,7 @@ export default {
 		 * not empty.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/admin-shell-empty-tab-gap/specs/admin-shell-empty-tab-gap/spec.md#requirement-a-tab-without-a-panel-adds-no-space-under-the-strip
+		 * @spec openspec/specs/admin-shell-empty-tab-gap/spec.md#requirement-a-tab-without-a-panel-adds-no-space-under-the-strip
 		 */
 		openPanelIsEmpty() {
 			const open = this.tabItems.find((tab) => tab.id === this.activeTabId)
