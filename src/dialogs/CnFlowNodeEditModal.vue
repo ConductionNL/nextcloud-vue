@@ -15,6 +15,20 @@
 				{{ node.type }}
 			</p>
 
+			<!-- An incoming-webhook trigger the last save gave a new key: its
+			     address and the key, shown once (OrFlowTriggerWebhook board). -->
+			<NcNoteCard v-if="issuedHook"
+				type="warning"
+				data-testid="flow-node-webhook-secret">
+				<p>{{ t('nextcloud-vue', 'Save the key now. After you close this, it is not shown again; it is stored encrypted.') }}</p>
+				<dl class="cn-flow-node-edit__webhook">
+					<dt>{{ t('nextcloud-vue', 'Address') }}</dt>
+					<dd><code>{{ issuedHook.address }}</code></dd>
+					<dt>{{ t('nextcloud-vue', 'Key') }}</dt>
+					<dd><code>{{ issuedHook.secret }}</code></dd>
+				</dl>
+			</NcNoteCard>
+
 			<NcTextField :modelValue="draft.name"
 				:label="t('nextcloud-vue', 'Step name')"
 				:placeholder="typeLabel"
@@ -190,6 +204,7 @@ import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcDialog,
+	NcNoteCard,
 	NcSelect,
 	NcTextArea,
 	NcTextField,
@@ -239,6 +254,7 @@ export default {
 		CnCronField,
 		NcButton,
 		NcCheckboxRadioSwitch,
+		NcNoteCard,
 		NcDialog,
 		NcSelect,
 		NcTextArea,
@@ -292,6 +308,18 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The address and key the last save issued for this step, when it is
+		 * an incoming-webhook trigger that got a new key; else null.
+		 *
+		 * @spec openspec/changes/flow-calendar-and-webhook-triggers/specs/flow-engine/spec.md#requirement-an-incoming-webhook-trigger-starts-a-flow-from-a-signed-call-by-another-system
+		 * @return {{address: string, secret: string}|null} The issued hook.
+		 */
+		issuedHook() {
+			const hook = (this.store.issuedWebhookSecrets || {})[this.store.editingNodeId]
+			return hook && typeof hook.secret === 'string' ? hook : null
+		},
+
 		/**
 		 * @return {object} The node being edited. Falls back to an empty shape
 		 *   so a dialog outliving its node cannot throw mid-render.
@@ -1000,6 +1028,18 @@ export default {
 </script>
 
 <style scoped>
+.cn-flow-node-edit__webhook {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 2px 12px;
+	margin: 8px 0 0;
+}
+
+.cn-flow-node-edit__webhook dd {
+	margin: 0;
+	word-break: break-all;
+}
+
 .cn-flow-node-edit {
 	display: flex;
 	flex-direction: column;
