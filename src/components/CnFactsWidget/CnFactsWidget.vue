@@ -1850,7 +1850,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {string}
-		 * @spec openspec/changes/facts-reveal-from-server/specs/facts-widget/spec.md#requirement-a-masked-fact-can-be-revealed-by-the-server
+		 * @spec openspec/changes/archive/2026-12-05-facts-reveal-from-server/specs/facts-widget/spec.md#requirement-a-masked-fact-can-be-revealed-by-the-server
 		 */
 		shownValue(row) {
 			if (!row.masked || !this.revealed[row.key]) {
@@ -1866,7 +1866,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Promise<string|null>} The value, or null when it could not be read.
-		 * @spec openspec/changes/facts-reveal-from-server/specs/facts-widget/spec.md#requirement-a-masked-fact-can-be-revealed-by-the-server
+		 * @spec openspec/changes/archive/2026-12-05-facts-reveal-from-server/specs/facts-widget/spec.md#requirement-a-masked-fact-can-be-revealed-by-the-server
 		 */
 		async fetchRevealed(row) {
 			this.revealing = row.key
