@@ -1,6 +1,10 @@
 {
   "translations": {
-    "Save the key now. After you close this, it is not shown again; it is stored encrypted.": "Save the key now. After you close this, it is not shown again; it is stored encrypted.",
+    "Locked: needs the right {right}": "Locked: needs the right {right}",
+    "Locked: you may not add this step": "Locked: you may not add this step",
+    "Some items are shown at the top because you cannot see their parent.": "Some items are shown at the top because you cannot see their parent.",
+    "Parent not visible to you": "Parent not visible to you",
+    "Part of the tree could not be loaded.": "Part of the tree could not be loaded.",
     "Wait for all paths": "Wait for all paths",
     "Waits for all paths": "Waits for all paths",
     "This step runs once every incoming path has reached it.": "This step runs once every incoming path has reached it.",
@@ -2658,6 +2662,7 @@
     "Configuration (JSON)": "Configuration (JSON)",
     "For example 0 9 * * 1 — 09:00 every Monday.": "For example 0 9 * * 1 — 09:00 every Monday.",
     "GET": "GET",
+    "Not valid JSON ({error}), so the configuration keeps its previous value.": "Not valid JSON ({error}), so the configuration keeps its previous value.",
     "Not valid JSON, so this option keeps its previous value.": "Not valid JSON, so this option keeps its previous value.",
     "Pick a user…": "Pick a user…",
     "Pick one…": "Pick one…",
@@ -3115,10 +3120,7 @@
     "Path: {path}": "Path: {path}",
     "Last read {time}": "Last read {time}",
     "Not read yet": "Not read yet",
-    "Some items are shown at the top because you cannot see their parent.": "Some items are shown at the top because you cannot see their parent.",
-    "Parent not visible to you": "Parent not visible to you",
-    "Part of the tree could not be loaded.": "Part of the tree could not be loaded.",
-    "Not valid JSON ({error}), so the configuration keeps its previous value.": "Not valid JSON ({error}), so the configuration keeps its previous value."
+    "Save the key now. After you close this, it is not shown again; it is stored encrypted.": "Save the key now. After you close this, it is not shown again; it is stored encrypted."
   },
   "plurals": {
     "{count} member": [
