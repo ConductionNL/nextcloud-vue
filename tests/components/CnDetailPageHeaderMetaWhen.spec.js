@@ -7,7 +7,7 @@
  * `{ when, text }` entries and the first whose condition holds for the record
  * replaces `headerMeta`.
  *
- * @spec openspec/changes/header-meta-when/specs/detail-page/spec.md#requirement-a-header-line-can-depend-on-the-record
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-header-line-can-depend-on-the-record
  */
 const { mount } = require('@vue/test-utils')
 const CnDetailPage = require('../../src/components/CnDetailPage/CnDetailPage.vue').default

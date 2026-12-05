@@ -6,7 +6,7 @@
  * "Hierna" side card sits on the board's near-white ground, and its title
  * runs at line height 1.2.
  *
- * @spec openspec/changes/features-board-board-details/specs/features-board-board-details/spec.md#requirement-the-features-board-draws-the-boards-side-card-and-actions-control
+ * @spec openspec/specs/features-board-board-details/spec.md#requirement-the-features-board-draws-the-boards-side-card-and-actions-control
  */
 const fs = require('fs')
 const path = require('path')

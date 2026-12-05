@@ -6,7 +6,7 @@
  * total, `{count:<field>=<value>}` the loaded rows whose field reads that value,
  * `{sum:<field>}` the sum of that field over the loaded rows.
  *
- * @spec openspec/changes/widget-header-subtitle-counts/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
+ * @spec openspec/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
  */
 import { fillCountLabel } from '../../src/utils/fillCountLabel.js'
 

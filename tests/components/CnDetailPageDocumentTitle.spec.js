@@ -5,7 +5,7 @@
  * CnDetailPage reports its record's display name for the tab title through
  * CnPageRenderer's `cnDocumentTitle`, and only there (REQ-PGT-002).
  *
- * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-a-detail-page-names-its-record-req-pgt-002
+ * @spec openspec/specs/page-titles/spec.md#requirement-a-detail-page-names-its-record-req-pgt-002
  */
 import { mount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

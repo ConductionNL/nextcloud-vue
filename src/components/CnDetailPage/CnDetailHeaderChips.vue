@@ -12,7 +12,7 @@
   in mono when it does not resolve. Each chip reads "Title: value" to a screen
   reader, and the row prints as plain text.
 
-  @spec openspec/changes/detail-header-field-chips/specs/detail-page-header/spec.md
+  @spec openspec/specs/detail-page-header/spec.md
 -->
 
 <template>
@@ -194,7 +194,7 @@ export default {
 		/**
 		 * Build one chip, or null when its value is empty.
 		 *
-		 * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-a-header-chip-can-show-the-step-progress
+		 * @spec openspec/specs/step-progress/spec.md#requirement-a-header-chip-can-show-the-step-progress
 		 * @param {object} entry The normalised entry.
 		 * @param {object} obj The object.
 		 * @return {object|null} The chip view model.

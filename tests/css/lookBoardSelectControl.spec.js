@@ -9,7 +9,7 @@
  * DqZaakHistorie). A board dialog keeps its own field rules. Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-select-control/specs/board-select-control/spec.md#requirement-a-board-select-is-the-boards-control
+ * @spec openspec/specs/board-select-control/spec.md#requirement-a-board-select-is-the-boards-control
  */
 const fs = require('fs')
 const path = require('path')

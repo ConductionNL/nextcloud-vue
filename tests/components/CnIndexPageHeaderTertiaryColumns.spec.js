@@ -5,7 +5,7 @@
  * Header buttons as text buttons (`variant: "tertiary"`) and the column
  * chooser beside the title (`action: "columns"`).
  *
- * @spec openspec/changes/index-header-tertiary-and-columns/specs/index-header/spec.md
+ * @spec openspec/specs/index-header/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

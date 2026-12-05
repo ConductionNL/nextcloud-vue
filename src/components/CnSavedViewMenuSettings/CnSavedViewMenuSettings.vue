@@ -192,7 +192,7 @@ function filterParams(state) {
  * section of its user settings dialog; an app with a dialog of its own can
  * mount it inside an NcAppSettingsSection.
  *
- * @spec openspec/changes/saved-view-menu-settings/specs/saved-view-menu-settings/spec.md#requirement-a-user-orders-and-picks-the-views-in-their-menu
+ * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-a-user-orders-and-picks-the-views-in-their-menu
  */
 export default {
 	name: 'CnSavedViewMenuSettings',

@@ -781,7 +781,7 @@ export default {
 		 * Whether the rows draw as the record's task table (`variant: 'table'`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
 		 */
 		isTable() {
 			return this.content.variant === 'table'
@@ -792,7 +792,7 @@ export default {
 		 * (`variant: 'focus'`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-the-first-open-task-can-be-worked-on-in-place
+		 * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-the-first-open-task-can-be-worked-on-in-place
 		 */
 		isFocus() {
 			return this.content.variant === 'focus'
@@ -823,7 +823,7 @@ export default {
 		 * than in the card header (`viewAllPlacement: "footer"`, DqZaakTaken).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/tasks-table-board-options/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
 		 */
 		linkInFooter() {
 			return this.isTable && this.content.viewAllPlacement === 'footer'
@@ -833,7 +833,7 @@ export default {
 		 * The table's footer link, with `viewAllPlacement: "footer"`.
 		 *
 		 * @return {{to: object, label: string}|null}
-		 * @spec openspec/changes/tasks-table-board-options/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
 		 */
 		footerViewAll() {
 			return this.linkInFooter ? this.focusViewAll : null
@@ -844,7 +844,7 @@ export default {
 		 * (`{ active: "purple" }`), or null.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/tasks-table-board-options/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
 		 */
 		stateColors() {
 			const map = this.content.stateColors
@@ -885,7 +885,7 @@ export default {
 		 * `claimCapabilityUrl`, else what it answered (false until it did).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-claim-follows-a-capability
+		 * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-claim-follows-a-capability
 		 */
 		claimAvailable() {
 			const url = this.content.claimCapabilityUrl
@@ -900,7 +900,7 @@ export default {
 		 * in due order as the endpoint sorted them.
 		 *
 		 * @return {Array<object>} The rows.
-		 * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
 		 */
 		tableRows() {
 			const kept = this.rows.filter((task) => Object.entries(this.headFilters).every(([key, values]) => values.length === 0 || values.includes(this.headValue(task, key))))
@@ -929,7 +929,7 @@ export default {
 		 * The table's summary for the card header: "1 open, 3 done · sorted by deadline".
 		 *
 		 * @return {string} The line.
-		 * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
 		 */
 		summaryLabel() {
 			const open = this.rows.filter((task) => task.isTerminal !== true).length
@@ -946,7 +946,7 @@ export default {
 		 * summary under the title and the "New task" action.
 		 *
 		 * @return {object} The header.
-		 * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
 		 */
 		header() {
 			// The focus card draws its "View all" under the list itself, so it
@@ -1261,7 +1261,7 @@ export default {
 		 *
 		 * @param {object} task The task row.
 		 * @return {string}
-		 * @spec openspec/changes/tasks-table-board-options/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
 		 */
 		dueDate(task) {
 			const at = new Date(task?.dueAt ?? '')
@@ -1296,7 +1296,7 @@ export default {
 		 *
 		 * @param {object} task The task row.
 		 * @return {boolean}
-		 * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
 		 */
 		canCompleteRow(task) {
 			if (task.isTerminal === true || this.canClaim(task)) {
@@ -1436,7 +1436,7 @@ export default {
 		 *
 		 * @param {object} task The task row.
 		 * @return {string} The badge variant.
-		 * @spec openspec/changes/tasks-state-variants/specs/tasks-state-variants/spec.md#requirement-a-task-status-pill-can-take-its-tone-from-its-state
+		 * @spec openspec/specs/tasks-state-variants/spec.md#requirement-a-task-status-pill-can-take-its-tone-from-its-state
 		 */
 		stateVariant(task) {
 			const map = this.content && this.content.stateVariants
@@ -1506,7 +1506,7 @@ export default {
 		 * Post the create form as an open task on the record, then refetch.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
 		 */
 		async createTask() {
 			const title = this.newTitle.trim()
@@ -1617,7 +1617,7 @@ export default {
 		 * @param {string} verb The lifecycle verb.
 		 * @param {object} body The verb body.
 		 * @return {Promise<void>} Resolves when the verb settled.
-		 * @spec openspec/changes/tasks-widget-cancel-url/specs/tasks-widget-cancel-url/spec.md#requirement-cancel-posts-to-the-app-route-when-one-is-set
+		 * @spec openspec/specs/tasks-widget-cancel-url/spec.md#requirement-cancel-posts-to-the-app-route-when-one-is-set
 		 */
 		async postVerb(task, verb, body) {
 			const uuid = String(task.uuid || '')
@@ -1651,7 +1651,7 @@ export default {
 		 * worse than none.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-claim-follows-a-capability
+		 * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-claim-follows-a-capability
 		 */
 		async loadClaimCapability() {
 			const url = this.content.claimCapabilityUrl
@@ -1706,7 +1706,7 @@ export default {
 		 *
 		 * @param {object} task The task row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-the-first-open-task-can-be-worked-on-in-place
+		 * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-the-first-open-task-can-be-worked-on-in-place
 		 */
 		async completeInPlace(task) {
 			if (this.busy) {
@@ -1764,7 +1764,7 @@ export default {
 		 *
 		 * @param {object} task The task row.
 		 * @return {boolean}
-		 * @spec openspec/changes/task-widget-delegate/specs/task-widget-delegate/spec.md#requirement-the-tasks-widget-offers-delegation-on-the-viewers-own-open-task
+		 * @spec openspec/specs/task-widget-delegate/spec.md#requirement-the-tasks-widget-offers-delegation-on-the-viewers-own-open-task
 		 */
 		canDelegate(task) {
 			return this.content.delegate === true && this.canComplete(task)

@@ -230,7 +230,7 @@
 /* The avatar widget sets its own one line on its name and secondary line, so a
    wrapping column still cut an address under a name ("Oosthavenweg 12,
    Zuid...", DqContacten). In a wrapping cell they wrap with it.
-   @spec openspec/changes/avatar-cell-wraps/specs/data-table/spec.md#requirement-an-avatar-cell-in-a-wrapping-column-wraps-its-name-and-secondary-line */
+   @spec openspec/specs/data-table/spec.md#requirement-an-avatar-cell-in-a-wrapping-column-wraps-its-name-and-secondary-line */
 .cn-data-table td.cn-cell--wrap .cn-cell-renderer__avatar-name,
 .cn-data-table td.cn-cell--wrap .cn-cell-renderer__avatar-secondary {
 	overflow: visible;
@@ -245,7 +245,7 @@
    letter by letter ("D o e l", DqDoorlooptijd "Prestaties per zaaktype",
    240px tall). Here a wrapping column breaks between words and only breaks
    a word that is longer than the column.
-   @spec openspec/changes/fit-table-wrap-by-word/specs/fit-table-wrap-by-word/spec.md#requirement-a-wrapping-column-in-a-fitted-table-breaks-between-words */
+   @spec openspec/specs/fit-table-wrap-by-word/spec.md#requirement-a-wrapping-column-in-a-fitted-table-breaks-between-words */
 .cn-data-table--fit th.cn-cell--wrap,
 .cn-data-table--fit td.cn-cell--wrap {
 	overflow-wrap: break-word;
@@ -335,7 +335,7 @@
    "Zaken met risico" titles) wraps its text over lines instead of cutting
    it, and keeps a readable width: with `max-width: 0` the wide one-line
    cells beside it squeezed it to its padding (24px).
-   @spec openspec/changes/fit-table-wrap-column-keeps-width/specs/fit-table-wrap-column-keeps-width/spec.md#requirement-a-wrapping-growing-column-keeps-a-readable-width */
+   @spec openspec/specs/fit-table-wrap-column-keeps-width/spec.md#requirement-a-wrapping-growing-column-keeps-a-readable-width */
 .cn-data-table--fit th.cn-table-col--grow.cn-cell--wrap,
 .cn-data-table--fit td.cn-table-col--grow.cn-cell--wrap {
 	min-width: 8em;
@@ -352,7 +352,7 @@
    block`) that always starts under the line before it, and, being out of the
    flow, the cell's underline does not reach it either. The cell is a table
    cell, which contains its floats, so the row grows to hold the line.
-   @spec openspec/changes/dashboard-tile-text-fits/specs/dashboard-tile-text-fits/spec.md#requirement-the-secondary-line-of-a-narrow-tables-growing-column-sits-under-the-value */
+   @spec openspec/specs/dashboard-tile-text-fits/spec.md#requirement-the-secondary-line-of-a-narrow-tables-growing-column-sits-under-the-value */
 .cn-data-table.cn-data-table--fit td.cn-table-col--grow .cn-table-cell__secondary {
 	float: inline-start;
 	clear: both;
@@ -527,7 +527,7 @@
 /* A head label leaves its funnel 26px of the cell (24px target + 2px margin),
    so a narrow column does not push the funnel under the next head cell
    (axe target-size). The fit layout sizes such columns to content instead.
-   @spec openspec/changes/head-funnel-keeps-its-target/specs/data-table/spec.md#requirement-a-head-filter-funnel-stays-inside-its-own-cell */
+   @spec openspec/specs/data-table/spec.md#requirement-a-head-filter-funnel-stays-inside-its-own-cell */
 .cn-data-table:not(.cn-data-table--fit) th .cn-table-header__sort:has(~ .cn-table-header__filter),
 .cn-data-table:not(.cn-data-table--fit) th > span:first-child:has(~ .cn-table-header__filter) {
 	max-width: calc(100% - 26px);
@@ -710,7 +710,7 @@
    fitted column is never narrower than the grip plus the name's longest word:
    a floated grip alone does not count towards the cell's narrowest width, and
    the name split mid-word (DqZaaktypeVelden "Welstandsgebied").
-   @spec openspec/changes/fit-table-wrap-column-keeps-width/specs/fit-table-wrap-column-keeps-width/spec.md#requirement-a-reorderable-rows-name-keeps-its-words-whole */
+   @spec openspec/specs/fit-table-wrap-column-keeps-width/spec.md#requirement-a-reorderable-rows-name-keeps-its-words-whole */
 .cn-data-table td:has(> .cn-table-row__handle) > .cn-cell-renderer {
 	display: block;
 	margin-inline-start: 26px;

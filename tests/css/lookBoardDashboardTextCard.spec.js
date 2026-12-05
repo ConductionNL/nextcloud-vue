@@ -6,7 +6,7 @@
  * the card inset, just under its title, at the widget's font size. Read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-text-card/specs/board-dashboard-text-card/spec.md#requirement-a-board-dashboard-text-card-sits-at-the-card-inset-under-its-title
+ * @spec openspec/specs/board-dashboard-text-card/spec.md#requirement-a-board-dashboard-text-card-sits-at-the-card-inset-under-its-title
  */
 const fs = require('fs')
 const path = require('path')

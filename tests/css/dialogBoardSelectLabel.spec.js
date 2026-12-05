@@ -10,7 +10,7 @@
  * DqZaakSamenwerken: the labels under the selects above them). The select
  * now makes the room. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-dialog-select-label-room/specs/board-dialog-select-label-room/spec.md#requirement-a-board-dialog-select-makes-room-for-its-raised-label
+ * @spec openspec/specs/board-dialog-select-label-room/spec.md#requirement-a-board-dialog-select-makes-room-for-its-raised-label
  */
 const fs = require('fs')
 const path = require('path')

@@ -331,7 +331,7 @@ export default {
 		 * picker). When true (the default, for hosts without a picker of their
 		 * own) the select shows in create mode unless `preselectedType` pins it.
 		 *
-		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 * @spec openspec/specs/widget-config-dialog-board/spec.md
 		 */
 		typeSelect: {
 			type: Boolean,
@@ -342,7 +342,7 @@ export default {
 		 * A short line shown above the title, e.g. the name of the dashboard the
 		 * widget is set up on (board LpWidgetInstellen). Empty: no kicker.
 		 *
-		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 * @spec openspec/specs/widget-config-dialog-board/spec.md
 		 */
 		kicker: {
 			type: String,
@@ -588,7 +588,7 @@ export default {
 		 * the page offers at least one.
 		 *
 		 * @return {boolean} true when the preset list renders.
-		 * @spec openspec/changes/buildiq-adds-page-presets/specs/buildiq-adds-page-presets/spec.md
+		 * @spec openspec/specs/buildiq-adds-page-presets/spec.md
 		 */
 		showPresets() {
 			return this.showTypeSelect && this.availablePresets.length > 0
@@ -631,7 +631,7 @@ export default {
 		 * (registry `ownsBackground`), so the Appearance section does not repeat it.
 		 *
 		 * @return {boolean} true when the sub-form owns the background.
-		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 * @spec openspec/specs/widget-config-dialog-board/spec.md
 		 */
 		activeTypeOwnsBackground() {
 			const entry = getWidgetTypeEntry(this.state.type)
@@ -643,7 +643,7 @@ export default {
 		 * `ownsIcon`), so the Appearance section does not repeat it.
 		 *
 		 * @return {boolean} true when the sub-form owns the icon.
-		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 * @spec openspec/specs/widget-config-dialog-board/spec.md
 		 */
 		activeTypeOwnsIcon() {
 			const entry = getWidgetTypeEntry(this.state.type)
@@ -656,7 +656,7 @@ export default {
 		 * window's one Appearance section and the modal adds none.
 		 *
 		 * @return {boolean} true when the form owns title, background and icon.
-		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 * @spec openspec/specs/widget-config-dialog-board/spec.md
 		 */
 		activeTypeOwnsAppearance() {
 			return this.activeTypeOwnsTitle && this.activeTypeOwnsBackground && this.activeTypeOwnsIcon
@@ -678,7 +678,7 @@ export default {
 		 * when its registry entry sets `preview`, else null (no section).
 		 *
 		 * @return {object|null} the renderer component, or null.
-		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 * @spec openspec/specs/widget-config-dialog-board/spec.md
 		 */
 		previewRenderer() {
 			const entry = getWidgetTypeEntry(this.state.type)
@@ -700,7 +700,7 @@ export default {
 		 * known yet.
 		 *
 		 * @return {string} the localised modal title.
-		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 * @spec openspec/specs/widget-config-dialog-board/spec.md
 		 */
 		modalTitle() {
 			const type = this.state.type || this.editingWidget?.type
@@ -716,7 +716,7 @@ export default {
 		 *
 		 * @return {string} the localised submit label.
 		 *
-		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 * @spec openspec/specs/widget-config-dialog-board/spec.md
 		 */
 		submitLabel() {
 			if (this.submitting) {
@@ -1132,7 +1132,7 @@ export default {
 		 *
 		 * @param {{ id: string, kind: string, label: string, widget: object }} preset The picked preset.
 		 * @return {void}
-		 * @spec openspec/changes/buildiq-adds-page-presets/specs/buildiq-adds-page-presets/spec.md
+		 * @spec openspec/specs/buildiq-adds-page-presets/spec.md
 		 */
 		onPresetPick(preset) {
 			const widget = preset && preset.widget && typeof preset.widget === 'object' ? preset.widget : {}

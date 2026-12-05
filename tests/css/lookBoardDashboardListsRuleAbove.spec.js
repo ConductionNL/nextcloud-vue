@@ -6,7 +6,7 @@
  * first included, and not under the last (DqMijnWerk "Mijn taken", "Mijn
  * archiefbeoordelingen"). Read from the stylesheet.
  *
- * @spec openspec/changes/board-dashboard-lists-rule-above/specs/board-dashboard-lists-rule-above/spec.md#requirement-a-dashboard-task-or-decision-list-rules-above-every-row
+ * @spec openspec/specs/board-dashboard-lists-rule-above/spec.md#requirement-a-dashboard-task-or-decision-list-rules-above-every-row
  */
 const fs = require('fs')
 const path = require('path')

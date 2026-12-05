@@ -47,9 +47,9 @@ function countOf(token, total, rows) {
  * @param {number} total The list's total.
  * @param {Array<object>} rows The loaded rows.
  * @return {string} The text.
- * @spec openspec/changes/widget-header-subtitle-counts/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
- * @spec openspec/changes/list-header-sum-token/specs/list-header-sum-token/spec.md#requirement-a-list-header-can-say-the-sum-of-a-field
- * @spec openspec/changes/list-header-word-forms/specs/list-header-word-forms/spec.md#requirement-a-list-header-count-can-pick-its-word-form
+ * @spec openspec/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
+ * @spec openspec/specs/list-header-sum-token/spec.md#requirement-a-list-header-can-say-the-sum-of-a-field
+ * @spec openspec/specs/list-header-word-forms/spec.md#requirement-a-list-header-count-can-pick-its-word-form
  */
 export function fillCountLabel(label, total, rows) {
 	return String(label).replace(TOKEN, (match, token, forms) => {

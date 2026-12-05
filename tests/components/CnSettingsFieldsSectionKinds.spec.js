@@ -8,8 +8,8 @@
  * note, a heading and an action button; and the section options savedMessage,
  * reloadAfterSave, autoSave and bare.
  *
- * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-a-field-can-depend-on-another
- * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-a-status-note-and-an-action-sit-between-the-fields
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-field-can-depend-on-another
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-status-note-and-an-action-sit-between-the-fields
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

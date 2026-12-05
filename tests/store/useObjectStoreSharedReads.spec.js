@@ -6,8 +6,8 @@
  * list (two reference selects on pipelinq's Sales dashboard), and a schema a
  * list widget reads outside the store while a form widget asks the store.
  *
- * @spec openspec/changes/options-and-schema-reads-shared/specs/object-store/spec.md#requirement-the-same-options-list-asked-twice-at-once-is-read-once
- * @spec openspec/changes/options-and-schema-reads-shared/specs/object-store/spec.md#requirement-a-schema-read-outside-the-store-is-shared-with-it
+ * @spec openspec/specs/object-store/spec.md#requirement-the-same-options-list-asked-twice-at-once-is-read-once
+ * @spec openspec/specs/object-store/spec.md#requirement-a-schema-read-outside-the-store-is-shared-with-it
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { createObjectStore, readSchemaShared } from '../../src/store/useObjectStore.js'

@@ -50,7 +50,7 @@ import { normalizeStages } from '../CnStagesWidget/stagesModel.js'
  * off the record. The record's `config.currentField` (default `status`) names
  * the current step.
  *
- * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-a-list-column-can-show-the-step-progress
+ * @spec openspec/specs/step-progress/spec.md#requirement-a-list-column-can-show-the-step-progress
  */
 export default {
 	name: 'CnStepProgress',

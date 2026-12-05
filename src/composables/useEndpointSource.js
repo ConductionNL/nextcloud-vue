@@ -473,7 +473,7 @@ export function useEndpointSource(source, options) {
 	 *   when it failed, `undefined` when there was nothing to read or a newer
 	 *   read took over. A page refresh (`autoRefresh`) reads this through
 	 *   `waitUntil` to tell a failing page from a quiet one.
-	 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-says-when-its-data-may-be-outdated
+	 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-says-when-its-data-may-be-outdated
 	 */
 	async function load(force, refresh) {
 		const cfg = read(source)

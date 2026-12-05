@@ -6,7 +6,7 @@
  * "Gemiddeld | Mediaan" switch picks `phaseDays.mean` or `phaseDays.median`
  * out of one response).
  *
- * @spec openspec/changes/dashboard-board-termijnen/specs/dashboard-page/spec.md#requirement-a-page-filter-as-a-segmented-group-on-the-description-line
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-page-filter-as-a-segmented-group-on-the-description-line
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

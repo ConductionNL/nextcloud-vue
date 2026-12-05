@@ -7,7 +7,7 @@
  * in warning. The library had six tones and no way to declare the colours
  * on a manifest column, so every pipelinq pill rendered the same grey.
  *
- * @spec openspec/changes/screens-cell-pill-parity/specs/cell-pill-tones/spec.md
+ * @spec openspec/specs/cell-pill-tones/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const fs = require('fs')

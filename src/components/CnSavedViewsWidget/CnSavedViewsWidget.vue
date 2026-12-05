@@ -342,7 +342,7 @@ export default {
 		 * read says so; a failed count only leaves that view without one.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/screens-own-saved-views/specs/own-saved-views/spec.md#requirement-a-dashboard-lists-the-readers-own-saved-views
+		 * @spec openspec/specs/own-saved-views/spec.md#requirement-a-dashboard-lists-the-readers-own-saved-views
 		 */
 		async load() {
 			this.loading = true

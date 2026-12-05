@@ -141,7 +141,7 @@ export default {
 		 * Whether the options draw as a compact list (`variant: "list"`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/screens-radio-cards-list/specs/radio-cards/spec.md#requirement-radio-cards-can-draw-as-a-compact-list
+		 * @spec openspec/specs/radio-cards/spec.md#requirement-radio-cards-can-draw-as-a-compact-list
 		 */
 		isList() {
 			return this.content.variant === 'list'

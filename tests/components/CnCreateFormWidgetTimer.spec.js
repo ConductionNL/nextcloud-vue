@@ -5,7 +5,7 @@
  * The `create-form` widget logs a dated number against the record of the page,
  * with or without a timer (board DqZaak "Uren registreren").
  *
- * @spec openspec/changes/create-form-date-number-timer/specs/create-form-date-number-timer/spec.md
+ * @spec openspec/specs/create-form-date-number-timer/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 

@@ -5,7 +5,7 @@
  * A record-list footnote that reads its own source: DqTenant's "Historie"
  * card lists audit events and ends with the subscription's reference.
  *
- * @spec openspec/changes/record-list-footnote-own-source/specs/record-list/spec.md#requirement-a-record-list-footnote-can-read-its-own-source
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-footnote-can-read-its-own-source
  */
 var mockGet = jest.fn()
 

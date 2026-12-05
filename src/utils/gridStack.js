@@ -65,7 +65,7 @@ export function readGridGeometry(items) {
  * pipelinq's size-to-content banner grew from two rows to three, the
  * full-width card under the stat tiles landed below the lists.
  *
- * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
  * The growing item is never among the items it moves, also when `nodes`
  * holds another reference to it (a proxy of the same node, matched by `el`).
  *
@@ -106,7 +106,7 @@ export function planGrowth(nodes, node, h) {
  * the shorter one (DqMijnWerk, DqMijnTeam). A clear item moved earlier counts
  * for a later clear row.
  *
- * @spec openspec/changes/dashboard-clear-row/specs/dashboard-grid/spec.md
+ * @spec openspec/specs/dashboard-grid/spec.md
  * @param {Array<{x: number, y: number, w: number, h: number, row: number, clear: boolean}>} nodes The grid's items, each with its layout row (`row`) and whether it clears (`clear`).
  * @return {Array<{node: object, y: number}>} The clear items to move and their new row, top first.
  */
@@ -139,7 +139,7 @@ export function planClearRows(nodes) {
  * go (dossiq's supervision plan on a year change drew its schedule above the
  * forecast).
  *
- * @spec openspec/changes/dashboard-shown-card-under-grown-cells/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
  * @param {Array<{x: number, y: number, w: number, h: number, row: number}>} nodes The grid's cards, each with its layout row in grid rows (`row`).
  * @param {number} columns The grid's column count.
  * @return {{down: Array<{node: object, y: number}>, up: Array<{node: object, y: number}>}} The moves: down bottom-most first, then up top-most first.
@@ -176,7 +176,7 @@ export function planRowOrder(nodes, columns) {
  * row, and the tallest card itself, keep their own height (null), so the
  * tallest still follows its content.
  *
- * @spec openspec/changes/dashboard-row-same-height/specs/dashboard-grid/spec.md
+ * @spec openspec/specs/dashboard-grid/spec.md
  * @param {Array<{row: number, height: number}>} cards The cards, each with its layout row and its content height in pixels.
  * @return {Array<number|null>} Per card, the height to stretch to, or null.
  */

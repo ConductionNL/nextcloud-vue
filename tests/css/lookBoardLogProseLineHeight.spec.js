@@ -7,7 +7,7 @@
  * 61.6; probed on :8080 with the rule injected: 63.6, the remaining 2px is
  * the cell padding 11 vs 10). Read from the stylesheet.
  *
- * @spec openspec/changes/board-log-table-prose-line-height/specs/board-log-table-prose-line-height/spec.md
+ * @spec openspec/specs/board-log-table-prose-line-height/spec.md
  */
 const fs = require('fs')
 const path = require('path')

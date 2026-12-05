@@ -142,7 +142,7 @@ export default {
 		/**
 		 * A row's value map: its own `values`, else the widget's.
 		 *
-		 * @spec openspec/changes/screens-switch-value-map/specs/switch-rows/spec.md#requirement-a-switch-can-read-and-write-a-value-map
+		 * @spec openspec/specs/switch-rows/spec.md#requirement-a-switch-can-read-and-write-a-value-map
 		 * @param {object} row The row.
 		 * @return {object|undefined} The declared `values`.
 		 */

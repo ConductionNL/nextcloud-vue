@@ -8,7 +8,7 @@
  * a related object (`labelPath`). A user id is never shown while the lookup
  * runs.
  *
- * @spec openspec/changes/fk-resolve-lookup/specs/fk-resolve-lookup/spec.md#requirement-a-reference-cell-can-look-its-record-up-by-a-property
+ * @spec openspec/specs/fk-resolve-lookup/spec.md#requirement-a-reference-cell-can-look-its-record-up-by-a-property
  */
 var mockGet = jest.fn()
 

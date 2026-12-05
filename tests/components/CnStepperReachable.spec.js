@@ -5,7 +5,7 @@
  * CnStepper is exported, and with `reachableIndex` a step after the current
  * one that was already reached stays a button (PqNieuwsbriefWizard).
  *
- * @spec openspec/changes/stepper-export-reachable/specs/wizard-dialog/spec.md
+ * @spec openspec/specs/wizard-dialog/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnStepper from '../../src/components/CnStepper/CnStepper.vue'

@@ -4,7 +4,7 @@
  *
  * A plain log's date reads in the main ink (DqZaakContact r32). Read from the stylesheet.
  *
- * @spec openspec/changes/board-log-table-date-ink/specs/board-log-table-date-ink/spec.md
+ * @spec openspec/specs/board-log-table-date-ink/spec.md
  */
 const fs = require('fs')
 const path = require('path')

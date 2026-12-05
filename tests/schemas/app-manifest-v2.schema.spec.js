@@ -1706,7 +1706,7 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 	})
 
 	/**
-	 * @spec openspec/changes/card-layout-note/specs/card-layout-note/spec.md#requirement-a-record-card-can-draw-a-toned-note-under-its-meta-line
+	 * @spec openspec/specs/card-layout-note/spec.md#requirement-a-record-card-can-draw-a-toned-note-under-its-meta-line
 	 */
 	it('accepts a card layout note with a purple or teal tone, and refuses another tone (2.151.0)', () => {
 		const page = (note) => ({ ...MINIMAL_V2, pages: [{ id: 'Cases', route: '/cases', type: 'index', title: 'Cases', config: { register: 'r', schema: 's', cardLayout: { title: 'title', note } } }] })
@@ -3039,7 +3039,7 @@ describe('app-manifest-v2: the dashboard layout panel (dashboard-layout-panel, 2
 		expect(validateManifestV2(page({ layoutPanel: true, layoutPanelLocked: [3] })).valid).toBe(false)
 	})
 
-	// @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+	// @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
 	it('declares config.autoRefresh as true or its three settings (2.202.0)', () => {
 		expect(validateManifestV2(page({ autoRefresh: true })).valid).toBe(true)
 		expect(validateManifestV2(page({ autoRefresh: { intervalSeconds: 300, staleAfterSeconds: 600, button: true } })).valid).toBe(true)
@@ -3047,7 +3047,7 @@ describe('app-manifest-v2: the dashboard layout panel (dashboard-layout-panel, 2
 		expect(validateManifestV2(page({ autoRefresh: { every: 5 } })).valid).toBe(false)
 	})
 
-	// @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
+	// @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
 	it('declares config.notificationsBadge as true or an app id (2.203.0)', () => {
 		expect(validateManifestV2(page({ notificationsBadge: true })).valid).toBe(true)
 		expect(validateManifestV2(page({ notificationsBadge: 'pipelinq' })).valid).toBe(true)

@@ -6,7 +6,7 @@
  * and draws no "Weergave opslaan" in the toolbar. When the page header
  * carries a save-view button, the toolbar leaves its own Save view out.
  *
- * @spec openspec/changes/saved-views-hide-toolbar-save/specs/saved-views/spec.md
+ * @spec openspec/specs/saved-views/spec.md
  */
 
 jest.mock('@nextcloud/l10n', () => ({

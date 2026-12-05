@@ -7,7 +7,7 @@
  * search page opts in with `kindAsText`; each kind names its rows with
  * `rowLabel`, a template on the found object.
  *
- * @spec openspec/changes/search-kind-as-text/specs/search-kind-as-text/spec.md
+ * @spec openspec/specs/search-kind-as-text/spec.md
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

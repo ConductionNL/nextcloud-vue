@@ -6,7 +6,7 @@
  * design D7): on mount while online and on each `online` event, limited to
  * the register and schema pairs its offline forms write.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

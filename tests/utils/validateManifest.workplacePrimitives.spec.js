@@ -9,7 +9,7 @@
  * The validator is compiled from the schema (`npm run build:validators`), so
  * these fail when the schema and the components drift apart.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md
  */
 
 import v1Schema from '../../src/schemas/app-manifest.schema.json'

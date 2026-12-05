@@ -170,7 +170,7 @@ export default {
 		 * boards draw the version card. Set to `false` to keep it one card in
 		 * the grid. Without the board look it has no effect.
 		 *
-		 * @spec openspec/changes/board-version-card-full-width/specs/settings-board-look/spec.md#requirement-the-board-version-card-spans-the-settings-grid
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-spans-the-settings-grid
 		 */
 		wide: {
 			type: Boolean,
@@ -223,7 +223,7 @@ export default {
 		 * Board look: draw the "Application name" row (PqBeheer does,
 		 * dossiq's boards name the app in the description instead).
 		 *
-		 * @spec openspec/changes/version-card-board-compact/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
 		 */
 		showAppName: {
 			type: Boolean,
@@ -234,7 +234,7 @@ export default {
 		 * Board look: draw a rule between the facts and the buttons (PqBeheer
 		 * does, dossiq's boards do not).
 		 *
-		 * @spec openspec/changes/version-card-board-compact/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
 		 */
 		actionsDivider: {
 			type: Boolean,
@@ -247,7 +247,7 @@ export default {
 		 * date" button among the buttons (PqBeheer). The update button still
 		 * shows while an update is due.
 		 *
-		 * @spec openspec/changes/version-card-board-compact/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
 		 */
 		inlineUpToDate: {
 			type: Boolean,
@@ -259,7 +259,7 @@ export default {
 		 * application name row, no rule above the buttons, the up-to-date
 		 * state inline, and 15px facts. The default keeps PqBeheer's card.
 		 *
-		 * @spec openspec/changes/version-card-board-compact/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
 		 */
 		compact: {
 			type: Boolean,
@@ -325,7 +325,7 @@ export default {
 		 * factory runs before setup() registers the library catalogue, so
 		 * the first card on a page read English (buildiq, nl).
 		 *
-		 * @spec openspec/changes/version-card-default-title-translated/specs/version-card-default-title-translated/spec.md#requirement-the-version-cards-default-titles-read-in-the-users-language
+		 * @spec openspec/specs/version-card-default-title-translated/spec.md#requirement-the-version-cards-default-titles-read-in-the-users-language
 		 * @return {string} The given title, else "Version information".
 		 */
 		resolvedTitle() {
@@ -333,7 +333,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/version-card-default-title-translated/specs/version-card-default-title-translated/spec.md#requirement-the-version-cards-default-titles-read-in-the-users-language
+		 * @spec openspec/specs/version-card-default-title-translated/spec.md#requirement-the-version-cards-default-titles-read-in-the-users-language
 		 * @return {string} The given description, else the default one.
 		 */
 		resolvedDescription() {
@@ -341,7 +341,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/version-card-default-title-translated/specs/version-card-default-title-translated/spec.md#requirement-the-version-cards-default-titles-read-in-the-users-language
+		 * @spec openspec/specs/version-card-default-title-translated/spec.md#requirement-the-version-cards-default-titles-read-in-the-users-language
 		 * @return {string} The given card heading, else "Application information".
 		 */
 		resolvedCardTitle() {
@@ -363,7 +363,7 @@ export default {
 		 * The field labels: the app's, else the library's in the reader's language.
 		 *
 		 * @return {{appName: string, version: string, configuredVersion: string}}
-		 * @spec openspec/changes/version-card-dutch-and-header/specs/settings-board-look/spec.md#requirement-the-admin-chrome-reads-in-the-readers-language
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-chrome-reads-in-the-readers-language
 		 */
 		fieldLabels() {
 			return {
@@ -380,7 +380,7 @@ export default {
 		 * tracks updates and is.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/version-card-board-compact/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
 		 */
 		boardConfiguredText() {
 			const version = this.configuredVersion || t('nextcloud-vue', 'Unknown')

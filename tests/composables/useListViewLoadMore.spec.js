@@ -6,7 +6,7 @@
  * added after the rows already loaded (a board shows every row), the last
  * page asks for nothing, and a refresh started meanwhile drops the page.
  *
- * @spec openspec/changes/board-loads-every-row/specs/board-view/spec.md#requirement-the-index-board-shows-every-matching-row
+ * @spec openspec/specs/board-view/spec.md#requirement-the-index-board-shows-every-matching-row
  */
 
 import { mount } from '@vue/test-utils'

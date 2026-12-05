@@ -5,7 +5,7 @@
  * `CnQuietHours` reads and saves OpenRegister's per-user delivery window, and
  * `CnNotificationPreferences` shows it only when the app turns it on.
  *
- * @spec openspec/changes/notification-quiet-hours-block/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
+ * @spec openspec/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
  */
 
 jest.mock('@nextcloud/l10n', () => ({

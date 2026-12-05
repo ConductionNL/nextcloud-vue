@@ -7,7 +7,7 @@
  * square, primary), `actions-menu` only when there are header actions, no
  * icon, and the saved views and bulk noun the toolbar needs.
  *
- * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-index-header-reads-title-count-and-the-board-buttons
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-index-header-reads-title-count-and-the-board-buttons
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

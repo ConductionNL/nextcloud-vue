@@ -7,7 +7,7 @@
  * boards (DqContact, DqZaakGerelateerd); the widget drew it bold. jsdom draws
  * no layout, so the rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-facts-action-weight/specs/board-facts-action-weight/spec.md#requirement-a-facts-cards-action-is-set-at-600
+ * @spec openspec/specs/board-facts-action-weight/spec.md#requirement-a-facts-cards-action-is-set-at-600
  */
 const fs = require('fs')
 const path = require('path')

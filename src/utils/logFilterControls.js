@@ -22,7 +22,7 @@
  * their own (resolveQueryFilters); only a select needs its option resolved.
  *
  * @module utils/logFilterControls
- * @spec openspec/changes/logs-page-filter-controls/specs/logs-page-filter-controls/spec.md
+ * @spec openspec/specs/logs-page-filter-controls/spec.md
  */
 
 const TYPES = ['select', 'reference', 'dateRange', 'text']
@@ -54,7 +54,7 @@ export function selectQueryKey(key) {
  * @param {Array<object>} controls The controls.
  * @param {object} query The route query.
  * @return {object} The merged option filters.
- * @spec openspec/changes/logs-page-filter-controls/specs/logs-page-filter-controls/spec.md#requirement-a-logs-page-draws-the-filter-controls-it-declares
+ * @spec openspec/specs/logs-page-filter-controls/spec.md#requirement-a-logs-page-draws-the-filter-controls-it-declares
  */
 export function selectFilters(controls, query) {
 	const out = {}
@@ -92,7 +92,7 @@ export function chosenOption(control, query) {
  * @param {object} control The control.
  * @param {unknown} value A select's option index, a reference value, or a date range `{ from, to }`; null clears.
  * @return {object} The next query.
- * @spec openspec/changes/logs-page-filter-controls/specs/logs-page-filter-controls/spec.md#requirement-a-filtered-log-view-is-a-link
+ * @spec openspec/specs/logs-page-filter-controls/spec.md#requirement-a-filtered-log-view-is-a-link
  */
 export function queryWithControl(query, control, value) {
 	const next = { ...(query || {}) }

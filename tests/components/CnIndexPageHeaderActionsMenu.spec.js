@@ -7,7 +7,7 @@
  * drops while header buttons show, and links. Without `items` it lists the
  * header actions only, as before.
  *
- * @spec openspec/changes/screens-index-header-actions-menu/specs/index-header/spec.md#requirement-the-header-actions-menu-lists-what-its-items-name
+ * @spec openspec/specs/index-header/spec.md#requirement-the-header-actions-menu-lists-what-its-items-name
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

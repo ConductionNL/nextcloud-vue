@@ -5,7 +5,7 @@
  * Reading OpenRegister's per-lens report and turning it into the
  * explanation a list shows instead of its generic empty text.
  *
- * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
+ * @spec openspec/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
  */
 
 import { lensUnavailableText, readLensReports } from '../../src/utils/lensAvailability.js'

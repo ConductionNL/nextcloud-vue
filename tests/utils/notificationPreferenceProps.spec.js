@@ -10,7 +10,7 @@
  * administrator forced it OFF. And an id split at the wrong dash, which writes
  * to a notification nobody has.
  *
- * @spec openspec/changes/notification-preferences-board-matrix/specs/notification-preferences-board-matrix/spec.md
+ * @spec openspec/specs/notification-preferences-board-matrix/spec.md
  */
 import {
 	channelsFrom,

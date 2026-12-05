@@ -6,7 +6,7 @@
  * column layout (and every other preference) is in the page, so opening the
  * page asks no preferences endpoint.
  *
- * @spec openspec/changes/user-preferences-from-initial-state/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
+ * @spec openspec/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
  */
 
 jest.mock('@nextcloud/axios', () => ({

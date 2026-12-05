@@ -8,7 +8,7 @@
  * The service worker that shows the notifications is the app's own.
  *
  * @module utils/webPush
- * @spec openspec/changes/web-push-toggle/specs/web-push-toggle/spec.md
+ * @spec openspec/specs/web-push-toggle/spec.md
  */
 
 import axios from '@nextcloud/axios'
@@ -57,7 +57,7 @@ async function registrationFor(scope) {
  *
  * @param {{scope?: string}} [options] The worker scope.
  * @return {Promise<PushSubscription|null>}
- * @spec openspec/changes/web-push-toggle/specs/web-push-toggle/spec.md#requirement-a-person-can-switch-web-push-on-for-this-device
+ * @spec openspec/specs/web-push-toggle/spec.md#requirement-a-person-can-switch-web-push-on-for-this-device
  */
 export async function currentPushSubscription({ scope } = {}) {
 	if (!webPushSupported()) {
@@ -73,7 +73,7 @@ export async function currentPushSubscription({ scope } = {}) {
  *
  * @param {{scope?: string}} [options] The worker scope.
  * @return {Promise<{ok: boolean, reason?: ('unsupported'|'denied'|'not-configured'|'no-worker'|'failed')}>}
- * @spec openspec/changes/web-push-toggle/specs/web-push-toggle/spec.md#requirement-a-person-can-switch-web-push-on-for-this-device
+ * @spec openspec/specs/web-push-toggle/spec.md#requirement-a-person-can-switch-web-push-on-for-this-device
  */
 export async function enableWebPush({ scope } = {}) {
 	if (!webPushSupported()) {
@@ -107,7 +107,7 @@ export async function enableWebPush({ scope } = {}) {
  *
  * @param {{scope?: string}} [options] The worker scope.
  * @return {Promise<boolean>} True when nothing is subscribed any more.
- * @spec openspec/changes/web-push-toggle/specs/web-push-toggle/spec.md#requirement-a-person-can-switch-web-push-on-for-this-device
+ * @spec openspec/specs/web-push-toggle/spec.md#requirement-a-person-can-switch-web-push-on-for-this-device
  */
 export async function disableWebPush({ scope } = {}) {
 	const subscription = await currentPushSubscription({ scope })

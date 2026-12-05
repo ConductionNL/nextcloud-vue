@@ -6,7 +6,7 @@
  * manifest order: quick actions, Edit, the buildiq square, then the menu
  * labelled "More". No primary button when the next-step card shows.
  *
- * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-buttons-follow-one-order
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-buttons-follow-one-order
  */
 import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'

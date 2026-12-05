@@ -698,7 +698,7 @@ export default {
 		 * a fixed process needs no read.
 		 *
 		 * @return {Array<{id: string, label: string, subtitle: string, date: string, final: boolean}>|null} The stages.
-		 * @spec openspec/changes/stages-declared-list/specs/stages-widget/spec.md#requirement-stages-can-be-declared-in-the-manifest
+		 * @spec openspec/specs/stages-widget/spec.md#requirement-stages-can-be-declared-in-the-manifest
 		 */
 		declaredStages() {
 			if (!Array.isArray(this.content.stages)) {
@@ -969,7 +969,7 @@ export default {
 		/**
 		 * Whether the list variant is on (`content.variant: "list"`).
 		 *
-		 * @spec openspec/changes/stages-declared-list/specs/stages-widget/spec.md#requirement-stages-can-be-drawn-as-a-list
+		 * @spec openspec/specs/stages-widget/spec.md#requirement-stages-can-be-drawn-as-a-list
 		 * @return {boolean}
 		 */
 		isList() {
@@ -1007,7 +1007,7 @@ export default {
 		 * reached, or, with `content.missedWhenSkipped`, when it lies before
 		 * the current stage without a reached date.
 		 *
-		 * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-the-stages-widget-shows-a-missed-step
+		 * @spec openspec/specs/step-progress/spec.md#requirement-the-stages-widget-shows-a-missed-step
 		 * @return {Array<'done'|'current'|'missed'|'todo'>}
 		 */
 		stageStateList() {
@@ -1021,7 +1021,7 @@ export default {
 		 * is `true`, or a dot path into the `stagesEndpoint` response whose value
 		 * is true (`caseType.stepProgress`), so the record's own type decides.
 		 *
-		 * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-the-stages-widget-shows-a-missed-step
+		 * @spec openspec/specs/step-progress/spec.md#requirement-the-stages-widget-shows-a-missed-step
 		 * @return {boolean}
 		 */
 		skippedIsMissed() {

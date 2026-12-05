@@ -8,7 +8,7 @@
  * stood 21.5px. jsdom draws no layout, so the rule is read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-widget-count/specs/board-dashboard-widget-count/spec.md#requirement-a-dashboard-cards-count-chip-is-17px
+ * @spec openspec/specs/board-dashboard-widget-count/spec.md#requirement-a-dashboard-cards-count-chip-is-17px
  */
 const fs = require('fs')
 const path = require('path')

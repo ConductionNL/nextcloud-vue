@@ -19,7 +19,7 @@
  *   the server escapes `%`, `_` and `\`, so the raw term goes out as typed
  *
  * @module utils/columnFilters
- * @spec openspec/changes/table-header-sort-and-filter/specs/cn-data-table/spec.md
+ * @spec openspec/specs/cn-data-table/spec.md
  * @spec openspec/changes/header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
  */
 
@@ -102,7 +102,7 @@ const RELATED_SEGMENT = /^[A-Za-z0-9_-]+$/
  *
  * @param {object} column The column definition.
  * @return {object|null} The filter definition, with `fixed` holding the block's conditions as parameters.
- * @spec openspec/changes/column-filter-nested-field/specs/cn-data-table/spec.md
+ * @spec openspec/specs/cn-data-table/spec.md
  */
 function relatedRowFilterDef(column) {
 	const agg = column.aggregate
@@ -180,7 +180,7 @@ function isComputedColumn(column) {
  * @param {object} column The column definition.
  * @param {object|null} schema The table's schema.
  * @return {boolean} True when the header sorts.
- * @spec openspec/changes/table-header-sort-and-filter/specs/cn-data-table/spec.md#requirement-every-backed-column-sorts-by-default
+ * @spec openspec/specs/cn-data-table/spec.md#requirement-every-backed-column-sorts-by-default
  */
 export function isColumnSortable(column, schema) {
 	if (!column || typeof column !== 'object') {
@@ -324,8 +324,8 @@ function columnHintFilterDef(column, base) {
  * @param {object} column The column definition.
  * @param {object|null} schema The table's schema.
  * @return {{key: string, kind: string, label: string, options: Array<{value: string, label: string}>, reference: object|null, dateTime: boolean}|null} The filter definition.
- * @spec openspec/changes/table-header-sort-and-filter/specs/cn-data-table/spec.md#requirement-every-backed-column-filters-from-its-header
- * @spec openspec/changes/column-filter-nested-field/specs/cn-data-table/spec.md
+ * @spec openspec/specs/cn-data-table/spec.md#requirement-every-backed-column-filters-from-its-header
+ * @spec openspec/specs/cn-data-table/spec.md
  */
 export function columnFilterDef(column, schema) {
 	if (!column || typeof column !== 'object' || typeof column.key !== 'string' || column.key === '') {
@@ -477,7 +477,7 @@ export function isColumnFilterActive(def, activeFilters) {
  * @param {object} def A filter definition.
  * @param {object} state The column filter state (see `columnFilterState`).
  * @return {object} `{ paramKey: values[] }`.
- * @spec openspec/changes/table-header-sort-and-filter/specs/cn-data-table/spec.md#requirement-a-header-filter-speaks-the-sidebars-query-language
+ * @spec openspec/specs/cn-data-table/spec.md#requirement-a-header-filter-speaks-the-sidebars-query-language
  */
 export function columnFilterParams(def, state) {
 	const s = state || {}

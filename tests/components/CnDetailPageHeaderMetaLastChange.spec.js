@@ -8,7 +8,7 @@
  * and offers it to the meta line as `{_lastChange.userName}` and
  * `{_lastChange.created|date}`.
  *
- * @spec openspec/changes/header-meta-last-change/specs/detail-page/spec.md#requirement-the-header-meta-line-can-name-who-changed-the-record-last
+ * @spec openspec/specs/detail-page/spec.md#requirement-the-header-meta-line-can-name-who-changed-the-record-last
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({

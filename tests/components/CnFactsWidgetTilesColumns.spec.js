@@ -7,7 +7,7 @@
  * across the card. `columns` with `layout: "tiles"` sets the tiles in that
  * many columns, and a field with `wide: true` spans the whole row.
  *
- * @spec openspec/changes/facts-tiles-columns/specs/facts-widget/spec.md#requirement-tiles-can-sit-in-columns-and-a-tile-can-span-the-row
+ * @spec openspec/specs/facts-widget/spec.md#requirement-tiles-can-sit-in-columns-and-a-tile-can-span-the-row
  */
 import { mount } from '@vue/test-utils'
 import CnFactsWidget from '../../src/components/CnFactsWidget/CnFactsWidget.vue'

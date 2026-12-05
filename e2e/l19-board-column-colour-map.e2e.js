@@ -9,7 +9,7 @@
 // WHY PLAYWRIGHT: the rows come from a real list request and the colour is the
 // computed style of the column dot.
 //
-// @spec openspec/changes/board-column-colour-map/specs/board-view/spec.md
+// @spec openspec/specs/board-view/spec.md
 
 import { expect, test } from '@playwright/test'
 

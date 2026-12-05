@@ -5,7 +5,7 @@ import axios from '@nextcloud/axios'
  *
  * CnQrCode: what the drawn code says, and a code that changes on a timer.
  *
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { TextDecoder, TextEncoder } from 'node:util'

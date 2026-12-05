@@ -144,7 +144,7 @@ export default {
 
 	computed: {
 		/**
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-choosing-a-version-sends-it-and-the-card-leaves
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-choosing-a-version-sends-it-and-the-card-leaves
 		 * @return {object} The resolve config.
 		 */
 		resolveConfig() {
@@ -154,7 +154,7 @@ export default {
 		/**
 		 * Whether a choice can be sent: an endpoint, and its capability when one is named.
 		 *
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-choosing-stays-off-until-the-server-offers-it
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-choosing-stays-off-until-the-server-offers-it
 		 * @return {boolean}
 		 */
 		available() {
@@ -173,7 +173,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-choosing-a-version-sends-it-and-the-card-leaves
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-choosing-a-version-sends-it-and-the-card-leaves
 		 * @return {Array<{key: string, label: string, resolution: string}>} The two buttons.
 		 */
 		choices() {
@@ -187,7 +187,7 @@ export default {
 		/**
 		 * One card per record that still has a differing field.
 		 *
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
 		 * @return {Array<{id: string, record: object, fields: Array<object>}>}
 		 */
 		cards() {
@@ -198,7 +198,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
 		 * @return {string} The card title.
 		 */
 		titleText() {
@@ -206,7 +206,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-choosing-stays-off-until-the-server-offers-it
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-choosing-stays-off-until-the-server-offers-it
 		 * @return {string} Why the buttons are off.
 		 */
 		unavailableText() {
@@ -223,7 +223,7 @@ export default {
 		/**
 		 * A config text through the host translate.
 		 *
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
 		 * @param {unknown} value The text.
 		 * @return {string}
 		 */
@@ -234,7 +234,7 @@ export default {
 		/**
 		 * One version's line.
 		 *
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
 		 * @param {unknown} template The configured template.
 		 * @param {string} fallback The library's translated template.
 		 * @param {string} value The value.
@@ -245,7 +245,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
 		 * @param {string} path The field path.
 		 * @return {string} The field's label, or its path.
 		 */
@@ -257,7 +257,7 @@ export default {
 		/**
 		 * Read the open conflict records; a failure is said, never an empty card.
 		 *
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -279,7 +279,7 @@ export default {
 		/**
 		 * Send one choice; the card leaves once the server took it.
 		 *
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-choosing-a-version-sends-it-and-the-card-leaves
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-choosing-a-version-sends-it-and-the-card-leaves
 		 * @param {{id: string, record: object}} card The card.
 		 * @param {{resolution: string}} choice The chosen version.
 		 * @return {Promise<void>}

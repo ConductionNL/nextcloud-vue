@@ -188,7 +188,7 @@ const ALLOWED_TONES = ['success', 'warning', 'error', 'muted', 'info']
 /**
  * A whole number of days inside [min, max], or the default when unset.
  *
- * @spec openspec/changes/people-new-colleagues/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
+ * @spec openspec/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
  * @param {number|string|undefined} value The stored value.
  * @param {number} fallback The default.
  * @param {number} min The lowest allowed.
@@ -441,7 +441,7 @@ export default {
 		 * matches shown.
 		 *
 		 * @return {object[]}
-		 * @spec openspec/changes/people-chosen-order/specs/people-chosen-order/spec.md#requirement-the-presence-line-counts-everyone-loaded
+		 * @spec openspec/specs/people-chosen-order/spec.md#requirement-the-presence-line-counts-everyone-loaded
 		 */
 		presenceUsers() {
 			if (this.serverQuery || this.search) {
@@ -456,7 +456,7 @@ export default {
 		 * Without `content.order` the source's order stands.
 		 *
 		 * @return {object[]}
-		 * @spec openspec/changes/people-chosen-order/specs/people-chosen-order/spec.md#requirement-a-people-list-can-put-chosen-people-first
+		 * @spec openspec/specs/people-chosen-order/spec.md#requirement-a-people-list-can-put-chosen-people-first
 		 */
 		orderedUsers() {
 			const order = Array.isArray(this.content?.order) ? this.content.order.filter((uid) => typeof uid === 'string' && uid !== '') : []
@@ -540,7 +540,7 @@ export default {
 		 * profile picture (`content.listAvatar: 'initials'`, list layout only).
 		 *
 		 * @return {boolean} true when the list draws initials.
-		 * @spec openspec/changes/people-list-initials/specs/people-widget/spec.md#requirement-a-people-list-can-start-each-row-with-initials
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-start-each-row-with-initials
 		 */
 		listInitials() {
 			return this.layout === 'list' && this.content?.listAvatar === 'initials'
@@ -575,7 +575,7 @@ export default {
 		 * default true); false draws the row as plain text.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/people-plain-rows/specs/people-plain-rows/spec.md#requirement-a-people-list-can-draw-its-rows-without-profile-links
+		 * @spec openspec/specs/people-plain-rows/spec.md#requirement-a-people-list-can-draw-its-rows-without-profile-links
 		 */
 		profileLinks() {
 			return this.content?.profileLinks !== false
@@ -586,7 +586,7 @@ export default {
 		 * 'dot' draws a small dot in the status colour; default none.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/people-status-look/specs/people-status-look/spec.md#requirement-a-people-list-can-mark-each-status-with-a-dot
+		 * @spec openspec/specs/people-status-look/spec.md#requirement-a-people-list-can-mark-each-status-with-a-dot
 		 */
 		statusMarker() {
 			return this.content?.statusMarker === 'dot' ? 'dot' : ''
@@ -597,7 +597,7 @@ export default {
 		 * keeping only the known tones.
 		 *
 		 * @return {{[key: string]: string}}
-		 * @spec openspec/changes/people-status-look/specs/people-status-look/spec.md#requirement-a-people-list-can-choose-the-tone-of-a-status
+		 * @spec openspec/specs/people-status-look/spec.md#requirement-a-people-list-can-choose-the-tone-of-a-status
 		 */
 		statusTones() {
 			const tones = this.content?.statusTones
@@ -612,7 +612,7 @@ export default {
 		 * number), or 0 for no cap.
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/people-plain-rows/specs/people-plain-rows/spec.md#requirement-a-people-list-can-cap-its-rows
+		 * @spec openspec/specs/people-plain-rows/spec.md#requirement-a-people-list-can-cap-its-rows
 		 */
 		rowLimit() {
 			const limit = Number(this.content?.limit)
@@ -720,7 +720,7 @@ export default {
 		 * Whether the placement lists new colleagues (`selectionMode: 'new'`)
 		 * and the source can answer it (`fetchNewPeople`).
 		 *
-		 * @spec openspec/changes/people-new-colleagues/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
+		 * @spec openspec/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
 		 * @return {boolean}
 		 */
 		isNewMode() {
@@ -1149,7 +1149,7 @@ export default {
 		 * Read the new colleagues: one answer, newest start first, never paged.
 		 * `configured: false` means no start date field exists.
 		 *
-		 * @spec openspec/changes/people-new-colleagues/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
+		 * @spec openspec/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
 		 * @return {Promise<void>}
 		 */
 		async fetchNew() {
@@ -1182,7 +1182,7 @@ export default {
 		/**
 		 * "Starts Monday" for a new colleague who has not started yet, else ''.
 		 *
-		 * @spec openspec/changes/people-new-colleagues/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
+		 * @spec openspec/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
 		 * @param {object} user The person (`starts`, `startDate` YYYY-MM-DD).
 		 * @return {string}
 		 */

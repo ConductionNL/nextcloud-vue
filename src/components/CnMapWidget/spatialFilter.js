@@ -43,7 +43,7 @@ function isNumberTuple(list, length) {
  * @param {object|null|undefined} spatialFilter The `dataSource.spatialFilter` block.
  * @param {string} [geoProperty] The property the map draws, sent as `geo.property`.
  * @return {{params: object}|{body: object}|null} Query params for the listing, or a geo-search body.
- * @spec openspec/changes/map-spatial-filter-and-detail-link/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-map-can-narrow-its-objects-to-an-area
+ * @spec openspec/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-map-can-narrow-its-objects-to-an-area
  */
 export function spatialFilterRequest(spatialFilter, geoProperty) {
 	if (!spatialFilter || typeof spatialFilter !== 'object') {
@@ -100,7 +100,7 @@ function tokenValue(object, token) {
  * @param {object|null} feature The clicked GeoJSON feature.
  * @param {string} [template] The `markers.detailLink` template.
  * @return {string|null} A safe href, or null.
- * @spec openspec/changes/map-spatial-filter-and-detail-link/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-clicked-object-opens-its-detail-page
+ * @spec openspec/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-clicked-object-opens-its-detail-page
  */
 export function featureDetailUrl(feature, template) {
 	const object = feature && feature.properties && typeof feature.properties === 'object' ? feature.properties : null

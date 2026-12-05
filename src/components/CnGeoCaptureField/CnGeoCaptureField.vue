@@ -71,7 +71,7 @@ import { captureLocation } from '../../utils/captureLocation.js'
  * ```
  *
  * @event update:modelValue The new value.
- * @spec openspec/changes/checklist-run-location/specs/checklist-run-location/spec.md#requirement-a-field-captures-where-something-was-recorded
+ * @spec openspec/specs/checklist-run-location/spec.md#requirement-a-field-captures-where-something-was-recorded
  */
 export default {
 	name: 'CnGeoCaptureField',

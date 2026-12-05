@@ -159,7 +159,7 @@ describe('CnDataTable header filters', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/index-table-filter-chips-once/specs/cn-data-table/spec.md#requirement-a-host-that-lists-the-active-filters-itself-turns-the-table-chips-off
+	 * @spec openspec/specs/cn-data-table/spec.md#requirement-a-host-that-lists-the-active-filters-itself-turns-the-table-chips-off
 	 */
 	it('draws no chips of its own with filterChips false, and keeps the header mark', () => {
 		const wrapper = mountTable({ activeFilters: { status: ['open'] }, filterChips: false })

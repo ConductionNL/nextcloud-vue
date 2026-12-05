@@ -7,7 +7,7 @@
  * the record's own data (Zuiddrecht: "Decidiq niet beschikbaar" under the
  * decision dossiq recorded itself).
  *
- * @spec openspec/changes/sections-child-visible-when/specs/sections-child-visible-when/spec.md#requirement-a-section-whose-widget-needs-a-missing-app-is-not-drawn
+ * @spec openspec/specs/sections-child-visible-when/spec.md#requirement-a-section-whose-widget-needs-a-missing-app-is-not-drawn
  */
 import { mount } from '@vue/test-utils'
 import CnSectionsWidget from '../../src/components/CnSectionsWidget/CnSectionsWidget.vue'

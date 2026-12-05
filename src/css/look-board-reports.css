@@ -182,7 +182,7 @@
    Its text lines run at the font's normal line height, and the category
    rows and Open are in the main ink, also under a theme that forces every
    link into the link colour through --nldesign-color-on-surface.
-   @spec openspec/changes/reports-page-catalogue/specs/reports-page-catalogue/spec.md#requirement-a-board-reports-page-can-be-a-catalogue */
+   @spec openspec/specs/reports-page-catalogue/spec.md#requirement-a-board-reports-page-can-be-a-catalogue */
 .cn-look-board .cn-reports-page--catalogue:not(.cn-look-nextcloud *) .cn-reports-page__header {
 	gap: 6px;
 }

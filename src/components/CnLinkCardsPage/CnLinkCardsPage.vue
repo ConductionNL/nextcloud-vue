@@ -461,7 +461,7 @@ export default {
 		/**
 		 * Whether the app takes the board look (`cnLook` is `board`).
 		 *
-		 * @spec openspec/changes/links-page-board-header/specs/links-page-board-header/spec.md#requirement-a-board-links-page-draws-the-page-header
+		 * @spec openspec/specs/links-page-board-header/spec.md#requirement-a-board-links-page-draws-the-page-header
 		 * @return {boolean}
 		 */
 		isBoardLook() {
@@ -472,7 +472,7 @@ export default {
 		 * The config, from the flattened props or from `page.config`. Props win.
 		 *
 		 * @return {object} The config.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
 		 */
 		config() {
 			const fromPage = (this.page && this.page.config) || {}
@@ -489,7 +489,7 @@ export default {
 		 * The heading, translated.
 		 *
 		 * @return {string} The title, or '' when the page declares none.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
 		 */
 		resolvedTitle() {
 			return this.tr(this.config.title || (this.page && this.page.title) || '')
@@ -499,7 +499,7 @@ export default {
 		 * The lead paragraph, translated.
 		 *
 		 * @return {string} The description.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
 		 */
 		resolvedDescription() {
 			return this.tr(this.config.description || '')
@@ -509,7 +509,7 @@ export default {
 		 * The empty-state text.
 		 *
 		 * @return {string} The text.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
 		 */
 		resolvedEmptyLabel() {
 			return this.config.emptyLabel ? this.tr(this.config.emptyLabel) : t('nextcloud-vue', 'Nothing to open here.')
@@ -521,7 +521,7 @@ export default {
 		 * resolves, is left out: a card that does nothing is worse than none.
 		 *
 		 * @return {Array<object>} The cards.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-a-card-is-a-real-link
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-card-is-a-real-link
 		 */
 		visibleCards() {
 			const declared = Array.isArray(this.config.cards) ? this.config.cards : []
@@ -557,7 +557,7 @@ export default {
 		 * its own `permission` and `visibleIf` pass.
 		 *
 		 * @return {Array<object>} The modules.
-		 * @spec openspec/changes/screens-links-module-cards/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
 		 */
 		visibleModules() {
 			const declared = Array.isArray(this.config.modules) ? this.config.modules : []
@@ -596,7 +596,7 @@ export default {
 		 * Whether the groups are drawn as list cards (`config.groupStyle: "list"`).
 		 *
 		 * @return {boolean} True for list cards.
-		 * @spec openspec/changes/screens-links-module-cards/specs/link-cards-page/spec.md#requirement-a-group-can-be-a-list-card
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-group-can-be-a-list-card
 		 */
 		isListStyle() {
 			return this.config.groupStyle === 'list'
@@ -606,7 +606,7 @@ export default {
 		 * The modules heading, translated.
 		 *
 		 * @return {string} The heading.
-		 * @spec openspec/changes/screens-links-module-cards/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
 		 */
 		resolvedModulesTitle() {
 			return this.config.modulesTitle ? this.tr(this.config.modulesTitle) : t('nextcloud-vue', 'Modules')
@@ -616,7 +616,7 @@ export default {
 		 * "3 of 6 are in the menu".
 		 *
 		 * @return {string} The count.
-		 * @spec openspec/changes/screens-links-module-cards/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
 		 */
 		modulesCount() {
 			const on = this.visibleModules.filter((module) => module.enabled).length
@@ -627,7 +627,7 @@ export default {
 		 * The note under the module cards, translated.
 		 *
 		 * @return {string} The note, or ''.
-		 * @spec openspec/changes/screens-links-module-cards/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
 		 */
 		resolvedFootnote() {
 			return this.tr(this.config.footnote || '')
@@ -675,7 +675,7 @@ export default {
 		 * visible card is left out.
 		 *
 		 * @return {Array<{key: string, label: string, headingId: string, cards: Array<object>}>} The groups.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
 		 */
 		groups() {
 			const declared = (this.config.categories && typeof this.config.categories === 'object') ? this.config.categories : {}
@@ -800,7 +800,7 @@ export default {
 		 * @param {object} module The declared module.
 		 * @param {object|null} runtime `manifest.runtime`, or null.
 		 * @return {boolean} True when the module is in the menu.
-		 * @spec openspec/changes/screens-links-module-cards/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
 		 */
 		/**
 		 * The icon at the end of a list row: an external-link icon for a URL,
@@ -808,7 +808,7 @@ export default {
 		 *
 		 * @param {object} card The resolved card.
 		 * @return {string} `external` or `chevron`.
-		 * @spec openspec/changes/screens-links-module-cards/specs/link-cards-page/spec.md#requirement-a-group-can-be-a-list-card
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-group-can-be-a-list-card
 		 */
 		trailingOf(card) {
 			if (card.trailing === 'external' || card.trailing === 'chevron') {
@@ -832,7 +832,7 @@ export default {
 		 *
 		 * @param {string} value The declared string.
 		 * @return {string} The translation, or the input unchanged.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
 		 */
 		tr(value) {
 			if (typeof value !== 'string' || value === '') {
@@ -847,7 +847,7 @@ export default {
 		 *
 		 * @param {object} card The card.
 		 * @return {boolean} True when the card may render.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-cards-honour-menu-visibility-conditions
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-cards-honour-menu-visibility-conditions
 		 */
 		passesPermission(card) {
 			const held = Array.isArray(this.cnPermissions) ? this.cnPermissions : []
@@ -865,7 +865,7 @@ export default {
 		 * @param {object} card The card.
 		 * @param {object|null} runtime `manifest.runtime`, or null.
 		 * @return {boolean} True when the card may render.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-cards-honour-menu-visibility-conditions
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-cards-honour-menu-visibility-conditions
 		 */
 		passesVisibleIf(card, runtime) {
 			const condition = card.visibleIf
@@ -887,7 +887,7 @@ export default {
 		 *
 		 * @param {object} card The card.
 		 * @return {{external: boolean, location: object|null, url: string, action?: string}} The target; `url` is '' when it cannot be resolved.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-a-card-is-a-real-link
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-card-is-a-real-link
 		 * @spec openspec/changes/link-cards-settings-action/specs/link-cards-page/spec.md#requirement-a-link-card-can-open-the-user-settings
 		 */
 		targetOf(card) {
@@ -921,7 +921,7 @@ export default {
 		 * @param {object} card The resolved card.
 		 * @param {MouseEvent|KeyboardEvent} event The click or key press.
 		 * @return {void}
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-a-card-is-a-real-link
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-card-is-a-real-link
 		 * @spec openspec/changes/link-cards-settings-action/specs/link-cards-page/spec.md#requirement-a-link-card-can-open-the-user-settings
 		 */
 		open(card, event) {
@@ -964,7 +964,7 @@ export default {
 /* Board look: the boards' page header (PqModules): the title as a 28px h1
    with the buildiq square at the end of its row, the 15px line 6px under it,
    4px above and 8px under the header; the sections 20px apart.
-   @spec openspec/changes/links-page-board-header/specs/links-page-board-header/spec.md#requirement-a-board-links-page-draws-the-page-header */
+   @spec openspec/specs/links-page-board-header/spec.md#requirement-a-board-links-page-draws-the-page-header */
 .cn-link-cards-page--board {
 	gap: 20px;
 }

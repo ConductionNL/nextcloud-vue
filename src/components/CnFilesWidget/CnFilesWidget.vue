@@ -469,7 +469,7 @@ export default {
 		 * for a card whose header note already names the folder.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/files-compact-folder-line-option/specs/files-compact-folder-line-option/spec.md
+		 * @spec openspec/specs/files-compact-folder-line-option/spec.md
 		 */
 		folderLine() {
 			return !(this.content && this.content.folderLine === false)

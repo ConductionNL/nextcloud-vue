@@ -840,7 +840,7 @@ export default {
 	 * of a route the reader last used.
 	 *
 	 * @return {object} The state.
-	 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+	 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 	 */
 	data() {
 		return {
@@ -895,7 +895,7 @@ export default {
 		 * declares no brand.
 		 *
 		 * @return {{logo: string, name: string, caption: string, alt: string}|null} The brand, or null.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-navigation-brand
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-navigation-brand
 		 */
 		resolvedBrand() {
 			return resolveBrand(this.brand ?? this.effectiveManifest?.nav?.brand, (value) => this.effectiveTranslate(value))
@@ -1114,7 +1114,7 @@ export default {
 		 * declares none, which keeps today's footer: the help entry, then
 		 * every `section: "footer"` entry, then the foldout.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
 		 * @return {Array<string>|null}
 		 */
 		declaredFooter() {
@@ -1130,7 +1130,7 @@ export default {
 		 * the settings foldout rather than disappearing, so a page such as
 		 * Store or Reports stays reachable. Empty without `nav.footer`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
 		 * @return {Array<object>}
 		 */
 		undeclaredFooterItems() {
@@ -1145,7 +1145,7 @@ export default {
 		 * Whether the help entry renders: whenever it resolves, unless a
 		 * declared footer leaves `help` out.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
 		 * @return {boolean}
 		 */
 		showsHelp() {
@@ -1160,7 +1160,7 @@ export default {
 		 * footer that names an entry before `help` puts it there; by default
 		 * it leads the list.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
 		 * @return {boolean}
 		 */
 		helpAfterItems() {
@@ -1179,7 +1179,7 @@ export default {
 		 * uitleg"). Done with CSS `order` on the two siblings, so the markup
 		 * of both stays as it is.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
 		 * @return {boolean}
 		 */
 		settingsFirst() {
@@ -1199,7 +1199,7 @@ export default {
 		 * configuration pages (Forms, Pipelines, Automations, …). A declared
 		 * footer (`nav.footer`) adds the footer entries it leaves out.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
 		 * @return {Array<object>}
 		 */
 		settingsItems() {
@@ -1224,7 +1224,7 @@ export default {
 		 * entries, so the foldout must be open for the reader to see it.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
 		 */
 		settingsHoldsActive() {
 			return this.settingsItems.some((item) => !this.isCaption(item) && this.isActive(item))
@@ -1427,7 +1427,7 @@ export default {
 		 * Every visible entry and child, flat, in menu order.
 		 *
 		 * @return {Array<object>} The entries.
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 		 */
 		flatEntries() {
 			const flat = []
@@ -1443,7 +1443,7 @@ export default {
 		 * remember which entry of a route the reader last used.
 		 *
 		 * @return {object|null} The entry, or null on a page below a route.
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 		 */
 		entryActiveOnOwnRoute() {
 			const routeName = this.$route?.name
@@ -1471,7 +1471,7 @@ export default {
 		 * own filled-in page path, so another param value is never marked.
 		 *
 		 * @return {object|null} The entry to mark, or null.
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 		 */
 		/**
 		 * The menu entry the current page names with `menuEntry`, for a page
@@ -1479,7 +1479,7 @@ export default {
 		 * (DqPostvak). Null when the page names none.
 		 *
 		 * @return {string|null} The entry's id.
-		 * @spec openspec/changes/page-names-its-menu-entry/specs/page-names-its-menu-entry/spec.md#requirement-a-page-without-a-menu-entry-marks-the-entry-it-names
+		 * @spec openspec/specs/page-names-its-menu-entry/spec.md#requirement-a-page-without-a-menu-entry-marks-the-entry-it-names
 		 */
 		declaredMenuEntryId() {
 			const name = this.$route?.name
@@ -1513,7 +1513,7 @@ export default {
 		 *
 		 * @param {boolean} holds Whether the current entry is in the foldout.
 		 * @return {void}
-		 * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
 		 */
 		settingsHoldsActive(holds) {
 			if (holds) {
@@ -1541,7 +1541,7 @@ export default {
 			 *
 			 * @param {object|null} entry The entry active on its own route.
 			 * @return {void}
-			 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+			 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 			 */
 			handler(entry) {
 				if (entry && entry.route) {
@@ -1569,7 +1569,7 @@ export default {
 	 * Open the Settings foldout when the page loads on one of its entries.
 	 *
 	 * @return {void}
-	 * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+	 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
 	 */
 	mounted() {
 		if (this.settingsHoldsActive) {
@@ -1585,7 +1585,7 @@ export default {
 		 * element carrying `aria-expanded`.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
 		 */
 		openSettingsForActive() {
 			if (!this.settingsHoldsActive) {
@@ -1628,7 +1628,7 @@ export default {
 		 *
 		 * @param {{ description?: string }} item Menu item descriptor.
 		 * @return {string|null}
-		 * @spec openspec/changes/saved-view-icon-description-count/specs/saved-view-icon-description-count/spec.md#requirement-a-saved-view-has-an-icon-and-a-description
+		 * @spec openspec/specs/saved-view-icon-description-count/spec.md#requirement-a-saved-view-has-an-icon-and-a-description
 		 */
 		itemTooltip(item) {
 			return typeof item?.description === 'string' && item.description !== '' ? item.description : null
@@ -1861,8 +1861,8 @@ export default {
 		 *
 		 * @param {object} item Menu entry.
 		 * @return {boolean} True when the entry is the current page.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-menu-entries-that-differ-in-query
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-menu-entries-that-differ-in-query
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 		 */
 		isActive(item) {
 			if (this.isActiveByRule(item)) {
@@ -1883,8 +1883,8 @@ export default {
 		 *
 		 * @param {object} item Menu entry.
 		 * @return {boolean} True when the rule marks the entry.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-menu-entries-that-differ-in-query
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-menu-entries-that-differ-in-query
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 		 */
 		isActiveByRule(item) {
 			if (item.href || !item.route) {
@@ -2049,7 +2049,7 @@ export default {
 		 *
 		 * @param {object} item Menu entry.
 		 * @return {string} The key.
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 		 */
 		entryKey(item) {
 			return String(item.id ?? item.label ?? '')
@@ -2061,7 +2061,7 @@ export default {
 		 *
 		 * @param {object} item Menu entry with a `query`.
 		 * @return {boolean} True when every declared key matches.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-menu-entries-that-differ-in-query
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-menu-entries-that-differ-in-query
 		 */
 		queryMatches(item) {
 			const current = this.$route?.query ?? {}
@@ -2123,7 +2123,7 @@ export default {
 		 * new key remounts the entry once, with the counter in place from its
 		 * first render; nothing else about the entry changes.
 		 *
-		 * @spec openspec/changes/nav-late-count-renders/specs/nav-late-count-renders/spec.md#requirement-a-count-that-arrives-after-the-first-render-shows
+		 * @spec openspec/specs/nav-late-count-renders/spec.md#requirement-a-count-that-arrives-after-the-first-render-shows
 		 * @param {object} item The menu entry.
 		 * @return {string}
 		 */
@@ -2293,7 +2293,7 @@ export default {
 		 *
 		 * @param {object} item Menu entry.
 		 * @return {boolean} True when the route is shared.
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
 		 */
 		sharesRoute(item) {
 			if (!item || item.href || item.action || !item.route) {
@@ -2308,7 +2308,7 @@ export default {
 		 * on an instance that has none.
 		 *
 		 * @return {object|null} The router.
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
 		 */
 		appRouter() {
 			return this.$?.appContext?.config?.globalProperties?.$router ?? null
@@ -2324,7 +2324,7 @@ export default {
 		 *
 		 * @param {object} item Menu entry.
 		 * @return {object|null} The router target, or null.
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
 		 */
 		linkTo(item) {
 			if (this.appRouter() && this.sharesRoute(item)) {
@@ -2340,7 +2340,7 @@ export default {
 		 *
 		 * @param {object} item Menu entry.
 		 * @return {string|null} The address, or null.
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
 		 */
 		linkHref(item) {
 			const own = this.itemHref(item)

@@ -6,7 +6,7 @@
  * button takes the 40px control height in the board look. Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/detail-card-buttons-regular/specs/detail-card-buttons/spec.md#requirement-a-detail-page-can-draw-its-card-header-buttons-at-the-control-height
+ * @spec openspec/specs/detail-card-buttons/spec.md#requirement-a-detail-page-can-draw-its-card-header-buttons-at-the-control-height
  */
 const fs = require('fs')
 const path = require('path')

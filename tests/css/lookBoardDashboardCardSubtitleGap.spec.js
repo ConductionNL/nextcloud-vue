@@ -7,7 +7,7 @@
  * first line's leading the header takes off belongs to a title-only head.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-card-subtitle-gap/specs/board-dashboard-card-subtitle-gap/spec.md#requirement-a-board-dashboard-cards-content-starts-12px-under-its-subtitle
+ * @spec openspec/specs/board-dashboard-card-subtitle-gap/spec.md#requirement-a-board-dashboard-cards-content-starts-12px-under-its-subtitle
  */
 const fs = require('fs')
 const path = require('path')

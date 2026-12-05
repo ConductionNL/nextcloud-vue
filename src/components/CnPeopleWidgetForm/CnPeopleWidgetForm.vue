@@ -293,7 +293,7 @@ export default {
 		 * The selections: by filter, and New colleagues when the source has a
 		 * start date field (or the placement already uses it).
 		 *
-		 * @spec openspec/changes/people-new-colleagues/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
+		 * @spec openspec/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
 		 * @return {Array<{value: string, label: string}>}
 		 */
 		selectionOptions() {
@@ -361,7 +361,7 @@ export default {
 		/**
 		 * Ask the source whether a start date field exists; no answer offers none.
 		 *
-		 * @spec openspec/changes/people-new-colleagues/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
+		 * @spec openspec/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
 		 * @return {Promise<void>}
 		 */
 		async loadStartDateField() {
@@ -381,7 +381,7 @@ export default {
 		 * Set a new colleagues window in days; outside [min, max] keeps the last
 		 * valid value and shows a message, which keeps `validate()` failing.
 		 *
-		 * @spec openspec/changes/people-new-colleagues/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
+		 * @spec openspec/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
 		 * @param {string} field `newSinceDays` or `newUntilDays`.
 		 * @param {string|number} raw The input value.
 		 * @param {number} min The lowest allowed.

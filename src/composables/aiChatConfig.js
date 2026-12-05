@@ -113,7 +113,7 @@ export function conversationsUrl(appId) {
  *
  * @param {string} [appId] Backend app id.
  * @return {string}
- * @spec openspec/changes/ai-chat-opens-the-subject-session/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
+ * @spec openspec/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
  */
 export function sessionsUrl(appId) {
 	return `${chatApiBase(appId)}/sessions`
@@ -126,7 +126,7 @@ export function sessionsUrl(appId) {
  * @param {string} [appId] Backend app id.
  * @param {string} sessionUuid Session UUID.
  * @return {string}
- * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+ * @spec openspec/specs/ai-companion/spec.md
  */
 export function sessionLinksUrl(appId, sessionUuid) {
 	return `${chatApiBase(appId)}/sessions/${encodeURIComponent(sessionUuid)}/links`

@@ -10,7 +10,7 @@
  * writes nothing.
  *
  * @module utils/saveEdited
- * @spec openspec/changes/forms-save-edited-keys/specs/object-store/spec.md#requirement-an-edit-writes-only-the-keys-it-changed
+ * @spec openspec/specs/object-store/spec.md#requirement-an-edit-writes-only-the-keys-it-changed
  */
 
 /** Keys that describe the object rather than hold its data; never written by an edit. */

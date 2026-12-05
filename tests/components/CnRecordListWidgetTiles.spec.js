@@ -7,7 +7,7 @@
  * apart, each row 8px 10px inside a hairline edge with radius 8, the title at
  * 14px regular, the colour dot before it and the flag text at its end).
  *
- * @spec openspec/changes/record-list-row-tiles/specs/record-list/spec.md#requirement-a-record-list-can-draw-its-rows-as-tiles
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-draw-its-rows-as-tiles
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

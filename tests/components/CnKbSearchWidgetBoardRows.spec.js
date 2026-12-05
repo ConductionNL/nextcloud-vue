@@ -8,7 +8,7 @@ import { shallowMount } from '@vue/test-utils'
  * knowledge base"), and a suggestion is a link row with its book icon before
  * the title, not a bordered card with the icon above the link.
  *
- * @spec openspec/changes/kb-search-board-rows/specs/kb-search-board-rows/spec.md
+ * @spec openspec/specs/kb-search-board-rows/spec.md
  */
 import fs from 'fs'
 import path from 'path'
