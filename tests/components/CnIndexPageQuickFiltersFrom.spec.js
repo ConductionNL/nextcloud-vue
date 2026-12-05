@@ -6,7 +6,7 @@
  * DqTeamwachtrij draws "Alle typen 11 / Woo-verzoek 4 / ...", one tab per case
  * type in the list, while case type ids differ per install.
  *
- * @spec openspec/changes/index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
+ * @spec openspec/changes/archive/2026-12-05-index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

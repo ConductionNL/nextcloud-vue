@@ -3558,7 +3558,7 @@ export default {
 		 *
 		 * @param {object} field The party field.
 		 * @param {object|null} choice The picker's `select` payload.
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-form-keeps-the-whole-choice
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		onPartySelect(field, choice) {
 			if (field.choiceKey) {
@@ -4480,7 +4480,6 @@ export default {
 		 * shape it, with the typed term in the name.
 		 *
 		 * @spec openspec/specs/schema-utilities/spec.md
-		 * @spec openspec/changes/nested-create-uses-page-config/specs/schema-utilities/spec.md
 		 * @param {object} field The reference field descriptor.
 		 * @param {string} term The typed search term.
 		 * @return {Promise<object|null>} The created object, or null.
@@ -4557,7 +4556,7 @@ export default {
 		 * or label. Visibility is decided by the form (a page `fieldOverrides`
 		 * entry can make a read-only name editable), not here.
 		 *
-		 * @spec openspec/changes/nested-create-uses-page-config/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {object} schema The referenced schema.
 		 * @param {string} labelField The reference's label field.
 		 * @return {string|null} The property key, or null when none fits.
@@ -4574,7 +4573,7 @@ export default {
 		 * CnIndexPage hands its own Add form, so creating from a picker shows
 		 * the form the page shows. Without a page, the form's defaults.
 		 *
-		 * @spec openspec/changes/nested-create-uses-page-config/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {object|null} config The page's `config`, or null.
 		 * @return {{excludeFields: string[], includeFields: (string[]|null), fieldOverrides: object, size: string, columns: number}} The form settings.
 		 */
@@ -4602,7 +4601,7 @@ export default {
 		 * holding the referenced schema can pass its slug, id and uuid: the
 		 * manifest names a schema by slug, a stored `$ref` often by id.
 		 *
-		 * @spec openspec/changes/nested-create-uses-page-config/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {string} register The reference's register.
 		 * @param {string|Array<string|number>} schemaRefs The schema's slug, id or uuid, one or several.
 		 * @return {{page: (object|null), override: (((formData: object, ctx: object) => Promise<object>)|null), modal: (string|null), form: (object|null)}} What the app declared.

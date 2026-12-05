@@ -7,7 +7,7 @@
  * read, as a saved view on `@myTeam` does. On :8080 the token stayed literal:
  * the Active line read "Team: @myTeam" and the list was empty.
  *
- * @spec openspec/changes/route-my-team-token-resolves/specs/index-page/spec.md#requirement-an-address-carrying-myteam-opens-on-the-readers-team
+ * @spec openspec/specs/index-page/spec.md
  */
 
 const mockStore = {

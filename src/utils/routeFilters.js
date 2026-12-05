@@ -146,7 +146,7 @@ export function resolveQueryFilters(query, ctx) {
  * @param {Array<string>} namedKeys The filter keys the address names.
  *
  * @return {object} The held subset of `defaults`, tokens unresolved.
- * @spec openspec/changes/index-held-default-filters/specs/index-page/spec.md#requirement-a-held-default-filter-stays-under-a-links-own-filters
+ * @spec openspec/changes/archive/2026-12-05-index-held-default-filters/specs/index-page/spec.md#requirement-a-held-default-filter-stays-under-a-links-own-filters
  */
 export function heldDefaultFilters(defaults, held, namedKeys) {
 	if (!defaults || typeof defaults !== 'object' || !Array.isArray(held)) {

@@ -1510,7 +1510,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.234.0 adds the codeBlock def: `config.code` on a custom page and a `code` block on a widget entry (sandboxed-code-frame).
 		// 2.235.0 adds expressionCondition (a form field's `visibleWhen.expression`) and a form field's `expressionDefault` (sandboxed-code-frame).
 		// 2.236.0 names the maker-code widget key `code-frame` in the codeBlock description (`code` is the QR / barcode widget).
-		expect(schema.version).toBe('2.236.0')
+		// 2.237.0 lets a banner attention card carry up to four actions and `maxActions` (screens-banner-actions-parity).
+		expect(schema.version).toBe('2.237.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
@@ -2586,6 +2587,29 @@ describe('app-manifest-v2 — a banner that names one record (screens-start-here
 
 	it('refuses an order direction that is not asc or desc', () => {
 		expect(validateManifestV2(banner({ text: 't', visibleWhen: { source: { register: 'r', schema: 's', order: { deadline: 'up' } }, field: 'id' } })).valid).toBe(false)
+	})
+})
+
+describe('app-manifest-v2 — a banner attention card shows up to four actions (screens-banner-actions-parity, 2.237.0)', () => {
+	const banner = (props) => ({
+		...MINIMAL_V2,
+		pages: [{ id: 'P', route: '/p', type: 'dashboard', title: 'app.p', widgets: [{ id: 'b', widgetKey: 'banner', slot: 'body', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 2, props }] }],
+	})
+	const actions = (count) => Array.from({ length: count }, (_, i) => ({ label: `Action ${i + 1}` }))
+
+	it('accepts four actions and maxActions', () => {
+		const result = validateManifestV2(banner({ layout: 'attention', text: 't', maxActions: 4, actions: actions(4) }))
+		expect(result.errors || []).toEqual([])
+		expect(result.valid).toBe(true)
+	})
+
+	it('refuses a fifth action', () => {
+		expect(validateManifestV2(banner({ layout: 'attention', text: 't', actions: actions(5) })).valid).toBe(false)
+	})
+
+	it('refuses a maxActions that is not a positive whole number', () => {
+		expect(validateManifestV2(banner({ layout: 'attention', text: 't', maxActions: 0, actions: actions(2) })).valid).toBe(false)
+		expect(validateManifestV2(banner({ layout: 'attention', text: 't', maxActions: 1.5, actions: actions(2) })).valid).toBe(false)
 	})
 })
 

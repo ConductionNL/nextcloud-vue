@@ -5,7 +5,7 @@
  * useRefLabels — resolve the ids of a reference column to a label field of
  * the referenced objects, one batched request per schema.
  *
- * @spec openspec/changes/index-ref-column-labels/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-index-ref-column-labels/tasks.md#task-1
  */
 import { useObjectStore } from '../store/useObjectStore.js'
 import { resolveObjectOpType } from '../utils/actionsDispatcher.js'

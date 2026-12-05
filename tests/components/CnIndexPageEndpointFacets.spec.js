@@ -7,7 +7,7 @@
  * count }]`) as a select after the search; a choice is a page filter the
  * endpoint narrows by, through `searchFields`.
  *
- * @spec openspec/changes/index-endpoint-source-states/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-states/specs/index-page/spec.md
  */
 
 var mockGet = jest.fn()

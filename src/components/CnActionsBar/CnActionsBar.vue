@@ -1288,7 +1288,7 @@ export default {
 		/**
 		 * Whether the search field sits on the board's row 1.
 		 *
-		 * @spec openspec/changes/index-search-on-toolbar/specs/index-page/spec.md#requirement-the-search-field-can-sit-on-the-toolbar-row
+		 * @spec openspec/changes/archive/2026-12-05-index-search-on-toolbar/specs/index-page/spec.md#requirement-the-search-field-can-sit-on-the-toolbar-row
 		 * @return {boolean}
 		 */
 		searchInToolbar() {

@@ -166,7 +166,7 @@ export default {
 		 *
 		 * @param {{key: string, notice: object}} entry The notice.
 		 * @return {object} The notice content.
-		 * @spec openspec/changes/notice-text-from-endpoint/specs/card-state-notices/spec.md#requirement-a-notices-text-can-come-from-an-endpoint
+		 * @spec openspec/specs/card-state-notices/spec.md
 		 */
 		contentOf(entry) {
 			if (!hasTextFrom(entry.notice)) {

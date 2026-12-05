@@ -140,7 +140,7 @@ const pendingNames = new Map()
  * last minutes (an earlier page load) is answered without a lookup.
  *
  * @spec openspec/changes/display-names-remembered-per-tab/specs/data-display/spec.md#requirement-a-resolved-display-name-is-remembered-in-the-tab-for-five-minutes
- * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+ * @spec openspec/specs/data-display/spec.md
  * @param {string} gid The group id.
  * @return {string|null} The display name, or null when unknown.
  */
@@ -160,7 +160,7 @@ export function groupDisplayName(gid) {
  * callers for the same id share one request. A failed or empty lookup caches
  * the id itself, so the cell shows the id and does not ask again.
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+ * @spec openspec/specs/data-display/spec.md
  * @param {string} gid The group id.
  * @return {Promise<string>} The display name, or the id.
  */
@@ -210,7 +210,7 @@ function cacheGroupName(key, lookup) {
  * `loadGroupDisplayName`: the autocomplete name, the provisioning fallback
  * when autocomplete knows no group, the id when neither names it.
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+ * @spec openspec/specs/data-display/spec.md
  * @param {string} gid The group id.
  * @return {void}
  */
@@ -235,7 +235,7 @@ export function primeGroupDisplayName(gid) {
 /**
  * Forget every cached group name (tests, or after a group was renamed).
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+ * @spec openspec/specs/data-display/spec.md
  * @return {void}
  */
 export function clearGroupNameCache() {

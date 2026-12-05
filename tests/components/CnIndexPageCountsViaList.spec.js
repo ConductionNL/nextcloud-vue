@@ -6,7 +6,7 @@
  * number and the list under it come from the same query (BOARD-SYNC 25 Oct:
  * "Alles 173" over a list of 111).
  *
- * @spec openspec/changes/index-counts-read-the-list-endpoint/specs/index-page/spec.md#requirement-an-index-pages-counts-come-from-the-list-request
+ * @spec openspec/changes/archive/2026-12-05-index-counts-read-the-list-endpoint/specs/index-page/spec.md#requirement-an-index-pages-counts-come-from-the-list-request
  */
 jest.mock('../../src/utils/fetchFilterCounts.js', () => ({
 	__esModule: true,

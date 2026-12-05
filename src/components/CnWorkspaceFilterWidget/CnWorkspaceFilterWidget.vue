@@ -804,7 +804,7 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/page-lenses/spec.md#requirement-a-workspace-filter-can-draw-chips-with-counts
-		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+		 * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 */
 		async loadCounts() {
 			const options = this.displayOptions

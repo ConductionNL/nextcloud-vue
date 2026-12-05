@@ -1,0 +1,22 @@
+# manifest-form-logic Delta: scan-and-generate-codes
+
+**Status**: amended (superseded by shipped specs)
+**Scope**: nextcloud-vue
+**OpenSpec changes**:
+
+- [scan-and-generate-codes](../../)
+
+## Purpose
+
+A form page fills a text field from a scanned code. Answers buildiq
+`pages-qr-and-barcodes`, REQ-BQQR-002. Row `pg-scan-code` (buildiq
+matrix).
+
+## Amended to the shipped design (archive, 5 Dec 2026)
+
+This delta's requirement was shipped on a narrower design by a later change, whose
+main spec now holds it: `specs/scan-field` ("A field can be filled by scanning a code"). Reading stays on the browser's own `BarcodeDetector`
+(no `@zxing/library`), the camera reads inline in the field and on the index page
+(no `CnCodeScannerDialog`), and the index page filters through the address instead of a
+separate lookup (see tasks.md, DECISION). Nothing from this delta is synced; the original
+text stays in git history.

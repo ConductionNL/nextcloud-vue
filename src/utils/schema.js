@@ -1266,7 +1266,7 @@ function translateOverrideText(field, override, tr) {
  * @param {object} [options] Configuration options
  * @param {(text: string) => string} [options.translate] Optional display-layer translation function applied to each filter's `label` and `description`. Schema property titles are authored in English as the canonical source; consumers pass their bound `t()` (via the injected `cnTranslate`) so the rendered filter label follows the user's language. When omitted, label/description are the English source strings unchanged (pure, backward-compatible).
  * @return {Array<{key: string, label: string, type: string, propertyType: string, options: Array}>}
- * @spec openspec/changes/index-sidebar-filter-notes/specs/index-sidebar-filter-notes/spec.md#requirement-a-filter-can-carry-a-note-and-be-a-switch
+ * @spec openspec/changes/archive/2026-12-05-index-sidebar-filter-notes/specs/index-sidebar-filter-notes/spec.md#requirement-a-filter-can-carry-a-note-and-be-a-switch
  */
 export function filtersFromSchema(schema, options = {}) {
 	if (!schema || !schema.properties) {

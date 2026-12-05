@@ -31,7 +31,7 @@
   SPDX-FileCopyrightText: 2026 Conduction B.V.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		data-testid="cn-deck-card-picker"
@@ -57,7 +57,7 @@
 
 			<!-- Step 1 — boards -->
 			<section v-if="step === 1" class="cn-deck-card-picker__panel">
-				<NcLoadingIcon v-if="loading" />
+				<NcLoadingIcon v-if="loading" :name="t('nextcloud-vue', 'Loading …')" />
 				<NcEmptyContent
 					v-else-if="boards.length === 0"
 					:name="t('nextcloud-vue', 'No boards available')"
@@ -78,7 +78,7 @@
 
 			<!-- Step 2 — stacks -->
 			<section v-else-if="step === 2" class="cn-deck-card-picker__panel">
-				<NcLoadingIcon v-if="loading" />
+				<NcLoadingIcon v-if="loading" :name="t('nextcloud-vue', 'Loading …')" />
 				<NcEmptyContent
 					v-else-if="stacks.length === 0"
 					:name="t('nextcloud-vue', 'No stacks on this board')"
@@ -98,7 +98,7 @@
 
 			<!-- Step 3 — cards -->
 			<section v-else-if="step === 3" class="cn-deck-card-picker__panel">
-				<NcLoadingIcon v-if="loading" />
+				<NcLoadingIcon v-if="loading" :name="t('nextcloud-vue', 'Loading …')" />
 				<NcEmptyContent
 					v-else-if="cards.length === 0"
 					:name="t('nextcloud-vue', 'No cards on this stack')"
@@ -121,7 +121,7 @@
 			<NcButton v-if="step > 1" @click="goBack">
 				{{ t('nextcloud-vue', 'Back') }}
 			</NcButton>
-			<NcButton @click="onClose">
+			<NcButton data-cn-dialog-cancel @click="onClose">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -132,7 +132,7 @@
 				{{ t('nextcloud-vue', 'Link card') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -146,14 +146,15 @@
  * @see ADR-019 (pluggable integrations) and ADR-022 (sidebar tabs)
  */
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import ViewColumnOutline from 'vue-material-design-icons/ViewColumnOutline.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 export default {
 	name: 'CnDeckCardPicker',
 
-	components: { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, ViewColumnOutline },
+	components: { NcButton, CnDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, ViewColumnOutline },
 
 	props: {
 		/** Base API URL for OR. */

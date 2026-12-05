@@ -4,7 +4,7 @@ status: done
 
 # Data Display — Components Spec
 
-**Archived changes**: [a-user-field-reads-its-display-name](../../changes/archive/2026-12-05-a-user-field-reads-its-display-name/)
+**Archived changes**: [a-user-field-reads-its-display-name](../../changes/archive/2026-12-05-a-user-field-reads-its-display-name/), [nextcloud-group-surfaces](../../changes/archive/2026-12-05-nextcloud-group-surfaces/)
 
 ## Purpose
 Specifies the data display components: CnDataTable, CnCardGrid, CnObjectCard, CnCellRenderer, CnStatusBadge, CnPagination, CnFilterBar, CnFacetSidebar, CnKpiGrid.
@@ -744,6 +744,73 @@ A date or number the library formats SHALL be written in the locale the user cho
 - **THEN** it SHALL read "15-10-2026"
 
 @e2e exclude Formatting is asserted in tests/utils/userLocale.spec.js against the real Intl; an e2e run cannot set the browser and the Nextcloud locale apart.
+
+### Requirement: A date, number or list formatter is built once per locale and options
+
+The library SHALL build an `Intl.DateTimeFormat`, `Intl.RelativeTimeFormat` or `Intl.ListFormat` once per locale and
+options in a page and reuse it for every value it formats with them. The text SHALL be the same as with a formatter
+built for that value. A locale the runtime does not know SHALL fail as building the formatter fails.
+
+#### Scenario: a list with twenty date cells
+
+- GIVEN a list page whose twenty rows each show a date in the board's short form
+- WHEN the page renders
+- THEN one `Intl.DateTimeFormat` is built for those cells
+- AND each cell reads as before
+
+### Requirement: The inline editor picks a Nextcloud group or user
+
+`CnObjectDataWidget` SHALL edit a field whose widget is `group` or
+`group-multiselect` (a property marked `referenceType: nextcloud-group` or
+`format: nc-group`, or an array of them) with a searchable list of Nextcloud
+groups, and a field whose widget is `user` or `user-multiselect` with a
+searchable list of Nextcloud users. The list SHALL show display names and the
+widget SHALL store the group id or user id. The current value SHALL show its
+display name when the editor opens, and SHALL fall back to the id when the
+name cannot be found.
+
+#### Scenario: A team field is picked by name
+
+- **GIVEN** a schema property `assignedGroup` with `{ type: "string", referenceType: "nextcloud-group" }` and the object holds `behandelaars`
+- **WHEN** the person clicks the field to edit it
+- **THEN** the editor SHALL be a select whose options come from the group search
+- **AND** choosing the option labelled "Toezicht" SHALL store `toezicht`
+
+@e2e exclude Covered by the component test tests/components/CnObjectDataWidgetGroupUser.spec.js; the library's Playwright suite has no OpenRegister with seeded groups, and dossiq's e2e for its case page exercises the editor in a real instance.
+
+#### Scenario: A user field is picked by name
+
+- **GIVEN** a schema property `owner` with `{ type: "string", referenceType: "nextcloud-user" }`
+- **WHEN** the person edits it
+- **THEN** the editor SHALL be a user select whose options come from the user search and the stored value SHALL be the uid
+
+@e2e exclude Covered by the component test tests/components/CnObjectDataWidgetGroupUser.spec.js; no seeded users in the library's Playwright suite.
+
+### Requirement: A group cell shows the group's display name
+
+`CnCellRenderer` SHALL render a value whose schema property is marked as a
+Nextcloud group (`referenceType: nextcloud-group`, `format: nc-group`, or an
+array whose `items` is) with the group's display name, and SHALL do the same
+for a column that declares `widget: "group"`. The lookup SHALL be cached per
+group id for the page, so one id is asked for once. Until the name is known,
+and when it cannot be found, the cell SHALL show the id. A consumer-registered
+cell widget and a column formatter SHALL still win.
+
+#### Scenario: A Team column shows names
+
+- **GIVEN** a CnDataTable over cases whose schema marks `assignedGroup` as a Nextcloud group
+- **AND** two rows hold `toezicht`, whose display name is "Toezicht en handhaving"
+- **THEN** both cells SHALL read "Toezicht en handhaving"
+- **AND** the group lookup SHALL run once for `toezicht`
+
+@e2e exclude Covered by tests/components/CnCellRendererGroup.spec.js and tests/utils/groupAutocomplete.spec.js; the name comes from a Nextcloud endpoint the library's Playwright suite does not serve.
+
+#### Scenario: An unknown group shows its id
+
+- **GIVEN** a cell holding `ghost` and a group lookup that finds nothing
+- **THEN** the cell SHALL read `ghost`
+
+@e2e exclude Covered by tests/components/CnCellRendererGroup.spec.js.
 
 ## Current Implementation Status
 

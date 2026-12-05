@@ -11,7 +11,7 @@
  * unknown locale) throws as before and nothing is kept.
  *
  * @module utils/intlCache
- * @spec openspec/changes/intl-formatters-reused/specs/data-display/spec.md#requirement-a-date-number-or-list-formatter-is-built-once-per-locale-and-options
+ * @spec openspec/changes/archive/2026-12-05-intl-formatters-reused/specs/data-display/spec.md#requirement-a-date-number-or-list-formatter-is-built-once-per-locale-and-options
  */
 
 const MAX_ENTRIES = 100

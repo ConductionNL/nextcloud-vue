@@ -27,7 +27,7 @@
   SPDX-FileCopyrightText: 2026 Conduction B.V.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		data-testid="cn-flow-operation-picker"
@@ -58,7 +58,7 @@
 				class="cn-flow-operation-picker__search"
 				@update:modelValue="onSearch" />
 
-			<NcLoadingIcon v-if="loading" />
+			<NcLoadingIcon v-if="loading" :name="t('nextcloud-vue', 'Loading …')" />
 			<NcEmptyContent
 				v-else-if="!adminOnly && visibleOperations.length === 0"
 				:name="t('nextcloud-vue', 'No automations available')"
@@ -92,7 +92,7 @@
 		</div>
 
 		<template #actions>
-			<NcButton @click="onClose">
+			<NcButton data-cn-dialog-cancel @click="onClose">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -103,7 +103,7 @@
 				{{ t('nextcloud-vue', 'Link automation') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -118,14 +118,15 @@
  *      ADR-023 (action authorisation)
  */
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import RobotOutline from 'vue-material-design-icons/RobotOutline.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 export default {
 	name: 'CnFlowOperationPicker',
 
-	components: { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField, RobotOutline },
+	components: { NcButton, CnDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField, RobotOutline },
 
 	props: {
 		/** Base API URL for OR. */

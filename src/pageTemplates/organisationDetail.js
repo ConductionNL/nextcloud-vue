@@ -17,7 +17,7 @@
  * actions through the list parameters; everything else is the same in every
  * app.
  *
- * @spec openspec/changes/organisation-page-template/specs/page-templates/spec.md#requirement-the-library-ships-an-organisation-page-template
+ * @spec openspec/specs/page-templates/spec.md
  */
 export const organisationDetailTemplate = Object.freeze({
 	id: 'cn:organisation-detail',

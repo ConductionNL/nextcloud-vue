@@ -48,7 +48,7 @@ export function getCurrentUserId() {
  * request on first use), and `[]` when nobody is signed in. Read inside a
  * computed, the computed re-runs when the groups arrive.
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/schema-utilities/spec.md#requirement-mygroups-resolves-to-the-current-users-group-ids
+ * @spec openspec/specs/schema-utilities/spec.md
  * @return {string[]|null} The group ids, or null while loading.
  */
 export function peekCurrentUserGroups() {

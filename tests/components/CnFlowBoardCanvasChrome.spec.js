@@ -6,7 +6,7 @@
  * More menu, the last run on the path line, the legend as one card with the
  * zoom, the inspector and the run panel as the boards draw them.
  *
- * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md
+ * @spec openspec/specs/flow-board/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,
