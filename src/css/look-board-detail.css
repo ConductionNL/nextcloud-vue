@@ -2596,7 +2596,7 @@
 
 /* A row with a button (DqZaakDocumenten Beoordelen): the button 13px, 10px
    in, 6px before a 28px menu.
-   @spec openspec/changes/board-files-row-button/specs/board-files-row-button/spec.md#requirement-the-row-button-is-the-boards-compact-control */
+   @spec openspec/specs/board-files-row-button/spec.md#requirement-the-row-button-is-the-boards-compact-control */
 .cn-look-board .cn-files-browser__col-actions > .cn-files-browser__row-button:not(.cn-look-nextcloud *) {
 	min-width: 0;
 	padding-inline: 10px;
