@@ -1,5 +1,6 @@
 import { defineStore, getActivePinia } from 'pinia'
 import { toRaw } from 'vue'
+import { batchedSchemaRead } from '../utils/batchedSchemaReads.js'
 import { reportDiagnosticOnce, trackedFetch } from '../utils/diagnostics.js'
 import { discardResponseBody } from '../utils/discardResponseBody.js'
 import { genericError, networkError, parseResponseError } from '../utils/errors.js'
@@ -790,12 +791,30 @@ const baseActions = {
 	 * Read a type's schema from the API; null on any failure.
 	 *
 	 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
+	 * @spec openspec/changes/schema-reads-in-one-request/specs/schema-reads/spec.md#requirement-schema-reads-asked-together-go-out-as-one-request
 	 * @param {string} type The registered type slug
 	 * @param {object} config The type's registry entry
 	 * @return {Promise<object|null>} The schema object or null
 	 */
 	async _readSchema(type, config) {
 		try {
+			// Schema reads asked in the same task share one request
+			// (POST /api/schemas/reads) when OpenRegister serves it; a read the
+			// batch does not answer goes out as its own GET below.
+			const batched = await batchedSchemaRead({
+				schema: config.schema,
+				register: config.register || null,
+				headers: this._buildHeaders(),
+			})
+			if (batched && batched.status >= 200 && batched.status < 300 && batched.data && typeof batched.data === 'object') {
+				return batched.data
+			}
+			const hasFallback = Boolean(config.schemaFallback) && String(config.schemaFallback) !== String(config.schema)
+			if (batched && batched.status === 404 && !hasFallback) {
+				reportDiagnosticOnce(`binding|missing-schema|${type}`, { kind: 'binding', problem: 'missing-schema', register: String(config.register || ''), schema: String(config.schema || ''), property: null, where: null })
+				return null
+			}
+
 			// A slug is NOT a namespace: the same schema slug can exist in
 			// several registers on one instance, and the bare endpoint resolves
 			// it instance-wide — a colliding slug then silently serves another
