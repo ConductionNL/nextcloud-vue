@@ -1075,14 +1075,14 @@
 
 /* A flush card holds a list or table that runs to the card's border, as the
    board draws it, so the board card's inset does not apply.
-   @spec openspec/changes/board-detail-card-flush-and-untitled-inset/specs/board-detail-card-flush-and-untitled-inset/spec.md#requirement-a-flush-board-detail-card-has-no-inset */
+   @spec openspec/specs/board-detail-card-flush-and-untitled-inset/spec.md#requirement-a-flush-board-detail-card-has-no-inset */
 .cn-look-board .cn-detail-card .cn-detail-card__content.cn-detail-card__content--flush {
 	padding: 0;
 }
 
 /* A card without a title has no title to stand 12px under: its body starts
    at the board card's full 20px inset (learniq LqProctoring, LqItemanalyse).
-   @spec openspec/changes/board-detail-card-flush-and-untitled-inset/specs/board-detail-card-flush-and-untitled-inset/spec.md#requirement-an-untitled-board-detail-card-takes-the-full-inset */
+   @spec openspec/specs/board-detail-card-flush-and-untitled-inset/spec.md#requirement-an-untitled-board-detail-card-takes-the-full-inset */
 .cn-look-board .cn-detail-card:not(.cn-detail-card--chromeless):not(:has(> .cn-detail-card__header)) > .cn-detail-card__content:not(.cn-detail-card__content--flush) {
 	padding: var(--cn-board-card-padding);
 }
