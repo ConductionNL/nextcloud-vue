@@ -6,7 +6,7 @@
  * and says so in an alert under the search field: "Zoekterm niet begrepen op
  * positie 9:", the server's reason, then that the list is not filtered.
  *
- * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md
+ * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

@@ -6,7 +6,7 @@
  * inbox, an endpoint source). It used to reload only a register list, so on a
  * named-source page the entry did nothing.
  *
- * @spec openspec/changes/named-source-refresh/specs/index-page/spec.md#requirement-refresh-reads-a-named-source-again
+ * @spec openspec/specs/index-page/spec.md
  */
 var mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

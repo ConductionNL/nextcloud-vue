@@ -6,7 +6,7 @@
  * change by someone else shows one dark toast with a close button and asks
  * the page to read again; the reader's own change shows nothing.
  *
- * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-a-change-by-someone-else-shows-a-toast
+ * @spec openspec/specs/realtime-toast/spec.md
  */
 import { emit } from '@nextcloud/event-bus'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -78,7 +78,7 @@ describe('CnIndexPage realtime', () => {
 	/**
 	 * @param {object} realtime The realtime config.
 	 * @return {object} The page.
-	 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-an-index-page-follows-changes-live
+	 * @spec openspec/specs/realtime-toast/spec.md
 	 */
 	function mountPage(realtime) {
 		return mount(CnIndexPage, {

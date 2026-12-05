@@ -6,7 +6,7 @@
  * DqPostvak's "Aan zaak koppelen" and "Nieuwe zaak" on every message. The
  * buttons are the page's own row actions, named by id.
  *
- * @spec openspec/changes/table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
+ * @spec openspec/changes/archive/2026-12-05-table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
  */
 import { mount, shallowMount } from '@vue/test-utils'
 import CnCellRenderer from '../../src/components/CnCellRenderer/CnCellRenderer.vue'

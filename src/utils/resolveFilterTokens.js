@@ -94,7 +94,7 @@ export const MY_TEAM_TOKEN = '@myTeam'
  * app answers a list (an IN filter); `@myTeam` while it is being read (the
  * caller waits); `@myTeam?` for a user in no team (the caller drops the key).
  *
- * @spec openspec/changes/saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
+ * @spec openspec/changes/archive/2026-12-05-saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
  * @param {{myTeam?: (string|string[])}} [ctx] Optional context; `ctx.myTeam` wins.
  * @return {string|string[]} The group id(s) or the token.
  */
@@ -111,7 +111,7 @@ function resolveMyTeam(ctx) {
  * they are loading or when there are none (an empty IN list would match every
  * row, so "no team" must mean "wait", never "everything").
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/schema-utilities/spec.md#requirement-mygroups-resolves-to-the-current-users-group-ids
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {{myGroups?: string[]}} [ctx] Optional context; `ctx.myGroups` wins.
  * @return {string[]|string} The group ids, or `'@myGroups'` when unresolved.
  */

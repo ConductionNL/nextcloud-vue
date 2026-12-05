@@ -474,7 +474,7 @@ export default {
 		 * `visibilityLabel: false` it keeps only its accessible name and the
 		 * select reads "Internal and public" on its own (board DqZaakHistorie).
 		 *
-		 * @spec openspec/changes/timeline-visibility-filter-unlabelled/specs/timeline/spec.md#requirement-the-visibility-filter-can-go-without-a-visible-label
+		 * @spec openspec/changes/archive/2026-12-05-timeline-visibility-filter-unlabelled/specs/timeline/spec.md#requirement-the-visibility-filter-can-go-without-a-visible-label
 		 * @return {boolean}
 		 */
 		visibilityLabelShown() {

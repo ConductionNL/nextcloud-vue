@@ -1134,7 +1134,7 @@ export default {
 		 * record plus `{count}`. Sections follow the records' order; rows
 		 * without a value come last under `ungroupedTitle`.
 		 *
-		 * @spec openspec/changes/table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
+		 * @spec openspec/changes/archive/2026-12-05-table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
 		 * @type {object|null}
 		 */
 		rowGroups: {
@@ -1605,7 +1605,7 @@ export default {
 		 * section by the key of its first row. Without `rowGroups` the rows
 		 * are `effectiveRows` and there are no heads.
 		 *
-		 * @spec openspec/changes/table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
+		 * @spec openspec/changes/archive/2026-12-05-table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
 		 * @return {{rows: Array<object>, heads: object}}
 		 */
 		rowSections() {
@@ -2069,7 +2069,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {{shown: Array<object>, overflow: Array<object>}}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		indicatorsFor(row) {
 			return resolveRowIndicators(this.rowIndicators, row, this.rowIndicatorCap)
@@ -2881,7 +2881,7 @@ export default {
 		 * declared `groups`, else one GET of `source.url`. A failed read
 		 * leaves the heads on the raw group values.
 		 *
-		 * @spec openspec/changes/table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
+		 * @spec openspec/changes/archive/2026-12-05-table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
 		 * @return {Promise<void>}
 		 */
 		async loadRowGroupRecords() {
@@ -2924,7 +2924,7 @@ export default {
 		 * discards a stale batch when `rows` / columns change mid-flight.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/masked-formatter-max-aggregate/specs/index-page/spec.md#requirement-a-column-aggregate-can-take-the-highest-value
+		 * @spec openspec/specs/index-page/spec.md
 		 * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
 		 */
 		async loadAggregates() {

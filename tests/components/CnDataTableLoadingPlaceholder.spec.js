@@ -5,7 +5,7 @@
  * CnDataTable `loadingPlaceholder`: a list in a dashboard widget waits in the
  * rows it loads into instead of a spinner (widget-placeholder-row-variants).
  *
- * @spec openspec/changes/widget-placeholder-row-variants/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-row-variants/tasks.md#task-5
  */
 const { mount } = require('@vue/test-utils')
 const CnDataTable = require('../../src/components/CnDataTable/CnDataTable.vue').default

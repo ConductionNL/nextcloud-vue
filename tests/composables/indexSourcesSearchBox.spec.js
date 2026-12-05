@@ -6,7 +6,7 @@
  * box starts with the address's `?q=`, searching again from it, and the term
  * shows as a removable "Search term: …" chip on the Active line.
  *
- * @spec openspec/changes/search-source-term-in-box/specs/index-page/spec.md#requirement-the-search-page-keeps-its-term-in-the-search-box
+ * @spec openspec/changes/archive/2026-12-05-search-source-term-in-box/specs/index-page/spec.md#requirement-the-search-page-keeps-its-term-in-the-search-box
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

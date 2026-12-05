@@ -782,7 +782,7 @@ export default {
 		 * one), each `{ key, label, variant?, disabled? }`.
 		 *
 		 * @return {Array<{key: string, label: string, variant: string, disabled: boolean}>}
-		 * @spec openspec/changes/table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
+		 * @spec openspec/changes/archive/2026-12-05-table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
 		 */
 		actionItems() {
 			const raw = typeof this.widgetProps?.items === 'function' ? this.widgetProps.items(this.row) : this.widgetProps?.items
@@ -1594,7 +1594,7 @@ export default {
 		 * `widget: "group"`, or it names no widget and no formatter and its
 		 * property is a group (or a list of groups).
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+		 * @spec openspec/specs/data-display/spec.md
 		 * @return {boolean}
 		 */
 		isGroupCell() {
@@ -1614,7 +1614,7 @@ export default {
 		/**
 		 * The group ids in this cell, empty ones dropped.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+		 * @spec openspec/specs/data-display/spec.md
 		 * @return {string[]}
 		 */
 		groupIds() {
@@ -2107,7 +2107,7 @@ export default {
 		 *
 		 * @param {{key: string}} item The button.
 		 * @return {void}
-		 * @spec openspec/changes/table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
+		 * @spec openspec/changes/archive/2026-12-05-table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
 		 */
 		runAction(item) {
 			if (typeof this.widgetProps?.run === 'function') {

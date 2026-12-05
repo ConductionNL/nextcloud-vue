@@ -6,7 +6,7 @@
  * Organisatie / Contact): a switch above the field, only the chosen source
  * searched.
  *
- * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+ * @spec openspec/specs/party-picker-kind-switch/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

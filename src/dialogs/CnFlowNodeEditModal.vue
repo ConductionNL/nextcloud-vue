@@ -3,7 +3,7 @@
   SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog size="normal"
+	<CnDialog size="normal"
 		:name="typeLabel"
 		@closing="cancel">
 		<div class="cn-flow-node-edit">
@@ -183,17 +183,20 @@
 		</div>
 
 		<template #actions>
-			<NcButton variant="error" @click="removeStep">
-				{{ t('nextcloud-vue', 'Remove step') }}
-			</NcButton>
-			<NcButton @click="cancel">
+			<!-- Shell footer order (REQ-DG-025): the destructive action is tertiary, at the start. -->
+			<div class="cn-dialog__tertiary">
+				<NcButton variant="error" @click="removeStep">
+					{{ t('nextcloud-vue', 'Remove step') }}
+				</NcButton>
+			</div>
+			<NcButton data-cn-dialog-cancel @click="cancel">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton variant="primary" :disabled="hasErrors" @click="done">
 				{{ t('nextcloud-vue', 'Done') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -203,13 +206,13 @@ import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcNoteCard,
 	NcSelect,
 	NcTextArea,
 	NcTextField,
 } from '@nextcloud/vue'
 import CnCronField from '../components/CnCronField/CnCronField.vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import { useFlowStore } from '../composables/useFlowStore.js'
 import { hasStaticOptions, normaliseSelectOptions } from '../utils/selectOptions.js'
 
@@ -255,7 +258,7 @@ export default {
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcNoteCard,
-		NcDialog,
+		CnDialog,
 		NcSelect,
 		NcTextArea,
 		NcTextField,

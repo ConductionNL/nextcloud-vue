@@ -1793,7 +1793,7 @@ const RANGE_SEPARATOR = '..'
  * @param {object} schema The page schema.
  * @param {Array<string>} keys The keys looked up.
  * @return {Array<object>} The fields, as fieldsFromSchema gives them.
- * @spec openspec/changes/reference-specs-read-named-fields/specs/index-page/spec.md#requirement-a-reference-look-up-builds-only-the-fields-it-reads
+ * @spec openspec/specs/index-page/spec.md
  */
 function fieldsNamed(schema, keys) {
 	const include = [...new Set(keys.filter((key) => typeof key === 'string' && key !== '' && !key.includes('.')))]
@@ -1820,7 +1820,7 @@ const FOLLOW_COLUMN_KEY = '__follow'
  *
  * @param {string|object} column A declared column.
  * @return {boolean} True for a column object with `hidden: true`.
- * @spec openspec/changes/screens-column-hidden-by-default/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-screens-column-hidden-by-default/specs/index-page/spec.md
  */
 function isHiddenByDefault(column) {
 	return Boolean(column && typeof column === 'object' && column.hidden === true)
@@ -1911,7 +1911,7 @@ function namedFiltersFromRoute(instance, props) {
  * @param {object} props The CnIndexPage props.
  *
  * @return {object} The `{ fieldKey: values | { from, to } }` map.
- * @spec openspec/changes/named-source-default-filters/specs/index-page/spec.md#requirement-a-named-source-page-can-open-with-removable-default-filters
+ * @spec openspec/specs/index-page/spec.md
  */
 function namedFiltersWithDefaults(instance, props) {
 	const fromRoute = namedFiltersFromRoute(instance, props)
@@ -2485,7 +2485,7 @@ export default {
 		 * is in one of `views` (every view when unset).
 		 *
 		 * @type {{url: string, interval?: number, views?: string[], titleTemplate?: string}|null}
-		 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-an-index-page-follows-changes-live
+		 * @spec openspec/specs/realtime-toast/spec.md
 		 */
 		realtime: {
 			type: Object,
@@ -3254,7 +3254,7 @@ export default {
 		 * hairline with each count in a pill (board frankendesk/DqCases).
 		 * Chips mode only.
 		 *
-		 * @spec openspec/changes/quick-filter-tabs-style/specs/index-page/spec.md#requirement-quick-filters-can-draw-as-underlined-tabs
+		 * @spec openspec/specs/index-page/spec.md
 		 * @type {'chips'|'tabs'}
 		 */
 		quickFilterStyle: {
@@ -3373,7 +3373,7 @@ export default {
 		 * { url, path? }, groups?, keyField?, titleField?, descriptionField?,
 		 * metaTemplate?, ungroupedTitle? }`. Manifest: `config.rowGroups`.
 		 *
-		 * @spec openspec/changes/table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
+		 * @spec openspec/changes/archive/2026-12-05-table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
 		 */
 		rowGroups: {
 			type: Object,
@@ -3949,7 +3949,7 @@ export default {
 		 * and the line after the server's reason ("The list is not filtered;
 		 * adjust the term."). Unset, the refusal replaces the rows.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 */
 		searchRefusal: {
 			type: Object,
@@ -4594,7 +4594,7 @@ export default {
 		 * aanvrager" (DqWerkbord, DqZakenKaart). A view it does not name keeps
 		 * `searchPlaceholder`.
 		 *
-		 * @spec openspec/changes/search-placeholder-per-view/specs/index-page/spec.md#requirement-the-search-placeholder-can-differ-per-view
+		 * @spec openspec/changes/archive/2026-12-05-search-placeholder-per-view/specs/index-page/spec.md#requirement-the-search-placeholder-can-differ-per-view
 		 */
 		searchPlaceholderByView: {
 			type: Object,
@@ -4670,7 +4670,7 @@ export default {
 		 * `sortOption` does.
 		 *
 		 * @type {Array<{ value: string, label: string, order?: (string|object|Array), default?: boolean, source?: object }>}
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
 		 */
 		sortSelectOptions: {
 			type: Array,
@@ -5921,7 +5921,7 @@ export default {
 
 		/**
 		 * @return {boolean} Whether the page follows changes now.
-		 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-an-index-page-follows-changes-live
+		 * @spec openspec/specs/realtime-toast/spec.md
 		 */
 		realtimeShown() {
 			const config = this.realtime
@@ -5934,7 +5934,7 @@ export default {
 		/**
 		 * @return {Array<object>} The manifest's notices, then the ones this page's actions raised.
 		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
-		 * @spec openspec/changes/notice-text-from-endpoint/specs/card-state-notices/spec.md#requirement-an-index-page-notice-can-belong-to-saved-views
+		 * @spec openspec/specs/card-state-notices/spec.md
 		 */
 		pageNotices() {
 			const view = this.appliedSavedView
@@ -6296,7 +6296,7 @@ export default {
 		 * Whether a refused search keeps the rows and says so in a notice under
 		 * the search field (`searchRefusal` set), rather than in place of them.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 * @return {boolean}
 		 */
 		searchRefusalAsNotice() {
@@ -6392,7 +6392,7 @@ export default {
 		/**
 		 * Rows: store collection in self-fetch mode, else the `objects` prop.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 */
 		effectiveObjects() {
 			if (this.takeAlongActive) {
@@ -6435,7 +6435,7 @@ export default {
 		 * loaded.
 		 *
 		 * @return {object} The parameters.
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
 		 */
 		lensSourceParams() {
 			const tabs = this.tabStripEntries || []
@@ -6456,7 +6456,7 @@ export default {
 		 * The sort option whose endpoint lists the rows now, or null.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
 		 */
 		activeSortSource() {
 			if (!this.sortSource.value) {
@@ -6499,7 +6499,7 @@ export default {
 		 * page of them at the list's page size.
 		 *
 		 * @return {{rows: Array<object>, pagination: object}}
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
 		 */
 		sortSourceView() {
 			const limit = (this.list && this.list.pagination && this.list.pagination.value && this.list.pagination.value.limit) || 20
@@ -6535,7 +6535,7 @@ export default {
 		 * (`source.annotate`), once its rows are read, or null.
 		 *
 		 * @return {object|null} The option's source.
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
 		 */
 		annotatingSource() {
 			const option = this.sourceSortOptions.find((o) => o.source.annotate === true)
@@ -7537,7 +7537,7 @@ export default {
 		 * narrowed to what the instance offers them now.
 		 *
 		 * @return {string[]} The claimed team ids.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		claimedTeamIds() {
 			return resolveClaimedTeams(this.offeredTeams, this.claimedTeams)
@@ -7552,7 +7552,7 @@ export default {
 		 * use as a tab than it is as a dropdown entry.
 		 *
 		 * @return {{tabs: Array<object>, control: Array<object>}}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		splitSavedViews() {
 			return splitViewsIntoTabs(this.visibleSavedViews, this.viewTabs)
@@ -7563,7 +7563,7 @@ export default {
 		 * them, with each lens's claim tokens resolved against this person.
 		 *
 		 * @return {Array<object>} The tabs.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		lensTabs() {
 			return this.splitSavedViews.tabs.map((view) => {
@@ -7856,7 +7856,7 @@ export default {
 		 * offered the same narrowing twice under two names.
 		 *
 		 * @return {(Array<object>|null)} The tabs.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		/**
 		 * The lens chip an applied saved view narrows within: the non-default
@@ -7958,7 +7958,7 @@ export default {
 		 * record; nothing here derives one.
 		 *
 		 * @return {Array<object>} The sort spec.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		effectiveDefaultSort() {
 			const declared = Array.isArray(this.defaultSort) ? this.defaultSort : []
@@ -7978,7 +7978,7 @@ export default {
 		 * shortcut with nothing behind it is left out rather than listed.
 		 *
 		 * @return {object} Handlers by shortcut id.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		listShortcutHandlers() {
 			const handlers = {
@@ -8831,7 +8831,7 @@ export default {
 		/**
 		 * Pagination: store pagination in self-fetch mode, else the `pagination` prop.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 */
 		effectivePagination() {
 			if (this.sortSourceShown) {
@@ -8887,7 +8887,7 @@ export default {
 		 * The search field's placeholder: the open view's own
 		 * (`searchPlaceholderByView`), else the page's or its preset's.
 		 *
-		 * @spec openspec/changes/search-placeholder-per-view/specs/index-page/spec.md#requirement-the-search-placeholder-can-differ-per-view
+		 * @spec openspec/changes/archive/2026-12-05-search-placeholder-per-view/specs/index-page/spec.md#requirement-the-search-placeholder-can-differ-per-view
 		 * @return {string}
 		 */
 		shownSearchPlaceholder() {
@@ -9313,7 +9313,7 @@ export default {
 		 * fields, schema properties beyond the default set). The page's
 		 * `columnOverrides` apply, so such a column renders like a declared one.
 		 *
-		 * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-a-column-turned-on-in-the-sidebar-gets-the-pages-column-overrides
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-column-overrides/specs/index-page/spec.md#requirement-a-column-turned-on-in-the-sidebar-gets-the-pages-column-overrides
 		 */
 		governedColumns() {
 			const defs = []
@@ -10150,7 +10150,7 @@ export default {
 		 * The Active line's chip for the search term, on a named source that
 		 * asks for one (`searchChip`, the search source): "Search term: Lindelaan".
 		 *
-		 * @spec openspec/changes/search-source-term-in-box/specs/index-page/spec.md#requirement-the-search-page-keeps-its-term-in-the-search-box
+		 * @spec openspec/changes/archive/2026-12-05-search-source-term-in-box/specs/index-page/spec.md#requirement-the-search-page-keeps-its-term-in-the-search-box
 		 * @return {Array<{key: string, label: string, searchTerm: true}>}
 		 */
 		searchTermChips() {
@@ -10957,7 +10957,7 @@ export default {
 		 * Reactive — the sidebar in CnAppRoot re-renders whenever
 		 * any of these change.
 		 *
-		 * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-both-column-pickers-show-a-columns-override-label
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-column-overrides/specs/index-page/spec.md#requirement-both-column-pickers-show-a-columns-override-label
 		 */
 		hoistedSidebarProps() {
 			return {
@@ -11890,7 +11890,7 @@ export default {
 		 * and read an annotating source's rows for the other orders.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
 		 */
 		openSortSource() {
 			if (!this.isSelfFetchMode || this.sourceSortOptions.length === 0) {
@@ -11921,8 +11921,8 @@ export default {
 		 * @param {object} option The sort option.
 		 * @param {{annotateOnly?: boolean}} [opts] Read only for the carried fields.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
 		 */
 		async loadSortSource(option, { annotateOnly = false } = {}) {
 			const source = option.source
@@ -13497,7 +13497,7 @@ export default {
 		 *
 		 * @param {string} value The option's value.
 		 * @return {boolean} Whether an option of that value was chosen.
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
 		 */
 		selectSortOption(value) {
 			const option = (this.sortSelectOptions || []).find((o) => o && o.value !== undefined && String(o.value) === String(value))
@@ -14573,14 +14573,14 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Array<object>} The actions to render for that row.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		/**
 		 * Move the keyboard's focus one row, staying inside the list.
 		 *
 		 * @param {number} delta 1 for the next row, -1 for the previous one.
 		 * @return {void}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		moveFocusedRow(delta) {
 			const rows = this.displayObjects || []
@@ -14615,7 +14615,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {(object|null)} The action, or null.
-		 * @spec openspec/changes/row-action-builtin-placement/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		primaryRowActionFor(row) {
 			return this.rowActionsFor(row).find((action) => isRowActionVisible(action, row)
@@ -14626,7 +14626,7 @@ export default {
 		 * Run the focused row's primary action (see `primaryRowActionFor`).
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		runPrimaryRowAction() {
 			const row = this.focusedRow
@@ -14648,7 +14648,7 @@ export default {
 		 *
 		 * @param {KeyboardEvent} event The event.
 		 * @return {void}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		onListKeydown(event) {
 			if (!this.listShortcuts) {
@@ -14671,7 +14671,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {void}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		openQuickEdit(row) {
 			if (this.quickEditFields.length === 0 || !row) {
@@ -14693,7 +14693,7 @@ export default {
 		 * @param {(string|number)} payload.id The row id.
 		 * @param {object} payload.patch The fields to write.
 		 * @return {void}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		onQuickEditSave({ id, patch }) {
 			if (id === undefined || id === null || !patch || Object.keys(patch).length === 0) {
@@ -14718,7 +14718,7 @@ export default {
 		 * @param {object} col The column.
 		 * @param {object} row The row.
 		 * @return {Array<{key: string, label: string, variant: string, disabled: boolean}>}
-		 * @spec openspec/changes/table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
+		 * @spec openspec/changes/archive/2026-12-05-table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
 		 */
 		actionColumnItems(col, row) {
 			const wanted = Array.isArray(col.widgetProps && col.widgetProps.actions) ? col.widgetProps.actions : []
@@ -14741,7 +14741,7 @@ export default {
 		 * @param {string} key The action's id, else its label.
 		 * @param {object} row The row.
 		 * @return {void}
-		 * @spec openspec/changes/table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
+		 * @spec openspec/changes/archive/2026-12-05-table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
 		 */
 		runColumnAction(key, row) {
 			const action = this.rowActionsFor(row).find((entry) => (entry.id || entry.label) === key)
@@ -14761,7 +14761,7 @@ export default {
 		 *
 		 * @param {object} saved The record as the server holds it.
 		 * @return {void}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		onQuickEditKeepTheirs(saved) {
 			const id = saved && saved[this.rowKey]
@@ -14833,7 +14833,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {boolean} True when the row opens a detail page.
-		 * @spec openspec/changes/row-menu-edits-when-the-row-opens-the-detail/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		rowOpensDetailFor(row) {
 			if (!this.rowClickOpens) {
@@ -14853,7 +14853,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {object} action The declared action.
 		 * @return {string} The refusal reason, or ''.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		rowActionRefusal(row, action) {
 			return refusalReasonFor(action, row, this.rowActionField)
@@ -14866,7 +14866,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {string[]} The undeclared action ids.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		rowActionsNotDeclared(row) {
 			return undeclaredRowActions(this.mergedActions, row, this.rowActionField)
