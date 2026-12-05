@@ -3902,7 +3902,18 @@
     "This contact is not linked to anything yet": "Deze contactpersoon is nog nergens aan gekoppeld",
     "Only the first links are shown": "Alleen de eerste koppelingen worden getoond",
     "The contacts could not be searched": "De contacten konden niet worden doorzocht",
-    "The linked items could not be loaded": "De gekoppelde items konden niet worden geladen"
+    "The linked items could not be loaded": "De gekoppelde items konden niet worden geladen",
+    "How a data catalogue describes this record type. The classification is descriptive only: it never changes who may read the schema or its objects.": "Hoe een datacatalogus dit soort gegevens beschrijft. De classificatie beschrijft alleen: ze verandert nooit wie het schema of de objecten mag lezen.",
+    "Classification": "Classificatie",
+    "Update frequency": "Bijwerkfrequentie",
+    "Maintaining organisation": "Beherende organisatie",
+    "Department": "Afdeling",
+    "Contact name": "Naam contactpersoon",
+    "Contact email": "E-mail contactpersoon",
+    "Source system": "Bronsysteem",
+    "Documentation link": "Link naar documentatie",
+    "Labels, separated by commas": "Labels, gescheiden door komma's",
+    "Catalogue": "Catalogus"
   },
   "plurals": {
     "{count} member": [
