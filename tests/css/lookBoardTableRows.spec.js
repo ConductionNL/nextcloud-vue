@@ -10,8 +10,8 @@
  * @spec openspec/changes/screens-table-rows-parity/specs/index-list-board-look/spec.md#requirement-a-row-title-can-be-plain-text
  * @spec openspec/changes/screens-table-rows-parity/specs/index-list-board-look/spec.md#requirement-the-title-link-underlines-the-title-only
  * @spec openspec/changes/screens-table-rows-parity/specs/index-list-board-look/spec.md#requirement-the-row-menu-keeps-its-board-border-under-any-theme
- * @spec openspec/changes/board-log-table-plain-cells/specs/board-log-table-plain-cells/spec.md#requirement-a-tables-title-column-can-read-as-plain-text
- * @spec openspec/changes/board-plain-title-secondary-normal-leading/specs/board-plain-title-secondary-normal-leading/spec.md#requirement-a-plain-titles-secondary-line-runs-at-a-normal-line-height
+ * @spec openspec/specs/board-log-table-plain-cells/spec.md#requirement-a-tables-title-column-can-read-as-plain-text
+ * @spec openspec/specs/board-plain-title-secondary-normal-leading/spec.md#requirement-a-plain-titles-secondary-line-runs-at-a-normal-line-height
  */
 const fs = require('fs')
 const path = require('path')

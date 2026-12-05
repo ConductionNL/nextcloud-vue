@@ -84,7 +84,7 @@ export function userPreferenceUrl(appId, key) {
  *
  * @param {string} key The preference key.
  * @return {string} The stored key, empty when nothing is left.
- * @spec openspec/changes/user-preferences-from-initial-state/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
+ * @spec openspec/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
  */
 export function storedPreferenceKey(key) {
 	return String(key ?? '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 64)
@@ -118,7 +118,7 @@ function carriedPreferences(appId) {
  * @param {string} appId The Nextcloud app id.
  * @param {string} key The preference key.
  * @return {{value: (string|null)}|null} The carried answer, or null.
- * @spec openspec/changes/user-preferences-from-initial-state/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
+ * @spec openspec/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
  */
 export function carriedUserPreference(appId, key) {
 	const values = carriedPreferences(appId)
@@ -218,7 +218,7 @@ function isSet(value) {
  * @param {object} [options.storage] A localStorage-shaped store, for tests.
  * @return {Promise<string|number|boolean|Array|object|null|undefined>} The stored value, or the fallback.
  * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
- * @spec openspec/changes/user-preferences-from-initial-state/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
+ * @spec openspec/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
  */
 export async function readUserPreference(appId, key, fallback = null, options = {}) {
 	const local = readLocal(appId, key, options.storage)
@@ -256,7 +256,7 @@ export async function readUserPreference(appId, key, fallback = null, options = 
  * @param {object} [options.storage] A localStorage-shaped store, for tests.
  * @return {Promise<boolean>} Whether it reached the server.
  * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
- * @spec openspec/changes/user-preferences-from-initial-state/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
+ * @spec openspec/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
  */
 export async function writeUserPreference(appId, key, value, options = {}) {
 	writeLocal(appId, key, value, options.storage)

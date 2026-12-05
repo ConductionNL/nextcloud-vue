@@ -5,7 +5,7 @@
  * In the board look the mail tab's template row stands 14px 16px apart
  * (DqZaakEmail; COMPDIFF r25 gap 8 vs 16). Read from the stylesheet text.
  *
- * @spec openspec/changes/mail-tab-blank-draft-beside-compose/specs/mail-tab/spec.md#requirement-the-empty-draft-can-stay-in-the-row-beside-the-compose-action
+ * @spec openspec/specs/mail-tab/spec.md#requirement-the-empty-draft-can-stay-in-the-row-beside-the-compose-action
  */
 const fs = require('fs')
 const path = require('path')

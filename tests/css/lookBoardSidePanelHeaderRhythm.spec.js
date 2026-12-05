@@ -10,7 +10,7 @@
  * under it, the field 20px under the tab row. jsdom draws no layout, so the
  * rules are read as text.
  *
- * @spec openspec/changes/board-side-panel-header-rhythm/specs/board-side-panel-header-rhythm/spec.md#requirement-the-side-panel-header-and-first-field-sit-as-the-boards-draw-them
+ * @spec openspec/specs/board-side-panel-header-rhythm/spec.md#requirement-the-side-panel-header-and-first-field-sit-as-the-boards-draw-them
  */
 const fs = require('fs')
 const path = require('path')

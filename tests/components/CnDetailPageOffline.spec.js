@@ -7,7 +7,7 @@
  * download time, edit and the menu's actions disabled with the reason, and
  * no not-found page for a record the device holds.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
  */
 
 const mockRead = jest.fn()

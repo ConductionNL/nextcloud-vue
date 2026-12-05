@@ -136,7 +136,7 @@ const CHART_VALUE_AXIS_BASELINES = ['auto', 'zero', 'fit']
  *  - A `"builtin:<id>"` placeholder whose built-in the manifest's toggles turn off
  *  - The built-in Delete enabled but not the last entry of the rendered row action order
  *
- * @spec openspec/changes/manifest-v2-schema/specs/manifest-v2-schema/spec.md
+ * @spec openspec/specs/manifest-v2-schema/spec.md
  * @spec openspec/changes/row-action-builtin-placement/specs/index-page/spec.md
  * With `options.schemas`, a local-mode `visibleWhen` on a `tabs` widget tab must name a
  * property of the page's schema (tabs-widget-visible-if); without it that check is skipped,
@@ -274,8 +274,9 @@ export function validateManifestV2(manifest, options = {}) {
 	}
 
 	// 2a. Maker code (sandboxed-code-frame D1): `config.code` only on a custom
-	//     page without `component`; a `code` block only on `widgetKey: "code"`,
-	//     which then carries the block and an `id` the host serves it by.
+	//     page without `component`; a `code` block only on `widgetKey:
+	//     "code-frame"`, which then carries the block and an `id` the host serves
+	//     it by. (`code` is the QR / barcode widget of scan-and-generate-codes.)
 	if (Array.isArray(clone.pages)) {
 		clone.pages.forEach((page, pIndex) => {
 			if (!page || typeof page !== 'object') {
@@ -308,10 +309,10 @@ export function validateManifestV2(manifest, options = {}) {
 						return
 					}
 					const here = `pages[${pIndex}]/${where}[${wIndex}]`
-					if (widget.code !== undefined && widget.widgetKey !== 'code') {
-						errors.push(`${here}/code: widget "${widget.id || widget.widgetKey}" on page "${page.id}" is widgetKey "${widget.widgetKey}"; a code block needs widgetKey "code"`)
+					if (widget.code !== undefined && widget.widgetKey !== 'code-frame') {
+						errors.push(`${here}/code: widget "${widget.id || widget.widgetKey}" on page "${page.id}" is widgetKey "${widget.widgetKey}"; a code block needs widgetKey "code-frame"`)
 					}
-					if (widget.widgetKey === 'code') {
+					if (widget.widgetKey === 'code-frame') {
 						if (typeof widget.id !== 'string' || widget.id === '') {
 							errors.push(`${here}/id: the code widget on page "${page.id}" needs an id, so the host can serve its document by name`)
 						}
@@ -979,7 +980,7 @@ export function validateManifestV2(manifest, options = {}) {
 /**
  * The post-schema checks of the `offline` block (manifest-offline-block D1, D2).
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
  * @param {object} manifest The (cloned) manifest.
  * @param {string[]} errors Collected errors, appended to.
  * @return {void}

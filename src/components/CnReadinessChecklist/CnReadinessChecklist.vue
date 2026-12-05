@@ -127,7 +127,7 @@ const DEFAULT_FIELDS = Object.freeze({
  * row's (`{ label: 'title', met: 'done', fixHref: 'screen' }`). Items carrying
  * a `group` render under that group's heading (`groups`, in order).
  *
- * @spec openspec/changes/readiness-checklist/specs/readiness-checklist/spec.md
+ * @spec openspec/specs/readiness-checklist/spec.md
  */
 export default {
 	name: 'CnReadinessChecklist',

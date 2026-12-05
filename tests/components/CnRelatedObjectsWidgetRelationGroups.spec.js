@@ -8,7 +8,7 @@
  * label OpenRegister answers per direction (`relation.displayLabel` on each
  * uses/used row), and `layout: "sections"` draws every group under a heading.
  *
- * @spec openspec/changes/related-groups-by-relation/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-relation-type-under-headings
+ * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-relation-type-under-headings
  */
 import { mount } from '@vue/test-utils'
 import CnRelatedObjectsWidget from '../../src/components/CnRelatedObjectsWidget/CnRelatedObjectsWidget.vue'

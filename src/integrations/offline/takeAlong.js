@@ -33,7 +33,7 @@ const HOUR_MS = 60 * 60 * 1000
  * register cannot be resolved is skipped. One failing entry does not stop
  * the others; its error is reported in the result.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-the-offline-core-downloads-reads-and-clears-a-take-along-set
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-the-offline-core-downloads-reads-and-clears-a-take-along-set
  * @param {object} manifest The app manifest.
  * @param {object} [ctx] Token context forwarded to `resolveFilterTokens`.
  * @param {object} [deps] Test seam: `{ fetch, store }`.
@@ -77,7 +77,7 @@ export async function downloadTakeAlong(manifest, ctx = {}, deps = {}) {
  * An expired set returns no rows, so a page never shows a copy past its
  * lifetime. A set never downloaded returns `syncedAt: null`.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-the-offline-core-downloads-reads-and-clears-a-take-along-set
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-the-offline-core-downloads-reads-and-clears-a-take-along-set
  * @param {string} register Register slug.
  * @param {string} schema Schema slug.
  * @param {Date} [now] The current time (test seam).
@@ -102,7 +102,7 @@ export async function readTakeAlong(register, schema, now = new Date()) {
  *
  * Another app's sets and every queued mutation on the device stay.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-the-offline-core-downloads-reads-and-clears-a-take-along-set
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-the-offline-core-downloads-reads-and-clears-a-take-along-set
  * @param {object} manifest The app manifest.
  * @return {Promise<number>} The number of records removed.
  */

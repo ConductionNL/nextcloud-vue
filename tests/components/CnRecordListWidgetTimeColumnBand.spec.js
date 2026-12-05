@@ -6,8 +6,8 @@
  * hour and then its time, in columns of their own, and the teacher's next
  * lesson sits on a tinted band.
  *
- * @spec openspec/changes/record-list-time-column-and-band/specs/record-list-time-column-and-band/spec.md#requirement-a-record-list-row-can-lead-with-a-second-column
- * @spec openspec/changes/record-list-time-column-and-band/specs/record-list-time-column-and-band/spec.md#requirement-a-record-list-row-can-stand-on-a-tinted-band
+ * @spec openspec/specs/record-list-time-column-and-band/spec.md#requirement-a-record-list-row-can-lead-with-a-second-column
+ * @spec openspec/specs/record-list-time-column-and-band/spec.md#requirement-a-record-list-row-can-stand-on-a-tinted-band
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

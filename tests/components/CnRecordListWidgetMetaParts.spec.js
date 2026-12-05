@@ -4,7 +4,7 @@
  *
  * A record-list meta line built from parts (screens-record-list-meta-parts).
  *
- * @spec openspec/changes/screens-record-list-meta-parts/specs/record-list-meta-parts/spec.md
+ * @spec openspec/specs/record-list-meta-parts/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

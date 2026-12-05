@@ -202,7 +202,7 @@ export default {
 		 * recorded.
 		 *
 		 * @type {{[key: string]: string|Array<{when?: object, text: string}>}|null}
-		 * @spec openspec/changes/audit-tab-action-labels/specs/audit-trail/spec.md#requirement-the-sidebar-history-tab-words-an-action-by-its-label
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-the-sidebar-history-tab-words-an-action-by-its-label
 		 */
 		actionLabels: { type: Object, default: null },
 	},
@@ -300,7 +300,7 @@ export default {
 		 *
 		 * @param {object} entry The audit entry.
 		 * @return {string} The words.
-		 * @spec openspec/changes/audit-tab-action-labels/specs/audit-trail/spec.md#requirement-the-sidebar-history-tab-words-an-action-by-its-label
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-the-sidebar-history-tab-words-an-action-by-its-label
 		 */
 		actionText(entry) {
 			const label = actionLabelFor(entry, this.actionLabels, this.objectData)

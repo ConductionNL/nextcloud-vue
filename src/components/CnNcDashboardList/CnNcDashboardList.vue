@@ -187,7 +187,7 @@ export default {
 		/**
 		 * The rows as the table draws them.
 		 *
-		 * @spec openspec/changes/nc-dashboard-widgets/specs/nc-dashboard-widgets/spec.md#requirement-dashboard-widgets-are-configuration
+		 * @spec openspec/specs/nc-dashboard-widgets/spec.md#requirement-dashboard-widgets-are-configuration
 		 * @return {Array<{id: string, mainText: string, subText: string, href: string}>}
 		 */
 		rows() {
@@ -253,7 +253,7 @@ export default {
 		/**
 		 * A row's trailing line: how its due date stands, or the subtitle template.
 		 *
-		 * @spec openspec/changes/nc-dashboard-due/specs/nc-dashboard-widgets/spec.md#requirement-a-dashboard-row-says-how-its-date-stands
+		 * @spec openspec/specs/nc-dashboard-widgets/spec.md#requirement-a-dashboard-row-says-how-its-date-stands
 		 * @param {object} item The row.
 		 * @return {string}
 		 */
@@ -305,7 +305,7 @@ export default {
 		/**
 		 * Read the rows: OpenRegister objects or an endpoint.
 		 *
-		 * @spec openspec/changes/nc-dashboard-widgets/specs/nc-dashboard-widgets/spec.md#requirement-dashboard-widgets-are-configuration
+		 * @spec openspec/specs/nc-dashboard-widgets/spec.md#requirement-dashboard-widgets-are-configuration
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -340,7 +340,7 @@ export default {
 		/**
 		 * Read one source's rows, each marked with the source's `href` and `kind`.
 		 *
-		 * @spec openspec/changes/pl4-nc-dashboard/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-list-can-search-act-on-rows-and-merge-sources
+		 * @spec openspec/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-list-can-search-act-on-rows-and-merge-sources
 		 * @param {object} source The source.
 		 * @return {Promise<Array<object>>}
 		 */
@@ -396,7 +396,7 @@ export default {
 		/**
 		 * Run a copy or create row action.
 		 *
-		 * @spec openspec/changes/pl4-nc-dashboard/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-list-can-search-act-on-rows-and-merge-sources
+		 * @spec openspec/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-list-can-search-act-on-rows-and-merge-sources
 		 * @param {object} action The action.
 		 * @param {object} row The drawn row.
 		 * @return {Promise<void>}

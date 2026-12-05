@@ -5,7 +5,7 @@
  * A tab's stack can follow the order of a list on the record (`orderFrom`),
  * as a case type's `overviewCards` orders the cards of a case's Overview tab.
  *
- * @spec openspec/changes/tab-stack-order-from/specs/tab-stack-order-from/spec.md
+ * @spec openspec/specs/tab-stack-order-from/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

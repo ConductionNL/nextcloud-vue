@@ -666,7 +666,7 @@ export default {
 		 * `{value}` filled in. A failed request leaves the item as declared.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/menu-children-from-facet/specs/menu-widget/spec.md#requirement-a-menu-item-can-take-its-children-from-a-facet
+		 * @spec openspec/specs/menu-widget/spec.md#requirement-a-menu-item-can-take-its-children-from-a-facet
 		 */
 		async loadChildrenFrom() {
 			const sources = []
@@ -707,7 +707,7 @@ export default {
 		 * `total` when it answers one). A failed read draws no count.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/menu-item-counts/specs/menu-widget/spec.md#requirement-a-menu-item-can-show-a-count
+		 * @spec openspec/specs/menu-widget/spec.md#requirement-a-menu-item-can-show-a-count
 		 */
 		async loadCountsFrom() {
 			const sources = []

@@ -6,7 +6,7 @@
  * and a totals box on the right: Subtotaal, Btw and Totaal of the quote the
  * list sits on. `content.totals` lists those rows, read from the page record.
  *
- * @spec openspec/changes/object-list-add-actions/specs/object-list/spec.md#requirement-a-list-can-end-in-the-totals-of-the-record-it-sits-on
+ * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-end-in-the-totals-of-the-record-it-sits-on
  */
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => `/index.php${path}` }))
 jest.mock('@nextcloud/axios', () => ({

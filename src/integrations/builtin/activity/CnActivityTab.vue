@@ -503,7 +503,7 @@ export default {
 		 * filled kind chips and the event rail.
 		 *
 		 * @return {boolean} True in the board look.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
 		 */
 		isBoard() {
 			return normalizeLook(this.cnLook) === 'board'
@@ -718,7 +718,7 @@ export default {
 		 *
 		 * @param {object} entry Activity row.
 		 * @return {{verb: string, rest: string}} The two parts.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
 		 */
 		splitSubject(entry) {
 			const subject = String(this.subjectFor(entry))
@@ -734,7 +734,7 @@ export default {
 		 *
 		 * @param {object} entry Activity row.
 		 * @return {string} For example "Document · Pieter Jansen · 6 Oct, 15:40".
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
 		 */
 		eventMeta(entry) {
 			const ts = this.timestampFor(entry)

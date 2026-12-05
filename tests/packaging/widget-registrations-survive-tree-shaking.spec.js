@@ -11,7 +11,7 @@
  * renders nothing and nothing reports it. CnMailTab/index.js was such a
  * module, so the `mail` widget never reached an app's bundle.
  *
- * @spec openspec/changes/mail-widget-kept-in-dist/specs/widget-registration/spec.md
+ * @spec openspec/specs/widget-registration/spec.md
  */
 const fs = require('fs')
 const path = require('path')

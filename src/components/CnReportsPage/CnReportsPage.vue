@@ -515,7 +515,7 @@ export default {
 		 * secondary buttons and the primary one. Empty (the default) changes
 		 * nothing.
 		 *
-		 * @spec openspec/changes/screens-reports-header-buttons/specs/reports-page/spec.md#requirement-a-reports-page-carries-header-buttons
+		 * @spec openspec/specs/reports-page/spec.md#requirement-a-reports-page-carries-header-buttons
 		 * @type {Array<{label: string, action: string, variant?: ('primary'|'secondary'), icon?: string, id?: string}>|null}
 		 */
 		headerButtons: {
@@ -535,7 +535,7 @@ export default {
 		 * an instance path (leading `/`) through `generateUrl()`, in a new tab with
 		 * `target: '_blank'`.
 		 *
-		 * @spec openspec/changes/screens-reports-header-buttons/specs/reports-page/spec.md#requirement-a-reports-page-carries-header-buttons
+		 * @spec openspec/specs/reports-page/spec.md#requirement-a-reports-page-carries-header-buttons
 		 * @type {Array<object>|null}
 		 */
 		headerActions: {
@@ -550,7 +550,7 @@ export default {
 		 * and `asideNote`. Without it the board look draws its sections (board
 		 * DcRapportages). No effect outside the board look.
 		 *
-		 * @spec openspec/changes/reports-page-catalogue/specs/reports-page-catalogue/spec.md#requirement-a-board-reports-page-can-be-a-catalogue
+		 * @spec openspec/specs/reports-page-catalogue/spec.md#requirement-a-board-reports-page-can-be-a-catalogue
 		 * @type {boolean|null}
 		 */
 		catalogue: {
@@ -584,7 +584,7 @@ export default {
 		 * (`config.panel`): `{ title, subtitle?, link?: { label, route | href } }`.
 		 * No effect outside the board look.
 		 *
-		 * @spec openspec/changes/reports-page-panel/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
+		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 * @type {{title: string, subtitle: (string|undefined), link: (object|undefined)}|null}
 		 */
 		panel: {
@@ -655,7 +655,7 @@ export default {
 		 * the renderer has already resolved route sentinels in them.
 		 *
 		 * @return {object} The config.
-		 * @spec openspec/changes/reports-page-panel/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
+		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		config() {
 			const fromPage = (this.page && this.page.config) || {}
@@ -690,7 +690,7 @@ export default {
 		 * The widgets under the cards.
 		 *
 		 * @return {Array<object>} The declared widgets, or none.
-		 * @spec openspec/changes/screens-reports-page-widgets/specs/reports-page/spec.md
+		 * @spec openspec/specs/reports-page/spec.md
 		 */
 		sectionWidgets() {
 			const widgets = this.config.widgets
@@ -702,7 +702,7 @@ export default {
 		 * only when it has a title.
 		 *
 		 * @return {object} The props for CnDashboardPage.
-		 * @spec openspec/changes/reports-page-widgets-section/specs/reports-page/spec.md#requirement-the-widgets-under-the-cards-can-carry-their-own-header-and-filters
+		 * @spec openspec/specs/reports-page/spec.md#requirement-the-widgets-under-the-cards-can-carry-their-own-header-and-filters
 		 */
 		widgetsSectionProps() {
 			const section = this.config.widgetsSection && typeof this.config.widgetsSection === 'object' ? this.config.widgetsSection : {}
@@ -720,7 +720,7 @@ export default {
 		 * `requiresApp` is installed, or it names none.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/reports-page-widgets-section/specs/reports-page/spec.md#requirement-the-widgets-under-the-cards-can-carry-their-own-header-and-filters
+		 * @spec openspec/specs/reports-page/spec.md#requirement-the-widgets-under-the-cards-can-carry-their-own-header-and-filters
 		 */
 		widgetsSectionShown() {
 			const app = this.config.widgetsSection && this.config.widgetsSection.requiresApp
@@ -732,7 +732,7 @@ export default {
 		 * widget in the order declared.
 		 *
 		 * @return {Array<object>} The placements.
-		 * @spec openspec/changes/screens-reports-page-widgets/specs/reports-page/spec.md
+		 * @spec openspec/specs/reports-page/spec.md
 		 */
 		sectionLayout() {
 			if (Array.isArray(this.config.layout) && this.config.layout.length > 0) {
@@ -751,8 +751,8 @@ export default {
 		 * translated, each with a stable key and a variant. A button naming a
 		 * header action with `href` carries that `link`.
 		 *
-		 * @spec openspec/changes/screens-reports-header-buttons/specs/reports-page/spec.md#requirement-a-reports-page-carries-header-buttons
-		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @spec openspec/specs/reports-page/spec.md#requirement-a-reports-page-carries-header-buttons
+		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
 		 * @return {Array<{key: string, label: string, action: string, variant: string, icon: string, link: ({href: string, target: string}|null)}>} The buttons.
 		 */
 		resolvedHeaderButtons() {
@@ -782,7 +782,7 @@ export default {
 		 * as the board draws "Downloaden" and the square. No declared button
 		 * leaves the header as it was, without the square.
 		 *
-		 * @spec openspec/changes/screens-reports-header-buttons/specs/reports-page/spec.md#requirement-a-reports-page-carries-header-buttons
+		 * @spec openspec/specs/reports-page/spec.md#requirement-a-reports-page-carries-header-buttons
 		 * @return {Array<object>} The buttons; the square is `{ key: '__buildiq', action: '__buildiq' }`.
 		 */
 		headerButtonsRow() {
@@ -828,7 +828,7 @@ export default {
 		 * stays in the panel, where it says so, and leaves the other layouts.
 		 *
 		 * @return {Array<object>} The usable cards.
-		 * @spec openspec/changes/reports-page-panel/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
+		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		resolvedCards() {
 			const declared = this.config.cards
@@ -875,7 +875,7 @@ export default {
 		 * no heading, then one section per declared category that holds a
 		 * card, in the declared order, headed by its label.
 		 *
-		 * @spec openspec/changes/screens-reports-page-board-look/specs/reports-page/spec.md#requirement-the-reports-page-takes-the-board-look
+		 * @spec openspec/specs/reports-page/spec.md#requirement-the-reports-page-takes-the-board-look
 		 * @return {Array<{key: string, label: string, cards: Array<object>}>} The sections.
 		 */
 		boardSections() {
@@ -897,7 +897,7 @@ export default {
 		/**
 		 * Whether the board look draws the cards in one titled panel.
 		 *
-		 * @spec openspec/changes/reports-page-panel/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
+		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 * @return {boolean}
 		 */
 		isPanel() {
@@ -908,7 +908,7 @@ export default {
 		/**
 		 * The link in the panel's heading, when it names a target.
 		 *
-		 * @spec openspec/changes/reports-page-panel/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
+		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 * @return {object|null} The link.
 		 */
 		panelLink() {
@@ -919,7 +919,7 @@ export default {
 		/**
 		 * Whether the board look draws the catalogue.
 		 *
-		 * @spec openspec/changes/reports-page-catalogue/specs/reports-page-catalogue/spec.md#requirement-a-board-reports-page-can-be-a-catalogue
+		 * @spec openspec/specs/reports-page-catalogue/spec.md#requirement-a-board-reports-page-can-be-a-catalogue
 		 * @return {boolean}
 		 */
 		isCatalogue() {
@@ -930,7 +930,7 @@ export default {
 		 * The catalogue's chips: all categories, then each category that holds
 		 * a card, with its count.
 		 *
-		 * @spec openspec/changes/reports-page-catalogue/specs/reports-page-catalogue/spec.md#requirement-a-board-reports-page-can-be-a-catalogue
+		 * @spec openspec/specs/reports-page-catalogue/spec.md#requirement-a-board-reports-page-can-be-a-catalogue
 		 * @return {Array<{value: string, label: string, count: number}>} The chips.
 		 */
 		catalogueChips() {
@@ -1127,7 +1127,7 @@ export default {
 		 *
 		 * @param {object} card The resolved card.
 		 * @return {Array<object>} The actions.
-		 * @spec openspec/changes/reports-card-actions/specs/reports-card-actions/spec.md#requirement-a-report-card-can-carry-actions-of-its-own
+		 * @spec openspec/specs/reports-card-actions/spec.md#requirement-a-report-card-can-carry-actions-of-its-own
 		 */
 		actionsFor(card) {
 			const declared = Array.isArray(this.config.cardActions) ? this.config.cardActions : []
@@ -1148,7 +1148,7 @@ export default {
 		 * @param {object} card The resolved card.
 		 * @param {object} action The action.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/reports-card-actions/specs/reports-card-actions/spec.md#requirement-a-report-card-can-carry-actions-of-its-own
+		 * @spec openspec/specs/reports-card-actions/spec.md#requirement-a-report-card-can-carry-actions-of-its-own
 		 */
 		async runCardAction(card, action) {
 			this.runningAction = `${card.id}:${action.id}`
@@ -1170,7 +1170,7 @@ export default {
 		 * failed read leaves every card without state.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/reports-card-actions/specs/reports-card-actions/spec.md#requirement-a-report-card-can-carry-actions-of-its-own
+		 * @spec openspec/specs/reports-card-actions/spec.md#requirement-a-report-card-can-carry-actions-of-its-own
 		 */
 		async loadCardStates() {
 			const source = this.config.cardState
@@ -1205,7 +1205,7 @@ export default {
 		 *
 		 * @param {object} card The card.
 		 * @return {string} The href.
-		 * @spec openspec/changes/reports-page-panel/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
+		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		hrefFor(card) {
 			if (card.href) {
@@ -1227,8 +1227,8 @@ export default {
 		 * and emit `header-action`, as an index page's header button does. A
 		 * button that is a link is left to the browser.
 		 *
-		 * @spec openspec/changes/screens-reports-header-buttons/specs/reports-page/spec.md#requirement-a-reports-page-carries-header-buttons
-		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @spec openspec/specs/reports-page/spec.md#requirement-a-reports-page-carries-header-buttons
+		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
 		 * @param {{action: string, link?: object}} button The resolved button.
 		 * @return {void}
 		 */
@@ -1275,7 +1275,7 @@ export default {
 		 * @param {object} card The card.
 		 * @param {MouseEvent} event The click.
 		 * @return {void}
-		 * @spec openspec/changes/reports-page-panel/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
+		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		open(card, event) {
 			if (!card.href) {
@@ -1288,7 +1288,7 @@ export default {
 		 *
 		 * @param {object} card The card.
 		 * @return {{name: string, query: (object|undefined)}} The location.
-		 * @spec openspec/changes/reports-page-panel/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
+		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		locationOf(card) {
 			return card.query ? { name: card.route, query: card.query } : { name: card.route }

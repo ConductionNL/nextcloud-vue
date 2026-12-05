@@ -5,7 +5,7 @@
  * A `flow` page mounts CnFlowSidebar in the app sidebar by default, so an app
  * needs no one-line wrapper component to name, describe or edit a flow.
  *
- * @spec openspec/changes/pl4-roadmap-flow/specs/pl4-roadmap-flow/spec.md#requirement-a-flow-page-mounts-the-flow-sidebar-by-default
+ * @spec openspec/specs/pl4-roadmap-flow/spec.md#requirement-a-flow-page-mounts-the-flow-sidebar-by-default
  */
 
 import { shallowMount } from '@vue/test-utils'

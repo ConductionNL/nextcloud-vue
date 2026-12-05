@@ -8,7 +8,7 @@
  * table row it is white with a red edge and red text (PqBeheerKassa,
  * DqTokens "Verwijderen"). Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/board-settings-row-delete/specs/board-settings-row-delete/spec.md
+ * @spec openspec/specs/board-settings-row-delete/spec.md
  */
 const fs = require('fs')
 const path = require('path')

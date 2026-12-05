@@ -6,7 +6,7 @@
  * choose a tone per message or status (`content.statusTones`) and leave out
  * a message's emoji (`content.statusIcons: false`).
  *
- * @spec openspec/changes/people-status-look/specs/people-status-look/spec.md
+ * @spec openspec/specs/people-status-look/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'

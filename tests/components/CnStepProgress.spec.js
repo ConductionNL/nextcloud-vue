@@ -6,7 +6,7 @@
  * (`widget: "steps"`) and as a detail header chip (`format: "steps"`). The
  * dots are decoration; one sentence carries the facts (WCAG 1.4.1).
  *
- * @spec openspec/changes/step-progress/specs/step-progress/spec.md
+ * @spec openspec/specs/step-progress/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: jest.fn((path) => path) }))

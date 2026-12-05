@@ -5,7 +5,7 @@
  * A record-list row with a second line under its meta, and rows without a
  * chevron (record-list-row-text).
  *
- * @spec openspec/changes/record-list-row-text/specs/record-list-row-text/spec.md
+ * @spec openspec/specs/record-list-row-text/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

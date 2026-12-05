@@ -7,7 +7,7 @@
  * stacked caption and of the note, so the KPI row does not grow (and move
  * the grid under it) when the number arrives.
  *
- * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-stat-tile-is-as-tall-loading-as-loaded
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-stat-tile-is-as-tall-loading-as-loaded
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

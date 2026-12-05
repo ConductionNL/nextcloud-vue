@@ -7,7 +7,7 @@
  * the shared reader, CnFormDialog, the schema-driven field list and the
  * CnAdvancedFormDialog cell.
  *
- * @spec openspec/changes/form-field-options-from/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
+ * @spec openspec/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
  */
 import axios from '@nextcloud/axios'
 import { mount, shallowMount } from '@vue/test-utils'

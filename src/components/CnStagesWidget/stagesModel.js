@@ -92,7 +92,7 @@ export function isTrue(value) {
  *
  * @param {Array<object>} rows The stage rows.
  * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
- * @spec openspec/changes/stages-off-path/specs/stages-widget/spec.md#requirement-a-side-status-stays-off-the-strip-unless-it-is-current
+ * @spec openspec/specs/stages-widget/spec.md#requirement-a-side-status-stays-off-the-strip-unless-it-is-current
  * @param {{idField?: string, labelField?: string, descriptionField?: string, dateField?: string, orderField?: string, finalField?: string, offPathField?: string, missedField?: string, deadlineField?: string, currentId?: string|null}} [cfg] The field mapping.
  * @return {Array<{id: string, label: string, subtitle: string, date: string, final: boolean, missed: boolean, deadline: unknown}>} The stages.
  */

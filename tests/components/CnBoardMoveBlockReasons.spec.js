@@ -8,7 +8,7 @@
  * refused column shows the reason under its header during a drag, and a drop
  * there is refused with it. Plain keys keep working.
  *
- * @spec openspec/changes/board-move-block-reasons/specs/board-view/spec.md
+ * @spec openspec/specs/board-view/spec.md
  */
 var mockRefs = jest.fn()
 

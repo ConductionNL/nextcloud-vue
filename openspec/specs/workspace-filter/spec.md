@@ -40,3 +40,29 @@ SHALL select nothing. The picker SHALL have an accessible name (`ariaLabel`, els
 
 - **WHEN** the user picks another client
 - **THEN** its id is written to the workspace key and `change` is emitted
+
+### Requirement: Every workspace filter style translates its texts
+
+`CnWorkspaceFilterWidget` SHALL pass the label and every option label of its
+`select` and radio styles, and their accessible names, through the injected
+`cnTranslate`, as the chips and the switch do. The value an option writes SHALL
+stay the declared value.
+
+#### Scenario: A sort select in a bar
+
+- **GIVEN** a bar whose sort select has the label "Sort" and the options "Deadline" and "Priority", and an app catalogue that answers "Sorteren", "Termijn" and "Prioriteit"
+- **WHEN** the bar renders
+- **THEN** the select reads "Sorteren" with the options "Termijn" and "Prioriteit", and choosing "Termijn" writes `deadline`
+- @e2e e2e/workspace-filter-translate.e2e.js
+
+### Requirement: A toggle can draw as a checkbox
+
+A workspace-filter toggle with `control: "checkbox"` SHALL draw a checkbox instead of a switch and write the same on and off values.
+
+#### Scenario: PqMijnWerk "Toon afgerond"
+- GIVEN the lens bar declares the show-completed toggle with `control: "checkbox"`
+- THEN it draws a checkbox, and checking it writes true to `showDone`
+
+#### Scenario: Default
+- GIVEN a toggle without `control`
+- THEN it draws a switch

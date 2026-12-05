@@ -8,7 +8,7 @@
  * an unresolved token is left out so the component's default holds, and a
  * widget that asks for `@objectId` waits until the page has one.
  *
- * @spec openspec/changes/consumer-widget-props/specs/detail-page/spec.md#requirement-an-app-widget-takes-its-props-from-the-manifest
+ * @spec openspec/specs/detail-page/spec.md#requirement-an-app-widget-takes-its-props-from-the-manifest
  */
 import { mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'

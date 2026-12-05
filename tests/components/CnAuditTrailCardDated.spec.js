@@ -5,7 +5,7 @@
  * PqJourney "Geschiedenis": a dated audit list puts the short date ("2 okt")
  * beside what happened, one line per entry, as a two-column list.
  *
- * @spec openspec/changes/audit-card-dated-layout/specs/audit-trail/spec.md#requirement-an-audit-list-can-put-the-date-beside-what-happened
+ * @spec openspec/specs/audit-trail/spec.md#requirement-an-audit-list-can-put-the-date-beside-what-happened
  */
 jest.mock('../../src/utils/userDisplayName.js', () => ({ userDisplayName: (id) => ({ pieter: 'Pieter Jansen' })[id] || '' }))
 

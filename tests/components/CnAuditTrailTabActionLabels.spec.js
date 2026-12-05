@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/audit-tab-action-labels/specs/audit-trail/spec.md#requirement-the-sidebar-history-tab-words-an-action-by-its-label
+ * @spec openspec/specs/audit-trail/spec.md#requirement-the-sidebar-history-tab-words-an-action-by-its-label
  */
 import { shallowMount } from '@vue/test-utils'
 import CnAuditTrailTab from '../../src/components/CnObjectSidebar/CnAuditTrailTab.vue'

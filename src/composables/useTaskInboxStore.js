@@ -64,7 +64,7 @@ const ALLOWED_PARAMS = ['scope', 'state', 'isTerminal', 'priority', 'kind', 'ove
  * @param {{objectUuid: string, registerId: string, schemaId: string}} data.anchor The record the task hangs on.
  * @param {{kind: ('user'|'group'), id: string}|null} [data.assignee] A user, or a group as a pool.
  * @return {object} The request body.
- * @spec openspec/changes/tasks-tab-flow-task-source/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-tasks-tab-flow-task-source/tasks.md#task-1
  */
 export function buildFlowTaskBody(data) {
 	const body = { title: String(data.title || '').trim() }
@@ -139,7 +139,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 *
 		 * @param {string} uuid The task uuid.
 		 * @return {Promise<object|null>} The task, or null when it could not be read.
-		 * @spec openspec/changes/tasks-record-source/specs/tasks-record-source/spec.md#requirement-the-tasks-source-reads-one-task
+		 * @spec openspec/specs/tasks-record-source/spec.md#requirement-the-tasks-source-reads-one-task
 		 */
 		async fetchRecord(uuid) {
 			const key = String(uuid || '').trim()
@@ -174,7 +174,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 *
 		 * @param {object} [config] Loader config, as for `load`.
 		 * @return {Promise<{results: Array<object>, total: number}>} The rows and the total.
-		 * @spec openspec/changes/tasks-tab-flow-task-source/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-tasks-tab-flow-task-source/tasks.md#task-1
 		 */
 		async fetchFor(config = {}) {
 			const params = { scope: 'assigned', sort: '-dueAt' }
@@ -197,7 +197,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 *
 		 * @param {object} data See `buildFlowTaskBody`.
 		 * @return {Promise<{ok: boolean, status: (number|null), task: (object|null), message: string}>} The outcome.
-		 * @spec openspec/changes/tasks-tab-flow-task-source/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-tasks-tab-flow-task-source/tasks.md#task-1
 		 */
 		async createTask(data) {
 			try {
@@ -217,7 +217,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 * @param {string} verb The verb.
 		 * @param {object} [body] Optional body (for `reassign`: `{ assignee }`).
 		 * @return {Promise<{ok: boolean, status: (number|null), task: (object|null), message: string}>} The outcome.
-		 * @spec openspec/changes/tasks-tab-flow-task-source/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-tasks-tab-flow-task-source/tasks.md#task-1
 		 */
 		async runVerb(uuid, verb, body = {}) {
 			try {
@@ -242,7 +242,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 * @param {string} verb The verb.
 		 * @param {{url?: string}} [options] An app route to post the verb to instead.
 		 * @return {Promise<{ok: boolean, status: (number|null), record: (object|null), message: string}>} The outcome.
-		 * @spec openspec/changes/record-source-verbs/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
+		 * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
 		 */
 		async runRecordVerb(uuid, verb, options = {}) {
 			const key = String(uuid || '').trim()
@@ -271,7 +271,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 * @param {string} itemId The checklist item id.
 		 * @param {boolean} checked The new state.
 		 * @return {Promise<{ok: boolean, status: (number|null), record: (object|null), message: string}>} The outcome.
-		 * @spec openspec/changes/record-checklist-widget/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
+		 * @spec openspec/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
 		 */
 		async checkRecordItem(uuid, itemId, checked) {
 			const key = String(uuid || '').trim()
@@ -300,7 +300,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 * @param {string} uuid The task uuid.
 		 * @param {object} changes The new values by field.
 		 * @return {Promise<{ok: boolean, status: (number|null), record: (object|null), message: string}>} The outcome.
-		 * @spec openspec/changes/task-edit-action/specs/record-source-verbs/spec.md#requirement-a-record-source-verb-can-ask-for-values-first
+		 * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-verb-can-ask-for-values-first
 		 */
 		async editRecord(uuid, changes) {
 			const key = String(uuid || '').trim()

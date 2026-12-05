@@ -36,7 +36,7 @@ export function organisationRecord(organisation) {
 /**
  * The organisations store.
  *
- * @spec openspec/changes/organisations-entity-source/specs/organisations-entity-source/spec.md
+ * @spec openspec/specs/organisations-entity-source/spec.md
  */
 export const useOrganisationStore = defineStore('cnOrganisations', {
 	state: () => ({

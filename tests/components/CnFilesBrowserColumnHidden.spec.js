@@ -8,7 +8,7 @@
  * without the Direction and Keywords columns the documents list kept
  * (documents-on-the-case).
  *
- * @spec openspec/changes/files-browser-column-hidden-by-default/specs/files-browser-column-hidden-by-default/spec.md#requirement-a-declared-column-can-start-hidden
+ * @spec openspec/specs/files-browser-column-hidden-by-default/spec.md#requirement-a-declared-column-can-start-hidden
  */
 import { normaliseFileColumns, visibleFileColumns } from '../../src/components/CnFilesBrowser/filesBrowserColumns.js'
 

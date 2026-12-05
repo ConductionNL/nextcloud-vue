@@ -344,7 +344,7 @@ export default {
 		 * saved. A reply opens it either way. Without the card's header
 		 * (`chromeless`) the form stays inline.
 		 *
-		 * @spec openspec/changes/notes-card-composer-button/specs/notes-card-composer-button/spec.md#requirement-a-notes-card-can-keep-its-composer-behind-a-header-button
+		 * @spec openspec/specs/notes-card-composer-button/spec.md#requirement-a-notes-card-can-keep-its-composer-behind-a-header-button
 		 */
 		composer: {
 			type: String,
@@ -476,7 +476,7 @@ export default {
 		 * is unknown, or null when the card reads an object.
 		 *
 		 * @return {string|null}
-		 * @spec openspec/changes/leaf-cards-read-a-source/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
+		 * @spec openspec/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
 		 */
 		sourceUrl() {
 			return leafSourceUrl({ source: this.source, endpoint: this.endpoint, apiBase: this.apiBase, objectId: this.objectId }, 'notes')
@@ -524,7 +524,7 @@ export default {
 		 * The notes newest first, up to the card's limit.
 		 *
 		 * @return {Array<object>} The notes shown.
-		 * @spec openspec/changes/notes-tab-authored-rows/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
+		 * @spec openspec/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
 		 */
 		displayedNotes() {
 			// Reverse chronological, limited to maxDisplay

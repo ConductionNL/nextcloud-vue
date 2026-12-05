@@ -21,7 +21,7 @@ export const HOST_WIDGET_ID = 'cnHostWidgetId'
  *
  * @return {{entry: function(string): {rows: object[], selected: (object|null)}, publishRows: function(string, object[]): void, select: function(string, (object|null)): void}}
  *   The store.
- * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
+ * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
  */
 export function createWidgetSelection() {
 	const state = reactive({})
@@ -53,7 +53,7 @@ export function createWidgetSelection() {
  * @param {{rows: object[], selected: (object|null)}|null} entry The followed widget's selection.
  * @param {{when?: object}} follows The card's `follows` declaration.
  * @return {object|null} The row, or null.
- * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md#requirement-a-card-follows-the-selected-row
+ * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-card-follows-the-selected-row
  */
 export function followedRow(entry, follows) {
 	if (!entry || !Array.isArray(entry.rows)) {

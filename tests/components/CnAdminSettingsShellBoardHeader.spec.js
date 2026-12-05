@@ -6,7 +6,7 @@
  * (`breadcrumbs`, `breadcrumbNote`), and the board class on a shell told
  * `look: "board"` itself (screens-admin-settings-board-header).
  *
- * @spec openspec/changes/screens-admin-settings-board-header/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))

@@ -48,7 +48,7 @@ export function formatBoardDateTime(value, now = new Date()) {
  * @param {Date} now The reference moment.
  * @param {boolean} [withYear] Always write the year.
  * @return {string} The text, or '' when the value is not a date.
- * @spec openspec/changes/screens-header-meta-tokens/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
  */
 export function formatLongDate(value, now = new Date(), withYear = false) {
 	const date = parseDateValue(value)
@@ -73,7 +73,7 @@ export function formatLongDate(value, now = new Date(), withYear = false) {
  *
  * @param {unknown} value A Date, a timestamp or an ISO string.
  * @return {string} The text, or '' when the value is not a date.
- * @spec openspec/changes/template-full-date/specs/detail-page-board-look/spec.md#requirement-a-template-can-write-a-date-in-full
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-a-template-can-write-a-date-in-full
  */
 export function formatFullDate(value) {
 	const date = parseDateValue(value)
@@ -114,7 +114,7 @@ function countEntries(list, key) {
  * @param {string} format The format name.
  * @param {(value: unknown, row?: object) => unknown} formatter The formatter found under that name.
  * @return {boolean} True for the built-in date formatters.
- * @spec openspec/changes/template-date-not-shadowed/specs/template-date-not-shadowed/spec.md
+ * @spec openspec/specs/template-date-not-shadowed/spec.md
  */
 function isBuiltInDateFormatter(format, formatter) {
 	return (format === 'date' || format === 'datetime') && formatter === BUILT_IN_FORMATTERS[format]
@@ -131,8 +131,8 @@ function isBuiltInDateFormatter(format, formatter) {
  * @param {object|null} [config] The app config map, for the reporting currency.
  * @param {object|null} [formatters] The app's named formatters (`cnFormatters`), for any other format name.
  * @return {string} The text, '' when nothing can be shown.
- * @spec openspec/changes/map-list-formatters/specs/map-list-formatters/spec.md#requirement-a-map-list-reads-display-names-through-the-apps-formatters
- * @spec openspec/changes/template-object-values/specs/record-list-table/spec.md#requirement-a-template-can-write-the-values-of-a-map
+ * @spec openspec/specs/map-list-formatters/spec.md#requirement-a-map-list-reads-display-names-through-the-apps-formatters
+ * @spec openspec/specs/record-list-table/spec.md#requirement-a-template-can-write-the-values-of-a-map
  */
 function formatValue(value, format, now, arg = '', object = null, config = null, formatters = null) {
 	// `{list|count}`: how many entries a list holds, nothing for an empty one.
@@ -397,7 +397,7 @@ function splitFields(template) {
  * one is kept as written. A template whose fields all have values fills
  * exactly as before.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-empty-field-takes-its-separator-with-it
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-empty-field-takes-its-separator-with-it
  * @param {string} template The template, with `{field}` placeholders.
  * @param {(key: string) => string} valueOf The text of a field ('' when empty).
  * @return {string} The filled template.

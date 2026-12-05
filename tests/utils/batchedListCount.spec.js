@@ -4,7 +4,7 @@
  *
  * batchedListCount: counts asked in the same task share one batch request.
  *
- * @spec openspec/changes/stat-tile-counts-in-one-request/specs/stat-widget/spec.md#requirement-stat-tile-counts-that-load-together-go-out-as-one-request
+ * @spec openspec/specs/stat-widget/spec.md#requirement-stat-tile-counts-that-load-together-go-out-as-one-request
  */
 
 import { batchedListCount, isBatchableFilter, sharedListTotal } from '../../src/utils/batchedListCount.js'
@@ -96,7 +96,7 @@ describe('batchedListCount', () => {
 	})
 
 	it('rejects a withheld count and keeps the others', async () => {
-		// @spec openspec/changes/withheld-count-settles-the-tile/specs/stat-widget/spec.md#requirement-a-count-the-batch-withholds-is-not-asked-again
+		// @spec openspec/specs/stat-widget/spec.md#requirement-a-count-the-batch-withholds-is-not-asked-again
 		countsServer(() => ({ ok: true, json: async () => ({ results: [{ count: null }, { count: 4 }, {}] }) }))
 		const settled = await Promise.allSettled([
 			batchedListCount('r', 's', { a: '1' }),
@@ -110,7 +110,7 @@ describe('batchedListCount', () => {
 	})
 
 	it('sharedListTotal sends no list read for a count the batch withholds', async () => {
-		// @spec openspec/changes/withheld-count-settles-the-tile/specs/stat-widget/spec.md#requirement-a-count-the-batch-withholds-is-not-asked-again
+		// @spec openspec/specs/stat-widget/spec.md#requirement-a-count-the-batch-withholds-is-not-asked-again
 		const fetch = countsServer((body) => ({
 			ok: true,
 			json: async () => ({ results: body.counts.map((c) => ({ count: c.schema === 'gone' ? null : 2 })) }),

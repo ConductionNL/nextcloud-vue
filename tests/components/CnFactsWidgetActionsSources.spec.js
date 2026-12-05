@@ -13,7 +13,7 @@
  * source answers; an entry's `template` and `suffix`; `format: number`; and a
  * page refresh reads the source again, so a "Try again" action shows its result.
  *
- * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+ * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
  */
 var mockGet = jest.fn()
 var mockPost = jest.fn()

@@ -562,7 +562,7 @@ export default {
 		 * waits 800 ms, a number that many ms), or null to save on moving on.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/checklist-run-save-each-answer/specs/checklist-run-widget/spec.md#requirement-a-run-can-save-each-answer-as-it-is-given
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-a-run-can-save-each-answer-as-it-is-given
 		 */
 		answerSaveDelay() {
 			const option = this.content?.saveEachAnswer
@@ -681,7 +681,7 @@ export default {
 		 * Whether photos can be added: allowed, and somewhere to put them.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
 		 */
 		photosEnabled() {
 			if (this.content?.allowPhotos === false || this.content?.saveAction) {
@@ -705,7 +705,7 @@ export default {
 		 * holds no photo; without one, the first question of the page.
 		 *
 		 * @return {object[]} The questions.
-		 * @spec openspec/changes/checklist-run-photo-rule/specs/checklist-run-photo-rule/spec.md#requirement-a-question-can-require-a-photo
+		 * @spec openspec/specs/checklist-run-photo-rule/spec.md#requirement-a-question-can-require-a-photo
 		 */
 		photoQuestions() {
 			if (!this.photosEnabled) {
@@ -725,7 +725,7 @@ export default {
 		 * unresolved, or null without a filter.
 		 *
 		 * @return {object|string|null}
-		 * @spec openspec/changes/checklist-run-photo-rule/specs/checklist-run-photo-rule/spec.md#requirement-a-checklist-run-can-pick-its-record-by-filter
+		 * @spec openspec/specs/checklist-run-photo-rule/spec.md#requirement-a-checklist-run-can-pick-its-record-by-filter
 		 */
 		recordPicker() {
 			const own = this.content?.record
@@ -1043,7 +1043,7 @@ export default {
 		 *
 		 * @param {object} record The question record.
 		 * @return {('never'|'always'|{whenAnswer: string})} The rule.
-		 * @spec openspec/changes/checklist-run-photo-rule/specs/checklist-run-photo-rule/spec.md#requirement-a-question-can-require-a-photo
+		 * @spec openspec/specs/checklist-run-photo-rule/spec.md#requirement-a-question-can-require-a-photo
 		 */
 		photoRuleOf(record) {
 			const path = this.fields.photoRequired
@@ -1123,7 +1123,7 @@ export default {
 		 * sorted by `orderField`.
 		 *
 		 * @return {object[]} The questions.
-		 * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
 		 */
 		questionsFromRecord() {
 			const c = this.content
@@ -1160,7 +1160,7 @@ export default {
 		 * Read the questions and the answers given so far.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md#requirement-a-checklist-run-shows-a-page-of-questions-at-a-time
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-a-checklist-run-shows-a-page-of-questions-at-a-time
 		 */
 		async load() {
 			const key = this.sourceKey
@@ -1278,7 +1278,7 @@ export default {
 		 * so typing saves once and a quick run of answers saves together.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/checklist-run-save-each-answer/specs/checklist-run-widget/spec.md#requirement-a-run-can-save-each-answer-as-it-is-given
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-a-run-can-save-each-answer-as-it-is-given
 		 */
 		scheduleAnswerSave() {
 			const delay = this.answerSaveDelay
@@ -1298,7 +1298,7 @@ export default {
 		 *
 		 * @param {string} id The question id.
 		 * @return {void}
-		 * @spec openspec/changes/checklist-run-location/specs/checklist-run-location/spec.md#requirement-an-answer-carries-where-it-was-given
+		 * @spec openspec/specs/checklist-run-location/spec.md#requirement-an-answer-carries-where-it-was-given
 		 */
 		startLocating(id) {
 			if (!this.locationField || this.draft[id]?.location || this.locating[id]) {
@@ -1367,7 +1367,7 @@ export default {
 		 * then its held photos.
 		 *
 		 * @return {Promise<boolean>} True when everything saved.
-		 * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md#requirement-answers-are-saved-under-the-readers-own-rights
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-answers-are-saved-under-the-readers-own-rights
 		 */
 		async savePage() {
 			// One save at a time, so an answer is never created twice.
@@ -1497,7 +1497,7 @@ export default {
 		 *
 		 * @param {object[]} changed The changed questions.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
 		 */
 		async saveIntoRecord(changed) {
 			const { register, schema } = this.recordRef
@@ -1629,7 +1629,7 @@ export default {
 		 * Save this page and go to the next one; on the last page, finish.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md#requirement-a-checklist-run-shows-a-page-of-questions-at-a-time
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-a-checklist-run-shows-a-page-of-questions-at-a-time
 		 */
 		async next() {
 			this.missing = this.unansweredRequired()

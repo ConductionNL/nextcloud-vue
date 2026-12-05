@@ -148,7 +148,7 @@ import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFil
  * @param {Array<Array<object>>} lists The matches per subject, best first.
  * @param {number} limit The most to keep.
  * @return {Array<object>} The merged matches.
- * @spec openspec/changes/kb-suggest-on-subjects/specs/kb-search-suggestions/spec.md#requirement-suggestions-can-come-from-several-subjects
+ * @spec openspec/specs/kb-search-suggestions/spec.md#requirement-suggestions-can-come-from-several-subjects
  */
 function mergeSuggestionLists(lists, limit) {
 	const seen = new Set()
@@ -328,7 +328,7 @@ export default {
 		 * catalogue.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/kb-search-board-rows/specs/kb-search-board-rows/spec.md#requirement-the-manifest-placeholder-reads-in-the-readers-language
+		 * @spec openspec/specs/kb-search-board-rows/spec.md#requirement-the-manifest-placeholder-reads-in-the-readers-language
 		 */
 		placeholder() {
 			const written = this.content.placeholder
@@ -343,7 +343,7 @@ export default {
 		 * the host app's catalogue: why these articles show.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/kb-suggest-on-subjects/specs/kb-search-suggestions/spec.md#requirement-suggestions-can-come-from-several-subjects
+		 * @spec openspec/specs/kb-search-suggestions/spec.md#requirement-suggestions-can-come-from-several-subjects
 		 */
 		/**
 		 * The record's values the `@object.<path>` suggestion sources read, as
@@ -394,7 +394,7 @@ export default {
 		 *
 		 * @param {string} next The subjects key now.
 		 * @param {string} prev The subjects key before.
-		 * @spec openspec/changes/kb-suggest-on-subjects/specs/kb-search-suggestions/spec.md#requirement-suggestions-follow-the-records-subjects
+		 * @spec openspec/specs/kb-search-suggestions/spec.md#requirement-suggestions-follow-the-records-subjects
 		 */
 		recordSubjects(next, prev) {
 			if (next !== prev && this.content.suggestFrom) {
@@ -514,7 +514,7 @@ export default {
 		 * (the subjects of a conversation) searches each text and merges the
 		 * matches, one subject at a time.
 		 *
-		 * @spec openspec/changes/kb-suggest-on-subjects/specs/kb-search-suggestions/spec.md#requirement-suggestions-can-come-from-several-subjects
+		 * @spec openspec/specs/kb-search-suggestions/spec.md#requirement-suggestions-can-come-from-several-subjects
 		 * @return {Promise<void>}
 		 */
 		async loadSuggestions() {

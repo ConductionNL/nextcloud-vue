@@ -7,7 +7,7 @@
  * label, the options not chosen in the soft ink and the chosen one in the
  * main ink. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-period-group-soft-ink/specs/board-period-group-soft-ink/spec.md#requirement-a-board-period-group-draws-the-options-not-chosen-in-the-soft-ink
+ * @spec openspec/specs/board-period-group-soft-ink/spec.md#requirement-a-board-period-group-draws-the-options-not-chosen-in-the-soft-ink
  */
 const fs = require('fs')
 const path = require('path')

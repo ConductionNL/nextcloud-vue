@@ -6,7 +6,7 @@
  * (DqFlow draws "Flow van zaaktype" teal); without one it stays neutral, and
  * a lifecycle pill (draft, retired) stays neutral either way.
  *
- * @spec openspec/changes/flow-page-pill-variant/specs/flow-page-pill-variant/spec.md
+ * @spec openspec/specs/flow-page-pill-variant/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

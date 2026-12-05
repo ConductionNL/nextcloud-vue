@@ -5,7 +5,7 @@
  * board-declared-states: a page names the columns its board draws for a status
  * field, instead of every value of the field's enum.
  *
- * @spec openspec/changes/board-declared-states/specs/board-view/spec.md#requirement-a-board-can-declare-the-states-its-columns-come-from
+ * @spec openspec/specs/board-view/spec.md#requirement-a-board-can-declare-the-states-its-columns-come-from
  */
 
 import { buildBoardColumns, OFF_BOARD_KEY } from '../../src/utils/boardColumns.js'

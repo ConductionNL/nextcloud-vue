@@ -656,7 +656,7 @@ export default {
 		 * resolved against the record, or null without one.
 		 *
 		 * @return {{url: unknown, width: unknown, height: unknown, pending: boolean}|null}
-		 * @spec openspec/changes/map-image-from-record/specs/manifest-map-widget/spec.md#requirement-an-image-layer-can-take-its-picture-from-the-record
+		 * @spec openspec/specs/manifest-map-widget/spec.md#requirement-an-image-layer-can-take-its-picture-from-the-record
 		 */
 		resolvedImageDef() {
 			return resolveImageLayer((this.cfg.layers || []).find((l) => l && l.type === 'image') || null, this.filterContext)
@@ -666,7 +666,7 @@ export default {
 		 * Whether the image layer still waits for the record to hold its picture.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/map-image-from-record/specs/manifest-map-widget/spec.md#requirement-an-image-layer-can-take-its-picture-from-the-record
+		 * @spec openspec/specs/manifest-map-widget/spec.md#requirement-an-image-layer-can-take-its-picture-from-the-record
 		 */
 		imageLayerPending() {
 			return Boolean(this.resolvedImageDef && this.resolvedImageDef.pending)
@@ -726,7 +726,7 @@ export default {
 		 * `{total}`), once the marker source answered with markers ("1 locatie").
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/map-widget-header-count/specs/map-widget-header-count/spec.md#requirement-a-map-card-can-say-how-many-places-it-shows
+		 * @spec openspec/specs/map-widget-header-count/spec.md#requirement-a-map-card-can-say-how-many-places-it-shows
 		 */
 		headerSubtitleText() {
 			return countLine(this.content?.headerSubtitle, this)
@@ -738,7 +738,7 @@ export default {
 		 * case boards draw "Locaties ... 1 locatie".
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/map-count-note/specs/map-widget/spec.md
+		 * @spec openspec/specs/map-widget/spec.md
 		 */
 		headerNoteText() {
 			return countLine(this.content?.headerNote, this)
@@ -785,7 +785,7 @@ export default {
 		 * filter, serialised so a new record or a new area re-reads the markers.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/map-spatial-filter-and-detail-link/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-map-can-narrow-its-objects-to-an-area
+		 * @spec openspec/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-map-can-narrow-its-objects-to-an-area
 		 */
 		filterKey() {
 			const ds = this.cfg.markers && this.cfg.markers.dataSource
@@ -873,7 +873,7 @@ export default {
 		 * The record now holds the picture: open the map that waited for it, or
 		 * show the new picture on the open one.
 		 *
-		 * @spec openspec/changes/map-image-from-record/specs/manifest-map-widget/spec.md#requirement-an-image-layer-can-take-its-picture-from-the-record
+		 * @spec openspec/specs/manifest-map-widget/spec.md#requirement-an-image-layer-can-take-its-picture-from-the-record
 		 */
 		imageLayerKey() {
 			if (this.map) {
@@ -1500,7 +1500,7 @@ export default {
 		 * toggle "Layers" and gives it no accessible name of its own. In the
 		 * board look the toggle also carries the layers icon as an svg.
 		 *
-		 * @spec openspec/changes/board-map-layers-button/specs/board-map-layers-button/spec.md#requirement-the-base-map-switch-is-a-named-board-button
+		 * @spec openspec/specs/board-map-layers-button/spec.md#requirement-the-base-map-switch-is-a-named-board-button
 		 */
 		labelLayersToggle() {
 			const container = this.layersControl && typeof this.layersControl.getContainer === 'function'
@@ -1866,7 +1866,7 @@ export default {
 		 *
 		 * @param {{register: string, schema: string, limit?: number, spatialFilter?: object}} ds The data source.
 		 * @return {Promise<Array<object>>} GeoJSON Feature array.
-		 * @spec openspec/changes/map-spatial-filter-and-detail-link/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-map-can-narrow-its-objects-to-an-area
+		 * @spec openspec/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-map-can-narrow-its-objects-to-an-area
 		 */
 		async fetchRegisterFeatures(ds) {
 			try {
@@ -1907,7 +1907,7 @@ export default {
 		 *
 		 * @param {object} feature The clicked GeoJSON feature.
 		 * @return {void}
-		 * @spec openspec/changes/map-spatial-filter-and-detail-link/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-clicked-object-opens-its-detail-page
+		 * @spec openspec/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-clicked-object-opens-its-detail-page
 		 */
 		openFeatureDetail(feature) {
 			const href = featureDetailUrl(feature, this.cfg.markers && this.cfg.markers.detailLink)

@@ -6,7 +6,7 @@
  * the reader's locale writes a number: "3.912 berichten" in Dutch, as board
  * PqNieuwsbrieven draws it, not "3912 berichten".
  *
- * @spec openspec/changes/stat-caption-count-grouped/specs/stat-widget/spec.md#requirement-a-caption-count-is-written-in-the-readers-locale
+ * @spec openspec/specs/stat-widget/spec.md#requirement-a-caption-count-is-written-in-the-readers-locale
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

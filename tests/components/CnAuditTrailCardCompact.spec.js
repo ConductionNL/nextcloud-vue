@@ -6,7 +6,7 @@
  * stacked audit card compact (10px above and below in the board look, 56px
  * a row), where DqTaak keeps its 12px rows.
  *
- * @spec openspec/changes/audit-card-compact-stacked-rows/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows
  */
 jest.mock('../../src/utils/userDisplayName.js', () => ({ userDisplayName: () => '' }))
 

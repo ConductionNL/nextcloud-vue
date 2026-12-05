@@ -5,7 +5,7 @@
  * CnObjectDataWidget `footnote`: a muted line under the fields, through the
  * host translate (DqZaakContact "Ontvangstbevestiging").
  *
- * @spec openspec/changes/data-widget-footnote/specs/data-widget-footnote/spec.md
+ * @spec openspec/specs/data-widget-footnote/spec.md
  */
 
 import { shallowMount } from '@vue/test-utils'

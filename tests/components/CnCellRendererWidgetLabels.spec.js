@@ -15,7 +15,7 @@
  *    gets exactly what its formatter returns, translated once, not twice;
  *  - a colour map keyed on a formatter's output keeps working.
  *
- * @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-a-built-in-cell-widget-shows-an-enum-value-by-its-label
+ * @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-a-built-in-cell-widget-shows-an-enum-value-by-its-label
  */
 
 import { mount } from '@vue/test-utils'

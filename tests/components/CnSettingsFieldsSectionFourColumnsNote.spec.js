@@ -8,7 +8,7 @@
  * websites (CORS)", a `note` field). A note holds no value: it is never read
  * as one, marked dirty or saved.
  *
- * @spec openspec/changes/settings-fields-four-columns-and-note/specs/settings-fields-four-columns-and-note/spec.md
+ * @spec openspec/specs/settings-fields-four-columns-and-note/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

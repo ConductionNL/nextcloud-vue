@@ -6,7 +6,7 @@
  * entry is a stat widget's content, stacked (value above caption) unless it
  * names its own layout. Without the key nothing renders there.
  *
- * @spec openspec/changes/header-widget-figures/specs/dashboard-page/spec.md#requirement-a-greeting-band-carries-figures
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-greeting-band-carries-figures
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnHeaderWidget from '../../src/components/CnHeaderWidget/CnHeaderWidget.vue'

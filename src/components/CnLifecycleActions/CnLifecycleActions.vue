@@ -348,7 +348,7 @@ export default {
 		 * @param {string} action The transition's action name.
 		 * @param {Array<object>|undefined} declared The inputs the transition declares.
 		 * @return {Array<object>} The inputs, with hints applied.
-		 * @spec openspec/changes/transition-input-reference-and-subfields/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-transition-input-reference-and-subfields/tasks.md#task-3
 		 */
 		withInputHints(action, declared) {
 			const inputs = Array.isArray(declared) ? declared : []

@@ -5,7 +5,7 @@
  * `@context.<name>.<path>` in a widget's props: a value off the records the
  * detail page reads beside the record (a case's case type).
  *
- * @spec openspec/changes/files-second-line-fields/specs/files-second-line-fields/spec.md#requirement-widget-props-can-read-the-detail-pages-context-records
+ * @spec openspec/specs/files-second-line-fields/spec.md#requirement-widget-props-can-read-the-detail-pages-context-records
  */
 import { resolveDeepTokens, resolveFilterValue } from '../../src/utils/resolveFilterTokens.js'
 

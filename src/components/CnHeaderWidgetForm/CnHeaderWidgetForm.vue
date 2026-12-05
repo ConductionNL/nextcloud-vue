@@ -248,7 +248,7 @@ const FORM_KEYS = Object.freeze([...Object.keys(DEFAULT_CONTENT), 'greeting', 's
  *
  * @param {object} content The stored content blob.
  * @return {object} The keys outside `FORM_KEYS`, unchanged.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
  */
 function keptContent(content) {
 	if (!content || typeof content !== 'object' || Array.isArray(content)) {
@@ -494,7 +494,7 @@ export default {
 		 * never used them keeps the content blob it always had.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		greetingContent() {
 			const content = {}
@@ -514,7 +514,7 @@ export default {
 		 * The full content blob assembled from the current field values, on
 		 * top of the stored keys the form has no field for (`keptContent`).
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		assembledContent() {
 			return {
@@ -689,7 +689,7 @@ export default {
 		 * when either CTA field is filled.
 		 *
 		 * @return {string[]} the validation errors.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		validate() {
 			const errors = []

@@ -7,7 +7,7 @@
  * words and tone ("In behandeling" purple, "Klaar"), and "All tasks of this
  * case" under the table instead of in the card header.
  *
- * @spec openspec/changes/tasks-table-board-options/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
+ * @spec openspec/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
  */
 var mockState = { data: null, loading: false, error: '' }
 jest.mock('../../src/composables/useEndpointSource.js', () => {

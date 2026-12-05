@@ -15,8 +15,8 @@
  * @param {unknown} name The name.
  * @param {number} [letters] The letters a one-word name gives (default 1).
  * @return {string} One or more letters, or '' when there is no name.
- * @spec openspec/changes/screens-record-list-avatar/specs/record-list-avatar/spec.md#requirement-a-record-list-row-can-carry-an-avatar
- * @spec openspec/changes/record-list-avatar-letters/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-draw-two-letters-for-one-word
+ * @spec openspec/specs/record-list-avatar/spec.md#requirement-a-record-list-row-can-carry-an-avatar
+ * @spec openspec/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-draw-two-letters-for-one-word
  */
 export function initialsOf(name, letters = 1) {
 	if (typeof name !== 'string') {

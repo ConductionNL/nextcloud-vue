@@ -32,3 +32,15 @@ SHALL disable every input.
 
 - **WHEN** the server refuses the PATCH
 - **THEN** the stored card is selected again and the server's words show
+
+### Requirement: Radio cards can draw as a compact list
+
+The radio-cards widget SHALL take `content.variant`, `cards` (default) or `list`. With `list` each option SHALL draw as
+one line with its radio and label, the description under the label, and no card around it, in one column. Choosing an
+option SHALL save as it does for cards.
+
+#### Scenario: Kind of organisation
+
+- **GIVEN** a radio-cards widget with `variant: "list"` and the options Gemeente, Vereniging of VvE, Onderneming and Team, each with a description
+- **WHEN** it renders
+- **THEN** the options stand one under the other, each without a border, and the four take far less height than four cards

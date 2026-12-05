@@ -7,7 +7,7 @@
  * `v-html`. `"Delete {name}?"` becomes `["Delete ", "?"]`. A sentence without
  * the placeholder returns the whole sentence before and nothing after.
  *
- * @spec openspec/changes/screens-dialog-parity/specs/dialog-system/spec.md#requirement-a-destructive-dialog-states-the-consequence
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-destructive-dialog-states-the-consequence
  * @param {string} sentence The translated sentence, with a `{placeholder}`.
  * @param {string} [placeholder] The placeholder name, default `name`.
  * @return {[string, string]} The text before and after the placeholder.

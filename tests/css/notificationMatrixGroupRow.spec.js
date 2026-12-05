@@ -6,7 +6,7 @@
  * DqPersoonlijkeInstellingen: 14px above, 4px below), not an event row holding a
  * 34px Nextcloud button (60px live). Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/notification-matrix-group-row/specs/notification-matrix/spec.md
+ * @spec openspec/specs/notification-matrix/spec.md
  */
 const fs = require('fs')
 const path = require('path')

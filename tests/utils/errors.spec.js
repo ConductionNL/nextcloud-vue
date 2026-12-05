@@ -171,7 +171,7 @@ describe('parseResponseError', () => {
 		expect(error.message).toContain('modified')
 	})
 
-	// @spec openspec/changes/conflict-shows-server-reason/specs/api-errors/spec.md
+	// @spec openspec/specs/api-errors/spec.md
 	it('names the server reason for a 409 (a locked record)', async () => {
 		const detail = 'Cannot write to this object: it was frozen by admin on 2026-11-30T09:32:22+00:00. Unfreeze it before changing it.'
 		const response = {

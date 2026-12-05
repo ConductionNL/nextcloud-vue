@@ -10,7 +10,7 @@
  * helper cannot see: that the page calls it at all, with the resolved filters,
  * only for entries that opted in, and that the numbers reach the chips.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
 
 const mockFetchFilterCounts = jest.fn()

@@ -455,7 +455,7 @@ export default {
 		 * that is not registered.
 		 *
 		 * @return {{id: string, appName: string, icon: string}}
-		 * @spec openspec/changes/integration-widget-mounts-leaves/specs/integration-widget-mounts-leaves/spec.md#requirement-a-single-integration-widget-mounts-a-mount-mode-leaf
+		 * @spec openspec/specs/integration-widget-mounts-leaves/spec.md#requirement-a-single-integration-widget-mounts-a-mount-mode-leaf
 		 */
 		absentProvider() {
 			return { id: this.only, appName: this.appName, icon: this.appIcon }
@@ -616,7 +616,7 @@ export default {
 		 *
 		 * @param {object} provider The descriptor.
 		 * @return {boolean}
-		 * @spec openspec/changes/integration-widget-mounts-leaves/specs/integration-widget-mounts-leaves/spec.md#requirement-a-single-integration-widget-mounts-a-mount-mode-leaf
+		 * @spec openspec/specs/integration-widget-mounts-leaves/spec.md#requirement-a-single-integration-widget-mounts-a-mount-mode-leaf
 		 */
 		isMountLeaf(provider) {
 			return Boolean(provider)

@@ -5,7 +5,7 @@
  * A column can sort on one field and show another (`valueField`): a priority
  * column sorts on the stored order and shows the word it orders.
  *
- * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-column-can-show-one-field-and-sort-on-another
+ * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-column-can-show-one-field-and-sort-on-another
  */
 const { mount } = require('@vue/test-utils')
 const CnDataTable = require('../../src/components/CnDataTable/CnDataTable.vue').default

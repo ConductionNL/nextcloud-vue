@@ -240,7 +240,7 @@ export default {
 		 * Nextcloud's widget list, when the host put it on `OCA.Dashboard`),
 		 * or null when unknown.
 		 *
-		 * @spec openspec/changes/nc-widget-declared-item-api/specs/nc-widget-v1-items/spec.md
+		 * @spec openspec/specs/nc-widget-v1-items/spec.md
 		 * @return {number[]|null}
 		 */
 		declaredItemApiVersions() {
@@ -252,7 +252,7 @@ export default {
 		 * Whether the widget draws its own header: not with
 		 * `content.showHeader: false`, nor inside a card that draws a title.
 		 *
-		 * @spec openspec/changes/nc-widget-header/specs/nc-widget-header/spec.md#requirement-a-nextcloud-widget-draws-no-second-heading
+		 * @spec openspec/specs/nc-widget-header/spec.md#requirement-a-nextcloud-widget-draws-no-second-heading
 		 * @return {boolean}
 		 */
 		showsHeader() {
@@ -285,7 +285,7 @@ export default {
 		 * A limit lets the widget fit a dashboard cell instead of scrolling
 		 * inside it.
 		 *
-		 * @spec openspec/changes/screens-nc-widget-limit/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-shows-at-most-its-limit
+		 * @spec openspec/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-shows-at-most-its-limit
 		 * @return {number} the limit.
 		 */
 		itemLimit() {
@@ -314,7 +314,7 @@ export default {
 		 * The apps and item types `content.excludeApps` / `content.excludeTypes`
 		 * leave out, lower-cased.
 		 *
-		 * @spec openspec/changes/nc-widget-exclude-apps/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-can-leave-out-items-of-an-app-or-type
+		 * @spec openspec/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-can-leave-out-items-of-an-app-or-type
 		 * @return {{apps: string[], types: string[]}}
 		 */
 		exclusions() {
@@ -344,7 +344,7 @@ export default {
 		 * `content.itemLayout: 'marked'`: each row is a coloured bar, a title and
 		 * a grey meta line, without the item's icon or thumbnail.
 		 *
-		 * @spec openspec/changes/nc-widget-marked-rows/specs/nc-widget-marked-rows/spec.md#requirement-a-nextcloud-widget-can-draw-its-items-as-marked-rows
+		 * @spec openspec/specs/nc-widget-marked-rows/spec.md#requirement-a-nextcloud-widget-can-draw-its-items-as-marked-rows
 		 * @return {boolean}
 		 */
 		isMarked() {
@@ -355,7 +355,7 @@ export default {
 		 * `content.itemSort: 'newest'`: the items newest first by the moment of
 		 * their numeric `sinceId`, whatever order the providing app sent.
 		 *
-		 * @spec openspec/changes/nc-widget-item-sort/specs/nc-widget-item-sort/spec.md#requirement-a-nextcloud-widget-can-list-its-items-newest-first
+		 * @spec openspec/specs/nc-widget-item-sort/spec.md#requirement-a-nextcloud-widget-can-list-its-items-newest-first
 		 * @return {boolean}
 		 */
 		sortsNewest() {
@@ -377,8 +377,8 @@ export default {
 		 * names itself (its `url`). Only with a limit and without
 		 * `content.showAll: false`; '' for no link.
 		 *
-		 * @spec openspec/changes/screens-nc-widget-limit/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-shows-at-most-its-limit
-		 * @spec openspec/changes/nc-widget-show-all-off/specs/nc-widget/spec.md#requirement-a-limited-nextcloud-widget-can-leave-out-its-show-all-link
+		 * @spec openspec/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-shows-at-most-its-limit
+		 * @spec openspec/specs/nc-widget/spec.md#requirement-a-limited-nextcloud-widget-can-leave-out-its-show-all-link
 		 * @return {string} the URL.
 		 */
 		showAllHref() {
@@ -434,7 +434,7 @@ export default {
 		 * own `app` / `type` / `objectType`, else the app in an `/apps/<app>/`
 		 * part of its link or icons.
 		 *
-		 * @spec openspec/changes/nc-widget-exclude-apps/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-can-leave-out-items-of-an-app-or-type
+		 * @spec openspec/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-can-leave-out-items-of-an-app-or-type
 		 * @param {object} item A widget item.
 		 * @return {boolean}
 		 */
@@ -474,7 +474,7 @@ export default {
 		 * The item's class for its tone (`content.itemTones`), keyed by its
 		 * type first, then its app; '' without a match.
 		 *
-		 * @spec openspec/changes/nc-widget-item-tones/specs/nc-widget-item-tones/spec.md#requirement-a-nextcloud-widget-item-can-take-a-tone-from-its-app-or-type
+		 * @spec openspec/specs/nc-widget-item-tones/spec.md#requirement-a-nextcloud-widget-item-can-take-a-tone-from-its-app-or-type
 		 * @param {object} item A widget item.
 		 * @return {string}
 		 */
@@ -499,7 +499,7 @@ export default {
 		 * The fields an item template reads: the item's own, plus `since`, the
 		 * moment (milliseconds) its numeric `sinceId` (Unix seconds) names, when it is one.
 		 *
-		 * @spec openspec/changes/nc-widget-item-templates/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
+		 * @spec openspec/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
 		 * @param {object} item A widget item.
 		 * @return {object} The template fields.
 		 */
@@ -528,7 +528,7 @@ export default {
 		 * The item's title line: `content.itemTitle` filled, falling back to the
 		 * item's own title when the template does not fill.
 		 *
-		 * @spec openspec/changes/nc-widget-item-templates/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
+		 * @spec openspec/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
 		 * @param {object} item A widget item.
 		 * @return {string} The title.
 		 */
@@ -541,7 +541,7 @@ export default {
 		 * The item's grey line: `content.itemMeta` filled ('' when it does not
 		 * fill), else the item's subtitle.
 		 *
-		 * @spec openspec/changes/nc-widget-item-templates/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
+		 * @spec openspec/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
 		 * @param {object} item A widget item.
 		 * @return {string} The meta line.
 		 */
@@ -696,7 +696,7 @@ export default {
 		 * a widget that only v1 serves.
 		 *
 		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
-		 * @spec openspec/changes/nc-widget-declared-item-api/specs/nc-widget-v1-items/spec.md
+		 * @spec openspec/specs/nc-widget-v1-items/spec.md
 		 * @return {Promise<void>}
 		 */
 		async loadApiItems() {
@@ -757,7 +757,7 @@ export default {
 		 * The API list of a widget that declares no v2 items API: v1 when it
 		 * declares that, else no request (it serves no items API at all).
 		 *
-		 * @spec openspec/changes/nc-widget-declared-item-api/specs/nc-widget-v1-items/spec.md
+		 * @spec openspec/specs/nc-widget-v1-items/spec.md
 		 * @param {boolean} servesV1 Whether the widget declares the v1 items API.
 		 * @return {Promise<void>}
 		 */

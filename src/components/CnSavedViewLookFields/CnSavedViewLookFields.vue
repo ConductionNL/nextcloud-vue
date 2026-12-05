@@ -52,7 +52,7 @@ import { getSemanticIconComponent } from '../CnIcon/semanticIcons.js'
  *
  * @event {string} update:description The typed description.
  * @event {string} update:icon The chosen icon name, '' for the default.
- * @spec openspec/changes/saved-view-icon-description-count/specs/saved-view-icon-description-count/spec.md#requirement-a-saved-view-has-an-icon-and-a-description
+ * @spec openspec/specs/saved-view-icon-description-count/spec.md#requirement-a-saved-view-has-an-icon-and-a-description
  */
 export default {
 	name: 'CnSavedViewLookFields',
@@ -122,7 +122,7 @@ export default {
 		 *
 		 * @param {string} name An icon name.
 		 * @return {string} Its label, or the name when it has none.
-		 * @spec openspec/changes/saved-view-icon-labels/specs/saved-view-icon-labels/spec.md#requirement-an-icon-option-is-named-in-words
+		 * @spec openspec/specs/saved-view-icon-labels/spec.md#requirement-an-icon-option-is-named-in-words
 		 */
 		iconLabel(name) {
 			const labels = {

@@ -96,7 +96,7 @@ import { userLocale } from '../../utils/userLocale.js'
  * { "id": "task-appointments", "type": "events", "title": "Appointments", "content": { "source": { "kind": "flow-task" } } }
  * ```
  *
- * @spec openspec/changes/leaf-cards-read-a-source/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
+ * @spec openspec/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
  */
 export default {
 	name: 'CnEventsCard',

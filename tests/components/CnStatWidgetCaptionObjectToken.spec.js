@@ -7,7 +7,7 @@
  * caption with `@object.<field>`. Live drew "van plaatsen": `{capacity}` read
  * the count's payload, which a register count does not have.
  *
- * @spec openspec/changes/stat-caption-object-token/specs/stat-caption-object-token/spec.md#requirement-a-stat-caption-can-name-a-field-of-the-pages-record
+ * @spec openspec/specs/stat-caption-object-token/spec.md#requirement-a-stat-caption-can-name-a-field-of-the-pages-record
  */
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'

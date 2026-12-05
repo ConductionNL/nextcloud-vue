@@ -486,7 +486,7 @@ export default {
 		 * The look the app is drawn in (`board` or `nextcloud`), provided by
 		 * CnAppRoot. The board look draws the screens' KPI tile.
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile
 		 */
 		cnLook: { default: 'nextcloud' },
 		/**
@@ -727,7 +727,7 @@ export default {
 		/**
 		 * Whether the app takes the board look (`cnLook` is `board`).
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile
 		 * @return {boolean}
 		 */
 		isBoardLook() {
@@ -788,7 +788,7 @@ export default {
 		 * caption's own count, or by the tile's number when it has none.
 		 *
 		 * @return {string} The source string, '' for none.
-		 * @spec openspec/changes/stat-caption-plural/specs/stat-widget/spec.md#requirement-a-stat-caption-can-take-a-singular-and-a-plural-form
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-caption-can-take-a-singular-and-a-plural-form
 		 */
 		captionSourceText() {
 			const override = this.activeOverride
@@ -835,8 +835,8 @@ export default {
 		 * and showing a reader a raw token is worse than showing them less.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/stat-caption-formats/specs/stat-widget/spec.md#requirement-a-stat-caption-token-can-carry-a-format
-		 * @spec openspec/changes/stat-caption-object-token/specs/stat-caption-object-token/spec.md#requirement-a-stat-caption-can-name-a-field-of-the-pages-record
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-caption-token-can-carry-a-format
+		 * @spec openspec/specs/stat-caption-object-token/spec.md#requirement-a-stat-caption-can-name-a-field-of-the-pages-record
 		 */
 		resolvedCaption() {
 			const caption = this.captionSourceText
@@ -893,7 +893,7 @@ export default {
 		 * Whether the caption is a share (`captionSource.kind: "ratio"`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/stat-caption-ratio/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
 		 */
 		isCaptionRatio() {
 			const own = this.content.captionSource
@@ -907,7 +907,7 @@ export default {
 		 * denominator.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/stat-caption-ratio/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
 		 */
 		captionCount() {
 			if (!this.isCaptionRatio) {
@@ -929,7 +929,7 @@ export default {
 		 * Whether the limit is a count of its own (`content.limitSource` with
 		 * a register and schema, its own or the tile's).
 		 *
-		 * @spec openspec/changes/stat-limit-of-a-count/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
 		 * @return {boolean}
 		 */
 		hasLimitSource() {
@@ -942,7 +942,7 @@ export default {
 		 * `content.limitStyle: "of"`: the value and the limit as one
 		 * headline, "9 of 12". Empty without a limit or that style.
 		 *
-		 * @spec openspec/changes/stat-limit-of-a-count/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
 		 * @return {string}
 		 */
 		limitOfText() {
@@ -956,7 +956,7 @@ export default {
 		 * Whether the caption has a count of its own (`content.captionSource`
 		 * with a register and schema, its own or the tile's).
 		 *
-		 * @spec openspec/changes/screens-stat-caption-source/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-carry-its-own-count
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-carry-its-own-count
 		 * @return {boolean}
 		 */
 		hasCaptionSource() {
@@ -991,7 +991,7 @@ export default {
 		 * The second caption line: `content.note` through the host translate
 		 * function, or '' without it.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stat-tile-can-carry-a-second-caption-line
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stat-tile-can-carry-a-second-caption-line
 		 * @return {string}
 		 */
 		resolvedNote() {
@@ -1003,7 +1003,7 @@ export default {
 		 * The colour class of the second caption line (`content.noteVariant`,
 		 * the same names as `captionVariant`), or '' for the muted default.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stat-tile-can-carry-a-second-caption-line
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stat-tile-can-carry-a-second-caption-line
 		 * @return {string}
 		 */
 		noteVariantClass() {
@@ -1627,7 +1627,7 @@ export default {
 		 * above a centred number for a tile taller than it is wide;
 		 * `content.layout: 'stacked'` is the board look (see `isStacked`).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-stat-tile-can-take-the-stacked-board-look
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-stat-tile-can-take-the-stacked-board-look
 		 * @return {'horizontal'|'vertical'|'stacked'}
 		 */
 		cardLayout() {
@@ -1662,7 +1662,7 @@ export default {
 		 * the label (`content.iconPlacement: "top"`), as the learniq Today
 		 * tiles. Off without the board look and without an icon.
 		 *
-		 * @spec openspec/changes/board-stat-tile-icon-top/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-circle-above-the-label
+		 * @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-circle-above-the-label
 		 * @return {boolean}
 		 */
 		hasTopBadge() {
@@ -1677,7 +1677,7 @@ export default {
 		 * (`content.iconPlacement: "start"`), as the LpDemo boards' counters.
 		 * Off without the board look and without an icon.
 		 *
-		 * @spec openspec/changes/showcase-widget-looks/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-square-at-the-start
+		 * @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-square-at-the-start
 		 * @return {boolean}
 		 */
 		hasStartBadge() {
@@ -1709,7 +1709,7 @@ export default {
 		 * colour, the caption on a line of its own, and no icon circle. Off by
 		 * default.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-stat-tile-can-take-the-stacked-board-look
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-stat-tile-can-take-the-stacked-board-look
 		 * @return {boolean}
 		 */
 		isStacked() {
@@ -1908,7 +1908,7 @@ export default {
 		 * keeps its own size; text values wrap and clamp on their own.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/stat-value-fits/specs/stat-tile-board-look/spec.md#requirement-a-stat-value-shrinks-instead-of-clipping
+		 * @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-stat-value-shrinks-instead-of-clipping
 		 */
 		fitValue() {
 			const row = this.$refs.valueRow
@@ -1941,7 +1941,7 @@ export default {
 		 * Fit the value once in the next frame, however often it changes before then.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/stat-value-fits/specs/stat-tile-board-look/spec.md#requirement-a-stat-value-shrinks-instead-of-clipping
+		 * @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-stat-value-shrinks-instead-of-clipping
 		 */
 		scheduleFit() {
 			if (typeof requestAnimationFrame !== 'function') {
@@ -2229,7 +2229,7 @@ export default {
 		 * when one is named, as the tile's `ratio` source does. A failed read
 		 * leaves the caption out; it never shows a zero it did not count.
 		 *
-		 * @spec openspec/changes/screens-stat-caption-source/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-carry-its-own-count
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-carry-its-own-count
 		 * @return {Promise<void>}
 		 */
 		async fetchCaptionValue() {
@@ -2272,7 +2272,7 @@ export default {
 		 * One list read, ordered by the field, of the first record that has
 		 * it. 0 when no record matches, null when the date cannot be read.
 		 *
-		 * @spec openspec/changes/stat-caption-days-since-earliest/specs/stat-caption-days-since-earliest/spec.md#requirement-a-stat-caption-can-count-the-days-since-the-earliest-date
+		 * @spec openspec/specs/stat-caption-days-since-earliest/spec.md#requirement-a-stat-caption-can-count-the-days-since-the-earliest-date
 		 * @param {object} axios The axios instance.
 		 * @param {(url: string, params?: object) => string} generateUrl The router helper.
 		 * @param {object} s The source (register/schema).
@@ -2315,7 +2315,7 @@ export default {
 		 * schema?, metric?, field?, filter?, via? }`, register and schema
 		 * default to the tile's source). A failed read leaves the limit out.
 		 *
-		 * @spec openspec/changes/stat-limit-of-a-count/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
 		 * @return {Promise<void>}
 		 */
 		async fetchLimitCount() {
@@ -2344,7 +2344,7 @@ export default {
 		 *
 		 * @param {number} share The percentage.
 		 * @return {string}
-		 * @spec openspec/changes/stat-caption-ratio/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
 		 */
 		formatCaptionRatio(share) {
 			const raw = Number(this.content.captionSource && this.content.captionSource.decimals)
@@ -2450,7 +2450,7 @@ export default {
 		 * @param {(url: string, params?: object) => string} generateUrl The router helper.
 		 * @param {object} s The elapsed source.
 		 * @return {Promise<number|null>} The average, in `unit`.
-		 * @spec openspec/changes/screens-ratio-stat/specs/ratio-stat/spec.md#requirement-a-stat-can-average-the-time-between-two-dates
+		 * @spec openspec/specs/ratio-stat/spec.md#requirement-a-stat-can-average-the-time-between-two-dates
 		 */
 		async fetchElapsed(axios, generateUrl, s) {
 			if (!s.from || !s.to) {

@@ -8,7 +8,7 @@
  * real @nextcloud/l10n, and reads every key the panel and its header button
  * translate from their source, so a string added later without Dutch fails.
  *
- * @spec openspec/changes/dashboard-layout-panel/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
  */
 
 import { translate as t } from '@nextcloud/l10n'

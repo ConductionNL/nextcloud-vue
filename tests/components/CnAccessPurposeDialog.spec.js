@@ -5,7 +5,7 @@
  * The access purpose dialog: the offered purposes plus "Other", which needs a
  * written purpose before it can be submitted.
  *
- * @spec openspec/changes/detail-access-purpose/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
+ * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
  */
 import { mount } from '@vue/test-utils'
 import CnAccessPurposeDialog from '../../src/dialogs/CnAccessPurposeDialog.vue'

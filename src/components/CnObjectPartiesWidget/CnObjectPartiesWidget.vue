@@ -468,7 +468,7 @@ export default {
 		/**
 		 * The title-row actions: the add button when it is placed there.
 		 *
-		 * @spec openspec/changes/parties-add-in-title-row/specs/record-widgets/spec.md#requirement-a-parties-card-can-put-its-add-button-in-the-title-row
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-parties-card-can-put-its-add-button-in-the-title-row
 		 * @return {Array<object>} The actions.
 		 */
 		titleActions() {
@@ -1059,7 +1059,7 @@ export default {
 		 * @param {object} party The party.
 		 * @param {object} group Its role group.
 		 * @return {string}
-		 * @spec openspec/changes/parties-board-rows-r40/specs/record-widgets/spec.md#requirement-a-board-party-row-reads-as-design-system-811-draws-it
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-board-party-row-reads-as-design-system-811-draws-it
 		 */
 		boardMetaOf(party, group) {
 			const extras = []
@@ -1082,7 +1082,7 @@ export default {
 		 *
 		 * @param {object} party The listing row.
 		 * @return {boolean}
-		 * @spec openspec/changes/parties-board-rows-r40/specs/record-widgets/spec.md#requirement-a-party-of-a-listed-kind-says-it-has-no-secrecy
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-party-of-a-listed-kind-says-it-has-no-secrecy
 		 */
 		noSecrecy(party) {
 			return showsNoSecrecy(party, this.partyRecords[party.partyUuid], this.content?.secrecy, this.primary)
@@ -1094,7 +1094,7 @@ export default {
 		 *
 		 * @param {object} party The link row.
 		 * @return {string} The pill text, or ''.
-		 * @spec openspec/changes/party-representation-end-pill/specs/record-widgets/spec.md#requirement-a-representatives-row-names-when-the-representation-ends
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-representatives-row-names-when-the-representation-ends
 		 */
 		untilPillFor(party) {
 			const words = this.content?.representationUntil

@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.235.0",
+	"version": "2.236.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -720,7 +720,7 @@
 		"codeBlock": {
 			"type": "object",
 			"additionalProperties": false,
-			"description": "Maker code that runs only in a sandboxed frame (sandboxed-code-frame). `html`, `css` and `js` are the document's parts; the host serves the document (CnAppRoot codeFrameUrl), the library never writes it. `inputs` names what the page posts into the frame, a subset of object, rows, route and user. On a page it lives in `config.code` of a `type: custom` page without `component`; on a widget it sits beside `widgetKey: \"code\"`, which then needs an `id`.",
+			"description": "Maker code that runs only in a sandboxed frame (sandboxed-code-frame). `html`, `css` and `js` are the document's parts; the host serves the document (CnAppRoot codeFrameUrl), the library never writes it. `inputs` names what the page posts into the frame, a subset of object, rows, route and user. On a page it lives in `config.code` of a `type: custom` page without `component`; on a widget it sits beside `widgetKey: \"code-frame\"`, which then needs an `id` (`code` is the QR / barcode widget).",
 			"properties": {
 				"html": { "type": "string" },
 				"css": { "type": "string" },

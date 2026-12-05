@@ -6,7 +6,7 @@
  * (DqContacten: "Oosthavenweg 12, Zuid..." under a resident's name). Read from
  * the stylesheet.
  *
- * @spec openspec/changes/avatar-cell-wraps/specs/data-table/spec.md#requirement-an-avatar-cell-in-a-wrapping-column-wraps-its-name-and-secondary-line
+ * @spec openspec/specs/data-table/spec.md#requirement-an-avatar-cell-in-a-wrapping-column-wraps-its-name-and-secondary-line
  */
 const fs = require('fs')
 const path = require('path')

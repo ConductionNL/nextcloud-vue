@@ -21,7 +21,7 @@ const cache = new Map()
  * @param {string} field The property to match.
  * @param {string} value The value it must have.
  * @return {Promise<object|null>} The object, or null.
- * @spec openspec/changes/fk-resolve-lookup/specs/fk-resolve-lookup/spec.md#requirement-a-reference-cell-can-look-its-record-up-by-a-property
+ * @spec openspec/specs/fk-resolve-lookup/spec.md#requirement-a-reference-cell-can-look-its-record-up-by-a-property
  */
 export function findByMatch(register, schema, field, value) {
 	const key = JSON.stringify([register, schema, field, value])

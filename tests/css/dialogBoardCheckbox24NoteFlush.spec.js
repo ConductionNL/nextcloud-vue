@@ -4,7 +4,7 @@
  *
  * A board dialog's checkbox is 24px and its notes add no margin (DqZaakSamenwerken r32). Read from the stylesheet.
  *
- * @spec openspec/changes/board-dialog-checkbox-24-note-flush/specs/board-dialog-checkbox-24-note-flush/spec.md
+ * @spec openspec/specs/board-dialog-checkbox-24-note-flush/spec.md
  */
 const fs = require('fs')
 const path = require('path')

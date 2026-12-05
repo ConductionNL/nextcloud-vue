@@ -7,7 +7,7 @@ const { mount } = require('@vue/test-utils')
  * card, in the host's translation (board PqInloop "In de wachtrij"); the head
  * row then reads on the card's white with a rule under it.
  *
- * @spec openspec/changes/index-table-title/specs/index-table-title/spec.md
+ * @spec openspec/specs/index-table-title/spec.md
  */
 const fs = require('fs')
 const path = require('path')

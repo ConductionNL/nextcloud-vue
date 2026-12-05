@@ -35,7 +35,7 @@ const MS_PER_DAY = 86400000
  *
  * @param {unknown} value A Date, a timestamp, or an ISO string.
  * @return {Date|null} The date, or null when the value is not one.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
  */
 export function parseDateValue(value) {
 	if (value === null || value === undefined || value === '') {
@@ -62,7 +62,7 @@ export function parseDateValue(value) {
  *
  * @param {Date} date The date.
  * @return {string} The day key.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
  */
 export function dayKey(date) {
 	const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -76,7 +76,7 @@ export function dayKey(date) {
  * @param {unknown} value The date.
  * @param {Date} [now] The reference moment (defaults to the current time).
  * @return {number|null} The day count, or null when `value` is not a date.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
  */
 export function daysUntil(value, now = new Date()) {
 	const date = parseDateValue(value)
@@ -97,7 +97,7 @@ export function daysUntil(value, now = new Date()) {
  * @param {Array<{op: string, value: number, variant: string}>} rules The `variantWhen` rules.
  * @param {Date} [now] The reference moment (defaults to the current time).
  * @return {string} `success | warning | error | default`, or '' for no match.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
  */
 export function resolveDateVariant(value, rules, now = new Date()) {
 	if (!Array.isArray(rules) || rules.length === 0) {
