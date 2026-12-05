@@ -67,6 +67,38 @@ function serverReason(body) {
 }
 
 /**
+ * Split OpenRegister's rule refusals (`x-openregister-validations`: entries
+ * carrying `properties` and a `message`) into a message per named property and
+ * the messages that name none.
+ *
+ * @param {unknown} entries The body's `validationErrors` / `errors` value.
+ * @return {{fields: object, formMessage: string|null}|null} Null when the value is no list of refusals.
+ * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-rule-refusal-lands-under-the-fields-it-names
+ */
+export function ruleRefusals(entries) {
+	if (!Array.isArray(entries)) {
+		return null
+	}
+	const refusals = entries.filter((entry) => entry && typeof entry === 'object' && typeof entry.message === 'string' && entry.message !== '')
+	if (refusals.length === 0) {
+		return null
+	}
+	const fields = {}
+	const formLevel = []
+	for (const entry of refusals) {
+		const properties = Array.isArray(entry.properties) ? entry.properties.filter((p) => typeof p === 'string' && p !== '') : []
+		if (properties.length === 0) {
+			formLevel.push(entry.message)
+			continue
+		}
+		for (const property of properties) {
+			fields[property] = fields[property] ? `${fields[property]} ${entry.message}` : entry.message
+		}
+	}
+	return { fields, formMessage: formLevel.length > 0 ? formLevel.join(' ') : null }
+}
+
+/**
  * Parse an HTTP error response into a unified ApiError shape.
  *
  * Merges the best of Pipelinq's _parseResponseError (field extraction)
@@ -101,10 +133,16 @@ export async function parseResponseError(response, type) {
 		// Response body is not JSON
 	}
 
+	const refusals = ruleRefusals(fields)
+
 	switch (true) {
 		case status === 400 || status === 422:
+			if (refusals) {
+				fields = refusals.fields
+			}
 			// A bare machine slug (`malware-found`) is no message: the server's own sentence explains it better.
-			message = (typeof details === 'string' && !/\s/.test(details.trim()) && reason)
+			message = (refusals && refusals.formMessage)
+				|| (typeof details === 'string' && !/\s/.test(details.trim()) && reason)
 				|| extractValidationMessage(details)
 				|| `Validation failed for ${type}`
 			return {

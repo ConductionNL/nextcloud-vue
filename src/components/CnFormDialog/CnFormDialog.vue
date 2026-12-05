@@ -3487,49 +3487,18 @@ export default {
 		 * Evaluate a field's conditional-visibility predicate (#327).
 		 *
 		 * A field is visible when it has no `condition`/`visibleWhen`, or when
-		 * its predicate evaluates true against the current `formData`. The
-		 * predicate references another field via `field` and one of the
-		 * supported operators: `equals`, `notEquals`, `in`, `notIn`,
-		 * `truthy`, `falsy`. An unrecognised predicate keeps the field visible
-		 * and logs a warning (fail-open — better to show a field than hide it
-		 * by accident).
+		 * its predicate holds against the current `formData` (see
+		 * `utils/fieldCondition.js`: the `equals`/`in`/`truthy` shapes and the
+		 * shared `{ field, op, value }` grammar). An unrecognised predicate
+		 * keeps the field visible and logs a warning.
 		 *
 		 * @param {object} field A resolved field descriptor.
 		 * @return {boolean} Whether the field should be shown.
 		 */
 		fieldVisible(field) {
-			const condition = field.condition || field.visibleWhen
-			if (!condition || typeof condition !== 'object') {
-				return true
-			}
-
-			const target = this.formData[condition.field]
-
-			if (Object.hasOwn(condition, 'equals')) {
-				return target === condition.equals
-			}
-			if (Object.hasOwn(condition, 'notEquals')) {
-				return target !== condition.notEquals
-			}
-			if (Object.hasOwn(condition, 'in')) {
-				return Array.isArray(condition.in) && condition.in.includes(target)
-			}
-			if (Object.hasOwn(condition, 'notIn')) {
-				return !(Array.isArray(condition.notIn) && condition.notIn.includes(target))
-			}
-			if (Object.hasOwn(condition, 'truthy')) {
-				return condition.truthy ? !!target : !target
-			}
-			if (Object.hasOwn(condition, 'falsy')) {
-				return condition.falsy ? !target : !!target
-			}
-
-			// eslint-disable-next-line no-console
-			console.warn(
-				`[CnFormDialog] Field "${field.key}" has a condition with no recognised predicate; keeping it visible.`,
-				condition,
-			)
-			return true
+			// One predicate with `visibleFields`: the old shapes and the shared
+			// `{ field, op, value }` grammar both go through `shouldShow`.
+			return shouldShow(field, this.formData)
 		},
 
 		/**
