@@ -10173,7 +10173,7 @@ export default {
 		 * The built-in Change a field and Run a step entries, each only when the page asked for it
 		 * and the instance runs its bulk action.
 		 *
-		 * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
 		 * @return {Array<object>}
 		 */
 		builtinBulkEntries() {
@@ -10230,7 +10230,7 @@ export default {
 		 * How many rows "Select all N matching" would take, or 0 when it is not offered: only on a
 		 * self-fetched list with a bulk edit, once every row on the page is ticked and more match.
 		 *
-		 * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
+		 * @spec openspec/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
 		 * @return {number}
 		 */
 		allMatchingOffer() {
@@ -11293,7 +11293,7 @@ export default {
 		 * A filter, search or quick filter change drops a widened selection: it would select
 		 * rows the user never saw counted.
 		 *
-		 * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
+		 * @spec openspec/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
 		 * @param {string} next The new key.
 		 * @param {string} prev The old key.
 		 */

@@ -5,8 +5,8 @@
  * CnIndexPage: the built-in Change a field / Run a step entries on the
  * selection strip, and "Select all N matching" as a query selection.
  *
- * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
- * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
+ * @spec openspec/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
+ * @spec openspec/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
  */
 const mockStore = {
 	collections: {},

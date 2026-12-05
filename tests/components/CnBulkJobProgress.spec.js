@@ -75,7 +75,7 @@ describe('CnBulkJobProgress over an OpenRegister job', () => {
 		expect(axios.get).toHaveBeenCalledWith('/nc/apps/openregister/api/bulk-jobs/7/members', { params: { outcome: 'skipped', limit: 25, offset: 0 } })
 	})
 
-	// @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-one-outcome-panel-renders-every-bulk-job
+	// @spec openspec/specs/index-page/spec.md#requirement-one-outcome-panel-renders-every-bulk-job
 	it('names a refused row as refused, with the server reason and a link to it', async () => {
 		axios.get.mockResolvedValue({ data: { results: [{ id: 1, objectUuid: 'case-a', outcome: 'refused', reason: 'You may not write this case' }], total: 1 } })
 		const wrapper = await mountPanel(FINISHED, { rowHref: (row) => `/apps/dossiq/cases/${row.objectUuid}` })

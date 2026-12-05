@@ -5,8 +5,8 @@
  * CnBulkEditDialog, Change a field: one value on every selected row, as one
  * previewed OpenRegister job.
  *
- * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-the-selection-strip-changes-one-field-on-every-selected-row
- * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
+ * @spec openspec/specs/index-page/spec.md#requirement-the-selection-strip-changes-one-field-on-every-selected-row
+ * @spec openspec/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

@@ -144,8 +144,8 @@ let dialogSeq = 0
  *   @done="refresh" />
  * ```
  *
- * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-the-selection-strip-changes-one-field-on-every-selected-row
- * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-the-selection-strip-runs-one-lifecycle-step-on-every-selected-row
+ * @spec openspec/specs/index-page/spec.md#requirement-the-selection-strip-changes-one-field-on-every-selected-row
+ * @spec openspec/specs/index-page/spec.md#requirement-the-selection-strip-runs-one-lifecycle-step-on-every-selected-row
  */
 export default {
 	name: 'CnBulkEditDialog',

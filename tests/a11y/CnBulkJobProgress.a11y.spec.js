@@ -6,7 +6,7 @@
  * job renders in: the preview, and an outcome list whose rows link to their
  * records (index-bulk-edit-and-transitions task 2).
  *
- * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-one-outcome-panel-renders-every-bulk-job
+ * @spec openspec/specs/index-page/spec.md#requirement-one-outcome-panel-renders-every-bulk-job
  */
 
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }))

@@ -5,7 +5,7 @@
  * CnActionsBar's selection strip offers "Select all N matching" and the way
  * back to the page selection.
  *
- * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
+ * @spec openspec/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
  */
 import { mount } from '@vue/test-utils'
 import CnActionsBar from '../../src/components/CnActionsBar/CnActionsBar.vue'

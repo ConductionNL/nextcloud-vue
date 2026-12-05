@@ -5,7 +5,7 @@
  * CnBulkEditDialog, Run a step: the lifecycle actions the selected rows
  * allow, each with how many allow it, run as one transition job.
  *
- * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-the-selection-strip-runs-one-lifecycle-step-on-every-selected-row
+ * @spec openspec/specs/index-page/spec.md#requirement-the-selection-strip-runs-one-lifecycle-step-on-every-selected-row
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

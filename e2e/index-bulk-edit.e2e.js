@@ -9,7 +9,7 @@
 // checkboxes, the real strip, the real dialog and outcome panel, and that the
 // browser sends one bulk job rather than a save per row.
 //
-// @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-the-selection-strip-changes-one-field-on-every-selected-row
+// @spec openspec/specs/index-page/spec.md#requirement-the-selection-strip-changes-one-field-on-every-selected-row
 
 import { expect, test } from '@playwright/test'
 

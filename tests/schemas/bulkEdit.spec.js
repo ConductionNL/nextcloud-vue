@@ -4,7 +4,7 @@
  *
  * The manifest keys of the built-in bulk edits on an index page.
  *
- * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
+ * @spec openspec/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
  */
 const { validateManifestV2 } = require('../../src/utils/validateManifest.js')
 

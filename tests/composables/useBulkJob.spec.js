@@ -1,7 +1,7 @@
 /**
  * Tests for useBulkJob: OpenRegister's bulk action job from the library side.
  *
- * @spec openspec/changes/index-bulk-edit-and-transitions/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
+ * @spec openspec/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
  */
 
 jest.mock('@nextcloud/axios', () => ({
