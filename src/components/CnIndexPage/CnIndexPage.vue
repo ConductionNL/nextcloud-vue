@@ -5732,7 +5732,7 @@ export default {
 		 * entry of a per-schema map under the schema's slug or id.
 		 *
 		 * @return {string[]} The extra required keys.
-		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
 		 */
 		formRequiredFields() {
 			const given = this.requiredFields

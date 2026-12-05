@@ -856,7 +856,7 @@ export default {
 		 * reads; a change clears values the new row does not allow.
 		 *
 		 * @return {string} The signature.
-		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
 		 */
 		dependentValuesToken() {
 			return this.fields
@@ -1392,7 +1392,7 @@ export default {
 		 *
 		 * @param {object} field The formField shape.
 		 * @return {boolean} True when its key is listed.
-		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
 		 */
 		hostRequires(field) {
 			return !!(field && Array.isArray(this.requiredFields) && this.requiredFields.includes(field.key))
@@ -1404,7 +1404,7 @@ export default {
 		 *
 		 * @param {object} field The formField shape.
 		 * @return {boolean} True while the field is required by the host or another field's value.
-		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
 		 */
 		requiredWhenHolds(field) {
 			if (this.hostRequires(field)) {
@@ -1419,7 +1419,7 @@ export default {
 		 *
 		 * @param {object} field The formField shape.
 		 * @return {object} The field, or a copy carrying the required flag.
-		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
 		 */
 		withConditionalRequired(field) {
 			if (!this.requiredWhenHolds(field)) {
@@ -1560,7 +1560,7 @@ export default {
 		 *
 		 * @param {object} field The formField shape.
 		 * @return {{controlledBy: string, allowed: object}|null} The table, or null.
-		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
 		 */
 		dependentValuesOf(field) {
 			const decl = field && (field.dependentValues || field['x-openregister-dependent-values'])
@@ -1577,7 +1577,7 @@ export default {
 		 *
 		 * @param {object} field The formField shape.
 		 * @return {string[]|null} The allowed values, or null for no narrowing.
-		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
 		 */
 		allowedDependentValues(field) {
 			const decl = this.dependentValuesOf(field)
@@ -1597,7 +1597,7 @@ export default {
 		 *
 		 * @param {object} field The formField shape.
 		 * @return {object} The field, or a copy with narrowed `enum` / `options`.
-		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
 		 */
 		withDependentValues(field) {
 			const allowed = this.allowedDependentValues(field)
@@ -1618,7 +1618,7 @@ export default {
 		/**
 		 * Clear a dependent field whose value the new row does not allow.
 		 *
-		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
 		 */
 		clearDisallowedDependentValues() {
 			for (const field of this.fields) {

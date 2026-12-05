@@ -4,7 +4,7 @@
  *
  * An embed imports the local predicate from the package root.
  *
- * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-the-local-predicate-is-exported-from-the-package-root
+ * @spec openspec/specs/dialog-system/spec.md#requirement-the-local-predicate-is-exported-from-the-package-root
  */
 const root = require('../../src/index.js')
 const visibleWhen = require('../../src/utils/visibleWhen.js')

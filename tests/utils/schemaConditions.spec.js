@@ -6,7 +6,7 @@
  * property reach the form field, and the dialog decides them with the same
  * local predicate as the form page.
  *
- * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-property-shows-or-hides-itself-by-another-fields-value
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-property-shows-or-hides-itself-by-another-fields-value
  */
 import { conditionHolds, shouldShow } from '../../src/utils/fieldCondition.js'
 import { fieldsFromSchema } from '../../src/utils/schema.js'

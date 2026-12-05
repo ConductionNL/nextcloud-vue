@@ -901,7 +901,7 @@ function viewerIsAdmin() {
  * @param {string} key The property key, for the warning.
  * @param {string} annotation The annotation name, for the warning.
  * @return {object|null} The condition, or null.
- * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-property-shows-or-hides-itself-by-another-fields-value
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-property-shows-or-hides-itself-by-another-fields-value
  */
 function localSchemaCondition(cond, key, annotation) {
 	if (!cond || typeof cond !== 'object' || Array.isArray(cond)) {
@@ -923,7 +923,7 @@ function localSchemaCondition(cond, key, annotation) {
  * @param {object} prop The schema property.
  * @param {string} key The property key.
  * @return {{visibleWhen?: object, requiredWhen?: object}} The conditions.
- * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
  */
 function schemaConditionsOf(prop, key) {
 	const out = {}

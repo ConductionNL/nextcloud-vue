@@ -73,7 +73,7 @@ function serverReason(body) {
  *
  * @param {unknown} entries The body's `validationErrors` / `errors` value.
  * @return {{fields: object, formMessage: string|null}|null} Null when the value is no list of refusals.
- * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-rule-refusal-lands-under-the-fields-it-names
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-rule-refusal-lands-under-the-fields-it-names
  */
 export function ruleRefusals(entries) {
 	if (!Array.isArray(entries)) {

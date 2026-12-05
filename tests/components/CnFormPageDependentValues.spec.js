@@ -5,7 +5,7 @@
  * Only open-source licences for open source, on a form page too: the
  * licence select narrows to the allowed row and a stale value is cleared.
  *
- * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
  */
 import { shallowMount } from '@vue/test-utils'
 import CnFormPage from '../../src/components/CnFormPage/CnFormPage.vue'

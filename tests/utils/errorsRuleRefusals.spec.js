@@ -5,7 +5,7 @@
  * OpenRegister's rule refusal lands under the fields it names; a refusal
  * naming no property is the form-level message.
  *
- * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-rule-refusal-lands-under-the-fields-it-names
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-rule-refusal-lands-under-the-fields-it-names
  */
 import { parseResponseError, ruleRefusals } from '../../src/utils/errors.js'
 
