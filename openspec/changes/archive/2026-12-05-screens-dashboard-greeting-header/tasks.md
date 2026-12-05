@@ -13,7 +13,7 @@
 - **files**: `src/components/CnDashboardPage/CnDashboardPage.vue`, `src/schemas/app-manifest-v2.schema.json`
 - [x] Implement: the row, `viewLinks`, the board switch move
 - [x] Test: order in the row, route and href pills, translation, no row without views or links, the switch in the header without the board look
-- [ ] Browser: DqMijnWerk on :8080 (not run: app lane checks after the release)
+- [x] Browser: DqMijnWerk on :8080 (live NC34 + PG16, dossiq development on nextcloud-vue 2.312.0-dev.22, 5 Dec 2026), simple structure: the subtitle reads "Goedenavond, admin · zaterdag 5 december 2026"; the row under the header holds the view switch (Mijn werk, Mijn team) first and the pills Uw wachtrij, Aan mij toegewezen and Dag afsluiten last; the header actions hold only Nieuwe zaak, with no view switch and no Actions menu. No page errors.
 
 ### Task 3: No page Actions menu
 - **spec_ref**: `openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-the-header-can-drop-the-page-actions-menu`

@@ -13,7 +13,7 @@
 - **files**: `src/components/CnStatWidget/CnStatWidget.vue`, `src/css/kpi-card.css`
 - [x] Implement: `content.iconPlacement: "end"`, the 32px circle, the state tone
 - [x] Test: order in the label row, tone per variant and rule, value colour, no effect without the board look
-- [ ] Browser: compare the DqDashboard tiles on :8080 with the board (not run: app lane checks after the release)
+- [x] Browser: compare the DqDashboard tiles on :8080 with the board (live NC34 + PG16, dossiq development on nextcloud-vue 2.312.0-dev.22, 5 Dec 2026): the five tiles are linked `a.cn-kpi-card--stacked.cn-kpi-card--board` without underline; in each label row the label comes first and a 32px circle last; Verlopen has the error tone and a red value, Afgehandeld deze maand the success tone and a green value, the others the primary tone; side by side with board DqDashboard the layout matches (labels and counts are the demo data).
 
 ### Task 3: Documentation
 - **files**: `docs/components/cn-stat-widget.md`
