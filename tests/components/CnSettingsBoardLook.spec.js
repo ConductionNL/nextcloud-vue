@@ -100,7 +100,7 @@ describe('CnVersionInfoCard: the board facts and footer', () => {
 })
 
 /**
- * @spec openspec/changes/admin-shell-provides-its-look/specs/settings-board-look/spec.md#requirement-the-admin-settings-shell-hands-its-look-to-what-it-holds
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-settings-shell-hands-its-look-to-what-it-holds
  */
 describe('CnAdminSettingsShell: hands its look to what it holds', () => {
 	const Probe = {
