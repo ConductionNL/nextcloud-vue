@@ -34,4 +34,4 @@
 
 ### Task 6: Documentation
 - **files**: `docs/components/cn-wizard-dialog.md`, `docs/components/cn-form-page.md`
-- [ ] JSDoc on the new props; a board-look screenshot per component — JSDoc and the `docs/components/cn-wizard-dialog.md` / `cn-form-page.md` sections are written; no screenshots, no running instance
+- [x] JSDoc on the new props; a board-look screenshot per component — JSDoc and the `docs/components/cn-wizard-dialog.md` / `cn-form-page.md` sections are written. Screenshots taken 5 Dec 2026 in Chromium from the library harness (`?screensform=wizard`, `?screensform=steps`, 1280px at 2x): `docusaurus/static/img/screenshots/cn-wizard-dialog.png` and `cn-form-page-steps.png`, placed in both docs pages.

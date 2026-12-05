@@ -146,6 +146,8 @@ The page calls `axios.post('/api/contact', formData)` on submit. Use the `:param
 
 ## Multi-step wizards
 
+![CnFormPage with steps in the board look: the stepper on top, Cancel at the left and Next at the right under a hairline](/img/screenshots/cn-form-page-steps.png)
+
 `config.steps[]` groups the flat `fields[]` array into ordered wizard steps. Steps hold ordered **key references**, not field objects — `config.fields[]` stays the single source of truth:
 
 ```jsonc
