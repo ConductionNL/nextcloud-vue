@@ -33,3 +33,12 @@ In a board dialog, a checkbox that is not a button variant SHALL be drawn as an 
 - GIVEN the same checkbox, checked
 - WHEN it renders
 - THEN the box is filled in the primary colour with a white tick
+
+### Requirement: A board dialog's transition field control is 40px high
+
+In a board dialog, a transition input field SHALL draw its control at the board's field height (40px), with no wrapper
+padding above or below it.
+
+#### Scenario: Opschorten in the lifecycle dialog
+- **GIVEN** the case lifecycle dialog in the board look, Opschorten chosen
+- **THEN** the Reden, Dagen and terug-op controls are 40px high
