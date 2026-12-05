@@ -20,7 +20,10 @@
     "**/dashboardRegistration.js",
     "**/Cn*Widget/index.js",
     "**/CnConflictResolveCard/index.js",
-    "**/CnShareList/index.js"
+    "**/CnShareList/index.js",
+    "**/CnRowMarkList/index.js",
+    "**/CnSlotGrid/index.js",
+    "**/CnHandoffAction/index.js"
   ],
   "exports": {
     ".": {
