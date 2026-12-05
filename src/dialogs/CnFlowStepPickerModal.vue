@@ -32,7 +32,8 @@
   SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog :name="t('nextcloud-vue', 'Add a step')"
+	<CnDialog defaultWidth="browse"
+		:name="t('nextcloud-vue', 'Add a step')"
 		size="large"
 		data-testid="flow-step-picker"
 		@closing="$emit('close')">
@@ -113,12 +114,13 @@
 				</section>
 			</template>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcDialog, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcSelect, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import { useFlowStore } from '../composables/useFlowStore.js'
 
 /**
@@ -142,7 +144,7 @@ const CATEGORY_ORDER = [
 export default {
 	name: 'CnFlowStepPickerModal',
 
-	components: { NcDialog, NcSelect, NcTextField },
+	components: { CnDialog, NcSelect, NcTextField },
 
 	props: {
 		/** Add the step at the bottom of the list view, wired in, not loose on the canvas. */
@@ -333,6 +335,7 @@ export default {
 		 * arriving on the graph, or the message saying why it did not.
 		 *
 		 * @param {string} id The node type.
+		 * @param {object|null} entry The catalogue entry, when known; a locked entry is not added.
 		 * @return {void}
 		 */
 		add(id, entry = null) {
