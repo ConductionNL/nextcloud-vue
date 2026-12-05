@@ -1267,7 +1267,7 @@
    of the 18px box): DqZaakDocumenten and DqDocumentenBeheer both draw it so.
    The component's 36px pushed the file icon and name 6px left (r31: name 96
    vs 100; probed with the rule: icon 54 as drawn, name 102).
-   @spec openspec/changes/board-files-select-column-42/specs/board-files-select-column-42/spec.md#requirement-the-files-tables-checkbox-column-is-42px */
+   @spec openspec/specs/board-files-select-column-42/spec.md#requirement-the-files-tables-checkbox-column-is-42px */
 .cn-look-board .cn-files-browser__col-select:not(.cn-look-nextcloud *) {
 	width: 42px;
 }
