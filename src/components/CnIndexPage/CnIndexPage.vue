@@ -2620,7 +2620,7 @@ export default {
 		 * Translated through the app's catalogue; "This cannot be undone." follows
 		 * it. Empty (the default) keeps "The items themselves stay."
 		 *
-		 * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
+		 * @spec openspec/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
 		 */
 		savedViewDeleteStays: {
 			type: String,
@@ -9067,7 +9067,7 @@ export default {
 		 * What stays is the page's own `savedViewDeleteStays` when it gives one.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
+		 * @spec openspec/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
 		 */
 		deleteViewMessage() {
 			if (!this.viewPendingDelete) {
