@@ -240,3 +240,10 @@ A CnDataTable on a settings card SHALL draw its head cells 42.5px high in the bo
 #### Scenario: VTH activities
 - GIVEN DqVthInstellingen's "Activiteiten uit het Omgevingsloket" table
 - THEN its head is 42.5px high
+
+### Requirement: A settings card's hint and advanced toggles are text links
+
+In the board look the hints toggle and the advanced disclosure button SHALL be 25px high with no inline padding and no corner radius.
+
+#### Scenario: Zaak-e-mail
+- THEN "Uitleg tonen" and "Geavanceerd" are 25px text links
