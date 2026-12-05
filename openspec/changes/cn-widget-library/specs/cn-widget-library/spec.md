@@ -115,7 +115,7 @@ The library SHALL export the `CnMenuItemEditor`, `CnTextTableEditor`, and `CnNcW
 
 ### Requirement: Portable content widgets move with config schemas intact
 
-The library SHALL move the twelve app-coupling-free content widgets — label, text, image, link, divider, header, quicklinks, video, container, tile, menu, and links — to `Cn<Name>Widget` renderers and `Cn<Name>WidgetForm` forms (the `tile` type as `CnDashTileWidget` / `CnDashTileWidgetForm`, because `CnTileWidget` is the library's existing quick-access tile), registered in the shared registry with their original `type` keys and `defaultContent` shapes unchanged, usable in any app with no app dependency. The `news` (RSS/Atom) widget is NOT part of the library: its feed is fetched server-side through LaunchPad's own endpoint, which a library renderer cannot reach, so LaunchPad keeps and registers it.
+The library SHALL move the twelve app-coupling-free content widgets — label, text, image, link, divider, header, quicklinks, video, container, tile, menu, and links — to `Cn<Name>Widget` renderers and `Cn<Name>WidgetForm` forms, registered in the shared registry with their original `type` keys and `defaultContent` shapes unchanged, usable in any app with no app dependency.
 
 #### Scenario: Label widget renders and is configurable anywhere
 - **WHEN** any consuming app renders a `label` placement and opens it in `CnAddWidgetModal`
@@ -131,11 +131,15 @@ The library SHALL move the twelve app-coupling-free content widgets — label, t
 
 #### Scenario: Tile widget reads new and legacy shapes
 - **WHEN** a `tile` placement created via the inline `content.{...}` shape and one carrying legacy flat `tile*` columns are both rendered
-- **THEN** `CnDashTileWidget` renders both without a migration step
+- **THEN** `CnDashTileWidget` renders both without a migration step (the `tile` type is named `CnDashTileWidget` / `CnDashTileWidgetForm` because `CnTileWidget` is the library's existing quick-access tile)
 
 #### Scenario: Remaining portable widgets register unchanged
 - **WHEN** image, link, divider, header, quicklinks, video, menu, and links placements are rendered and edited in any app
 - **THEN** each resolves to its `Cn<Name>Widget` / `Cn<Name>WidgetForm` pair with its original `defaultContent` shape and no app coupling
+
+#### Scenario: News stays with LaunchPad
+- **WHEN** a consuming app looks for a `news` (RSS/Atom) widget in the library
+- **THEN** there is none: the feed is fetched server-side through LaunchPad's own endpoint, which a library renderer cannot reach, so LaunchPad keeps and registers `news` itself
 
 ### Requirement: NC-integration-coupled widgets degrade gracefully
 

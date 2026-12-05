@@ -4,6 +4,7 @@
  */
 import { getWidgetTypeEntry, listWidgetTypes } from '../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js'
 import { loadLazyComponent } from '../../src/utils/lazyComponent.js'
+
 import '../../src/components/CnNcWidgetWidget/index.js'
 
 describe('nc-widget registration', () => {

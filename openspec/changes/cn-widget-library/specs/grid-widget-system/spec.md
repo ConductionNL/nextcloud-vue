@@ -2,9 +2,9 @@
 
 ### Requirement: Widget components are exported from the library barrel
 
-All widget components MUST be exported from `src/components/index.js` and `src/index.js`. This includes the original grid widgets (CnKpiWidget, CnInfoWidget, CnTableWidget, CnChartWidget) AND the dashboard widget catalog moved into the library: every `Cn<Name>Widget` renderer and `Cn<Name>WidgetForm` form (label, text, image, link, divider, header, quicklinks, video, container, tile, menu, links, files, people, calendar, nc-widget, spend-analytics), the `CnAddWidgetModal`, `CnWidgetStyleEditorModal`, and `CnWidgetVisibilityRulesModal` modals, the `CnMenuItemEditor` / `CnTextTableEditor` / `CnNcWidgetGridPicker` sub-editors, the `useWidgetForm` composable, and the `dashboardWidgetRegistry` plus `registerDashboardWidget` / `getWidgetTypeEntry` / `listWidgetTypes` / `getDefaultContent` registry helpers.
+All widget components MUST be exported from `src/components/index.js` and `src/index.js`: the original grid widgets (CnKpiWidget, CnInfoWidget, CnTableWidget, CnChartWidget) AND the dashboard widget catalog moved into the library (its renderer and form pairs, the three widget modals, the sub-editors, the `useWidgetForm` composable and the registry helpers, as listed in the cn-widget-library spec).
 
-#### Scenario: Import original grid widgets from library
+#### Scenario: Import from library
 - GIVEN an app imports `{ CnKpiWidget, CnTableWidget } from '@conduction/nextcloud-vue'`
 - WHEN the app builds with webpack
 - THEN the imports resolve successfully
