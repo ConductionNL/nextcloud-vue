@@ -6368,6 +6368,7 @@ export default {
 				const id = entry && typeof entry === 'object' ? entry.id : entry
 				const tab = declared.find((candidate) => candidate && candidate.id === id)
 				if (!tab) {
+					// eslint-disable-next-line no-console -- the console is the only channel a layout author can read the mismatch on
 					console.warn(`[CnDetailPage] layout names tab "${id}", which the page does not declare; skipped`)
 					continue
 				}
