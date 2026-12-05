@@ -68,7 +68,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `mapLabel` | String | `''` | Label for the map view-toggle segment (defaults to "Map"). Fed from `pages[].config.mapLabel`. |
 | `mapIcon` | String | `''` | MDI icon name for the map view-toggle segment (defaults to the built-in map-marker icon). |
 | `calendar` | Object | `\{\}` | The opt-in [calendar view mode](#calendar-view-mode), mirroring manifest `config.calendar`: `\{ dateField, endDateField?, titleField? \}`. The segment appears only when `viewModes` lists `calendar` and `dateField` is named. |
-| `viewModes` | Array | `null` | Explicit whitelist of toggle segments to offer, e.g. `['table', 'cards', 'map', 'calendar']`. Fed from `pages[].config.viewModes`. When set it takes precedence over inferred availability (map otherwise appears iff `mapConfig` is non-empty). |
+| `viewModes` | Array | `null` | Explicit whitelist of toggle segments to offer, e.g. `['table', 'cards', 'map', 'calendar', 'tree']` ([tree](#tree-view-mode) needs a schema with a hierarchy). Fed from `pages[].config.viewModes`. When set it takes precedence over inferred availability (map otherwise appears iff `mapConfig` is non-empty). |
 | `sortKey` | String | `null` | Current sort column key. `null` means no column is actively sorted. |
 | `sortOrder` | String | `'asc'` | `'asc'`, `'desc'`, or `null` (no sort) |
 | `sortKeys` | Array | `[]` | External/host-controlled multi-column sort key list, `[{ key, order }, …]`; mirrors `sortKey`/`sortOrder` for shift+click multi-sort. In self-fetch mode the active multi-sort is instead persisted to and restored from `$route.query._order`. |
@@ -179,6 +179,18 @@ The Export menu (`allowExport`) and the mass-action Export export the rows the l
 ```
 
 With `endDateField` an entry spans every day from the start to the end. In calendar mode the page adds the visible month to the list query (`dateField[gte]` and `[lte]`, or with an end field the overlap `dateField[lte]` and `endDateField[gte]`), asks again when the month changes, and fetches one page sized to the month; leaving calendar mode removes the range and restores the page size, so the table is never narrowed. A click on an entry opens the record as a row click does. A busy day's "+N" button switches to the table filtered to that day. Nothing here reschedules a record: dragging an entry to another day is not offered. Applying a saved view only changes the list filters, so the same month query is used; the `/api/views/{id}/calendar` endpoint is not called.
+
+## Tree view mode
+
+`viewMode` also accepts `tree`, for a schema that declares a hierarchy in its configuration (`x-openregister-hierarchy: { parent: "<property>" }`). The segment appears only when `viewModes` (or `availableViewModes`) lists `tree`, the schema declares the hierarchy and the page has a `register`:
+
+```json
+{
+  "viewModes": ["table", "tree"]
+}
+```
+
+The tree reads OpenRegister one level at a time: the roots (`_roots=true`, with readable records whose parent the reader cannot see shown at the top and marked), and a branch, by the parent property, the first time it is opened. Every request asks for `@self.childCount`, so a branch can be opened without loading it first. The node label is the schema's `objectNameField`, else the record's name. Choosing a record opens it as a row click (`row-click`), never as a selection. Arrow keys open and close branches. The open branches are kept while the page stays loaded, so going back from a record shows the tree as it was.
 
 ## Board and date axis: two more ways to look at the same list
 

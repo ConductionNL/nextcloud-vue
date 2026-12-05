@@ -1,5 +1,8 @@
 {
   "translations": {
+    "Some items are shown at the top because you cannot see their parent.": "Some items are shown at the top because you cannot see their parent.",
+    "Parent not visible to you": "Parent not visible to you",
+    "Part of the tree could not be loaded.": "Part of the tree could not be loaded.",
     "Wait for all paths": "Wait for all paths",
     "Waits for all paths": "Waits for all paths",
     "This step runs once every incoming path has reached it.": "This step runs once every incoming path has reached it.",
