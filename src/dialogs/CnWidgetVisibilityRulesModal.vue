@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		size="normal"
 		:name="t('nextcloud-vue', 'Visibility rules')"
@@ -170,19 +170,20 @@
 		</div>
 
 		<template #actions>
-			<NcButton variant="tertiary" @click="onCancel">
+			<NcButton data-cn-dialog-cancel data-testid="cn-visibility-cancel" @click="onCancel">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton variant="primary" data-testid="cn-visibility-save" @click="onSave">
 				{{ t('nextcloud-vue', 'Save') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcSelect, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import Close from 'vue-material-design-icons/Close.vue'
 
 let titleIdCounter = 0
@@ -204,7 +205,7 @@ export default {
 	name: 'CnWidgetVisibilityRulesModal',
 
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcSelect,
 		NcTextField,
