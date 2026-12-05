@@ -45,8 +45,10 @@
 - **acceptance_criteria**:
   - `requiredFields` merges with `required` for marking and checking; `CnIndexPage` forwards `config.requiredFields`
   - Verify: jest; `npm run build:validators`
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq: `requiredFields` prop on CnFormDialog (marks `required`, survives a `requiredWhen` that does not hold), CnFormPage (`hostRequires` in `isFieldRequired` and validation) and CnIndexPage (`formRequiredFields`: a list, or a map keyed by schema slug or id); `config.requiredFields` in the v2 manifest schema.
+- [x] Test
+  tests/components/CnFormDialogRequiredFields.spec.js 6 green incl. validateManifestV2 accepting list and map and refusing a string; `npm run build:validators` regenerates the (gitignored) compiled validator; mutation check: dropping the dialog mapping reddens the cost-centre test (seen).
 
 ### Task 5: Refusals under their fields
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-rule-refusal-lands-under-the-fields-it-names`
