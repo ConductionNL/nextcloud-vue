@@ -1,5 +1,7 @@
 {
   "translations": {
+    "Widgets are loading": "Widgets worden geladen",
+    "All widgets loaded": "Alle widgets geladen",
     "Export {format}": "{format} exporteren",
     "Export failed": "Exporteren is mislukt",
     "The export runs in the background. You get a notification when it is ready.": "De export loopt op de achtergrond. Je krijgt een melding als hij klaar is.",
@@ -978,6 +980,8 @@
     "What happened, who did it and when, newest first": "Wat er gebeurde, door wie en wanneer, nieuwste eerst",
     "{app} is not installed": "{app} is niet geïnstalleerd",
     "Install and enable the {app} app to see this.": "Installeer en activeer de app {app} om dit te zien.",
+    "Install {app}": "{app} installeren",
+    "This widget shows data from another app that isn't installed yet.": "Deze widget toont gegevens uit een andere app die nog niet is geïnstalleerd.",
     "{title} needs the {app} app. Install and enable it to see this.": "{title} heeft de app {app} nodig. Installeer en activeer die om dit te zien.",
     "View all ({total})": "Alles bekijken ({total})",
     "No items": "Geen items",
@@ -1569,6 +1573,7 @@
     "Reset columns": "Kolommen herstellen",
     "Open the copy": "De kopie openen",
     "Address (by hand)": "Adres (handmatig)",
+    "Use my position": "Gebruik mijn positie",
     "Looking for your location…": "Je locatie wordt gezocht…",
     "No location found. You can carry on, or add the address by hand.": "Geen locatie gevonden. Je kunt doorgaan, of het adres handmatig toevoegen.",
     "Location is inaccurate (±{accuracy} m). Wait for a better signal or add the address by hand.": "Locatie onnauwkeurig (±{accuracy} m). Wacht op beter signaal of voeg het adres handmatig toe.",
@@ -3953,7 +3958,29 @@
     "The signing key could not be loaded.": "De ondertekeningssleutel kon niet worden geladen.",
     "Without a credential you can search, but not publish.": "Zonder inloggegevens kun je zoeken, maar niet publiceren.",
     "You have no GitHub credential yet. Add one under Credentials to publish configuration.": "Je hebt nog geen GitHub-inloggegevens. Voeg ze toe onder Inloggegevens om configuratie te publiceren.",
-    "Your credentials could not be loaded.": "Je inloggegevens konden niet worden geladen."
+    "Your credentials could not be loaded.": "Je inloggegevens konden niet worden geladen.",
+    "Comments": "Reacties",
+    "Comments on {name}": "Reacties op {name}",
+    "Write a comment": "Schrijf een reactie",
+    "Post comment": "Reactie plaatsen",
+    "The comments could not be read": "De reacties konden niet worden gelezen",
+    "No comments yet": "Nog geen reacties",
+    "Delete comment": "Reactie verwijderen",
+    "The comment could not be saved": "De reactie kon niet worden opgeslagen",
+    "You cannot delete this comment": "Je kunt deze reactie niet verwijderen",
+    "The comment could not be deleted": "De reactie kon niet worden verwijderd",
+    "Show when": "Tonen als",
+    "Required when": "Verplicht als",
+    "{condition}: property": "{condition}: eigenschap",
+    "{condition}: operator": "{condition}: vergelijking",
+    "Clear {condition}": "{condition} wissen",
+    "Clear condition": "Voorwaarde wissen",
+    "is empty": "is leeg",
+    "is not empty": "is niet leeg",
+    "Code for this part cannot run here.": "De code voor dit onderdeel kan hier niet draaien.",
+    "This part stopped because it tried to open another page.": "Dit onderdeel is gestopt omdat het een andere pagina probeerde te openen.",
+    "Custom code": "Eigen code",
+    "You cannot change this record.": "Je kunt dit record niet wijzigen."
   },
   "plurals": {
     "{count} member": [
@@ -4275,6 +4302,10 @@
     "%n job running": [
       "%n actie loopt",
       "%n acties lopen"
+    ],
+    "%n comment": [
+      "%n reactie",
+      "%n reacties"
     ]
   }
 }

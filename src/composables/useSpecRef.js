@@ -15,7 +15,7 @@
  * annotations on the backend.
  *
  * Spec: features-roadmap-component — Requirement "useSpecRef composable"
- * (`openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md`).
+ * (`openspec/specs/features-roadmap-component/spec.md`).
  *
  * @module composables/useSpecRef
  */

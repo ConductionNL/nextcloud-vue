@@ -136,12 +136,21 @@ const CHART_VALUE_AXIS_BASELINES = ['auto', 'zero', 'fit']
  *  - A `"builtin:<id>"` placeholder whose built-in the manifest's toggles turn off
  *  - The built-in Delete enabled but not the last entry of the rendered row action order
  *
- * @spec openspec/changes/manifest-v2-schema/specs/manifest-v2-schema/spec.md
+ * @spec openspec/specs/manifest-v2-schema/spec.md
  * @spec openspec/changes/row-action-builtin-placement/specs/index-page/spec.md
+ * With `options.schemas`, a local-mode `visibleWhen` on a `tabs` widget tab must name a
+ * property of the page's schema (tabs-widget-visible-if); without it that check is skipped,
+ * since the manifest itself does not carry the object schema.
+ *
  * @param {object} manifest The v2 manifest object to validate.
+ * @param {object} [options] Optional validation options.
+ * @param {object} [options.schemas] The object schemas, keyed by schema slug or `register/schema`.
  * @return {{ valid: boolean, errors: string[], warnings: string[] }}
  */
-export function validateManifestV2(manifest) {
+// The form-page-only field types that capture from the device.
+const DEVICE_FIELD_TYPES = ['signature', 'audio', 'location']
+
+export function validateManifestV2(manifest, options = {}) {
 	// Clone so Ajv useDefaults mutations don't affect the caller's copy.
 	const clone = JSON.parse(JSON.stringify(manifest))
 
@@ -261,6 +270,58 @@ export function validateManifestV2(manifest) {
 					}
 				}
 			})
+		})
+	}
+
+	// 2a. Maker code (sandboxed-code-frame D1): `config.code` only on a custom
+	//     page without `component`; a `code` block only on `widgetKey:
+	//     "code-frame"`, which then carries the block and an `id` the host serves
+	//     it by. (`code` is the QR / barcode widget of scan-and-generate-codes.)
+	if (Array.isArray(clone.pages)) {
+		clone.pages.forEach((page, pIndex) => {
+			if (!page || typeof page !== 'object') {
+				return
+			}
+			const config = isPlainObject(page.config) ? page.config : null
+			if (config && config.code !== undefined) {
+				if (page.type !== 'custom') {
+					errors.push(`pages[${pIndex}]/config/code: page "${page.id}" is type "${page.type}"; code runs only on a custom page`)
+				} else if (page.component !== undefined) {
+					errors.push(`pages[${pIndex}]/config/code: page "${page.id}" declares both component and code; choose one`)
+				}
+			}
+			// An expression column computes its value in the evaluator frame: the
+			// expression is text, never anything else.
+			if (config && Array.isArray(config.columns)) {
+				config.columns.forEach((column, cIndex) => {
+					if (isPlainObject(column) && column.expression !== undefined && (typeof column.expression !== 'string' || column.expression.trim() === '')) {
+						errors.push(`pages[${pIndex}]/config/columns[${cIndex}]/expression: column "${column.key || cIndex}" on page "${page.id}" needs its expression as non-empty text`)
+					}
+				})
+			}
+			const lists = [['widgets', page.widgets], ['config/widgets', config && config.widgets]]
+			for (const [where, list] of lists) {
+				if (!Array.isArray(list)) {
+					continue
+				}
+				list.forEach((widget, wIndex) => {
+					if (!isPlainObject(widget)) {
+						return
+					}
+					const here = `pages[${pIndex}]/${where}[${wIndex}]`
+					if (widget.code !== undefined && widget.widgetKey !== 'code-frame') {
+						errors.push(`${here}/code: widget "${widget.id || widget.widgetKey}" on page "${page.id}" is widgetKey "${widget.widgetKey}"; a code block needs widgetKey "code-frame"`)
+					}
+					if (widget.widgetKey === 'code-frame') {
+						if (typeof widget.id !== 'string' || widget.id === '') {
+							errors.push(`${here}/id: the code widget on page "${page.id}" needs an id, so the host can serve its document by name`)
+						}
+						if (!isPlainObject(widget.code)) {
+							errors.push(`${here}/code: the code widget on page "${page.id}" needs a code block`)
+						}
+					}
+				})
+			}
 		})
 	}
 
@@ -812,6 +873,34 @@ export function validateManifestV2(manifest) {
 		})
 	}
 
+	// Device fields (form-signature-audio-location-fields): `signature`,
+	//    `audio` and `location` belong on form pages, with their options
+	//    checked; a settings page saves to app config and refuses them.
+	if (Array.isArray(clone.pages)) {
+		clone.pages.forEach((page, pIndex) => {
+			const config = page && isPlainObject(page.config) ? page.config : null
+			if (!config) {
+				return
+			}
+			if (page.type === 'form' && Array.isArray(config.fields)) {
+				config.fields.forEach((field, fIndex) => {
+					if (isPlainObject(field)) {
+						validateDeviceField(field, `pages[${pIndex}]/config/fields/${fIndex}`, errors)
+					}
+				})
+			}
+			if (page.type === 'settings' && Array.isArray(config.sections)) {
+				config.sections.forEach((section, sIndex) => {
+					(isPlainObject(section) && Array.isArray(section.fields) ? section.fields : []).forEach((field, fIndex) => {
+						if (isPlainObject(field) && DEVICE_FIELD_TYPES.includes(field.type)) {
+							errors.push(`pages[${pIndex}]/config/sections/${sIndex}/fields/${fIndex}/type: ${field.type} is a form-page field; a settings page cannot hold it`)
+						}
+					})
+				})
+			}
+		})
+	}
+
 	// N. A `folderSidebar` scope may narrow and reorder the page's columns, not
 	//    add to them. `config.columns` is the page's declaration of which
 	//    columns it HAS; a scope entry decides which of them it shows. So a
@@ -855,6 +944,13 @@ export function validateManifestV2(manifest) {
 		validateOfflineBlock(clone, errors)
 	}
 
+	// 9. A local tab condition names a property of the page schema, when the caller supplies the schemas.
+	if (isPlainObject(options.schemas) && Array.isArray(clone.pages)) {
+		clone.pages.forEach((page, pIndex) => {
+			validateTabConditionFields(page, pIndex, options.schemas, errors)
+		})
+	}
+
 	// --- Post-schema warnings (never affect `valid`) ---
 	const warnings = []
 
@@ -884,7 +980,7 @@ export function validateManifestV2(manifest) {
 /**
  * The post-schema checks of the `offline` block (manifest-offline-block D1, D2).
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
  * @param {object} manifest The (cloned) manifest.
  * @param {string[]} errors Collected errors, appended to.
  * @return {void}
@@ -1013,13 +1109,16 @@ function isSentinel(value) {
  *   `pageTypes` registry is known up-front. When omitted, any
  *   non-empty string is accepted; the runtime renderer logs a warning
  *   for unknown types.
+ * @param {object} [options.schemas] v2 only: the object schemas, keyed by
+ *   schema slug or `register/schema`; a local `visibleWhen` on a `tabs`
+ *   widget tab must then name a property of its page's schema.
  * @return {{ valid: boolean, errors: string[], warnings?: string[] }} A v2 manifest also gets `warnings`, which never affect `valid`.
  */
 export function validateManifest(manifest, options = {}) {
 	// Dispatch to v2 validator when the manifest declares a v2 $schema.
 	if (manifest && typeof manifest === 'object' && typeof manifest.$schema === 'string') {
 		if (manifest.$schema.endsWith(V2_SCHEMA_SUFFIX)) {
-			return validateManifestV2(manifest)
+			return validateManifestV2(manifest, options)
 		}
 		// $schema present but doesn't match any known schema URL —
 		// warn once and fall through to v1 validator.
@@ -1227,14 +1326,101 @@ export function validateManifest(manifest, options = {}) {
 	return { valid: errors.length === 0, errors }
 }
 
+/**
+ * The schema a page's records follow, from the caller's map: `register/schema` first, then the slug.
+ *
+ * @param {object} page The page.
+ * @param {object} schemas The caller's schemas.
+ * @return {object|null} The schema, or null when the caller did not supply it.
+ */
+function pageObjectSchema(page, schemas) {
+	const config = isPlainObject(page.config) ? page.config : {}
+	if (typeof config.schema !== 'string' || config.schema === '') {
+		return null
+	}
+	const keyed = typeof config.register === 'string' ? schemas[`${config.register}/${config.schema}`] : undefined
+	const schema = isPlainObject(keyed) ? keyed : schemas[config.schema]
+	return isPlainObject(schema) && isPlainObject(schema.properties) ? schema : null
+}
+
+/**
+ * The record fields a locally decided condition reads (`@`-prefixed names are not record fields).
+ *
+ * @param {object} cond A visibleWhen predicate.
+ * @param {string[]} fields Collected first path segments.
+ * @return {string[]} The same array.
+ */
+function localConditionFields(cond, fields = []) {
+	if (!isPlainObject(cond) || cond.source || cond.endpoint) {
+		return fields
+	}
+	const parts = Array.isArray(cond.all) ? cond.all : (Array.isArray(cond.any) ? cond.any : null)
+	if (parts) {
+		parts.forEach((part) => localConditionFields(part, fields))
+		return fields
+	}
+	if (typeof cond.field === 'string' && cond.field !== '' && !cond.field.startsWith('@')) {
+		fields.push(cond.field.split('.')[0])
+	}
+	return fields
+}
+
+/**
+ * Refuse a `tabs` widget tab whose local `visibleWhen` names a field the page schema lacks.
+ *
+ * @param {object} page The page.
+ * @param {number} pIndex Its index in `pages[]`.
+ * @param {object} schemas The caller's schemas.
+ * @param {string[]} errors Collected errors.
+ */
+function validateTabConditionFields(page, pIndex, schemas, errors) {
+	if (!isPlainObject(page)) {
+		return
+	}
+	const schema = pageObjectSchema(page, schemas)
+	if (!schema) {
+		return
+	}
+	const visit = (node, path) => {
+		if (Array.isArray(node)) {
+			node.forEach((child, i) => visit(child, `${path}/${i}`))
+			return
+		}
+		if (!isPlainObject(node)) {
+			return
+		}
+		const tabs = node.widgetKey === 'tabs' && isPlainObject(node.props) && isPlainObject(node.props.content) ? node.props.content.tabs : null
+		if (Array.isArray(tabs)) {
+			tabs.forEach((tab, tIndex) => {
+				if (!isPlainObject(tab)) {
+					return
+				}
+				for (const field of localConditionFields(tab.visibleWhen)) {
+					if (!Object.hasOwn(schema.properties, field)) {
+						const name = tab.id || tab.widgetId || String(tIndex)
+						errors.push(`${path}/props/content/tabs/${tIndex}/visibleWhen/field: tab "${name}" reads "${field}", which is not a property of schema "${page.config.schema}"`)
+					}
+				}
+			})
+		}
+		for (const [key, value] of Object.entries(node)) {
+			if (key !== 'props' || node.widgetKey !== 'tabs') {
+				visit(value, `${path}/${key}`)
+			}
+		}
+	}
+	visit(page, `/pages/${pIndex}`)
+}
+
 function isPlainObject(value) {
 	return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
 // The accepted `type` values for `fields[]` entries: the settings-page set,
-// and the form-page set, which also accepts `file` (see validateFieldsArray).
+// and the form-page set, which also accepts `file` and the three device
+// fields (see validateFieldsArray).
 const FORM_FIELD_TYPES = ['boolean', 'number', 'string', 'enum', 'password', 'json']
-const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file']
+const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', ...DEVICE_FIELD_TYPES]
 
 /**
  * Validate a page's `config` object against per-type rules for the
@@ -2479,5 +2665,51 @@ function validateFieldsArray(fields, fieldsPath, errors, allowedTypes = FORM_FIE
 				errors.push(`${fieldPath}/capture: must be one of environment, user`)
 			}
 		}
+		validateDeviceField(field, fieldPath, errors)
 	})
+}
+
+/**
+ * Check the options of a `signature`, `audio` or `location` form field.
+ *
+ * @param {object} field The field.
+ * @param {string} fieldPath JSON-pointer-ish path of the field.
+ * @param {string[]} errors Collected errors (mutated).
+ * @return {void}
+ * @spec openspec/changes/form-signature-audio-location-fields/specs/manifest-form-logic/spec.md#requirement-form-pages-accept-signature-audio-and-location-fields
+ */
+function validateDeviceField(field, fieldPath, errors) {
+	const booleans = { signature: ['allowTyped', 'allowDrawn'], location: ['allowMapPick', 'auto'] }[field.type] || []
+	booleans.forEach((key) => {
+		if (field[key] !== undefined && typeof field[key] !== 'boolean') {
+			errors.push(`${fieldPath}/${key}: must be a boolean`)
+		}
+	})
+	if (field.type === 'signature' && field.allowTyped === false && field.allowDrawn === false) {
+		errors.push(`${fieldPath}: a signature field must allow drawing or typing`)
+	}
+	if (field.type === 'audio') {
+		const seconds = field.maxSeconds
+		if (seconds !== undefined && (!Number.isInteger(seconds) || seconds < 5 || seconds > 120)) {
+			errors.push(`${fieldPath}/maxSeconds: must be a whole number from 5 to 120`)
+		}
+		if (field.maxSize !== undefined && (!Number.isInteger(field.maxSize) || field.maxSize < 1)) {
+			errors.push(`${fieldPath}/maxSize: must be a positive whole number`)
+		}
+	}
+	if (field.type === 'scan' && field.formats !== undefined) {
+		if (!Array.isArray(field.formats) || field.formats.some((f) => !['qr', 'code128', 'ean13'].includes(f))) {
+			errors.push(`${fieldPath}/formats: must be a list of qr, code128, ean13`)
+		}
+	}
+	if (field.type === 'location') {
+		['latField', 'lngField'].forEach((key) => {
+			if (typeof field[key] !== 'string' || field[key].length === 0) {
+				errors.push(`${fieldPath}/${key}: a location field must name ${key}`)
+			}
+		})
+		if (field.accuracyField !== undefined && (typeof field.accuracyField !== 'string' || field.accuracyField.length === 0)) {
+			errors.push(`${fieldPath}/accuracyField: must be a non-empty string`)
+		}
+	}
 }

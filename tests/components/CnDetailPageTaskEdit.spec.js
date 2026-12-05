@@ -7,7 +7,7 @@
  * engine's `PATCH /api/flow-tasks/{uuid}`. Who may edit is the engine's call;
  * a refusal is shown as-is and the task stays as it was.
  *
- * @spec openspec/changes/task-edit-action/specs/record-source-verbs/spec.md#requirement-a-record-source-verb-can-ask-for-values-first
+ * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-verb-can-ask-for-values-first
  */
 const mockGet = jest.fn()
 const mockPost = jest.fn()

@@ -10,7 +10,7 @@
 // WHY PLAYWRIGHT: the columns come from a real list request, the move from a
 // real HTML5 drag and a real PATCH, and the fade is computed style.
 //
-// @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md
+// @spec openspec/specs/board-view/spec.md
 
 import { expect, test } from '@playwright/test'
 

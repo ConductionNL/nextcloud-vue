@@ -31,8 +31,8 @@
 - **acceptance_criteria**:
   - `getDashboardColumnOpts()` is passed unless the page supplies `columnOpts` or `responsive: false`
   - Verify: jest; the phone check
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+- [x] Test  (jest: tests/components/CnDashboardPageResponsive.spec.js 5/5, ScreensDashboardPhone updated; the phone check comes with task 1)
 
 ### Task 4: Action bar and sidebar
 - **spec_ref**: `openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone`
@@ -50,6 +50,7 @@
   - The dialog asks for full size at phone width; Save stays in view; the detail grid and tabs stack
   - Verify: jest; the phone check
 - [ ] Implement
+  - Part done (thematiq lane, 5 Dec): CnFormDialog asks for `size: full` at 640px window width or less (matchMedia, follows a resize; jest tests/components/CnFormDialogNarrow.spec.js 4/4). Open: the board look, where CnDialog pins `normal`, and the detail grid and tabs stacking in detail-page.css.
 - [ ] Test
 
 ### Task 6: Docs

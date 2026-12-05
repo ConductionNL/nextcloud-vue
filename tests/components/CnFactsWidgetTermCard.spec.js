@@ -6,8 +6,8 @@
  * request-term-and-case-link): a title row drawn at a declared size, and an
  * action that asks for the update right on the page's record.
  *
- * @spec openspec/changes/facts-title-size-and-update-right/specs/facts-widget/spec.md#requirement-a-facts-title-row-can-take-a-size
- * @spec openspec/changes/facts-title-size-and-update-right/specs/facts-widget/spec.md#requirement-a-facts-action-can-ask-for-the-update-right
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-title-row-can-take-a-size
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-action-can-ask-for-the-update-right
  */
 var mockScope = jest.fn()
 

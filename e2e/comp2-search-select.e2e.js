@@ -9,7 +9,7 @@
 // WHY PLAYWRIGHT: the chevron is hidden by a stylesheet rule and the
 // magnifier is positioned; jsdom computes neither.
 //
-// @spec openspec/changes/search-select-look/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
+// @spec openspec/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
 
 import { expect, test } from '@playwright/test'
 

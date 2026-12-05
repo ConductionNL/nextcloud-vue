@@ -7,7 +7,7 @@
  * is protected. The condition is the row-indicator grammar (`field` with
  * `equals`, `in`, ... or truthiness); the label goes through the host translation.
  *
- * @spec openspec/changes/column-cell-pills/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value
+ * @spec openspec/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value
  */
 const { mount } = require('@vue/test-utils')
 const CnDataTable = require('../../src/components/CnDataTable/CnDataTable.vue').default

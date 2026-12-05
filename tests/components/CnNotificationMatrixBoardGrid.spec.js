@@ -7,7 +7,7 @@
  * feature: the bundling, its time and the test send per channel sit in a
  * disclosure under the grid, and why a cell is set is still said.
  *
- * @spec openspec/changes/notification-matrix-board-grid/specs/notification-matrix/spec.md
+ * @spec openspec/specs/notification-matrix/spec.md
  */
 
 jest.mock('@nextcloud/l10n', () => ({

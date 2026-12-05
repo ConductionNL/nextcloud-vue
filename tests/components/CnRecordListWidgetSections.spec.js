@@ -7,7 +7,7 @@
  * an origin line from `meta.cases`, a group icon in the avatar, rows hidden
  * by a condition and a refusal in the app's own words.
  *
- * @spec openspec/changes/record-list-sections-and-grant-rows/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

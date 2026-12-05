@@ -502,7 +502,7 @@ export default {
 		 * so a host can turn it into a filter on other widgets. A drilldown
 		 * still navigates; `select` is emitted on every pick either way.
 		 *
-		 * @spec openspec/changes/chart-widget-select-event/specs/chart-widget-select-event/spec.md#requirement-a-chart-can-say-which-category-the-reader-picked
+		 * @spec openspec/specs/chart-widget-select-event/spec.md#requirement-a-chart-can-say-which-category-the-reader-picked
 		 */
 		selectable: {
 			type: Boolean,
@@ -516,7 +516,7 @@ export default {
 		 * Area and line charts show no selection.
 		 *
 		 * @type {Array<string|number>}
-		 * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+		 * @spec openspec/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
 		 */
 		selected: {
 			type: Array,
@@ -530,7 +530,7 @@ export default {
 		 * category per column, each cell tinted by its value).
 		 *
 		 * @type {string}
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
 		 */
 		type: {
 			type: String,
@@ -542,7 +542,7 @@ export default {
 		 * The value a full `bar-list` track stands for (100 for percentages).
 		 * Null, the default, takes the largest value.
 		 *
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
 		 */
 		barMax: {
 			type: Number,
@@ -554,7 +554,7 @@ export default {
 		 * value right after the bar's end (DqProcesanalyse "Doorlooptijd per
 		 * status"). False, the default, keeps the track and the value column.
 		 *
-		 * @spec openspec/changes/chart-bar-list-value-at-end/specs/chart-bar-list-value-at-end/spec.md#requirement-a-bar-list-can-put-each-value-at-its-bars-end
+		 * @spec openspec/specs/chart-bar-list-value-at-end/spec.md#requirement-a-bar-list-can-put-each-value-at-its-bars-end
 		 */
 		barValueAtEnd: {
 			type: Boolean,
@@ -567,7 +567,7 @@ export default {
 		 * beslist per zaaktype"). False, the default, keeps the compact list
 		 * (DqDashboard "Zaken per status").
 		 *
-		 * @spec openspec/changes/chart-bar-list-wide/specs/chart-bar-list-wide/spec.md
+		 * @spec openspec/specs/chart-bar-list-wide/spec.md
 		 */
 		barListWide: {
 			type: Boolean,
@@ -638,7 +638,7 @@ export default {
 		 * the column to its longest label (at least 120px); a width wraps a
 		 * long label instead (DqProcesanalyse "Dagen per fase": 240).
 		 *
-		 * @spec openspec/changes/chart-matrix-label-width/specs/chart-matrix-label-width/spec.md#requirement-a-matrix-can-give-its-row-labels-a-fixed-width
+		 * @spec openspec/specs/chart-matrix-label-width/spec.md#requirement-a-matrix-can-give-its-row-labels-a-fixed-width
 		 */
 		matrixLabelWidth: {
 			type: Number,
@@ -656,7 +656,7 @@ export default {
 		 * (default), success, warning or error. Hidden while a value is
 		 * missing, so a half-filled sentence never shows.
 		 *
-		 * @spec openspec/changes/chart-notice/specs/chart-notice/spec.md#requirement-a-chart-can-carry-a-notice-with-record-values
+		 * @spec openspec/specs/chart-notice/spec.md#requirement-a-chart-can-carry-a-notice-with-record-values
 		 */
 		notice: {
 			type: Object,
@@ -668,7 +668,7 @@ export default {
 		 * through the host's translate: under the rows of a `bar-list` or
 		 * `matrix`, and under the plot of an ApexCharts type.
 		 *
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
 		 */
 		footnote: {
 			type: String,
@@ -709,7 +709,7 @@ export default {
 		 * `{ row, column, columnKeys? }`, where `row` and `column` take tokens
 		 * such as `@object.behaviour`.
 		 *
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
 		 */
 		highlight: {
 			type: Object,
@@ -729,7 +729,7 @@ export default {
 		 * order from `rowOrderPath` / `columnOrderPath` on that record.
 		 * Wins over `series` / `categories`.
 		 *
-		 * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
+		 * @spec openspec/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
 		 */
 		cellSource: {
 			type: Object,
@@ -946,7 +946,7 @@ export default {
 		 * `matrix`: the text of a cell without a value ("geen"), through the
 		 * host's translate. Empty (the default) leaves the cell blank.
 		 *
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
 		 */
 		emptyCellLabel: {
 			type: String,
@@ -1221,7 +1221,7 @@ export default {
 		 * first render.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
 		 */
 		loading() {
 			return this.restFirstPending > 0 || this.dsLoading === true || this.epLoading === true
@@ -1340,7 +1340,7 @@ export default {
 		 * labels and the total of its first series; null until it has a series.
 		 *
 		 * @return {{series: Array, categories: Array, labels: Array, total: number|null}|null}
-		 * @spec openspec/changes/widget-data-event/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
+		 * @spec openspec/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
 		 */
 		widgetData() {
 			const series = this.resolvedSeries
@@ -1401,7 +1401,7 @@ export default {
 		 * source's `groupBy`, else the drilldown's `filterParam`; '' without one.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/chart-widget-select-event/specs/chart-widget-select-event/spec.md#requirement-a-chart-can-say-which-category-the-reader-picked
+		 * @spec openspec/specs/chart-widget-select-event/spec.md#requirement-a-chart-can-say-which-category-the-reader-picked
 		 */
 		selectionField() {
 			const agg = this.aggregateDef
@@ -1560,7 +1560,7 @@ export default {
 		 * the user's language in the legend and the tooltip. Views still
 		 * filter on the name as written (`displayedSeries`).
 		 *
-		 * @spec openspec/changes/screens-dashboard-i18n/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
 		 * @return {Array} The series handed to ApexCharts.
 		 */
 		plottedSeries() {
@@ -1791,7 +1791,7 @@ export default {
 		 * it changes.
 		 *
 		 * @return {string|null} The key.
-		 * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
+		 * @spec openspec/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
 		 */
 		cellSourceKey() {
 			const src = this.cellSource
@@ -1821,7 +1821,7 @@ export default {
 		 * value) and the formatted value.
 		 *
 		 * @return {Array<{index: number, label: string, share: number, text: string, drill: boolean}>}
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
 		 */
 		barListRows() {
 			const series = Array.isArray(this.plottedSeries) ? this.plottedSeries[0] : null
@@ -1959,7 +1959,7 @@ export default {
 		 * raw keys.
 		 *
 		 * @return {number[]}
-		 * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+		 * @spec openspec/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
 		 */
 		selectedIndices() {
 			return selectedIndicesOf(this.drilldownKeys, this.selected, OTHER_BUCKET_KEY)
@@ -1971,7 +1971,7 @@ export default {
 		 * largest value.
 		 *
 		 * @return {{columns: string[], rows: Array<{label: string, cells: Array<{text: string, level: number}>}>}}
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
 		 */
 		matrix() {
 			const columns = (Array.isArray(this.resolvedCategories) ? this.resolvedCategories : []).map((c) => this.hostTranslate(String(c)))
@@ -2022,7 +2022,7 @@ export default {
 		 * null when there is none or a value is missing.
 		 *
 		 * @return {{lead: string, text: string, type: string}|null} The notice.
-		 * @spec openspec/changes/chart-notice/specs/chart-notice/spec.md#requirement-a-chart-can-carry-a-notice-with-record-values
+		 * @spec openspec/specs/chart-notice/spec.md#requirement-a-chart-can-carry-a-notice-with-record-values
 		 */
 		noticeParts() {
 			const def = this.notice
@@ -2065,7 +2065,7 @@ export default {
 		 * 1-based position. Null when either does not match.
 		 *
 		 * @return {{row: number, column: number}|null} The cell.
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
 		 */
 		matrixHighlight() {
 			const def = this.highlight
@@ -2169,7 +2169,7 @@ export default {
 		 * The ApexCharts options: the component's defaults deep-merged with `options`.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+		 * @spec openspec/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
 		 */
 		mergedOptions() {
 			const isPieType = ['pie', 'donut', 'radialBar'].includes(this.type)
@@ -2480,7 +2480,7 @@ export default {
 		 * @param {object} es The endpoint source.
 		 * @param {object|undefined} first The first series definition.
 		 * @return {Array}
-		 * @spec openspec/changes/chart-endpoint-sort-labels/specs/chart-endpoint-sort-labels/spec.md#requirement-an-endpoint-chart-can-sort-its-items
+		 * @spec openspec/specs/chart-endpoint-sort-labels/spec.md#requirement-an-endpoint-chart-can-sort-its-items
 		 */
 		sortedEndpointItems(payload, es, first) {
 			if (!first || (es.sort !== 'asc' && es.sort !== 'desc')) {
@@ -2501,7 +2501,7 @@ export default {
 		 * @param {object} es The endpoint source.
 		 * @param {string} label The answered label.
 		 * @return {string}
-		 * @spec openspec/changes/chart-endpoint-sort-labels/specs/chart-endpoint-sort-labels/spec.md#requirement-an-endpoint-chart-can-rename-its-labels
+		 * @spec openspec/specs/chart-endpoint-sort-labels/spec.md#requirement-an-endpoint-chart-can-rename-its-labels
 		 */
 		endpointLabel(es, label) {
 			const map = es.labels && typeof es.labels === 'object' ? es.labels : null
@@ -2543,7 +2543,7 @@ export default {
 		/**
 		 * A manifest-authored label through the host translate function.
 		 *
-		 * @spec openspec/changes/screens-dashboard-i18n/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
 		 * @param {string} key The label.
 		 * @return {string} The translated label.
 		 */
@@ -2696,7 +2696,7 @@ export default {
 		 *
 		 * @param {Array<Promise<void>|void>} fetches The first fetches.
 		 * @return {Promise<void>} Resolves once all of them settled.
-		 * @spec openspec/changes/widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
 		 */
 		trackFirstLoad(fetches) {
 			this.restFirstPending += 1
@@ -2714,7 +2714,7 @@ export default {
 		 * where neither supplies a bound. Replaces the GraphQL bucket path.
 		 * Lazily imports axios/router.
 		 *
-		 * @spec openspec/changes/add-dashboard-date-range-and-chart-bucket/specs/chart-bucket-data-source/spec.md
+		 * @spec openspec/specs/chart-bucket-data-source/spec.md
 		 * @return {Promise<void>}
 		 */
 		async fetchTimeBucket() {
@@ -2840,7 +2840,7 @@ export default {
 		 * value array + labels; other types use one named series + categories).
 		 * No-op for the time-bucket (GraphQL) path. Lazily imports axios/router.
 		 *
-		 * @spec openspec/changes/add-dashboard-date-range-and-chart-bucket/specs/chart-bucket-data-source/spec.md
+		 * @spec openspec/specs/chart-bucket-data-source/spec.md
 		 * @return {Promise<void>}
 		 */
 		async fetchGroupBy() {
@@ -2981,8 +2981,8 @@ export default {
 		 * cells; an answer to an older request is dropped.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
-		 * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-one-record
+		 * @spec openspec/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
+		 * @spec openspec/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-one-record
 		 */
 		async fetchCells() {
 			const key = this.cellSourceKey
@@ -3367,7 +3367,7 @@ export default {
 		 * @param {unknown} payload The plucked payload.
 		 * @param {object} es The `endpointSource` block.
 		 * @return {{series: Array, categories: Array<string>, labels: Array<string>}} The chart data.
-		 * @spec openspec/changes/reports-page-widgets-section/specs/reports-page/spec.md#requirement-a-chart-reads-an-object-of-label-value-pairs
+		 * @spec openspec/specs/reports-page/spec.md#requirement-a-chart-reads-an-object-of-label-value-pairs
 		 */
 		endpointEntries(payload, es) {
 			const pairs = payload && typeof payload === 'object' && !Array.isArray(payload) ? Object.entries(payload) : []
@@ -3391,7 +3391,7 @@ export default {
 		 * @param {unknown} payload The plucked payload.
 		 * @param {object} es The `endpointSource` block.
 		 * @return {{series: Array, categories: Array<string>, labels: Array<string>}} The chart data.
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
 		 */
 		endpointRows(payload, es) {
 			const rows = getByPath(payload, es.rowsPath)
@@ -3424,7 +3424,7 @@ export default {
 		 * `data-cn-selected`, which the chart's shadow rules outline.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+		 * @spec openspec/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
 		 */
 		markSelection() {
 			markSelectedMarks(this.chartTarget, this.selectedIndices)

@@ -226,7 +226,7 @@ export default {
 		 * The line under the subtitle, from `config.noteTemplate`.
 		 *
 		 * @return {string} The line, or ''.
-		 * @spec openspec/changes/object-row-note/specs/object-row/spec.md#requirement-a-list-row-can-draw-a-note
+		 * @spec openspec/specs/object-row/spec.md#requirement-a-list-row-can-draw-a-note
 		 */
 		note() {
 			const template = this.config.noteTemplate
@@ -239,7 +239,7 @@ export default {
 		 * The note's tone: the value at `config.noteToneField` (a dot path).
 		 *
 		 * @return {string} The tone, or ''.
-		 * @spec openspec/changes/object-row-note/specs/object-row/spec.md#requirement-a-list-row-can-draw-a-note
+		 * @spec openspec/specs/object-row/spec.md#requirement-a-list-row-can-draw-a-note
 		 */
 		noteTone() {
 			const path = this.config.noteToneField
@@ -302,7 +302,7 @@ export default {
 		/**
 		 * The `config.leading` cell, or null.
 		 *
-		 * @spec openspec/changes/index-row-list-cells/specs/object-row/spec.md#requirement-a-list-row-can-carry-leading-and-trailing-cells
+		 * @spec openspec/specs/object-row/spec.md#requirement-a-list-row-can-carry-leading-and-trailing-cells
 		 * @return {object|null}
 		 */
 		leadingCell() {
@@ -313,7 +313,7 @@ export default {
 		/**
 		 * The `config.trailing` cells (one object or a list), those with a key.
 		 *
-		 * @spec openspec/changes/index-row-list-cells/specs/object-row/spec.md#requirement-a-list-row-can-carry-leading-and-trailing-cells
+		 * @spec openspec/specs/object-row/spec.md#requirement-a-list-row-can-carry-leading-and-trailing-cells
 		 * @return {Array<object>}
 		 */
 		trailingCells() {
@@ -330,7 +330,7 @@ export default {
 		 *
 		 * @param {string} token The token between the braces.
 		 * @return {string}
-		 * @spec openspec/changes/object-row-subtitle-formatters/specs/object-row/spec.md#requirement-a-list-rows-subtitle-token-can-read-through-a-formatter
+		 * @spec openspec/specs/object-row/spec.md#requirement-a-list-rows-subtitle-token-can-read-through-a-formatter
 		 */
 		subtitlePart(token) {
 			const [key, name] = token.split('|').map((part) => part.trim())

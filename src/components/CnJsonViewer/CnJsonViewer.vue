@@ -223,7 +223,7 @@ export default {
 		 * stop when read-only, so a keyboard user can reach and scroll the
 		 * code (axe `aria-input-field-name`, `scrollable-region-focusable`).
 		 *
-		 * @spec openspec/changes/detail-cells-code-and-pills-pass-axe/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
+		 * @spec openspec/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
 		 * @return {object} Attribute name to value.
 		 */
 		contentAttributes() {

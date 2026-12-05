@@ -905,7 +905,7 @@ export default {
 		 *
 		 * @param {string} id The tab id.
 		 * @return {boolean} True when its content is mounted.
-		 * @spec openspec/changes/sidebar-tab-mounts-on-open/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-mounts-its-content-when-first-opened
+		 * @spec openspec/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-mounts-its-content-when-first-opened
 		 */
 		tabOpened(id) {
 			return id === this.activeTab || this.openedTabs[id] === true
@@ -1019,7 +1019,7 @@ export default {
 		 * widget's own `props`, the ones its component declares win on overlap;
 		 * an undeclared one would only fall through onto the component's root.
 		 *
-		 * @spec openspec/changes/declared-props-detail-index-sidebar/specs/widget-hosts/spec.md#requirement-a-widget-host-passes-only-the-keys-a-widget-declares
+		 * @spec openspec/specs/widget-hosts/spec.md#requirement-a-widget-host-passes-only-the-keys-a-widget-declares
 		 * @param {{ type: string, props?: object }} w Widget spec
 		 * @return {object} Props to v-bind onto the resolved widget component
 		 */
@@ -1077,7 +1077,7 @@ export default {
 		 * the tab of the integration `integrationId` names (nothing when it is
 		 * not registered); every other type goes through resolveWidgetComponent.
 		 *
-		 * @spec openspec/changes/sidebar-tab-library-widgets/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-holds-integrations-and-library-widgets
+		 * @spec openspec/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-holds-integrations-and-library-widgets
 		 * @param {{ type: string, integrationId?: string }} w Widget spec
 		 * @return {object|null} Vue component, or null when unresolved
 		 */
@@ -1094,7 +1094,7 @@ export default {
 		 * The renderer of a library widget type that no built-in, app registry
 		 * entry or custom component claims, or null.
 		 *
-		 * @spec openspec/changes/sidebar-tab-library-widgets/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-holds-integrations-and-library-widgets
+		 * @spec openspec/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-holds-integrations-and-library-widgets
 		 * @param {string} type Widget type identifier
 		 * @return {object|null} The renderer, or null
 		 */

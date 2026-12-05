@@ -9,7 +9,7 @@
  * The note's style sat in CnDetailWidgetHost's scoped block while
  * CnDetailWidgetHeaderItems renders it, so it never applied.
  *
- * @spec openspec/changes/board-plan-card-as-drawn/specs/plan/spec.md
+ * @spec openspec/specs/plan/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -7,7 +7,7 @@
  * button), together with Arrange page; the auto-refresh button stays off
  * when the menu has Refresh.
  *
- * @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/dashboard-header-actions-viewport/spec.md#requirement-off-viewport-header-actions-fold-into-the-actions-menu
+ * @spec openspec/specs/dashboard-header-actions-viewport/spec.md#requirement-off-viewport-header-actions-fold-into-the-actions-menu
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'

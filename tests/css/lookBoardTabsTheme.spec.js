@@ -7,7 +7,7 @@
  * with or without a count. jsdom draws no layout, so the rules are read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-tabs-theme/specs/board-tabs-theme/spec.md#requirement-board-folder-tabs-keep-the-boards-weight-shape-and-height-under-a-theme
+ * @spec openspec/specs/board-tabs-theme/spec.md#requirement-board-folder-tabs-keep-the-boards-weight-shape-and-height-under-a-theme
  */
 const fs = require('fs')
 const path = require('path')

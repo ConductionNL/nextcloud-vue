@@ -8,7 +8,7 @@
  * so under its title ("Geopend vanuit de rij Kadaster (BRK) en WOZ"). The
  * card stays reachable from its row; nothing is removed.
  *
- * @spec openspec/changes/settings-section-opened-from-row/specs/settings-section-opened-from-row/spec.md
+ * @spec openspec/specs/settings-section-opened-from-row/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(() => Promise.resolve({ data: {} })), request: jest.fn() } }))
 const { flushPromises, mount } = require('@vue/test-utils')

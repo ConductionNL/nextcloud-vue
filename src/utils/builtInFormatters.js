@@ -219,7 +219,7 @@ export function formatDaysSince(value) {
  * @param {object} [_property] The schema property (unused).
  * @param {{time?: boolean}} [options] The column's `formatterOptions`.
  * @return {string} The relative-day phrasing (or ''/original on bad input).
- * @spec openspec/changes/screens-relative-dates/specs/relative-dates/spec.md#requirement-a-relative-date-reads-today-yesterday-then-a-short-date
+ * @spec openspec/specs/relative-dates/spec.md#requirement-a-relative-date-reads-today-yesterday-then-a-short-date
  */
 export function formatRelativeDay(value, _row, _property, options) {
 	if (value === null || value === undefined || value === '') {
@@ -482,7 +482,7 @@ export function formatMasked(value, _row, _property, options) {
  * @param {object} [_property] The schema property (unused).
  * @param {{map?: Object<string, string>}} [options] The column's `formatterOptions`.
  * @return {string} The label, or the value.
- * @spec openspec/changes/value-map-formatter/specs/index-page/spec.md#requirement-a-column-can-show-stored-values-through-a-display-map
+ * @spec openspec/changes/archive/2026-12-05-value-map-formatter/specs/index-page/spec.md#requirement-a-column-can-show-stored-values-through-a-display-map
  */
 export function formatValueMap(value, _row, _property, options) {
 	if (value === null || value === undefined || value === '') {
@@ -556,7 +556,7 @@ function termPeriod(value) {
  * hours or minutes reads in words too (`PT6M` is "6 minutes"). A value that
  * is not a one-unit period is returned as written, '' for null or empty.
  *
- * @spec openspec/changes/data-widget-duration-format/specs/data-widget/spec.md#requirement-a-term-reads-in-words-with-its-extension
+ * @spec openspec/specs/data-widget/spec.md#requirement-a-term-reads-in-words-with-its-extension
  * @spec openspec/changes/duration-time-units/specs/data-widget/spec.md#requirement-a-duration-in-hours-or-minutes-reads-in-words
  * @param {unknown} value The stored term.
  * @param {unknown} [extension] The stored extension period, if any.
@@ -582,7 +582,7 @@ export function formatTermDuration(value, extension = null) {
  * A Nextcloud user id as its display name (`userName` registry key): the id
  * while the name is looked up, and for a user nobody answers for.
  *
- * @spec openspec/changes/user-name-formatter/specs/user-name-formatter/spec.md#requirement-a-user-id-can-read-as-its-display-name
+ * @spec openspec/specs/user-name-formatter/spec.md#requirement-a-user-id-can-read-as-its-display-name
  * @param {unknown} value The user id.
  * @return {string} The display name, the id, or ''.
  */
@@ -599,7 +599,7 @@ export function formatUserName(value) {
  *
  * @param {*} value The postcode.
  * @return {string} The postcode with its space, the value as it is, or ''.
- * @spec openspec/changes/facts-postcode-format/specs/facts-postcode-format/spec.md#requirement-a-facts-part-can-write-a-dutch-postcode-with-its-space
+ * @spec openspec/specs/facts-postcode-format/spec.md#requirement-a-facts-part-can-write-a-dutch-postcode-with-its-space
  */
 export function formatPostcode(value) {
 	if (value === null || value === undefined || typeof value === 'object') {

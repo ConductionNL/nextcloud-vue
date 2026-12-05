@@ -31,7 +31,7 @@ import { followedRow, WIDGET_SELECTION } from '../../utils/widgetSelection.js'
  * title's `{field}` placeholders are filled from the row. Every other prop
  * passes through to CnDetailWidgetHost.
  *
- * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md#requirement-a-card-follows-the-selected-row
+ * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-card-follows-the-selected-row
  */
 export default {
 	name: 'CnFollowingWidgetHost',

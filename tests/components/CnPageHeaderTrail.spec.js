@@ -6,7 +6,7 @@
  * under its title, drawn as the detail header's breadcrumb row
  * (page-header-breadcrumb): "Instellingen / Zaaktypen · 12 zaaktypen".
  *
- * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+ * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(() => Promise.resolve({ data: {} })), put: jest.fn() } }))
 

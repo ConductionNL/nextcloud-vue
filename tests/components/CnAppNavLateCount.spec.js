@@ -6,7 +6,7 @@
  * `@myTeam` count waits for the team read) remounts its entry once, so the
  * counter is in place from that entry's first render.
  *
- * @spec openspec/changes/nav-late-count-renders/specs/nav-late-count-renders/spec.md#requirement-a-count-that-arrives-after-the-first-render-shows
+ * @spec openspec/specs/nav-late-count-renders/spec.md#requirement-a-count-that-arrives-after-the-first-render-shows
  */
 import { mount } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'

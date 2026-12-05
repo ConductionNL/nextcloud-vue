@@ -5,7 +5,7 @@
  * CnStackedBarWidget: one bar, a legend that carries the numbers, segment
  * order, the lightness ramp, and the single grouped request.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
  */
 
 import { mount } from '@vue/test-utils'

@@ -6,7 +6,7 @@
  * DqVthInstellingen), whatever its head cells hold. jsdom draws no layout, so
  * the rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-settings-table-head-height/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

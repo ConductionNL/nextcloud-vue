@@ -219,7 +219,7 @@ export default {
 		 * development build warns once when a comparison is given.
 		 *
 		 * @deprecated since 2.66.0, publish the comparison on the app's docs site and link to it.
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-the-in-app-capability-comparison-is-deprecated
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-the-in-app-capability-comparison-is-deprecated
 		 * @type {object}
 		 */
 		comparison: {

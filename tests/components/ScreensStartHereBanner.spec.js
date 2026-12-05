@@ -6,7 +6,7 @@
  * row of an ordered query ("Begin hier"), and shows nothing when the query is
  * empty.
  *
- * @spec openspec/changes/screens-start-here-banner/specs/start-here-banner/spec.md
+ * @spec openspec/specs/start-here-banner/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { fillTemplate } from '@/utils/fillTemplate.js'

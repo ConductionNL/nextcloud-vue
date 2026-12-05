@@ -6,7 +6,7 @@
  * (DqOverdragen, DqBesluit, DqDocumentGenereren, DqNieuweZaak). jsdom draws no
  * layout, so the rules are read from the stylesheets.
  *
- * @spec openspec/changes/board-dialog-controls/specs/board-dialog-controls/spec.md#requirement-a-board-dialog-draws-its-controls-as-the-boards-do
+ * @spec openspec/specs/board-dialog-controls/spec.md#requirement-a-board-dialog-draws-its-controls-as-the-boards-do
  */
 const fs = require('fs')
 const path = require('path')

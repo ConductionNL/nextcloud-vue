@@ -17,7 +17,7 @@
  *
  * Run after rollup (`npm run build`); `--print` writes to stdout instead.
  *
- * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-4
  */
 'use strict'
 

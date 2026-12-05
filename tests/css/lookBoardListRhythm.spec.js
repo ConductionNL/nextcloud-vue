@@ -7,7 +7,7 @@
  * map card as tall as its 533px map (DqZaken, DqWerkbord, DqZakenKaart).
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-list-rhythm/specs/board-list-rhythm/spec.md#requirement-a-board-list-page-keeps-the-boards-vertical-rhythm
+ * @spec openspec/specs/board-list-rhythm/spec.md#requirement-a-board-list-page-keeps-the-boards-vertical-rhythm
  */
 const fs = require('fs')
 const path = require('path')

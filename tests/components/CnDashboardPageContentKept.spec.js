@@ -85,4 +85,17 @@ describe('CnDashboardPage keeps a widget content object between renders', () => 
 		expect(second.schema).toBe('other')
 		expect(second.allowCreate).toBe(false)
 	})
+
+	it('keeps one listener object per widget, with a loaded listener for a renderer that reports it', () => {
+		const w = mountPage()
+		const item = { id: '0', widgetId: 'requests' }
+		const plain = w.vm.widgetListeners(item)
+		expect(Object.keys(plain)).toEqual(['header'])
+		expect(w.vm.widgetListeners({ ...item })).toBe(plain)
+		const withLoaded = w.vm.widgetListeners(item, true)
+		expect(Object.keys(withLoaded).sort()).toEqual(['header', 'loaded'])
+		expect(w.vm.widgetListeners({ ...item }, true)).toBe(withLoaded)
+		withLoaded.loaded()
+		expect(w.vm.widgetLoadedKeys[w.vm.widgetLoadKey(item)]).toBe(true)
+	})
 })

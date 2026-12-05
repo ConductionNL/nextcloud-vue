@@ -6,7 +6,7 @@
  * tiles of CnObjectPartiesWidget took the main text colour (DqZaakBetrokkenen
  * r35, Rollen: SV, JW, BL). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-party-tile-soft-ink/specs/board-party-tile-soft-ink/spec.md#requirement-a-party-tiles-initials-take-the-soft-ink
+ * @spec openspec/specs/board-party-tile-soft-ink/spec.md#requirement-a-party-tiles-initials-take-the-soft-ink
  */
 const fs = require('fs')
 const path = require('path')

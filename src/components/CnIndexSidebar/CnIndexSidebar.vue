@@ -831,7 +831,7 @@ export default {
 		 * The two directions as segments, as board DqZakenSorteren draws them:
 		 * "Oplopend" and "Aflopend" with an arrow each.
 		 *
-		 * @spec openspec/changes/sidebar-sort-direction-segmented/specs/index-sidebar/spec.md#requirement-the-board-look-draws-the-sort-direction-as-two-segments
+		 * @spec openspec/specs/index-sidebar/spec.md#requirement-the-board-look-draws-the-sort-direction-as-two-segments
 		 * @return {Array<{value: string, label: string, disabled: boolean}>}
 		 */
 		sortDirectionOptions() {
@@ -886,7 +886,7 @@ export default {
 		 * The panel's props, from `savedViews`.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-6
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-6
 		 */
 		savedViewsPanelProps() {
 			const f = this.savedViews || {}
@@ -1136,7 +1136,7 @@ export default {
 		 *
 		 * @param {'apply'|'save'|'edit'|'share'|'presentation'|'update'|'copy'|'menu'|'delete'} action The intent.
 		 * @param {object|null} view The view, or null for save.
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-6
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-6
 		 */
 		onSavedView(action, view) {
 			/**
@@ -1540,7 +1540,7 @@ export default {
 		 * carry the labels. Null where the picker stays (the Nextcloud look, a
 		 * reference without a facet, more than CHECKLIST_MAX values).
 		 *
-		 * @spec openspec/changes/board-sidebar-filters-as-checkbox-lists/specs/index-sidebar/spec.md#requirement-the-board-look-draws-a-short-filter-as-a-checkbox-list-with-counts
+		 * @spec openspec/specs/index-sidebar/spec.md#requirement-the-board-look-draws-a-short-filter-as-a-checkbox-list-with-counts
 		 * @param {object} filter The filter definition.
 		 * @return {Array<{id: (string|number|boolean), label: string, count: (number|null)}>|null} The rows, or null.
 		 */
@@ -1585,7 +1585,7 @@ export default {
 		/**
 		 * A checkbox row was toggled: the field's values with it added or taken out.
 		 *
-		 * @spec openspec/changes/board-sidebar-filters-as-checkbox-lists/specs/index-sidebar/spec.md#requirement-the-board-look-draws-a-short-filter-as-a-checkbox-list-with-counts
+		 * @spec openspec/specs/index-sidebar/spec.md#requirement-the-board-look-draws-a-short-filter-as-a-checkbox-list-with-counts
 		 * @param {object} filter The filter definition.
 		 * @param {string|number|boolean} id The value.
 		 * @param {boolean} checked Whether it is now ticked.

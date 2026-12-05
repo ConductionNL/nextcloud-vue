@@ -6,7 +6,7 @@
  * skill bundle into one world: the chosen id travels as `target`, and a page
  * without targets installs as before.
  *
- * @spec openspec/changes/store-install-target/specs/store-page/spec.md
+ * @spec openspec/specs/store-page/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

@@ -13,9 +13,9 @@
 // Each claim has a control that runs the same surface without the change's
 // key, so a passing assertion is about the change and not about the harness.
 //
-// @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-primary-action-is-never-clipped
-// @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-declared-breadcrumb-label-shows-as-text
-// @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-stages-bar-labels-share-one-line
+// @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-primary-action-is-never-clipped
+// @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-declared-breadcrumb-label-shows-as-text
+// @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-stages-bar-labels-share-one-line
 
 import { expect, test } from '@playwright/test'
 

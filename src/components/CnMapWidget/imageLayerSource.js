@@ -10,7 +10,7 @@
  * Until the record holds the values the layer is pending, so the map waits
  * instead of opening as a geographic map.
  *
- * @spec openspec/changes/map-image-from-record/specs/manifest-map-widget/spec.md#requirement-an-image-layer-can-take-its-picture-from-the-record
+ * @spec openspec/specs/manifest-map-widget/spec.md#requirement-an-image-layer-can-take-its-picture-from-the-record
  */
 import { readPath } from '../../utils/readPath.js'
 

@@ -16,7 +16,7 @@ import { generatedPageFilterDefault, generatedPageFilterOptions } from '../utils
  * (the reactive bag it provides as `cnWorkspaceContext`) and
  * `effectiveTranslate` (the host app's translate).
  *
- * @spec openspec/changes/detail-page-filters/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-page-filters-that-its-widgets-read
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-page-filters-that-its-widgets-read
  */
 export const pageFilters = {
 	data() {
@@ -74,7 +74,7 @@ export const pageFilters = {
 		 * A page filter's options, labels through the host translate: the
 		 * segments of a segmented filter and the options of a select.
 		 *
-		 * @spec openspec/changes/dashboard-board-termijnen/specs/dashboard-page/spec.md#requirement-a-page-filter-as-a-segmented-group-on-the-description-line
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-page-filter-as-a-segmented-group-on-the-description-line
 		 * @param {object} pf The page-filter descriptor.
 		 * @return {Array<{value: (string|number), label: string}>}
 		 */
@@ -88,7 +88,7 @@ export const pageFilters = {
 		 * a filter that is not clearable with its first option when it has no
 		 * value yet.
 		 *
-		 * @spec openspec/changes/page-filter-options-from/specs/dashboard-page/spec.md#requirement-a-page-filter-can-read-its-options
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-page-filter-can-read-its-options
 		 * @return {Promise<void>}
 		 */
 		async loadPageFilterOptions() {

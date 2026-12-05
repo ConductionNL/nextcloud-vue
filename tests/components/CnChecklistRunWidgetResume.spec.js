@@ -7,7 +7,7 @@
  * question answered so that its photo rule does not apply shows no photo
  * control, and the note label is 14px semibold.
  *
- * @spec openspec/changes/checklist-run-resumes-at-last-answer/specs/checklist-run-resumes-at-last-answer/spec.md
+ * @spec openspec/changes/archive/2026-12-05-checklist-run-resumes-at-last-answer/specs/checklist-run-resumes-at-last-answer/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn(), patch: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))

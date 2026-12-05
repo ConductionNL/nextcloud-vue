@@ -7,7 +7,7 @@
  * buttons aside. jsdom draws no layout, so the rule is read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-button-weight/specs/board-button-weight/spec.md#requirement-a-board-button-draws-at-600
+ * @spec openspec/specs/board-button-weight/spec.md#requirement-a-board-button-draws-at-600
  */
 const fs = require('fs')
 const path = require('path')

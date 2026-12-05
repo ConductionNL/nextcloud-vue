@@ -30,7 +30,7 @@ export const MAX_QUICK_ACTIONS = 3
  * @param {object|null} object The record.
  * @param {string} [stageField] Dot-path to the stage. Defaults to `status`.
  * @return {string} The stage, or '' when the record has none.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
  */
 export function stageOf(object, stageField = 'status') {
 	if (!object || typeof object !== 'object') {
@@ -51,7 +51,7 @@ export function stageOf(object, stageField = 'status') {
  * @param {object|null} map The stage-keyed map.
  * @param {string} stage The stage.
  * @return {unknown} The entry, or undefined.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
  */
 export function stageEntry(map, stage) {
 	if (!map || typeof map !== 'object' || Array.isArray(map) || stage === '') {
@@ -76,8 +76,8 @@ export function stageEntry(map, stage) {
  * @param {string|object|null} entry The entry.
  * @param {string} fallbackId Id for an inline action that names none.
  * @return {{id: string, inline: object|null, tabs?: Array<string>, notTabs?: Array<string>}|null} The id, plus the inline definition when the entry carried one.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-quick-actions
- * @spec openspec/changes/detail-actions-per-tab/specs/detail-page/spec.md#requirement-quick-actions-and-the-next-step-card-can-follow-the-open-tab
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-quick-actions
+ * @spec openspec/specs/detail-page/spec.md#requirement-quick-actions-and-the-next-step-card-can-follow-the-open-tab
  */
 export function normalisePinnedAction(entry, fallbackId) {
 	if (typeof entry === 'string') {
@@ -107,7 +107,7 @@ export function normalisePinnedAction(entry, fallbackId) {
  * @param {object|null} entry The entry, carrying `tabs` / `notTabs`.
  * @param {string} activeTab The open body tab's id.
  * @return {boolean}
- * @spec openspec/changes/detail-actions-per-tab/specs/detail-page/spec.md#requirement-quick-actions-and-the-next-step-card-can-follow-the-open-tab
+ * @spec openspec/specs/detail-page/spec.md#requirement-quick-actions-and-the-next-step-card-can-follow-the-open-tab
  */
 export function onTab(entry, activeTab) {
 	if (!entry) {
@@ -136,7 +136,7 @@ export function onTab(entry, activeTab) {
  * @param {object} actionsById The declared actions by id, carrying `group` / `adminOnly`.
  * @param {{isAdmin?: boolean, adminLabel?: string}} [options] Who is looking, and what the admin group is called.
  * @return {Array<{key: string, label: string, entries: Array<object>}>} The non-empty groups, in render order.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-grouped-and-admin-only-menu-actions
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-grouped-and-admin-only-menu-actions
  */
 export function groupMenuEntries(entries, actionsById = {}, options = {}) {
 	const isAdmin = options.isAdmin === true
@@ -175,7 +175,7 @@ export function groupMenuEntries(entries, actionsById = {}, options = {}) {
  * @param {object} item The checklist item.
  * @param {object|null} object The record.
  * @return {boolean} True when the item is done.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-next-step-card
  */
 export function isChecklistItemDone(item, object) {
 	if (!item || typeof item !== 'object') {
@@ -228,7 +228,7 @@ function templateOf(value) {
  * @param {object|null} object The record.
  * @param {string} [stageField] Dot-path to the stage.
  * @return {{stage: string, title: (string|string[]), items: Array<{label: (string|string[]), done: boolean, hint: (string|string[])}>, after: (string|string[])}|null} The card, or null when this stage declares no checklist.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-next-step-card
  */
 export function resolveNextStep(config, object, stageField = 'status') {
 	if (!config || typeof config !== 'object') {
@@ -268,7 +268,7 @@ export function resolveNextStep(config, object, stageField = 'status') {
  * @param {object|null} object The record.
  * @param {string} [stageField] Dot-path to the stage.
  * @return {object|null} The source, or null when the stage reads none.
- * @spec openspec/changes/next-step-checklist-tokens/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
+ * @spec openspec/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
  */
 export function nextStepSourceOf(config, object, stageField = 'status') {
 	if (!config || typeof config !== 'object') {
@@ -293,7 +293,7 @@ export function nextStepSourceOf(config, object, stageField = 'status') {
  * @param {{field?: string, text?: string, colorMap?: object, labels?: object, variant?: string, values?: Array<string>}|null} config The pill config.
  * @param {object|null} object The record.
  * @return {{label: string, colorKey: string, colorMap: object|null, variant: string}|null} What CnStatusBadge needs, or null when the field is empty.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-header-pills
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-header-pills
  */
 export function resolvePill(config, object) {
 	if (!config || typeof config !== 'object') {
@@ -336,7 +336,7 @@ export function resolvePill(config, object) {
  *
  * @param {{color?: string|null, icon?: string|null}|null|undefined} look The names read off the record.
  * @return {{variant?: string, colorMap?: null, icon?: string}} The keys to lay over the pill.
- * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-pill-takes-its-tone-and-icon-from-the-referenced-record
+ * @spec openspec/specs/pill-color-field/spec.md#requirement-a-pill-takes-its-tone-and-icon-from-the-referenced-record
  */
 export function pillLook(look) {
 	const out = {}
@@ -365,7 +365,7 @@ export function pillLook(look) {
  * @param {{count?: number, countField?: string, unreadKey?: string, id?: string, widgetId?: string}|null} tab The tab declaration.
  * @param {object|null} object The record.
  * @return {number|null} The count, or null when the tab declares none.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
  * @spec openspec/changes/record-list-object-rows/specs/record-list/spec.md#requirement-a-tab-can-count-the-rows-its-record-holds
  */
 export function resolveTabCount(tab, object) {
@@ -443,7 +443,7 @@ export function resolveCountPill(config, count, translate = (text) => text) {
  *
  * @param {object|null} config The pill config.
  * @return {{url: string, method?: string, params?: object, responsePath?: string}|null} The endpointSource block.
- * @spec openspec/changes/detail-pill-from-endpoint/specs/detail-page/spec.md#requirement-a-header-pill-can-read-a-value-from-an-endpoint
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-header-pill-can-read-a-value-from-an-endpoint
  */
 export function pillEndpointSource(config) {
 	if (!config || typeof config !== 'object' || config.field || config.text || config.countFrom) {
@@ -465,7 +465,7 @@ export function pillEndpointSource(config) {
  * @param {object|null} config The pill config.
  * @param {unknown} value The value the endpoint answered.
  * @return {{label: string, colorKey: string, colorMap: object|null, variant: string}|null} What CnStatusBadge needs, or null.
- * @spec openspec/changes/detail-pill-from-endpoint/specs/detail-page/spec.md#requirement-a-header-pill-can-read-a-value-from-an-endpoint
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-header-pill-can-read-a-value-from-an-endpoint
  */
 export function resolveEndpointPill(config, value) {
 	if (!pillEndpointSource(config) || (typeof value !== 'string' && typeof value !== 'number')) {

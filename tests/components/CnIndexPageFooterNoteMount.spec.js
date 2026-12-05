@@ -7,7 +7,7 @@
  * (integriq's Data feeds page, found live: the note never rendered because
  * the footer was only mounted for a paged list or the board look).
  *
- * @spec openspec/changes/footer-note-in-the-default-look/specs/index-list-board-look/spec.md#requirement-the-default-look-shows-its-footer-note
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-default-look-shows-its-footer-note
  */
 const { mount } = require('@vue/test-utils')
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default

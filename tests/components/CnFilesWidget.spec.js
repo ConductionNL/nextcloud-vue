@@ -25,6 +25,8 @@ jest.mock('@nextcloud/axios', () => ({
 }))
 
 const { mount } = require('@vue/test-utils')
+const fs = require('fs')
+const path = require('path')
 const axios = jest.requireMock('@nextcloud/axios').default
 const CnFilesWidgetModule = require('../../src/components/CnFilesWidget/CnFilesWidget.vue')
 const CnFilesWidget = CnFilesWidgetModule.default
@@ -303,6 +305,19 @@ describe('CnFilesWidget — compact layout (LpWerkplek)', () => {
 		expect(wrapper.find('[data-testid="cn-files-widget-folder"]').exists()).toBe(false)
 		expect(wrapper.find('.cn-files-widget__toolbar').exists()).toBe(false)
 		expect(wrapper.findAll('.cn-files-widget__row')).toHaveLength(1)
+	})
+
+	it('sizes the compact row icon to its 18px glyph, not the 24px thumbnail cell', async () => {
+		axios.get.mockResolvedValue({ data: { items: [{ fileId: 42, name: 'a.pdf', isFolder: false, size: 0, modifiedAt: '2026-01-01T12:00:00Z' }] } })
+		const wrapper = mount(CnFilesWidget, { propsData: { placement: { id: 5 }, content: { folderPath: '/Vergunningen', layout: 'compact', folderLine: false } } })
+		await flush(wrapper)
+
+		expect(wrapper.find('.cn-files-widget__row-icon svg').attributes('width')).toBe('18')
+		const source = fs.readFileSync(path.resolve(__dirname, '../../src/components/CnFilesWidget/CnFilesWidget.vue'), 'utf8')
+		const rule = source.match(/\.cn-files-widget--compact \.cn-files-widget__row-icon \{[^}]*\}/)[0]
+		expect(rule).toMatch(/width: auto;/)
+		expect(rule).toMatch(/height: auto;/)
+		expect(rule).toMatch(/justify-content: flex-start;/)
 	})
 
 	it('words a change time as the boards do: time today, weekday this week, day and month before', () => {

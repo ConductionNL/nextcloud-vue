@@ -7,7 +7,7 @@
  * it keeps the card's hairline and 12px 16px. jsdom draws no layout, so the
  * rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-pagination-under-card-grid/specs/board-pagination-under-card-grid/spec.md#requirement-the-page-footer-under-a-card-grid-is-a-plain-row
+ * @spec openspec/specs/board-pagination-under-card-grid/spec.md#requirement-the-page-footer-under-a-card-grid-is-a-plain-row
  */
 const fs = require('fs')
 const path = require('path')

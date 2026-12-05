@@ -2,7 +2,7 @@
  * Tests for CnAppRoot's environment banner: prop, organisation fallback,
  * tenant switch, failed read.
  *
- * @spec openspec/changes/environment-banner/tasks.md#task-2
+ * @spec openspec/specs/environment-banner/spec.md
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

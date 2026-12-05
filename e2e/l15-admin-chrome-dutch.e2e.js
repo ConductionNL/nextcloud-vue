@@ -7,7 +7,7 @@
 //
 // WHY PLAYWRIGHT: laid-out boxes of titles and buttons.
 //
-// @spec openspec/changes/version-card-dutch-and-header/specs/settings-board-look/spec.md
+// @spec openspec/specs/settings-board-look/spec.md
 
 import { expect, test } from '@playwright/test'
 

@@ -6,7 +6,7 @@
  * forms they open (pages-forward-form-drafts): the app key always, and
  * "Save draft" only on a create form or on a record that is still a draft.
  *
- * @spec openspec/changes/pages-forward-form-drafts/specs/dialog-system/spec.md#requirement-a-page-forwards-its-form-draft-settings-to-the-forms-it-opens
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-page-forwards-its-form-draft-settings-to-the-forms-it-opens
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

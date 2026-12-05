@@ -5,7 +5,7 @@
  * CnNotesCard `composer: 'button'`: the add form sits behind an "Add note"
  * button in the card's header (DqTaak "Notities"); the default keeps it open.
  *
- * @spec openspec/changes/notes-card-composer-button/specs/notes-card-composer-button/spec.md#requirement-a-notes-card-can-keep-its-composer-behind-a-header-button
+ * @spec openspec/specs/notes-card-composer-button/spec.md#requirement-a-notes-card-can-keep-its-composer-behind-a-header-button
  */
 const { flushPromises, mount } = require('@vue/test-utils')
 const CnNotesCard = require('../../src/components/CnNotesCard/CnNotesCard.vue').default

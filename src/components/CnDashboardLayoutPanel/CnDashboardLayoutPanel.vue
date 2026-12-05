@@ -98,14 +98,14 @@ let panelCounter = 0
  * default" and "Save layout". It edits a copy of `items` and hands the result
  * back on save; CnDashboardPage stores it per user.
  *
- * @spec openspec/changes/dashboard-layout-panel/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
  *
  * @event close Emitted by the close button and Escape.
  * @event reset Emitted by "Back to default".
  * A section marked `locked` can be moved but not hidden: its checkbox stays
  * checked and disabled, and it reads "Always shown".
  *
- * @spec openspec/changes/dashboard-layout-panel-locked/specs/dashboard-page/spec.md#requirement-a-section-the-page-locks-stays-shown
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-section-the-page-locks-stays-shown
  *
  * @event save Emitted by "Save layout" with the entries in their new order, each `{ id, label, hidden }`.
  */
@@ -158,7 +158,7 @@ export default {
 		/**
 		 * The state a section reads next to its name.
 		 *
-		 * @spec openspec/changes/dashboard-layout-panel-locked/specs/dashboard-page/spec.md#requirement-a-section-the-page-locks-stays-shown
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-section-the-page-locks-stays-shown
 		 * @param {{hidden: boolean, locked: boolean}} entry The section.
 		 * @return {string}
 		 */

@@ -5,7 +5,7 @@
  * A board banner's link and button actions are drawn alike: 40px, no outer
  * margin (DqMijnWerk "Vandaag eerst"). Read from the stylesheet.
  *
- * @spec openspec/changes/board-banner-actions-as-drawn/specs/board-banner-actions-as-drawn/spec.md#requirement-a-board-banners-actions-are-drawn-alike
+ * @spec openspec/specs/board-banner-actions-as-drawn/spec.md#requirement-a-board-banners-actions-are-drawn-alike
  */
 const fs = require('fs')
 const path = require('path')

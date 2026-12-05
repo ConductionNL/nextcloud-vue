@@ -6,7 +6,7 @@
  * (DqZaakGerelateerd "Deelzaken", "Objecten"; r31 drew 15px in the body ink).
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-detail-table-title-cells/specs/board-tables/spec.md
+ * @spec openspec/specs/board-tables/spec.md
  */
 const fs = require('fs')
 const path = require('path')

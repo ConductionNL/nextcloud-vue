@@ -496,7 +496,7 @@ export default {
 		 * function.
 		 *
 		 * @type {Array<object>}
-		 * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-a-section-declared-as-fields-reads-and-saves-the-apps-settings
+		 * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-section-declared-as-fields-reads-and-saves-the-apps-settings
 		 */
 		fields: {
 			type: Array,
@@ -507,7 +507,7 @@ export default {
 		 * The row this card is opened from (CnSettingsSection `openedFrom`): the
 		 * card shows only while the page's hash names its `id`.
 		 *
-		 * @spec openspec/changes/settings-section-opened-from-row/specs/settings-section-opened-from-row/spec.md#requirement-a-settings-card-can-be-opened-from-a-row
+		 * @spec openspec/specs/settings-section-opened-from-row/spec.md#requirement-a-settings-card-can-be-opened-from-a-row
 		 */
 		openedFrom: {
 			type: String,
@@ -607,7 +607,7 @@ export default {
 		 * Draw the save button beside the form instead of under it, for a
 		 * one-field form ("Use this account").
 		 *
-		 * @spec openspec/changes/settings-fields-inline-save-and-advanced/specs/settings-fields-inline-save-and-advanced/spec.md#requirement-a-section-can-draw-its-save-button-beside-the-form
+		 * @spec openspec/specs/settings-fields-inline-save-and-advanced/spec.md#requirement-a-section-can-draw-its-save-button-beside-the-form
 		 */
 		saveInline: {
 			type: Boolean,
@@ -657,7 +657,7 @@ export default {
 		 * grey on live); pressing it with nothing changed sends nothing.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/board-settings-save-ready/specs/settings-board-look/spec.md
+		 * @spec openspec/specs/settings-board-look/spec.md
 		 */
 		saveDisabled() {
 			const look = this.cnLook && typeof this.cnLook === 'object' && 'value' in this.cnLook ? this.cnLook.value : this.cnLook
@@ -671,7 +671,7 @@ export default {
 
 		/**
 		 * @return {object} The props of the card around the form.
-		 * @spec openspec/changes/settings-section-title-translated/specs/settings-section-title-translated/spec.md#requirement-a-declared-settings-section-translates-its-title
+		 * @spec openspec/specs/settings-section-title-translated/spec.md#requirement-a-declared-settings-section-translates-its-title
 		 */
 		sectionProps() {
 			return {
@@ -760,7 +760,7 @@ export default {
 		 * The visible action fields drawn in the save row, beside Save.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/settings-action-in-save-row/specs/settings-action-in-save-row/spec.md#requirement-an-action-field-can-stand-beside-save
+		 * @spec openspec/specs/settings-action-in-save-row/spec.md#requirement-an-action-field-can-stand-beside-save
 		 */
 		saveRowFields() {
 			return this.visibleFields.filter((field) => field.advanced !== true && this.inSaveRow(field))
@@ -770,7 +770,7 @@ export default {
 		 * The visible fields marked `advanced`, drawn behind the disclosure.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/settings-fields-inline-save-and-advanced/specs/settings-fields-inline-save-and-advanced/spec.md#requirement-advanced-fields-sit-behind-one-disclosure
+		 * @spec openspec/specs/settings-fields-inline-save-and-advanced/spec.md#requirement-advanced-fields-sit-behind-one-disclosure
 		 */
 		advancedFields() {
 			return this.visibleFields.filter((field) => field.advanced === true)
@@ -800,7 +800,7 @@ export default {
 		 * Whether something changed since the last load or save.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-one-save-per-section-with-a-dirty-state
+		 * @spec openspec/specs/settings-fields-section/spec.md#requirement-one-save-per-section-with-a-dirty-state
 		 */
 		dirty() {
 			return Object.values(this.clearSecrets).some(Boolean) || this.resolvedFields.some((field) => field.type !== 'image' && !field.scope && !VALUELESS_TYPES.includes(field.type) && !this.same(this.form[field.key], this.baseline[field.key]))
@@ -850,7 +850,7 @@ export default {
 		 *
 		 * @param {string} url The declared url.
 		 * @return {string}
-		 * @spec openspec/changes/settings-fields-lists/specs/settings-fields-section/spec.md#requirement-a-scope-field-fills-the-url
+		 * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-scope-field-fills-the-url
 		 */
 		resolveUrl(url) {
 			if (!url || !String(url).includes('{')) {
@@ -899,7 +899,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {boolean}
-		 * @spec openspec/changes/settings-action-in-save-row/specs/settings-action-in-save-row/spec.md#requirement-an-action-field-can-stand-beside-save
+		 * @spec openspec/specs/settings-action-in-save-row/spec.md#requirement-an-action-field-can-stand-beside-save
 		 */
 		inSaveRow(field) {
 			return field.type === 'action' && field.placement === 'save'
@@ -911,7 +911,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {boolean}
-		 * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-a-field-can-depend-on-another
+		 * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-field-can-depend-on-another
 		 */
 		isVisible(field) {
 			const conditions = Array.isArray(field.visibleWhen) ? field.visibleWhen : (field.visibleWhen ? [field.visibleWhen] : [])
@@ -940,7 +940,7 @@ export default {
 		 *
 		 * @param {object} field The status field.
 		 * @return {{text: string, tone: string}}
-		 * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-a-status-note-and-an-action-sit-between-the-fields
+		 * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-status-note-and-an-action-sit-between-the-fields
 		 */
 		statusOf(field) {
 			const value = this.form[field.key]
@@ -1011,7 +1011,7 @@ export default {
 		 *
 		 * @param {object} field The action field.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-a-status-note-and-an-action-sit-between-the-fields
+		 * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-status-note-and-an-action-sit-between-the-fields
 		 */
 		async runAction(field) {
 			const setState = (state) => {
@@ -1220,7 +1220,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {string}
-		 * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-a-field-can-read-and-save-elsewhere
+		 * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-field-can-read-and-save-elsewhere
 		 */
 		readUrlOf(field) {
 			return field.url ? this.resolveUrl(field.url) : this.readTarget
@@ -1254,7 +1254,7 @@ export default {
 		 * Check the fields: required, pattern, and a number's min and max.
 		 *
 		 * @return {object} Field key to message; empty when all pass.
-		 * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-a-failing-field-says-why
+		 * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-failing-field-says-why
 		 */
 		validate() {
 			const errors = {}
@@ -1323,7 +1323,7 @@ export default {
 		 * secret is sent only when something was typed.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-one-save-per-section-with-a-dirty-state
+		 * @spec openspec/specs/settings-fields-section/spec.md#requirement-one-save-per-section-with-a-dirty-state
 		 */
 		async save() {
 			if (this.saving) {
@@ -1438,7 +1438,7 @@ export default {
 		 *
 		 * @param {string} root The setting's key.
 		 * @return {object|string}
-		 * @spec openspec/changes/settings-fields-lists/specs/settings-fields-section/spec.md#requirement-a-field-can-edit-one-key-of-a-json-setting
+		 * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-field-can-edit-one-key-of-a-json-setting
 		 */
 		jsonSettingWith(root) {
 			const stored = storedObject(literalFirst(this.values, root))
@@ -1554,7 +1554,7 @@ export default {
 
 /* Two to four columns where the card is wide enough; stacked otherwise
    (DqInstellingenAlgemeen "Huisstijl" draws four).
-   @spec openspec/changes/settings-fields-four-columns-and-note/specs/settings-fields-four-columns-and-note/spec.md */
+   @spec openspec/specs/settings-fields-four-columns-and-note/spec.md */
 @container (min-width: 520px) {
 	.cn-settings-fields__grid--2,
 	.cn-settings-fields__grid--3,

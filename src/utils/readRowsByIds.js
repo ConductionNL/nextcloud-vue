@@ -46,7 +46,7 @@ function idOf(row) {
  * @param {Array<string|number>} ids The ids (or key values); empty ones are dropped. Fewer than two read nothing.
  * @param {string} [keyField] The field the values are matched on (default the id).
  * @return {Promise<Map<string, object>>} The rows by id (or key value).
- * @spec openspec/changes/chart-reference-labels-by-key/specs/chart-widget/spec.md#requirement-a-charts-reference-group-labels-come-from-one-read
+ * @spec openspec/specs/chart-widget/spec.md#requirement-a-charts-reference-group-labels-come-from-one-read
  */
 export async function readRowsByIds(register, schema, ids, keyField) {
 	if (typeof keyField === 'string' && keyField !== '' && keyField !== 'id') {
@@ -90,7 +90,7 @@ export async function readRowsByIds(register, schema, ids, keyField) {
  * @param {Array<string|number>} values The key values; empty ones are dropped. Fewer than two read nothing.
  * @param {string} keyField The field the values are matched on.
  * @return {Promise<Map<string, object>>} The rows by key value, `answered` when the request was answered.
- * @spec openspec/changes/chart-reference-labels-by-key/specs/chart-widget/spec.md#requirement-a-charts-reference-group-labels-come-from-one-read
+ * @spec openspec/specs/chart-widget/spec.md#requirement-a-charts-reference-group-labels-come-from-one-read
  */
 async function readRowsByKey(register, schema, values, keyField) {
 	const rows = new Map()

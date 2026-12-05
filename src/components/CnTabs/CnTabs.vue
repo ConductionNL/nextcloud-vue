@@ -295,7 +295,7 @@ export default defineComponent({
 		 * behaviour are the same in all three.
 		 *
 		 * @type {'line'|'segmented'|'underline'}
-		 * @spec openspec/changes/admin-settings-underline-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-an-underline-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-an-underline-tab-strip
 		 */
 		variant: {
 			type: String,
@@ -318,7 +318,7 @@ export default defineComponent({
 		 * screens' folder tabs and never moves a tab under "More": the strip
 		 * scrolls instead.
 		 *
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-folder-tabs-take-the-board-strip
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-folder-tabs-take-the-board-strip
 		 */
 		look: { // eslint-disable-line vue/no-unused-properties -- read through useLook(props) in setup
 			type: String,
@@ -333,7 +333,7 @@ export default defineComponent({
 		 * Files, Contact, Tasks, Decisions, History). The host lists the
 		 * overflow tabs and selects one through its `CnTab`'s `active`.
 		 *
-		 * @spec openspec/changes/board-tabs-overflow-in-actions/specs/board-tabs-overflow-in-actions/spec.md#requirement-board-tabs-list-their-overflow-in-the-actions-menu
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-board-tabs-list-their-overflow-in-the-actions-menu
 		 */
 		overflowInNavEnd: {
 			type: Boolean,
@@ -347,7 +347,7 @@ export default defineComponent({
 		 * name and count; it keeps that name, closed, when another tab opens.
 		 * The visible tabs never move. `false` lets the strip wrap as before.
 		 *
-		 * @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
+		 * @spec openspec/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
 		 */
 		fitWidth: {
 			type: Boolean,
@@ -466,7 +466,7 @@ export default defineComponent({
 		 * The tabs drawn in the strip: every tab that is not `overflow`, plus
 		 * an overflow tab for as long as it is the selected one.
 		 *
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
 		 */
 		const visibleTabs = computed(() => {
 			if (props.overflowInNavEnd) {
@@ -480,7 +480,7 @@ export default defineComponent({
 		 * `overflow`, with a selected overflow tab placed before the last.
 		 *
 		 * @return {object[]} The tabs to draw, in order.
-		 * @spec openspec/changes/board-tabs-overflow-in-actions/specs/board-tabs-overflow-in-actions/spec.md#requirement-an-opened-overflow-tab-joins-the-strip-before-the-last-tab
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-an-opened-overflow-tab-joins-the-strip-before-the-last-tab
 		 */
 		function navEndStrip() {
 			const pinned = tabs.filter((tab) => !tab.overflow)
@@ -495,7 +495,7 @@ export default defineComponent({
 		/**
 		 * The tabs listed under "More": overflow tabs that are not selected.
 		 *
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
 		 */
 		const overflowTabs = computed(() => (boardStrip.value || props.overflowInNavEnd ? [] : tabs.filter((tab) => tab.overflow && tab.uid !== activeUid.value)))
 
@@ -505,7 +505,7 @@ export default defineComponent({
 		 * @param {object} tab Child descriptor.
 		 *
 		 * @return {boolean} True when the count renders.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
 		 */
 		function hasCount(tab) {
 			return tab.count !== null && tab.count !== undefined && tab.count !== ''
@@ -517,7 +517,7 @@ export default defineComponent({
 		 * @param {object} tab Child descriptor.
 		 *
 		 * @return {string} The menu label.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
 		 */
 		function overflowLabel(tab) {
 			return hasCount(tab) ? `${tab.label} (${tab.count})` : tab.label
@@ -531,7 +531,7 @@ export default defineComponent({
 		 * @param {object} tab Child descriptor.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
 		 */
 		function onOverflowPick(tab) {
 			tab.onActivate()
@@ -572,7 +572,7 @@ export default defineComponent({
 		 * the visible tabs do not move when a hidden section is picked. Null
 		 * while every tab fits or the tabs are being measured.
 		 *
-		 * @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
+		 * @spec openspec/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
 		 */
 		const fitLayout = computed(() => {
 			if (!fitting.value || measureAll.value || widthsVersion.value === 0) {

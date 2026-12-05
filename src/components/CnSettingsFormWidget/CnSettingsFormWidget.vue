@@ -166,7 +166,7 @@ let uid = 0
  * editing a field back to the value the page loaded with, after a save, still
  * counts as a change (comparing against the loaded object skipped that PATCH).
  *
- * @spec openspec/changes/abstract-settings-form/specs/settings-form/spec.md
+ * @spec openspec/specs/settings-form/spec.md
  */
 export default {
 	name: 'CnSettingsFormWidget',
@@ -315,8 +315,8 @@ export default {
 		 * read again when the record changes the resolved query, never twice
 		 * for the same query.
 		 *
-		 * @spec openspec/changes/screens-settings-form-reference/specs/settings-form/spec.md#requirement-a-settings-form-field-can-pick-an-object
-		 * @spec openspec/changes/screens-settings-form-reference-object-filter/specs/settings-form/spec.md#requirement-a-reference-fields-filter-can-name-the-record-being-edited
+		 * @spec openspec/specs/settings-form/spec.md#requirement-a-settings-form-field-can-pick-an-object
+		 * @spec openspec/specs/settings-form/spec.md#requirement-a-reference-fields-filter-can-name-the-record-being-edited
 		 * @return {Promise<void>}
 		 */
 		async loadReferences() {
@@ -399,7 +399,7 @@ export default {
 		 * holds when it is not one of the objects to pick, else empty (picking
 		 * an object clears the typed value).
 		 *
-		 * @spec openspec/changes/screens-settings-form-reference-free-value/specs/settings-form/spec.md#requirement-a-reference-field-can-also-take-a-typed-value
+		 * @spec openspec/specs/settings-form/spec.md#requirement-a-reference-field-can-also-take-a-typed-value
 		 * @param {object} field The field.
 		 * @return {string}
 		 */
@@ -442,7 +442,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-settings-form-file/specs/settings-form/spec.md#requirement-a-file-field-takes-a-file-from-the-nextcloud-picker
+		 * @spec openspec/specs/settings-form/spec.md#requirement-a-file-field-takes-a-file-from-the-nextcloud-picker
 		 */
 		async chooseFile(field) {
 			const picker = field.picker || {}
@@ -620,7 +620,7 @@ export default {
 		 * Save: PATCH the fields that differ from the last saved values.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-settings-form/specs/settings-form/spec.md#requirement-a-settings-form-saves-only-what-changed
+		 * @spec openspec/specs/settings-form/spec.md#requirement-a-settings-form-saves-only-what-changed
 		 */
 		async save() {
 			this.errors = this.validate()

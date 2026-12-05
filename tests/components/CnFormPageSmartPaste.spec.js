@@ -2,8 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/form-smart-paste/tasks.md#task-2
- * @spec openspec/changes/form-smart-paste/tasks.md#task-3
+ * @spec openspec/specs/manifest-form-logic/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn(), put: jest.fn(), patch: jest.fn() } }))
 

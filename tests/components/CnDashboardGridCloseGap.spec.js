@@ -10,7 +10,7 @@
  * is a prop (default true, GridStack's own setting until now), and a
  * size-to-content cell lets its content take its own height.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-dashboard-closes-the-gap-a-shrinking-or-hidden-widget-leaves
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-dashboard-closes-the-gap-a-shrinking-or-hidden-widget-leaves
  */
 import { mount } from '@vue/test-utils'
 import { GridStack } from 'gridstack'

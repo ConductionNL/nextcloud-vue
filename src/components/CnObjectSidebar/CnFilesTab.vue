@@ -19,6 +19,7 @@
 			:dropDetailValues="dropDetailValues"
 			:dropHint="dropHint"
 			:rowActions="rowActions"
+			:comments="comments"
 			:newActions="newActions"
 			:headerActions="headerActions"
 			:rowButton="rowButton"
@@ -393,6 +394,12 @@ export default {
 		 */
 		rowActions: { type: Array, default: () => [] },
 		/**
+		 * Forwarded to CnFilesBrowser's `comments`: offer the comments
+		 * Nextcloud stores against each file (a row action, a count and a
+		 * panel). Default false, so an existing host is unchanged.
+		 */
+		comments: { type: Boolean, default: false },
+		/**
 		 * The host's own entries in the browser's New menu, forwarded to
 		 * CnFilesBrowser's `newActions`: declared like a row action and
 		 * dispatched with the folder rather than a row, for things like
@@ -551,7 +558,7 @@ export default {
 		 * Whether the host names its own view path, so a file opens only there.
 		 *
 		 * @return {boolean} true when `viewUrl` is set.
-		 * @spec openspec/changes/files-open-through-the-hosts-view-path/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
+		 * @spec openspec/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
 		 */
 		hostViewsFiles() {
 			return typeof this.viewUrl === 'string' && this.viewUrl.trim() !== ''
@@ -563,7 +570,7 @@ export default {
 		 * The browser calls it once per listing.
 		 *
 		 * @return {(function(): Promise<object>)|null} The row data source.
-		 * @spec openspec/changes/files-browser-hosts-a-documents-list/specs/files-browser/spec.md
+		 * @spec openspec/specs/files-browser/spec.md
 		 */
 		rowDataSource() {
 			if (!this.rowDataUrl || !this.objectId) {
@@ -583,7 +590,7 @@ export default {
 		 * on disk is called after its uuid), else the folder's own name.
 		 *
 		 * @return {string|null}
-		 * @spec openspec/changes/dutch-library-strings-and-files-crumb/specs/dutch-library-strings-and-files-crumb/spec.md#requirement-the-files-browser-names-the-object-in-its-root-crumb
+		 * @spec openspec/specs/dutch-library-strings-and-files-crumb/spec.md#requirement-the-files-browser-names-the-object-in-its-root-crumb
 		 */
 		effectiveBrowserRootLabel() {
 			return this.browserRootLabel || this.browserObjectName || null
@@ -708,7 +715,7 @@ export default {
 		 * legacy list, as an unresolved WebDAV folder did.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/files-browser-openregister-source/specs/files-browser/spec.md
+		 * @spec openspec/specs/files-browser/spec.md
 		 */
 		async resolveOpenRegisterSource() {
 			const objectId = this.objectId
@@ -864,7 +871,7 @@ export default {
 		 * Store files on the object, then refresh its list; when the object had
 		 * no folder yet, resolve the browser root again, since the upload made it.
 		 *
-		 * @spec openspec/changes/files-browser-openregister-source/specs/files-browser/spec.md#requirement-the-files-tab-reads-an-objects-folder-through-openregister-by-default
+		 * @spec openspec/specs/files-browser/spec.md#requirement-the-files-tab-reads-an-objects-folder-through-openregister-by-default
 		 * @param {FileList|Array<File>} fileList The files.
 		 * @return {Promise<void>}
 		 */
@@ -1105,7 +1112,7 @@ export default {
 		 * or through the host's view path when it names one.
 		 *
 		 * @param {object} file The file row.
-		 * @spec openspec/changes/files-open-through-the-hosts-view-path/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
+		 * @spec openspec/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
 		 */
 		openFile(file) {
 			const hostUrl = fileViewUrl(this.viewUrl, { register: this.register, schema: this.schema, objectId: this.objectId }, file)

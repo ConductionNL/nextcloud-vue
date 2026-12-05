@@ -184,7 +184,7 @@ export default {
 		 * `content.actionLabels`, each label through the app's translate.
 		 *
 		 * @return {Object<string, string>|null}
-		 * @spec openspec/changes/audit-trail-action-labels/specs/audit-trail/spec.md#requirement-a-trail-can-say-what-happened-in-words
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-trail-can-say-what-happened-in-words
 		 */
 		actionLabels() {
 			const labels = this.content.actionLabels
@@ -218,7 +218,7 @@ export default {
 		 * fields filled in ("Reference {identifier}"); '' when a field is empty.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/audit-trail-footnote/specs/audit-trail/spec.md#requirement-a-history-card-can-end-in-a-line-about-the-record
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-end-in-a-line-about-the-record
 		 */
 		footnote() {
 			const note = this.content.footnote
@@ -233,7 +233,7 @@ export default {
 		 * `content.valueLabels`, each word through the app's translate.
 		 *
 		 * @return {{[key: string]: {[value: string]: string}}|null}
-		 * @spec openspec/changes/audit-label-changed-values/specs/audit-trail/spec.md#requirement-a-trail-label-can-quote-what-the-entry-recorded
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-trail-label-can-quote-what-the-entry-recorded
 		 */
 		valueLabels() {
 			const labels = this.content.valueLabels
@@ -253,7 +253,7 @@ export default {
 		 * join its history (see CnAuditTrailCard).
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/audit-trail-related-sources/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
 		 */
 		relatedSources() {
 			return Array.isArray(this.content.relatedSources) ? this.content.relatedSources : []
@@ -270,7 +270,7 @@ export default {
 		/**
 		 * The actions to leave out: explicit prop → content → none.
 		 *
-		 * @spec openspec/changes/audit-trail-exclude-actions/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-events-by-action
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-events-by-action
 		 * @return {Array<string>}
 		 */
 		resolvedExcludeActions() {
@@ -284,7 +284,7 @@ export default {
 		/**
 		 * The actors to leave out, from `content.excludeActors`.
 		 *
-		 * @spec openspec/changes/audit-card-exclude-actors/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-entries-by-actor
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-entries-by-actor
 		 * @return {Array<string>}
 		 */
 		resolvedExcludeActors() {

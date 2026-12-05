@@ -65,7 +65,7 @@ const watched = new WeakSet()
  *
  * @param {Document} target The document.
  * @return {boolean} Whether the flag is set.
- * @spec openspec/changes/board-overlay-flag/specs/library-stylesheet/spec.md#requirement-teleported-overlays-follow-the-board-look-without-a-body-has-rule
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-teleported-overlays-follow-the-board-look-without-a-body-has-rule
  */
 export function syncBoardOverlayFlag(target) {
 	const on = Boolean(target.querySelector('.cn-look-board')) && !target.querySelector('.cn-look-nextcloud')
@@ -84,7 +84,7 @@ export function syncBoardOverlayFlag(target) {
  *
  * @param {Document} target The document.
  * @return {boolean} True when this call started watching.
- * @spec openspec/changes/board-overlay-flag/specs/library-stylesheet/spec.md#requirement-teleported-overlays-follow-the-board-look-without-a-body-has-rule
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-teleported-overlays-follow-the-board-look-without-a-body-has-rule
  */
 export function watchBoardOverlays(target) {
 	if (!target || !target.documentElement || watched.has(target)) {

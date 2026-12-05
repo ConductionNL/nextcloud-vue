@@ -943,8 +943,8 @@
 				},
 				"type": {
 					"type": "string",
-					"enum": ["boolean", "number", "string", "enum", "password", "json", "file"],
-					"description": "Field value type. Closed enum: \"boolean\" (checkbox), \"number\" (NcTextField type=number), \"string\" (NcTextField), \"enum\" (NcSelect), \"password\" (NcPasswordField), \"json\" (CnJsonViewer), \"file\" (CnFileField). A \"file\" field holds the picked file as a `data:` URL, never a path or URL, so the receiver of the payload decides where it is stored; OpenRegister stores it in the object's own folder for a schema property of type file. \"file\" is valid on type='form' pages only: a type='settings' page saves to app config and the FE validator rejects it there."
+					"enum": ["boolean", "number", "string", "enum", "password", "json", "file", "signature", "audio", "location", "scan"],
+					"description": "Field value type. Closed enum: \"boolean\" (checkbox), \"number\" (NcTextField type=number), \"string\" (NcTextField), \"enum\" (NcSelect), \"password\" (NcPasswordField), \"json\" (CnJsonViewer), \"file\" (CnFileField). A \"file\" field holds the picked file as a `data:` URL, never a path or URL, so the receiver of the payload decides where it is stored; OpenRegister stores it in the object's own folder for a schema property of type file. \"file\" is valid on type='form' pages only: a type='settings' page saves to app config and the FE validator rejects it there. \"signature\" (a PNG `data:` URL, drawn or typed), \"audio\" (a recorded clip as a `data:` URL) and \"location\" (writes `latField`, `lngField` and `accuracyField`) are form-page only too."
 				},
 				"required": {
 					"type": "boolean",
@@ -984,7 +984,16 @@
 					"type": "string",
 					"enum": ["environment", "user"],
 					"description": "type='file' only. Opens the device camera on a phone (rear camera for \"environment\", front for \"user\") and offers Take photo on a device with a webcam. Accepts images unless `accept` narrows it."
-				}
+				},
+				"formats": { "type": "array", "items": { "type": "string", "enum": ["qr", "code128", "ean13"] }, "description": "type='scan' only. The codes the camera reads; all three when left out. The field also takes a typed code." },
+				"allowTyped": { "type": "boolean", "default": false, "description": "type='signature' only. Offer typing the name; the typed name is sent as a PNG image in the signature font." },
+				"allowDrawn": { "type": "boolean", "default": true, "description": "type='signature' only. Offer the drawing pad. A signature field must allow drawing or typing." },
+				"maxSeconds": { "type": "integer", "minimum": 5, "maximum": 120, "description": "type='audio' only. Longest clip in seconds; recording stops by itself at the limit." },
+				"latField": { "type": "string", "minLength": 1, "description": "type='location' only, required there. The property the latitude is written to." },
+				"lngField": { "type": "string", "minLength": 1, "description": "type='location' only, required there. The property the longitude is written to." },
+				"accuracyField": { "type": "string", "minLength": 1, "description": "type='location' only. The property the accuracy in metres is written to." },
+				"allowMapPick": { "type": "boolean", "default": true, "description": "type='location' only. Offer a map where a click places the pin." },
+				"auto": { "type": "boolean", "default": false, "description": "type='location' only. Read the position when the field opens instead of on 'Use my position'." }
 			}
 		},
 		"sidebarSection": {

@@ -7,7 +7,7 @@
  * "Wacht op inwoner: true" chip. A filter the reader adds on top still gets
  * its chip, and so does a value that differs from the view's.
  *
- * @spec openspec/changes/applied-view-no-own-chip/specs/saved-views/spec.md
+ * @spec openspec/specs/saved-views/spec.md
  */
 
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

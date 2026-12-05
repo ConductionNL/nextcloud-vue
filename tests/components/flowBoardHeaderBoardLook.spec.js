@@ -5,7 +5,7 @@
  * The flow board header as DqFlow draws it: the Active switch at the board's
  * size with its label beside it, a check on Save and the test button's icon.
  *
- * @spec openspec/changes/flow-board-header-board-look/specs/flow-board/spec.md#requirement-the-flow-board-header-draws-the-boards-switch-and-icons
+ * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-header-draws-the-boards-switch-and-icons
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

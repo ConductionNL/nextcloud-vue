@@ -5,7 +5,7 @@
  * In the board look a settings card's text area sets its lines at 1.5, 8px
  * 12px in. Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/board-settings-textarea-leading/specs/board-settings-textarea-leading/spec.md
+ * @spec openspec/specs/board-settings-textarea-leading/spec.md
  */
 const fs = require('fs')
 const path = require('path')

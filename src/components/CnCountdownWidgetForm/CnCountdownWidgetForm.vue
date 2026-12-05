@@ -156,7 +156,7 @@ export default {
 		 * date property it counts down to.
 		 *
 		 * @return {string[]} The validation errors; empty when the config can be saved.
-		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 * @spec openspec/specs/widget-config-dialog-board/spec.md
 		 */
 		validate() {
 			const field = typeof this.draft.field === 'string' ? this.draft.field.trim() : ''

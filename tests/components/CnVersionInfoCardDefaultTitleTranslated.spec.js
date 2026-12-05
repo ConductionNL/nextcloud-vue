@@ -6,7 +6,7 @@
  * `ensureTranslations()` mockRegistered the catalogue in setup(), not in a prop
  * default factory that runs before it (buildiq BqBeheerInstellingen, nl).
  *
- * @spec openspec/changes/version-card-default-title-translated/specs/version-card-default-title-translated/spec.md#requirement-the-version-cards-default-titles-read-in-the-users-language
+ * @spec openspec/specs/version-card-default-title-translated/spec.md#requirement-the-version-cards-default-titles-read-in-the-users-language
  */
 const mockNl = {
 	'Version information': 'Versie-informatie',

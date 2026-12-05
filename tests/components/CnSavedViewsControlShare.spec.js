@@ -6,7 +6,7 @@
  * with `savedViewShare` the toolbar offers to share the open view when it is
  * the reader's own, through the side panel's share dialog.
  *
- * @spec openspec/changes/saved-view-share-from-toolbar/specs/saved-views/spec.md#requirement-an-index-page-can-share-the-open-view-from-the-toolbar
+ * @spec openspec/specs/saved-views/spec.md#requirement-an-index-page-can-share-the-open-view-from-the-toolbar
  */
 
 jest.mock('@nextcloud/l10n', () => ({

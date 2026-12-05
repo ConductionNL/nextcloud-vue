@@ -1505,7 +1505,12 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.229.0 adds the optional top-level connectors[] block (REQ-DIC-002, data-infra-connector-manifest-entries).
 		// 2.230.0 adds the index page keys bulkEdit and bulkTransitions (index-bulk-edit-and-transitions).
 		// 2.231.0 lets a header link take placement "description" and a year page filter take ahead (supervision-plan-board-gaps, #2881's behaviour in the schema).
-		expect(schema.version).toBe('2.231.0')
+		// 2.232.0 declares config.slotColumns on the page config (manifest-delta-merge-and-flex-columns 4.5; the validator already checked its shape).
+		// 2.233.0 types the signature, audio and location options on form fields (form-signature-audio-location-fields).
+		// 2.234.0 adds the codeBlock def: `config.code` on a custom page and a `code` block on a widget entry (sandboxed-code-frame).
+		// 2.235.0 adds expressionCondition (a form field's `visibleWhen.expression`) and a form field's `expressionDefault` (sandboxed-code-frame).
+		// 2.236.0 names the maker-code widget key `code-frame` in the codeBlock description (`code` is the QR / barcode widget).
+		expect(schema.version).toBe('2.236.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
@@ -1701,7 +1706,7 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 	})
 
 	/**
-	 * @spec openspec/changes/card-layout-note/specs/card-layout-note/spec.md#requirement-a-record-card-can-draw-a-toned-note-under-its-meta-line
+	 * @spec openspec/specs/card-layout-note/spec.md#requirement-a-record-card-can-draw-a-toned-note-under-its-meta-line
 	 */
 	it('accepts a card layout note with a purple or teal tone, and refuses another tone (2.151.0)', () => {
 		const page = (note) => ({ ...MINIMAL_V2, pages: [{ id: 'Cases', route: '/cases', type: 'index', title: 'Cases', config: { register: 'r', schema: 's', cardLayout: { title: 'title', note } } }] })
@@ -3034,7 +3039,7 @@ describe('app-manifest-v2: the dashboard layout panel (dashboard-layout-panel, 2
 		expect(validateManifestV2(page({ layoutPanel: true, layoutPanelLocked: [3] })).valid).toBe(false)
 	})
 
-	// @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+	// @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
 	it('declares config.autoRefresh as true or its three settings (2.202.0)', () => {
 		expect(validateManifestV2(page({ autoRefresh: true })).valid).toBe(true)
 		expect(validateManifestV2(page({ autoRefresh: { intervalSeconds: 300, staleAfterSeconds: 600, button: true } })).valid).toBe(true)
@@ -3042,7 +3047,7 @@ describe('app-manifest-v2: the dashboard layout panel (dashboard-layout-panel, 2
 		expect(validateManifestV2(page({ autoRefresh: { every: 5 } })).valid).toBe(false)
 	})
 
-	// @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
+	// @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
 	it('declares config.notificationsBadge as true or an app id (2.203.0)', () => {
 		expect(validateManifestV2(page({ notificationsBadge: true })).valid).toBe(true)
 		expect(validateManifestV2(page({ notificationsBadge: 'pipelinq' })).valid).toBe(true)

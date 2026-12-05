@@ -31,7 +31,7 @@ export const DEFAULT_SOON_DAYS = 3
  *
  * @param {unknown} value A Date, a timestamp or a date string.
  * @return {Date|null} Local midnight of that day, or null when unreadable.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
  */
 export function toLocalDay(value) {
 	const date = parseDateValue(value)
@@ -43,7 +43,7 @@ export function toLocalDay(value) {
  *
  * @param {{soonDays?: number, variantWhen?: Array<object>}|null} [rule] The due rule.
  * @return {Array<{op: string, value: number, variant: string}>} The rules `resolveDateVariant` takes.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
  */
 export function dueRuleToVariantWhen(rule = {}) {
 	if (Array.isArray(rule?.variantWhen) && rule.variantWhen.length > 0) {
@@ -64,7 +64,7 @@ export function dueRuleToVariantWhen(rule = {}) {
  * @param {{soonDays?: number, variantWhen?: Array<object>}|null} [rule] The rule.
  * @param {Date} [now] The moment to measure from.
  * @return {'overdue'|'soon'|'ok'|null} The state, or null when there is no readable date.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
  */
 export function dueStateOf(value, rule = {}, now = new Date()) {
 	if (daysUntil(value, now) === null) {
@@ -84,7 +84,7 @@ export function dueStateOf(value, rule = {}, now = new Date()) {
  * @param {{field?: string, soonDays?: number, variantWhen?: Array<object>}|null} rule The rule. Null or field-less means no marking.
  * @param {Date} [now] The moment to measure from.
  * @return {'overdue'|'soon'|'ok'|null} The state, or null when the rule does not apply.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
  */
 export function dueStateForRow(row, rule, now = new Date()) {
 	if (!rule || typeof rule.field !== 'string' || rule.field === '' || !row) {

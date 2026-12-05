@@ -28,7 +28,7 @@ const reads = new Map()
  * @param {(key: string) => Promise<object>} get Reads the record and resolves to its body.
  * @param {number} [now] The current time in ms (for tests).
  * @return {Promise<object>} The body, shared with every caller of the same key.
- * @spec openspec/changes/related-record-read-once/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
+ * @spec openspec/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
  */
 export function readRelatedOnce(key, get, now = Date.now()) {
 	const kept = reads.get(key)
@@ -49,7 +49,7 @@ export function readRelatedOnce(key, get, now = Date.now()) {
  * Forget every kept read (after a write, or between tests).
  *
  * @return {void}
- * @spec openspec/changes/related-record-read-once/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
+ * @spec openspec/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
  */
 export function forgetRelatedReads() {
 	reads.clear()

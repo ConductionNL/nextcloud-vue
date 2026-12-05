@@ -6,7 +6,7 @@
  * id. DqTermijnen's payments table lists forfeited-fee rows that open their
  * case (`rowRoute: "CaseDetail"`, `rowIdField: "case"`).
  *
- * @spec openspec/changes/object-table-row-id-field/specs/object-table/spec.md#requirement-a-row-can-link-to-the-record-a-field-names
+ * @spec openspec/specs/object-table/spec.md#requirement-a-row-can-link-to-the-record-a-field-names
  */
 import { shallowMount } from '@vue/test-utils'
 
