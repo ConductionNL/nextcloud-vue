@@ -36,3 +36,21 @@ A record list with `avatar.size: 40` MUST draw each avatar as a 40px circle with
 - GIVEN an organisation page whose side card lists the main contact with `avatar: { text: "{name}", size: 40 }`
 - WHEN the board look draws it
 - THEN Sanne de Vries shows as "SV" in a 40px grey circle, 16px bold, 12px before her name
+
+### Requirement: A record-list row can carry an avatar
+
+With `content.avatar` (a name template, or `{ text }`) a `rows` record list SHALL draw before each row's title a 36px
+circle holding the initials of the filled name: the first letters of its first and last word, upper-cased. A row whose
+name is empty SHALL draw no circle. The circle SHALL be hidden from assistive technology. Without `avatar` the list
+SHALL render as before.
+
+#### Scenario: Customer initials
+
+- **GIVEN** `avatar: "{client.name}"`, `extend: ["client"]` and `meta: "{client.name} · {channel}"`
+- **WHEN** a row's client is "Sanne de Vries" and its channel "Mijn Zuiddrecht"
+- **THEN** the row shows a circle "SV" before the title and "Sanne de Vries · Mijn Zuiddrecht" under it
+
+#### Scenario: No customer
+
+- **WHEN** a row has no client
+- **THEN** it has no circle and no meta line
