@@ -105,3 +105,14 @@ holds something. `source` SHALL read the record from an endpoint source.
 - **THEN** the refusal line shows and the confirm stays off
 - **WHEN** the user unticks "Moves" and confirms
 - **THEN** the request carries `parties: []` and `partiesOnBoth: [<the party>]`
+
+### Requirement: The action dialog can draw its fields after the note
+
+With `fieldsAfterNote: true` the action dialog SHALL render its fields after the reason and the note, in document
+order. Without the key it SHALL render the fields, then the reason, then the note.
+
+#### Scenario: DqArchiveren
+
+- **GIVEN** the archive dialog config sets `fieldsAfterNote: true` and has a checkbox field
+- **WHEN** the dialog opens
+- **THEN** the reason, the "Read only afterwards" note and then the checkbox follow the checklist
