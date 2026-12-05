@@ -42,6 +42,7 @@
 					:schema="schema"
 					:objectId="objectId"
 					:apiBase="apiBase"
+					:templateSource="templateSource"
 					@update:modelValue="newNoteText = $event"
 					@submit="submitComposer" />
 				<div class="cn-sidebar-tab__action--row">
@@ -344,6 +345,18 @@ export default {
 			type: String,
 			default: 'list',
 			validator: (v) => ['list', 'authored'].includes(v),
+		},
+
+		/**
+		 * Where note templates come from, handed to the composer:
+		 * `{ url, params?, label?, placeholder? }` (`@objectId` in `params` is
+		 * the record's id). A picked template fills an empty note. Null offers none.
+		 *
+		 * @type {{url: string, params?: object, label?: string, placeholder?: string}|null}
+		 */
+		templateSource: {
+			type: Object,
+			default: null,
 		},
 	},
 

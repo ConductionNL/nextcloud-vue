@@ -2,21 +2,24 @@
 
 ### OpenRegister reliance
 
-**medium**: this component relies on OpenRegister for part of what it does. 1 direct reference, 9 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 1 direct reference, 10 files reached through imports.
+
+Through: `CnTemplateSelect`.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 
 ### Props
 
-| Name          | Type     | Required | Default                                        | Description                                                        |
-| ------------- | -------- | -------- | ---------------------------------------------- | ------------------------------------------------------------------ |
-| `modelValue`  | `string` |          | `''`                                           | The note text (v-model).                                           |
-| `placeholder` | `string` |          | `() =&gt; t('nextcloud-vue', 'Write a note…')` | Placeholder shown while the box is empty.                          |
-| `label`       | `string` |          | `() =&gt; t('nextcloud-vue', 'Note')`          | Accessible name of the note box; not shown.                        |
-| `register`    | `string` |          | `''`                                           | Register slug of the record the note belongs to, for image upload. |
-| `schema`      | `string` |          | `''`                                           | Schema slug of the record.                                         |
-| `objectId`    | `string` |          | `''`                                           | Id of the record.                                                  |
-| `apiBase`     | `string` |          | `'/apps/openregister/api'`                     | Base URL of the OpenRegister API.                                  |
+| Name             | Type                                                                             | Required | Default                                        | Description                                                                                                                                                                                                                |
+| ---------------- | -------------------------------------------------------------------------------- | -------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`     | `string`                                                                         |          | `''`                                           | The note text (v-model).                                                                                                                                                                                                   |
+| `placeholder`    | `string`                                                                         |          | `() =&gt; t('nextcloud-vue', 'Write a note…')` | Placeholder shown while the box is empty.                                                                                                                                                                                  |
+| `label`          | `string`                                                                         |          | `() =&gt; t('nextcloud-vue', 'Note')`          | Accessible name of the note box; not shown.                                                                                                                                                                                |
+| `register`       | `string`                                                                         |          | `''`                                           | Register slug of the record the note belongs to, for image upload.                                                                                                                                                         |
+| `schema`         | `string`                                                                         |          | `''`                                           | Schema slug of the record.                                                                                                                                                                                                 |
+| `objectId`       | `string`                                                                         |          | `''`                                           | Id of the record.                                                                                                                                                                                                          |
+| `apiBase`        | `string`                                                                         |          | `'/apps/openregister/api'`                     | Base URL of the OpenRegister API.                                                                                                                                                                                          |
+| `templateSource` | `{url: string, params?: object, label?: string, placeholder?: string}&#124;null` |          | `null`                                         | Where note templates come from: `{ url, params?, label?, placeholder? }`. `url` answers a list of `{ id, name, body }` (`results`, `items` or a bare array); `@objectId` in `params` is the record's id. Null offers none. |
 
 ### Events
 

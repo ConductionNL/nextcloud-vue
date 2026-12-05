@@ -52,6 +52,7 @@ Pass pre-translated labels when your app handles i18n:
 | `collapsible` | Boolean | | `false` | Whether the card supports collapse/expand |
 | `chromeless` | Boolean | | `false` | Render the notes body without the surrounding `CnDetailCard`. Set it where the surface already supplies the card and the title, such as a tab panel whose open tab names the panel; leaving the card on there nests a card inside a card and shows the label twice. |
 | `composer` | String | | `'inline'` | Where the add form lives. `inline` keeps it open above the notes; `button` puts it behind an **Add note** button in the card's header (the DqTaak board) and closes it once the note is saved. A reply opens it either way. A chromeless card keeps it inline. From a manifest: `"props": { "composer": "button" }` on the `notes` integration widget. |
+| `templateSource` | Object | | `null` | Where note templates come from, handed to the composer: `{ url, params?, label?, placeholder? }` (`@objectId` in `params` is the record's id). A picked template fills an empty note. From a manifest: `"props": { "templateSource": { "url": "/apps/myapp/api/templates/note", "params": { "case": "@objectId" } } }` on the `notes` integration widget. |
 | `titleLabel` | String | | `'Notes'` | Card title |
 | `addNoteLabel` | String | | `'Add note'` | Submit button label |
 | `addNotePlaceholder` | String | | `'Write a note...'` | Textarea placeholder |

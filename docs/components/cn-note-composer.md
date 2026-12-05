@@ -23,6 +23,7 @@ The shared input for writing a note, used by `CnNotesTab` (the sidebar Notes tab
 | `schema` | String | `''` | Schema slug of the record. |
 | `objectId` | String | `''` | Id of the record. |
 | `apiBase` | String | `/apps/openregister/api` | Base URL of the OpenRegister API. |
+| `templateSource` | Object | `null` | Where note templates come from: `{ url, params?, label?, placeholder? }`. `url` answers a list of `{ id, name, body }`; `@objectId` in `params` is the record's id. A template select sits above the box, and a picked template fills the note only while it is empty. It hides itself when there are no templates. |
 
 ## Events
 
