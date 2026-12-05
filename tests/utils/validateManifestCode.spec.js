@@ -57,3 +57,31 @@ describe('validateManifestV2: maker code', () => {
 		expect(validateManifestV2(manifest([codePage({ config: { code: { ...CODE, src: 'https://evil.example' } } })])).valid).toBe(false)
 	})
 })
+
+describe('validateManifestV2: expressions', () => {
+	const form = (field) => ({ id: 'f', route: '/f', type: 'form', title: 'Form', config: { fields: [{ key: 'total', type: 'number', label: 'Total', ...field }] } })
+	const index = (column) => ({ id: 'l', route: '/l', type: 'index', title: 'List', config: { register: 'r', schema: 's', columns: [{ key: 'total', label: 'Total', ...column }] } })
+
+	it('accepts expressionDefault and visibleWhen.expression on a form field', () => {
+		expect(validateManifestV2(manifest([form({ expressionDefault: 'values.amount * values.price' })])).errors).toEqual([])
+		expect(validateManifestV2(manifest([form({ visibleWhen: { expression: 'values.amount > 10' } })])).errors).toEqual([])
+		expect(validateManifestV2(manifest([form({ visibleWhen: { field: 'total', op: 'gt', value: 10 } })])).errors).toEqual([])
+	})
+
+	it('refuses an empty expression and an expression beside a local condition', () => {
+		expect(validateManifestV2(manifest([form({ expressionDefault: '' })])).valid).toBe(false)
+		expect(validateManifestV2(manifest([form({ visibleWhen: { expression: 'x', field: 'amount' } })])).valid).toBe(false)
+	})
+
+	it('refuses visibleWhen.expression outside a form field', () => {
+		const widget = codeWidget({ widgetKey: 'data', code: undefined, visibleWhen: { expression: 'row.a' } })
+		delete widget.code
+		expect(validateManifestV2(manifest([detail([widget])])).valid).toBe(false)
+	})
+
+	it('accepts a text expression column and refuses any other value', () => {
+		expect(validateManifestV2(manifest([index({ expression: 'row.amount * row.price' })])).errors).toEqual([])
+		const result = validateManifestV2(manifest([index({ expression: 3 })]))
+		expect(result.errors).toEqual(expect.arrayContaining([expect.stringContaining('column "total" on page "l" needs its expression as non-empty text')]))
+	})
+})

@@ -289,6 +289,15 @@ export function validateManifestV2(manifest, options = {}) {
 					errors.push(`pages[${pIndex}]/config/code: page "${page.id}" declares both component and code; choose one`)
 				}
 			}
+			// An expression column computes its value in the evaluator frame: the
+			// expression is text, never anything else.
+			if (config && Array.isArray(config.columns)) {
+				config.columns.forEach((column, cIndex) => {
+					if (isPlainObject(column) && column.expression !== undefined && (typeof column.expression !== 'string' || column.expression.trim() === '')) {
+						errors.push(`pages[${pIndex}]/config/columns[${cIndex}]/expression: column "${column.key || cIndex}" on page "${page.id}" needs its expression as non-empty text`)
+					}
+				})
+			}
 			const lists = [['widgets', page.widgets], ['config/widgets', config && config.widgets]]
 			for (const [where, list] of lists) {
 				if (!Array.isArray(list)) {
