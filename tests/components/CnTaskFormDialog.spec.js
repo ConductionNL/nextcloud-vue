@@ -47,6 +47,8 @@ async function mountDialog(propsData) {
 			CnFormDialog: FormDialogStub,
 			CnTaskFormFields: false,
 			NcDialog: { template: '<div class="nc-dialog"><slot /><slot name="actions" /></div>' },
+			// dialog-shell 2.5: the component renders through CnDialog.
+			CnDialog: { template: '<div class="nc-dialog"><slot /><slot name="actions" /></div>' },
 			NcNoteCard: { template: '<div class="note"><slot /></div>' },
 			NcButton: { props: ['disabled'], template: '<button :disabled="disabled"><slot /></button>' },
 			NcTextField: { props: ['label', 'helperText', 'disabled'], template: '<div class="field" :data-label="label" :data-disabled="disabled">{{ helperText }}</div>' },
