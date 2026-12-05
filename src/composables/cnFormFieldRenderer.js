@@ -411,6 +411,7 @@ export function cnRenderFormField({ field, value, values, onInput, t, error, com
 			props: {
 				modelValue: locationValue(field, value, values || {}),
 				auto: field.auto === true,
+				coordinates: true,
 			},
 			listeners: {
 				'update:modelValue': (next) => onInput(next),
