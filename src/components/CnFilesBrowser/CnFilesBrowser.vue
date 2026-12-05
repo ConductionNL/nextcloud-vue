@@ -1656,7 +1656,7 @@ export default {
 		 * the root itself (the board look draws no trail there).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/board-files-root-crumb/specs/board-files-root-crumb/spec.md#requirement-the-board-files-bar-draws-no-trail-at-the-root
+		 * @spec openspec/specs/board-files-root-crumb/spec.md#requirement-the-board-files-bar-draws-no-trail-at-the-root
 		 */
 		atRoot() {
 			const root = stripTrailingSlashes(String(this.rootPath || '/')) || '/'
