@@ -2328,7 +2328,7 @@ export default {
 		 * @param {unknown} item The entry.
 		 * @param {object} spec The field.
 		 * @return {unknown}
-		 * @spec openspec/changes/organisation-page-template/specs/facts-widget/spec.md#requirement-a-list-fact-can-write-each-entry-from-a-template
+		 * @spec openspec/specs/facts-widget/spec.md
 		 */
 		listItem(item, spec) {
 			if (!item || typeof item !== 'object') {
