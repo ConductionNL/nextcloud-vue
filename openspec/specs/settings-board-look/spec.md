@@ -96,3 +96,14 @@ CnAdminSettingsShell SHALL provide the look it resolves (its own `look` prop, el
 - **GIVEN** CnAdminSettingsShell with no `look` and no provided `cnLook`
 - **WHEN** it renders
 - **THEN** the version card draws the Nextcloud look, as before
+
+### Requirement: An admin page reads in the user's language without the app registering
+
+CnAdminSettingsShell and CnVersionInfoCard SHALL register the library's translation catalogue for the current language
+when the page has not registered it yet. A page that already registered it SHALL not register it again.
+
+#### Scenario: A Dutch admin page whose entry never registered the catalogue
+
+- **GIVEN** a Dutch user and an admin entry that never calls `registerTranslations()`
+- **WHEN** the shell and its version card render
+- **THEN** the version card reads "Naam van de app", "Bijgewerkt" and the footer "Ondersteuning"
