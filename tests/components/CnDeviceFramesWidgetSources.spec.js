@@ -7,7 +7,7 @@
  * offline status line names the time of the last synchronisation
  * ("Offline · gesynchroniseerd om 07:42", `syncedFrom` + `offlineSyncedText`).
  *
- * @spec openspec/changes/device-frames-read-title-and-sync-time/specs/device-frames-read-title-and-sync-time/spec.md
+ * @spec openspec/specs/device-frames-widget/spec.md
  */
 jest.mock('@nextcloud/auth', () => ({ __esModule: true, getCurrentUser: () => ({ uid: 'pieter' }), getCurrentUserGroups: () => [] }))
 jest.mock('../../src/utils/boardReferenceColumns.js', () => ({ __esModule: true, fetchReferenceObjects: jest.fn() }))
