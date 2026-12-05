@@ -25,3 +25,10 @@ the rows. Rows stay 8px apart.
 - **GIVEN** the DqTenant "Inrichten" card with its progress bar
 - **WHEN** it renders
 - **THEN** the bar starts 14px under the title, the first row 14px under the bar, and the card is 175px tall
+
+### Requirement: A record list tonal pill keeps the primary tint in the board look
+
+In the board look a record list's tonal action SHALL be painted with the primary light colour and its light-text ink as read on the list.
+
+#### Scenario: plan what follows
+- **THEN** "Vervolg plannen" reads on the primary tint
