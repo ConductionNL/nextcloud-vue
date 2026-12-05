@@ -270,7 +270,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    its options (DqDocumentGenereren, DqVolgendeStap, DqInstellen,
    DqZaakSamenwerken); CnChoiceCards sets 8 (r32 Genereren rows 3 and 4 4-5px
    high).
-   @spec openspec/changes/board-dialog-choice-rows-10/specs/board-dialog-choice-rows-10/spec.md#requirement-a-board-dialogs-choice-rows-stand-10px-apart */
+   @spec openspec/specs/board-dialog-choice-rows-10/spec.md#requirement-a-board-dialogs-choice-rows-stand-10px-apart */
 .cn-dialog-board .cn-choice-cards .cn-choice-cards__rows {
 	gap: 10px;
 }
