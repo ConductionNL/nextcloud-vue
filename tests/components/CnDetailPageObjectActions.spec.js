@@ -57,3 +57,34 @@ describe('CnDetailPage actionsFrom', () => {
 		expect(off.vm.objectActionEntries).toEqual([])
 	})
 })
+
+describe('CnDetailPage macro next', () => {
+	it('steps to the next record on next and says so to the host', () => {
+		const push = jest.fn()
+		const w = shallowMount(CnDetailPage, {
+			props: { title: 'Case', register: 'dossiq', schema: 'case', objectId: 'c-7', objectStore: makeStore({ id: 'c-7' }), listNavigation: { available: true, isFirst: false, isLast: false }, nextTo: { name: 'case', params: { id: 'c-8' } } },
+			global: { mocks: { $router: { push } } },
+		})
+
+		w.vm.onActionNext({ next: 'next', action: 'close-and-notify', objectId: 'c-7' })
+
+		expect(w.emitted('action-next')[0][0]).toEqual({ next: 'next', action: 'close-and-notify', objectId: 'c-7' })
+		expect(w.emitted('next-record')).toHaveLength(1)
+		expect(push).toHaveBeenCalledWith({ name: 'case', params: { id: 'c-8' } })
+	})
+
+	it('leaves list to the host and ignores another record\'s run', () => {
+		const push = jest.fn()
+		const w = shallowMount(CnDetailPage, {
+			props: { title: 'Case', register: 'dossiq', schema: 'case', objectId: 'c-7', objectStore: makeStore({ id: 'c-7' }), listNavigation: { available: true, isFirst: false, isLast: true } },
+			global: { mocks: { $router: { push } } },
+		})
+
+		w.vm.onActionNext({ next: 'list', action: 'close-and-notify', objectId: 'c-7' })
+		w.vm.onActionNext({ next: 'next', action: 'close-and-notify', objectId: 'other' })
+
+		expect(w.emitted('action-next')).toHaveLength(1)
+		expect(w.emitted('next-record')).toBeUndefined()
+		expect(push).not.toHaveBeenCalled()
+	})
+})

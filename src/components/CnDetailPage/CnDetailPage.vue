@@ -1699,6 +1699,7 @@ function isDefaultColumnOpts(opts) {
  * and an app's own dialog emits it after a successful write.
  */
 const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
+const OBJECT_ACTION_NEXT_CHANNEL = 'cn:object-action:next'
 
 /** Header-action roles that change the record, off while the record refuses updates. */
 const EDIT_ROLES = ['edit', 'update']
@@ -3885,6 +3886,7 @@ export default {
 		 * is `{ event, to }`.
 		 */
 		'next-record',
+		'action-next',
 		/** The reader asked for the previous record of that same list. Payload as `next-record`. */
 		'previous-record',
 		/** The page's declared primary action was pressed. Payload is the declaration. */
@@ -7369,6 +7371,9 @@ export default {
 		// widgets are bound to it.
 		this._onPageRefresh = (payload) => this.onPageRefreshBus(payload)
 		subscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
+		// A macro run that says where to go next (macro-flows-with-next-item).
+		this._onActionNext = (payload) => this.onActionNext(payload)
+		subscribe(OBJECT_ACTION_NEXT_CHANNEL, this._onActionNext)
 	},
 
 	updated() {
@@ -7381,6 +7386,10 @@ export default {
 		if (this._onPageRefresh) {
 			unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
 			this._onPageRefresh = null
+		}
+		if (this._onActionNext) {
+			unsubscribe(OBJECT_ACTION_NEXT_CHANNEL, this._onActionNext)
+			this._onActionNext = null
 		}
 		if (this.hasExternalSidebar) {
 			this.objectSidebarState.active = false
@@ -7745,6 +7754,33 @@ export default {
 		// Expose the shared grid helpers to the template (grid mode + auto-body).
 		cnGridCellStyle,
 		hasGridRow,
+
+		/**
+		 * Follow a macro run's `next`: `next` steps to the next record of the
+		 * list the reader came from, as the next-record control would, and
+		 * every answer is emitted as `action-next` so a host can take `list`
+		 * (back to its list) or a `next` on the last record.
+		 *
+		 * @param {{next: string, action: string, objectId: string}} payload The run's answer.
+		 * @spec openspec/changes/macro-flows-with-next-item/specs/flow-engine/spec.md#requirement-a-manual-trigger-declares-where-the-person-goes-next
+		 */
+		onActionNext(payload) {
+			if (!payload || (payload.objectId && String(payload.objectId) !== String(this.objectId ?? payload.objectId))) {
+				return
+			}
+			/**
+			 * @event action-next A macro run answered where the reader goes next: `next` (the page steps to the next record itself when it can) or `list`.
+			 * @type {{next: 'next'|'list', action: string, objectId: string}}
+			 */
+			this.$emit('action-next', payload)
+			const nav = this.listNavigation
+			if (payload.next === 'next' && nav && nav.available && !nav.isLast) {
+				this.onListStep('next-record', this.nextTo || null, undefined)
+				if (this.nextTo && this.$router) {
+					this.$router.push(this.nextTo)
+				}
+			}
+		},
 
 		/**
 		 * Emit a list step. When the control is a link it has navigated

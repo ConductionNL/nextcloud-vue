@@ -335,6 +335,7 @@ The tabless address is corrected with `replace`, not `push`, so the back button 
 | `widget-config-change` | `object \| null` | A body-grid widget's config was saved via the cog editor (the widget def), or the widget was removed (`null`). |
 | `next-record` | `{ event, to }` \| none | The reader asked for the next record of the list this one was opened from. With `nextTo` set the link has navigated already and the payload is `{ event, to }`; without it there is no payload and the host steps. |
 | `previous-record` | `{ event, to }` \| none | The reader asked for the previous record of that same list. Payload as `next-record`, keyed on `previousTo`. |
+| `action-next` | `{ next, action, objectId }` | A macro run on this record (an `object-action` whose OpenRegister flow declares `next`) answered `next` or `list`. On `next` the page also steps to the next record of the list, as `next-record` does, when there is one; `list` and a `next` on the last record are left to the host. |
 | `primary-action` | `object` | The declared primary action was pressed. Payload is the declaration. |
 | `tab-change` | `string` | The active tab changed. Fires whether or not `tabInAddress` is set. |
 
