@@ -44,7 +44,9 @@ export const FLOW_TASKS_URL = '/apps/openregister/api/flow-tasks'
 // `openFirst` asks open tasks before finished ones, a sort the engine applies.
 // `_search` narrows to the tasks whose title or description holds the term,
 // in the datastore (openregister flow-tasks, the inbox's search term).
-const ALLOWED_PARAMS = ['scope', 'state', 'isTerminal', 'priority', 'kind', 'overdue', 'dueAfter', 'dueBefore', 'objectUuid', 'sort', 'openFirst', 'limit', 'offset', '_search']
+// `flow` and `node`: the tasks the runs of one flow raised, and those of one
+// of its nodes (openregister tasks-progress-report, the report's task links).
+const ALLOWED_PARAMS = ['scope', 'state', 'isTerminal', 'priority', 'kind', 'overdue', 'dueAfter', 'dueBefore', 'objectUuid', 'flow', 'node', 'sort', 'openFirst', 'limit', 'offset', '_search']
 
 /**
  * The flat body `POST /api/flow-tasks` takes for a task on a record.
