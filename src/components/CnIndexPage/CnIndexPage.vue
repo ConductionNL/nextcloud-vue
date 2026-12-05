@@ -1043,6 +1043,20 @@
 							:watching="row['@self'].watching === true" />
 					</template>
 
+					<!-- Count columns (`countFrom`): the row's count as a pill, "None" for 0. A consumer slot wins. -->
+					<template
+						v-for="col in rowCountColumns"
+						#[`column-${col.key}`]="{ row }">
+						<span
+							v-if="rowCountOf(col, row) !== undefined && rowCountOf(col, row) !== null"
+							:key="col.key"
+							class="cn-index-page__row-count"
+							:class="{ 'cn-index-page__row-count--none': rowCountOf(col, row) === 0 }"
+							data-testid="cn-row-count">
+							{{ rowCountOf(col, row) === 0 ? t('nextcloud-vue', 'None') : rowCountOf(col, row) }}
+						</span>
+					</template>
+
 					<!-- Pass through column slots -->
 					<template
 						v-for="col in slotColumns"
@@ -1685,6 +1699,7 @@ import { availableRowActions, DEFAULT_ROW_ACTION_FIELD, refusalReasonFor, undecl
 import { isRowActionVisible, rowActionPayload } from '../../utils/rowActionItem.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
 import { compileRowClass } from '../../utils/rowClassRules.js'
+import { countColumnsOf, fillRowTokens } from '../../utils/rowCountColumns.js'
 import { DEFAULT_ROW_INDICATOR_CAP } from '../../utils/rowIndicators.js'
 import { buildRouteQueryFromViewState, buildViewCreatePayload, defaultFilterViews, extractViewState, extractViewStateFromRouteQuery, normalizeSharedWith, pageOffersSavedViews, savedViewScope, schemaSlug, viewAccess, viewMatchesScope } from '../../utils/savedViewHelpers.js'
 import { savedViewIcon } from '../../utils/savedViewMenu.js'
@@ -5532,6 +5547,8 @@ export default {
 
 	data() {
 		return {
+			/** Per-row counts of the `countFrom` columns, by column key and row key (null: unreadable). */
+			rowCounts: {},
 			/** Bulk jobs still writing after their dialog closed. */
 			runningBulkJobs: [],
 			/** The interval that re-reads `runningBulkJobs`, or null. */
@@ -5727,6 +5744,30 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The rendered columns that count related objects per row (`countFrom`),
+		 * without the ones a consumer `#column-<key>` slot draws.
+		 *
+		 * @return {Array<object>}
+		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-list-column-can-count-related-objects-per-row
+		 */
+		rowCountColumns() {
+			return countColumnsOf(this.renderedColumns).filter((col) => !this.slotColumns.includes(col.key))
+		},
+
+		/**
+		 * What the per-row counts depend on: the counting columns and the visible rows.
+		 *
+		 * @return {string}
+		 */
+		rowCountRequest() {
+			if (this.rowCountColumns.length === 0) {
+				return ''
+			}
+			const rows = (this.displayObjects || []).map((row) => this.rowCountKey(row))
+			return JSON.stringify([this.rowCountColumns.map((col) => [col.key, col.countFrom]), rows])
+		},
+
 		/**
 		 * The `requiredFields` for the form's schema: the list as given, or the
 		 * entry of a per-schema map under the schema's slug or id.
@@ -10989,6 +11030,15 @@ export default {
 	},
 
 	watch: {
+		/** The visible page or the counting columns changed: count the rows again. */
+		rowCountRequest: {
+			handler() {
+				this.loadRowCounts()
+			},
+
+			immediate: true,
+		},
+
 		/**
 		 * Another segment pressed: keep it in the route and fetch again, the
 		 * quick-filter tab staying as it is.
@@ -11620,6 +11670,69 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The key of one row in `rowCounts`.
+		 *
+		 * @param {object} row The row.
+		 * @return {string} Its key.
+		 */
+		rowCountKey(row) {
+			const self = row && row['@self'] ? row['@self'] : {}
+			return String(row?.[this.rowKey] ?? self.id ?? row?.id ?? row?.uuid ?? '')
+		},
+
+		/**
+		 * One row's count for a `countFrom` column: a number, null when it could
+		 * not be read, undefined while unread.
+		 *
+		 * @param {object} col The column.
+		 * @param {object} row The row.
+		 * @return {number|null|undefined} The count.
+		 */
+		rowCountOf(col, row) {
+			return this.rowCounts[`${col.key}|${this.rowCountKey(row)}`]
+		},
+
+		/**
+		 * Count every `countFrom` column for the visible rows only, as one batch.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-list-column-can-count-related-objects-per-row
+		 */
+		async loadRowCounts() {
+			const columns = this.rowCountColumns
+			if (columns.length === 0) {
+				return
+			}
+			const keys = []
+			const lists = []
+			for (const row of this.displayObjects || []) {
+				for (const col of columns) {
+					const key = `${col.key}|${this.rowCountKey(row)}`
+					const filter = fillRowTokens(col.countFrom.filter, row)
+					if (filter === null || key in this.rowCounts) {
+						continue
+					}
+					keys.push(key)
+					lists.push({ register: col.countFrom.register, schema: col.countFrom.schema, filter })
+				}
+			}
+			if (lists.length === 0) {
+				return
+			}
+			let totals = []
+			try {
+				totals = await fetchListTotals(lists)
+			} catch {
+				totals = []
+			}
+			const next = { ...this.rowCounts }
+			keys.forEach((key, i) => {
+				next[key] = typeof totals[i] === 'number' ? totals[i] : null
+			})
+			this.rowCounts = next
+		},
+
 		/**
 		 * The segment switch pressed another entry.
 		 *

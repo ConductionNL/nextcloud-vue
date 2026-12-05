@@ -826,3 +826,21 @@
 	color: var(--color-primary-element);
 	text-decoration: underline;
 }
+
+/* A `countFrom` column: the row's count as a pill ("Lopende zaken 3"); "None" quieter. */
+.cn-index-page__row-count {
+	display: inline-block;
+	min-width: 24px;
+	padding: 0 8px;
+	border-radius: var(--border-radius-pill);
+	background-color: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+	font-size: 0.9em;
+	line-height: 22px;
+	text-align: center;
+}
+
+.cn-index-page__row-count--none {
+	background-color: transparent;
+	color: var(--color-text-maxcontrast);
+}

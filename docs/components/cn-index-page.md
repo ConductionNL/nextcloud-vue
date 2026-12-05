@@ -276,6 +276,15 @@ draws no column, so its cards land in "Elsewhere"; `closed` starts the column
 folded; `label` is an i18n key. A column field with a `source` or `kind: values`
 ignores `states`.
 
+### A column that counts related objects per row
+
+A column with `countFrom` (`{ register, schema, filter }`) shows, for each visible row, how many objects of that list point at the row. `@row.<field>` in the filter is the row's own field (`@row.id`, `@row.@self.id`). The count shows as a pill, and a row with none shows "None" (translated: "Geen"). Only the visible page is counted, in one batch request; a row whose token has no value is not counted. A consumer `#column-<key>` slot for the same column wins.
+
+```json
+{ "key": "openCases", "label": "Lopende zaken",
+  "countFrom": { "register": "zaken", "schema": "case", "filter": { "requester": "@row.id", "status[ne]": "closed" } } }
+```
+
 ### Columns from a referenced field
 
 A case's `status` is often not an enum. It is a reference to a statusType row,
