@@ -713,6 +713,38 @@ A field declaring `referenceType: nextcloud-user` SHALL show the user's display 
 
 ---
 
+### Requirement: A name lookup the server answered is remembered even when it names the id
+
+A user or group display-name lookup whose request the server answered SHALL be remembered in the tab like a found name,
+also when the answer is the id itself: a group or user whose display name equals its id, and a user lookup sent at once
+that the autocomplete answers without a match. A lookup whose request failed SHALL NOT be remembered, so the next load
+asks again.
+
+#### Scenario: dossiq Cases with a group named by its id
+
+- GIVEN a Cases list whose Team column shows the group `dossiq-sociaal-domein`, whose display name is its id
+- AND an assignee `rbac-editor` that is not a Nextcloud user
+- WHEN the page is loaded a second time within five minutes in the same tab
+- THEN no `core/autocomplete/get` request is sent for either id
+- AND the cells show the ids, as on the first load
+
+#### Scenario: The lookup failed
+
+- GIVEN the autocomplete request for a user answers 500
+- WHEN the page is loaded again
+- THEN the user is looked up again
+
+### Requirement: A date reads in the user's Nextcloud locale
+
+A date or number the library formats SHALL be written in the locale the user chose in Nextcloud. The browser's locale SHALL only apply when Nextcloud names none.
+
+#### Scenario: A Dutch user in an English browser
+- **GIVEN** a user whose Nextcloud locale is nl_NL, in a browser set to en-US
+- **WHEN** a data widget shows the date 2026-10-15
+- **THEN** it SHALL read "15-10-2026"
+
+@e2e exclude Formatting is asserted in tests/utils/userLocale.spec.js against the real Intl; an e2e run cannot set the browser and the Nextcloud locale apart.
+
 ### Requirement: A date, number or list formatter is built once per locale and options
 
 The library SHALL build an `Intl.DateTimeFormat`, `Intl.RelativeTimeFormat` or `Intl.ListFormat` once per locale and
@@ -818,3 +850,16 @@ cell widget and a column formatter SHALL still win.
 - **CSS** -- `cn-` prefix on all classes, Nextcloud CSS variables for theming (never `--nldesign-*` directly)
 - **WCAG AA** -- Semantic HTML table elements (`<table>`, `<thead>`, `<th>`, etc.); NcCheckboxRadioSwitch for accessible checkboxes; label/for bindings on pagination page size selector; color is never the sole status indicator (text always present)
 - **Consumer apps** -- OpenRegister, OpenCatalogi, Dossiq, Pipelinq, Launchpad all depend on these components via `@conduction/nextcloud-vue`
+
+### Requirement: A date cell's variant colour can be set from a surrounding element
+
+A date cell that matched a `variantWhen` rule SHALL take its colour from `--cn-cell-date-<variant>-color`
+(`success`, `warning`, `error`) when set, and from the Nextcloud text colour of that variant otherwise.
+
+#### Scenario: Not set
+- **GIVEN** a date cell whose rule resolved to `warning` and no `--cn-cell-date-warning-color` on any ancestor
+- **THEN** it is drawn in `var(--color-text-warning)`, as before
+
+#### Scenario: Set on the widget
+- **GIVEN** a widget whose `styleConfig.cssVars` sets `--cn-cell-date-warning-color: #f56600`
+- **THEN** its warning date cells, and their marker dots, are drawn in #f56600

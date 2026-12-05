@@ -95,7 +95,7 @@ describe('CnIndexPage count values', () => {
 
 describe('CnIndexPage count values over the whole list (unfiltered)', () => {
 	/**
-	 * @spec openspec/changes/footer-unfiltered-total/specs/index-page/spec.md#requirement-a-count-value-can-ignore-the-users-filters-and-fill-the-footer-note
+	 * @spec openspec/specs/index-page/spec.md#requirement-a-count-value-can-ignore-the-users-filters-and-fill-the-footer-note
 	 */
 	it('reads an unfiltered value under the page filter only, not the active filters', async () => {
 		fetchAggregateValue.mockClear()

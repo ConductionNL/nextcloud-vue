@@ -274,7 +274,7 @@ function hasProperties(schema) {
  * that is a path (`a.b`) or a metadata field (`@self`, `_id`) gets none,
  * because OpenRegister does not filter those by that name.
  *
- * @spec openspec/changes/audit-round-lib-fixes/specs/cn-data-table/spec.md
+ * @spec openspec/specs/cn-data-table/spec.md
  * @param {object} column The column definition.
  * @param {object} base The shared part of the definition.
  * @return {object|null} The filter definition.

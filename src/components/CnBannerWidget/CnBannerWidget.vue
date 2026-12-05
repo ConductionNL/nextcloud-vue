@@ -545,7 +545,7 @@ export default {
 		 * with no `endpoint` or `source`), which is then the card's subject.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-banner-can-read-the-pages-record
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-banner-can-read-the-pages-record
 		 */
 		isLocalCondition() {
 			const cond = this.resolvedVisibleWhen
@@ -928,7 +928,7 @@ export default {
 		 * @param {string} written The text as written.
 		 * @param {string} key The content key holding the fallback.
 		 * @return {string} The text to show.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-banner-can-read-the-pages-record
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-banner-can-read-the-pages-record
 		 */
 		withFallback(filled, written, key) {
 			if (filled !== '' || !written) {

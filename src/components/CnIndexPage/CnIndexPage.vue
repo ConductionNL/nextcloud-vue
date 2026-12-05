@@ -1011,6 +1011,7 @@
 					:selectable="selectable && !takeAlongActive"
 					:hideHeader="hideTableHeader"
 					:fitWidth="fitWidth"
+					:stackOnNarrow="stackOnNarrow"
 					:rowClickToView="rowClickOpens"
 					:rowClickRoute="rowLinkRoute"
 					:selectedIds="internalSelectedIds"
@@ -2471,7 +2472,7 @@ export default {
 		 * the `cn:page:notice` event-bus channel, join them.
 		 *
 		 * @type {Array<object>}
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
 		 */
 		notices: {
 			type: Array,
@@ -2672,7 +2673,7 @@ export default {
 		 * table says "gesorteerd op termijn" (DqWerkbord, DqZaken). A view it
 		 * does not name keeps `countText`; a scope's own `countText` comes first.
 		 *
-		 * @spec openspec/changes/count-text-per-view/specs/index-page/spec.md#requirement-the-count-line-can-differ-per-view
+		 * @spec openspec/specs/index-page/spec.md#requirement-the-count-line-can-differ-per-view
 		 */
 		countTextByView: {
 			type: Object,
@@ -3476,6 +3477,18 @@ export default {
 		fitWidth: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Draw the table's rows as cards when the table is narrower than
+		 * 600px (manifest `config.stackOnNarrow`): on a phone, or in a narrow
+		 * split pane. On by default; `false` keeps the table at every width.
+		 *
+		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+		 */
+		stackOnNarrow: {
+			type: Boolean,
+			default: true,
 		},
 
 		/**
@@ -5933,7 +5946,7 @@ export default {
 
 		/**
 		 * @return {Array<object>} The manifest's notices, then the ones this page's actions raised.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
 		 * @spec openspec/specs/card-state-notices/spec.md
 		 */
 		pageNotices() {
@@ -6571,7 +6584,7 @@ export default {
 		 * the server / prop order wins. No-op when `defaultSort` is empty.
 		 *
 		 * @return {object[]}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		displayObjects() {
 			// The pane's saves and this person's own order are applied over
@@ -6590,7 +6603,7 @@ export default {
 		 * each re-deriving it.
 		 *
 		 * @return {object[]}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		sortedObjects() {
 			const spec = this.effectiveDefaultSort
@@ -6608,7 +6621,7 @@ export default {
 		 * Whether this page declares a working split view.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitViewEnabled() {
 			return this.splitView?.enabled === true
@@ -6620,7 +6633,7 @@ export default {
 		 * breakpoint.
 		 *
 		 * @return {'list'|'split'|'detail'}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		/**
 		 * Whether the open record is the page's side column: in the board look
@@ -6649,7 +6662,7 @@ export default {
 		 * the browser would drop.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitPaneWidth() {
 			return normalisePaneWidth(this.splitView?.paneWidth)
@@ -6660,7 +6673,7 @@ export default {
 		 * the list route, so without one it would do nothing.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitCloseVisible() {
 			return this.splitCloseButton && Boolean(this.$router)
@@ -6701,7 +6714,7 @@ export default {
 		 * list ignoring them.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		manualOrderActive() {
 			return this.manualOrder === true
@@ -7255,7 +7268,7 @@ export default {
 		 * Whether the folder pane is drawn: a `folderSidebar` without
 		 * `pane: false`.
 		 *
-		 * @spec openspec/changes/folder-sidebar-pane-off/specs/index-page/spec.md#requirement-a-folder-scope-without-a-pane
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-folder-scope-without-a-pane
 		 * @return {boolean}
 		 */
 		showsFolderPane() {
@@ -7323,7 +7336,7 @@ export default {
 		 * nothing.
 		 *
 		 * @return {{name: string, subtitle: string}|null} The heading, or null on All.
-		 * @spec openspec/changes/folder-heading-parts/specs/index-page/spec.md#requirement-a-group-heading-can-name-what-its-record-carries
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-group-heading-can-name-what-its-record-carries
 		 */
 		scopeHeading() {
 			const cfg = this.folderSidebar
@@ -8955,7 +8968,7 @@ export default {
 		 * when the host listens for `filter-change`; a filter nobody applies
 		 * would be a control that does nothing.
 		 *
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-data-table/spec.md
+		 * @spec openspec/specs/cn-data-table/spec.md
 		 * @return {boolean} True when header filters show.
 		 */
 		tableHeaderFilters() {
@@ -9569,7 +9582,7 @@ export default {
 		 * for built-in defaults. Function-typed handlers (the existing
 		 * runtime path) pass through untouched.
 		 *
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
 		 */
 		mergedActions() {
 			const ctx = {
@@ -10741,7 +10754,7 @@ export default {
 		 * The count line template: a scope's own, else the open view's
 		 * (`countTextByView`), else the page's `countText`.
 		 *
-		 * @spec openspec/changes/count-text-per-view/specs/index-page/spec.md#requirement-the-count-line-can-differ-per-view
+		 * @spec openspec/specs/index-page/spec.md#requirement-the-count-line-can-differ-per-view
 		 * @return {string}
 		 */
 		presentedCountText() {
@@ -11555,7 +11568,7 @@ export default {
 		 *
 		 * @param {string} next The layout now.
 		 * @param {string} previous The layout before it.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitLayout(next, previous) {
 			if (previous === 'detail' && next !== 'detail') {
@@ -11579,7 +11592,7 @@ export default {
 	 * Measure the viewport, follow a resize, and read this person's own
 	 * row order for this list.
 	 *
-	 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+	 * @spec openspec/specs/index-page/spec.md
 	 */
 	mounted() {
 		subscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
@@ -11650,7 +11663,7 @@ export default {
 	/**
 	 * Drop the window listeners and the hoisted sidebar.
 	 *
-	 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+	 * @spec openspec/specs/index-page/spec.md
 	 */
 	beforeUnmount() {
 		unsubscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
@@ -11856,7 +11869,7 @@ export default {
 		 * Show a notice above the list, replacing an earlier answer.
 		 *
 		 * @param {object} notice The notice.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
 		 */
 		addPageNotice(notice) {
 			if (notice && typeof notice === 'object') {
@@ -11868,7 +11881,7 @@ export default {
 		 * A notice raised on the page channel without a `widgetId`.
 		 *
 		 * @param {{notice?: object, widgetId?: string}} payload The event.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
 		 */
 		onPageNoticeEvent(payload) {
 			if (payload && !payload.widgetId) {
@@ -11878,7 +11891,7 @@ export default {
 
 		/**
 		 * @param {object} notice The closed notice.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
 		 */
 		onPageNoticeDismiss(notice) {
 			this.runtimeNotices = this.runtimeNotices.filter((entry) => entry !== notice)
@@ -11996,7 +12009,7 @@ export default {
 		 *
 		 * @param {string} key The filter key.
 		 * @return {boolean}
-		 * @spec openspec/changes/board-folder-scope-outside-card/specs/index-page/spec.md#requirement-the-selected-folder-heads-the-list-from-outside-its-card
+		 * @spec openspec/specs/index-page/spec.md#requirement-the-selected-folder-heads-the-list-from-outside-its-card
 		 */
 		isFolderFilter(key) {
 			const field = this.folderSidebar && this.folderSidebar.filterField
@@ -12563,7 +12576,7 @@ export default {
 		 * not only a reload. Measured rather than read off a media query
 		 * because the breakpoint is the page's own declaration, not a global.
 		 *
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		measureSplitViewport() {
 			if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth)) {
@@ -12630,7 +12643,7 @@ export default {
 		 * all, so the position is held here and put back on the way out.
 		 *
 		 * @param {Event} [event] The scroll event.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onListScroll(event) {
 			const top = event?.target?.scrollTop
@@ -12643,7 +12656,7 @@ export default {
 		 * Put the list back where it was.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		async restoreListScroll() {
 			await this.$nextTick()
@@ -12659,7 +12672,7 @@ export default {
 		 * The list is already mounted and already at row 180, so this is a
 		 * route change and nothing else: no refetch, no remount, no reset.
 		 *
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		closeSplitPane() {
 			/**
@@ -12682,7 +12695,7 @@ export default {
 		 * cases, which is the failure the split view was built to end.
 		 *
 		 * @param {object} saved The saved record.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onSplitPaneSaved(saved) {
 			const id = rowIdOf(saved, this.rowKey) ?? (this.splitId || null)
@@ -12703,7 +12716,7 @@ export default {
 		 * The key this list's manual order is held under.
 		 *
 		 * @return {string} The preference key.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		manualOrderPreferenceKey() {
 			return manualOrderKey(this.manualOrderId || this.objectType || this.schema || 'default')
@@ -12717,7 +12730,7 @@ export default {
 		 * refuses to render because of one is not.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		async loadManualOrder() {
 			if (!this.manualOrder) {
@@ -12740,7 +12753,7 @@ export default {
 		 *
 		 * @param {Array<string>} ids The new order.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		async persistManualOrder(ids) {
 			this.manualOrderIds = ids
@@ -12768,7 +12781,7 @@ export default {
 		 * @param {string} id The row being moved.
 		 * @param {number} delta -1 for up, 1 for down.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		moveRowByHand(id, delta) {
 			return this.persistManualOrder(moveInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, delta))
@@ -12780,7 +12793,7 @@ export default {
 		 * @param {string} id The row being dragged.
 		 * @param {number} toIndex The index it was dropped at.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		dropRowByHand(id, toIndex) {
 			return this.persistManualOrder(dropInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, toIndex))
@@ -13941,7 +13954,7 @@ export default {
 		 * @param {object} entry The entry.
 		 * @param {number} index Its position, for its id.
 		 * @return {object} The control.
-		 * @spec openspec/changes/filter-select-quick-filters-and-sort/specs/index-page/spec.md#requirement-a-filter-select-can-pick-the-quick-filter-or-the-order
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-filter-select-can-pick-the-quick-filter-or-the-order
 		 */
 		quickFilterSelectControl(entry, index) {
 			const tabs = this.tabStripEntries || []
@@ -13964,7 +13977,7 @@ export default {
 		 * @param {object} entry The entry.
 		 * @param {number} index Its position, for its id.
 		 * @return {object} The control.
-		 * @spec openspec/changes/filter-select-quick-filters-and-sort/specs/index-page/spec.md#requirement-a-filter-select-can-pick-the-quick-filter-or-the-order
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-filter-select-can-pick-the-quick-filter-or-the-order
 		 */
 		sortSelectControl(entry, index) {
 			const options = (Array.isArray(entry.options) ? entry.options : [])
@@ -14909,7 +14922,7 @@ export default {
 		 * Used when the loaded schema changes under them.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/cnindexpage-folder-schema/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-cnindexpage-folder-schema/tasks.md#task-3
 		 */
 		resetSelectionAndDialogs() {
 			this.onSelect([])

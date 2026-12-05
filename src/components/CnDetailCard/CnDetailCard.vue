@@ -126,7 +126,7 @@ export default {
 	},
 
 	/**
-	 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+	 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 	 */
 	provide() {
 		// A card inside this one does not draw the widget's header actions again.
@@ -230,7 +230,7 @@ export default {
 		 * The notices this card draws: its own, then the detail host's.
 		 *
 		 * @return {{list: Array<object>, object: object|null, objectId: string|number}} The notices and their record.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		cardNotices() {
 			const provided = this.cnWidgetNotices
@@ -274,7 +274,7 @@ export default {
 		 * A notice was closed: tell the host and the parent.
 		 *
 		 * @param {object} notice The closed notice.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		onNoticeDismiss(notice) {
 			const provided = this.cnWidgetNotices

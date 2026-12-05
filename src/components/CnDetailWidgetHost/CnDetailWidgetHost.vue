@@ -818,7 +818,7 @@ export default {
 	 * injection resolves to null instead of finding a channel that goes nowhere.
 	 *
 	 * @return {object} The narrowed sink, or null.
-	 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+	 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
 	 */
 	provide() {
 		const sink = this.panelActionSink
@@ -1425,7 +1425,7 @@ export default {
 		 * otherwise sit in two.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/integration-leaf-card/specs/integration-leaf-card/spec.md#requirement-a-mount-mode-leaf-can-take-the-library-card
+		 * @spec openspec/specs/integration-leaf-card/spec.md#requirement-a-mount-mode-leaf-can-take-the-library-card
 		 */
 		wrapsMountLeaf() {
 			return !this.isBare && this.isMountIntegration && this.integrationProvider.chrome === 'card'
@@ -1489,7 +1489,7 @@ export default {
 		 * What a header or body action resolves and dispatches with.
 		 *
 		 * @return {object} `{ object, objectId, translate, dispatch }`.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
 		 */
 		actionContext() {
 			return {
@@ -1507,7 +1507,7 @@ export default {
 		 * `visibleWhen`), then what this card's actions answered.
 		 *
 		 * @return {{list: Array<object>, object: object, objectId: string|number, dismiss: Function}} What the card draws.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
 		 */
 		widgetNotices() {
 			const declared = this.widget && Array.isArray(this.widget.notices) ? this.widget.notices : []
@@ -2080,7 +2080,7 @@ export default {
 	},
 
 	/**
-	 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+	 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
 	 */
 	mounted() {
 		this.publishOwnPanelActions()
@@ -2088,7 +2088,7 @@ export default {
 	},
 
 	/**
-	 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+	 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
 	 */
 	beforeUnmount() {
 		unsubscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
@@ -2114,7 +2114,7 @@ export default {
 		 * A notice raised on the page channel for this card (`widgetId`).
 		 *
 		 * @param {{notice?: object, widgetId?: string}} payload The event.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
 		 */
 		onPageNoticeEvent(payload) {
 			const notice = payload && payload.widgetId && this.widget && payload.widgetId === this.widget.id
@@ -2133,7 +2133,7 @@ export default {
 		 * @param {object} action The action.
 		 * @param {object} [extra] Extra dispatch context.
 		 * @return {unknown} The dispatch result.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
 		 */
 		dispatchFromCard(action, extra = {}) {
 			this.runtimeNotices = []
@@ -2174,7 +2174,7 @@ export default {
 		 *
 		 * @param {{link?: object|null, note?: string, action?: {label: string, icon?: string, run: () => unknown}|null, actions?: Array<{label: string, icon?: string, run: () => unknown}>, count?: number, empty?: {name: string, description?: string}|null}} header The header parts.
 		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-record-list-shows-the-objects-that-point-at-this-record
-		 * @spec openspec/changes/integration-leaf-card/specs/integration-leaf-card/spec.md#requirement-a-carded-leaf-reports-its-count-actions-and-empty-state
+		 * @spec openspec/specs/integration-leaf-card/spec.md#requirement-a-carded-leaf-reports-its-count-actions-and-empty-state
 		 */
 		onRendererHeader(header) {
 			const link = header && header.link && typeof header.link === 'object' ? header.link : null

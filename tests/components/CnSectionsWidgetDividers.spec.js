@@ -4,7 +4,7 @@
  *
  * `dividers: false` stacks the sections as strips, with no rule between them.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-sections-can-stack-without-dividers
+ * @spec openspec/specs/record-widgets/spec.md#requirement-sections-can-stack-without-dividers
  */
 import { mount } from '@vue/test-utils'
 import CnSectionsWidget from '../../src/components/CnSectionsWidget/CnSectionsWidget.vue'

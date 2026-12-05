@@ -355,7 +355,7 @@ export default {
 	},
 
 	/**
-	 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+	 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 	 */
 	provide() {
 		return {
@@ -992,7 +992,7 @@ export default {
 		 * The notices this card draws: its own, then the detail host's.
 		 *
 		 * @return {{list: Array<object>, object: object|null, objectId: string|number}} The notices and the record they read.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		cardNotices() {
 			const provided = this.cnWidgetNotices
@@ -1397,7 +1397,7 @@ export default {
 		 * the parent.
 		 *
 		 * @param {object} notice The closed notice.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		onNoticeDismiss(notice) {
 			const provided = this.cnWidgetNotices

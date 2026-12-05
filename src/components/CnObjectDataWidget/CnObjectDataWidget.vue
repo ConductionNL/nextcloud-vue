@@ -1267,7 +1267,7 @@ export default {
 		/**
 		 * CSS grid template for the container.
 		 *
-		 * @spec openspec/changes/data-widget-fixed-columns/specs/object-data-widget/spec.md#requirement-a-data-card-can-keep-its-declared-columns-in-the-board-look
+		 * @spec openspec/specs/object-data-widget/spec.md#requirement-a-data-card-can-keep-its-declared-columns-in-the-board-look
 		 */
 		gridStyle() {
 			// The board look: as many 200px columns as the card has room for,
@@ -2344,7 +2344,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {boolean}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		hasTagPills(field) {
 			const override = this.resolvedOverrides[field.key]
@@ -2356,7 +2356,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {Array<string>}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		tagsOf(field) {
 			const value = field.key in this.dirtyFields ? this.dirtyFields[field.key] : this.fieldValues[field.key]
@@ -2368,7 +2368,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {string}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		tagAddLabel(field) {
 			const override = this.resolvedOverrides[field.key]
@@ -2383,7 +2383,7 @@ export default {
 		 * @param {object} field The field.
 		 * @param {string} tag The tag to remove.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		async removeTag(field, tag) {
 			const next = this.tagsOf(field).filter((entry) => entry !== tag)

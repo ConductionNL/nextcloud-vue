@@ -181,6 +181,7 @@ export default {
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `stackOnPhone` | Boolean | `false` | Under 600px draw every row as a stacked block, one line per cell with its column name; wider screens keep the table. |
+| `stackOnNarrow` | Boolean | `true` | When the table's own box is under 600px, draw every row as a card (naming cell as heading, other cells as label and value lines, selection and row actions inside); follows the container, not the screen. `false` keeps the table; a `fitWidth` table keeps its fitted layout. |
 | `schema` | Object | `null` | JSON Schema with `properties` — enables schema-driven column generation |
 | `columnOverrides` | Object | `{}` | Per-key column overrides when using `schema` mode: `{ key: { width, label, sortable, … } }` |
 | `excludeColumns` | Array | `[]` | Column keys to exclude in schema mode |

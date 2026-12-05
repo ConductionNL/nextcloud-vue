@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils'
  *
  * The board stepper keeps all steps on one row (DqInstellen).
  *
- * @spec openspec/changes/board-stepper-one-line/specs/wizard-dialog/spec.md
+ * @spec openspec/specs/wizard-dialog/spec.md
  */
 import fs from 'fs'
 import path from 'path'

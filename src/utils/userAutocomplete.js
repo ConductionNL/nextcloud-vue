@@ -25,7 +25,7 @@ import { isAnswered, markAnswered, recallName, rememberName } from './remembered
  * sharing, and you do not share with yourself), so a picker backed by it
  * alone cannot assign a task to yourself.
  *
- * @spec openspec/changes/audit-round-lib-fixes/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @return {{id: string, label: string, displayName: string, subline: string}|null} The option.
  */
 function currentUserOption() {
@@ -175,7 +175,7 @@ export async function searchNextcloudGroups(query = '', options = {}) {
  * Put the signed-in user first in a result list when they match the search
  * and the server left them out.
  *
- * @spec openspec/changes/audit-round-lib-fixes/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {Array<object>} options The server's options.
  * @param {string} query The search term.
  * @return {Array<object>} The options, the current user included when they match.
@@ -300,7 +300,7 @@ export function primeNextcloudUser(uid) {
  * the server answered it).
  *
  * @spec openspec/changes/display-names-remembered-per-tab/specs/data-display/spec.md#requirement-a-resolved-display-name-is-remembered-in-the-tab-for-five-minutes
- * @spec openspec/changes/answered-names-remembered/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
+ * @spec openspec/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
  * @param {string} uid The user id.
  * @param {Promise<{id: string, label: string}>} lookup The lookup.
  * @return {Promise<{id: string, label: string}>} The same lookup.

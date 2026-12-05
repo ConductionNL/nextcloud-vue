@@ -266,7 +266,7 @@ let uid = 0
  *   :columns="2" />
  * ```
  *
- * @spec openspec/changes/dq-abstract-forms/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 export default {
 	name: 'CnTransitionInputFields',

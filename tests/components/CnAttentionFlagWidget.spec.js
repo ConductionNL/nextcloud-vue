@@ -6,7 +6,7 @@
  * organisation's assessment on one strip, kept apart. Ported from dossiq's
  * CaseAttentionPanel specs (caseAttentionFlag, caseTabMarkers).
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-carry-an-attention-flag
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-carry-an-attention-flag
  */
 var mockGet = jest.fn()
 var mockPost = jest.fn()

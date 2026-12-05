@@ -1,0 +1,4 @@
+- [x] CnLinksWidget badge padding, radius and line-height variables
+- [x] docs/components/cn-links-widget.md
+- [x] launchpad kvk registratie Werkinstructies sets them after the release
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): data/demo-seed/kvk-boards.json:702-704 badge padding, radius, line-height on Werkinstructies; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

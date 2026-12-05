@@ -125,7 +125,7 @@ export function setReadState(register, schema, id, read) {
  * @param {string} id          Object id.
  * @param {string} subResource The part, as `@self.unreadCounts` names it (`files`, `notes`).
  * @return {Promise<object>} The outcome (see `call`).
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
+ * @spec openspec/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
  */
 export function setSubResourceRead(register, schema, id, subResource) {
 	return call('PUT', interactionUrl(register, schema, id, 'read-state'), { subResource })

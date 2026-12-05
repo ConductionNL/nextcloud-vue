@@ -1,0 +1,4 @@
+- [x] CnLinksWidget: clamp 1–8
+- [x] jest: 8 kept, 12 clamped to 8, 0 to 1, none is 3
+- [x] launchpad kvk seed: one 48-wide "Snel naar" links widget with eight tiles (after a release and lock bump)
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): data/demo-seed/kvk-boards.json:645 "Snel naar", 48 wide, `columns: 8`, eight links; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

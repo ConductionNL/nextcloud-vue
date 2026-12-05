@@ -260,7 +260,7 @@ export default {
 		 * Whether the sections stack with no rule between them.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-sections-can-stack-without-dividers
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-sections-can-stack-without-dividers
 		 */
 		plain() {
 			return !this.cards && this.content?.dividers === false

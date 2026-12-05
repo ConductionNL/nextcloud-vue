@@ -909,7 +909,7 @@ export default {
 	 * What every descendant of this app shell can reach: the manifest,
 	 * the registries, and this person's own preferences.
 	 *
-	 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+	 * @spec openspec/specs/index-page/spec.md
 	 */
 	provide() {
 		// `self` is load-bearing: the returned object exposes `cnManifest` as a
@@ -1068,7 +1068,7 @@ export default {
 			 * continues where the user was (a paused tour, else the saved
 			 * step); "Start over" in the user settings goes back to step 1.
 			 *
-			 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+			 * @spec openspec/specs/cn-walkthrough/spec.md
 			 * @param {string} [tourId] The tour to restart.
 			 * @return {void}
 			 */
@@ -2430,7 +2430,7 @@ export default {
 		 * preferences screen showing it are looking at the same thing.
 		 *
 		 * @return {object} The group from useUserPreferences.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		userPreferences() {
 			return useUserPreferences(this.appId, {
@@ -3116,7 +3116,7 @@ export default {
 		 * Whether the user paused the tour (X, ESC or the dim). A paused tour
 		 * stays hidden across page loads until the user picks "Continue".
 		 *
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {boolean} True while the saved progress is paused.
 		 */
 		walkthroughPaused() {
@@ -4395,7 +4395,7 @@ export default {
 		 * Remember that the user paused the tour, at the step they were on,
 		 * so the next page load keeps it hidden until they pick "Continue".
 		 *
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @param {object} [where] `{ tourId, stepId, index }` from CnWalkthrough.
 		 * @return {void}
 		 */
@@ -4420,7 +4420,7 @@ export default {
 		 * Clear the paused mark when the user continues the tour. The step
 		 * stays; the next step change writes fresh progress anyway.
 		 *
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		unpauseWalkthroughProgress() {

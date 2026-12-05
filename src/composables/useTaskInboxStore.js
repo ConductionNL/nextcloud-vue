@@ -111,7 +111,7 @@ function serverMessage(error) {
  * consumer. Keeping the store internal leaves the HTTP contract in one file
  * should the endpoint move.
  *
- * @spec openspec/changes/cn-tasks-entity-source/specs/cn-tasks-entity-source/spec.md
+ * @spec openspec/specs/cn-tasks-entity-source/spec.md
  */
 export const useTaskInboxStore = defineStore('cnTaskInbox', {
 	state: () => ({
@@ -352,7 +352,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 *
 		 * @return {Promise<void>} Resolves when the rows are in the store.
 		 *
-		 * @spec openspec/changes/cn-tasks-entity-source/specs/cn-tasks-entity-source/spec.md
+		 * @spec openspec/specs/cn-tasks-entity-source/spec.md
 		 */
 		async load(config = {}) {
 			const params = { scope: 'assigned', sort: '-dueAt' }

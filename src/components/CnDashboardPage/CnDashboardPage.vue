@@ -6208,7 +6208,7 @@ export default {
 		 * and nothing listens (`@widget-remove` has no consumer in the library or in
 		 * Buildiq), so Delete was a no-op.
 		 *
-		 * @spec openspec/changes/dashboard-widget-system/specs/dashboard-page/spec.md
+		 * @spec openspec/specs/dashboard-page/spec.md
 		 * @param {object} item Layout item to remove.
 		 */
 		removeWidget(item) {

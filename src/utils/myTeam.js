@@ -126,7 +126,7 @@ let _namePending = null
  * Name where the reader's team name is read: a function answering the
  * team's display name, or null/'' for a reader in no team.
  *
- * @spec openspec/changes/count-line-my-team-name/specs/index-page/spec.md#requirement-the-count-line-can-name-the-readers-team
+ * @spec openspec/specs/index-page/spec.md#requirement-the-count-line-can-name-the-readers-team
  * @param {(() => Promise<string|null>)|null} loader The app's loader, or null to unregister.
  * @return {void}
  */
@@ -140,7 +140,7 @@ export function registerMyTeamNameSource(loader) {
  * Read the team name, once. Resolves to the name, or `''` without a team,
  * without a source, or when the read fails.
  *
- * @spec openspec/changes/count-line-my-team-name/specs/index-page/spec.md#requirement-the-count-line-can-name-the-readers-team
+ * @spec openspec/specs/index-page/spec.md#requirement-the-count-line-can-name-the-readers-team
  * @return {Promise<string>} The name, or ''.
  */
 export function loadMyTeamName() {
@@ -170,7 +170,7 @@ export function loadMyTeamName() {
  * Synchronous, reactive read of the team name: the name, `''` for no team,
  * or `null` while it is read (and starts the read on first use).
  *
- * @spec openspec/changes/count-line-my-team-name/specs/index-page/spec.md#requirement-the-count-line-can-name-the-readers-team
+ * @spec openspec/specs/index-page/spec.md#requirement-the-count-line-can-name-the-readers-team
  * @return {string|null} The name, '' or null.
  */
 export function peekMyTeamName() {
@@ -185,7 +185,7 @@ export function peekMyTeamName() {
  * that holds `{myTeam}` is left out while there is no name; other brackets
  * are kept as written.
  *
- * @spec openspec/changes/count-line-my-team-name/specs/index-page/spec.md#requirement-the-count-line-can-name-the-readers-team
+ * @spec openspec/specs/index-page/spec.md#requirement-the-count-line-can-name-the-readers-team
  * @param {string} text The line.
  * @param {string} name The team name, '' for none.
  * @return {string} The filled line.

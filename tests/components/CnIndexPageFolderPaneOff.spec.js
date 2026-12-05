@@ -6,7 +6,7 @@
  * profile): the case type comes from the deep link and its scope look
  * applies, but no folder pane is drawn.
  *
- * @spec openspec/changes/folder-sidebar-pane-off/specs/index-page/spec.md#requirement-a-folder-scope-without-a-pane
+ * @spec openspec/specs/index-page/spec.md#requirement-a-folder-scope-without-a-pane
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

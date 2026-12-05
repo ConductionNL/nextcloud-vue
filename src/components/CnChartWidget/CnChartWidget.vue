@@ -581,7 +581,7 @@ export default {
 		 * first letter of the first word and of the next capitalised word
 		 * ("Lotte de Graaf" reads LG). False, the default, draws labels only.
 		 *
-		 * @spec openspec/changes/chart-bar-list-avatars/specs/chart-bar-list-avatars/spec.md#requirement-a-bar-list-can-show-an-avatar-per-row
+		 * @spec openspec/specs/chart-bar-list-avatars/spec.md#requirement-a-bar-list-can-show-an-avatar-per-row
 		 */
 		barListAvatars: {
 			type: Boolean,
@@ -1912,7 +1912,7 @@ export default {
 		 * deadline), index-aligned with the grouped rows; null without a flag.
 		 *
 		 * @return {number[]|null}
-		 * @spec openspec/changes/chart-bar-list-flag/specs/chart-bar-list-flag/spec.md#requirement-a-bar-list-can-flag-rows-by-a-second-filter
+		 * @spec openspec/specs/chart-bar-list-flag/spec.md#requirement-a-bar-list-can-flag-rows-by-a-second-filter
 		 */
 		barListFlagged() {
 			const data = this.groupByData

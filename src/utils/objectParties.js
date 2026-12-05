@@ -24,7 +24,7 @@ import { readPath } from './readPath.js'
  * @param {Array<{key: string, label?: string}>} roles The roles the listing declares.
  * @param {Record<string, string>} [roleLabels] The app's words, by key.
  * @return {string} The label.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function roleLabel(key, roles, roleLabels = {}) {
 	if (roleLabels && typeof roleLabels[key] === 'string' && roleLabels[key] !== '') {
@@ -43,7 +43,7 @@ export function roleLabel(key, roles, roleLabels = {}) {
  * @param {Array<object>} parties The role's rows.
  * @param {string|null} primary The primary party's uuid.
  * @return {Array<object>} The rows.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function partiesInOrder(parties, primary) {
 	const rows = Array.isArray(parties) ? parties.filter(Boolean) : []
@@ -62,7 +62,7 @@ export function partiesInOrder(parties, primary) {
  * @param {object|null} listing The `/parties` answer.
  * @param {Record<string, string>} [roleLabels] The app's words for the roles.
  * @return {Array<{key: string, label: string, parties: Array<object>}>} The groups.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function rolesInOrder(listing, roleLabels = {}) {
 	if (!listing || typeof listing !== 'object') {
@@ -87,7 +87,7 @@ export function rolesInOrder(listing, roleLabels = {}) {
  * @param {object} indicator The indicator (`{ key, label, effect }`).
  * @param {object} [labels] The app's words: `verdictPublication`, `verdictSend`, `verdictWarn`.
  * @return {{effect: string, severity: string, label: string, verdict: string}} The verdict.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function indicatorVerdict(indicator, labels = {}) {
 	const effect = String(indicator?.effect || '').trim()
@@ -106,7 +106,7 @@ export function indicatorVerdict(indicator, labels = {}) {
  *
  * @param {Array<object>} parties The party records.
  * @return {Array<object>} The indicators with `party` and `partyName`.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function indicatorsOf(parties) {
 	const found = []
@@ -129,7 +129,7 @@ export function indicatorsOf(parties) {
  *
  * @param {Array<object>|null} rows The role rows.
  * @return {Record<string, string>} The map.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function representedByMap(rows) {
 	const map = {}
@@ -151,7 +151,7 @@ export function representedByMap(rows) {
  * @param {string} identifier The party's uuid.
  * @param {{senderField?: string, recipientsField?: string}} [fields] Where a document names them.
  * @return {{sent: Array<object>, received: Array<object>}} The two lists.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function documentsOfParty(documents, identifier, fields = {}) {
 	const id = String(identifier || '').trim()

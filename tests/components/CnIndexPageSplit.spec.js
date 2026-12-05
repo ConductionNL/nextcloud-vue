@@ -11,7 +11,7 @@
  * that unmounted its list would still render a list and a record, and would
  * still look right in a screenshot.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 
 import { shallowMount } from '@vue/test-utils'

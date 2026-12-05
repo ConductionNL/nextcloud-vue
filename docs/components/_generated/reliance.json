@@ -1479,7 +1479,7 @@
 			"page": "cn-detail-grid"
 		},
 		"CnDetailPage": {
-			"direct": 16,
+			"direct": 17,
 			"transitive": 253,
 			"tier": "heavy",
 			"via": [

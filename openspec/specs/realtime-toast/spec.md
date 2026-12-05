@@ -23,3 +23,14 @@ CnRealtimeToast SHALL poll `source.url` every `interval` ms (default 15000, at l
 ### Requirement: An index page follows changes live
 
 CnIndexPage SHALL take `realtime` (`{ url, interval?, views?, titleTemplate? }`) and SHALL show the toast while its view mode is one of `views` (every view when unset); a change SHALL read the list again.
+
+#### Scenario: A change reads the list again
+
+- **GIVEN** an index page with `realtime` and `views: ["table"]` in the table view
+- **WHEN** a change arrives
+- **THEN** the toast shows and the list is read again
+
+#### Scenario: Another view shows no toast
+
+- **GIVEN** the same page in the cards view
+- **THEN** no toast shows

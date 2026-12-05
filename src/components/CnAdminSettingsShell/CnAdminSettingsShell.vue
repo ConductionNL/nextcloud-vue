@@ -586,7 +586,7 @@ export default {
 		 * ignored while it is on; `tabStorageKey` still fills in when the
 		 * fragment names no tab.
 		 *
-		 * @spec openspec/changes/admin-settings-tab-in-fragment/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
 		 */
 		tabInFragment: {
 			type: Boolean,
@@ -1176,7 +1176,7 @@ export default {
 		 * the `tabQueryKey` query parameter.
 		 *
 		 * @return {string} The tab id, or ''.
-		 * @spec openspec/changes/admin-settings-tab-in-fragment/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
 		 */
 		readTabFromOwnAddress() {
 			return this.tabInFragment ? readTabFromFragment() : readTabFromAddress(this.tabQueryKey)
@@ -1189,7 +1189,7 @@ export default {
 		 * names no tab leaves the open one.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tab-in-fragment/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
 		 */
 		onFragmentChange() {
 			const id = readTabFromFragment() || this.landingTabId || this.tabItems[0]?.id || ''

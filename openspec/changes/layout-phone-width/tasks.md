@@ -22,8 +22,10 @@
   - Container query at 600 px with a ResizeObserver fallback class; `stackOnNarrow: false` keeps the table
   - Selection, row actions, row click and focus work on cards
   - Verify: jest for the fallback class and markup; the phone check for layout
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  - opencatalogi lane, 5 Dec: `stackOnNarrow` (default true) on CnDataTable; a ResizeObserver on the scrollport sets `cn-data-table--narrow` under 600px of the table's own box, styled in `src/css/table.css` (no media query). No CSS container query: `container-type: inline-size` on the scrollport collapses it to zero width inside a shrink-to-fit host (flex item, inline-block, table cell), so the measured class is the mechanism. A `fitWidth` table keeps its fitted layout (narrow-object-table-widgets), and `CnObjectListWidget` keeps its fit-to-card stages unless `content.stackOnNarrow` is true (its widgets are board-drawn tables in dashboard cells).
+- [x] Test
+  - jest `tests/components/CnDataTableNarrow.spec.js` 7/7 (narrow class, labels, title cell, 480 vs 800, opt-out, fitWidth, unmeasured, selection + row actions + row click); Playwright `e2e/data-table-narrow-cards.e2e.js` 3/3 in Chromium (360px box and 480px pane on a 1440px screen: cards, sideways overflow 0, header hidden; 800px keeps the table; opt-out overflows); data-table pinned/scroll, narrow-object-table, dashboard-layout/phone, header affordances and fit-parity e2e green.
 
 ### Task 3: Dashboard reflow by default
 - **spec_ref**: `openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-dashboard-reflows-to-one-column-at-phone-width`
@@ -59,5 +61,7 @@
 - **acceptance_criteria**:
   - Docs describe the breakpoint, `stackOnNarrow` and `responsive`
   - Verify: `npm run check:docs`, `npm run check:docs-fresh`
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  - opencatalogi lane, 5 Dec: `stackOnNarrow` and the 600px box breakpoint in cn-data-table.md (and the SFC doc), `config.stackOnNarrow` in cn-index-page.md, `responsive` / `columnOpts` and the 640px reflow for every look in cn-dashboard-page.md (its "On a phone" section said board look only).
+- [x] Test
+  - `npm run check:docs`: all accuracy checks passed; `check:docs-fresh` (vue-docgen-cli 4 regenerated): docs/components/_generated/ matches.

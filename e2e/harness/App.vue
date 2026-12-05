@@ -481,11 +481,12 @@
 					:rows="dtRows"
 					:columns="dtWideColumns"
 					title="Courses"
+					:stackOnNarrow="false"
 					borderless />
 			</div>
 			<h3>Not overflowing</h3>
 			<div class="dt-narrow" data-testid="dt-fitting">
-				<CnDataTable :rows="dtRows" :columns="dtNarrowColumns" borderless />
+				<CnDataTable :rows="dtRows" :columns="dtNarrowColumns" :stackOnNarrow="false" borderless />
 			</div>
 			<h3>First column pinned</h3>
 			<div class="dt-narrow" data-testid="dt-pinned">
@@ -493,7 +494,33 @@
 					:rows="dtRows"
 					:columns="dtWideColumns"
 					:pinnedCount="1"
+					:stackOnNarrow="false"
 					borderless />
+			</div>
+		</template>
+
+		<!--
+			CnDataTable cards in a narrow box (?dtcards=1, layout-phone-width
+			task 2). A 360px box and a 480px split pane draw cards; an 800px box
+			keeps the table; stackOnNarrow false keeps it in a narrow box too.
+		-->
+		<template v-else-if="showDtCards">
+			<h2>Data table cards</h2>
+			<div style="width: 360px" data-testid="dt-cards-360">
+				<CnDataTable :rows="dtRows" :columns="dtWideColumns" selectable rowClickToView>
+					<template #row-actions>
+						<button type="button">Open</button>
+					</template>
+				</CnDataTable>
+			</div>
+			<div style="width: 480px" data-testid="dt-cards-480">
+				<CnDataTable :rows="dtRows" :columns="dtWideColumns" />
+			</div>
+			<div style="width: 800px" data-testid="dt-cards-800">
+				<CnDataTable :rows="dtRows" :columns="dtNarrowColumns" />
+			</div>
+			<div style="width: 360px" data-testid="dt-cards-off">
+				<CnDataTable :rows="dtRows" :columns="dtWideColumns" :stackOnNarrow="false" />
 			</div>
 		</template>
 
@@ -951,6 +978,7 @@ export default {
 			],
 
 			showDtScroll: (typeof window !== 'undefined' && window.location.search.includes('dtscroll')),
+			showDtCards: (typeof window !== 'undefined' && window.location.search.includes('dtcards')),
 			// Stages widget and status badge tile harness (?stageswidget=1 / ?statbadge=1).
 			showSections: (typeof window !== 'undefined' && /[?&]sectionswidget=/.test(window.location.search)),
 			showFacts: (typeof window !== 'undefined' && /[?&]factswidget=/.test(window.location.search)),

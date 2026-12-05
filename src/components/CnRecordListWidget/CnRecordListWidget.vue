@@ -2097,7 +2097,7 @@ export default {
 		 * list then says so (`absentText`) instead of reading anything.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
 		 */
 		absent() {
 			const app = this.content?.requiresApp
@@ -2142,7 +2142,7 @@ export default {
 		 * an app URL called for the row.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
 		 */
 		rowActions() {
 			const list = Array.isArray(this.content?.rowActions) ? this.content.rowActions : []
@@ -3113,7 +3113,7 @@ export default {
 		 * @param {{field: string, one?: string, other?: string, variant?: string}} badge The declaration.
 		 * @param {number} index The badge's place, for its key.
 		 * @return {object|null} The badge.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
 		 */
 		countBadgeOf(row, badge, index) {
 			const raw = readPath(row, badge.field)
@@ -3299,7 +3299,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Array<{id: string, label: string, to: (object|null)}>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
 		 */
 		linksOf(row) {
 			const spec = this.content?.links
@@ -3483,7 +3483,7 @@ export default {
 		 * @param {object} action The entry.
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
 		 */
 		async runRowActionEntry(action, row) {
 			this.actionError = ''
