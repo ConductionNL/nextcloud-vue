@@ -167,7 +167,7 @@ describe('CnDashboardGrid: a view-mode grid reports no change', () => {
 })
 
 describe('CnDashboardGrid: GridStack\'s resize pass keeps the row order', () => {
-	// @spec openspec/changes/dashboard-resize-keeps-row-order/tasks.md#task-1
+	// @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
 	it('puts the cards GridStack packed on a resize back in their row order', () => {
 		const { wrapper, grid, el } = mountHeld([quarters, forecast, { ...schedule, gridY: 10 }], {
 			q: { x: 0, y: 5, w: 6, h: 3 },
@@ -189,7 +189,7 @@ describe('CnDashboardGrid: GridStack\'s resize pass keeps the row order', () => 
 		expect(wrapper.emitted('layout-change')).toBeUndefined()
 	})
 
-	// @spec openspec/changes/dashboard-resize-keeps-row-order/tasks.md#task-1
+	// @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
 	it('moves nothing after a resize that left the cards in order', () => {
 		const { wrapper, grid } = mountHeld([quarters, forecast], {
 			q: { x: 0, y: 5, w: 6, h: 3 },
