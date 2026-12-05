@@ -1454,6 +1454,8 @@
     "The camera could not be started. Check that you allowed it.": "The camera could not be started. Check that you allowed it.",
     "Add files": "Add files",
     "Or drop files here.": "Or drop files here.",
+    "Drop files here": "Drop files here",
+    "Or use the button below.": "Or use the button below.",
     "Uploads when saved": "Uploads when saved",
     "Remove {name}": "Remove {name}",
     "Saved, but some files were not uploaded: {files}": "Saved, but some files were not uploaded: {files}",
