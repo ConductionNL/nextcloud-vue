@@ -3812,7 +3812,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
    edge). ApexCharts sizes itself to its box minus the box's padding, so the
    plot shrinks into the inset instead of overflowing it. A footnote under the
    plot carries the bottom inset in its place.
-   @spec openspec/changes/board-dashboard-chart-inset/specs/board-dashboard-chart-inset/spec.md#requirement-a-board-dashboard-plot-keeps-the-cards-inset */
+   @spec openspec/specs/board-dashboard-chart-inset/spec.md#requirement-a-board-dashboard-plot-keeps-the-cards-inset */
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-widget-wrapper:not(.cn-widget-wrapper--borderless) .cn-chart-widget__canvas {
 	box-sizing: border-box;
 	padding: 4px var(--cn-board-dashboard-card-inset) 20px;
