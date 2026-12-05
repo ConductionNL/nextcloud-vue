@@ -37,7 +37,7 @@ describe('look-board-detail.css: folder tabs under the nldesign theme', () => {
 	it('hands a tab\'s regular weight and folder shape to the theme tokens', () => {
 		const body = bodyOf(TAB)
 		expect(body).toContain('--nldesign-component-button-font-weight: 400;')
-		expect(body).toContain('--nldesign-component-button-border-radius: 8px 8px 0 0;')
+		expect(body).toContain('--nldesign-component-button-border-radius: var(--cn-tab-radius, 8px) var(--cn-tab-radius, 8px) 0 0;')
 	})
 
 	it('hands the open tab\'s bold weight to the theme token', () => {
