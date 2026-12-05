@@ -519,7 +519,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    draws no edge of its own. NcSelect drew the toggle with a ring. Focus darkens
    the edge to the text colour, as NcSelect's own focus does, and keeps the
    ring patches.css puts on the toggle (WCAG 2.4.7).
-   @spec openspec/changes/board-dialog-multiselect-field/specs/board-dialog-multiselect-field/spec.md */
+   @spec openspec/specs/board-dialog-multiselect-field/spec.md */
 .cn-dialog-board .dialog__content .v-select.select.vs--multiple .vs__dropdown-toggle {
 	box-sizing: border-box;
 	min-height: var(--cn-field-height, 40px);
