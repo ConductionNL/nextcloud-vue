@@ -3780,7 +3780,7 @@
    text, 10px apart, the text on the normal line starting 10px under the
    title, as the Dq boards draw it. The anchor was a block, so the icon stood
    on its own line above the text (r31).
-   @spec openspec/changes/board-facts-link-icon-beside-text/specs/facts-widget/spec.md */
+   @spec openspec/specs/facts-widget/spec.md */
 .cn-look-board .cn-facts-widget .cn-facts-widget__link:has(> .material-design-icon):not(.cn-look-nextcloud *) {
 	display: flex;
 	align-items: center;
