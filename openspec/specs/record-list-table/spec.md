@@ -28,3 +28,12 @@ In the `table` presentation a column with `sub` SHALL draw that template, filled
 
 - **GIVEN** a table with column Lijst `{title}` and `sub` `{summary}`, and row actions Approve (`endpoint` `/api/archival/destruction-lists/{uuid}/approve`) and Reject, both visible when `status` is `in_review`
 - **THEN** the Lijst cell reads the title with the summary under it, the last column is headed "Actions", a list in review offers Approve and Reject, a destroyed list has an empty actions cell, and choosing Approve posts to that list's approve url
+
+### Requirement: A template can write the values of a map
+
+A template token `{path|values}` SHALL write the text and number values of the map or list at `path`, in their order, joined by " · ". Empty values and nested maps or lists SHALL be left out. When no value is left the token is empty, so the whole template is empty.
+
+#### Scenario: a variant's attributes
+- GIVEN a variant with attributes `{ voor: "Huishouden", containers: "grijze en blauwe containers" }`
+- WHEN the column `{attributes|values}` is filled
+- THEN it reads "Huishouden · grijze en blauwe containers"
