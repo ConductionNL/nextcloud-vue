@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.227.0",
+	"version": "2.231.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -445,6 +445,94 @@
 			"type": "array",
 			"items": { "$ref": "#/$defs/adminSettingsEntry" },
 			"description": "Admin-only settings sections rendered by CnAppRoot's generic admin NcAppSettingsDialog, gated on app-owner-group membership (not OC.isUserAdmin()). An absent key or an empty array yields no admin nav entry and no admin dialog. See the manifest-admin-settings and admin-settings-owner-gating capabilities."
+		},
+		"connectors": {
+			"type": "array",
+			"default": [],
+			"description": "Connector adapters this app ships (ADR-024), one entry per adapter, so a consuming app can find an adapter without reading PHP. The entry is the contract (ADR-031): the adapter reads its capabilities and auth modes from it, never from a PHP constant. Consumed by the app's own backend, NOT by the Vue renderer. Optional and additive.",
+			"items": {
+				"type": "object",
+				"required": ["id", "category", "subCategory", "adapterClass", "label", "icon", "authModes", "capabilities", "rateLimits", "pollingMode", "schemaDiscovery", "documentationUrl"],
+				"additionalProperties": false,
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+						"description": "Stable kebab-case slot slug. Sibling apps reference the adapter by this literal value."
+					},
+					"category": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+						"description": "Connector category, e.g. \"data-infra\"."
+					},
+					"subCategory": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+						"description": "Sub-category within the category, e.g. \"rdbms\" or \"objectstore\" for data-infra."
+					},
+					"adapterClass": {
+						"type": "string",
+						"pattern": "^\\\\?[A-Za-z_][A-Za-z0-9_]*(?:\\\\[A-Za-z_][A-Za-z0-9_]*)+$",
+						"description": "Fully qualified PHP class implementing the adapter."
+					},
+					"label": {
+						"type": "string",
+						"minLength": 1,
+						"description": "Display name, as a translation key (ADR-024 §6), not a literal."
+					},
+					"icon": {
+						"type": "string",
+						"minLength": 1,
+						"description": "MDI glyph name or asset path."
+					},
+					"authModes": {
+						"type": "array",
+						"minItems": 1,
+						"uniqueItems": true,
+						"items": {
+							"type": "string",
+							"enum": ["apiKey", "basicAuth", "bearerToken", "serviceAccountJwt", "oauth2", "tls-client-cert", "aws-sigv4", "gcp-adc", "azure-msi", "none"]
+						},
+						"description": "How the adapter authenticates. \"none\" only for a read-only public source."
+					},
+					"capabilities": {
+						"type": "array",
+						"minItems": 1,
+						"uniqueItems": true,
+						"items": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+						},
+						"description": "What the adapter can do, e.g. read, write, schema-discover, subscribe-cdc, subscribe-events, bulk-export, bulk-import, query."
+					},
+					"rateLimits": {
+						"type": "object",
+						"required": ["requestsPerSecond", "burst", "dailyQuota"],
+						"additionalProperties": false,
+						"properties": {
+							"requestsPerSecond": { "type": ["integer", "null"], "minimum": 0, "description": "Sustained requests per second; null for unlimited." },
+							"burst": { "type": ["integer", "null"], "minimum": 0, "description": "Burst size; null for unlimited." },
+							"dailyQuota": { "type": ["integer", "null"], "minimum": 0, "description": "Requests per day; null for unlimited." }
+						},
+						"description": "Upstream rate limits the adapter honours."
+					},
+					"pollingMode": {
+						"type": "string",
+						"enum": ["pull", "push", "hybrid"],
+						"description": "Whether the adapter polls, is pushed to, or both."
+					},
+					"schemaDiscovery": {
+						"type": "string",
+						"enum": ["introspection", "manifest", "none"],
+						"description": "How the adapter learns the shape of the upstream data."
+					},
+					"documentationUrl": {
+						"type": "string",
+						"pattern": "^https?://",
+						"description": "Link to the upstream vendor documentation the adapter targets."
+					}
+				}
+			}
 		},
 		"credentials": {
 			"type": "array",
@@ -3520,6 +3608,16 @@
 					},
 					"additionalProperties": false
 				},
+				"draftFrom": {
+					"type": "object",
+					"description": "open-form: a draft kept elsewhere for the value one field holds, offered on the create form like a draft from an earlier visit. Whenever the form's `key` field changes, the registry handler named by `handler` is called with (value, formData) and answers { values, updated } or null. Offered with Restore and Discard, never applied by itself. Absent, a null answer or a failed call: nothing is offered.",
+					"required": ["key", "handler"],
+					"properties": {
+						"key": { "type": "string", "description": "The field whose value the draft is asked for, e.g. caseType." },
+						"handler": { "type": "string", "description": "Registry handler name (a kind:'handler' entry, a function-valued entry, or a legacy customComponents function)." }
+					},
+					"additionalProperties": false
+				},
 				"includeFields": {
 					"type": "array",
 					"items": { "type": "string" },
@@ -3918,7 +4016,8 @@
 				"adminOnly": { "type": "boolean", "default": false, "description": "Detail page header actions only: show the link to instance admins alone, as on any action." },
 				"visibleWhen": { "$ref": "#/$defs/visibleWhen", "description": "An optional predicate gating whether the link renders, as on any action." },
 				"children": { "type": "array", "description": "Sub-actions in the link's own chevron dropdown, as on any action.", "items": { "$ref": "#/$defs/headerAction" } },
-				"childrenLabel": { "type": "string", "description": "Name of the sub-action chevron, as on any action." }
+				"childrenLabel": { "type": "string", "description": "Name of the sub-action chevron, as on any action." },
+				"placement": { "type": "string", "enum": ["description"], "description": "Dashboard pages: `description` ends the page's description line with this link instead of putting it among the header actions (supervision-plan-board-gaps, board DqSupervisionPlan \"Categorieën en capaciteit instellen\")." }
 			}
 		},
 		"fieldValidation": {
@@ -5150,6 +5249,16 @@
 							"description": "Bulk actions rendered in the contextual selection strip that appears while rows are selected. Same shape as the row-level `actions[]` ($ref action), but the handler receives the SELECTION rather than a row: `{ actionId, selectedIds, count }`. For `type: \"open-modal\"` the selection is merged into the modal's props as `selectedIds` and `count`, so a manifest-declared modal component can act on the selection without the page hand-writing anything. Reserved ids (`copy`, `delete`) are dropped at render time: the strip already ships both as built-ins. Before this existed the strip had only a `#selection-actions` slot, which only a hand-written host component could fill \u2014 so a page declared in a manifest could carry row actions and header actions but never a bulk one.",
 							"items": { "$ref": "#/$defs/action" }
 						},
+						"bulkEdit": {
+							"type": "object",
+							"description": "type='index': adds the built-in Change a field to the selection strip. `fields` names the properties a user may set on every selected row at once, as one previewed OpenRegister bulk job (CnBulkEditDialog). Hidden when the instance's /api/bulk-actions lacks openregister:set-properties. Maps to CnIndexPage `bulkEdit`.",
+							"properties": {
+								"fields": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "The property keys offered, in this order." }
+							},
+							"required": ["fields"],
+							"additionalProperties": false
+						},
+						"bulkTransitions": { "type": "boolean", "description": "type='index': adds the built-in Run a step to the selection strip: one lifecycle action, from those the selected rows allow, as one previewed bulk job. Hidden when the instance lacks openregister:transition. Maps to CnIndexPage `bulkTransitions`." },
 						"actions": {
 							"type": "array",
 							"items": {
@@ -5970,6 +6079,7 @@
 									"label": { "type": "string", "description": "Control label (i18n key or plain text)." },
 									"type": { "type": "string", "enum": ["select", "quarter", "year"], "default": "select", "description": "Control type, carried over from v1. \"quarter\" and \"year\" generate their options: the current quarter or year first, then `count - 1` before it, valued YYYY-Qn or YYYY." },
 									"count": { "type": "integer", "minimum": 1, "description": "With type \"quarter\" or \"year\": how many to offer (default 8 quarters, 5 years)." },
+									"ahead": { "type": "integer", "minimum": 0, "default": 0, "description": "With type \"year\": how many coming years to offer above the current one; the filter still starts on the current year (supervision-plan-board-gaps, board DqSupervisionPlan)." },
 									"control": { "type": "string", "enum": ["select", "segmented", "none"], "default": "select", "description": "How the filter is drawn: a select, a compact segmented group, or none (the value is seeded for the widgets and the description, and no control is drawn)." },
 									"clearable": { "type": "boolean", "default": false, "description": "Lets the reader clear the select back to all; `placeholder` names that state (2.130.0)." },
 									"placeholder": { "type": "string", "description": "What a cleared select shows, e.g. \"All case types\", through the app's translate (2.130.0)." },

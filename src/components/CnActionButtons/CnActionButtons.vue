@@ -189,6 +189,7 @@
 			:excludeFields="formEntry.excludeFields || []"
 			:fieldOverrides="formEntry.fieldOverrides || {}"
 			:layoutFrom="formEntry.layoutFrom || null"
+			:draftFrom="formEntry.draftFrom || null"
 			:preloadedDefinitions="formEntry.preloadedDefinitions || {}"
 			:size="formEntry.size || 'normal'"
 			:columns="formEntry.columns || 1"

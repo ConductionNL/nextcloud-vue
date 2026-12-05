@@ -79,7 +79,7 @@ competitors rated yes.
 - Both run as one OpenRegister bulk job: previewed first ("38 will
   change, 2 are skipped, here is why"), then committed, with progress and
   a per-row outcome the user can read after.
-- A shared outcome panel, `CnBulkJobOutcome`, renders the preview and the
+- A shared outcome panel, `CnBulkJobProgress`, renders the preview and the
   result. OpenRegister's `bulk-action-jobs` change names it as the
   nextcloud-vue half ("one progress and outcome component for every list
   in the fleet, over the same envelope").
@@ -95,7 +95,7 @@ selection. Rows unblocked: openregister `rec-bulk` (with Tasks 1 to 6).
 ## Affected projects
 
 - `nextcloud-vue`: `CnIndexPage`, `CnActionsBar`, a new
-  `CnBulkEditDialog`, a new `CnBulkJobOutcome`, a `useBulkJob`
+  `CnBulkEditDialog`, `CnBulkJobProgress` (existing, gains `rowHref`), a `useBulkJob`
   composable, the manifest v2 schema.
 - `openregister`: two bulk actions registered in its `BulkActionRegistry`
   (see cross-project dependencies).

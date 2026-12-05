@@ -73,4 +73,24 @@ describe('CnActivityTab visibility', () => {
 		expect(w.get('[data-testid="cn-activity-visibility-fixed"]').text()).toContain('You see the public entries only.')
 		expect(entryCalls().at(-1)).toContain('visibility=public')
 	})
+
+	it('turns the filter on when the feed says the caller may set visibility', async () => {
+		global.fetch = jest.fn((url) => Promise.resolve(ok(url.includes('/integrations/activity/')
+			? { results: [], total: 0 }
+			: { results: [entry('a', { visibility: 'public' })], total: 1, nextCursor: null, canSetVisibility: true })))
+		const w = mount(CnActivityTab, { props: PROPS })
+		await flushPromises()
+		expect(w.find('[data-testid="cn-activity-visibility-select"]').exists()).toBe(true)
+		expect(w.findAll('[data-testid="cn-visibility-chip"]')).toHaveLength(1)
+	})
+
+	it('fixes the filter at public when the feed says the caller may not set it', async () => {
+		global.fetch = jest.fn((url) => Promise.resolve(ok(url.includes('/integrations/activity/')
+			? { results: [], total: 0 }
+			: { results: [entry('a', { visibility: 'public' })], total: 1, nextCursor: null, visibility: 'public', canSetVisibility: false })))
+		const w = mount(CnActivityTab, { props: PROPS })
+		await flushPromises()
+		expect(w.find('[data-testid="cn-activity-visibility-fixed"]').exists()).toBe(true)
+		expect(w.find('[data-testid="cn-activity-visibility-select"]').exists()).toBe(false)
+	})
 })

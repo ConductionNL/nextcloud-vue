@@ -1742,6 +1742,8 @@ export default {
 	 * @return {void}
 	 */
 	created() {
+		// The last drag frame per node, committed when the drag ends; not reactive on purpose.
+		this.draggedPositions = {}
 		this.store.layoutDirection = this.layoutDirection
 		this.store.beginBootstrap(this.run)
 	},
@@ -1915,24 +1917,36 @@ export default {
 		 *
 		 * Vue Flow emits ONE change stream for drags, keyboard moves and
 		 * programmatic updates alike, so this replaces the old `@node-move`.
-		 * Only `position` changes with a settled position are persisted:
-		 * intermediate drag frames arrive with `dragging: true` and writing
-		 * those would put a store commit on every animation frame.
+		 * Drag frames arrive with `dragging: true` and a position; they are
+		 * remembered, not written, so a drag is not a store commit per frame.
+		 * The drag's end arrives with `dragging: false` and NO position
+		 * (Vue Flow 1.48), so it commits the last remembered frame. A settled
+		 * change that carries its own position is written as it comes.
 		 *
 		 * @param {Array<object>} changes Vue Flow's node changes.
 		 * @return {void}
 		 */
 		onNodesChange(changes) {
 			for (const change of (changes || [])) {
-				if (change.type !== 'position' || change.dragging === true) {
+				if (change.type !== 'position') {
 					continue
 				}
 
-				if (change.position === undefined || change.position === null) {
+				const hasPosition = change.position !== undefined && change.position !== null
+				if (change.dragging === true) {
+					if (hasPosition) {
+						this.draggedPositions[change.id] = change.position
+					}
 					continue
 				}
 
-				this.store.moveNode({ id: change.id, x: change.position.x, y: change.position.y })
+				const position = hasPosition ? change.position : this.draggedPositions[change.id]
+				delete this.draggedPositions[change.id]
+				if (position === undefined) {
+					continue
+				}
+
+				this.store.moveNode({ id: change.id, x: position.x, y: position.y })
 			}
 		},
 
@@ -2655,8 +2669,13 @@ export default {
 	inset-inline-end: 12px;
 	z-index: 10;
 	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
 	gap: 4px;
 	align-items: center;
+	/* Anchored right; without a cap a narrow canvas pushed the first button past its left edge. */
+	max-inline-size: calc(100% - 24px);
+	box-sizing: border-box;
 	padding: 4px;
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large);

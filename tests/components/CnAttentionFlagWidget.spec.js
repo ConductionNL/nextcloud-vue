@@ -126,6 +126,27 @@ describe('CnAttentionFlagWidget', () => {
 		expect(wrapper.find('[data-testid="cn-attention-flag"]').exists()).toBe(false)
 	})
 
+	it('reads a system marker reason through the host translate, and a person\'s reason as written', async () => {
+		mockGet.mockResolvedValue({ data: { raised: true, flag: { reason: 'Deadline passed' }, history: [] } })
+		const dutch = { 'Deadline passed': 'Termijn verstreken', Work: 'Werk' }
+		const wrapper = mount(CnAttentionFlagWidget, {
+			props: {
+				content: CONTENT,
+				objectId: 'r-1',
+				objectData: { id: 'r-1', attentionMarkers: [{ marker: 'term-exceeded', tab: 'item-work', reason: 'Deadline passed' }] },
+				register: 'x',
+				schema: 'item',
+			},
+			global: { stubs, provide: { cnTranslate: (key) => dutch[key] ?? key } },
+		})
+		await flush()
+		await flush()
+		const marker = wrapper.find('[data-testid="cn-attention-flag-marker-term-exceeded"]').text()
+		expect(marker).toContain('Werk')
+		expect(marker).toContain('Termijn verstreken')
+		expect(wrapper.text()).toContain('Deadline passed')
+	})
+
 	it('names the panel a marker points at, else its id, and offers no dismissal', async () => {
 		const wrapper = await mountFlag({ raised: false, flag: {}, history: [] }, {
 			id: 'r-1',

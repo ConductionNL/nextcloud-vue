@@ -44,6 +44,13 @@
 			data-testid="cn-party-picker-unavailable">
 			{{ t('nextcloud-vue', '{source} could not be searched, so this list may be incomplete.', { source: name }) }}
 		</p>
+		<p v-for="note in notices"
+			:key="note"
+			class="cn-party-picker__notice"
+			role="status"
+			data-testid="cn-party-picker-notice">
+			{{ note }}
+		</p>
 	</div>
 </template>
 
@@ -69,7 +76,9 @@ const SEARCH_DELAY = 250
  * `sources`: each `{ id, register, schema, label?, title?, secondary?,
  * limit?, icon?, lookup? }` searches OpenRegister with `_search`; `lookup`
  * (`{ url, when }`) sends a term matching `when` to the app's exact lookup
- * instead (a POST of `{ term }` answering `{ results }`); `title` and
+ * instead (a POST of `{ term }` answering `{ results, notice? }`; a `notice`,
+ * already in the reader's words, is shown under the field, such as "no
+ * registry is connected"); `title` and
  * `secondary` are templates filled from the row (default `{name}` / none),
  * `label` names the kind ("Resident") and starts the second line; `label`
  * and `secondary` go through the host translate, so a manifest can write
@@ -197,6 +206,7 @@ export default {
 			searchSeq: 0,
 			refusal: '',
 			unavailable: [],
+			notices: [],
 			chosenSource: null,
 			lastTerm: '',
 		}
@@ -382,6 +392,7 @@ export default {
 			this.searching = true
 			let refusal = ''
 			const unavailable = []
+			const notices = []
 			const sets = await Promise.all(this.searchedSources.map(async (source) => {
 				try {
 					if (source.type === 'contacts') {
@@ -390,6 +401,9 @@ export default {
 					}
 					if (this.isExactLookup(source, term) === true) {
 						const { data } = await axios.post(generateUrl(source.lookup.url), { term })
+						if (data && typeof data.notice === 'string' && data.notice !== '') {
+							notices.push(data.notice)
+						}
 						return (data && Array.isArray(data.results) ? data.results : []).map((row) => this.optionOf(source, row))
 					}
 					if (!source.register || !source.schema) {
@@ -416,6 +430,7 @@ export default {
 			this.options = sets.flat().filter(Boolean)
 			this.refusal = refusal
 			this.unavailable = unavailable.filter(Boolean)
+			this.notices = [...new Set(notices)]
 			this.searching = false
 		},
 
@@ -490,7 +505,8 @@ export default {
 	color: var(--color-error-text, var(--color-error));
 }
 
-.cn-party-picker__unavailable {
+.cn-party-picker__unavailable,
+.cn-party-picker__notice {
 	margin: 4px 0 0;
 	color: var(--color-text-maxcontrast);
 }

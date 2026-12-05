@@ -92,6 +92,24 @@
 			{{ t('nextcloud-vue', 'Show birthdays') }}
 		</label>
 
+		<label class="cn-people-widget-form__field cn-people-widget-form__field--inline">
+			<input
+				type="checkbox"
+				data-testid="cn-people-form-show-status"
+				:checked="showFields.status === true"
+				@change="updateShowField('status', $event.target.checked)">
+			{{ t('nextcloud-vue', 'Show presence') }}
+		</label>
+
+		<label class="cn-people-widget-form__field cn-people-widget-form__field--inline">
+			<input
+				type="checkbox"
+				data-testid="cn-people-form-presence-summary"
+				:checked="presenceSummary"
+				@change="updateField('presenceSummary', $event.target.checked)">
+			{{ t('nextcloud-vue', 'Show how many are present') }}
+		</label>
+
 		<label v-if="showBirthdays" class="cn-people-widget-form__field">
 			{{ t('nextcloud-vue', 'Birthday window (days, 0–30)') }}
 			<input
@@ -145,6 +163,7 @@ const DEFAULT_CONTENT = Object.freeze({
 	newUntilDays: 14,
 	sortBy: 'displayName',
 	columns: 3,
+	presenceSummary: false,
 	showFields: {
 		displayName: true,
 		role: true,
@@ -153,13 +172,15 @@ const DEFAULT_CONTENT = Object.freeze({
 		phone: true,
 		avatar: true,
 		birthdate: true,
+		status: false,
 	},
 })
 
 /**
  * CnPeopleWidgetForm — the `CnAddWidgetModal` sub-form for creating or editing
  * a `people` widget placement. Exposes layout, sort, group filter, exclude
- * disabled, show birthdays + window, and columns; less common keys
+ * disabled, show birthdays + window, presence (`showFields.status`) and the
+ * present count (`presenceSummary`), and columns; less common keys
  * (selectionMode, selectedUsers, filterOperator, showFields) travel through
  * untouched from their defaults. Group filter persists as the canonical
  * `[{fieldName:'group', operator:'in', values:[...]}]` shape. Emits
@@ -240,6 +261,10 @@ export default {
 				: DEFAULT_CONTENT.columns,
 
 			showFields: { ...DEFAULT_CONTENT.showFields, ...(initial.showFields || {}) },
+			presenceSummary: initial.presenceSummary === true,
+			// Keys the form has no field for travel through as stored.
+			presenceSummaryText: initial.presenceSummaryText,
+			presenceSummaryPlacement: initial.presenceSummaryPlacement,
 			groupFilterValues: groupFilter && Array.isArray(groupFilter.values)
 				? [...groupFilter.values]
 				: [],
@@ -320,6 +345,9 @@ export default {
 				sortBy: this.sortBy,
 				columns: this.columns,
 				showFields: this.showFields,
+				presenceSummary: this.presenceSummary,
+				...(this.presenceSummaryText !== undefined ? { presenceSummaryText: this.presenceSummaryText } : {}),
+				...(this.presenceSummaryPlacement !== undefined ? { presenceSummaryPlacement: this.presenceSummaryPlacement } : {}),
 			}
 		},
 	},
@@ -379,6 +407,19 @@ export default {
 		 */
 		updateField(field, value) {
 			this[field] = value
+			this.$emit('update:content', this.assembledContent)
+		},
+
+		/**
+		 * Switch one `showFields` entry and notify the parent.
+		 *
+		 * @spec openspec/changes/people-presence/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+		 * @param {string} key the field key, e.g. `status`.
+		 * @param {boolean} on whether it shows.
+		 * @return {void}
+		 */
+		updateShowField(key, on) {
+			this.showFields = { ...this.showFields, [key]: on }
 			this.$emit('update:content', this.assembledContent)
 		},
 

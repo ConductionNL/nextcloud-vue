@@ -46,6 +46,8 @@ const CnNotesCardAdapter = {
 		// notes tab, which carries both; the card carries neither.
 		mentionUrl: { type: String, default: '' },
 		noteActions: { type: Array, default: () => [] },
+		// Where note templates come from (`{ url, params?, label? }`), for the composer.
+		templateSource: { type: Object, default: null },
 	},
 	render() {
 		if (this.mentionUrl !== '' || this.noteActions.length > 0) {
@@ -58,6 +60,7 @@ const CnNotesCardAdapter = {
 				noteActions: this.noteActions,
 				composer: this.composer,
 				noteRows: this.noteRows,
+				templateSource: this.templateSource,
 			})
 		}
 		return h(CnNotesCard, {
@@ -68,6 +71,7 @@ const CnNotesCardAdapter = {
 			source: this.source,
 			endpoint: this.endpoint,
 			composer: this.composer,
+			templateSource: this.templateSource,
 		})
 	},
 }

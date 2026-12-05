@@ -207,7 +207,9 @@
 			:showSidebarToggle="hasSidebar"
 			:sidebarOpen="sidebarOpen"
 			:headerActions="mergedHeaderActions"
-			:bulkActions="viewBulkActions"
+			:bulkActions="stripBulkActions"
+			:allMatchingTotal="allMatchingOffer"
+			:allMatchingSelected="allMatchingSelected"
 			:documentationUrl="documentationUrl"
 			:documentationLabel="documentationLabel || undefined"
 			@add="onAddClick"
@@ -218,6 +220,8 @@
 			@refresh="onRefreshEvent"
 			@headerAction="onHeaderAction"
 			@bulkAction="onBulkAction"
+			@selectAllMatching="allMatchingSelected = true"
+			@selectPageOnly="allMatchingSelected = false"
 			@showImport="showImportDialog = true"
 			@showExport="showExportDialog = true"
 			@showCopy="showMassCopyDialog = true"
@@ -467,6 +471,12 @@
 			</template>
 		</CnActionsBar>
 
+		<!-- A bulk job whose dialog was closed keeps writing; it is named here until it stops. -->
+		<p v-if="runningBulkJobs.length > 0" class="cn-index-page__jobs-running" data-testid="cn-index-jobs-running">
+			<a v-if="jobsHref" :href="jobsHref" data-testid="cn-index-jobs-running-link">{{ runningJobsText }}</a>
+			<span v-else>{{ runningJobsText }}</span>
+		</p>
+
 		<!-- A second filter strip on one field (`filterStrip`), under the
 		     toolbar: "All" and one pill per value, each with its count within
 		     the active quick filter (board PqWachtrij: "Soort, dan kanaal"). -->
@@ -531,6 +541,22 @@
 				</template>
 			</dl>
 		</CnConfirmDialog>
+
+		<!-- Built-in Change a field / Run a step (bulkEdit, bulkTransitions) -->
+		<CnBulkEditDialog
+			v-if="bulkEditMode"
+			:mode="bulkEditMode"
+			:fields="bulkEditFields"
+			:schema="effectiveSchema"
+			:register="bulkRegisterRef"
+			:schemaRef="bulkSchemaRef"
+			:selectedIds="internalSelectedIds"
+			:query="allMatchingSelected ? allMatchingQuery : null"
+			:total="allMatchingSelected ? allMatchingOffer : 0"
+			:translate="cnTranslate"
+			@done="onBulkEditDone"
+			@running="onBulkJobRunning"
+			@close="bulkEditMode = ''" />
 
 		<!-- Mass delete dialog -->
 		<CnMassDeleteDialog
@@ -1591,6 +1617,7 @@ import CnIndexPageWidgets from './CnIndexPageWidgets.vue'
 import CnIndexSegmentSwitch from './CnIndexSegmentSwitch.vue'
 import CnIndexTree from './CnIndexTree.vue'
 import { useContextMenu } from '../../composables/index.js'
+import { BULK_ACTION_IDS, querySelectionOf, useBulkJob } from '../../composables/useBulkJob.js'
 import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useLook } from '../../composables/useLook.js'
 import { actionLabelText, fetchSelectionActions, runSelectionAction } from '../../composables/useObjectActions.js'
@@ -1615,6 +1642,7 @@ import {
 	refIdOf,
 	resolveDropValue,
 } from '../../utils/boardReferenceColumns.js'
+import { fetchBulkJob, isBulkJobFinished } from '../../utils/bulkJobApi.js'
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
@@ -1712,6 +1740,7 @@ const CnDeleteDialog = lazyComponent(() => import('../CnDeleteDialog/CnDeleteDia
 const CnFormDialog = lazyComponent(() => import('../CnFormDialog/CnFormDialog.vue'), 'CnFormDialog')
 const CnMapWidget = lazyComponent(() => import('../CnMapWidget/CnMapWidget.vue'), 'CnMapWidget')
 const CnMassCopyDialog = lazyComponent(() => import('../CnMassCopyDialog/CnMassCopyDialog.vue'), 'CnMassCopyDialog')
+const CnBulkEditDialog = lazyComponent(() => import('../CnBulkEditDialog/CnBulkEditDialog.vue'), 'CnBulkEditDialog')
 const CnMassDeleteDialog = lazyComponent(() => import('../CnMassDeleteDialog/CnMassDeleteDialog.vue'), 'CnMassDeleteDialog')
 const CnMassExportDialog = lazyComponent(() => import('../CnMassExportDialog/CnMassExportDialog.vue'), 'CnMassExportDialog')
 const CnMassImportDialog = lazyComponent(() => import('../CnMassImportDialog/CnMassImportDialog.vue'), 'CnMassImportDialog')
@@ -1721,6 +1750,9 @@ const CnSaveViewDialog = lazyComponent(() => import('../CnSaveViewDialog/CnSaveV
 const CnSavedViewEditDialog = lazyComponent(() => import('../CnSavedViewEditDialog/CnSavedViewEditDialog.vue'), 'CnSavedViewEditDialog')
 const CnSavedViewPresentationDialog = lazyComponent(() => import('../CnSavedViewPresentationDialog/CnSavedViewPresentationDialog.vue'), 'CnSavedViewPresentationDialog')
 const CnSavedViewShareDialog = lazyComponent(() => import('../CnSavedViewShareDialog/CnSavedViewShareDialog.vue'), 'CnSavedViewShareDialog')
+
+/** How often the page re-reads a bulk job it names as running, in ms. */
+const RUNNING_JOBS_POLL_MS = 3000
 
 /** Rows fetched for one month in calendar mode. */
 const CALENDAR_PAGE_SIZE = 200
@@ -2174,6 +2206,7 @@ export default {
 		CnFolderSidebar,
 		CnPagination,
 		CnRowActions,
+		CnBulkEditDialog,
 		CnMassDeleteDialog,
 		CnMassCopyDialog,
 		CnMassExportDialog,
@@ -5265,6 +5298,52 @@ export default {
 		},
 
 		/**
+		 * Built-in **Change a field** on the selection strip: `{ fields: ['status', 'theme'] }`
+		 * names the properties a user may set on every selected row at once, as one previewed
+		 * OpenRegister bulk job (`CnBulkEditDialog`). Not offered when absent, when `fields` is
+		 * empty, or when the instance's `/api/bulk-actions` lacks `openregister:set-properties`.
+		 *
+		 * @type {{fields: Array<string>}|null}
+		 */
+		bulkEdit: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Built-in **Run a step** on the selection strip: runs one lifecycle action, picked from
+		 * the actions the selected rows allow, as one previewed bulk job. Off by default; hidden
+		 * when the instance's `/api/bulk-actions` lacks `openregister:transition`.
+		 */
+		bulkTransitions: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Where the running bulk jobs are listed (OpenRegister: its Operations page). When a
+		 * Change a field or Run a step dialog closes over a job that is still writing, the page
+		 * shows "1 job running" above the list, as a link to this address; without it the line
+		 * is plain text. The line goes once the job stops.
+		 */
+		jobsHref: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * The list request of a host-managed list (`objects` passed in), without paging: its filters,
+		 * search and sort. Lets such a page offer **Select all N matching** to its bulk edits; the
+		 * job then selects by this query. A self-fetched list builds it itself and ignores this.
+		 *
+		 * @type {object|null}
+		 */
+		listQuery: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Active organisation entity (multi-tenancy-context). When
 		 * bound from a tenant-switcher higher in the tree, CnIndexPage
 		 * watches it and calls `store.setActiveTenantOrganisation(uuid)`
@@ -5302,6 +5381,7 @@ export default {
 		'board-move',
 		'board-column-field-change',
 		'bulk-action',
+		'bulk-edit-done',
 		'clear-filters',
 		'columns-change',
 		'quick-edit-save',
@@ -5439,6 +5519,10 @@ export default {
 
 	data() {
 		return {
+			/** Bulk jobs still writing after their dialog closed. */
+			runningBulkJobs: [],
+			/** The interval that re-reads `runningBulkJobs`, or null. */
+			runningBulkJobsTimer: null,
 			/** The pressed entry of `segmentFilters`: the route's `_segment`, else the default entry. */
 			activeSegmentIndex: resolveSegmentIndex(this.segmentFilters, this.$route && this.$route.query && this.$route.query[SEGMENT_QUERY_KEY]),
 			/** Notices this page's actions answered, or that were raised on the page channel. */
@@ -5531,6 +5615,12 @@ export default {
 			 */
 			persistedFilterKeys: [...(this.initialQueryFilterKeys || [])],
 			internalSelectedIds: [...this.selectedIds],
+			// The bulk actions this instance runs (`/api/bulk-actions`), read once when the page asks for one.
+			bulkCatalogueIds: null,
+			// 'field' or 'step' while CnBulkEditDialog is open.
+			bulkEditMode: '',
+			// The user widened the selection to every row matching the list's query.
+			allMatchingSelected: false,
 			// Rows seen in a collectionUrl list, so a selection kept across pages still resolves its own pair.
 			collectionRowsById: markRaw(new Map()),
 			// Folder-sidebar state: selected folder id + the register-fetched list.
@@ -6046,7 +6136,7 @@ export default {
 		 * @return {Array<object>}
 		 */
 		mergedBulkActions() {
-			const reserved = new Set(['copy', 'delete'])
+			const reserved = new Set(['copy', 'delete', 'edit-field', 'run-step'])
 			const merged = []
 			for (const entry of [...(this.bulkActions || []), ...this.objectBulkEntries]) {
 				if (!entry || typeof entry !== 'object' || !entry.id || !entry.label) {
@@ -8894,6 +8984,10 @@ export default {
 		 */
 		massExportScopeText() {
 			const selected = this.internalSelectedIds.length
+			// "Select all N matching" widened the selection to the whole filtered set.
+			if (this.allMatchingSelected && this.allMatchingOffer > 0) {
+				return t('nextcloud-vue', 'Export {count} rows matching the current filter', { count: this.allMatchingOffer })
+			}
 			if (selected > 0) {
 				return selected === 1
 					? t('nextcloud-vue', 'Export 1 selected row')
@@ -10108,6 +10202,135 @@ export default {
 		},
 
 		/**
+		 * The `bulkEdit.fields` the page declared.
+		 *
+		 * @return {Array<string>}
+		 */
+		bulkEditFields() {
+			const fields = this.bulkEdit && Array.isArray(this.bulkEdit.fields) ? this.bulkEdit.fields : []
+			return fields.filter((key) => typeof key === 'string' && key !== '')
+		},
+
+		/**
+		 * Whether the page asks for a built-in bulk edit.
+		 *
+		 * @return {boolean}
+		 */
+		bulkEditWanted() {
+			return this.bulkEditFields.length > 0 || this.bulkTransitions === true
+		},
+
+		/**
+		 * The built-in Change a field and Run a step entries, each only when the page asked for it
+		 * and the instance runs its bulk action.
+		 *
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
+		 * @return {Array<object>}
+		 */
+		builtinBulkEntries() {
+			const runs = this.bulkCatalogueIds
+			if (!runs) {
+				return []
+			}
+			const entries = []
+			if (this.bulkEditFields.length > 0 && runs.has(BULK_ACTION_IDS.setField)) {
+				entries.push({ id: 'edit-field', label: t('nextcloud-vue', 'Change a field'), icon: 'PencilOutline' })
+			}
+			if (this.bulkTransitions === true && runs.has(BULK_ACTION_IDS.transition)) {
+				entries.push({ id: 'run-step', label: t('nextcloud-vue', 'Run a step'), icon: 'ArrowRightBoldCircleOutline' })
+			}
+			return entries
+		},
+
+		/**
+		 * What the selection strip offers: the built-in bulk edits, then the page's own actions.
+		 *
+		 * @return {Array<object>}
+		 */
+		stripBulkActions() {
+			return this.builtinBulkEntries.length > 0 ? [...this.builtinBulkEntries, ...this.viewBulkActions] : this.viewBulkActions
+		},
+
+		/**
+		 * The register a bulk job runs on: the page's, else the selected rows' own `@self.register`
+		 * (a host-managed list that passes rows but no register).
+		 *
+		 * @return {string|number}
+		 */
+		bulkRegisterRef() {
+			if (this.register) {
+				return this.register
+			}
+			const row = (this.selectedObjects || []).find((r) => r && r['@self'] && r['@self'].register)
+			return row ? row['@self'].register : ''
+		},
+
+		/**
+		 * The schema a bulk job runs on, as the page names it (slug) or its loaded id.
+		 *
+		 * @return {string|number}
+		 */
+		bulkSchemaRef() {
+			if (typeof this.schema === 'string' && this.schema !== '') {
+				return this.schema
+			}
+			return (this.effectiveSchema && this.effectiveSchema.id) || ''
+		},
+
+		/**
+		 * How many rows "Select all N matching" would take, or 0 when it is not offered: only on a
+		 * list whose query is known (self-fetched, or a host's `listQuery`) with a bulk edit, once
+		 * every row on the page is ticked and more match.
+		 *
+		 * @spec openspec/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
+		 * @return {number}
+		 */
+		/** @return {string} "1 job running" / "3 jobs running". */
+		runningJobsText() {
+			return n('nextcloud-vue', '%n job running', '%n jobs running', this.runningBulkJobs.length)
+		},
+
+		allMatchingOffer() {
+			if (this.allMatchingQuery === null || this.builtinBulkEntries.length === 0) {
+				return 0
+			}
+			const onPage = this.effectiveObjects.length
+			const total = Number((this.effectivePagination && this.effectivePagination.total) || 0)
+			const ticked = this.internalSelectedIds.length
+			return onPage > 0 && ticked >= onPage && total > onPage ? total : 0
+		},
+
+		/**
+		 * The list's query without paging: what a "Select all N matching" job selects.
+		 *
+		 * @return {object|null}
+		 */
+		allMatchingQuery() {
+			if (this.isSelfFetchMode && typeof this.list.buildParams === 'function') {
+				return querySelectionOf(this.list.buildParams(1))
+			}
+			if (!this.isSelfFetchMode && this.listQuery && typeof this.listQuery === 'object') {
+				return querySelectionOf(this.listQuery)
+			}
+			return null
+		},
+
+		/**
+		 * The list's filters, search and quick filter, as one key: when it changes, a widened
+		 * selection no longer names what the user saw counted.
+		 *
+		 * @return {string}
+		 */
+		allMatchingKey() {
+			const query = this.allMatchingQuery
+			if (!query) {
+				return ''
+			}
+			const { _order, ...rest } = query
+			return JSON.stringify(rest)
+		},
+
+		/**
 		 * The view's lead line counting the selection ("1 zaak geselecteerd"),
 		 * or '' for the band's own lead.
 		 *
@@ -11116,6 +11339,44 @@ export default {
 		},
 
 		/**
+		 * A page that asks for a bulk edit after mounting (its schema arrived later, as on
+		 * OpenRegister's Tables page) reads the bulk catalogue then.
+		 *
+		 * @param {boolean} wanted Whether a built-in bulk edit is asked for.
+		 */
+		bulkEditWanted(wanted) {
+			if (wanted && this.bulkCatalogueIds === null) {
+				this.loadBulkCatalogue()
+			}
+		},
+
+		/**
+		 * Unticking a row narrows a widened selection back to the page.
+		 *
+		 * @param {Array} val The ticked ids.
+		 */
+		internalSelectedIds(val) {
+			if (this.allMatchingSelected && val.length < this.effectiveObjects.length) {
+				this.allMatchingSelected = false
+			}
+		},
+
+		/**
+		 * A filter, search or quick filter change drops a widened selection: it would select
+		 * rows the user never saw counted.
+		 *
+		 * @spec openspec/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
+		 * @param {string} next The new key.
+		 * @param {string} prev The old key.
+		 */
+		allMatchingKey(next, prev) {
+			if (this.allMatchingSelected && next !== prev) {
+				this.allMatchingSelected = false
+				this.onSelect([])
+			}
+		},
+
+		/**
 		 * Tenant change pipeline (multi-tenancy-context).
 		 * When the bound `activeOrganisation` prop changes, push the
 		 * new UUID into the bound object store (when there is one)
@@ -11248,6 +11509,7 @@ export default {
 			window.addEventListener(OBJECTS_CHANGED_EVENT, this.onObjectsChanged)
 		}
 		this.loadManualOrder()
+		this.loadBulkCatalogue()
 		this.startLive()
 		this.loadPersonalColumns()
 		this.startScrollMemory()
@@ -11310,6 +11572,7 @@ export default {
 	beforeUnmount() {
 		unsubscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
 		this.stopLive()
+		this.stopRunningBulkJobs()
 		this.keepScrollForBack()
 		if (typeof window !== 'undefined') {
 			window.removeEventListener('resize', this.measureSplitViewport)
@@ -12527,6 +12790,10 @@ export default {
 		 */
 		onBulkAction(payload) {
 			const id = payload && (payload.id ?? payload.action)
+			if (id === 'edit-field' || id === 'run-step') {
+				this.bulkEditMode = id === 'edit-field' ? 'field' : 'step'
+				return
+			}
 			const selectedIds = (payload && Array.isArray(payload.selectedIds)) ? payload.selectedIds : []
 			const count = selectedIds.length
 			const entry = this.mergedBulkActions.find((e) => e.id === id)
@@ -15661,6 +15928,72 @@ export default {
 		onSelect(ids) {
 			this.internalSelectedIds = ids
 			this.$emit('select', ids)
+		},
+
+		/**
+		 * Read which bulk actions the instance runs, once, when the page offers a built-in bulk edit.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadBulkCatalogue() {
+			if (!this.bulkEditWanted) {
+				return
+			}
+			this.bulkCatalogueIds = await useBulkJob().actionIds()
+		},
+
+		/**
+		 * A built-in bulk edit ran: re-read the list and drop the selection.
+		 *
+		 * @param {object} job The finished job.
+		 */
+		onBulkEditDone(job) {
+			this.allMatchingSelected = false
+			this.onSelect([])
+			this.onRefreshEvent()
+			/**
+			 * @event bulk-edit-done A built-in Change a field or Run a step job ran to its end.
+			 * @type {object}
+			 */
+			this.$emit('bulk-edit-done', job)
+		},
+
+		/**
+		 * The bulk dialog closed over a job that still writes: name it and follow it.
+		 *
+		 * @param {object} job The job as last read.
+		 */
+		onBulkJobRunning(job) {
+			if (!job || job.id === undefined || job.id === null) {
+				return
+			}
+			this.runningBulkJobs = [...this.runningBulkJobs.filter((entry) => entry.id !== job.id), job]
+			if (this.runningBulkJobsTimer === null) {
+				this.runningBulkJobsTimer = setInterval(() => this.pollRunningBulkJobs(), RUNNING_JOBS_POLL_MS)
+			}
+		},
+
+		/**
+		 * Re-read the running jobs; a job that stopped leaves the line and the list is re-read.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async pollRunningBulkJobs() {
+			const answers = await Promise.all(this.runningBulkJobs.map((job) => fetchBulkJob(job.id).catch(() => job)))
+			const finished = answers.filter((job) => isBulkJobFinished(job))
+			this.runningBulkJobs = answers.filter((job) => !isBulkJobFinished(job))
+			if (this.runningBulkJobs.length === 0) {
+				this.stopRunningBulkJobs()
+			}
+			finished.forEach((job) => this.onBulkEditDone(job))
+		},
+
+		/** Stop following the running jobs. */
+		stopRunningBulkJobs() {
+			if (this.runningBulkJobsTimer !== null) {
+				clearInterval(this.runningBulkJobsTimer)
+				this.runningBulkJobsTimer = null
+			}
 		},
 
 		// --- Mass action handlers ---
