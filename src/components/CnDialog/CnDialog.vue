@@ -146,7 +146,7 @@ let titleIdCounter = 0
  * </CnDialog>
  * ```
  *
- * @spec openspec/changes/screens-dialog-parity/specs/dialog-system/spec.md
+ * @spec openspec/specs/dialog-system/spec.md
  *
  * @event closing Emitted when the dialog asks to close (close button, Escape, backdrop). Blocked while `noClose` or `loading` is set.
  * @event close Emitted when the built-in cancel/close footer button is clicked.

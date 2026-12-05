@@ -5,7 +5,7 @@
  * A stat grid card on a board dashboard (DqDagAfsluiten "Uw dag") draws
  * plain figures at the card inset. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-stat-grid-flat/specs/board-stat-grid-flat/spec.md#requirement-a-board-stat-grid-draws-flat-figures-at-the-card-inset
+ * @spec openspec/specs/board-stat-grid-flat/spec.md#requirement-a-board-stat-grid-draws-flat-figures-at-the-card-inset
  */
 const fs = require('fs')
 const path = require('path')

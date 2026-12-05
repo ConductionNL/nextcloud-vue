@@ -6,7 +6,7 @@
  * dialog's reason and the assign dialog's note take `rows`, the facts are rows
  * of their own, and a two-column form dialog is the 720px width.
  *
- * @spec openspec/changes/board-dialog-controls/specs/board-dialog-controls/spec.md#requirement-a-board-dialog-draws-its-controls-as-the-boards-do
+ * @spec openspec/specs/board-dialog-controls/spec.md#requirement-a-board-dialog-draws-its-controls-as-the-boards-do
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

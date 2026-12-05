@@ -7,7 +7,7 @@
  * with a hairline edge, a 10px corner, 14px 16px of padding and a 15px 700
  * heading. Read from the stylesheet text.
  *
- * @spec openspec/changes/sections-card-grid/specs/sections-card-grid/spec.md#requirement-a-board-card-of-cards-draws-the-boards-small-cards
+ * @spec openspec/specs/sections-card-grid/spec.md#requirement-a-board-card-of-cards-draws-the-boards-small-cards
  */
 const fs = require('fs')
 const path = require('path')

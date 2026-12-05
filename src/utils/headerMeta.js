@@ -46,7 +46,7 @@ function plainTokenText(object, path, schema, translate) {
  * @param {object|null} object The record.
  * @param {Date|{now?: Date, schema?: object, translate?: Function, config?: object}} [options] The reference moment, or options: `schema` for enum labels, `translate` for those labels, `config` for the reporting currency.
  * @return {string} The line, or '' when nothing can be filled.
- * @spec openspec/changes/screens-header-meta-tokens/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
  */
 export function resolveHeaderMeta(template, object, options = {}) {
 	const settings = options instanceof Date ? { now: options } : (options || {})
@@ -80,7 +80,7 @@ export function resolveHeaderMeta(template, object, options = {}) {
  *
  * @param {object|null} widget The widget definition.
  * @return {boolean} True for an activity widget.
- * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
  */
 export function isActivityWidget(widget) {
 	if (!widget || typeof widget !== 'object') {

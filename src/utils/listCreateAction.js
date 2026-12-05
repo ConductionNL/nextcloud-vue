@@ -96,7 +96,7 @@ export function createActionState(content, record) {
  * @param {boolean} canCreate Whether the list's own create form is offered.
  * @param {Function|null} translate The host translate function.
  * @return {Array<{label: string, icon: string, createDefaults: object|null}>} The extra adds.
- * @spec openspec/changes/object-list-add-actions/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
+ * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
  */
 export function listAddActions(content, canCreate, translate) {
 	if (!canCreate || !content || !Array.isArray(content.addActions)) {

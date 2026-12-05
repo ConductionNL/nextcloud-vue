@@ -8,7 +8,7 @@
  * out, so the row and value widths are given; the browser run is
  * e2e/l15-stat-value-fits.e2e.js.
  *
- * @spec openspec/changes/stat-value-fits/specs/stat-tile-board-look/spec.md#requirement-a-stat-value-shrinks-instead-of-clipping
+ * @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-stat-value-shrinks-instead-of-clipping
  */
 import CnStatWidget from '../../src/components/CnStatWidget/CnStatWidget.vue'
 

@@ -6,7 +6,7 @@
  * every KPI cell has drawn its widget (a lazily loaded widget draws nothing
  * at first), so the grid under it does not move down when they arrive.
  *
- * @spec openspec/changes/kpi-row-keeps-its-height/specs/dashboard-page/spec.md#requirement-the-kpi-row-starts-at-its-remembered-height
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-the-kpi-row-starts-at-its-remembered-height
  */
 import CnDashboardPage, { readKpiRowHeight, writeKpiRowHeight } from '../../src/components/CnDashboardPage/CnDashboardPage.vue'
 

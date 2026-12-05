@@ -6,7 +6,7 @@
  * success badge does: DqZaak Zaakplan "Bereikt" is #1e6b2a on #e7f3ea, where
  * the theme's --color-success-text (#005416) inked it darker (r32).
  *
- * @spec openspec/changes/board-plan-rows/specs/plan-widget/spec.md
+ * @spec openspec/specs/plan-widget/spec.md
  */
 import fs from 'fs'
 import path from 'path'

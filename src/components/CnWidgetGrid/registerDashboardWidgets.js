@@ -254,7 +254,7 @@ registerDashboardWidget('saved-view', {
 // `markdown`: prose inside a grid page, through the one shared renderer. The
 // only catalog widget a PUBLIC host may mount so far: every other entry is
 // `public: false` until its author opts in deliberately.
-// @spec openspec/changes/widget-registry-public-flag/tasks.md#task-4
+// @spec openspec/changes/archive/2026-12-05-widget-registry-public-flag/tasks.md#task-4
 registerDashboardWidget('markdown', {
 	placeholder: 'lines',
 	renderer: LazyCnMarkdownWidget2,

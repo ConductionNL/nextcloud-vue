@@ -6,7 +6,7 @@
  * audit-trail widget binds no listener, so on a detail page (DqZaaktype
  * "Historie", PqKassabon "Geschiedenis") the button did nothing.
  *
- * @spec openspec/changes/audit-card-show-all-when-handled/specs/audit-trail/spec.md#requirement-a-history-card-offers-show-all-only-when-its-host-handles-it
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-offers-show-all-only-when-its-host-handles-it
  */
 jest.mock('../../src/utils/userDisplayName.js', () => ({ userDisplayName: () => '' }))
 

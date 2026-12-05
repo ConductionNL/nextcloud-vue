@@ -338,7 +338,7 @@ describe('dispatchAction — Wave 3 types (#91)', () => {
 				expect(result.ok).toBe(true)
 			})
 
-			// @spec openspec/changes/api-call-get-download/specs/api-call-get-download/spec.md#requirement-an-api-call-can-get-a-download
+			// @spec openspec/specs/api-call-get-download/spec.md#requirement-an-api-call-can-get-a-download
 			it('GETs with the resolved params as the query string, dropping an unresolved optional one', async () => {
 				const blob = new Blob(['"Zaaktype"'])
 				axios.get.mockResolvedValue({ data: blob, headers: { 'content-disposition': 'attachment; filename="doorlooptijd.csv"' } })

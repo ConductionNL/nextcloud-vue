@@ -7,7 +7,7 @@
  * title, a card padded 9px 12px with an 8px radius and a 15px title. Read
  * from the stylesheet text.
  *
- * @spec openspec/changes/board-grouped-cards/specs/board-grouped-cards/spec.md#requirement-board-grouped-cards-take-the-boards-group-and-card-shape
+ * @spec openspec/specs/board-grouped-cards/spec.md#requirement-board-grouped-cards-take-the-boards-group-and-card-shape
  */
 const fs = require('fs')
 const path = require('path')

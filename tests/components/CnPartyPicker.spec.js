@@ -6,7 +6,7 @@
  * (dossiq's InitiatorPicker, board DqNieuweZaak "Aanvrager"; pipelinq and
  * shillinq reuse it for clients).
  *
- * @spec openspec/changes/party-picker/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
+ * @spec openspec/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

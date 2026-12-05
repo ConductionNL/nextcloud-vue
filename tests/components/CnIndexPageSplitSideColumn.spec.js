@@ -5,7 +5,7 @@
  * In the board look the open record is the page's side column: a card beside
  * the chips, the toolbar and the list, from the toolbar's top (PqKassaAudit).
  *
- * @spec openspec/changes/board-split-pane-side-column/specs/board-split-pane-side-column/spec.md#requirement-the-open-record-is-the-board-pages-side-card
+ * @spec openspec/specs/board-split-pane-side-column/spec.md#requirement-the-open-record-is-the-board-pages-side-card
  */
 import { shallowMount } from '@vue/test-utils'
 import fs from 'fs'

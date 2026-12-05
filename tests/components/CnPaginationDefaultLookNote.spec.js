@@ -5,7 +5,7 @@
  * The default look shows its footer note: alone on a list that needs no
  * pager, after the page info on a paged list (integriq's Data feeds page).
  *
- * @spec openspec/changes/footer-note-in-the-default-look/specs/index-list-board-look/spec.md#requirement-the-default-look-shows-its-footer-note
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-default-look-shows-its-footer-note
  */
 import { mount } from '@vue/test-utils'
 import CnPagination from '../../src/components/CnPagination/CnPagination.vue'

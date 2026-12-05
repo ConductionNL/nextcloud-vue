@@ -18,7 +18,7 @@ import { facetFilterParams } from './facets.js'
  * @param {object} active The current map (`{ paramKey: values[] }`).
  * @param {{params?: object}} payload CnDataTable's `column-filter` payload.
  * @return {object} A new map.
- * @spec openspec/changes/table-widget-header-controls/specs/table-widget-header-controls/spec.md
+ * @spec openspec/specs/table-widget-header-controls/spec.md
  */
 export function nextHeaderFilters(active, payload) {
 	const next = { ...(active || {}) }
@@ -39,7 +39,7 @@ export function nextHeaderFilters(active, payload) {
  *
  * @param {object} active The active-filter map.
  * @return {object} The params.
- * @spec openspec/changes/table-widget-header-controls/specs/table-widget-header-controls/spec.md
+ * @spec openspec/specs/table-widget-header-controls/spec.md
  */
 export function headerFilterParams(active) {
 	const params = {}

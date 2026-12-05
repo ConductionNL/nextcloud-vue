@@ -6,7 +6,7 @@
  * `{term}` in it is filled ("Zoeken: Lindelaan"), never drawn raw
  * ("Zoeken: {term}", COMPDIFF r22 DqZoekresultaten).
  *
- * @spec openspec/changes/index-sidebar-title-term/specs/index-sidebar-title-term/spec.md
+ * @spec openspec/specs/index-sidebar-title-term/spec.md
  */
 
 import { mount } from '@vue/test-utils'

@@ -301,7 +301,7 @@ export default {
 		/**
 		 * The bulk job config, when the dialog holds a selection.
 		 *
-		 * @spec openspec/changes/assign-dialog-bulk-job/specs/assign-dialog/spec.md#requirement-an-assign-dialog-can-hand-a-selection-over-as-a-bulk-job
+		 * @spec openspec/specs/assign-dialog/spec.md#requirement-an-assign-dialog-can-hand-a-selection-over-as-a-bulk-job
 		 * @return {object|null}
 		 */
 		bulkJob() {
@@ -338,7 +338,7 @@ export default {
 		/**
 		 * The hint under the assignee field: who has it now, else the configured hint.
 		 *
-		 * @spec openspec/changes/assign-dialog/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
+		 * @spec openspec/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
 		 * @return {string}
 		 */
 		assigneeHint() {
@@ -368,7 +368,7 @@ export default {
 		/**
 		 * Whether the assignment may run: an assignee, a note when needed, nothing in flight.
 		 *
-		 * @spec openspec/changes/assign-dialog/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
+		 * @spec openspec/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
 		 * @return {boolean}
 		 */
 		canConfirm() {
@@ -436,7 +436,7 @@ export default {
 		/**
 		 * Search the configured kinds; offer what was typed when allowed.
 		 *
-		 * @spec openspec/changes/assign-dialog/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
+		 * @spec openspec/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
 		 * @param {string} typed What was typed.
 		 * @return {Promise<void>}
 		 */
@@ -494,7 +494,7 @@ export default {
 		 * Assign once: send `confirm.request`, or dispatch `confirm.action`,
 		 * then show the done text and refresh the page.
 		 *
-		 * @spec openspec/changes/assign-dialog/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
+		 * @spec openspec/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
 		 * @return {Promise<void>}
 		 */
 		async confirm() {
@@ -537,7 +537,7 @@ export default {
 		 * Start OpenRegister's assign job over the selection. It comes back
 		 * rehearsed; the user applies it in CnBulkJobProgress.
 		 *
-		 * @spec openspec/changes/assign-dialog-bulk-job/specs/assign-dialog/spec.md#requirement-an-assign-dialog-can-hand-a-selection-over-as-a-bulk-job
+		 * @spec openspec/specs/assign-dialog/spec.md#requirement-an-assign-dialog-can-hand-a-selection-over-as-a-bulk-job
 		 * @param {object} choice The choice as built by `choice()`.
 		 * @return {Promise<object>} The rehearsed job.
 		 */

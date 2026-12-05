@@ -104,7 +104,7 @@ export default {
 		 * What the code holds: the field's value, or the record's address.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/code-widget/specs/code-widget/spec.md#requirement-a-detail-page-can-show-a-record-as-a-code
+		 * @spec openspec/specs/code-widget/spec.md#requirement-a-detail-page-can-show-a-record-as-a-code
 		 */
 		value() {
 			if (this.content.source === 'address') {
@@ -177,7 +177,7 @@ export default {
 		/**
 		 * Save the drawn code as an SVG file named after its value.
 		 *
-		 * @spec openspec/changes/code-widget/specs/code-widget/spec.md#requirement-a-detail-page-can-show-a-record-as-a-code
+		 * @spec openspec/specs/code-widget/spec.md#requirement-a-detail-page-can-show-a-record-as-a-code
 		 */
 		downloadSvg() {
 			const svg = this.$refs.root && this.$refs.root.querySelector('svg')

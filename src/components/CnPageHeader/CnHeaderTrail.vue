@@ -51,7 +51,7 @@ export default {
 		 * The crumbs before the current page, one object or a list.
 		 *
 		 * @type {object|Array<object>|null}
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 */
 		breadcrumb: {
 			type: [Object, Array],
@@ -67,7 +67,7 @@ export default {
 		/**
 		 * The note after the crumbs and a middle dot, already resolved.
 		 *
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 */
 		meta: {
 			type: String,
@@ -102,7 +102,7 @@ export default {
 		 * current page, once (a last crumb that names the page is dropped).
 		 * Empty without a declared crumb.
 		 *
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 * @return {Array<object>}
 		 */
 		crumbs() {

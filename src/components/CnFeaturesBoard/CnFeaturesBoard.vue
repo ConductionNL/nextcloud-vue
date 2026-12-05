@@ -333,7 +333,7 @@ function readerLanguage() {
  *
  * Rendered by CnFeaturesAndRoadmapView when the page is in the board look.
  *
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md
+ * @spec openspec/specs/features-roadmap-board-look/spec.md
  *
  * @event support Emitted when the reader picks "Support this app" in the Actions menu.
  */
@@ -1007,7 +1007,7 @@ export default {
 
 /* The nldesign theme paints every `<a>` in its link colour and underline with
    `!important` through its link tokens; this button hands them the main ink.
-   @spec openspec/changes/features-board-read-more-ink/specs/features-board-read-more-ink/spec.md#requirement-the-learn-more-button-keeps-the-main-ink-under-a-theme */
+   @spec openspec/specs/features-board-read-more-ink/spec.md#requirement-the-learn-more-button-keeps-the-main-ink-under-a-theme */
 .cn-features-board__read-more {
 	--nldesign-color-on-surface: var(--color-main-text);
 	--nldesign-component-link-color: var(--color-main-text);

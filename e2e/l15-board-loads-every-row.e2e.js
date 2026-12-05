@@ -9,7 +9,7 @@
 // WHY PLAYWRIGHT: the batch size is a real list request and the board counts
 // rendered cards.
 //
-// @spec openspec/changes/board-loads-every-row/specs/board-view/spec.md
+// @spec openspec/specs/board-view/spec.md
 
 import { expect, test } from '@playwright/test'
 

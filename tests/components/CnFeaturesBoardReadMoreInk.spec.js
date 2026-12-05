@@ -7,7 +7,7 @@
  * `!important` through its link tokens, so the button hands those tokens the
  * main ink. jsdom draws no layout, so the rule is read from the source.
  *
- * @spec openspec/changes/features-board-read-more-ink/specs/features-board-read-more-ink/spec.md#requirement-the-learn-more-button-keeps-the-main-ink-under-a-theme
+ * @spec openspec/specs/features-board-read-more-ink/spec.md#requirement-the-learn-more-button-keeps-the-main-ink-under-a-theme
  */
 const fs = require('fs')
 const path = require('path')

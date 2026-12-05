@@ -7,7 +7,7 @@ import { mount } from '@vue/test-utils'
  * boards draw a one-line summary (DqTermijnen "Totale dwangsom in 2026:
  * € 1.442,00   1 betaling, geen betwist").
  *
- * @spec openspec/changes/record-list-meta-beside/specs/record-list-meta-beside/spec.md
+ * @spec openspec/specs/record-list-meta-beside/spec.md
  */
 import fs from 'fs'
 import path from 'path'

@@ -7,7 +7,7 @@
  * row, as the boards draw both (DqKlachten, DqSubsidie, DqAanbesteding).
  * Without a card the record's act stays the page's primary button.
  *
- * @spec openspec/changes/record-primary-beside-the-next-step-card/specs/detail-page/spec.md#requirement-the-records-primary-stays-in-the-header-beside-a-next-step-card
+ * @spec openspec/specs/detail-page/spec.md#requirement-the-records-primary-stays-in-the-header-beside-a-next-step-card
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

@@ -8,7 +8,7 @@
  * time ("Incoming · 3 Oct, 14:10"), a muted note under the text, and a line
  * under the card title.
  *
- * @spec openspec/changes/conversation-board-bubble/specs/conversation-source/spec.md#requirement-a-message-names-its-author-per-side-its-direction-and-a-note
+ * @spec openspec/specs/conversation-source/spec.md#requirement-a-message-names-its-author-per-side-its-direction-and-a-note
  */
 import { flushPromises, mount } from '@vue/test-utils'
 
@@ -90,7 +90,7 @@ describe('the conversation bubble on the board', () => {
 		const w = mountWidget(CONTENT)
 		await flushPromises()
 		expect(w.find('[data-testid="cn-conversation-subtitle"]').text()).toBe('Oldest first, with the channel of each message')
-		// @spec openspec/changes/conversation-subtitle-not-a-paragraph/specs/conversation-subtitle-not-a-paragraph/spec.md#requirement-the-conversation-subtitle-keeps-its-14px-under-a-paragraph-theme
+		// @spec openspec/specs/conversation-subtitle-not-a-paragraph/spec.md#requirement-the-conversation-subtitle-keeps-its-14px-under-a-paragraph-theme
 		expect(w.find('[data-testid="cn-conversation-subtitle"]').element.tagName).toBe('DIV')
 	})
 

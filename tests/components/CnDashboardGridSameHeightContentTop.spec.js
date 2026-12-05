@@ -9,7 +9,7 @@
  * insetTop 29.5 vs 19). The grid's rule carries one class more. jsdom draws
  * no layout, so the rule is read from the component's style text.
  *
- * @spec openspec/changes/same-height-fit-card-content-top/specs/dashboard-grid/spec.md#requirement-a-stretched-fitted-card-keeps-its-content-at-the-top
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-stretched-fitted-card-keeps-its-content-at-the-top
  */
 const fs = require('fs')
 const path = require('path')

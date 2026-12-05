@@ -125,7 +125,7 @@ export default {
 		/**
 		 * A muted line under the trail, inside the card ("Kenmerk ZT-OMV-REG").
 		 *
-		 * @spec openspec/changes/audit-trail-footnote/specs/audit-trail/spec.md#requirement-a-history-card-can-end-in-a-line-about-the-record
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-end-in-a-line-about-the-record
 		 */
 		footnote: { type: String, default: '' },
 		/** OpenRegister register id (slug or uuid). Optional for `scope: "app"`. */
@@ -194,7 +194,7 @@ export default {
 		 * stacked row 10px above and below (DqZaaktype "Historie") instead of
 		 * 12px (DqTaak). Default: the layout's own spacing.
 		 *
-		 * @spec openspec/changes/audit-card-compact-stacked-rows/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows
 		 */
 		density: { type: String, default: '' },
 		/**
@@ -202,7 +202,7 @@ export default {
 		 * for a history of what changed. It then reads more entries than it
 		 * shows, so the rows it leaves out do not crowd the rest away.
 		 *
-		 * @spec openspec/changes/audit-trail-exclude-actions/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-events-by-action
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-events-by-action
 		 */
 		excludeActions: { type: Array, default: () => [] },
 		/**
@@ -210,7 +210,7 @@ export default {
 		 * `['System']` for a history of what people did: the bookkeeping a
 		 * background job writes is not shown.
 		 *
-		 * @spec openspec/changes/audit-card-exclude-actors/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-entries-by-actor
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-entries-by-actor
 		 */
 		excludeActors: { type: Array, default: () => [] },
 		/** Whether the card collapses. */
@@ -265,7 +265,7 @@ export default {
 		 * `actionLabels["<as>.<action>"]` first. Object scope only.
 		 *
 		 * @type {Array<{as: string, register: string, schema: string, filter?: object, limit?: number}>}
-		 * @spec openspec/changes/audit-trail-related-sources/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
 		 */
 		relatedSources: { type: Array, default: () => [] },
 		/** Shown when a `source` or `endpoint` read failed. */
@@ -326,7 +326,7 @@ export default {
 		 * is unknown, or null when the card reads an object.
 		 *
 		 * @return {string|null}
-		 * @spec openspec/changes/leaf-cards-read-a-source/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
+		 * @spec openspec/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
 		 */
 		sourceUrl() {
 			return leafSourceUrl({ source: this.source, endpoint: this.endpoint, apiBase: this.apiBase, objectId: this.objectId }, 'audit')
@@ -477,7 +477,7 @@ export default {
 		 * source out.
 		 *
 		 * @return {Promise<Array<object>>} The entries.
-		 * @spec openspec/changes/audit-trail-related-sources/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
 		 */
 		async fetchRelatedEntries() {
 			if (this.scope !== 'object' || this.sourceUrl !== null || !this.objectId || !Array.isArray(this.relatedSources)) {
@@ -539,7 +539,7 @@ export default {
 		 * @param {object} entry The entry.
 		 * @param {string} key The recorded key.
 		 * @return {string} The value in words.
-		 * @spec openspec/changes/audit-label-changed-values/specs/audit-trail/spec.md#requirement-a-trail-label-can-quote-what-the-entry-recorded
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-trail-label-can-quote-what-the-entry-recorded
 		 */
 		changedValue(entry, key) {
 			return changedValue(entry, key, this.valueLabels)
@@ -561,7 +561,7 @@ export default {
 		 *
 		 * @param {object} entry The entry.
 		 * @return {string} The note, '' for none.
-		 * @spec openspec/changes/audit-change-from-to/specs/audit-trail/spec.md#requirement-a-change-rule-can-show-a-note-under-its-entry
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-change-rule-can-show-a-note-under-its-entry
 		 */
 		noteFor(entry) {
 			return changeNote(entry, changeRuleFor(entry, this.changeLabels))
@@ -573,7 +573,7 @@ export default {
 		 *
 		 * @param {object} entry The entry.
 		 * @return {string|null} The label, or null when none is declared.
-		 * @spec openspec/changes/audit-trail-action-labels/specs/audit-trail/spec.md#requirement-a-trail-can-say-what-happened-in-words
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-trail-can-say-what-happened-in-words
 		 */
 		labelFor(entry) {
 			return actionLabelFor(entry, this.actionLabels, this.object)
@@ -597,7 +597,7 @@ export default {
 		 *
 		 * @param {object} entry The entry.
 		 * @return {string} The date, or '' without one.
-		 * @spec openspec/changes/audit-card-dated-layout/specs/audit-trail/spec.md#requirement-an-audit-list-can-put-the-date-beside-what-happened
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-an-audit-list-can-put-the-date-beside-what-happened
 		 */
 		shortDate(entry) {
 			return formatBoardDate(entry.creationDateTime || entry.created || entry.timestamp)

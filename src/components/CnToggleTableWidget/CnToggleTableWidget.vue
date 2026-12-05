@@ -168,7 +168,7 @@ export default {
 		 * How a switch is stored.
 		 *
 		 * @return {object} The normalised `bind`.
-		 * @spec openspec/changes/toggle-table-objects-and-map/specs/toggle-table/spec.md#requirement-a-toggle-table-can-switch-objects-or-a-config-map
+		 * @spec openspec/specs/toggle-table/spec.md#requirement-a-toggle-table-can-switch-objects-or-a-config-map
 		 */
 		bind() {
 			const bind = this.content.bind || {}
@@ -281,7 +281,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {unknown}
-		 * @spec openspec/changes/toggle-table-objects-and-map/specs/toggle-table/spec.md#requirement-a-toggle-table-can-switch-objects-or-a-config-map
+		 * @spec openspec/specs/toggle-table/spec.md#requirement-a-toggle-table-can-switch-objects-or-a-config-map
 		 */
 		rowValue(row) {
 			if (Object.hasOwn(this.rowSaved, row.key)) {
@@ -311,7 +311,7 @@ export default {
 		 * `map` with `bind.url`: read the map.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/toggle-table-objects-and-map/specs/toggle-table/spec.md#requirement-a-toggle-table-can-switch-objects-or-a-config-map
+		 * @spec openspec/specs/toggle-table/spec.md#requirement-a-toggle-table-can-switch-objects-or-a-config-map
 		 */
 		async loadMap() {
 			if (this.bind.mode !== 'map' || !this.bind.url) {
@@ -333,7 +333,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {boolean} value The value to store.
 		 * @return {Promise<unknown>} The value the server holds now.
-		 * @spec openspec/changes/toggle-table-objects-and-map/specs/toggle-table/spec.md#requirement-a-toggle-table-can-switch-objects-or-a-config-map
+		 * @spec openspec/specs/toggle-table/spec.md#requirement-a-toggle-table-can-switch-objects-or-a-config-map
 		 */
 		async writeRow(row, value) {
 			const save = this.content.save

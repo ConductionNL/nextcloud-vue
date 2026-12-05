@@ -6,7 +6,7 @@
  * and fields fill the url), toasts, and reads the list again; it never fires
  * while the menu is drawn.
  *
- * @spec openspec/changes/pl4-index-row-api-call/specs/pl4-index-row-api-call/spec.md#requirement-an-index-row-action-can-call-an-endpoint
+ * @spec openspec/specs/pl4-index-row-api-call/spec.md#requirement-an-index-row-action-can-call-an-endpoint
  */
 
 import axios from '@nextcloud/axios'

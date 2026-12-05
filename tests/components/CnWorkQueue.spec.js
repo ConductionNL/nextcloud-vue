@@ -5,7 +5,7 @@
  * CnWorkQueue: one queue of everything waiting on the reader, in the groups
  * the server declares (dossiq's PersonalQueueView; pipelinq's queue).
  *
- * @spec openspec/changes/work-queue/specs/work-queue/spec.md#requirement-one-queue-over-every-source
+ * @spec openspec/specs/work-queue/spec.md#requirement-one-queue-over-every-source
  */
 import axios from '@nextcloud/axios'
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
@@ -88,7 +88,7 @@ describe('CnWorkQueue', () => {
 		expect(w.find('[data-testid="cn-work-queue-waiting-t2"]').text()).toBe('Waiting on the applicant for 4 days, chased 2 times')
 	})
 
-	// @spec openspec/changes/work-queue-cover-until/specs/work-queue/spec.md#requirement-a-covered-item-says-for-whom-and-until-when
+	// @spec openspec/specs/work-queue/spec.md#requirement-a-covered-item-says-for-whom-and-until-when
 	it('says a covered item is for whom and until when, by display name, and falls back without the last day', async () => {
 		axios.get.mockResolvedValue({ data: { groups: [{ key: 'cases', label: 'Cases', items: [
 			{ id: 'c1', title: 'Dakkapel', covered: true, coveredFor: 'jan', coveredForName: 'Jan de Boer', coveredUntil: '2099-11-02' },

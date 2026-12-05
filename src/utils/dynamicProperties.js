@@ -318,7 +318,7 @@ export function definitionQueryParams(config, value, formData = {}) {
  * @param {object} [options] Extra options.
  * @param {number} [options.orderFrom] Order assigned to the first field; each subsequent field takes the next integer. Dynamic fields sort after the schema's own, so pass a number above every declared `order`.
  * @param {boolean} [options.create] The form creates a new object: a definition whose `hideOnCreate` (or the field `config.map.hideOnCreate` names) is `true` gets no field, because the app fills that answer itself at creation. Edit forms still show it.
- * @spec openspec/changes/dynamic-question-hide-on-create/specs/dynamic-question-hide-on-create/spec.md#requirement-a-question-can-stay-off-the-create-form
+ * @spec openspec/specs/dynamic-question-hide-on-create/spec.md#requirement-a-question-can-stay-off-the-create-form
  * @return {{properties: object, required: string[]}} Properties keyed by prefixed id, plus the required key list.
  */
 export function propertiesFromDefinitions(definitions, config = {}, options = {}) {
@@ -475,7 +475,7 @@ export function usesArrayValues(config) {
  * flagged `sensitive`, say) while the rest stay in `arrayKey`.
  *
  * @param {object} config One `x-openregister-extends-form` declaration.
- * @spec openspec/changes/dynamic-answers-by-definition-flag/specs/dynamic-answers-by-definition-flag/spec.md
+ * @spec openspec/specs/dynamic-answers-by-definition-flag/spec.md
  * @return {Array<string>} The array keys, `arrayKey` first.
  */
 export function arrayKeysOf(config) {
@@ -494,7 +494,7 @@ export function arrayKeysOf(config) {
  * @param {Array<{definitionId: string, value: unknown}>} answers The answers.
  * @param {object} config One `x-openregister-extends-form` declaration.
  * @param {Array<object>} [definitions] The definition records, carrying the flag.
- * @spec openspec/changes/dynamic-answers-by-definition-flag/specs/dynamic-answers-by-definition-flag/spec.md
+ * @spec openspec/specs/dynamic-answers-by-definition-flag/spec.md
  * @return {Object<string, Array<{definitionId: string, value: unknown}>>} Array key => its answers; only arrays with answers.
  */
 export function answersByArrayKey(answers, config, definitions = []) {
@@ -624,7 +624,7 @@ function readStoredAnswer(stored, prop) {
  * @param {object|null} record The record being edited.
  * @param {object} config One `x-openregister-extends-form` declaration.
  * @param {object} properties The dynamic properties, from `propertiesFromDefinitions`.
- * @spec openspec/changes/dynamic-answers-on-edit/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
+ * @spec openspec/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
  * @return {object} Form-data keys mapped to the stored answers.
  */
 export function storedAnswersFor(record, config, properties = {}) {
@@ -688,7 +688,7 @@ function sameAnswer(stored, value) {
  * @param {Array<{definitionId: string, value: unknown}>} answers The form's answers for this declaration.
  * @param {object} config One `x-openregister-extends-form` declaration.
  * @param {Array<object>} [definitions] The definition records, for their names.
- * @spec openspec/changes/dynamic-answers-on-edit/specs/dynamic-answers-on-edit/spec.md#requirement-saving-an-edit-keeps-what-was-not-changed
+ * @spec openspec/specs/dynamic-answers-on-edit/spec.md#requirement-saving-an-edit-keeps-what-was-not-changed
  * @return {Array<object>} The array to store.
  */
 export function mergeValueArray(existing, answers, config, definitions = []) {

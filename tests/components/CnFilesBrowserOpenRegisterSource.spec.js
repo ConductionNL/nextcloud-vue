@@ -7,7 +7,7 @@
  * share, a person who may not change the folder is offered nothing that
  * changes it, and the files tab uses this source by default.
  *
- * @spec openspec/changes/files-browser-openregister-source/specs/files-browser/spec.md
+ * @spec openspec/specs/files-browser/spec.md
  */
 const { flushPromises, mount } = require('@vue/test-utils')
 

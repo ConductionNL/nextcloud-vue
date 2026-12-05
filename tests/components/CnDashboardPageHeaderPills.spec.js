@@ -6,7 +6,7 @@
  * page's workspace: board PqWerkplekKlant marks a call "Telefoon, inkomend"
  * and "Geïdentificeerd".
  *
- * @spec openspec/changes/dashboard-header-pills/specs/dashboard-header-pills/spec.md#requirement-a-dashboard-can-open-its-description-line-with-pills
+ * @spec openspec/specs/dashboard-header-pills/spec.md#requirement-a-dashboard-can-open-its-description-line-with-pills
  */
 import { mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'

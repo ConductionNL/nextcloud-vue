@@ -7,9 +7,9 @@
 // cut off, and the lens reason was cut to one line with an ellipsis. Widths
 // only exist in a real browser; jsdom lays nothing out.
 //
-// @spec openspec/changes/narrow-object-table-widgets/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
-// @spec openspec/changes/narrow-object-table-widgets/specs/narrow-object-table-widgets/spec.md#requirement-the-empty-text-of-a-table-wraps
-// @spec openspec/changes/dashboard-tile-text-fits/specs/dashboard-tile-text-fits/spec.md#requirement-the-secondary-line-of-a-narrow-tables-growing-column-sits-under-the-value
+// @spec openspec/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
+// @spec openspec/specs/narrow-object-table-widgets/spec.md#requirement-the-empty-text-of-a-table-wraps
+// @spec openspec/specs/dashboard-tile-text-fits/spec.md#requirement-the-secondary-line-of-a-narrow-tables-growing-column-sits-under-the-value
 
 import { expect, test } from '@playwright/test'
 

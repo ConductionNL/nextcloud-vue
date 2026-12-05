@@ -6,7 +6,7 @@
  * edit and share dialogs: "Saved view" above the title, the view's name under
  * it (DqFilterVerwijderen).
  *
- * @spec openspec/changes/board-delete-view-confirm-header/specs/board-delete-view-confirm-header/spec.md#requirement-the-board-delete-view-confirm-names-the-saved-view
+ * @spec openspec/specs/board-delete-view-confirm-header/spec.md#requirement-the-board-delete-view-confirm-names-the-saved-view
  */
 import fs from 'fs'
 import path from 'path'

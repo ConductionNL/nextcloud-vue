@@ -5,7 +5,7 @@
  * `fetchCollection` keeps the response's `@self.lenses` per type, written
  * with the rows, so the report always describes the page on screen.
  *
- * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-a-list-response-carries-the-report-of-the-lenses-it-was-asked-for
+ * @spec openspec/specs/personal-lens-availability/spec.md#requirement-a-list-response-carries-the-report-of-the-lenses-it-was-asked-for
  */
 
 import { createPinia, setActivePinia } from 'pinia'

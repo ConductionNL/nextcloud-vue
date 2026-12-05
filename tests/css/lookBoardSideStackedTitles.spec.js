@@ -7,7 +7,7 @@
  * title is a link, bold, in the link colour and underlined. Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-main-contact-lines/specs/parties/spec.md#requirement-a-stacked-side-lists-rows-are-titled-as-links-in-the-board-look
+ * @spec openspec/specs/parties/spec.md#requirement-a-stacked-side-lists-rows-are-titled-as-links-in-the-board-look
  */
 const fs = require('fs')
 const path = require('path')

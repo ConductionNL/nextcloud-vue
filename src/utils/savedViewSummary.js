@@ -33,8 +33,8 @@ const RANGE = Symbol('range')
  * @param {{[key: string]: {label?: string, values?: object, hidden?: boolean, valuesAlone?: boolean}}} [options.filterLabels] The page's `config.filterLabels`; with `valuesAlone` a named value reads as the whole part.
  * @param {(text: string) => string} [options.translate] The app's translate, for titles and labels the schema declares.
  * @return {string} The line, or '' for a view without filters or search.
- * @spec openspec/changes/saved-view-summary-reads-like-the-chips/specs/saved-view-menu-settings/spec.md
- * @spec openspec/changes/saved-view-menu-settings/specs/saved-view-menu-settings/spec.md#requirement-a-menu-entry-says-what-its-view-shows-and-how-many
+ * @spec openspec/specs/saved-view-menu-settings/spec.md
+ * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-a-menu-entry-says-what-its-view-shows-and-how-many
  */
 export function summarizeViewFilters(state, options = {}) {
 	const properties = (options.properties && typeof options.properties === 'object') ? options.properties : {}
@@ -273,7 +273,7 @@ function lowerFirst(text) {
  * @param {{filters?: object, search?: string, sortKeys?: Array<{key: string, order: string}>, sortKey?: string, sortOrder?: string}} state The view's state.
  * @param {object} [options] As for `summarizeViewFilters`.
  * @return {string} The sentences, or '' for a view with no filters, search or sort.
- * @spec openspec/changes/saved-view-edit-board-form/specs/saved-views/spec.md
+ * @spec openspec/specs/saved-views/spec.md
  */
 export function viewCriteriaSummary(state, options = {}) {
 	const properties = (options.properties && typeof options.properties === 'object') ? options.properties : {}

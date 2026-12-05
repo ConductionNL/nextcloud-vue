@@ -7,7 +7,7 @@
  * knows the view is in the menu, and the page's sync keeps the entry and
  * stores it under the view's id.
  *
- * @spec openspec/changes/saved-view-menu-by-uuid/specs/saved-view-menu-by-uuid/spec.md#requirement-a-menu-entry-may-name-its-view-by-uuid
+ * @spec openspec/specs/saved-view-menu-by-uuid/spec.md#requirement-a-menu-entry-may-name-its-view-by-uuid
  */
 const { mount } = require('@vue/test-utils')
 const { syncSavedViewMenu } = require('../../src/utils/savedViewMenu.js')

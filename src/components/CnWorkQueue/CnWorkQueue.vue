@@ -200,7 +200,7 @@ export default {
 		/**
 		 * The groups not hidden today.
 		 *
-		 * @spec openspec/changes/work-queue/specs/work-queue/spec.md#requirement-one-queue-over-every-source
+		 * @spec openspec/specs/work-queue/spec.md#requirement-one-queue-over-every-source
 		 * @return {Array<object>}
 		 */
 		shownGroups() {
@@ -211,7 +211,7 @@ export default {
 		/**
 		 * Whether the "View all" link shows: configured, and more items exist than are shown.
 		 *
-		 * @spec openspec/changes/pl4-work-queue/specs/pl4-work-queue/spec.md#requirement-a-queue-can-read-one-flat-list
+		 * @spec openspec/specs/pl4-work-queue/spec.md#requirement-a-queue-can-read-one-flat-list
 		 * @return {boolean}
 		 */
 		viewAllShown() {
@@ -266,7 +266,7 @@ export default {
 		/**
 		 * Read the queue; a failed read is an error with a retry.
 		 *
-		 * @spec openspec/changes/work-queue/specs/work-queue/spec.md#requirement-one-queue-over-every-source
+		 * @spec openspec/specs/work-queue/spec.md#requirement-one-queue-over-every-source
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -295,7 +295,7 @@ export default {
 		 * One unheaded group from the flat list at `itemsPath`, or none when it
 		 * is empty. An item's `routeName` becomes its route.
 		 *
-		 * @spec openspec/changes/pl4-work-queue/specs/pl4-work-queue/spec.md#requirement-a-queue-can-read-one-flat-list
+		 * @spec openspec/specs/pl4-work-queue/spec.md#requirement-a-queue-can-read-one-flat-list
 		 * @param {object} data The answer.
 		 * @return {Array<object>}
 		 */
@@ -334,7 +334,7 @@ export default {
 		 *
 		 * @param {object} item The item.
 		 * @return {string}
-		 * @spec openspec/changes/work-queue-cover-until/specs/work-queue/spec.md#requirement-a-covered-item-says-for-whom-and-until-when
+		 * @spec openspec/specs/work-queue/spec.md#requirement-a-covered-item-says-for-whom-and-until-when
 		 */
 		coverText(item) {
 			const person = String(item.coveredForName || item.coveredFor || '')
@@ -383,7 +383,7 @@ export default {
 		/**
 		 * Hide a group until tomorrow, or show it again, through the server.
 		 *
-		 * @spec openspec/changes/work-queue/specs/work-queue/spec.md#requirement-one-queue-over-every-source
+		 * @spec openspec/specs/work-queue/spec.md#requirement-one-queue-over-every-source
 		 * @param {string} key The group key.
 		 * @param {boolean} hide Hide (true) or show (false).
 		 * @return {Promise<void>}

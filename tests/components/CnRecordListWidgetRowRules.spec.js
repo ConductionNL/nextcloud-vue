@@ -7,7 +7,7 @@
  * an address read from the row (an invitation answered in-app or on an
  * external form).
  *
- * @spec openspec/changes/record-list-row-rules/specs/record-list-row-rules/spec.md#requirement-a-row-action-can-depend-on-the-row
+ * @spec openspec/specs/record-list-row-rules/spec.md#requirement-a-row-action-can-depend-on-the-row
  */
 var mockGet = jest.fn()
 

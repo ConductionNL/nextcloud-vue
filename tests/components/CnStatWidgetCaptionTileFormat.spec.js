@@ -7,7 +7,7 @@
  * before was: "was 21,5% in de periode ervoor" (board PqOperationeel), not
  * "was 21.5".
  *
- * @spec openspec/changes/stat-caption-tile-format/specs/stat-widget/spec.md#requirement-a-caption-token-can-take-the-tiles-own-number-format
+ * @spec openspec/specs/stat-widget/spec.md#requirement-a-caption-token-can-take-the-tiles-own-number-format
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

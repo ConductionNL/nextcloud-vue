@@ -524,7 +524,7 @@ export default {
 		 * button, as the board look's "More".
 		 *
 		 * @type {''|'primary'|'secondary'|'tertiary'|'tertiary-no-background'}
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-buttons-follow-one-order
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-buttons-follow-one-order
 		 */
 		variant: {
 			type: String,

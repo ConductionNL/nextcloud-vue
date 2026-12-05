@@ -6,7 +6,7 @@
  * `GET /api/flow-tasks/{uuid}`, the record keyed on its uuid with the row's
  * display fields, and a refused read kept as its status with no record.
  *
- * @spec openspec/changes/tasks-record-source/specs/tasks-record-source/spec.md#requirement-the-tasks-source-reads-one-task
+ * @spec openspec/specs/tasks-record-source/spec.md#requirement-the-tasks-source-reads-one-task
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a), post: jest.fn() } }))

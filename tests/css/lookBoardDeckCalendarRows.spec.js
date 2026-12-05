@@ -7,7 +7,7 @@
  * title 15/600 over a 13px muted meta line, the pill at the end, and the
  * link to the app under the rows, 14px bold. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-deck-calendar-rows/specs/integrations/spec.md
+ * @spec openspec/specs/integrations/spec.md
  */
 const fs = require('fs')
 const path = require('path')

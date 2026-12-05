@@ -251,7 +251,7 @@ export default {
 		 * buble-compiled Vue 2 template stays free of `?.` / `??`.
 		 *
 		 * @return {object[]} One descriptor per message.
-		 * @spec openspec/changes/linked-mail-row-details/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
+		 * @spec openspec/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
 		 */
 		rows() {
 			return this.messages.map((message) => {
@@ -461,7 +461,7 @@ export default {
 		 *
 		 * @param {object} message The message record.
 		 * @return {object|null} The details.
-		 * @spec openspec/changes/linked-mail-row-details/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
+		 * @spec openspec/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
 		 */
 		linkDetails(message) {
 			const details = message.details
@@ -477,7 +477,7 @@ export default {
 		 *
 		 * @param {unknown} value The value.
 		 * @return {string} The text.
-		 * @spec openspec/changes/linked-mail-row-details/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
+		 * @spec openspec/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
 		 */
 		text(value) {
 			return typeof value === 'string' ? value.trim() : ''
@@ -491,7 +491,7 @@ export default {
 		 * @param {object} details The link details.
 		 * @param {Date|null} date The mail's moment, or null when unknown.
 		 * @return {string} The meta line.
-		 * @spec openspec/changes/linked-mail-row-details/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
+		 * @spec openspec/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
 		 */
 		metaLine(message, details, date) {
 			const parts = []
@@ -521,7 +521,7 @@ export default {
 		 *
 		 * @param {Date} date The mail's moment.
 		 * @return {string} The date.
-		 * @spec openspec/changes/linked-mail-row-details/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
+		 * @spec openspec/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
 		 */
 		whenText(date) {
 			const day = formatBoardDate(date)
@@ -539,7 +539,7 @@ export default {
 		 * @param {object} message The message record.
 		 * @param {object} details The link details.
 		 * @return {string} The phrase, or '' when unknown.
-		 * @spec openspec/changes/linked-mail-row-details/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
+		 * @spec openspec/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
 		 */
 		linkedText(message, details) {
 			if (details.linkedVia === 'mailbox') {
@@ -563,7 +563,7 @@ export default {
 		 *
 		 * @param {string} archivedAs The archive format, such as pdf, or ''.
 		 * @return {string} The pill text.
-		 * @spec openspec/changes/linked-mail-row-details/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
+		 * @spec openspec/specs/linked-mail-row-details/spec.md#requirement-a-linked-mail-with-details-reads-as-the-boards-draw-it
 		 */
 		archiveLabel(archivedAs) {
 			if (archivedAs === '') {
@@ -604,7 +604,7 @@ export default {
 		 * reload the list.
 		 *
 		 * @param {object} row A view row from `rows`.
-		 * @spec openspec/changes/board-linked-mail-rows/specs/board-linked-mail-rows/spec.md#requirement-every-linked-mail-carries-a-more-actions-menu
+		 * @spec openspec/specs/board-linked-mail-rows/spec.md#requirement-every-linked-mail-carries-a-more-actions-menu
 		 */
 		async unlink(row) {
 			if (!this.register || !this.schema || !this.objectId) {

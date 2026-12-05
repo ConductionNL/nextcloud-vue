@@ -6,7 +6,7 @@ import { MISSING_VALUE } from '../../src/utils/facets.js'
  * A saved view's filters as one readable line, as the board's menu settings
  * row reads it: "Zaaktype Woo-verzoek, status open".
  *
- * @spec openspec/changes/saved-view-menu-settings/specs/saved-view-menu-settings/spec.md#requirement-a-menu-entry-says-what-its-view-shows-and-how-many
+ * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-a-menu-entry-says-what-its-view-shows-and-how-many
  */
 import { summarizeViewFilters, viewFilterReferences } from '../../src/utils/savedViewSummary.js'
 
@@ -110,7 +110,7 @@ describe('viewFilterReferences from the page\'s filterLabels', () => {
 })
 
 /**
- * @spec openspec/changes/saved-view-summary-tokens-in-words/specs/saved-view-menu-settings/spec.md
+ * @spec openspec/specs/saved-view-menu-settings/spec.md
  */
 describe('summarizeViewFilters with tokens and range keys', () => {
 	it('reads @me and an @today range in words, not as stored tokens', () => {

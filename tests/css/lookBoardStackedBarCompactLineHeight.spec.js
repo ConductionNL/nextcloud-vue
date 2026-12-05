@@ -4,7 +4,7 @@
  *
  * The compact summary runs on the normal line height (DqZaakDocumenten r29). Read from the stylesheet.
  *
- * @spec openspec/changes/board-stacked-bar-compact-line-height/specs/board-stacked-bar-compact-line-height/spec.md
+ * @spec openspec/specs/board-stacked-bar-compact-line-height/spec.md
  */
 const fs = require('fs')
 const path = require('path')

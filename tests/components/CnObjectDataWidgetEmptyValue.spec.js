@@ -9,7 +9,7 @@
  * aan: Niemand" in one column. r25b drew em dashes in three columns: the board
  * look ignored `columns`, and an empty or false value had no words of its own.
  *
- * @spec openspec/changes/data-widget-empty-value-one-column/specs/data-widget/spec.md
+ * @spec openspec/specs/data-widget/spec.md
  */
 
 import { shallowMount } from '@vue/test-utils'

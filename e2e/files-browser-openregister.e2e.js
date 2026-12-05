@@ -14,8 +14,8 @@
 //    forwarded to that instance, signed in as the chosen user, so the access
 //    decision is the real server's.
 //
-// @spec openspec/changes/files-browser-openregister-source/specs/files-browser/spec.md#requirement-the-files-browser-can-read-an-openregister-objects-folder-through-openregister
-// @spec openspec/changes/files-browser-openregister-source/specs/files-browser/spec.md#requirement-the-files-tab-reads-an-objects-folder-through-openregister-by-default
+// @spec openspec/specs/files-browser/spec.md#requirement-the-files-browser-can-read-an-openregister-objects-folder-through-openregister
+// @spec openspec/specs/files-browser/spec.md#requirement-the-files-tab-reads-an-objects-folder-through-openregister-by-default
 
 import { expect, test } from '@playwright/test'
 

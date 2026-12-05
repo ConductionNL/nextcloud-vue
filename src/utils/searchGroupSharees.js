@@ -6,7 +6,7 @@
  * the Files share dialog uses), so a saved view can be shared with exactly
  * the groups the instance lets this user share with.
  *
- * @spec openspec/changes/saved-views-shared-by-role/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-saved-views-shared-by-role/tasks.md#task-2
  */
 import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
@@ -74,7 +74,7 @@ export async function searchGroupSharees(query = '', options = {}) {
  * @param {object} [options] Tuning options.
  * @param {number} [options.limit] Max results per type (default 25).
  * @return {Promise<Array<{id: string, kind: 'user'|'group', label: string}>>} The sharees.
- * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-5
  */
 export async function searchUserAndGroupSharees(query = '', options = {}) {
 	const { limit = 25 } = options

@@ -4,7 +4,7 @@
  *
  * A section follows its widget's own `visibleWhen` against the record.
  *
- * @spec openspec/changes/sections-child-visible-when/specs/sections-child-visible-when/spec.md#requirement-a-section-on-a-detail-page-follows-its-widgets-condition
+ * @spec openspec/specs/sections-child-visible-when/spec.md#requirement-a-section-on-a-detail-page-follows-its-widgets-condition
  */
 import { mount } from '@vue/test-utils'
 import CnSectionsWidget from '../../src/components/CnSectionsWidget/CnSectionsWidget.vue'

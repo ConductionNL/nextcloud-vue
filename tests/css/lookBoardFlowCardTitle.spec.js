@@ -6,7 +6,7 @@
  * card: 17px, weight 700, at the font's normal line height (COMPDIFF r22
  * DqFlow "Welstand nodig?": 16px 600 at 24px). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-flow-card-title/specs/board-flow-card-title/spec.md#requirement-a-board-flow-card-is-titled-as-a-board-card
+ * @spec openspec/specs/board-flow-card-title/spec.md#requirement-a-board-flow-card-is-titled-as-a-board-card
  */
 const fs = require('fs')
 const path = require('path')

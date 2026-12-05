@@ -654,7 +654,7 @@ export default {
 		 *
 		 * @param {object} contact The contact link.
 		 * @return {string}
-		 * @spec openspec/changes/parties-role-line-from-the-role-record/specs/record-widgets/spec.md#requirement-a-board-contact-row-can-lead-with-the-word-for-its-kind
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-board-contact-row-can-lead-with-the-word-for-its-kind
 		 */
 		boardMetaOf(contact) {
 			const words = this.kindLabels || {}

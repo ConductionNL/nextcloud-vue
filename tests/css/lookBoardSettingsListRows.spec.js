@@ -8,7 +8,7 @@
  * Medewerkerprofielen, Productcategorieën). Read as text: jsdom draws no
  * layout.
  *
- * @spec openspec/changes/board-settings-list-rows/specs/board-settings-list-rows/spec.md
+ * @spec openspec/specs/board-settings-list-rows/spec.md
  */
 const fs = require('fs')
 const path = require('path')

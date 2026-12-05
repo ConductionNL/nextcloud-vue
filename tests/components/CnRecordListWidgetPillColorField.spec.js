@@ -6,7 +6,7 @@
  * (`pill.colorField`, a status type's colour name), as DqMijnWerk draws
  * "In behandeling" in purple; `colorMap` still wins.
  *
- * @spec openspec/changes/record-list-pill-color-field/specs/record-list-pill-color-field/spec.md#requirement-a-record-list-pill-can-take-its-tone-from-the-row
+ * @spec openspec/specs/record-list-pill-color-field/spec.md#requirement-a-record-list-pill-can-take-its-tone-from-the-row
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

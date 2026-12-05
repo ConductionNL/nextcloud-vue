@@ -6,7 +6,7 @@
  * description line, before the period group (DqDoorlooptijd "alle
  * zaaktypen"), and writes the workspace context like one in the filter row.
  *
- * @spec openspec/changes/dashboard-select-filter-in-description/specs/dashboard-select-filter-in-description/spec.md#requirement-a-select-page-filter-can-sit-on-the-description-line
+ * @spec openspec/specs/dashboard-select-filter-in-description/spec.md#requirement-a-select-page-filter-can-sit-on-the-description-line
  */
 
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })

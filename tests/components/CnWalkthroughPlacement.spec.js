@@ -7,7 +7,7 @@
  * its backdrop filter) moves the overlay's origin, and it never sits on its
  * own anchor when another side fits. Its buttons stay inside the card.
  *
- * @spec openspec/changes/cn-walkthrough-engine/specs/cn-walkthrough/spec.md
+ * @spec openspec/specs/cn-walkthrough/spec.md
  */
 const fs = require('fs')
 const path = require('path')

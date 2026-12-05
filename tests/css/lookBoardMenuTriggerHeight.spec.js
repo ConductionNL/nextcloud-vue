@@ -9,7 +9,7 @@
  * menu (a row's "...") keeps its own size. jsdom draws no layout, so the rule
  * is read from the stylesheet text.
  *
- * @spec openspec/changes/board-labelled-menu-trigger-height/specs/board-labelled-menu-trigger-height/spec.md#requirement-a-labelled-board-menu-button-is-40px
+ * @spec openspec/specs/board-labelled-menu-trigger-height/spec.md#requirement-a-labelled-board-menu-button-is-40px
  */
 const fs = require('fs')
 const path = require('path')

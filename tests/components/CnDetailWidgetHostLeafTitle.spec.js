@@ -8,7 +8,7 @@
  * contacts card printed its own English "Contacts" where the manifest titles
  * the widget "Parties" (DqZaakBetrokkenen "Partijen").
  *
- * @spec openspec/changes/leaf-card-widget-title/specs/leaf-card-widget-title/spec.md#requirement-a-leaf-card-carries-the-widgets-title
+ * @spec openspec/specs/leaf-card-widget-title/spec.md#requirement-a-leaf-card-carries-the-widgets-title
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'

@@ -304,7 +304,7 @@ export default {
 		 *
 		 * @param {object} map The Leaflet map.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/form-device-fields/specs/form-device-fields/spec.md#requirement-a-map-page-can-show-and-centre-on-the-readers-position
+		 * @spec openspec/specs/form-device-fields/spec.md#requirement-a-map-page-can-show-and-centre-on-the-readers-position
 		 */
 		async showUserPosition(map) {
 			if (!map || (!this.showUserLocation && !this.centerOnUser)) {

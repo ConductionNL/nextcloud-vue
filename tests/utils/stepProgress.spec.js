@@ -5,7 +5,7 @@
  * stepProgress: the state of each step (done, current, missed, todo) and the
  * summary a step progress cell reads.
  *
- * @spec openspec/changes/step-progress/specs/step-progress/spec.md
+ * @spec openspec/specs/step-progress/spec.md
  */
 import { deadlinePassed, missedWhenSkipped, stepRowFacts, stepStates, stepSummary } from '../../src/utils/stepProgress.js'
 

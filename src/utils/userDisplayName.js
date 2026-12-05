@@ -8,7 +8,7 @@
  * arrives. A name the tab resolved in the last minutes is read at once.
  *
  * @module utils/userDisplayName
- * @spec openspec/changes/screens-header-meta-tokens/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
  */
 
 import { reactive } from 'vue'
@@ -24,7 +24,7 @@ const names = reactive({})
  *
  * @param {unknown} uid The user id.
  * @return {string} The display name, or '' while loading.
- * @spec openspec/changes/screens-header-meta-tokens/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
  */
 export function userDisplayName(uid) {
 	if (uid === null || uid === undefined || uid === '' || typeof uid === 'object') {
@@ -56,7 +56,7 @@ export function userDisplayName(uid) {
  *
  * @param {unknown} uid The user id.
  * @return {void}
- * @spec openspec/changes/screens-header-meta-tokens/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
  */
 export function primeUserDisplayName(uid) {
 	if (uid === null || uid === undefined || uid === '' || typeof uid === 'object') {

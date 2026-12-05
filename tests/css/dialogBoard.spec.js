@@ -5,7 +5,7 @@
  * jsdom lays nothing out, so the board dialog's measurements are asserted on
  * the stylesheet itself: the width cap, the frame, the header, the footer.
  *
- * @spec openspec/changes/screens-dialog-parity/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-screens-dialog-parity/tasks.md#task-2
  */
 const fs = require('fs')
 const path = require('path')
@@ -30,7 +30,7 @@ describe('dialog.css', () => {
 	 * text colour, not Nextcloud's 50% black (DqInstellen, DqFilterBewerken,
 	 * DqFilterDelen: 122 against 146).
 	 *
-	 * @spec openspec/changes/board-modal-backdrop/specs/board-modal-backdrop/spec.md#requirement-every-modal-in-a-board-app-dims-the-page-as-the-boards-do
+	 * @spec openspec/specs/board-modal-backdrop/spec.md#requirement-every-modal-in-a-board-app-dims-the-page-as-the-boards-do
 	 */
 	it('dims the page behind any modal of a board-look app', () => {
 		const at = css.indexOf(`${BOARD_BODY} .modal-mask {`)

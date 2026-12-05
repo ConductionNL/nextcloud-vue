@@ -6,7 +6,7 @@
  * is the outlined 40px control, as the DqZaakHistorie composer draws it.
  * pl6 drew a 34px primary button.
  *
- * @spec openspec/changes/board-timeline-add-note-outlined/specs/timeline-widget/spec.md
+ * @spec openspec/specs/timeline-widget/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(async () => ({ data: { items: [], page: 1, pages: 1 } })), post: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: jest.fn((path) => `/index.php${path}`) }))

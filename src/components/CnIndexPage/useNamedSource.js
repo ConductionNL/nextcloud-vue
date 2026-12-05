@@ -54,7 +54,7 @@ export function routeQueryParams(source, query) {
  * @param {object} source The named source.
  * @param {object} [configSearchFields] The page's `sourceConfig.searchFields`.
  * @return {object|null} The declaration.
- * @spec openspec/changes/pl4-board-card-actions/specs/pl4-board-card-actions/spec.md#requirement-an-endpoint-source-takes-declared-filters
+ * @spec openspec/specs/pl4-board-card-actions/spec.md#requirement-an-endpoint-source-takes-declared-filters
  */
 export function declaredSearchFields(source, configSearchFields) {
 	if (source && source.searchFields) {

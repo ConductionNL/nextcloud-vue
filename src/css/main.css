@@ -25,7 +25,7 @@
    menu named as a button, takes `cn-button--tonal`. NcButton redefines the
    primary light colour inside the button, so the tint is read on the body and
    handed down.
-   @spec openspec/changes/board-tonal-button/specs/board-tonal-button/spec.md */
+   @spec openspec/specs/board-tonal-button/spec.md */
 body {
 	--cn-tonal-bg: var(--color-primary-element-light);
 	--cn-tonal-ink: var(--color-primary-element-light-text);

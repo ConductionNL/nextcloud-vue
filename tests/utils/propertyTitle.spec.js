@@ -5,7 +5,7 @@
  * A field is named in the reader's language: a property's `titles[<lang>]`
  * before its `title` (openregister modelling-field-names-per-language 3.3).
  *
- * @spec openspec/changes/schema-titles-per-language/specs/schema-titles-per-language/spec.md
+ * @spec openspec/specs/schema-titles-per-language/spec.md
  */
 jest.mock('@nextcloud/l10n', () => {
 	const actual = jest.requireActual('@nextcloud/l10n')

@@ -10,7 +10,7 @@
  * computes them), nothing here knows a holiday.
  *
  * @module utils/workingCalendarMonth
- * @spec openspec/changes/working-calendar-widget/specs/working-calendar-widget/spec.md#requirement-a-working-calendar-shows-a-month
+ * @spec openspec/specs/working-calendar-widget/spec.md#requirement-a-working-calendar-shows-a-month
  */
 
 /**

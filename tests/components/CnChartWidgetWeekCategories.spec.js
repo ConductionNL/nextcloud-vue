@@ -5,7 +5,7 @@
  * ISO week categories as short weeks (DqProcesanalyse and DqDoorlooptijd
  * Doorstroom: "w30", "w31").
  *
- * @spec openspec/changes/chart-week-categories/specs/chart-week-categories/spec.md#requirement-a-chart-can-name-iso-week-categories-as-short-weeks
+ * @spec openspec/specs/chart-week-categories/spec.md#requirement-a-chart-can-name-iso-week-categories-as-short-weeks
  */
 
 jest.mock('../../src/composables/useDataSource.js', () => ({

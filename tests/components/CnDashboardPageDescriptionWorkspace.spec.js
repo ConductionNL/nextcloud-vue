@@ -5,7 +5,7 @@
  * A description source may name the page's workspace: dossiq's supervision
  * plan reads the line of the year its year control picked.
  *
- * @spec openspec/changes/dashboard-description-follows-the-workspace/specs/dashboard-description-source/spec.md#requirement-a-description-source-follows-the-pages-workspace
+ * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-description-source-follows-the-pages-workspace
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'

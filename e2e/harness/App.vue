@@ -354,6 +354,16 @@
 			<SmartPasteHarness />
 		</template>
 
+		<!-- The AI companion on a page it does not own (?aiwindow=1). See AiWindowHarness.vue. -->
+		<template v-else-if="showAiWindow">
+			<AiWindowHarness />
+		</template>
+
+		<!-- CnBrandBar in a Nextcloud-like header (?brandbar=1). See BrandBarHarness.vue. -->
+		<template v-else-if="showBrandBar">
+			<BrandBarHarness />
+		</template>
+
 		<!-- Files card without the Viewer (?filepreview=1). See FilePreviewHarness.vue. -->
 		<template v-else-if="showFilePreview">
 			<FilePreviewHarness />
@@ -804,8 +814,10 @@ import CnTabsWidget from '../../src/components/CnTabsWidget/CnTabsWidget.vue'
 import CnTasksWidget from '../../src/components/CnTasksWidget/CnTasksWidget.vue'
 import CnWalkthrough from '../../src/components/CnWalkthrough/CnWalkthrough.vue'
 import CnEditDataModal from '../../src/dialogs/CnEditDataModal.vue'
+import AiWindowHarness from './AiWindowHarness.vue'
 import ApiReferenceHarness from './ApiReferenceHarness.vue'
 import AuditRestoreHarness from './AuditRestoreHarness.vue'
+import BrandBarHarness from './BrandBarHarness.vue'
 import CellLabelsHarness from './CellLabelsHarness.vue'
 import ConceptOptionsHarness from './ConceptOptionsHarness.vue'
 import DeviceFieldsHarness from './DeviceFieldsHarness.vue'
@@ -866,7 +878,7 @@ const ogSample = fromOpenGemeenten([
 
 export default {
 	name: 'App',
-	components: { CnCronField, CnFlowDetail, CnFlowSidebar, CnFlowViewSwitch, CnGraphCanvas, CnIconPicker, CnIconBrowser, CnMarkdownEditor, CnWalkthrough, CnFormDialog, CnFormPage, CnEditDataModal, CnSchemaFormDialog, CnDataTable, CnTabsWidget, CnActionButtons, CnDashboardPage, CnNavCardGrid, CnLinkCardsPage, CnInteractionFormWidget, CnTasksWidget, CnFlowRunsWidget, CnIndexPage, CnNcWidgetWidget, ApiReferenceHarness, CellLabelsHarness, DeviceFieldsHarness, FactsHarness, FieldHintHarness, FilesTabOrHarness, NarrowTableHarness, PixelGaps3Harness, PixelGapsHarness, PtAccountsHarness, PtDashboardHarness, RelationPagesHarness, ScreensChromeHarness, ScreensDetailHarness, ScreensFormHarness, ScreensIndexHarness, ScreensNavHarness, PageControlsHarness, PageLensesHarness, ScreensParityHarness, SectionsHarness, StagesHarness, StartCardHarness, DeviceFramesHarness, StartHereHarness, TabsBoardHarness, TabsFitHarness, NcDialog, NcSelect, ProgressCellHarness, FieldListHarness, SettingsWidgetsHarness, L4Harness, L6Harness, L7Harness, L8Harness, MapImageHarness, SmartPasteHarness, FilePreviewHarness, ConceptOptionsHarness, AuditRestoreHarness },
+	components: { CnCronField, CnFlowDetail, CnFlowSidebar, CnFlowViewSwitch, CnGraphCanvas, CnIconPicker, CnIconBrowser, CnMarkdownEditor, CnWalkthrough, CnFormDialog, CnFormPage, CnEditDataModal, CnSchemaFormDialog, CnDataTable, CnTabsWidget, CnActionButtons, CnDashboardPage, CnNavCardGrid, CnLinkCardsPage, CnInteractionFormWidget, CnTasksWidget, CnFlowRunsWidget, CnIndexPage, CnNcWidgetWidget, ApiReferenceHarness, CellLabelsHarness, DeviceFieldsHarness, FactsHarness, FieldHintHarness, FilesTabOrHarness, NarrowTableHarness, PixelGaps3Harness, PixelGapsHarness, PtAccountsHarness, PtDashboardHarness, RelationPagesHarness, ScreensChromeHarness, ScreensDetailHarness, ScreensFormHarness, ScreensIndexHarness, ScreensNavHarness, PageControlsHarness, PageLensesHarness, ScreensParityHarness, SectionsHarness, StagesHarness, StartCardHarness, DeviceFramesHarness, StartHereHarness, TabsBoardHarness, TabsFitHarness, NcDialog, NcSelect, ProgressCellHarness, FieldListHarness, SettingsWidgetsHarness, L4Harness, L6Harness, L7Harness, L8Harness, MapImageHarness, SmartPasteHarness, FilePreviewHarness, AiWindowHarness, BrandBarHarness, ConceptOptionsHarness, AuditRestoreHarness },
 	data() {
 		return {
 			// Dashboard layout harness (?dash=1) — see the template comment.
@@ -1002,6 +1014,8 @@ export default {
 			showMapImage: (typeof window !== 'undefined' && window.location.search.includes('mapimage=1')),
 			showSmartPaste: (typeof window !== 'undefined' && window.location.search.includes('smartpaste=1')),
 			showFilePreview: (typeof window !== 'undefined' && window.location.search.includes('filepreview=1')),
+			showBrandBar: (typeof window !== 'undefined' && window.location.search.includes('brandbar=1')),
+			showAiWindow: (typeof window !== 'undefined' && window.location.search.includes('aiwindow=1')),
 			showConceptOptions: (typeof window !== 'undefined' && window.location.search.includes('conceptopts=1')),
 			showAuditRestore: (typeof window !== 'undefined' && window.location.search.includes('auditrestore=1')),
 			showTabsFit: (typeof window !== 'undefined' && window.location.search.includes('tabsfit=board')),

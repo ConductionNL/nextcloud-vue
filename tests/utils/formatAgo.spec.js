@@ -6,7 +6,7 @@
  * ("10 min geleden", "vanochtend", "vrijdag"). Runs through the real
  * @nextcloud/l10n and the library's own catalogue.
  *
- * @spec openspec/changes/relative-ago-formatter/specs/relative-ago-formatter/spec.md#requirement-a-template-reads-a-past-moment-as-how-long-ago-it-was
+ * @spec openspec/specs/relative-ago-formatter/spec.md#requirement-a-template-reads-a-past-moment-as-how-long-ago-it-was
  */
 const { registerTranslations } = require('../../src/l10n/index.js')
 const { formatAgo } = require('../../src/utils/boardDate.js')

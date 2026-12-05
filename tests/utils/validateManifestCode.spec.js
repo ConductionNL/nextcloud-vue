@@ -21,7 +21,7 @@ function manifest(pages) {
 }
 const codePage = (over = {}) => ({ id: 'plan', route: '/plan', type: 'custom', title: 'Floor plan', _note: 'maker code', config: { code: CODE }, ...over })
 const detail = (widgets) => ({ id: 'asset', route: '/assets/:id', type: 'detail', title: 'Asset', config: { register: 'r', schema: 's' }, widgets })
-const codeWidget = (over = {}) => ({ id: 'plattegrond', widgetKey: 'code', slot: 'body', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 6, code: CODE, ...over })
+const codeWidget = (over = {}) => ({ id: 'plattegrond', widgetKey: 'code-frame', slot: 'body', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 6, code: CODE, ...over })
 
 describe('validateManifestV2: maker code', () => {
 	it('accepts config.code on a custom page and a code widget', () => {
@@ -83,5 +83,12 @@ describe('validateManifestV2: expressions', () => {
 		expect(validateManifestV2(manifest([index({ expression: 'row.amount * row.price' })])).errors).toEqual([])
 		const result = validateManifestV2(manifest([index({ expression: 3 })]))
 		expect(result.errors).toEqual(expect.arrayContaining([expect.stringContaining('column "total" on page "l" needs its expression as non-empty text')]))
+	})
+})
+
+describe('the QR / barcode widget keeps its key', () => {
+	it('accepts widgetKey "code" without a code block or id', () => {
+		const qr = { widgetKey: 'code', slot: 'body', gridX: 0, gridY: 0, gridWidth: 4, gridHeight: 4, props: { format: 'qr', source: 'address' } }
+		expect(validateManifestV2(manifest([detail([qr])])).errors).toEqual([])
 	})
 })

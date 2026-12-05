@@ -34,7 +34,7 @@ describe('CnBodySections card', () => {
 })
 
 describe('CnBodySections title', () => {
-	// @spec openspec/changes/detail-page-strings-dutch/specs/detail-page-strings-dutch/spec.md#requirement-the-detail-page-speaks-the-readers-language
+	// @spec openspec/specs/detail-page-strings-dutch/spec.md#requirement-the-detail-page-speaks-the-readers-language
 	it('runs a manifest-authored title through the host translate function', () => {
 		const w = mount(CnBodySections, {
 			props: { sections: [{ id: 'asked', component: 'Section', title: 'Asked about' }] },

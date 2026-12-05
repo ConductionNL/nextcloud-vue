@@ -6,7 +6,7 @@
  * "Statussen"): a colour dot before the name and flag text at the end
  * ("Start", "Termijn opgeschort", "Eind").
  *
- * @spec openspec/changes/record-list-dot-flags/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-colour-dot-and-flag-text
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-colour-dot-and-flag-text
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

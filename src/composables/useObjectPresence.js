@@ -209,7 +209,7 @@ export function useObjectPresence(register, schema, objectUuid, options = {}) {
 	 * (seen on cloud.conduction.nl on every dossiq case page).
 	 *
 	 * @return {void}
-	 * @spec openspec/changes/no-calls-to-missing-apps-and-presence-beacon/specs/object-presence/spec.md#requirement-a-closing-tab-departs-through-a-route-that-exists
+	 * @spec openspec/specs/object-presence/spec.md#requirement-a-closing-tab-departs-through-a-route-that-exists
 	 */
 	function beaconDepart() {
 		const url = presenceUrl()

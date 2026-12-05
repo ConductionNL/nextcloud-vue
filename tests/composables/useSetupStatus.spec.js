@@ -164,7 +164,7 @@ describe('useSetupStatus', () => {
  * reopened the non-gating wizard over every page, and a required one gated the
  * app behind a wizard that never showed the step. Found by the fleet rollout.
  *
- * @spec openspec/changes/optional-step-requires/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
+ * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
  */
 describe('useSetupStatus — a step whose required apps are absent is not applicable', () => {
 	const { __resetAppStatusCacheForTests } = require('../../src/composables/useAppStatus.js')
@@ -258,7 +258,7 @@ describe('useSetupStatus — a step whose required apps are absent is not applic
 })
 
 /**
- * @spec openspec/changes/setup-and-walkthrough-from-initial-state/specs/cn-setup-wizard/spec.md#requirement-a-page-may-carry-the-setup-status
+ * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-page-may-carry-the-setup-status
  */
 describe('useSetupStatus: one read, or none when the page carries it', () => {
 	/**

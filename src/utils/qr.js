@@ -10,7 +10,7 @@
  * codewords and its blocks add up to the standard's totals
  * (tests/utils/qr.spec.js checks it).
  *
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 
 /** Total codewords per version, 1 to 20. */
@@ -198,7 +198,7 @@ function mul(a, b) {
  * @param {number} count How many error correction codewords.
  * @return {Array<number>} The error correction codewords.
  *
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 export function reedSolomon(data, count) {
 	let generator = [1]
@@ -228,7 +228,7 @@ export function reedSolomon(data, count) {
  * @param {number} mask The mask, 0 to 7.
  * @return {number} The bits.
  *
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 export function formatBits(mask) {
 	const data = (0b00 << 3) | mask
@@ -245,7 +245,7 @@ export function formatBits(mask) {
  * @param {number} version The version.
  * @return {number} The bits.
  *
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 export function versionBits(version) {
 	let rem = version
@@ -274,7 +274,7 @@ function dataCodewords(version) {
  * @param {number} version The version, 1 to 20.
  * @return {number} The capacity in bytes.
  *
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 export function byteCapacity(version) {
 	const header = version < 10 ? 12 : 20
@@ -288,7 +288,7 @@ export function byteCapacity(version) {
  * @param {number} version The version.
  * @return {Array<Array<boolean>>} True where a module is part of the pattern.
  *
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 export function functionModules(version) {
 	const size = 17 + 4 * version
@@ -333,7 +333,7 @@ export function functionModules(version) {
  * @param {number} version The version.
  * @return {Array<[number, number]>} Row and column of each data module.
  *
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 export function dataPositions(version) {
 	const size = 17 + 4 * version
@@ -365,7 +365,7 @@ export function dataPositions(version) {
  * @param {number} c The column.
  * @return {boolean} True when the module is flipped.
  *
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 export function masked(mask, r, c) {
 	switch (mask) {
@@ -646,7 +646,7 @@ function penalty(grid) {
  * @param {string} text The text, any Unicode.
  * @return {{version: number, size: number, modules: Array<Array<boolean>>}|null} The symbol, or null when the text is empty or too long for version 20.
  *
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 export function encodeQr(text) {
 	const bytes = Array.from(new TextEncoder().encode(String(text ?? '')))

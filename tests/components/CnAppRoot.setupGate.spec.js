@@ -418,7 +418,7 @@ describe('CnAppRoot support note waits for the setup status', () => {
  * done. Before the fix it still counted as outstanding and reopened the
  * non-gating wizard over every page; a required one gated the app outright.
  *
- * @spec openspec/changes/optional-step-requires/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
+ * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
  */
 describe('CnAppRoot setup state — a step whose required app is absent', () => {
 	const { __resetAppStatusCacheForTests } = require('../../src/composables/useAppStatus.js')

@@ -6,7 +6,7 @@
  * before the label, and Delete reads in the error ink (PqTicketsSelectie
  * "Selectie kopiëren", "Selectie verwijderen"; also HmAgents, SkApplicaties).
  *
- * @spec openspec/changes/bulk-band-copy-delete-icons/specs/bulk-band/spec.md#requirement-copy-and-delete-selected-draw-their-icon-in-the-band
+ * @spec openspec/specs/bulk-band/spec.md#requirement-copy-and-delete-selected-draw-their-icon-in-the-band
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

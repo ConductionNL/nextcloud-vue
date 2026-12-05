@@ -66,3 +66,62 @@ request SHALL be sent.
 
 - **WHEN** the slug does not match its pattern
 - **THEN** the patternMessage shows under the field and nothing is written
+
+### Requirement: A settings form field can pick an object
+
+A settings-form field of type `reference` SHALL list the objects of its `register` and `schema`, and on Save SHALL
+store the chosen object's reference as a string in the format of `valueTemplate` (the id when absent). A stored value
+that is none of the listed objects SHALL stay selectable unchanged. The field SHALL be part of the form's one Save.
+
+#### Scenario: A logo from the assets
+
+- **GIVEN** a field `{ key: "logo", type: "reference", register: "portaliq", schema: "asset", valueTemplate: "openregister://{register}/{schema}/{id}" }` and a stored URL
+- **WHEN** the person chooses the asset "Woordmerk" (id a-2) and saves
+- **THEN** one PATCH sends `logo` "openregister://portaliq/asset/a-2"
+
+#### Scenario: Nothing chosen
+
+- **WHEN** the person opens the form and saves without choosing
+- **THEN** the stored URL is still selected and nothing is sent
+
+### Requirement: A reference field can also take a typed value
+
+A `reference` field with `free: true` SHALL draw a labelled text input (`freeLabel`) under the picker. It SHALL show the
+value the form holds when that value is not one of the objects, and be empty otherwise. Typing SHALL set the field's
+value (trimmed), saved in the form's one Save. With `freePattern`, a typed value that does not match SHALL be refused
+with `freePatternMessage` before any write; a picked object SHALL NOT be checked against it. Without `free` the field
+SHALL render as before.
+
+#### Scenario: A logo URL
+
+- **GIVEN** a logo field with `free: true`
+- **WHEN** the person types `https://example.nl/logo.svg` and saves
+- **THEN** the form PATCHes `{ logo: "https://example.nl/logo.svg" }`
+
+### Requirement: A reference field's filter can name the record being edited
+
+A `reference` field's `filter` values `@objectId` and `@object.<field>` SHALL resolve to the edited record's id and that
+field's value before the list is read. While a token has no value on the record the list SHALL NOT be read; when the
+record changes the resolved query the list SHALL be read again, and never twice for the same query.
+
+#### Scenario: The logos of this portal
+
+- **GIVEN** a logo field with `filter: { "portal": "@objectId" }` on portal `p-1`
+- **WHEN** the form loads
+- **THEN** the list is read with `portal=p-1`
+
+#### Scenario: The record arrives later
+
+- **GIVEN** `filter: { "organisation": "@object.organisation" }` and a record without `organisation`
+- **WHEN** the record gains `organisation: "org-7"`
+- **THEN** the list is read once with `organisation=org-7`
+
+### Requirement: A settings form's field is 40px tall under Nextcloud's core input rule
+
+A CnSettingsFormWidget text field or select SHALL be as tall as `--cn-board-control-height` (40px), also where
+Nextcloud's core stylesheet sets a text input's height.
+
+#### Scenario: PtPortalInstellingen
+
+- **GIVEN** the portal settings form
+- **THEN** "Naam van de portal" is 40px tall

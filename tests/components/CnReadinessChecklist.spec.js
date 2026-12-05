@@ -6,7 +6,7 @@
  * explanation and a link to the screen that fixes it (dossiq's first run and
  * prerequisites tabs).
  *
- * @spec openspec/changes/readiness-checklist/specs/readiness-checklist/spec.md
+ * @spec openspec/specs/readiness-checklist/spec.md
  */
 var mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

@@ -6,7 +6,7 @@
  * draws no trail there (DqZaakDocumenten: the bar holds the buttons only); in
  * a subfolder the trail shows.
  *
- * @spec openspec/changes/board-files-root-crumb/specs/board-files-root-crumb/spec.md
+ * @spec openspec/specs/board-files-root-crumb/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import fs from 'fs'

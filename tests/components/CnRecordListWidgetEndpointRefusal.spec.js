@@ -6,7 +6,7 @@
  * (DqSociaalDomein "Andere zaken van dit huishouden"), and a failure as the
  * error line.
  *
- * @spec openspec/changes/record-list-endpoint-refusal/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

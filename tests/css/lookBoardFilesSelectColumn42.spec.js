@@ -4,7 +4,7 @@
  *
  * The files table's checkbox column is the board's 42px (DqZaakDocumenten r31). Read from the stylesheet.
  *
- * @spec openspec/changes/board-files-select-column-42/specs/board-files-select-column-42/spec.md
+ * @spec openspec/specs/board-files-select-column-42/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -7,7 +7,7 @@
  * 40px field, text areas at 1.5) and 40px buttons with `cn-board-form`.
  * pl6 drew the labels floating inside 34px fields.
  *
- * @spec openspec/changes/board-form-card-fields/specs/board-form-card-fields/spec.md
+ * @spec openspec/specs/board-form-card-fields/spec.md
  */
 const fs = require('fs')
 const path = require('path')

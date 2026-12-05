@@ -125,43 +125,43 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
+		/** @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
 		crumbs() {
 			return Array.isArray(this.config.crumbs) ? this.config.crumbs : []
 		},
 
-		/** @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
+		/** @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
 		asideCards() {
 			return Array.isArray(this.config.aside) ? this.config.aside : []
 		},
 
-		/** @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
+		/** @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
 		countLine() {
 			const installed = this.packages.filter((item) => item.installed).length
 			return t('nextcloud-vue', '{count} packages · {installed} installed', { count: this.packages.length, installed })
 		},
 
-		/** @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
+		/** @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
 		breadcrumbLabel() {
 			return t('nextcloud-vue', 'Breadcrumb')
 		},
 
-		/** @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
+		/** @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
 		packageLabel() {
 			return t('nextcloud-vue', 'Package')
 		},
 
-		/** @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
+		/** @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
 		installedLabel() {
 			return t('nextcloud-vue', 'Installed')
 		},
 
-		/** @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
+		/** @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
 		installLabel() {
 			return t('nextcloud-vue', 'Install')
 		},
 
-		/** @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
+		/** @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
 		failedText() {
 			return t('nextcloud-vue', 'The packages could not be read.')
 		},
@@ -176,7 +176,7 @@ export default {
 		 * Read the shipped packages.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages
+		 * @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages
 		 */
 		async load() {
 			this.loading = true
@@ -201,7 +201,7 @@ export default {
 		 *
 		 * @param {object} item The package.
 		 * @return {string} The line.
-		 * @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages
+		 * @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages
 		 */
 		versionLine(item) {
 			return t('nextcloud-vue', 'Version {version} · shipped with {app}', { version: item.version, app: this.app })
@@ -212,7 +212,7 @@ export default {
 		 *
 		 * @param {object} item The package.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages
+		 * @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages
 		 */
 		async install(item) {
 			this.installing = item.id

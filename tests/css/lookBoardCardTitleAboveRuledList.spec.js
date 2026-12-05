@@ -6,7 +6,7 @@
  * stands 6px above the rule (DqMijnTeam "Vastgelopen zaken", DqMijnWerk
  * "Zaken die u volgt"). Read from the stylesheet.
  *
- * @spec openspec/changes/board-card-title-above-ruled-list/specs/board-card-title-above-ruled-list/spec.md#requirement-a-ruled-list-starts-6px-under-the-card-title
+ * @spec openspec/specs/board-card-title-above-ruled-list/spec.md#requirement-a-ruled-list-starts-6px-under-the-card-title
  */
 const fs = require('fs')
 const path = require('path')

@@ -6,7 +6,7 @@
  * end of the card (DqVthInstellingen "Koppelingen beheren in integriq", "Leges
  * beheren in shillinq").
  *
- * @spec openspec/changes/settings-section-footer-link/specs/settings-section-footer-link/spec.md
+ * @spec openspec/specs/settings-section-footer-link/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const CnSettingsSection = require('../../src/components/CnSettingsSection/CnSettingsSection.vue').default

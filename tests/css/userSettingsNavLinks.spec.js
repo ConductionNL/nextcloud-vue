@@ -7,7 +7,7 @@
  * plain class rule (thematiq). jsdom applies no stylesheet, so the rule is
  * read from the component.
  *
- * @spec openspec/changes/app-shown-name-in-chrome/specs/app-root/spec.md#requirement-the-user-settings-navigation-is-not-underlined
+ * @spec openspec/specs/app-root/spec.md#requirement-the-user-settings-navigation-is-not-underlined
  */
 const fs = require('fs')
 const path = require('path')

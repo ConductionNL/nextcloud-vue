@@ -6,7 +6,7 @@
  * colour, the success-tinted done marker and the 44px button are its
  * look-board-detail.css rules.
  *
- * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-next-step-card-takes-the-board-anatomy
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-next-step-card-takes-the-board-anatomy
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

@@ -49,7 +49,7 @@ function keyOf(writes) {
  * @param {object} control The switch control.
  * @param {object} query The address query.
  * @return {string|number|boolean|undefined} The value.
- * @spec openspec/changes/workspace-toggle-seeds-before-widgets/specs/dashboard-page/spec.md#requirement-a-pages-workspace-switch-holds-its-value-before-its-widgets-read
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-pages-workspace-switch-holds-its-value-before-its-widgets-read
  */
 function toggleSeedOf(control, query) {
 	const scalar = (value) => typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'

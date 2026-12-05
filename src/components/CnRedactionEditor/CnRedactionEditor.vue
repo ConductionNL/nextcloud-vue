@@ -337,7 +337,7 @@ export default {
 		/**
 		 * Whether the redaction may be recorded: every passage judged, at least one to redact.
 		 *
-		 * @spec openspec/changes/redaction-editor/specs/redaction-editor/spec.md#requirement-a-reviewer-redacts-a-records-documents
+		 * @spec openspec/specs/redaction-editor/spec.md#requirement-a-reviewer-redacts-a-records-documents
 		 * @return {boolean}
 		 */
 		canRecord() {
@@ -438,7 +438,7 @@ export default {
 		/**
 		 * Read the documents and open the first.
 		 *
-		 * @spec openspec/changes/redaction-editor/specs/redaction-editor/spec.md#requirement-a-reviewer-redacts-a-records-documents
+		 * @spec openspec/specs/redaction-editor/spec.md#requirement-a-reviewer-redacts-a-records-documents
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -461,7 +461,7 @@ export default {
 		/**
 		 * Open one document: its recorded redaction, or the passages detected in it.
 		 *
-		 * @spec openspec/changes/redaction-editor/specs/redaction-editor/spec.md#requirement-a-reviewer-redacts-a-records-documents
+		 * @spec openspec/specs/redaction-editor/spec.md#requirement-a-reviewer-redacts-a-records-documents
 		 * @param {number} at The document's position.
 		 * @return {Promise<void>}
 		 */
@@ -546,7 +546,7 @@ export default {
 		/**
 		 * Record the reviewer's check of the passages, then ask for the redacted copy.
 		 *
-		 * @spec openspec/changes/redaction-editor/specs/redaction-editor/spec.md#requirement-a-reviewer-redacts-a-records-documents
+		 * @spec openspec/specs/redaction-editor/spec.md#requirement-a-reviewer-redacts-a-records-documents
 		 * @return {Promise<void>}
 		 */
 		async record() {

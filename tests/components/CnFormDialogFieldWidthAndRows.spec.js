@@ -7,7 +7,7 @@
  * PqTicketBewerken draws Titel across both columns above a three-line
  * Omschrijving, and "Bericht aan de klant" two lines high.
  *
- * @spec openspec/changes/form-field-full-width-and-rows/specs/form-dialog/spec.md
+ * @spec openspec/specs/form-dialog/spec.md
  */
 
 import { mount } from '@vue/test-utils'
