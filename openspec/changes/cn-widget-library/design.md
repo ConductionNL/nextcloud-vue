@@ -69,7 +69,7 @@ LaunchPad's `WidgetWrapper.vue` is NOT moved as a new component — its header/t
 
 The spec is complete (all 21 widgets), but implementation lands in dependency-ordered waves so each wave is independently shippable and testable:
 1. **Wave 0 — Foundation**: registry module + `useWidgetForm` + sub-editors + `CnAddWidgetModal` (no widgets yet; modal renders empty type list).
-2. **Wave 1 — Portable/content (13)**: label, text, image, link, divider, header, quicklinks, video, news, container, tile, menu, links — pure, no coupling.
+2. **Wave 1 — Portable/content (12)**: label, text, image, link, divider, header, quicklinks, video, container, tile, menu, links — pure, no coupling. (`news` stayed in LaunchPad: its feed is fetched through LaunchPad's server endpoint.)
 3. **Wave 2 — NC-integration-coupled (4)**: files, people, calendar, nc-widget — with graceful-degradation contracts.
 4. **Wave 3 — Fleet-coupled (1)**: spend-analytics — with the injected data source.
 5. **Wave 4 — Chrome + barrel + docs + rewire**: style-editor + visibility-rules modals, barrel exports, docs pages, jsdoc baselines, then LaunchPad re-import + local-copy deletion.

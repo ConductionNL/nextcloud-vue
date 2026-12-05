@@ -5,21 +5,20 @@
  * CnNcWidgetWidget — self-registers the `nc-widget` dashboard widget type into
  * the shared dashboardWidgetRegistry at module load.
  *
- * The matching `CnNcWidgetWidgetForm` is not yet present in this tree, so the
- * entry registers with `form: null` (a renderer-only registration, supported
- * by the registry — such types are excluded from the `CnAddWidgetModal` type
- * picker via `listWidgetTypes()`). When the form lands, wire it in here.
+ * Its form is `CnNcDashboardWidgetForm` (widget picker + display mode), so the
+ * type is offered by `CnAddWidgetModal`'s picker like every other catalog type.
  */
 
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { registerDashboardWidget } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
 
 const LazyCnNcWidgetWidget = lazyComponent(() => import('./CnNcWidgetWidget.vue'), 'CnNcWidgetWidget')
+const LazyCnNcDashboardWidgetForm = lazyComponent(() => import('../CnNcDashboardWidgetForm/CnNcDashboardWidgetForm.vue'), 'CnNcDashboardWidgetForm')
 
 registerDashboardWidget('nc-widget', {
 	placeholder: 'rows',
 	renderer: LazyCnNcWidgetWidget,
-	form: null,
+	form: LazyCnNcDashboardWidgetForm,
 	defaultContent: {
 		widgetId: '',
 		displayMode: 'vertical',
