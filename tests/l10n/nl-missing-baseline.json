@@ -247,7 +247,6 @@
 		"Export 1 selected row",
 		"Export as CSV",
 		"Export as Excel",
-		"Export failed",
 		"Export the rows matching the current filter",
 		"Export {count} rows matching the current filter",
 		"Export {count} selected rows",
