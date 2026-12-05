@@ -41,3 +41,13 @@ While a view the page ships (`defaultSavedViews`) is applied, the Active line SH
 #### Scenario: A filter on top
 - **GIVEN** that view is applied and the reader filters on a behandelaar
 - **THEN** the Active line SHALL show the behandelaar chip only
+
+### Requirement: An index page can leave the saved-view chips out of the toolbar
+
+With `config.savedViewChips: false` an index page in the board look SHALL draw no saved-view chips in the toolbar and
+SHALL keep the Save view button. Without the key the chips SHALL draw as before.
+
+#### Scenario: DqZaken
+
+- **GIVEN** dossiq's case list with `savedViewChips: false` and several saved views
+- **THEN** the toolbar shows "Weergave opslaan" and no view chips, and the views are listed in the side panel
