@@ -9,7 +9,7 @@
  * between the two so markers and clicks agree: pixel (x, y) is
  * `{ lat: -y, lng: x }`.
  *
- * @spec openspec/changes/map-image-layer/tasks.md#task-1
+ * @spec openspec/specs/manifest-map-widget/spec.md
  */
 
 /**

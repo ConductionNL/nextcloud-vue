@@ -674,6 +674,182 @@ All dialogs MUST use NcDialog as their shell, which provides focus trapping and 
 
 ---
 
+### Requirement: A property bound to a concept scheme becomes a coded select field
+
+`fieldsFromSchema` SHALL give a property carrying `conceptScheme` or
+`x-openregister-concepts` the widget `select` and a `codeList` tag with
+the property key, `multiple: false`, the `store` and the
+`contextProperty` from `x-openregister-concepts` when present. An array
+whose `items` carry the binding SHALL get the widget `multiselect` and
+`multiple: true`. The function SHALL NOT make a request. A property
+without a binding SHALL be derived exactly as before.
+
+#### Scenario: A category bound by the simple spelling
+
+- GIVEN a schema property `categorie` of type string with `conceptScheme: "woo-categorieen"`
+- WHEN `fieldsFromSchema` runs
+- THEN the `categorie` field has widget `select`
+- AND `codeList` names property `categorie` with `multiple` false
+
+#### Scenario: Several themes bound through the annotation
+
+- GIVEN a property `themas` of type array whose items carry `x-openregister-concepts: { scheme: "https://example.org/thema", store: "notation" }`
+- WHEN `fieldsFromSchema` runs
+- THEN the `themas` field has widget `multiselect`
+- AND `codeList` has `multiple` true and `store` "notation"
+
+### Requirement: A coded field offers the options OpenRegister serves
+
+For a field with a `codeList` tag, `CnFormDialog` SHALL request
+`/index.php/apps/openregister/api/vocabulary/options` with the dialog's
+schema, the property key and the user's language, SHALL offer the
+returned options in their order with their labels, and SHALL store the
+option's `value` as a string, or an array of strings for a multiselect.
+When the request fails or returns nothing, the field SHALL fall back to
+a text input with a line saying the list could not be loaded.
+
+#### Scenario: A clerk picks a category
+
+- GIVEN a publication schema whose `categorie` property is bound to the scheme "Woo-categorieën"
+- WHEN a clerk opens the create dialog and opens the `categorie` select
+- THEN it lists the scheme's current categories by their Dutch labels
+- AND choosing "Klachten" stores that concept's uri in `categorie`
+
+#### Scenario: The list cannot be loaded
+
+- GIVEN the options request fails
+- WHEN the clerk opens the create dialog
+- THEN `categorie` is a text input with a line saying the list could not be loaded
+
+### Requirement: A value no longer offered still shows by its label
+
+When a record holds a coded value that is not among the options,
+`CnFormDialog` SHALL resolve its label through OpenRegister's concept
+resolution route, SHALL show it selected with a note that it is no
+longer offered, and SHALL keep it until the user changes it.
+
+#### Scenario: An old dossier keeps its retired category
+
+- GIVEN a 2019 record whose `categorie` holds a category retired in 2024
+- WHEN a clerk opens it for editing
+- THEN `categorie` shows the retired category's label with "no longer offered"
+- AND saving without touching it keeps the value
+
+### Requirement: A context-bound field follows the field it depends on
+
+When a coded field's binding names a `contextProperty`, `CnFormDialog`
+SHALL send that field's current value as `context` and SHALL request the
+options again whenever it changes. A chosen value that is not in the new
+options SHALL be kept and marked as not offered for the new context.
+
+#### Scenario: The category list follows the case type
+
+- GIVEN `categorie` bound with `contextProperty: "zaaktype"`
+- WHEN the clerk changes `zaaktype` from "Melding" to "Vergunning"
+- THEN the `categorie` options are requested again with context "Vergunning"
+- AND the select offers the categories for permits
+
+### Requirement: A property shows or hides itself by another field's value
+
+`fieldsFromSchema` SHALL turn a property's `x-openregister-visible-when`
+into a field condition. `CnFormDialog` and `CnFormPage` SHALL evaluate it
+with the shared local predicate on every change, SHALL hide the field
+while it fails, and SHALL leave a hidden field out of the payload. A
+condition naming an `endpoint` or a `source` SHALL be ignored when it
+comes from a schema. The existing field condition shapes of
+`CnFormDialog` SHALL keep working.
+
+#### Scenario: A complaint asks for its category
+
+- GIVEN a Request schema whose `complaintCategory` carries `x-openregister-visible-when: { field: "requestType", op: "eq", value: "Klacht" }`
+- WHEN a KCC employee opens New request and picks "Klacht" as the request type
+- THEN the Complaint category field appears
+- AND picking "Vraag" hides it again
+
+#### Scenario: A hidden field is not sent
+
+- GIVEN the employee filled in a category and then switched to "Vraag"
+- WHEN she saves
+- THEN the payload carries no `complaintCategory`
+
+### Requirement: A property is required by another field's value
+
+`fieldsFromSchema` SHALL turn `x-openregister-required-when` into a field
+condition. While it holds, both forms SHALL mark the field required and
+SHALL refuse to send the form with the field empty, naming the field.
+
+#### Scenario: A complaint cannot be saved without a category
+
+- GIVEN `complaintCategory` carries `x-openregister-required-when` on `requestType` equal to "Klacht"
+- WHEN the employee picks "Klacht" and saves without a category
+- THEN the form stays open and says Complaint category is required
+
+### Requirement: A dependent property offers only the allowed values
+
+For a property carrying `x-openregister-dependent-values`, both forms
+SHALL offer only the values its `allowed` table lists for the
+controlling field's current value, SHALL offer every value when the table
+has no row for it, and SHALL clear a chosen value that falls outside the
+list when the controlling field changes.
+
+#### Scenario: Only open-source licences for open source
+
+- GIVEN a module schema whose `licence` carries dependent values controlled by `licentietype`
+- WHEN an editor sets the licence type to "Open source"
+- THEN the licence select offers only the open-source licences
+- AND switching to "Closed source" clears a licence chosen before
+
+### Requirement: A host adds required fields at runtime
+
+`CnFormDialog` and `CnFormPage` SHALL accept `requiredFields`, merge it
+with the schema's `required` for marking and checking, and `CnIndexPage`
+SHALL pass it from `config.requiredFields` or a host-provided map keyed
+by schema.
+
+#### Scenario: One administration requires a cost centre
+
+- GIVEN shillinq passes `requiredFields: ["costCenterCode"]` for supplier invoices in Gemeente Voorbeeld
+- WHEN a bookkeeper opens New supplier invoice
+- THEN Cost centre is marked required and an empty one is refused before sending
+
+### Requirement: A rule refusal lands under the fields it names
+
+When OpenRegister refuses a save with rule entries that carry
+`properties` and a `message`, the form SHALL show each message under
+every named field and SHALL stay open. An entry naming no property SHALL
+show as the form-level message.
+
+#### Scenario: The server's reason under the field
+
+- GIVEN an administered validation on supplier invoices naming `costCenterCode` with the message "Elke inkoopfactuur wordt op een kostenplaats verantwoord"
+- WHEN a save without a cost centre reaches the server and is refused
+- THEN that sentence appears under Cost centre
+
+### Requirement: An administrator sets conditions without code
+
+The property editor of `CnSchemaFormDialog` SHALL offer Show when and
+Required when, each picking another property of the schema, an operator
+and a value, and SHALL write the matching annotation on the property.
+Clearing a condition SHALL remove its key.
+
+#### Scenario: A functional administrator adds a rule
+
+- GIVEN an administrator editing the Request schema in OpenRegister
+- WHEN she sets Show when on Complaint category to Request type equals Klacht and saves
+- THEN the property carries `x-openregister-visible-when`
+- AND the next New request form follows it
+
+### Requirement: The local predicate is exported from the package root
+
+`evaluateVisibleWhenLocal` and `isLocallyDecidableVisibleWhen` SHALL be
+exported from `@conduction/nextcloud-vue`'s root entry.
+
+#### Scenario: An embed imports the predicate
+
+- GIVEN a portal embed that imports `evaluateVisibleWhenLocal` from `@conduction/nextcloud-vue`
+- WHEN it is built
+- THEN the import resolves without a deep path
+
 ## Current Implementation Status
 
 **All 8 dialog components exist and are implemented:**

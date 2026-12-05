@@ -5,7 +5,7 @@
  * DqTaak "Historie": a stacked audit row puts the moment and who under the
  * action, and a person reads by name.
  *
- * @spec openspec/changes/audit-card-stacked-rows/specs/audit-trail/spec.md#requirement-an-audit-row-can-put-its-moment-under-the-action
+ * @spec openspec/changes/archive/2026-12-05-audit-card-stacked-rows/specs/audit-trail/spec.md#requirement-an-audit-row-can-put-its-moment-under-the-action
  */
 jest.mock('../../src/utils/userDisplayName.js', () => ({ userDisplayName: (id) => ({ pieter: 'Pieter Jansen' })[id] || '' }))
 

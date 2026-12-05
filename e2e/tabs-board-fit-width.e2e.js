@@ -6,7 +6,7 @@
 // go under "More…" on the last tab, and a tab picked there is drawn last,
 // joined to the menu. Widths are measured, so a real browser.
 //
-// @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
+// @spec openspec/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
 
 import { expect, test } from '@playwright/test'
 import fs from 'fs'

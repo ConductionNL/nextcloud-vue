@@ -347,7 +347,7 @@ export default defineComponent({
 		 * name and count; it keeps that name, closed, when another tab opens.
 		 * The visible tabs never move. `false` lets the strip wrap as before.
 		 *
-		 * @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
+		 * @spec openspec/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
 		 */
 		fitWidth: {
 			type: Boolean,
@@ -572,7 +572,7 @@ export default defineComponent({
 		 * the visible tabs do not move when a hidden section is picked. Null
 		 * while every tab fits or the tabs are being measured.
 		 *
-		 * @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
+		 * @spec openspec/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
 		 */
 		const fitLayout = computed(() => {
 			if (!fitting.value || measureAll.value || widthsVersion.value === 0) {

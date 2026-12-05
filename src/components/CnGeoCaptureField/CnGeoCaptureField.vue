@@ -7,7 +7,27 @@
 		<p class="cn-geo-capture__line" role="status" data-testid="cn-geo-capture-line">
 			{{ lineText }}
 		</p>
-		<template v-if="!searching && needsAddress">
+		<NcButton v-if="offerAsk"
+			variant="secondary"
+			data-testid="cn-geo-capture-ask"
+			@click="retry">
+			{{ t('nextcloud-vue', 'Use my position') }}
+		</NcButton>
+		<div v-if="coordinates" class="cn-geo-capture__coordinates">
+			<NcTextField
+				:modelValue="coordinateText('lat')"
+				type="number"
+				:label="t('nextcloud-vue', 'Latitude')"
+				data-testid="cn-geo-capture-lat"
+				@update:modelValue="setCoordinate('lat', $event)" />
+			<NcTextField
+				:modelValue="coordinateText('lng')"
+				type="number"
+				:label="t('nextcloud-vue', 'Longitude')"
+				data-testid="cn-geo-capture-lng"
+				@update:modelValue="setCoordinate('lng', $event)" />
+		</div>
+		<template v-if="!searching && needsAddress && !coordinates">
 			<NcButton variant="tertiary" data-testid="cn-geo-capture-retry" @click="retry">
 				{{ t('nextcloud-vue', 'Try again') }}
 			</NcButton>
@@ -55,6 +75,12 @@ export default {
 		busy: { type: Boolean, default: false },
 		/** The accuracy in metres above which a fix counts as low. */
 		goodAccuracy: { type: Number, default: 50 },
+		/**
+		 * Form mode: offer a "Use my position" button and latitude and
+		 * longitude inputs the user can type into, instead of the address
+		 * fallback. The device is asked only when the button is pressed.
+		 */
+		coordinates: { type: Boolean, default: false },
 	},
 
 	emits: ['update:modelValue'],
@@ -79,10 +105,18 @@ export default {
 			return !this.hasFix || this.modelValue.low === true
 		},
 
+		/** @return {boolean} Whether to offer asking the device (form mode). */
+		offerAsk() {
+			return this.coordinates && !this.searching
+		},
+
 		/** @return {string} The state of the capture in words. */
 		lineText() {
 			if (this.searching) {
 				return t('nextcloud-vue', 'Looking for your location…')
+			}
+			if (this.coordinates && !this.hasFix) {
+				return ''
 			}
 			if (!this.hasFix) {
 				return t('nextcloud-vue', 'No location found. You can carry on, or add the address by hand.')
@@ -125,6 +159,30 @@ export default {
 		},
 
 		/**
+		 * The text an input shows for one coordinate.
+		 *
+		 * @param {'lat'|'lng'} axis Which coordinate.
+		 * @return {string} The number as text, or empty.
+		 */
+		coordinateText(axis) {
+			const value = this.modelValue?.[axis]
+			return Number.isFinite(value) ? String(value) : ''
+		},
+
+		/**
+		 * Take a coordinate typed by hand. A typed place has no accuracy.
+		 *
+		 * @param {'lat'|'lng'} axis Which coordinate.
+		 * @param {string} text The typed number.
+		 * @return {void}
+		 */
+		setCoordinate(axis, text) {
+			const number = text === '' || text === null ? null : Number(text)
+			const next = { ...(this.modelValue || {}), [axis]: Number.isFinite(number) ? number : null, accuracy: null, low: false }
+			this.$emit('update:modelValue', next)
+		},
+
+		/**
 		 * Keep the address typed by hand beside whatever fix there is.
 		 *
 		 * @param {string} address The address.
@@ -142,6 +200,11 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
+}
+
+.cn-geo-capture__coordinates {
+	display: flex;
+	gap: 8px;
 }
 
 .cn-geo-capture__line {

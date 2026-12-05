@@ -105,6 +105,30 @@ A row action that only means something for some files says which, with `visibleI
 
 `extension` lists extensions (case does not matter, a leading dot is allowed). `mime` lists mime types, and one ending in `/` or `/*` names the whole family (`image/*`). `row` maps fields of the host's row for the file (`rowData`) to the value each must have, compared strictly (`{ "row": { "canChangeAccess": true } }`), or to a predicate of a form field condition (`{ "row": { "reviewVerdict": { "notEmpty": true } } }`, also `equals`, `notEquals`, `in`, `notIn`, `truthy`, `falsy` and `empty`); a file without a row does not meet it. When several are named, all must hold. Side card actions and the row button honour `visibleIf` the same way. An action without `visibleIf` is on every file, as before. It decides what is offered, not what is allowed: the act itself still checks what it was handed.
 
+## Comments on a file
+
+With `comments`, the browser offers the comments Nextcloud already stores
+against a file, the same ones the Files app's sidebar shows. Every file row
+gets a **Comments** action that opens a panel (newest first, each with its
+author, its moment and its text, and a box to add one; a reader can delete
+their own). A file that carries comments shows the count beside its name.
+
+```vue
+<CnFilesBrowser root-path="/Open Registers/Cases/abc" :comments="true" />
+```
+
+- The comments go over `/remote.php/dav/comments/files/{fileId}`. The library
+  stores none of its own.
+- The browser asks once per browser session whether that endpoint answers. On
+  a 404 or 405 (the Comments app is off) the action is not offered, rather
+  than offered and failing on click.
+- A failed read draws the error and a retry, never the empty state.
+- Off by default: without `comments` the browser renders as before and calls
+  no comments endpoint. Not offered with a `source`: the comments go over the
+  reader's own DAV.
+- In a manifest, a `files` integration widget passes it as
+  `props: { comments: true }`; `CnFilesTab` forwards it.
+
 ## Columns the host declares
 
 Set `columns` and the table shows what this page needs rather than what a file
@@ -290,6 +314,7 @@ and filters, because the host declared it.
 | `emptyHint` | `String` | `'Drop files here, or use New'` | Line under the empty state's title. |
 | `retryLabel` | `String` | `'Try again'` | Label of the retry button on a failed listing. |
 | `rowActions` | `Array` | `[]` | The host's own actions on each file row (never on a folder), declared like any manifest action: `{ id, label, icon?, type, target?, props?, handler?, args?, visibleIf? }`. Dispatched through the page's action runner (`cnDispatchAction`, provided by `CnPageRenderer`) with the file merged in: an `open-modal` action's props gain `fileId`, `fileName` and `path`; a `handler` action's args gain the node. `icon` is an MDI icon name. `visibleIf` (`{ extension?, mime? }`) offers the action only on the files it names. |
+| `comments` | `Boolean` | `false` | Offer the comments Nextcloud stores against each file: a Comments row action, a count beside the name, and a panel to read and add them. Asked once whether the comments endpoint answers; hidden when it does not. Not offered with a `source`. See *Comments on a file*. |
 | `newActions` | `Array` | `[]` | The host's own entries in the New menu, after the ones the Files app and its plugins register. Declared like a row action (`{ id, label, icon?, type, target?, props?, handler?, args? }`) and dispatched the same way, but with the folder rather than a row: an `open-modal` action's props gain `path`, a `handler` action's args gain the folder node. Use it for "new from template" or "request a file from a party". |
 | `linkedItems` | `Array` | `[]` | Rows that are not nodes of this folder: files the host joined from another object's folder, shown after the folder's own rows with open and download only. Each is `{ id, name, mime?, size?, mtime?, href?, downloadHref?, note?, noteHref? }`; `note` says where the file lives, `noteHref` links there. |
 | `columns` | `Array` | `[]` | The columns the browser shows, in order. A string names a built-in (`name`, `size`, `modified`, `owner`, `type`, `tags`); an object declares its own: `{ key, label, source, attribute, formatter, sortable }`, where `source` is `node`, `attribute` or `row`; `hidden: true` starts a column hidden: it is in the Columns chooser, still groups and filters, and shows once a user ticks it; `requiredApp` (an app id, or a list of which any one will do) leaves the column out unless that app is enabled, e.g. a scan column on `files_antivirus`. Declaring none keeps today's name, size and modified. |

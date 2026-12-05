@@ -58,7 +58,7 @@ import { indicatorApplies } from './rowIndicators.js'
  * @param {object} [row] The row the date belongs to, for `activeWhen`.
  * @return {{text: string, tone: string}|null} The text and tone, or null when there is nothing to show.
  * @spec openspec/changes/pl4-cell-rules/specs/pl4-cell-rules/spec.md#requirement-a-due-date-is-due-only-while-a-row-condition-holds
- * @spec openspec/changes/due-text-today-near-done/specs/due-text/spec.md
+ * @spec openspec/specs/due-text/spec.md
  */
 export function resolveDue(value, config, translate = (text) => text, now = new Date(), row = null) {
 	const cfg = config && typeof config === 'object' ? config : {}
@@ -162,7 +162,7 @@ function readDuePath(row, path) {
  * @param {(text: string) => string} translate The host's translate.
  * @param {Date} now The reference moment.
  * @return {string|null} The text, or null.
- * @spec openspec/changes/due-text-today-near-done/specs/due-text/spec.md
+ * @spec openspec/specs/due-text/spec.md
  */
 function nearText(date, left, cfg, translate, now) {
 	const within = Number(cfg.nearWithin)

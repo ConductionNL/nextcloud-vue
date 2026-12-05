@@ -984,7 +984,7 @@ export default {
 		 * Mount the Leaflet map instance, attach event handlers, and
 		 * render the initial layer + marker set.
 		 *
-		 * @spec openspec/changes/widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
 		 */
 		initMap() {
 			const L = this.L

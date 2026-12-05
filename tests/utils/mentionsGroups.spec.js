@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/notes-replies-group-mentions-and-images/tasks.md#task-3
+ * @spec openspec/specs/notes-mentions-autocomplete/spec.md#requirement-the-composer-mentions-groups
  */
 import { extractMentionedGroupIds, extractMentionedIds, insertMentionToken, parseMentions, serializeMentionToken } from '../../src/utils/mentions.js'
 

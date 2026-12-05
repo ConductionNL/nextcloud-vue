@@ -103,6 +103,7 @@ export default {
 | `includeFields` | `null` | Array of field keys to include (whitelist mode). Null means all fields. |
 | `fieldOverrides` | `{}` | Per-field override objects passed to `fieldsFromSchema`. A `widget` that names a registered component (v2 registry, then `customComponents`) mounts it as the field's control, with `value`/`modelValue`, `field`, `error` and `disabled`, writing back on `input` or `update:modelValue`. |
 | `layoutFrom` | `null` | A layout served for the value one field holds, laid over `fieldOverrides`: `{ key, handler }`. When the `key` field changes, `handler(value, formData)` (a function or a registry handler name) answers a per-field overrides map or null. A null answer or a failed call leaves the form as `fieldOverrides` built it. |
+| `draftFrom` | `null` | A draft served for the value one field holds, on a create form: `{ key, handler }`. When the `key` field changes, `handler(value, formData)` answers `{ values, updated }` or null. The draft is offered with Restore and Discard and never applied by itself; a draft this browser kept is offered first. Discard only hides it. |
 | `nameField` | `'title'` | Which field is the "name" of the item (used in result messages). |
 | `size` | `'normal'` | NcDialog size — `'small'`, `'normal'`, or `'large'`. |
 | `dynamicLoadingLabel` | `'Loading the fields this choice adds.'` | Text shown while the fields a chosen value brings with it are being fetched. See *Fields the data decides* below. |

@@ -819,6 +819,27 @@ quick filter SHALL drop back to an empty selection.
 - **WHEN** the user selects every row
 - **THEN** no Select all matching offer SHALL appear
 
+### Requirement: A count column can show its zero label as text
+
+A column whose `aggregate` sets `zeroAs: "text"` SHALL show its `zeroLabel` for a zero count as muted text, not
+through the column's widget; other counts SHALL keep the widget.
+
+#### Scenario: DqOrganisaties Lopende zaken
+
+- **GIVEN** a badge column counting open cases with `zeroLabel: "None"` and `zeroAs: "text"`
+- **WHEN** one organisation has 1 open case and another none
+- **THEN** the first row shows a "1" pill and the second the muted text "None"
+
+### Requirement: A column can show stored values through a display map
+
+The `valueMap` formatter SHALL show the label `formatterOptions.map` gives a stored value, and the stored value
+when the map does not name it.
+
+#### Scenario: DqOrganisaties Rechtsvorm
+
+- **GIVEN** a column with formatter `valueMap` and map `{ "Besloten Vennootschap": "BV" }`
+- **THEN** "Besloten Vennootschap" reads "BV" and "Stichting" reads "Stichting"
+
 ---
 
 ## Complete Props Reference
@@ -927,3 +948,59 @@ CnPageHeader, CnActionsBar, CnIcon, CnDataTable, CnCardGrid, CnPagination, CnRow
 - **Translation** -- All user-visible text configurable via props with English defaults
 - **WCAG AA** -- Table headers via CnDataTable, keyboard-accessible row actions via CnRowActions, dialog focus management inherited from Nextcloud Vue's NcDialog
 - **Two-phase dialog pattern** -- All dialogs follow confirm-then-result pattern per `dialog-system/spec.md`
+
+### Requirement: The index page offers a calendar view mode
+
+`CnIndexPage` SHALL accept `calendar` as a `viewMode` value, offered only
+when `config.viewModes` lists it, and SHALL render the current filtered
+rows with `CnObjectCalendar` using `config.calendar.dateField`, the
+optional `endDateField` and the optional `titleField`. A click on an
+entry SHALL open the record as a row click does. A page that does not
+list `calendar` SHALL behave exactly as before.
+
+#### Scenario: An inspector sees the month's inspections
+
+- GIVEN an Inspections page with `viewModes: ["table", "calendar"]` and `calendar.dateField: "inspectionDate"`
+- WHEN the inspector switches to Calendar
+- THEN this month's inspections appear on their dates
+- AND clicking "Kerkstraat 12" opens that inspection
+
+#### Scenario: An entry spans its days
+
+- GIVEN `endDateField: "inspectionEnd"` and an inspection from the 3rd to the 5th
+- WHEN the month renders
+- THEN the entry shows on the 3rd, 4th and 5th
+
+### Requirement: The calendar fetches only the visible month
+
+In calendar mode the page SHALL add a range condition for the visible
+month on the date field (and the end field when set) to the list query it
+already sends, SHALL send it again when the month changes, and SHALL
+remove it when leaving calendar mode. On a page showing a saved view it
+SHALL use OpenRegister's `/api/views/{id}/calendar` with the month's
+start and end.
+
+#### Scenario: Next month asks for next month
+
+- GIVEN the calendar shows September
+- WHEN the user moves to October
+- THEN the list request carries a range from 1 to 31 October on the date field
+- AND the September entries are no longer shown
+
+#### Scenario: The table is not narrowed after leaving
+
+- GIVEN the user switched from Calendar back to Table
+- WHEN the table loads
+- THEN no month range is in the request
+
+### Requirement: The calendar is reachable from the keyboard
+
+Every day cell SHALL be focusable and movable with the arrow keys, every
+entry SHALL be a button, and a "+N more" count SHALL be a button that
+shows that day's records in the table view.
+
+#### Scenario: A busy day opens as a list
+
+- GIVEN a day with 9 inspections and `maxEventsPerDay` 3
+- WHEN the user activates "+6"
+- THEN the page shows the table filtered to that day with all 9

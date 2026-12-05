@@ -49,7 +49,18 @@ const n = (app, s, p, count) => (count === 1 ? s : p)
 
 // The files browser bar (?filesbar=1) mounts on its own, outside App.vue.
 const filesBar = typeof window !== 'undefined' && /[?&]filesbar=/.test(window.location.search)
-const app = createApp(filesBar ? (await import('./FilesBarHarness.vue')).default : App)
+// The journey review (?journeyreview=1) mounts on its own too: CnJourney resumed on its review step.
+const journeyReview = typeof window !== 'undefined' && /[?&]journeyreview=/.test(window.location.search)
+let root = App
+if (filesBar) {
+	root = (await import('./FilesBarHarness.vue')).default
+} else if (journeyReview) {
+	root = (await import('./JourneyReviewHarness.vue')).default
+} else if (/[?&]indexcalendar=/.test(window.location.search)) {
+	// The index page's calendar view mode (?indexcalendar=1).
+	root = (await import('./IndexCalendarHarness.vue')).default
+}
+const app = createApp(root)
 app.use(createPinia())
 
 // A ROUTER, FOR ONE SCENARIO ONLY (?runlink=1).

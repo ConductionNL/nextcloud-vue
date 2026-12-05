@@ -11,6 +11,7 @@ import { fieldWithOptionsFrom, isOptionsFrom } from './optionsFrom.js'
 import { propertyTitle } from './propertyTitle.js'
 import { schemaRefSlug } from './schemaRefSlug.js'
 import { userLocale } from './userLocale.js'
+import { isLocallyDecidableVisibleWhen } from './visibleWhen.js'
 
 /**
  * Default column widths per property type/format.
@@ -891,6 +892,53 @@ function viewerIsAdmin() {
 }
 
 /**
+ * Read one condition annotation from a schema property, keeping it only when
+ * the form can decide it locally. A schema is data: a condition that names an
+ * `endpoint` or a `source` would make the form call a URL the schema chose,
+ * so it is dropped with a warning.
+ *
+ * @param {unknown} cond The annotation value.
+ * @param {string} key The property key, for the warning.
+ * @param {string} annotation The annotation name, for the warning.
+ * @return {object|null} The condition, or null.
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-property-shows-or-hides-itself-by-another-fields-value
+ */
+function localSchemaCondition(cond, key, annotation) {
+	if (!cond || typeof cond !== 'object' || Array.isArray(cond)) {
+		return null
+	}
+	if (!isLocallyDecidableVisibleWhen(cond)) {
+		// eslint-disable-next-line no-console -- schema-authoring mistake surfaced to the developer console
+		console.warn(`fieldsFromSchema: "${key}" ${annotation} names an endpoint or a source; a schema condition is local only, so it is ignored`)
+		return null
+	}
+	return cond
+}
+
+/**
+ * The `visibleWhen` / `requiredWhen` a property's annotations give its field
+ * (`x-openregister-visible-when`, `x-openregister-required-when`). Keys are
+ * only present when the property declares them.
+ *
+ * @param {object} prop The schema property.
+ * @param {string} key The property key.
+ * @return {{visibleWhen?: object, requiredWhen?: object}} The conditions.
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
+ */
+function schemaConditionsOf(prop, key) {
+	const out = {}
+	const visibleWhen = localSchemaCondition(prop['x-openregister-visible-when'], key, 'x-openregister-visible-when')
+	if (visibleWhen) {
+		out.visibleWhen = visibleWhen
+	}
+	const requiredWhen = localSchemaCondition(prop['x-openregister-required-when'], key, 'x-openregister-required-when')
+	if (requiredWhen) {
+		out.requiredWhen = requiredWhen
+	}
+	return out
+}
+
+/**
  * Generate form field definitions from a schema's properties.
  *
  * Reads `schema.properties` and creates field descriptor objects suitable
@@ -1157,6 +1205,10 @@ export function fieldsFromSchema(schema, options = {}) {
 			// fields. Consumers (CnObjectDataWidget) evaluate this against the
 			// object's current data. Shape: `{ field, equals }` or `{ field, in: [] }`.
 			readOnlyWhen: prop['x-openregister-readonly-when'] || prop.readOnlyWhen || null,
+			// Administrator-set conditions (form-conditions-from-schema): show and
+			// require the field by another field's value. Only a local condition is
+			// read from a schema; one naming an endpoint or a source is dropped.
+			...schemaConditionsOf(prop, key),
 			validation: {
 				minLength: prop.minLength,
 				maxLength: prop.maxLength,

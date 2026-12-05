@@ -437,6 +437,14 @@
 								:class="`cn-files-browser__col-${column.key}`"
 								:data-testid="`cn-files-browser-cell-${column.key}`">
 								<span v-if="column.key === 'name'" class="cn-files-browser__name">{{ node.basename }}</span>
+								<span v-if="column.key === 'name' && commentsOnRow(node) && commentCountOf(node) > 0"
+									class="cn-files-browser__comments-count"
+									data-testid="cn-files-browser-comments-count"
+									:title="commentCountLabel(node)">
+									<CommentOutline :size="16" />
+									<span aria-hidden="true">{{ commentCountOf(node) }}</span>
+									<span class="hidden-visually">{{ commentCountLabel(node) }}</span>
+								</span>
 								<span v-if="column.key === 'name' && nameSecondaryOf(node)"
 									class="cn-files-browser__name-secondary"
 									data-testid="cn-files-browser-name-secondary">{{ nameSecondaryOf(node) }}</span>
@@ -481,6 +489,16 @@
 											<NcIconSvgWrapper :svg="iconOf(action, node)" />
 										</template>
 										{{ labelOf(action, node) }}
+									</NcActionButton>
+									<NcActionButton
+										v-if="commentsOnRow(node)"
+										:closeAfterClick="true"
+										data-testid="cn-files-browser-action-comments"
+										@click="openComments(node)">
+										<template #icon>
+											<CommentOutline :size="20" />
+										</template>
+										{{ t('nextcloud-vue', 'Comments') }}
 									</NcActionButton>
 									<!-- The host's own actions on a file (never on a folder): declared
 								     in its manifest, dispatched through the page's action runner
@@ -696,6 +714,17 @@
 		</p>
 
 		<NcDialog
+			v-if="commentsNode !== null"
+			:name="t('nextcloud-vue', 'Comments on {name}', { name: commentsNode.basename })"
+			size="normal"
+			data-testid="cn-files-browser-comments"
+			@closing="commentsNode = null">
+			<CnFileComments :fileId="commentsNode.fileid"
+				:client="commentsClient"
+				@count="onCommentCount(commentsNode, $event)" />
+		</NcDialog>
+
+		<NcDialog
 			v-if="renaming !== null"
 			:name="renameLabel"
 			size="small"
@@ -821,6 +850,7 @@ import { NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcActionSepa
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
+import CommentOutline from 'vue-material-design-icons/CommentOutline.vue'
 import Download from 'vue-material-design-icons/Download.vue'
 import FileOutline from 'vue-material-design-icons/FileOutline.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
@@ -833,12 +863,14 @@ import Upload from 'vue-material-design-icons/Upload.vue'
 import CnCellRenderer from '../CnCellRenderer/CnCellRenderer.vue'
 import CnEmptyContent from '../CnEmptyContent/CnEmptyContent.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
+import CnFileComments from './CnFileComments.vue'
 import { readUserPreference, writeUserPreference } from '../../composables/useUserPreferences.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { readPath } from '../../utils/readPath.js'
 import { isNewTabClick, isRowMiddleClick, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
 import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
+import { COMMENTS_COUNT_PROPERTY, commentsAvailable, commentsCountOf, createCommentsClient } from './fileComments.js'
 import { ACTIONS_NEEDING_THE_FILES_PAGE, crumbsFor, hostActionApplies, joinPath } from './filesBrowser.js'
 import {
 	attributePropertiesFor,
@@ -871,7 +903,9 @@ export default {
 	components: {
 		AlertCircleOutline,
 		CnCellRenderer,
+		CnFileComments,
 		CnIcon,
+		CommentOutline,
 		Download,
 		FileOutline,
 		FolderOutline,
@@ -950,6 +984,20 @@ export default {
 		rowActions: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * Offer the comments Nextcloud stores against a file: a Comments
+		 * action on every file row, a count beside the name of a file that
+		 * has comments, and a panel to read and add them. False (the default)
+		 * renders the browser exactly as without it and calls no comments
+		 * endpoint. Whether the instance answers on its comments endpoint is
+		 * asked once; without an answer the action is not offered. Not
+		 * offered with a `source` (the comments go over the reader's own DAV).
+		 */
+		comments: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**
@@ -1447,6 +1495,14 @@ export default {
 			/** The actions column's measured width while a row button stands in it, else null. */
 			actionsColumnWidth: null,
 			currentPath: this.rootPath,
+			/** Whether the comments endpoint answers; null until asked. */
+			commentsReachable: null,
+			/** The file whose comments panel is open, else null. */
+			commentsNode: null,
+			/** The comments DAV client, made when comments are asked for. */
+			commentsClient: null,
+			/** Comment counts learned from the panel, by file id, over the listing's. */
+			commentCountOverrides: {},
 			/** The open folder as a node, or null before the first listing. */
 			folder: null,
 			/** The open folder's children as nodes. */
@@ -1505,6 +1561,15 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether this browser offers comments at all: asked for, and not over a `source`.
+		 *
+		 * @return {boolean}
+		 */
+		commentsOffered() {
+			return this.comments === true && !this.source
+		},
+
 		/**
 		 * The actions column's width. The table lays out fixed, so its columns
 		 * take their widths from the head; a row button (Beoordelen) beside the
@@ -1982,6 +2047,7 @@ export default {
 
 	mounted() {
 		this.loadColumnChoice()
+		this.checkComments()
 		this.refresh()
 		// Another surface on the page changed the folder: the page's Refresh,
 		// a dialog that filed a document, or a Files action whose work ends
@@ -2054,6 +2120,75 @@ export default {
 		 */
 		davPath(path) {
 			return `${getRootPath()}${path}`
+		},
+
+		/**
+		 * Ask once whether the comments endpoint answers, when comments are asked for.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async checkComments() {
+			if (!this.comments || this.source) {
+				return
+			}
+			if (!this.commentsClient) {
+				this.commentsClient = createCommentsClient()
+			}
+			this.commentsReachable = await commentsAvailable(this.commentsClient)
+		},
+
+		/**
+		 * Whether a row offers comments: asked for, reachable, a file with an id.
+		 *
+		 * @param {object} node The node.
+		 * @return {boolean} True when the Comments action shows.
+		 */
+		commentsOnRow(node) {
+			return this.commentsOffered && this.commentsReachable === true && !this.isFolder(node) && Boolean(node && node.fileid)
+		},
+
+		/**
+		 * How many comments a file carries: what the panel last saw, else the listing's count.
+		 *
+		 * @param {object} node The node.
+		 * @return {number} The count.
+		 */
+		commentCountOf(node) {
+			const id = String(node.fileid)
+			return Object.hasOwn(this.commentCountOverrides, id) ? this.commentCountOverrides[id] : commentsCountOf(node)
+		},
+
+		/**
+		 * The row's count as words, for the tooltip and screen readers.
+		 *
+		 * @param {object} node The node.
+		 * @return {string} E.g. "3 comments".
+		 */
+		commentCountLabel(node) {
+			return n('nextcloud-vue', '%n comment', '%n comments', this.commentCountOf(node))
+		},
+
+		/**
+		 * Open the comments panel on a file.
+		 *
+		 * @param {object} node The node.
+		 * @return {void}
+		 */
+		openComments(node) {
+			this.commentsNode = node
+		},
+
+		/**
+		 * Keep the row's count in step with the panel.
+		 *
+		 * @param {object} node The node.
+		 * @param {number} count The count the panel reports.
+		 * @return {void}
+		 */
+		onCommentCount(node, count) {
+			if (node) {
+				this.commentCountOverrides = { ...this.commentCountOverrides, [String(node.fileid)]: count }
+			}
 		},
 
 		/**
@@ -2837,6 +2972,9 @@ export default {
 		propfindBody() {
 			const base = getDefaultPropfind()
 			const extra = attributePropertiesFor(this.declaredColumns)
+			if (this.commentsOffered && !extra.includes(COMMENTS_COUNT_PROPERTY)) {
+				extra.push(COMMENTS_COUNT_PROPERTY)
+			}
 			if (extra.length === 0) {
 				return base
 			}
@@ -3917,6 +4055,16 @@ export default {
 	color: var(--color-text-maxcontrast);
 	font-size: 12px;
 	line-height: normal;
+}
+
+.cn-files-browser__comments-count {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin-inline-start: 8px;
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+	vertical-align: middle;
 }
 
 .cn-files-browser__name-secondary {

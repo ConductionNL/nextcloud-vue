@@ -1,0 +1,149 @@
+---
+status: reviewed
+---
+
+# Facts widget Specification
+
+**Archived changes**: [abstract-facts-widget](../../changes/archive/2026-12-05-abstract-facts-widget/)
+
+## Purpose
+
+CnFactsWidget draws a card of labelled facts read from an object, one entry per row, in the board look.
+
+---
+
+## Requirements
+
+### Requirement: A facts row can be one line across both columns
+
+A facts row with `inline: true` SHALL span both grid columns as one line: the label, the value and the value's buttons,
+side by side. The other rows SHALL keep the label and value columns.
+
+#### Scenario: DqContact Identiteit
+
+- **GIVEN** Sanne de Vries' masked BSN with "Tonen"
+- **THEN** "BSN", "*****4001" and "Tonen" share one line, above the "Geheimhouding" and "Bron" rows
+
+### Requirement: A facts entry can write a date with the month spelled out
+
+A facts entry or part with `format: "longdate"` SHALL show its date as day and full month, adding the year only
+outside the current year.
+
+#### Scenario: DqContact Historie
+
+- **GIVEN** a record last changed on 3 October of this year
+- **THEN** the part reads "3 oktober"
+
+### Requirement: A line can join the line before it
+
+A facts `line` or `text` with `joinPrevious: true` SHALL be written on after the line or text just before it, as one
+paragraph, separated by `joinSeparator` (a space by default). With no line or text before it, it SHALL stand on its own.
+
+#### Scenario: Sanne has a last contact
+
+- **THEN** "Bereikbaar via" reads one paragraph: "Laatst contact op 14 oktober, via e-mail. Telefoon en e-mail staan niet in de basisregistratie."
+
+#### Scenario: No contact moment yet
+
+- **THEN** the card still reads "Telefoon en e-mail staan niet in de basisregistratie."
+
+### Requirement: A board list's empty sentence is 14px muted
+
+In the board look, a record list's empty sentence on a detail page SHALL be 14px, muted, on the normal line height.
+
+#### Scenario: DqSociaalDomein Andere zaken van dit huishouden
+
+- **THEN** "Geen andere zaken in dit huishouden die u mag zien" starts about 31px under the card title (probed 31.8; it was 33.8)
+
+### Requirement: A text joined with a line break keeps the break
+
+A `text` entry joined on with `joinSeparator: "\n"` SHALL show the break, so two lines read as one block without the gap between entries.
+
+#### Scenario: DqOrganisatie KvK en adres
+
+- **THEN** "Oosthavenweg 12" and "2999 AJ Zuiddrecht" are two lines of one block, 22px apart
+
+### Requirement: A masked fact can be revealed by the server
+
+A masked facts entry with `reveal: { url, path? }` SHALL fetch the value from `url` when the reader presses Show,
+without a cache, and SHALL show that value; when the read fails it SHALL keep the mask and say the value could not
+be shown.
+
+#### Scenario: DqContact BSN
+
+- **GIVEN** the Identity card's BSN row reads "*****7609" with reveal url `.../brpPerson/@objectId?_reveal=citizenServiceNumber`
+- **WHEN** the reader presses Tonen
+- **THEN** the widget requests that url and shows "123457609"
+
+### Requirement: A facts row can take its label from the record or its context
+
+A facts row with `labelPath` SHALL be labelled by the text at that path on the record or on the page's `@context`
+records, and by its `label` when that path holds no text.
+
+#### Scenario: DqSociaalDomein
+
+- **GIVEN** a Jeugdwet case whose case type sets `handlerLabel: "Regisseur"`
+- **THEN** the report card's handler row reads "Regisseur: Fatma Kaya"
+- **AND** on an objection case without `handlerLabel` it reads "Behandelaar"
+
+### Requirement: A facts widget draws configured fields of the current object
+
+The `facts` widget type SHALL render `content.fields[]` in order, reading each
+`path` off the current detail-page object. An entry with a `label` and no `as`
+SHALL be a label/value row; consecutive rows SHALL form one two-column list
+with the label in `--color-text-maxcontrast`. `as: "title"` SHALL draw a bold
+line that links when it has a `route`; `as: "line"` SHALL draw a muted line,
+joining `parts` with `separator` (default " · ") and dropping empty parts;
+`as: "pill"` SHALL draw a CnStatusBadge in `variant` / `variantMap[raw]`
+(an unknown variant falls back to `default`). `format` SHALL be `text`,
+`date`, `date-long` or `list`; `map` SHALL turn a raw value into a label.
+Labels, map values, the link label and the empty text SHALL go through the
+host translate function.
+
+#### Scenario: A portal's domain card
+
+- **GIVEN** a portal with two `domains[].hostname` and `locales: ["nl"]`
+- **AND** fields `{ path: "domains", label: "Domein", format: "list", itemPath: "hostname" }` and `{ path: "locales", label: "Taal" }`
+- **WHEN** the widget renders
+- **THEN** it shows one list with "Domein: zuiddrecht.nl, www.zuiddrecht.nl" and "Taal: nl"
+
+#### Scenario: An empty value drops its entry
+
+- **GIVEN** a field whose value is empty and `hideEmpty` not set to false
+- **WHEN** the widget renders
+- **THEN** the entry is not drawn, and with no entry left the widget shows `emptyText`
+
+### Requirement: A facts widget can read one other object
+
+With `content.source` `{ register, schema, id }` the widget SHALL read that
+OpenRegister object, `id` resolved through the shared filter tokens; with
+`{ url }` it SHALL resolve tokens inside the url as an endpoint source does.
+While a token stays unresolved it SHALL send no request and show the empty
+text. A failed read SHALL show one quiet line, not the error text. Routes and
+the link SHALL take `@source.<field>`; one whose token does not resolve SHALL
+be left out.
+
+#### Scenario: The case a task belongs to
+
+- **GIVEN** a task with `case: "c-9"` and source `{ register: "dossiq", schema: "case", id: "@object.case" }`
+- **WHEN** the widget renders
+- **THEN** it reads `/apps/openregister/api/objects/dossiq/case/c-9`
+- **AND** a title with route `{ name: "CaseDetail", params: { id: "@source.id" } }` links to that case
+
+#### Scenario: No case yet
+
+- **GIVEN** a task without `case`
+- **WHEN** the widget renders
+- **THEN** no request is sent and the empty text shows
+
+### Requirement: A facts widget gets the titled card on a detail page
+
+`facts` SHALL be a content-only catalog type: on a card surface the detail
+page host SHALL wrap it in the titled widget card with the manifest title and
+icon; in a tab panel it SHALL render bare. It SHALL have no config form.
+
+#### Scenario: A side card
+
+- **GIVEN** a detail page side widget `{ type: "facts", title: "Thema" }`
+- **WHEN** the page renders
+- **THEN** the card carries the title "Thema" and the facts below it
