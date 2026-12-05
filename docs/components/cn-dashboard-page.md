@@ -50,6 +50,10 @@ const WIDGETS = [{
 
 Forwarded `props` keys (everything else is ignored): `chartKind` (→ `type`), `series`, `categories`, `labels`, `options`, `colors`, `toolbar`, `legend`, `height`, `width`, `unavailableLabel`.
 
+### An integration from a leaf built on another Vue major
+
+An `integration` widget whose provider is registered with `renderMode: 'mount'` renders through a [CnLeafMountHost](./cn-leaf-mount-host.md) instead of the provider's SFC. The dashboard calls `mount(el, props)` with `{ register, schema, objectId, surface, integrationContext }` (surface `app-dashboard` or `user-dashboard`) when the widget enters the grid, and `unmount(el)` when it is removed or the page is torn down. A throwing `mount` shows an inline error in that widget only. See the [integration registry guide](../integrations/registry.md#two-render-modes).
+
 ## Usage
 
 ```vue
