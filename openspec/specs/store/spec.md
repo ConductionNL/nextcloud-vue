@@ -602,39 +602,6 @@ requests.
 - WHEN any object is saved, patched or deleted through a store of that pinia
 - THEN no remembered row answers a lookup any more
 
-## Current Implementation Status
-
-**Already implemented — all requirements are fulfilled:**
-
-- **Files**: `src/store/useObjectStore.js`, `src/store/createSubResourcePlugin.js`, `src/store/plugins/` (7 plugins)
-- **REQ-ST-001 to REQ-ST-009**: Full base store with CRUD, pagination, facets, search terms, caching, batch operations, error handling
-- **REQ-ST-010 to REQ-ST-011**: Factory function and plugin architecture with merge utilities
-- **REQ-ST-012**: `createSubResourcePlugin` factory for custom plugins
-- **REQ-ST-013**: All 7 built-in plugins (files, auditTrails, relations, lifecycle, selection, search, registerMapping)
-- **REQ-ST-014**: All getters with safe defaults
-- **REQ-ST-015**: Verified working in OpenRegister, Pipelinq, and Dossiq consumer apps
-
-## Standards & References
-
-- **Pinia store pattern**: Options API style via `defineStore` (not Setup Stores), required for Vue 2 compatibility
-- **Vue 2 reactivity**: All state mutations use object spreading (`{ ...state, [key]: value }`) to ensure Vue 2 detects new reactive properties
-- **OpenRegister REST API**: `GET/POST/PUT/DELETE /apps/openregister/api/objects/{register}/{schema}[/{id}]`
-- **OpenRegister Schema API**: `GET /apps/openregister/api/schemas/{schemaId}`
-- **OpenRegister Register API**: `GET /apps/openregister/api/registers/{registerId}`
-- **Request headers**: Built via `buildHeaders()` utility (includes Nextcloud CSRF token)
-- **Error shape**: Unified `ApiError` type from `src/utils/errors.js`
-- **ID extraction**: `extractId()` from `src/utils/id.js` supports string IDs, `.id`, and `['@self'].id`
-
-## Specificity Assessment
-
-- **Specific enough to implement?** Yes — all 15 requirements cover the complete store surface area including factory, plugins, error handling, caching, and consumer integration patterns.
-- **All open questions resolved:**
-  - `registerObjectType` signature documented as `(slug, schemaId, registerId)` matching implementation
-  - Batch operations (`deleteObjects`, `resolveReferences`) fully specified
-  - All 7 built-in plugins documented with state/getters/actions
-  - `createSubResourcePlugin` factory fully specified
-  - Consumer app integration patterns documented from real-world usage
-
 ### Requirement: REQ-ST-LU-001 — `useLiveUpdates` singleton plugin
 
 A single transport connection MUST exist per browser tab regardless of how many store instances or components call `store.subscribe()`. `getLiveUpdates()` is a module-level factory that returns the same instance on every call. The instance is constructed lazily on the first `subscribe()` call.
@@ -982,3 +949,36 @@ When the optional argument is omitted, behaviour MUST be backwards-compatible wi
 - AND existing consumer apps MUST continue to function without modification
 
 ---
+
+## Current Implementation Status
+
+**Already implemented — all requirements are fulfilled:**
+
+- **Files**: `src/store/useObjectStore.js`, `src/store/createSubResourcePlugin.js`, `src/store/plugins/` (7 plugins)
+- **REQ-ST-001 to REQ-ST-009**: Full base store with CRUD, pagination, facets, search terms, caching, batch operations, error handling
+- **REQ-ST-010 to REQ-ST-011**: Factory function and plugin architecture with merge utilities
+- **REQ-ST-012**: `createSubResourcePlugin` factory for custom plugins
+- **REQ-ST-013**: All 7 built-in plugins (files, auditTrails, relations, lifecycle, selection, search, registerMapping)
+- **REQ-ST-014**: All getters with safe defaults
+- **REQ-ST-015**: Verified working in OpenRegister, Pipelinq, and Dossiq consumer apps
+
+## Standards & References
+
+- **Pinia store pattern**: Options API style via `defineStore` (not Setup Stores), required for Vue 2 compatibility
+- **Vue 2 reactivity**: All state mutations use object spreading (`{ ...state, [key]: value }`) to ensure Vue 2 detects new reactive properties
+- **OpenRegister REST API**: `GET/POST/PUT/DELETE /apps/openregister/api/objects/{register}/{schema}[/{id}]`
+- **OpenRegister Schema API**: `GET /apps/openregister/api/schemas/{schemaId}`
+- **OpenRegister Register API**: `GET /apps/openregister/api/registers/{registerId}`
+- **Request headers**: Built via `buildHeaders()` utility (includes Nextcloud CSRF token)
+- **Error shape**: Unified `ApiError` type from `src/utils/errors.js`
+- **ID extraction**: `extractId()` from `src/utils/id.js` supports string IDs, `.id`, and `['@self'].id`
+
+## Specificity Assessment
+
+- **Specific enough to implement?** Yes — all 15 requirements cover the complete store surface area including factory, plugins, error handling, caching, and consumer integration patterns.
+- **All open questions resolved:**
+  - `registerObjectType` signature documented as `(slug, schemaId, registerId)` matching implementation
+  - Batch operations (`deleteObjects`, `resolveReferences`) fully specified
+  - All 7 built-in plugins documented with state/getters/actions
+  - `createSubResourcePlugin` factory fully specified
+  - Consumer app integration patterns documented from real-world usage
