@@ -43,3 +43,14 @@ controlling field changes, the form SHALL clear a held value that the new row do
 - **GIVEN** `licence` with `controlledBy: licentietype` and `allowed: { "Closed source": [] }`
 - **WHEN** the licence type is Closed source
 - **THEN** the licence field offers no options and a licence picked before is cleared
+
+### Requirement: A form can close on a note
+
+CnFormDialog SHALL draw its `footnote` as a note under the last field, with an information icon, and SHALL draw none
+when it is empty. CnDetailPage SHALL give its record edit form the `editFootnote`, through the host translate.
+
+#### Scenario: Board PqTicketBewerken
+
+- **GIVEN** the ticket page with `editFootnote` set
+- **WHEN** the agent opens "Ticket bewerken"
+- **THEN** the form ends on the note, under "Bericht aan de klant", across the form's width
