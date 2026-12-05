@@ -2773,7 +2773,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
    (PtBeheerinstellingen "Er is een eigen ondertekeningssleutel ingesteld").
    A detail page's side notice is left out: its own block is the box there
    (DqZaak "Advies gevraagd", board-side-notice-flat-note).
-   @spec openspec/changes/board-banner-note-tone/specs/board-banner-note-tone/spec.md#requirement-a-board-warning-or-error-banner-is-a-tinted-box-with-an-edge-in-its-tone */
+   @spec openspec/specs/board-banner-note-tone/spec.md#requirement-a-board-warning-or-error-banner-is-a-tinted-box-with-an-edge-in-its-tone */
 .cn-look-board .cn-banner-widget:not(.cn-detail-page__side-item--notice *) .notecard.notecard--warning:not(.cn-look-nextcloud *),
 .cn-look-board .settings-section .notecard.notecard--warning:not(.cn-look-nextcloud *) {
 	--cn-banner-ground: color-mix(in srgb, var(--color-warning) 13%, var(--color-main-background));
