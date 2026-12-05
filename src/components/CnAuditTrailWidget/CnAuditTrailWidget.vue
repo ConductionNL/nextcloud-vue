@@ -184,7 +184,7 @@ export default {
 		 * `content.actionLabels`, each label through the app's translate.
 		 *
 		 * @return {Object<string, string>|null}
-		 * @spec openspec/changes/audit-trail-action-labels/specs/audit-trail/spec.md#requirement-a-trail-can-say-what-happened-in-words
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-trail-can-say-what-happened-in-words
 		 */
 		actionLabels() {
 			const labels = this.content.actionLabels
