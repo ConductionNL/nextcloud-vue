@@ -13,4 +13,8 @@
 - [x] Test: `tests/components/CnUserSettingsDialogDqBoard.spec.js`
 
 ### Task 3: Redraw the Pt board
-- [ ] design-system PR: PqPersoonlijk follows NcAppInstellingen
+- [x] design-system PR: PqPersoonlijk follows NcAppInstellingen
+  - Done in design-system b019339a and #1069 (205f9289): the board (now `pipelinq/PqPersonal`, ADR-007 rename #1276) draws
+    the shared `NcAppSettings` part, the same one `dossiq/DqPersonalSettings` uses: 900px, title on the tinted
+    navigation, sections stacked on white, close icon, saved-at-once line under the sections, no eyebrow or subtitle.
+    Checked against design-system main 5b0aafe on 5 Dec 2026.
