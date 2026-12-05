@@ -796,7 +796,7 @@ export default {
 		 * placement sets it to false.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/object-list-show-unread-rows/specs/object-list-show-unread-rows/spec.md#requirement-a-placement-can-turn-off-the-unread-marking
+		 * @spec openspec/specs/object-list-show-unread-rows/spec.md#requirement-a-placement-can-turn-off-the-unread-marking
 		 */
 		showUnreadRows() {
 			return this.content?.showUnreadRows !== false
@@ -1633,7 +1633,7 @@ export default {
 		 * The total for the card title (`content.headerCount: true`), or null.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/object-list-header-count/specs/object-list-header-count/spec.md#requirement-an-object-list-can-report-its-total-beside-its-card-title
+		 * @spec openspec/specs/object-list-header-count/spec.md#requirement-an-object-list-can-report-its-total-beside-its-card-title
 		 */
 		headerCountValue() {
 			if (this.content?.headerCount !== true || this.error) {

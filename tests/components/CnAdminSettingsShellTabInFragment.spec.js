@@ -5,7 +5,7 @@
  * The admin shell keeps the open tab in the address fragment with
  * `tabInFragment`: read on mount, written on pick, followed on hashchange.
  *
- * @spec openspec/changes/admin-settings-tab-in-fragment/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))
