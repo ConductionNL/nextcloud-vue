@@ -6,7 +6,7 @@
  * the column's key (a `date-time` behind `{occurredAt|relativetime}`) does not
  * format that text again: "today, 09:42" is not a date to parse.
  *
- * @spec openspec/changes/template-cell-is-text/specs/data-table/spec.md
+ * @spec openspec/specs/data-table/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const CnDataTable = require('../../src/components/CnDataTable/CnDataTable.vue').default

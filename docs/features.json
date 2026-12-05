@@ -189,6 +189,13 @@
     "docsUrl": "openspec/specs/mail-tab-template-preselect/spec.md"
   },
   {
+    "slug": "nav-card-grid",
+    "title": "CnNavCardGrid",
+    "summary": "Renders a responsive grid of navigation-link cards from manifest-declared navCardEntry data, giving ADR-044 §4 cards-collapse landing pages a built-in, manifest-only implementation with no per-app Vue file required.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/nav-card-grid/spec.md"
+  },
+  {
     "slug": "pages-editor-data-sources",
     "title": "Pages Editor Data Sources",
     "summary": "How the in-app pages editor discovers and refreshes the registers and schemas that feed its Register / Schema / Columns pickers.",
