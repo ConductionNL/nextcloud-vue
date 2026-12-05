@@ -2127,7 +2127,7 @@ function boundsAsRanges(params) {
  *
  * @param {object} vm The index page.
  * @return {boolean}
- * @spec openspec/changes/tasks-source-sorts-on-server/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
+ * @spec openspec/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
  */
 function namedSourceSorts(vm) {
 	return Boolean(vm.isNamedSource && vm.namedSource

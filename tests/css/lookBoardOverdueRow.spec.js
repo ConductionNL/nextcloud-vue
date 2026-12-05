@@ -16,6 +16,6 @@ describe('look-board-index.css: overdue rows', () => {
 	it('draws a 4px error edge on the first cell of a row marked cn-row--overdue', () => {
 		const at = css.indexOf('.cn-look-board .cn-data-table tr.cn-row--overdue > td:first-child:not(.cn-look-nextcloud *) {')
 		expect(at).toBeGreaterThan(-1)
-		expect(css.slice(at, css.indexOf('}', at))).toContain('box-shadow: inset 4px 0 0 var(--color-error);')
+		expect(css.slice(at, css.indexOf('}', at))).toContain('box-shadow: inset 4px 0 0 var(--color-element-error, var(--color-error));')
 	})
 })
