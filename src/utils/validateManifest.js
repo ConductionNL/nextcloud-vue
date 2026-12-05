@@ -137,7 +137,7 @@ const CHART_VALUE_AXIS_BASELINES = ['auto', 'zero', 'fit']
  *  - The built-in Delete enabled but not the last entry of the rendered row action order
  *
  * @spec openspec/specs/manifest-v2-schema/spec.md
- * @spec openspec/changes/row-action-builtin-placement/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  * With `options.schemas`, a local-mode `visibleWhen` on a `tabs` widget tab must name a
  * property of the page's schema (tabs-widget-visible-if); without it that check is skipped,
  * since the manifest itself does not carry the object schema.

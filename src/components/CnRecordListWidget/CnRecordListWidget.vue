@@ -1044,7 +1044,7 @@ export default {
 
 	/**
 	 * @param {object} props The component props.
-	 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer
+	 * @spec openspec/specs/record-list/spec.md
 	 */
 	setup(props) {
 		const objectCtxRaw = inject('cnObjectContext', null)
@@ -1535,7 +1535,7 @@ export default {
 		 * Whether the rows come from the page's own record (`objectRows`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-object-rows/specs/record-list/spec.md#requirement-a-record-list-can-list-rows-the-page-record-holds
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		objectRowsActive() {
 			return isObjectRowsSpec(this.content?.objectRows)
@@ -1708,7 +1708,7 @@ export default {
 		 *
 		 * @return {Array<object>} The columns with a key and a translated label.
 		 * @spec openspec/specs/record-list-table/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-small-table
-		 * @spec openspec/changes/record-list-table-column-candidates/specs/record-list-table/spec.md#requirement-a-table-column-can-name-candidate-templates
+		 * @spec openspec/specs/record-list-table/spec.md
 		 */
 		tableColumns() {
 			const columns = Array.isArray(this.content?.columns) ? this.content.columns : []
@@ -1953,7 +1953,7 @@ export default {
 		 * (`content.metaAt: "end"`) rather than under its title.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-checklist-row-can-say-where-it-comes-from
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		checklistMetaAtEnd() {
 			return this.content?.metaAt === 'end'
@@ -1962,7 +1962,7 @@ export default {
 		/**
 		 * @return {string} What an open checklist row reads in place of its meta (`content.missingText`).
 		 *
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-checklist-row-can-say-where-it-comes-from
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		checklistMissingText() {
 			const text = this.content?.missingText
@@ -1976,7 +1976,7 @@ export default {
 		 * hold left out. The first is primary unless it says otherwise.
 		 *
 		 * @return {Array<{key: string, label: string, icon: string, variant: string, action: object}>}
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-list-can-end-with-several-actions-side-by-side
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		footerActionList() {
 			const declared = this.content?.footerActions
@@ -2002,7 +2002,7 @@ export default {
 		 * such as `incomplete` reading "Nog niet ontvankelijk" in the warning tone.
 		 *
 		 * @return {{label: string, variant: string}|null} The pill, or null.
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		headerPill() {
 			const spec = this.content?.headerPillFrom
@@ -2113,7 +2113,7 @@ export default {
 		 * Whether the intro is drawn as a group heading (`content.introAsHeading`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-section-intro-heading/specs/record-list/spec.md#requirement-a-sections-intro-can-be-its-group-heading
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		introAsHeading() {
 			return this.content?.introAsHeading === true
@@ -2124,7 +2124,7 @@ export default {
 		 * nothing about it (`emptyText: ""`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-section-intro-heading/specs/record-list/spec.md#requirement-a-sections-intro-can-be-its-group-heading
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		introHidden() {
 			return this.content?.emptyText === '' && !this.loading && !this.error && this.rows.length === 0
@@ -2276,7 +2276,7 @@ export default {
 		/**
 		 * The header pill read from the answer arrives after the rows.
 		 *
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		headerPill() {
 			this.emitHeader()
@@ -2483,7 +2483,7 @@ export default {
 		 *
 		 * @param {object} declared The declared action.
 		 * @return {unknown} What the dispatcher returns.
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-list-can-end-with-several-actions-side-by-side
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		runListAction(declared) {
 			const { disabledWhen, disabledReason, group, variant, visibleWhen, note, wide, ...action } = declared
@@ -2499,7 +2499,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {unknown} What the dispatcher returns.
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-checklist-can-mark-the-next-step
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		runCheckNextAction(row) {
 			const action = readPath(row, 'action')
@@ -2513,7 +2513,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {{label: string, action: ({label: string, href: string}|null)}|null}
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-checklist-can-mark-the-next-step
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		checkNextOf(row) {
 			const next = this.content?.next
@@ -2535,7 +2535,7 @@ export default {
 		 *
 		 * @param {object} item The drawn row.
 		 * @return {string} The line, or ''.
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-checklist-row-can-say-where-it-comes-from
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		checkMetaOf(item) {
 			if (!this.isChecked(item.row) && this.checklistMissingText !== '') {
@@ -3649,7 +3649,7 @@ export default {
 		/**
 		 * Tell the card around this list what its header shows.
 		 *
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		emitHeader() {
 			const header = { link: this.headerLink, note: this.headerNote }

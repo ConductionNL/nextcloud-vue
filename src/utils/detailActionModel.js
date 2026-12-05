@@ -366,7 +366,7 @@ export function pillLook(look) {
  * @param {object|null} object The record.
  * @return {number|null} The count, or null when the tab declares none.
  * @spec openspec/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
- * @spec openspec/changes/record-list-object-rows/specs/record-list/spec.md#requirement-a-tab-can-count-the-rows-its-record-holds
+ * @spec openspec/specs/record-list/spec.md
  */
 export function resolveTabCount(tab, object) {
 	if (!tab || typeof tab !== 'object') {

@@ -35,7 +35,7 @@ let _pending = null
  * or `''` for none. Blank entries are dropped and a list of one reads as that
  * one id.
  *
- * @spec openspec/changes/my-team-source-may-answer-several-teams/specs/schema-utilities/spec.md#requirement-myteam-may-resolve-to-several-teams
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {unknown} team What the app's loader answered.
  * @return {string|string[]} The kept team.
  */

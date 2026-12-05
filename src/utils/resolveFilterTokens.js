@@ -111,7 +111,7 @@ function resolveMyTeam(ctx) {
  * they are loading or when there are none (an empty IN list would match every
  * row, so "no team" must mean "wait", never "everything").
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/schema-utilities/spec.md#requirement-mygroups-resolves-to-the-current-users-group-ids
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {{myGroups?: string[]}} [ctx] Optional context; `ctx.myGroups` wins.
  * @return {string[]|string} The group ids, or `'@myGroups'` when unresolved.
  */
