@@ -398,7 +398,7 @@ export default {
 		 * count only leaves that view without one.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dashboard-page-saved-views/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-lists-its-saved-views-with-their-counts
+		 * @spec openspec/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-lists-its-saved-views-with-their-counts
 		 */
 		async loadWorkspaceCounts() {
 			const count = this.content?.workspace?.count
@@ -442,7 +442,7 @@ export default {
 		 *
 		 * @param {object} view The View API object.
 		 * @return {void}
-		 * @spec openspec/changes/dashboard-page-saved-views/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-applies-a-saved-view
+		 * @spec openspec/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-applies-a-saved-view
 		 */
 		onApply(view) {
 			const stored = extractViewWorkspace(view, this.workspaceKeys)
@@ -508,7 +508,7 @@ export default {
 		 * read the list again so it shows with its count.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dashboard-page-saved-views/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-saves-its-controls-as-a-view
+		 * @spec openspec/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-saves-its-controls-as-a-view
 		 */
 		async onSave() {
 			const name = this.draftName.trim()
@@ -535,7 +535,7 @@ export default {
 		 *
 		 * @param {object} view The View API object.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dashboard-page-saved-views/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-deletes-a-saved-view-after-confirmation
+		 * @spec openspec/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-deletes-a-saved-view-after-confirmation
 		 */
 		async onDelete(view) {
 			const api = this.api || useSavedViewsApi()

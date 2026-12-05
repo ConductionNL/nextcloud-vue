@@ -980,6 +980,8 @@
     "What happened, who did it and when, newest first": "Wat er gebeurde, door wie en wanneer, nieuwste eerst",
     "{app} is not installed": "{app} is niet geïnstalleerd",
     "Install and enable the {app} app to see this.": "Installeer en activeer de app {app} om dit te zien.",
+    "Install {app}": "{app} installeren",
+    "This widget shows data from another app that isn't installed yet.": "Deze widget toont gegevens uit een andere app die nog niet is geïnstalleerd.",
     "{title} needs the {app} app. Install and enable it to see this.": "{title} heeft de app {app} nodig. Installeer en activeer die om dit te zien.",
     "View all ({total})": "Alles bekijken ({total})",
     "No items": "Geen items",

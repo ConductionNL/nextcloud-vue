@@ -504,6 +504,20 @@ export default {
 
 .cn-audit-entry { cursor: pointer; }
 
+/* A long action name stays on its side of the row: the details column of
+   NcListItem has no width limit, so it pushed the date line underneath it. */
+.cn-audit-entry :deep(.list-item-content__details) {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 55%;
+}
+
+.cn-audit-entry :deep(.list-item-details__details) {
+	align-self: stretch;
+	min-width: 0;
+	text-align: end;
+}
+
 .cn-audit-details {
 	padding: 8px 12px 12px 52px;
 	font-size: 12px;

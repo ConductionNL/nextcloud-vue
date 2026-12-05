@@ -273,6 +273,11 @@
 			<FieldHintHarness />
 		</template>
 
+		<!-- Form device fields (?devicefields=1). See DeviceFieldsHarness.vue. -->
+		<template v-else-if="showDeviceFields">
+			<DeviceFieldsHarness />
+		</template>
+
 		<!--
 			The files tab on an OpenRegister object (?filestabor=1). See FilesTabOrHarness.vue.
 		-->
@@ -357,6 +362,11 @@
 		<!-- Choices from a concept scheme (?conceptopts=1). See ConceptOptionsHarness.vue. -->
 		<template v-else-if="showConceptOptions">
 			<ConceptOptionsHarness />
+		</template>
+
+		<!-- Restore a record from its History tab (?auditrestore=1). See AuditRestoreHarness.vue. -->
+		<template v-else-if="showAuditRestore">
+			<AuditRestoreHarness />
 		</template>
 
 		<!-- Board tabs that fit the width (?tabsfit=board). See TabsFitHarness.vue. -->
@@ -795,8 +805,10 @@ import CnTasksWidget from '../../src/components/CnTasksWidget/CnTasksWidget.vue'
 import CnWalkthrough from '../../src/components/CnWalkthrough/CnWalkthrough.vue'
 import CnEditDataModal from '../../src/dialogs/CnEditDataModal.vue'
 import ApiReferenceHarness from './ApiReferenceHarness.vue'
+import AuditRestoreHarness from './AuditRestoreHarness.vue'
 import CellLabelsHarness from './CellLabelsHarness.vue'
 import ConceptOptionsHarness from './ConceptOptionsHarness.vue'
+import DeviceFieldsHarness from './DeviceFieldsHarness.vue'
 import DeviceFramesHarness from './DeviceFramesHarness.vue'
 import FactsHarness from './FactsHarness.vue'
 import FieldHintHarness from './FieldHintHarness.vue'
@@ -854,7 +866,7 @@ const ogSample = fromOpenGemeenten([
 
 export default {
 	name: 'App',
-	components: { CnCronField, CnFlowDetail, CnFlowSidebar, CnFlowViewSwitch, CnGraphCanvas, CnIconPicker, CnIconBrowser, CnMarkdownEditor, CnWalkthrough, CnFormDialog, CnFormPage, CnEditDataModal, CnSchemaFormDialog, CnDataTable, CnTabsWidget, CnActionButtons, CnDashboardPage, CnNavCardGrid, CnLinkCardsPage, CnInteractionFormWidget, CnTasksWidget, CnFlowRunsWidget, CnIndexPage, CnNcWidgetWidget, ApiReferenceHarness, CellLabelsHarness, FactsHarness, FieldHintHarness, FilesTabOrHarness, NarrowTableHarness, PixelGaps3Harness, PixelGapsHarness, PtAccountsHarness, PtDashboardHarness, RelationPagesHarness, ScreensChromeHarness, ScreensDetailHarness, ScreensFormHarness, ScreensIndexHarness, ScreensNavHarness, PageControlsHarness, PageLensesHarness, ScreensParityHarness, SectionsHarness, StagesHarness, StartCardHarness, DeviceFramesHarness, StartHereHarness, TabsBoardHarness, TabsFitHarness, NcDialog, NcSelect, ProgressCellHarness, FieldListHarness, SettingsWidgetsHarness, L4Harness, L6Harness, L7Harness, L8Harness, MapImageHarness, SmartPasteHarness, FilePreviewHarness, ConceptOptionsHarness },
+	components: { CnCronField, CnFlowDetail, CnFlowSidebar, CnFlowViewSwitch, CnGraphCanvas, CnIconPicker, CnIconBrowser, CnMarkdownEditor, CnWalkthrough, CnFormDialog, CnFormPage, CnEditDataModal, CnSchemaFormDialog, CnDataTable, CnTabsWidget, CnActionButtons, CnDashboardPage, CnNavCardGrid, CnLinkCardsPage, CnInteractionFormWidget, CnTasksWidget, CnFlowRunsWidget, CnIndexPage, CnNcWidgetWidget, ApiReferenceHarness, CellLabelsHarness, DeviceFieldsHarness, FactsHarness, FieldHintHarness, FilesTabOrHarness, NarrowTableHarness, PixelGaps3Harness, PixelGapsHarness, PtAccountsHarness, PtDashboardHarness, RelationPagesHarness, ScreensChromeHarness, ScreensDetailHarness, ScreensFormHarness, ScreensIndexHarness, ScreensNavHarness, PageControlsHarness, PageLensesHarness, ScreensParityHarness, SectionsHarness, StagesHarness, StartCardHarness, DeviceFramesHarness, StartHereHarness, TabsBoardHarness, TabsFitHarness, NcDialog, NcSelect, ProgressCellHarness, FieldListHarness, SettingsWidgetsHarness, L4Harness, L6Harness, L7Harness, L8Harness, MapImageHarness, SmartPasteHarness, FilePreviewHarness, ConceptOptionsHarness, AuditRestoreHarness },
 	data() {
 		return {
 			// Dashboard layout harness (?dash=1) — see the template comment.
@@ -965,6 +977,8 @@ export default {
 			},
 
 			showFieldHint: (typeof window !== 'undefined' && /[?&]fieldhint=/.test(window.location.search)),
+			// Form device fields (?devicefields=1).
+			showDeviceFields: (typeof window !== 'undefined' && /[?&]devicefields=/.test(window.location.search)),
 			showFilesTabOr: (typeof window !== 'undefined' && /[?&]filestabor=/.test(window.location.search)),
 			// Zuiddrecht pixel gaps, round 2 (?pixgaps2=nav|crumbs).
 			showPixelGaps2: (typeof window !== 'undefined' && /[?&]pixgaps2=/.test(window.location.search)),
@@ -989,6 +1003,7 @@ export default {
 			showSmartPaste: (typeof window !== 'undefined' && window.location.search.includes('smartpaste=1')),
 			showFilePreview: (typeof window !== 'undefined' && window.location.search.includes('filepreview=1')),
 			showConceptOptions: (typeof window !== 'undefined' && window.location.search.includes('conceptopts=1')),
+			showAuditRestore: (typeof window !== 'undefined' && window.location.search.includes('auditrestore=1')),
 			showTabsFit: (typeof window !== 'undefined' && window.location.search.includes('tabsfit=board')),
 			showTabsBoard: (typeof window !== 'undefined' && window.location.search.includes('tabswidget=board')),
 			showTabsWidget: (typeof window !== 'undefined' && window.location.search.includes('tabswidget')),

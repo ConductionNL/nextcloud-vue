@@ -4,7 +4,7 @@ status: reviewed
 
 # Action dialog Specification
 
-**Archived changes**: [action-dialog-acts-and-sources](../../changes/archive/2026-12-05-action-dialog-acts-and-sources/), [action-dialog-fields-after-note](../../changes/archive/2026-12-05-action-dialog-fields-after-note/), [action-dialog-fields-and-acts](../../changes/archive/2026-12-05-action-dialog-fields-and-acts/), [action-dialog-optional-fields](../../changes/archive/2026-12-05-action-dialog-optional-fields/), [action-dialog-secret-field](../../changes/archive/2026-12-05-action-dialog-secret-field/)
+**Archived changes**: [action-dialog-acts-and-sources](../../changes/archive/2026-12-05-action-dialog-acts-and-sources/), [action-dialog-fields-after-note](../../changes/archive/2026-12-05-action-dialog-fields-after-note/), [action-dialog-fields-and-acts](../../changes/archive/2026-12-05-action-dialog-fields-and-acts/), [action-dialog-optional-fields](../../changes/archive/2026-12-05-action-dialog-optional-fields/), [action-dialog-secret-field](../../changes/archive/2026-12-05-action-dialog-secret-field/), [action-dialog-share-look-and-outcome](../../changes/archive/2026-12-05-action-dialog-share-look-and-outcome/), [action-dialog](../../changes/archive/2026-12-05-action-dialog/)
 
 ## Purpose
 
@@ -149,3 +149,58 @@ A field with `valuePath` SHALL start with that value of the record. A field of t
 
 - **GIVEN** the record `{ name: 'Bram', hasPin: false }`
 - **THEN** the confirm button stays off until a PIN is typed, and the PIN is sent
+
+### Requirement: A dialog draws the board's choice rows, plain checkbox and spacing
+
+A cards field SHALL pass its `layout` (`rows` or `cards`), a numeric `columns` and `hideLabel` to `CnChoiceCards`. A
+checkbox field with `look: 'plain'` SHALL be drawn without the tinted box. A numeric `gap` SHALL set the room between the
+dialog's parts in px. Without these keys the dialog SHALL draw as before.
+
+#### Scenario: Board DqZaakSamenwerken
+
+- **GIVEN** a cards field with `layout: 'rows'`, `columns: 2`, `hideLabel: true`, a checkbox field with `look: 'plain'`
+  and `gap: 16`
+- **WHEN** the dialog opens
+- **THEN** Share and Hand over stand as two rows side by side without a visible label, the checkbox has no tinted box and
+  the parts stand 16px apart
+
+### Requirement: The done text names what was chosen
+
+The done text SHALL be filled from the sent values (`{fields.<key>}`), the entry a select field's `optionsSource` gave for
+the chosen option (`{chosen.<field>.<path>}`), the record and `{objectId}`; when it does not fill it SHALL be shown as
+written. A request body SHALL read `{chosen.<field>.<path>}` and `{objectId}` too.
+
+#### Scenario: The toast names the organisation
+
+- **GIVEN** a `doneText` "The case is shared with {chosen.organisation.name}." and an organisation chosen from an
+  `optionsSource`
+- **WHEN** the act runs
+- **THEN** the dialog says "The case is shared with Utrecht."
+
+### Requirement: The dialog can close once the act ran
+
+With `closeOnDone: true` the dialog SHALL, once the act ran, refresh the page, emit `done`, show the done text as a
+success toast and emit `close`, rather than showing the done text in the dialog. A failed act SHALL show the server's
+`message` or `error`, else the request's or `confirm`'s `errorText`, else the library's sentence.
+
+#### Scenario: Shared, said and closed
+
+- **GIVEN** `closeOnDone: true`
+- **WHEN** the act runs
+- **THEN** a success toast says the done text and the dialog emits `close`
+
+#### Scenario: A failure the server does not word
+
+- **GIVEN** `confirm.errorText` "The case could not be shared."
+- **WHEN** the request fails without a message
+- **THEN** the dialog shows "The case could not be shared."
+
+### Requirement: A manifest configures an action dialog
+
+CnActionDialog SHALL draw, from its `config`: a summary row of the record (from `summary.source` or the `object` prop), groups of facts, a checklist read from `checklist.source` with each item met, not met or unknown, a reason field, and a read-only note, all texts through the host translate. Its confirm SHALL stay disabled until every `checklist.required` item is met, the `permission` source allows the act, and a required reason is given. Confirming SHALL send `confirm.request` (with the reason) or dispatch `confirm.action` (with `{ reason }` as its last argument), then show `doneText`, refresh the page and emit `done`; a refusal SHALL show the server's message. CnAppRoot SHALL offer it as the built-in modal `CnActionDialog` for `open-modal` actions.
+
+#### Scenario: Archive a case
+
+- **GIVEN** an `open-modal` action targeting `CnActionDialog` with dossiq's archive config
+- **WHEN** a coordinator opens it on an ended case, gives a reason and presses Archive it
+- **THEN** the dialog posts the reason to the archive endpoint and says the case is archived; on a case not ended the button stays disabled and the checklist says to finish the case first

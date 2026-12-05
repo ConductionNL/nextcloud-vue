@@ -7,7 +7,7 @@
  * is the first consumer: the case, what its case type keeps, a readiness
  * checklist from an endpoint, a reason, a read-only note and Archive it.
  *
- * @spec openspec/changes/action-dialog/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
+ * @spec openspec/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

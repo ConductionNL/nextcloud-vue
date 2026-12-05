@@ -1097,7 +1097,7 @@
 /* A header too narrow for its label wraps it over two lines, as the boards
    draw "KvK- / nummer" and "Lopende / zaken" (DqOrganisaties), instead of
    cutting it with an ellipsis.
-   @spec openspec/changes/board-index-header-wraps/specs/data-table/spec.md#requirement-a-board-index-header-wraps-a-label-that-does-not-fit */
+   @spec openspec/specs/data-table/spec.md#requirement-a-board-index-header-wraps-a-label-that-does-not-fit */
 .cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table th {
 	white-space: normal;
 }
@@ -1109,7 +1109,7 @@
 
 /* A cell with pills beside its value ("*****4054 Geheimhouding", DqContacten)
    keeps value and pills on one line.
-   @spec openspec/changes/column-cell-pills/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value */
+   @spec openspec/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value */
 .cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table td:has(> .cn-table-cell__pills) > .cn-cell-renderer {
 	display: inline-block;
 	max-width: 100%;
@@ -1124,7 +1124,7 @@
 /* A plain (unsortable) label wraps by word beside its funnel, as a sort
    button does, instead of the funnel dropping onto a line of its own
    ("Lopende / zaken", DqOrganisaties: head 64 -> 59, board 58.5).
-   @spec openspec/changes/board-head-label-beside-funnel/specs/data-table/spec.md#requirement-a-board-heads-plain-label-wraps-beside-its-filter */
+   @spec openspec/specs/data-table/spec.md#requirement-a-board-heads-plain-label-wraps-beside-its-filter */
 .cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table th > span:first-child:has(~ .cn-table-header__filter) {
 	display: inline-block;
 	max-width: calc(100% - 26px);
@@ -3223,7 +3223,7 @@
    heading starts over the icon (DqOrganisaties "Naam" at 76, the icon's x),
    as an avatar shares its column's heading (DqContacten). The blank icon
    heading stays for the column count; the title heading reaches back over it.
-   @spec openspec/changes/board-head-over-row-icon/specs/data-table/spec.md#requirement-a-board-title-heading-starts-over-the-row-icon */
+   @spec openspec/specs/data-table/spec.md#requirement-a-board-title-heading-starts-over-the-row-icon */
 .cn-look-board .cn-table-container--board .cn-data-table th.cn-table-col--icon + th:not(.cn-look-nextcloud *) {
 	padding-inline-start: 0;
 	overflow: visible;

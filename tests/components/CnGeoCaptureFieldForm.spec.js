@@ -16,6 +16,14 @@ jest.mock('../../src/utils/captureLocation.js', () => ({
 	captureLocation: jest.fn(),
 }))
 
+// Leaflet does not run in jsdom: the map is a stub that keeps its props.
+jest.mock('../../src/components/CnMapWidget/CnMapWidget.vue', () => ({
+	name: 'CnMapWidget',
+	props: ['center', 'zoom', 'layers', 'markers', 'height', 'autoFit', 'ariaLabel'],
+	emits: ['click'],
+	template: '<div class="cn-map-stub" />',
+}))
+
 describe('CnGeoCaptureField in a form', () => {
 	beforeEach(() => {
 		captureLocation.mockReset()
@@ -48,8 +56,28 @@ describe('CnGeoCaptureField in a form', () => {
 		expect(w.find('[data-testid="cn-geo-capture-retry"]').exists()).toBe(true)
 	})
 
+	it('places the pin where the map is clicked', async () => {
+		const w = mount(CnGeoCaptureField, { props: { coordinates: true, mapPick: true } })
+		await flushPromises()
+		w.findComponent({ name: 'CnMapWidget' }).vm.$emit('click', { lat: 52.0116, lng: 4.3571 })
+		expect(w.emitted('update:modelValue')[0][0]).toMatchObject({ lat: 52.0116, lng: 4.3571, accuracy: null })
+		expect(captureLocation).not.toHaveBeenCalled()
+	})
+
+	it('draws the pin at the held place and shows no map without mapPick', async () => {
+		const w = mount(CnGeoCaptureField, { props: { coordinates: true, mapPick: true, modelValue: { lat: 52, lng: 4.4 } } })
+		await flushPromises()
+		const map = w.findComponent({ name: 'CnMapWidget' })
+		expect(map.props('center')).toEqual([52, 4.4])
+		expect(map.props('markers').features[0].geometry.coordinates).toEqual([4.4, 52])
+		expect(mount(CnGeoCaptureField, { props: { coordinates: true } }).findComponent({ name: 'CnMapWidget' }).exists()).toBe(false)
+	})
+
 	it('is rendered in form mode by the form renderer', () => {
 		const r = cnRenderFormField({ field: { key: 'positie', label: 'Positie', type: 'location', latField: 'lat', lngField: 'lng' }, value: undefined, values: {}, onInput: () => {} })
 		expect(r.props.coordinates).toBe(true)
+		expect(r.props.mapPick).toBe(true)
+		const off = cnRenderFormField({ field: { key: 'p', label: 'P', type: 'location', latField: 'a', lngField: 'b', allowMapPick: false }, value: undefined, values: {}, onInput: () => {} })
+		expect(off.props.mapPick).toBe(false)
 	})
 })

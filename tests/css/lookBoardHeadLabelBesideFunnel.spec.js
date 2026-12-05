@@ -5,7 +5,7 @@
  * DqOrganisaties: an unsortable head label wraps beside its funnel. Read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-head-label-beside-funnel/specs/data-table/spec.md#requirement-a-board-heads-plain-label-wraps-beside-its-filter
+ * @spec openspec/specs/data-table/spec.md#requirement-a-board-heads-plain-label-wraps-beside-its-filter
  */
 const fs = require('fs')
 const path = require('path')
