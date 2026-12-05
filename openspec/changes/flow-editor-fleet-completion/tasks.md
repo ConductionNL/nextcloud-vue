@@ -54,14 +54,36 @@
 - [ ] 3.1 Store: `flowDocument` write-normalisation (endpoint-list collapse,
       edge `type`/`config` strip), run-replay state, `flowBranches.js` moved
       across intact.
+      > 5 Dec 2026 (or-x1, overflow): hermiq already runs on the shared store (3.5), so
+      > this no longer gates the switch. Found in `useFlowStore.js`: the save writes
+      > `{from, to}` only and draws both dialects with list ends (`canvasEdges`, the
+      > edge lookup), node type/config are kept on save (hermiq's
+      > `flow-execution.spec.ts` pins it), run replay (`useFlowStore.runVersion.spec.js`).
+      > Not found: `flowBranches.js` as a module. Left open for a parity read against
+      > the 3.6 e2e.
 - [ ] 3.2 CnFlowDetail: ports (in / out:<branch> / loop body), branch
       arithmetic + orphaned-branch edges, edge label chips (`labelT`),
       per-edge drawing style, context menu + keyboard parity, run-replay
       overlay, annotations.
+      > 5 Dec 2026 (or-x1, overflow): found in CnFlowDetail / CnGraphCanvas: ports
+      > (`CnFlowDetailPorts.spec.js`, `CnFlowPorts.spec.js`), edge label chips with
+      > `labelT` (`CnFlowEdge.vue`), orphaned-branch edges, the canvas context menu
+      > (CnContextMenu, Edit / Copy / Delete), keyboard connect and open
+      > (`CnFlowKeyboardConnect.spec.js`, `CnFlowStepKeyboardOpen.spec.js`), run replay
+      > (`CnFlowRunAnimation.spec.js`). Not found: sticky-note annotations on the canvas.
 - [ ] 3.3 CnFlowSidebar: lazy per-run detail + per-step payload fold-outs,
       Refresh, the four Runs empty states.
+      > 5 Dec 2026 (or-x1, overflow): found: `CnRunDetailSidebar` (one run: changes,
+      > tasks, per-step results), Refresh in `useFlowStore`, run empty states in
+      > CnFlowBoard ("This step has not run yet.", the inspector empty state,
+      > `flow-run-tasks-empty`). Whether these are the four hermiq had is unchecked.
 - [ ] 3.4 Dialogs: NodeEditModal (no agent pane), PayloadModal,
       ConnectionEditModal, RunLogModal, RunFlowDialog, DeadEndWarningDialog.
+      > 5 Dec 2026 (or-x1, overflow): found: `CnFlowNodeEditModal`, `CnFlowEdgeEditModal`
+      > (the connection editor), `CnRunNodeDialog`; a dead end is refused at publish
+      > ("This version cannot be published while a step has nowhere to send its work.")
+      > rather than warned in a dialog. Not found as dialogs: PayloadModal and RunLogModal
+      > (the run detail sidebar shows per-step payloads instead).
 - [x] 3.5 Switch hermiq's manifest routes (incl. legacy `/graphs` aliases) to
       the shared components; delete FlowBuilder/FlowSidebar/flowEditor store.
       > 5 Dec 2026 (or-x1, overflow): done on hermiq development. `FlowDetail`
