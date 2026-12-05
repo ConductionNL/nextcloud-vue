@@ -2929,7 +2929,7 @@ export default {
 		 * @param {string} key The row's key.
 		 * @param {object|null} row The row, or null when there is none to choose.
 		 * @return {void}
-		 * @spec openspec/changes/list-chooses-the-record-beside-it/specs/record-list/spec.md#requirement-a-record-list-can-choose-the-record-the-cards-beside-it-show
+		 * @spec openspec/changes/archive/2026-12-05-list-chooses-the-record-beside-it/specs/record-list/spec.md#requirement-a-record-list-can-choose-the-record-the-cards-beside-it-show
 		 */
 		chooseRow(key, row) {
 			this.selectedKey = row ? String(key) : ''

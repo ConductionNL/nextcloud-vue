@@ -180,7 +180,7 @@ export function resolveScopeLayout({ scope = null, row = null, pageColumns = [] 
  * @param {(object|null)} [options.scope] The folder entry for the active scope.
  * @param {(object|null)} [options.row] The schema row the folder derives from.
  * @return {object} The declared presentation keys.
- * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
+ * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
  */
 export function resolveScopePresentation({ scope = null, row = null } = {}) {
 	const out = {}

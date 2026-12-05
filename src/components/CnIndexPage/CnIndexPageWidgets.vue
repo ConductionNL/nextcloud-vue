@@ -160,7 +160,7 @@ export default {
 		 * (`selectionFrom`) waits until that list has chosen one.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-a-card-after-the-list-can-show-the-record-a-list-beside-it-chose
+		 * @spec openspec/changes/archive/2026-12-05-list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-a-card-after-the-list-can-show-the-record-a-list-beside-it-chose
 		 */
 		shownEntries() {
 			return this.entries.filter((entry) => entry.selectionFrom === '' || Boolean(this.chosen[entry.selectionFrom]))

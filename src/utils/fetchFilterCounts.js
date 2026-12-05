@@ -162,7 +162,7 @@ export async function fetchFirstRecord(register, schema, filter, sort, ctx) {
  * @param {object} filter The filter map.
  * @param {object} [ctx] Token-resolution context for the filter.
  * @return {string} The query string, with its leading `?`.
- * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 function listCountQuery(filter, ctx) {
 	const resolved = resolveFilterTokens(filter || {}, ctx || {})
@@ -191,7 +191,7 @@ function listCountQuery(filter, ctx) {
  *
  * @param {string} qs The query string, with or without its leading `?`.
  * @return {object} The parameters.
- * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 export function parsePhpQuery(qs) {
 	const out = {}
@@ -222,7 +222,7 @@ export function parsePhpQuery(qs) {
  * @param {object} filter The filter map.
  * @param {object} [ctx] Token-resolution context for the filter.
  * @return {object} The filter parameters.
- * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 export function countFilterParams(filter, ctx) {
 	const params = parsePhpQuery(listCountQuery(filter, ctx))
@@ -240,7 +240,7 @@ export function countFilterParams(filter, ctx) {
  * @param {Array<{register: string, schema: string, filter: object}>} lists The lists to count.
  * @param {object} [ctx] Token-resolution context for the filters.
  * @return {Promise<Array<number|null>>} The total per list, in order; null when a count failed.
- * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 export async function fetchListTotals(lists, ctx) {
 	if (!Array.isArray(lists) || lists.length === 0) {
@@ -318,7 +318,7 @@ export function singleEqualityOf(filter) {
  *   count beside a list cannot disagree with it; else the aggregation endpoints where they apply.
  * @return {Promise<{[key: string]: number}>} The count per entry key. An entry whose count failed is left out.
  * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
- * @spec openspec/changes/index-counts-read-the-list-endpoint/specs/index-page/spec.md#requirement-an-index-pages-counts-come-from-the-list-request
+ * @spec openspec/changes/archive/2026-12-05-index-counts-read-the-list-endpoint/specs/index-page/spec.md#requirement-an-index-pages-counts-come-from-the-list-request
  */
 export async function fetchFilterCounts({ register, schema, entries, baseFilter, ctx, via = '' } = {}) {
 	const counts = {}

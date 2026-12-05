@@ -7,7 +7,7 @@
  * nothing is kept once that request settled (dossiq Cases: the Queue menu
  * badge asked a count the index page's tabs had out in their batch).
  *
- * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 
 import { batchedListCount } from '../../src/utils/batchedListCount.js'

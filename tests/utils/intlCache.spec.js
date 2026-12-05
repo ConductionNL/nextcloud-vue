@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/intl-formatters-reused/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-intl-formatters-reused/tasks.md#task-1
  */
 import { formatBoardDate } from '../../src/utils/boardDate.js'
 import { clearIntlCache, dateTimeFormat, listFormat, relativeTimeFormat } from '../../src/utils/intlCache.js'

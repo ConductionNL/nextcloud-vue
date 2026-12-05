@@ -8,7 +8,7 @@
  * and pager, so without it an endpoint list (portaliq's narrowed Portals
  * list) showed no "{shown} of {total}" line and no footer note.
  *
- * @spec openspec/changes/index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
+ * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

@@ -6,7 +6,7 @@
  * DqAfdelingen): the groups as the folder tree with member counts, the members
  * as rows with function, roles, e-mail and whether they are in today.
  *
- * @spec openspec/changes/index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
+ * @spec openspec/changes/archive/2026-12-05-index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

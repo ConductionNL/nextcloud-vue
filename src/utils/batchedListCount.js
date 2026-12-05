@@ -15,7 +15,7 @@
  * as the caller's own read of it would.
  *
  * @module utils/batchedListCount
- * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 
 import { countAnswers, countInFlight, countKey, settledFigure, trackCounts } from './countsInFlight.js'
@@ -167,7 +167,7 @@ export function batchedListCount(register, schema, filter) {
  * @param {object} filter The filter map (may carry tokens).
  * @param {object} [ctx] Token-resolution context for the filter.
  * @return {Promise<number|null>} The total, or null when the list answer carries none.
- * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 export async function sharedListTotal(register, schema, filter, ctx) {
 	const resolved = resolveFilterTokens(filter || {}, ctx || {})
