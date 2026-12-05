@@ -404,7 +404,7 @@
 							data-testid="cn-record-list-icon-tile">
 							<CnIcon :name="item.icon" :size="iconTileSize && iconTileSize < 32 ? 14 : 18" />
 						</span>
-						<span class="cn-record-list__main">
+						<span class="cn-record-list__main" :class="{ 'cn-record-list__main--before-middle': barMiddle }">
 							<!-- `headLine`: pill, title and meta on one line, the text under it (DqDagAfsluiten "Vandaag vastgelegd"). -->
 							<span v-if="headLine" class="cn-record-list__headline" data-testid="cn-record-list-headline">
 								<CnStatusBadge
@@ -4202,8 +4202,9 @@ export default {
 	overflow: hidden;
 }
 
-.cn-record-list__row:has(.cn-record-list__middle) .cn-record-list__main {
-	flex: 0 0 var(--cn-record-list-middle-title-width, 110px);
+.cn-record-list__row .cn-record-list__main.cn-record-list__main--before-middle {
+	flex: 0 0 var(--cn-record-list-middle-title-width, 110px) !important;
+	min-width: 0;
 }
 
 .cn-record-list__middle {
@@ -4220,8 +4221,8 @@ export default {
 	margin: 0;
 }
 
-.cn-record-list__row:has(.cn-record-list__middle) .cn-record-list__aside {
-	flex: 0 0 var(--cn-record-list-middle-figure-width, 120px);
+.cn-record-list__row .cn-record-list__middle + .cn-record-list__aside {
+	flex: 0 0 var(--cn-record-list-middle-figure-width, 120px) !important;
 	justify-content: flex-end;
 }
 

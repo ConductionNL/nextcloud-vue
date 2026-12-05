@@ -7042,12 +7042,21 @@ export default {
 	gap: 8px;
 }
 
+/* NcButton's variant rules outrank a parent selector, so the link look is forced. */
 .cn-dashboard-page__description-actions :deep(.button-vue) {
-	background: transparent;
-	color: var(--color-primary-element);
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	color: var(--color-primary-element) !important;
 	font-size: 14px;
 	font-weight: 600;
-	min-height: 0;
+	min-height: 0 !important;
+	padding: 0 !important;
+}
+
+.cn-dashboard-page__description-actions :deep(.button-vue__wrapper),
+.cn-dashboard-page__description-actions :deep(.button-vue__text) {
+	margin: 0;
 	padding: 0;
 }
 
