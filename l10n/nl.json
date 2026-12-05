@@ -1,5 +1,8 @@
 {
   "translations": {
+    "Some items are shown at the top because you cannot see their parent.": "Sommige items staan bovenaan omdat je het bovenliggende item niet kunt zien.",
+    "Parent not visible to you": "Bovenliggend item niet zichtbaar voor jou",
+    "Part of the tree could not be loaded.": "Een deel van de boom kon niet worden geladen.",
     "Wait for all paths": "Wachten op alle paden",
     "Waits for all paths": "Wacht op alle paden",
     "This step runs once every incoming path has reached it.": "Deze stap gaat verder zodra elk binnenkomend pad hem heeft bereikt.",

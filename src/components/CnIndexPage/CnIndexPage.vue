@@ -945,7 +945,7 @@
 				</div>
 
 				<!-- Empty state -->
-				<div v-else-if="effectiveObjects.length === 0" class="cn-index-page__empty">
+				<div v-else-if="effectiveObjects.length === 0 && !(currentViewMode === 'tree' && treeAvailable)" class="cn-index-page__empty">
 					<slot name="empty">
 						<CnEmptyContent :name="lensReasonText || resolvedEmptyText"
 							:data-lens-unavailable="lensReasonText ? 'true' : null">
@@ -956,6 +956,14 @@
 						</CnEmptyContent>
 					</slot>
 				</div>
+
+				<!-- Tree view: a schema with a hierarchy, one level at a time -->
+				<CnIndexTree
+					v-else-if="currentViewMode === 'tree' && treeAvailable"
+					:register="register"
+					:schema="effectiveSchema"
+					:labelField="treeLabelField"
+					@open="onTreeOpen" />
 
 				<!-- Table view -->
 				<CnDataTable
@@ -1581,6 +1589,7 @@ import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnIndexHeaderMenu from './CnIndexHeaderMenu.vue'
 import CnIndexPageWidgets from './CnIndexPageWidgets.vue'
 import CnIndexSegmentSwitch from './CnIndexSegmentSwitch.vue'
+import CnIndexTree from './CnIndexTree.vue'
 import { useContextMenu } from '../../composables/index.js'
 import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useLook } from '../../composables/useLook.js'
@@ -1681,6 +1690,7 @@ import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { buildDefaultActions } from './defaultActions.js'
 import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf } from './filterSelects.js'
+import { hierarchyParentField } from './indexTree.js'
 import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
 import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
@@ -2137,6 +2147,7 @@ export default {
 		CnActionsBar,
 		CnIcon,
 		CnDataTable,
+		CnIndexTree,
 		CnCardGrid,
 		CnExpandableRow,
 		CnBoardView,
@@ -3519,7 +3530,7 @@ export default {
 		},
 
 		/**
-		 * View mode: 'table', 'cards', 'list', 'map', 'board', 'dateAxis' or 'calendar'.
+		 * View mode: 'table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar' or 'tree'.
 		 * Default 'table'. List is opted in via `availableViewModes`; map via
 		 * `mapConfig` / `config.viewModes`; board and dateAxis via
 		 * `config.viewModes` and their own config blocks.
@@ -3581,8 +3592,9 @@ export default {
 		 * `pages[].config.viewModes`. When set it takes precedence over the
 		 * inferred availability (map otherwise appears iff `mapConfig` is
 		 * non-empty). Cards/table always render regardless of this list.
+		 * `'tree'` needs a schema with a hierarchy and a `register`.
 		 *
-		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar'>}
+		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
 		 */
 		viewModes: {
 			type: Array,
@@ -3697,12 +3709,15 @@ export default {
 		 * list view. Fed from the manifest as `pages[].config.availableViewModes`.
 		 * Map is added separately via `mapConfig` / `viewModes`.
 		 *
-		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar'>}
+		 * `'tree'` is offered only when the schema declares a hierarchy
+		 * (`configuration['x-openregister-hierarchy'].parent`) and `register` is set.
+		 *
+		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
 		 */
 		availableViewModes: {
 			type: Array,
 			default: () => ['cards', 'table'],
-			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'calendar'].includes(m)),
+			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree'].includes(m)),
 		},
 
 		/** Current sort key */
@@ -6617,8 +6632,32 @@ export default {
 				if (mode === 'calendar') {
 					return Boolean(this.calendar?.dateField)
 				}
+				if (mode === 'tree') {
+					return this.treeAvailable
+				}
 				return true
 			})
+		},
+
+		/**
+		 * Whether the tree view can open: the schema declares a hierarchy and
+		 * the page knows its register.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/records-tree-view/specs/saved-search-views/spec.md#requirement-a-saved-view-can-present-hierarchical-records-as-a-tree
+		 */
+		treeAvailable() {
+			return Boolean(hierarchyParentField(this.effectiveSchema)) && Boolean(this.register)
+		},
+
+		/**
+		 * The tree's node label: the schema's `objectNameField`, else the record's name.
+		 *
+		 * @return {string}
+		 */
+		treeLabelField() {
+			const field = this.effectiveSchema?.configuration?.objectNameField
+			return typeof field === 'string' ? field : ''
 		},
 
 		/**
@@ -6629,7 +6668,7 @@ export default {
 		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customViewEntries() {
-			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar']
+			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree']
 			const views = Array.isArray(this.customViews) ? this.customViews : []
 			return views.flatMap((view) => {
 				const id = typeof view?.id === 'string' ? view.id : ''
@@ -15040,6 +15079,22 @@ export default {
 			 */
 			this.$emit('board-move', move)
 			await this.onRefreshEvent()
+		},
+
+		/**
+		 * A record chosen in the tree opens, as a row click. The tree has no
+		 * selection checkboxes, so choosing never toggles a selection.
+		 *
+		 * @param {object} row The chosen record.
+		 * @return {void}
+		 * @spec openspec/changes/records-tree-view/specs/saved-search-views/spec.md#requirement-a-saved-view-can-present-hierarchical-records-as-a-tree
+		 */
+		onTreeOpen(row) {
+			if (this.selectable && !this.rowClickOpens) {
+				this.$emit('row-click', row)
+				return
+			}
+			this.onRowClick(row)
 		},
 
 		/**
