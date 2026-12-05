@@ -37,5 +37,5 @@
 - **files**: `e2e/harness`
 - **acceptance_criteria**:
   - The line and badge read as PqLeads in a browser
-- [ ] Implement — not run: live check belongs to the pipelinq app lane once the app declares `activeLabel`
-- [ ] Test — not run: same reason
+- [x] Implement — pipelinq draws the board's chip from its default pipeline filter (`defaultFilters: { pipeline: '@config.defaultPipeline?' }`, LeadList.vue), a removable filter the Active line names by the pipeline's title; its Open tab needs no `activeLabel`. Browser check: pipelinq#4664 `tests/e2e/leads-active-filter-line.spec.ts`.
+- [x] Test — 5 Dec 2026, Nextcloud 34 + PostgreSQL 16.15, OpenRegister main aa547996, pipelinq development 21c57c0b (nextcloud-vue 2.312.0-dev.7), demo seed, in Dutch: the line reads "Actief: Pijplijn: [Demo] Sales pipeline ×, Alles wissen", the Filter badge 1 (`aria-label="1 actief"`); removing the chip clears the line, Alles wissen and the badge. Spec passed 2 of 2 runs.

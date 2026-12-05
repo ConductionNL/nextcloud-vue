@@ -1664,6 +1664,17 @@ export default {
 		},
 
 		/**
+		 * Extra required field keys from the host, merged with the schema's
+		 * `required` for marking and checking (an administration that requires
+		 * a cost centre on supplier invoices).
+		 * @type {string[]}
+		 */
+		requiredFields: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
 		 * A layout served for the value one field holds, laid over
 		 * `fieldOverrides`. `{ key, handler }`: whenever the form's `key`
 		 * field changes, `handler(value, formData)` is called and answers a
@@ -2358,12 +2369,16 @@ export default {
 			const editable = this.isCreateMode
 				? base
 				: base.map((field) => (field.readOnlyOnEdit === true ? { ...field, readOnly: true } : field))
+			// `requiredFields`: the host requires these too.
+			const marked = this.requiredFields.length
+				? editable.map((field) => (this.requiredFields.includes(field.key) ? { ...field, required: true } : field))
+				: editable
 			// Render locked fields (parent references seeded via initialData) as
 			// read-only so the disabled binding on every widget branch applies.
 			if (!this.lockedFields.length) {
-				return editable
+				return marked
 			}
-			return editable.map((field) => (
+			return marked.map((field) => (
 				this.lockedFields.includes(field.key)
 					? { ...field, readOnly: true }
 					: field
@@ -2389,7 +2404,7 @@ export default {
 				.filter((field) => !(field.optionsFrom && field.optionsFrom.hideWhenEmpty === true && Array.isArray(this.sourcedOptions[field.key]) && this.sourcedOptions[field.key].length === 0))
 				// `requiredWhen`: required while its condition holds, so the
 				// asterisk, the board look's aria-required and validation follow.
-				.map((field) => (field.requiredWhen ? { ...field, required: conditionHolds(field.requiredWhen, this.formData, field.key) } : field))
+				.map((field) => (field.requiredWhen ? { ...field, required: this.requiredFields.includes(field.key) || conditionHolds(field.requiredWhen, this.formData, field.key) } : field))
 				.map((field) => this.applySemanticResolution(field))
 				.map((field) => this.degradeUnresolvableReference(field))
 				.map((field) => this.applyCodePicker(field))

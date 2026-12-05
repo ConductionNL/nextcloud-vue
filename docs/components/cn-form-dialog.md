@@ -34,6 +34,7 @@ Schema-driven create/edit form dialog. Auto-generates form fields from a schema,
 | `excludeFields` | Array | `[]` | Fields to hide |
 | `includeFields` | Array | `null` | Fields to show (whitelist) |
 | `fieldOverrides` | Object | `{}` | Per-field overrides (see [Field Overrides](#field-overrides)) |
+| `requiredFields` | Array | `[]` | Extra required field keys from the host, merged with the schema's `required` for marking and checking (see [Conditions from the schema](#conditions-from-the-schema)) |
 | `layoutFrom` | Object | `null` | `{ key, handler }`: a layout served for the value the `key` field holds, laid over `fieldOverrides` (see [A served layout](#a-served-layout-layoutfrom)) |
 | `draftFrom` | Object | `null` | `{ key, handler }`: on a create form, a draft kept elsewhere for the value the `key` field holds, offered with Restore and Discard (see [A served draft](#a-served-draft-draftfrom)) |
 | `preloadedDefinitions` | Object | `{}` | Definition records the caller already read, per driving field: `{ caseType: { value: '<uuid>', records: [...] } }`. While the field holds that `value` the form uses the records instead of reading them again; any other value is read as usual. See [Fields the data decides](#fields-the-data-decides). |
@@ -541,6 +542,8 @@ An administrator can set the same rules on the schema itself, without a manifest
 The field shows only for a complaint and is required while it shows. A hidden field is dropped from the form data, so it is not sent. Only a local condition is read from a schema: one that names an `endpoint` or a `source` is ignored with a console warning, because a schema is data and must not make the form call a URL. A field override in the manifest wins over the annotation.
 
 The form checks required-when before sending; OpenRegister enforcing it on save is its own change. Until then, an administrator who needs the server to refuse uses `x-openregister-validations`. When OpenRegister refuses a save with such rule entries (`{ properties, message }`), `parseResponseError` puts each message under every property it names and keeps an entry that names none as the message above the form.
+
+A host can require more than the schema does, per administration: `requiredFields: ['costCenterCode']` on the dialog (or `config.requiredFields` on an index page, also as a map keyed by schema slug) marks those fields required and refuses them empty. Shillinq passes its `FieldRequirement` records this way; its listener stays the enforcement.
 
 `x-openregister-dependent-values` narrows a select to the values allowed for the controlling field's value, see [Fields the data decides](#fields-the-data-decides).
 

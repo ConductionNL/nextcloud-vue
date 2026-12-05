@@ -37,6 +37,7 @@ Use `type: "form"` when the entire route is "render this list of fields, send th
 | `draftUserId` | String | `''` | Who is typing; part of the storage key so a shared browser profile never leaks a draft between users. Empty: the signed-in Nextcloud user. |
 | `draftScope` | String | `'form'` | Names this form in the draft's storage key (for example the form id), so two forms never share a draft. |
 | `fields` | Array | `[]` | Form fields. Each MUST conform to the `formField` `$def`; optionally carries `visibleWhen` and `validation` (see below) |
+| `requiredFields` | Array | `[]` | Extra required field keys from the host, merged with each field's `validation.required` |
 | `steps` | Array | `[]` | Multi-step wizard groups: `{ id, title, description?, fields: string[] }[]`. `fields[]` entries are KEY REFERENCES into the `fields` prop. Empty (the default) renders today's single-step form unchanged — no step indicator, no Next/Back |
 | `submitHandler` | String | `''` | Registered handler name resolved against the customComponents registry |
 | `submitEndpoint` | String | `''` | URL the form data is dispatched to. `:paramName` segments resolve from `$route.params` |
