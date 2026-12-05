@@ -16,3 +16,14 @@ main background, with its icon. `variant: "error"` SHALL stay the filled red but
 - **GIVEN** a facts card with the action Reverse, `variant: "error-outline"` and the icon Undo
 - **WHEN** the card is drawn
 - **THEN** Reverse is a white button with a red border, red text and the Undo icon
+
+### Requirement: An action's workspace condition follows the workspace
+
+When an action in CnActionButtons carries a `visibleWhen` that reads the page workspace (`{ workspace: "<key>", op, value }`), the action SHALL show or hide again whenever that workspace changes, also after the page has mounted.
+
+#### Scenario: PqWerkplekKlant, the call starts
+
+- **GIVEN** the werkplek header with "Contact vastleggen" carrying `visibleWhen: { workspace: "callActive", op: "neq", value: true }`
+- **WHEN** a call starts after the page has mounted
+- **THEN** "Contact vastleggen" leaves the header
+- **AND** it comes back when the call ends
