@@ -15,3 +15,13 @@ also while the pointer is over it.
 
 - **WHEN** Acties is opened with the pointer
 - **THEN** its background stays white
+
+### Requirement: An open Actions trigger stays on the main ground
+
+In the board look a secondary Actions menu trigger SHALL keep the main background while its menu is open, also under
+the pointer.
+
+#### Scenario: Opening Acties on the case types list
+
+- **WHEN** the administrator clicks "Acties"
+- **THEN** the menu opens under a white "Acties" button
