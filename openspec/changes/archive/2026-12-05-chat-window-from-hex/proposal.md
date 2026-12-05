@@ -30,7 +30,9 @@ absence removes the most obvious way to dismiss what it launched.
   guaranteed to be present regardless of what the host page does to our markup.
 - **The window reads as belonging to the hex it came from** — same corner, offset
   clear of the button so both are visible and clickable at once.
-- **The hex is half its former size** (52×60 → 26×30). It sits on top of someone
+- **The hex keeps the √3:2 ratio at any size.** Proposed as half its former size
+  (52×60 → 26×30); shipped at 52×60, the size the window's pointer is aimed at (see
+  design D5). It sits on top of someone
   else's application; it is a marker, not a control surface.
 - **Chrome moves to a compact titlebar**: close, a sessions menu and an agent menu,
   icon-only with hover labels, and the **agent's** name and icon as the title.
