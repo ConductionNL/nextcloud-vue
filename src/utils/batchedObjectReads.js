@@ -72,7 +72,7 @@ export const FINAL_REFUSALS = [400, 403, 404, 410]
  *
  * @param {object} result One entry of the batch answer's `results`.
  * @return {boolean} True when the caller can take it as its GET's answer.
- * @spec openspec/changes/batched-read-refusal-is-the-answer/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
  */
 export function isFinalBatchAnswer(result) {
 	if (!result || typeof result.status !== 'number') {
@@ -391,7 +391,7 @@ export function batchingAdapter(client) {
  *
  * @param {object} response The refused read's response.
  * @return {Error} The error.
- * @spec openspec/changes/batched-read-refusal-is-the-answer/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
  */
 export function refusalError(response) {
 	const error = new Error('Request failed with status code ' + response.status)
