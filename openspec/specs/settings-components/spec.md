@@ -101,10 +101,6 @@ CnSettingsSection MUST wrap content in `NcSettingsSection` and support loading, 
 - WHEN the component renders
 - THEN the footer MUST be separated from the content by a top border (`--color-border`) with 24px margin and padding
 
----
-
-## Requirements
-
 ### Requirement: CnConfigurationCard — Slot-Based Configuration Card
 
 CnConfigurationCard MUST render a card with header, icon, actions, status, content, and footer slots for flexible configuration display.

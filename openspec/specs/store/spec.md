@@ -571,41 +571,6 @@ The store MUST support the standard consumer app pattern where each app creates 
 - THEN they MUST share the same Pinia store instance within the same Vue app (standard Pinia behavior)
 - AND registered types from both apps MUST coexist in the same store
 
----
-
-## Current Implementation Status
-
-**Already implemented — all requirements are fulfilled:**
-
-- **Files**: `src/store/useObjectStore.js`, `src/store/createSubResourcePlugin.js`, `src/store/plugins/` (7 plugins)
-- **REQ-ST-001 to REQ-ST-009**: Full base store with CRUD, pagination, facets, search terms, caching, batch operations, error handling
-- **REQ-ST-010 to REQ-ST-011**: Factory function and plugin architecture with merge utilities
-- **REQ-ST-012**: `createSubResourcePlugin` factory for custom plugins
-- **REQ-ST-013**: All 7 built-in plugins (files, auditTrails, relations, lifecycle, selection, search, registerMapping)
-- **REQ-ST-014**: All getters with safe defaults
-- **REQ-ST-015**: Verified working in OpenRegister, Pipelinq, and Dossiq consumer apps
-
-## Standards & References
-
-- **Pinia store pattern**: Options API style via `defineStore` (not Setup Stores), required for Vue 2 compatibility
-- **Vue 2 reactivity**: All state mutations use object spreading (`{ ...state, [key]: value }`) to ensure Vue 2 detects new reactive properties
-- **OpenRegister REST API**: `GET/POST/PUT/DELETE /apps/openregister/api/objects/{register}/{schema}[/{id}]`
-- **OpenRegister Schema API**: `GET /apps/openregister/api/schemas/{schemaId}`
-- **OpenRegister Register API**: `GET /apps/openregister/api/registers/{registerId}`
-- **Request headers**: Built via `buildHeaders()` utility (includes Nextcloud CSRF token)
-- **Error shape**: Unified `ApiError` type from `src/utils/errors.js`
-- **ID extraction**: `extractId()` from `src/utils/id.js` supports string IDs, `.id`, and `['@self'].id`
-
-## Specificity Assessment
-
-- **Specific enough to implement?** Yes — all 15 requirements cover the complete store surface area including factory, plugins, error handling, caching, and consumer integration patterns.
-- **All open questions resolved:**
-  - `registerObjectType` signature documented as `(slug, schemaId, registerId)` matching implementation
-  - Batch operations (`deleteObjects`, `resolveReferences`) fully specified
-  - All 7 built-in plugins documented with state/getters/actions
-  - `createSubResourcePlugin` factory fully specified
-  - Consumer app integration patterns documented from real-world usage
-
 ### Requirement: REQ-ST-LU-001 — `useLiveUpdates` singleton plugin
 
 A single transport connection MUST exist per browser tab regardless of how many store instances or components call `store.subscribe()`. `getLiveUpdates()` is a module-level factory that returns the same instance on every call. The instance is constructed lazily on the first `subscribe()` call.
@@ -637,8 +602,6 @@ A single transport connection MUST exist per browser tab regardless of how many 
 - WHEN `const useMyStore = createObjectStore('my-store', { plugins: [liveUpdatesPlugin()] })` is called
 - THEN the resulting store MUST expose `subscribe`, `unsubscribe`, `liveStatus`, `liveSubscriptions`, `liveLastEventAt`
 - AND calling `useObjectStore()` (the default store, without the plugin) MUST NOT expose those properties
-
----
 
 ### Requirement: REQ-ST-LU-002 — `store.subscribe(type, id?)` action
 
@@ -672,8 +635,6 @@ The store MUST expose a `subscribe(type, id?)` action that subscribes to live up
 - WHEN `store.subscribe('unknown')` is called
 - THEN it MUST throw an `Error` with a message including `"unknown" is not registered`
 
----
-
 ### Requirement: REQ-ST-LU-003 — Refcounted listener fan-in
 
 Multiple components subscribing to the same event key MUST share one underlying transport listener. The plugin MUST maintain an internal `Map<eventKey, Set<callback>>` that tracks all callbacks per key. When the last `unsubscribe()` for a key fires, the underlying transport listener for that key MUST be torn down. Other event keys MUST remain active.
@@ -699,8 +660,6 @@ Multiple components subscribing to the same event key MUST share one underlying 
 - GIVEN `store.subscribe('melding', 'uuid-a')` and `store.subscribe('melding', 'uuid-b')` are active
 - WHEN `store.unsubscribe` removes the `uuid-a` subscription
 - THEN the `or-object-uuid-b` listener MUST remain active and functional
-
----
 
 ### Requirement: REQ-ST-LU-004 — In-flight fetch deduplication
 
@@ -733,8 +692,6 @@ When multiple components subscribe to the same event key and an event fires, the
 - WHEN the fetch rejects
 - THEN the dedup cache entry MUST be removed
 - AND subsequent calls MUST be able to retry
-
----
 
 ### Requirement: REQ-ST-LU-005 — Polling fallback transport
 
@@ -771,8 +728,6 @@ When `@nextcloud/notify_push` is unavailable (the `listen()` function returns `n
 - WHEN an object subscription is active in polling mode
 - THEN `fetchObject` MUST be called every 45 seconds
 
----
-
 ### Requirement: REQ-ST-LU-006 — Reconnect with jitter
 
 When the notify_push WebSocket disconnects, the singleton MUST reconnect with exponential backoff plus jitter. On successful reconnect, every active subscription MUST re-attach to the socket. One round of refetches MUST be issued (each jittered 0–500ms independently) so reconnect cost is bounded.
@@ -807,8 +762,6 @@ When the notify_push WebSocket disconnects, the singleton MUST reconnect with ex
 - THEN after 5 failed attempts the delay MUST be in the range [16s, 32s] (cap applies at attempt 5)
 - AND `delay` MUST never exceed 60s
 
----
-
 ### Requirement: REQ-ST-LU-007 — Refetch on event arrival
 
 An incoming `or-object-{uuid}` event MUST trigger `store.fetchObject(type, id)` in the store that holds the subscription. An incoming `or-collection-{register}-{schema}` event MUST trigger `store.fetchCollection(type, lastParams)` where `lastParams` is the params object stashed by the most recent `fetchCollection(type, params)` call for that type. Refetch results land in the existing reactive `store.objects[type]` / `store.collections[type]` state so all Vue computed properties react automatically.
@@ -841,8 +794,6 @@ An incoming `or-object-{uuid}` event MUST trigger `store.fetchObject(type, id)` 
 - GIVEN `store.subscribe('melding', 'uuid-abc')` is active
 - WHEN three events arrive consecutively
 - THEN `store.liveLastEventAt` MUST be a `Date` object with a timestamp close to `Date.now()` after each event
-
----
 
 ### Requirement: REQ-ST-LU-008 — Diagnostic state
 
@@ -887,8 +838,6 @@ The plugin MUST expose `store.liveStatus`, `store.liveSubscriptions`, and `store
 - THEN accessing `store.liveStatus` MUST return `undefined` (not throw)
 - AND apps that have not opted into `liveUpdatesPlugin` are completely unaffected
 
----
-
 ### Requirement: REQ-ST-LU-009 — Lazy slug resolution for collection subscriptions
 
 When `store.subscribe(type)` is called for a collection (no `id` argument) and `objectTypeRegistry[type].registerSlug` or `schemaSlug` is `null`, the plugin MUST lazy-fetch the slugs via the existing `fetchRegister(registerUuid)` and `fetchSchema(schemaUuid)` actions before opening the transport subscription. Once resolved, slugs MUST be cached in `objectTypeRegistry[type]` so subsequent `subscribe()` calls for the same type are O(1).
@@ -926,8 +875,6 @@ If lazy fetch fails (network error, missing register/schema), `subscribe()` MUST
 - THEN slug lookup MUST be skipped entirely (event key is `or-object-uuid-abc`, slug-independent)
 - AND the subscription MUST NOT depend on `objectTypeRegistry[type].registerSlug` being populated
 
----
-
 ### Requirement: REQ-ST-001 — Object Type Registration (extended with slugs)
 
 The existing `registerObjectType(slug, schemaUuid, registerUuid)` signature MUST be extended to accept an optional fourth argument carrying the canonical OR slugs:
@@ -953,3 +900,36 @@ When the optional argument is omitted, behaviour MUST be backwards-compatible wi
 - AND existing consumer apps MUST continue to function without modification
 
 ---
+
+## Current Implementation Status
+
+**Already implemented — all requirements are fulfilled:**
+
+- **Files**: `src/store/useObjectStore.js`, `src/store/createSubResourcePlugin.js`, `src/store/plugins/` (7 plugins)
+- **REQ-ST-001 to REQ-ST-009**: Full base store with CRUD, pagination, facets, search terms, caching, batch operations, error handling
+- **REQ-ST-010 to REQ-ST-011**: Factory function and plugin architecture with merge utilities
+- **REQ-ST-012**: `createSubResourcePlugin` factory for custom plugins
+- **REQ-ST-013**: All 7 built-in plugins (files, auditTrails, relations, lifecycle, selection, search, registerMapping)
+- **REQ-ST-014**: All getters with safe defaults
+- **REQ-ST-015**: Verified working in OpenRegister, Pipelinq, and Dossiq consumer apps
+
+## Standards & References
+
+- **Pinia store pattern**: Options API style via `defineStore` (not Setup Stores), required for Vue 2 compatibility
+- **Vue 2 reactivity**: All state mutations use object spreading (`{ ...state, [key]: value }`) to ensure Vue 2 detects new reactive properties
+- **OpenRegister REST API**: `GET/POST/PUT/DELETE /apps/openregister/api/objects/{register}/{schema}[/{id}]`
+- **OpenRegister Schema API**: `GET /apps/openregister/api/schemas/{schemaId}`
+- **OpenRegister Register API**: `GET /apps/openregister/api/registers/{registerId}`
+- **Request headers**: Built via `buildHeaders()` utility (includes Nextcloud CSRF token)
+- **Error shape**: Unified `ApiError` type from `src/utils/errors.js`
+- **ID extraction**: `extractId()` from `src/utils/id.js` supports string IDs, `.id`, and `['@self'].id`
+
+## Specificity Assessment
+
+- **Specific enough to implement?** Yes — all 15 requirements cover the complete store surface area including factory, plugins, error handling, caching, and consumer integration patterns.
+- **All open questions resolved:**
+  - `registerObjectType` signature documented as `(slug, schemaId, registerId)` matching implementation
+  - Batch operations (`deleteObjects`, `resolveReferences`) fully specified
+  - All 7 built-in plugins documented with state/getters/actions
+  - `createSubResourcePlugin` factory fully specified
+  - Consumer app integration patterns documented from real-world usage
