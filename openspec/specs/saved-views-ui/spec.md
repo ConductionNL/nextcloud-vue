@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change saved-views-ui. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: opt-in saved-views control
 
 CnIndexPage SHALL render a saved-views dropdown (CnSavedViewsControl) in its toolbar actions area only when the `allowSavedViews` prop is `true`. The default SHALL be `false` and fully backwards compatible.
@@ -215,3 +217,19 @@ is somebody's problem.
 - GIVEN a readable view that currently selects no rows
 - WHEN the dashboard renders
 - THEN the card renders the empty-result state and not a refusal
+
+### Requirement: A saved view can bring the values its count line names
+
+A saved view's `overrides` MAY carry `countValues`. While the view is applied the page MUST use them in place of the
+page's own `countValues`; a view without them MUST leave the page's values in force.
+
+#### Scenario: The view's line fills
+
+- GIVEN a view with `countText` "{open} open cases." and `countValues.open` counting the open cases
+- WHEN the reader applies it
+- THEN the count line reads the number of open cases
+
+#### Scenario: A view without values keeps the page's
+
+- GIVEN a page with `countValues` and a view that sets only `countText`
+- THEN the page's `countValues` stay in force
