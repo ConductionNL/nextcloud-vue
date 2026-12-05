@@ -8,7 +8,7 @@
  * draws no layout, so the rule is read from the stylesheet text.
  *
  * @spec openspec/specs/detail-page-board-look/spec.md#requirement-board-header-chips-follow-the-breadcrumb
- * @spec openspec/changes/board-header-pill-soft-ink/specs/detail-page-board-look/spec.md#requirement-a-board-header-pill-takes-the-soft-ink
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-a-board-header-pill-takes-the-soft-ink
  */
 const fs = require('fs')
 const path = require('path')

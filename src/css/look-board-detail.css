@@ -240,7 +240,7 @@
 
 /* The soft pill (`format: "pill"`, DqTenant slug "waterland") takes the
    boards' soft ink on its grey, not the muted text colour.
-   @spec openspec/changes/board-header-pill-soft-ink/specs/detail-page-board-look/spec.md#requirement-a-board-header-pill-takes-the-soft-ink */
+   @spec openspec/specs/detail-page-board-look/spec.md#requirement-a-board-header-pill-takes-the-soft-ink */
 .cn-look-board .cn-detail-page__header-row2 .cn-detail-header-chips__chip--pill.cn-detail-header-chips__chip--pill {
 	color: var(--cn-board-text-soft);
 }
