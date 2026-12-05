@@ -54,4 +54,7 @@
   - The gate fails on a host registering a step type, field type, validation rule or branch operator, naming the host and the addition
   - The gate's negative fixture runs in CI, so a clean run is evidence rather than silence
 - [x] Implement
-- [ ] Test — partial: the structural split (barrels load the SFCs through `import()` only) and the gate with its negative fixture are tested; the transferred-bytes measurement is not run: needs a built bundle and a browser
+- [x] Test — the structural split (barrels load the SFCs through `import()` only) and the gate with its negative fixture are tested in jest. Transferred bytes measured 5 Dec 2026 with `scripts/probes/journey-transfer.mjs`: a Vite-built consumer page made from `dist/esm` (rollup -c on development), loaded in Chromium, summing response body + header bytes per request.
+  - Page with a CnStatusBadge and no journey: 3 requests, 89,993 bytes, journey chunk absent.
+  - Same page rendering CnJourney: 54 requests, 1,520,176 bytes, of which `CnJourney.vue-*.js` is 703,742 bytes.
+  - Sensitivity: the probe exits 2 if it cannot see the chunk on the journey route, so a clean plain route counts as evidence.
