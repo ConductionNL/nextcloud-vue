@@ -1799,6 +1799,13 @@
 			"via": [],
 			"page": "cn-favourite-toggle"
 		},
+		"CnFeatureToggles": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-feature-toggles"
+		},
 		"CnFeaturesAndRoadmapLink": {
 			"direct": 0,
 			"transitive": 0,

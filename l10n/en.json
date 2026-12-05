@@ -1,5 +1,7 @@
 {
   "translations": {
+    "Turn parts of the app on or off for this installation": "Turn parts of the app on or off for this installation",
+    "Could not save the features": "Could not save the features",
     "Locked: needs the right {right}": "Locked: needs the right {right}",
     "Locked: you may not add this step": "Locked: you may not add this step",
     "Some items are shown at the top because you cannot see their parent.": "Some items are shown at the top because you cannot see their parent.",
