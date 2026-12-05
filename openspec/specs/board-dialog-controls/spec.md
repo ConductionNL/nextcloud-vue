@@ -24,3 +24,12 @@ block padding, and a note at line height 1.2.
 
 - **WHEN** a handler opens Zaak aan een ander team geven
 - **THEN** the "Verzoeker informeren" card is about 79px high with its two-line note
+
+### Requirement: A board dialog's body is inset 24px at both edges
+
+A board dialog's body SHALL be inset 24px at its start and its end edge, whatever order NcDialog's own styles load in.
+
+#### Scenario: DqInstellen
+
+- **WHEN** an administrator opens the setup wizard in the board look
+- **THEN** the wizard content is 672px wide in the 720px dialog
