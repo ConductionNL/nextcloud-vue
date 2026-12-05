@@ -64,6 +64,20 @@ export function countInFlight(key) {
 }
 
 /**
+ * Resolves once the current task is done: a low-priority count (a menu
+ * badge) waits for it, so the counts the page starts in the same turn (the
+ * index page's tabs, woken by the same team read) are on their way first and
+ * it can take their answer.
+ *
+ * @return {Promise<void>}
+ */
+export function afterCurrentTask() {
+	return new Promise((resolve) => {
+		setTimeout(resolve, 0)
+	})
+}
+
+/**
  * What a waiting caller gets from one answer of the batch endpoint: the
  * count; a rejection for `count: null` (the endpoint withholds a list the
  * reader cannot read, so asking again fails the same way); undefined for no

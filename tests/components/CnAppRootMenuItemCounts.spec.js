@@ -116,9 +116,10 @@ describe('CnAppRoot — filtered menu-entry counts', () => {
 
 	it('takes the answer of a counts batch already out for the same list and filter, without a request', async () => {
 		// dossiq Cases: the Queue badge counted what the index page's tabs had out in their batch.
+		const wrapper = mountRoot([{ id: 'queue', label: 'Queue', route: 'Cases', count: { register: 'dossiq', schema: 'case', filter: { isDraft: false, assignee: 'IS NULL' } } }])
+		// The page's batch goes out in the same turn, after the badge started (both woke on one team read).
 		const { answers, settle } = countAnswers()
 		trackCounts([countKey('dossiq', 'case', { assignee: 'IS NULL', isDraft: 'false' })], answers)
-		const wrapper = mountRoot([{ id: 'queue', label: 'Queue', route: 'Cases', count: { register: 'dossiq', schema: 'case', filter: { isDraft: false, assignee: 'IS NULL' } } }])
 		await flush()
 		settle([5])
 		await flush()

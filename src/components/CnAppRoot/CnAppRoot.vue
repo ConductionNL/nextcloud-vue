@@ -762,7 +762,7 @@ import { appShownName } from '../../utils/appShownName.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveModalEntry } from '../../utils/builtInModals.js'
-import { countInFlight, countKey } from '../../utils/countsInFlight.js'
+import { afterCurrentTask, countInFlight, countKey } from '../../utils/countsInFlight.js'
 import { addDiagnosticsListener, clearReportedDiagnostics, reportDiagnostic } from '../../utils/diagnostics.js'
 import { setFeatureFlags } from '../../utils/featureFlags.js'
 import { countFilterParams } from '../../utils/fetchFilterCounts.js'
@@ -4715,6 +4715,7 @@ export default {
 				const resolved = dropOptionalUnresolved(resolveFilterTokens(raw, {}))
 				// A count the page already has out in a batch (the index page's tabs)
 				// takes that answer instead of a request of its own.
+				await afterCurrentTask()
 				const onItsWay = countInFlight(countKey(register, schema, countFilterParams(resolved)))
 				let total = onItsWay === undefined ? undefined : await onItsWay
 				if (total === undefined) {
