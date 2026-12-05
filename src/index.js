@@ -782,3 +782,4 @@ export { useWidgetForm } from './composables/useWidgetForm.js'
 export { RegistryKindError } from './errors/RegistryKindError.js'
 
 // V2 widget components are exported via the components barrel (src/components/index.js)
+export { AUDIO_FIELD_BITS_PER_SECOND, audioClipBytes } from './composables/audioFieldRate.js'
