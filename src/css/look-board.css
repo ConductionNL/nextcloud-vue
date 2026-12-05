@@ -4395,7 +4395,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 /* The version card's title follows its board: 17px on DqInstellingenAlgemeen
    and LrBeheerinstellingen; an app whose board draws another size passes the
    shell's `versionTitleSize`.
-   @spec openspec/changes/board-version-title-size/specs/board-settings-card-controls/spec.md */
+   @spec openspec/specs/board-settings-card-controls/spec.md */
 .cn-look-board .settings-section:not(.cn-look-nextcloud *):has(.cn-version-info--compact) > .settings-section__name {
 	font-size: var(--cn-board-version-title-size, 17px);
 }
