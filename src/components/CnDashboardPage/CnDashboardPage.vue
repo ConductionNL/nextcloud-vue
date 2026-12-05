@@ -1341,6 +1341,7 @@ import { isAppInstalled } from '../../utils/appInstalled.js'
 import { normalizeAutoRefresh } from '../../utils/autoRefresh.js'
 import { widgetHeaderLink } from '../../utils/contentHeaderLink.js'
 import { downloadFileName, downloadPlanEntry, readDownloadRows, saveTextFile, toCsv } from '../../utils/dashboardDownload.js'
+import { getDashboardColumnOpts } from '../../utils/dashboardPlacement.js'
 import { pickDeclaredProps } from '../../utils/declaredProps.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
@@ -2128,6 +2129,27 @@ export default {
 		columns: {
 			type: Number,
 			default: 12,
+		},
+
+		/**
+		 * GridStack `columnOpts` for the grid's responsive columns. Leave unset
+		 * for the default: one column in reading order below 640px of window
+		 * width. Pass `null` for fixed columns at every size.
+		 *
+		 * @type {object|null|undefined}
+		 */
+		columnOpts: {
+			type: Object,
+			default: undefined,
+		},
+
+		/**
+		 * Whether the grid reflows to one column at phone width. `false` keeps
+		 * the fixed columns at every size (ignored when `columnOpts` is passed).
+		 */
+		responsive: {
+			type: Boolean,
+			default: true,
 		},
 
 		/** Grid cell height in pixels */
@@ -3313,19 +3335,23 @@ export default {
 		},
 
 		/**
-		 * The responsive columns of the grid. Under the board look a phone gets
-		 * one column: below 640px the widgets stack in reading order (top to
-		 * bottom, then left to right) instead of squeezing six columns into
-		 * 150px. Without the board look the grid keeps its fixed columns.
+		 * The responsive columns of the grid. Below 640px the widgets stack in
+		 * one column in reading order (top to bottom, then left to right)
+		 * instead of squeezing the columns into a phone. One threshold only:
+		 * intermediate counts would rescale every desktop layout. A page's own
+		 * `columnOpts` wins; `responsive: false` keeps fixed columns.
 		 *
 		 * @return {object|null} GridStack `columnOpts`, or null.
-		 * @spec openspec/changes/screens-dashboard-phone/specs/dashboard-phone/spec.md#requirement-a-board-dashboard-stacks-on-a-phone
+		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-dashboard-reflows-to-one-column-at-phone-width
 		 */
 		gridColumnOpts() {
-			if (!this.isBoardLook) {
+			if (this.columnOpts !== undefined) {
+				return this.columnOpts
+			}
+			if (!this.responsive) {
 				return null
 			}
-			return { columnMax: this.columns, breakpoints: [{ w: 640, c: 1 }], layout: 'list', breakpointForWindow: true }
+			return { columnMax: this.columns, ...getDashboardColumnOpts([{ w: 640, c: 1 }], 'list') }
 		},
 
 		/**

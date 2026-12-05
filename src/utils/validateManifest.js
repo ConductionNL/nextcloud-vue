@@ -147,6 +147,9 @@ const CHART_VALUE_AXIS_BASELINES = ['auto', 'zero', 'fit']
  * @param {object} [options.schemas] The object schemas, keyed by schema slug or `register/schema`.
  * @return {{ valid: boolean, errors: string[], warnings: string[] }}
  */
+// The form-page-only field types that capture from the device.
+const DEVICE_FIELD_TYPES = ['signature', 'audio', 'location']
+
 export function validateManifestV2(manifest, options = {}) {
 	// Clone so Ajv useDefaults mutations don't affect the caller's copy.
 	const clone = JSON.parse(JSON.stringify(manifest))
@@ -818,6 +821,34 @@ export function validateManifestV2(manifest, options = {}) {
 		})
 	}
 
+	// Device fields (form-signature-audio-location-fields): `signature`,
+	//    `audio` and `location` belong on form pages, with their options
+	//    checked; a settings page saves to app config and refuses them.
+	if (Array.isArray(clone.pages)) {
+		clone.pages.forEach((page, pIndex) => {
+			const config = page && isPlainObject(page.config) ? page.config : null
+			if (!config) {
+				return
+			}
+			if (page.type === 'form' && Array.isArray(config.fields)) {
+				config.fields.forEach((field, fIndex) => {
+					if (isPlainObject(field)) {
+						validateDeviceField(field, `pages[${pIndex}]/config/fields/${fIndex}`, errors)
+					}
+				})
+			}
+			if (page.type === 'settings' && Array.isArray(config.sections)) {
+				config.sections.forEach((section, sIndex) => {
+					(isPlainObject(section) && Array.isArray(section.fields) ? section.fields : []).forEach((field, fIndex) => {
+						if (isPlainObject(field) && DEVICE_FIELD_TYPES.includes(field.type)) {
+							errors.push(`pages[${pIndex}]/config/sections/${sIndex}/fields/${fIndex}/type: ${field.type} is a form-page field; a settings page cannot hold it`)
+						}
+					})
+				})
+			}
+		})
+	}
+
 	// N. A `folderSidebar` scope may narrow and reorder the page's columns, not
 	//    add to them. `config.columns` is the page's declaration of which
 	//    columns it HAS; a scope entry decides which of them it shows. So a
@@ -1334,9 +1365,10 @@ function isPlainObject(value) {
 }
 
 // The accepted `type` values for `fields[]` entries: the settings-page set,
-// and the form-page set, which also accepts `file` (see validateFieldsArray).
+// and the form-page set, which also accepts `file` and the three device
+// fields (see validateFieldsArray).
 const FORM_FIELD_TYPES = ['boolean', 'number', 'string', 'enum', 'password', 'json']
-const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file']
+const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', ...DEVICE_FIELD_TYPES]
 
 /**
  * Validate a page's `config` object against per-type rules for the
@@ -2581,5 +2613,46 @@ function validateFieldsArray(fields, fieldsPath, errors, allowedTypes = FORM_FIE
 				errors.push(`${fieldPath}/capture: must be one of environment, user`)
 			}
 		}
+		validateDeviceField(field, fieldPath, errors)
 	})
+}
+
+/**
+ * Check the options of a `signature`, `audio` or `location` form field.
+ *
+ * @param {object} field The field.
+ * @param {string} fieldPath JSON-pointer-ish path of the field.
+ * @param {string[]} errors Collected errors (mutated).
+ * @return {void}
+ * @spec openspec/changes/form-signature-audio-location-fields/specs/manifest-form-logic/spec.md#requirement-form-pages-accept-signature-audio-and-location-fields
+ */
+function validateDeviceField(field, fieldPath, errors) {
+	const booleans = { signature: ['allowTyped', 'allowDrawn'], location: ['allowMapPick', 'auto'] }[field.type] || []
+	booleans.forEach((key) => {
+		if (field[key] !== undefined && typeof field[key] !== 'boolean') {
+			errors.push(`${fieldPath}/${key}: must be a boolean`)
+		}
+	})
+	if (field.type === 'signature' && field.allowTyped === false && field.allowDrawn === false) {
+		errors.push(`${fieldPath}: a signature field must allow drawing or typing`)
+	}
+	if (field.type === 'audio') {
+		const seconds = field.maxSeconds
+		if (seconds !== undefined && (!Number.isInteger(seconds) || seconds < 5 || seconds > 120)) {
+			errors.push(`${fieldPath}/maxSeconds: must be a whole number from 5 to 120`)
+		}
+		if (field.maxSize !== undefined && (!Number.isInteger(field.maxSize) || field.maxSize < 1)) {
+			errors.push(`${fieldPath}/maxSize: must be a positive whole number`)
+		}
+	}
+	if (field.type === 'location') {
+		['latField', 'lngField'].forEach((key) => {
+			if (typeof field[key] !== 'string' || field[key].length === 0) {
+				errors.push(`${fieldPath}/${key}: a location field must name ${key}`)
+			}
+		})
+		if (field.accuracyField !== undefined && (typeof field.accuracyField !== 'string' || field.accuracyField.length === 0)) {
+			errors.push(`${fieldPath}/accuracyField: must be a non-empty string`)
+		}
+	}
 }
