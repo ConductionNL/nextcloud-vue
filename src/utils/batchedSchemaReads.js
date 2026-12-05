@@ -201,10 +201,15 @@ export function batchedSchemaRead(read) {
  * @param {function(): Promise<object|null>} ownRead The caller's own GET.
  * @return {Promise<object|null>} The schema.
  */
-export async function schemaFromBatchOr(read, ownRead) {
-	const batched = await batchedSchemaRead(read)
-	if (batched && batched.status >= 200 && batched.status < 300 && batched.data && typeof batched.data === 'object') {
-		return batched.data
+export function schemaFromBatchOr(read, ownRead) {
+	// Without the batch the own read leaves at once, as before (no extra tick).
+	if (!schemaReadBatchServed()) {
+		return ownRead()
 	}
-	return ownRead()
+	return batchedSchemaRead(read).then((batched) => {
+		if (batched && batched.status >= 200 && batched.status < 300 && batched.data && typeof batched.data === 'object') {
+			return batched.data
+		}
+		return ownRead()
+	})
 }
