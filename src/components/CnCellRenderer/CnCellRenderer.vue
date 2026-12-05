@@ -987,7 +987,7 @@ export default {
 		 *
 		 * @return {string}
 		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
-		 * @spec openspec/changes/avatar-cell-user-display-name/specs/data-table/spec.md#requirement-an-avatar-cell-holding-a-user-id-shows-the-users-display-name
+		 * @spec openspec/specs/data-table/spec.md#requirement-an-avatar-cell-holding-a-user-id-shows-the-users-display-name
 		 */
 		avatarName() {
 			const props = this.widgetProps || {}
@@ -1269,7 +1269,7 @@ export default {
 		 * holds a number. Null when nothing holds one.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/abstract-progress-cell/specs/progress-cell/spec.md#requirement-a-progress-cell-draws-a-toned-bar-with-its-percentage
+		 * @spec openspec/specs/progress-cell/spec.md#requirement-a-progress-cell-draws-a-toned-bar-with-its-percentage
 		 */
 		progressPercent() {
 			const props = this.widgetProps || {}
@@ -1290,7 +1290,7 @@ export default {
 		 * `widgetProps.lowerIsBetter` the scale turns around.
 		 *
 		 * @return {'success'|'warning'|'error'}
-		 * @spec openspec/changes/abstract-progress-cell/specs/progress-cell/spec.md#requirement-a-progress-cell-draws-a-toned-bar-with-its-percentage
+		 * @spec openspec/specs/progress-cell/spec.md#requirement-a-progress-cell-draws-a-toned-bar-with-its-percentage
 		 */
 		progressTone() {
 			const props = this.widgetProps || {}
@@ -1312,7 +1312,7 @@ export default {
 		 * and takes `{days}`.
 		 *
 		 * @return {{label: string, tone: string}|null}
-		 * @spec openspec/changes/abstract-progress-cell/specs/progress-cell/spec.md#requirement-a-progress-cell-can-carry-an-age-badge
+		 * @spec openspec/specs/progress-cell/spec.md#requirement-a-progress-cell-can-carry-an-age-badge
 		 */
 		progressBadge() {
 			const badge = this.widgetProps && this.widgetProps.badge

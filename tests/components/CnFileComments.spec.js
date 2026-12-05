@@ -4,7 +4,7 @@
  *
  * The comments panel on one file.
  *
- * @spec openspec/changes/file-comments-in-the-files-browser/specs/files-browser/spec.md
+ * @spec openspec/specs/files-browser/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnFileComments from '../../src/components/CnFilesBrowser/CnFileComments.vue'

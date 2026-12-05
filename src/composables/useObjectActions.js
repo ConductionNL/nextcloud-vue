@@ -13,7 +13,7 @@
  *   `{ inputs }` runs it: 200 when finished, 202 when it was queued or suspended.
  *
  * @module composables/useObjectActions
- * @spec openspec/changes/object-actions/specs/object-actions/spec.md
+ * @spec openspec/specs/object-actions/spec.md
  */
 
 import axios from '@nextcloud/axios'
@@ -58,7 +58,7 @@ export function actionLabelText(label, language = '') {
  *
  * @param {{register: string, schema: string, id: string}} address The object.
  * @return {Promise<Array<object>>} The actions; [] when the list cannot be read.
- * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+ * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
  */
 export async function fetchObjectActions(address) {
 	if (!address || !address.register || !address.schema || !address.id) {
@@ -80,7 +80,7 @@ export async function fetchObjectActions(address) {
  * @param {string} action The action key.
  * @param {object} [inputs] The inputs.
  * @return {Promise<{ok: boolean, queued: boolean, data?: object, message?: string}>} `queued` for a 202.
- * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+ * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
  */
 export async function runObjectAction(address, action, inputs = {}) {
 	try {
@@ -98,7 +98,7 @@ export async function runObjectAction(address, action, inputs = {}) {
  *
  * @param {{register: string, schema: string}} address The schema.
  * @return {Promise<Array<object>>} The actions; [] when the list cannot be read.
- * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
+ * @spec openspec/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
  */
 export async function fetchSelectionActions({ register, schema } = {}) {
 	if (!register || !schema) {
@@ -122,7 +122,7 @@ export async function fetchSelectionActions({ register, schema } = {}) {
  * @param {Array<string>} ids The object ids.
  * @param {object} [inputs] The inputs.
  * @return {Promise<{ok: boolean, queued: boolean, data?: object, message?: string}>}
- * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
+ * @spec openspec/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
  */
 export async function runSelectionAction({ register, schema }, action, ids, inputs = {}) {
 	try {

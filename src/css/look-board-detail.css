@@ -3233,7 +3233,7 @@
    starts 10px under the title with no hairline and no row padding; a main
    contact (DqOrganisatie "Hoofdcontact") starts 12px under it, its two lines
    at their normal height so they centre on the 40px tile.
-   @spec openspec/changes/board-side-lead-gaps/specs/board-side-lead-gaps/spec.md#requirement-a-board-side-card-starts-a-stacked-list-or-main-contact-as-drawn */
+   @spec openspec/specs/board-side-lead-gaps/spec.md#requirement-a-board-side-card-starts-a-stacked-list-or-main-contact-as-drawn */
 .cn-look-board .cn-detail-page__side .cn-widget-wrapper__content:has(> .cn-record-list--stacked) {
 	padding-top: 10px;
 }

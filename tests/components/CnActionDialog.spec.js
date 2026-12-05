@@ -222,7 +222,7 @@ describe('CnActionDialog fields and a permission read from a list', () => {
 
 describe('CnActionDialog checkbox field', () => {
 	/**
-	 * @spec openspec/changes/action-dialog-checkbox-field/specs/action-dialog-checkbox-field/spec.md#requirement-an-action-dialog-field-can-be-a-checkbox
+	 * @spec openspec/specs/action-dialog-checkbox-field/spec.md#requirement-an-action-dialog-field-can-be-a-checkbox
 	 */
 	it('draws a checkbox with a label filled from the record, checked by default, and sends it as a boolean', async () => {
 		axios.post.mockReset()
@@ -266,7 +266,7 @@ describe('CnActionDialog search field and record-filled labels', () => {
 	}
 
 	/**
-	 * @spec openspec/changes/action-dialog-search-field/specs/action-dialog-search-field/spec.md#requirement-an-action-dialog-field-can-search-records
+	 * @spec openspec/specs/action-dialog-search-field/spec.md#requirement-an-action-dialog-field-can-search-records
 	 */
 	it('searches the source\'s records, leaves the record itself out, and sends the chosen id', async () => {
 		jest.useFakeTimers()
@@ -299,7 +299,7 @@ describe('CnActionDialog search field and record-filled labels', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/action-dialog-search-field/specs/action-dialog-search-field/spec.md#requirement-every-action-dialog-field-is-labelled-from-the-record
+	 * @spec openspec/specs/action-dialog-search-field/spec.md#requirement-every-action-dialog-field-is-labelled-from-the-record
 	 */
 	it('fills every field\'s label and hint from the record', async () => {
 		answer()

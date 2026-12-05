@@ -21,7 +21,7 @@
   - Existing fixtures still validate
   - Verify: jest; `npm run build:validators` leaves no diff
 - [x] Implement
-- [x] Test (tests/utils/validateManifestDeviceFields.spec.js 12/12; schema 2.232.0; existing validator and schema suites green)
+- [x] Test (tests/utils/validateManifestDeviceFields.spec.js 12/12; schema 2.233.0; existing validator and schema suites green)
 
 ### Task 2: `CnSignatureField`
 - **spec_ref**: `openspec/changes/form-signature-audio-location-fields/specs/manifest-form-logic/spec.md#requirement-a-signature-is-sent-as-a-png-image`
