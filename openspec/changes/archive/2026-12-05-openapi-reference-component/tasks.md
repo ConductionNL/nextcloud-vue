@@ -36,6 +36,7 @@
   - Verify: jest; `npm run check:a11y`
 - [x] Implement
 - [x] Test (jest; `npm run check:a11y` not run)
+  - 5 Dec 2026 (or-12): `tests/a11y/CnApiReference.a11y.spec.js` added (the file this task names did not exist): no axe violation with every call closed and every call opened, toggles carry `aria-expanded`, every opened table has a caption, the status line is `aria-live="polite"`; 2 passed.
 
 ### Task 4: Docs and an end-to-end check
 - **spec_ref**: `openspec/changes/openapi-reference-component/specs/api-reference/spec.md#requirement-the-reference-loads-nothing-from-outside-the-instance`
@@ -45,4 +46,5 @@
   - A harness page renders the fixture; Playwright records every request and finds none to another host while the reader opens calls and filters
   - Verify: `npm run check:docs`, `npm run check:docs-fresh`, `npm run test:e2e -- api-reference`
 - [x] Implement
-- [ ] Test — not run: needs the harness and `npm run test:e2e` (zero requests is asserted in jest)
+- [x] Test — not run: needs the harness and `npm run test:e2e` (zero requests is asserted in jest)
+  - 5 Dec 2026 (or-12): harness page `?apiref=1` (`e2e/harness/ApiReferenceHarness.vue`, the vergunningen fixture with its example.org `$ref` and description image) and `e2e/api-reference.e2e.js`: every request recorded while all calls open and the filter narrows to DELETE, none to another host, no image element for example.org, the external reference reads "External reference, not loaded"; a call opens with Enter; the download is `vergunningen-1.4.0.openapi.json` with `info.version` 1.4.0. `npm run test:e2e -- api-reference` 3 passed, twice. Mutation: an `<img>` of the description's URL in the header makes the first test fail.

@@ -1,10 +1,4 @@
-# api-reference Delta: openapi-reference-component
-
-**Status**: proposed
-**Scope**: nextcloud-vue
-**OpenSpec changes**:
-
-- [openapi-reference-component](../../)
+# api-reference Specification
 
 ## Purpose
 
@@ -13,7 +7,7 @@ readable from the keyboard, and loads nothing from outside the instance.
 The library half of buildiq `operate-api-docs` (its D2 and REQ-BQAD-003);
 row `ops-api-docs` (buildiq matrix).
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: The reference shows every call of the document
 
