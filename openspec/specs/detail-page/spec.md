@@ -569,3 +569,15 @@ the record. The first entry whose condition holds SHALL give the header line, fi
 - **WHEN** a draft quote is shown
 - **THEN** its header line reads "not sent yet · prices excl. VAT"
 - **AND** an accepted quote's line reads "prices excl. VAT"
+
+### Requirement: The header widget can stand aside for a tab
+
+The widget named by `headerWidget` SHALL NOT render in the header while a body tab named in its definition's `notTabs`
+is open, and, when its definition has `tabs`, SHALL render only beside those tabs. It SHALL NOT render in the body grid
+instead. Edit mode SHALL show it.
+
+#### Scenario: DqZaakAssistent
+
+- **GIVEN** the case page's `case-stages` header widget declares `notTabs: ["ai-oversight"]`
+- **WHEN** the handler opens AI-toezicht
+- **THEN** the header shows no stages bars and the body grid does not hold them either
