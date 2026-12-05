@@ -5,7 +5,7 @@
  * A column the person turns on in the sidebar's Columns tab gets the page's
  * `columnOverrides`, like a column the page declares.
  *
- * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-a-column-turned-on-in-the-sidebar-gets-the-pages-column-overrides
+ * @spec openspec/changes/archive/2026-12-05-sidebar-column-overrides/specs/index-page/spec.md#requirement-a-column-turned-on-in-the-sidebar-gets-the-pages-column-overrides
  */
 
 const mockStore = {
@@ -75,7 +75,7 @@ describe('a column turned on in the sidebar', () => {
 })
 
 /**
- * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-both-column-pickers-show-a-columns-override-label
+ * @spec openspec/changes/archive/2026-12-05-sidebar-column-overrides/specs/index-page/spec.md#requirement-both-column-pickers-show-a-columns-override-label
  */
 describe("the sidebar's Columns tab", () => {
 	const columnOverrides = { title: { label: 'Name' } }

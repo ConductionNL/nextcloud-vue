@@ -146,7 +146,7 @@ export default {
 		 * A message under a field, keyed by field ("Completing was refused:
 		 * fill in Report."), e.g. a required field left empty.
 		 *
-		 * @spec openspec/changes/task-form-widget/specs/task-form-widget/spec.md#requirement-a-task-form-field-can-be-a-text-area-a-date-or-a-choice
+		 * @spec openspec/changes/archive/2026-12-05-task-form-widget/specs/task-form-widget/spec.md#requirement-a-task-form-field-can-be-a-text-area-a-date-or-a-choice
 		 */
 		errors: {
 			type: Object,
@@ -221,7 +221,7 @@ export default {
 		/**
 		 * @param {{widget?: string, type?: string}} field The declared field.
 		 * @return {string} `textarea`, `select`, `date` or `text`.
-		 * @spec openspec/changes/task-form-widget/specs/task-form-widget/spec.md#requirement-a-task-form-field-can-be-a-text-area-a-date-or-a-choice
+		 * @spec openspec/changes/archive/2026-12-05-task-form-widget/specs/task-form-widget/spec.md#requirement-a-task-form-field-can-be-a-text-area-a-date-or-a-choice
 		 */
 		kindOf(field) {
 			const kind = String(field.widget || field.type || '')
@@ -237,7 +237,7 @@ export default {
 		 *
 		 * @param {{options?: Array, enum?: Array}} field The declared field.
 		 * @return {Array<{id: string, label: string}>}
-		 * @spec openspec/changes/task-form-widget/specs/task-form-widget/spec.md#requirement-a-task-form-field-can-be-a-text-area-a-date-or-a-choice
+		 * @spec openspec/changes/archive/2026-12-05-task-form-widget/specs/task-form-widget/spec.md#requirement-a-task-form-field-can-be-a-text-area-a-date-or-a-choice
 		 */
 		optionsOf(field) {
 			const list = Array.isArray(field.options) ? field.options : (Array.isArray(field.enum) ? field.enum : [])
@@ -249,7 +249,7 @@ export default {
 		/**
 		 * @param {{field: string}} field The declared field.
 		 * @return {string} Its message from `errors`, or ''.
-		 * @spec openspec/changes/task-form-widget/specs/task-form-widget/spec.md#requirement-a-task-form-field-can-be-a-text-area-a-date-or-a-choice
+		 * @spec openspec/changes/archive/2026-12-05-task-form-widget/specs/task-form-widget/spec.md#requirement-a-task-form-field-can-be-a-text-area-a-date-or-a-choice
 		 */
 		errorOf(field) {
 			const message = this.errors && this.errors[field.field]

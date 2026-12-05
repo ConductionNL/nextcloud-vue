@@ -6,7 +6,7 @@
  * that way, and a tab without one goes back to the page's order
  * (screens-quick-filter-sort).
  *
- * @spec openspec/changes/screens-quick-filter-sort/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-screens-quick-filter-sort/specs/index-page/spec.md
  */
 
 const mockStore = {

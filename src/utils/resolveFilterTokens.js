@@ -94,7 +94,7 @@ export const MY_TEAM_TOKEN = '@myTeam'
  * app answers a list (an IN filter); `@myTeam` while it is being read (the
  * caller waits); `@myTeam?` for a user in no team (the caller drops the key).
  *
- * @spec openspec/changes/saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
+ * @spec openspec/changes/archive/2026-12-05-saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
  * @param {{myTeam?: (string|string[])}} [ctx] Optional context; `ctx.myTeam` wins.
  * @return {string|string[]} The group id(s) or the token.
  */

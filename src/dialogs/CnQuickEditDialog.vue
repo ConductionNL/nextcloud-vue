@@ -66,7 +66,7 @@ import { conflictingFields, quickEditPatch, writableQuickEditFields } from '../u
  * - A save against a row somebody else changed overwrites nothing. Both
  *   values are shown, field by field, and the person chooses.
  *
- * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
  */
 export default {
 	name: 'CnQuickEditDialog',

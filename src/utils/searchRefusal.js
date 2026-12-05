@@ -65,7 +65,7 @@ export function readSearchRefusal(error, term) {
  * (with `{position}`) and `after` replace the library's words, through the
  * app's translate.
  *
- * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+ * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
  * @param {{message: string, position: number}} refusal What `readSearchRefusal` read.
  * @param {{title?: string, after?: string}|null} [words] The page's own words.
  * @param {(text: string) => string} [translate] The app's translate.

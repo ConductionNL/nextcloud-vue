@@ -63,7 +63,7 @@ export function mapPlotAllLimitOf(mapConfig) {
  *
  * @param {object|undefined} tab A quick filter.
  * @return {Array<{key: string, order: string}>|null} The sort keys.
- * @spec openspec/changes/screens-quick-filter-sort/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-screens-quick-filter-sort/specs/index-page/spec.md
  */
 export function quickFilterSortKeys(tab) {
 	const sort = tab && tab.sort
@@ -110,7 +110,7 @@ function unionFilterMaps(filterMaps) {
  *
  * @param {Array<string|object>|null|undefined} columns The page's `columns`.
  * @return {Array<string>} The keys, in declaration order.
- * @spec openspec/changes/saved-view-columns-show/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-saved-view-columns-show/specs/index-page/spec.md
  */
 export function configuredVisibleColumnKeys(columns) {
 	return (Array.isArray(columns) ? columns : [])

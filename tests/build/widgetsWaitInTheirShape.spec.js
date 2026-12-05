@@ -7,7 +7,7 @@
  * states follow the loaded layout). Only the inline value spinners of the
  * delta and gauge figures are left, recorded here so the list can only shrink.
  *
- * @spec openspec/changes/widget-placeholder-row-variants/tasks.md#task-8
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-row-variants/tasks.md#task-8
  */
 const fs = require('fs')
 const path = require('path')
