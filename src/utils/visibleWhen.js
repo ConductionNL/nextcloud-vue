@@ -185,7 +185,7 @@ export function readerInGroups(listed, groups) {
  *
  * @param {object} cond The visibleWhen condition.
  * @return {boolean} True with an expression.
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+ * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
  */
 function hasExpression(cond) {
 	return typeof cond.expression === 'string' && cond.expression !== ''

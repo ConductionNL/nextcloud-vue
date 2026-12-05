@@ -4,7 +4,7 @@
  *
  * The frame asks, the page decides: navigate, notice and setField.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-frame-asks-the-page-decides
+ * @spec openspec/specs/code-frame/spec.md#requirement-the-frame-asks-the-page-decides
  */
 import { CODE_FRAME_NOTICE_MAX, createCodeFrameRequestHandler } from '../../src/codeFrame/requests.js'
 

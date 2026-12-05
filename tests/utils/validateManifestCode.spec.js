@@ -6,7 +6,7 @@
  * block on a `code` widget, with each refusal of design D1 naming the page or
  * widget.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-manifest-declares-code-and-expressions-in-typed-keys
+ * @spec openspec/specs/code-frame/spec.md#requirement-the-manifest-declares-code-and-expressions-in-typed-keys
  */
 import { validateManifestV2 } from '../../src/utils/validateManifest.js'
 

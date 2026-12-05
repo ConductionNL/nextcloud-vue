@@ -129,7 +129,7 @@ export default {
 		 * The document URL, or '' when the frame may not be created.
 		 *
 		 * @return {string} The URL.
-		 * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-a-code-page-or-code-widget-renders-in-a-fixed-sandbox
+		 * @spec openspec/specs/code-frame/spec.md#requirement-a-code-page-or-code-widget-renders-in-a-fixed-sandbox
 		 */
 		frameUrl() {
 			const resolver = this.codeFrameUrl || (typeof this.cnCodeFrameUrl === 'function' ? this.cnCodeFrameUrl : null)
@@ -208,7 +208,7 @@ export default {
 		/**
 		 * First load: connect and post the inputs. A second load: the frame navigated itself, stop it.
 		 *
-		 * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
+		 * @spec openspec/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
 		 */
 		onLoad() {
 			this.loads += 1
@@ -236,7 +236,7 @@ export default {
 		 * Check a message; emit a checked request, remove the frame on a wrong origin.
 		 *
 		 * @param {MessageEvent} event The message event.
-		 * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
+		 * @spec openspec/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
 		 */
 		onMessage(event) {
 			const frameWindow = this.$refs.frame ? this.$refs.frame.contentWindow : null

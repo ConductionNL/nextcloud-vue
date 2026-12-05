@@ -61,7 +61,7 @@ export function evaluatorDocumentUrl(resolver, args) {
  * @param {number} [options.timeoutMs] The time budget per batch.
  * @param {Document} [options.document] The page document (tests).
  * @return {{evaluate: Function, destroy: Function, hasFrame: Function}} The evaluator.
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+ * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
  */
 export function createExpressionEvaluator({ url, timeoutMs = EXPRESSION_TIMEOUT_MS, document: doc = globalThis.document } = {}) {
 	let frame = null
@@ -226,7 +226,7 @@ export function provideExpressionEvaluator(options) {
  * The page's evaluator, or null outside a page that provides one.
  *
  * @return {object|null} The evaluator.
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+ * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
  */
 export function useExpressionEvaluator() {
 	return inject(EXPRESSION_EVALUATOR_KEY, null)

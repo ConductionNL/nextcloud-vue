@@ -5,7 +5,7 @@
  * The page checks every message from a frame: source, origin, shape, size,
  * channel and type, each on its own.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
+ * @spec openspec/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
  */
 import {
 	checkCodeFrameMessage,

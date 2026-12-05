@@ -5,7 +5,7 @@
  * An expression column takes its values from the page's evaluator; a failed
  * or timed-out cell renders empty with the marker.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+ * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
  */
 import { mount } from '@vue/test-utils'
 import CnDataTable from '../../src/components/CnDataTable/CnDataTable.vue'

@@ -20,7 +20,7 @@
  *
  * This file imports nothing on purpose: the build emits it as one script.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
+ * @spec openspec/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
  */
 
 /** A theme key the runtime sets on `:root`: a CSS custom property name. */

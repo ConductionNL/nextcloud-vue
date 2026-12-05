@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 // SPDX-License-Identifier: EUPL-1.2
 //
-// @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
+// @spec openspec/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
 //
 // A real sandboxed frame, served the way a host must serve it: a strict
 // policy and the built frame runtime inlined before the maker's code
