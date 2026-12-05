@@ -108,7 +108,7 @@ export function columnFieldsOf(board) {
  * @param {object|null} active The active column field from `columnFieldsOf`, or null.
  * @param {string} field The field the columns come from.
  * @return {Array<{key: string, label: string, hidden: boolean, closed: boolean, color?: string}>|null} The states, or null when none are declared.
- * @spec openspec/changes/board-declared-states/specs/board-view/spec.md#requirement-a-board-can-declare-the-states-its-columns-come-from
+ * @spec openspec/specs/board-view/spec.md#requirement-a-board-can-declare-the-states-its-columns-come-from
  */
 export function declaredStatesOf(board, active, field) {
 	if (active && active.kind !== 'schema') {
