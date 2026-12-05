@@ -7,7 +7,7 @@
  * due range, written as tokens. An address that names a filter, or a saved
  * view, wins over the defaults.
  *
- * @spec openspec/changes/named-source-default-filters/specs/index-page/spec.md#requirement-a-named-source-page-can-open-with-removable-default-filters
+ * @spec openspec/specs/index-page/spec.md
  */
 var mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

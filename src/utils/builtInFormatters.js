@@ -458,7 +458,7 @@ export function formatConnectionSettingsLabel(value) {
  * @param {object} [_property] The schema property (unused).
  * @param {{visible?: number}} [options] The column's `formatterOptions`.
  * @return {string} The masked value.
- * @spec openspec/changes/masked-formatter-max-aggregate/specs/index-page/spec.md#requirement-a-column-can-mask-its-value-for-display
+ * @spec openspec/specs/index-page/spec.md
  */
 export function formatMasked(value, _row, _property, options) {
 	if (value === null || value === undefined || value === '') {
