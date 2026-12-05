@@ -10,7 +10,7 @@
  * A descriptor with `chrome: "card"` gets the card the catalog widgets have,
  * and reports its count, actions and empty state through `onHeader`.
  *
- * @spec openspec/changes/integration-leaf-card/specs/integration-leaf-card/spec.md#requirement-a-mount-mode-leaf-can-take-the-library-card
+ * @spec openspec/specs/integration-leaf-card/spec.md#requirement-a-mount-mode-leaf-can-take-the-library-card
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'
