@@ -677,7 +677,7 @@
 						:widgetId="item.widgetId"
 						:content="registryWidgetBindings(item)"
 						v-bind="{ ...registryWidgetProps(item), ...containerBindings(item) }"
-						@header="onWidgetHeader(item, $event)" />
+						v-on="widgetListeners(item)" />
 				</CnWidgetWrapper>
 				<CnWidgetWrapper
 					v-else-if="hasWidgetSlot(item.widgetId)"
@@ -1203,7 +1203,7 @@
 							:widgetId="item.widgetId"
 							:content="registryWidgetBindings(item)"
 							v-bind="{ ...registryWidgetProps(item), ...containerBindings(item), ...cellChromeBindings(item) }"
-							@header="onWidgetHeader(item, $event)" />
+							v-on="widgetListeners(item)" />
 					</CnWidgetWrapper>
 				</template>
 
@@ -1502,6 +1502,34 @@ function fillConfigTokens(value, config) {
 		return entries.some(([key, entry]) => entry !== value[key]) ? Object.fromEntries(entries) : value
 	}
 	return value
+}
+
+const listenersByPage = new WeakMap()
+
+const withoutCreateByContent = new WeakMap()
+
+/**
+ * The content with `allowCreate: false`, one copy per content object: a new
+ * copy on every render gave every widget a new `content` prop, so each page
+ * render re-rendered every widget (dossiq My work: 18 renders per widget per
+ * load). The copy is made again when a value of the content changed in place.
+ *
+ * @param {object} content The widget content.
+ * @return {object} The content without the Add footer.
+ * @spec openspec/changes/widget-content-kept-between-renders/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
+ */
+function withoutCreate(content) {
+	if (!content || typeof content !== 'object') {
+		return { ...content, allowCreate: false }
+	}
+	const kept = withoutCreateByContent.get(content)
+	const keys = Object.keys(content)
+	if (kept && Object.keys(kept).length === keys.length + 1 && keys.every((key) => kept[key] === content[key])) {
+		return kept
+	}
+	const copy = { ...content, allowCreate: false }
+	withoutCreateByContent.set(content, copy)
+	return copy
 }
 
 const filledByContent = new WeakMap()
@@ -5648,9 +5676,11 @@ export default {
 		 * (`showWidgetActions: false`) also drops the Add footer of its list
 		 * widgets, whose Add is the menu's create entry at the bottom of the
 		 * card. A widget that says `content.allowCreate` keeps its own value.
-		 * Otherwise the content is returned as is.
+		 * Otherwise the content is returned as is. The copy is kept per content
+		 * object, so a widget keeps one content prop between renders.
 		 *
 		 * @spec openspec/changes/screens-dashboard-legacy-widgets/specs/dashboard-page/spec.md#requirement-a-board-dashboard-without-widget-actions-drops-the-add-footer
+		 * @spec openspec/changes/widget-content-kept-between-renders/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
 		 * @param {object} content The widget's stored content.
 		 * @return {object}
 		 */
@@ -5661,7 +5691,7 @@ export default {
 			if (content && Object.hasOwn(content, 'allowCreate')) {
 				return content
 			}
-			return { ...content, allowCreate: false }
+			return withoutCreate(content)
 		},
 
 		/**
@@ -6346,6 +6376,32 @@ export default {
 			// `viewAllRoute` / `viewAllLabel` of the tasks widget), unless it draws
 			// that view-all under its own rows (`viewAllPlacement: "footer"`).
 			return widgetHeaderLink({ content: item?.content }) || widgetHeaderLink({ content: def?.content })
+		},
+
+		/**
+		 * The listeners a registry widget gets, one object per widget id for the
+		 * page's life: an inline handler is a new function on every page render,
+		 * and a new listener re-renders a widget that does not declare the event.
+		 *
+		 * @spec openspec/changes/widget-content-kept-between-renders/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
+		 * @param {object} item Layout placement entry.
+		 * @return {{header: function(object): void}} The listeners.
+		 */
+		widgetListeners(item) {
+			let byWidget = listenersByPage.get(this.$)
+			if (!byWidget) {
+				byWidget = new Map()
+				listenersByPage.set(this.$, byWidget)
+			}
+			const key = item && item.widgetId
+			let entry = byWidget.get(key)
+			if (!entry) {
+				entry = { item, listeners: null }
+				entry.listeners = { header: (header) => this.onWidgetHeader(entry.item, header) }
+				byWidget.set(key, entry)
+			}
+			entry.item = item
+			return entry.listeners
 		},
 
 		/**
