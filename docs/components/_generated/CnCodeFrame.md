@@ -8,16 +8,19 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name           | Type       | Required | Default | Description                                                                                                              |
-| -------------- | ---------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `pageId`       | `string`   |          | `''`    | The manifest page id the code belongs to, passed to the URL resolver.                                                    |
-| `widgetId`     | `string`   |          | `''`    | The widget id, for a `code` widget; empty for a code page.                                                               |
-| `appId`        | `string`   |          | `''`    | The app id passed to the URL resolver.                                                                                   |
-| `inputs`       | `string[]` |          | `[]`    | The input names the manifest declares (`object`, `rows`, `route`, `user`). Only these are posted.                        |
-| `inputValues`  | `object`   |          | `\{\}`  | The values the page has, by input name. Undeclared names are never posted.                                               |
-| `title`        | `string`   |          | `''`    | The frame's accessible title.                                                                                            |
-| `codeFrameUrl` | `union`    |          | `null`  | Resolves the document URL: `({ appId, pageId, widgetId, kind }) =&gt; string`. Falls back to CnAppRoot's `codeFrameUrl`. |
-| `theme`        | `object`   |          | `\{\}`  | Theme values posted with `connect`.                                                                                      |
+| Name           | Type       | Required | Default | Description                                                                                                                |
+| -------------- | ---------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `pageId`       | `string`   |          | `''`    | The manifest page id the code belongs to, passed to the URL resolver.                                                      |
+| `widgetId`     | `string`   |          | `''`    | The widget id, for a `code` widget; empty for a code page.                                                                 |
+| `appId`        | `string`   |          | `''`    | The app id passed to the URL resolver.                                                                                     |
+| `inputs`       | `string[]` |          | `[]`    | The input names the manifest declares (`object`, `rows`, `route`, `user`). Only these are posted.                          |
+| `inputValues`  | `object`   |          | `\{\}`  | The values the page has, by input name. Undeclared names are never posted.                                                 |
+| `title`        | `string`   |          | `''`    | The frame's accessible title.                                                                                              |
+| `codeFrameUrl` | `union`    |          | `null`  | Resolves the document URL: `({ appId, pageId, widgetId, kind }) =&gt; string`. Falls back to CnAppRoot's `codeFrameUrl`.   |
+| `theme`        | `object`   |          | `\{\}`  | Theme values posted with `connect`.                                                                                        |
+| `object`       | `object`   |          | `null`  | The record the page shows. `setField` always writes this record, never one the message names.                              |
+| `schema`       | `object`   |          | `null`  | That record's schema: `setField` accepts only its properties that are not `readOnly`, with a value of their type.          |
+| `saveObject`   | `union`    |          | `null`  | Writes the record under the person's own session (e.g. the object store's `saveObject`). Without it `setField` is dropped. |
 
 ### Events
 
