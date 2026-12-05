@@ -12,7 +12,7 @@
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { fetchListTotal, fetchListTotals } from '../../src/utils/fetchFilterCounts.js'
+import { fetchFirstRecord, fetchListTotal, fetchListTotals } from '../../src/utils/fetchFilterCounts.js'
 
 /**
  * A failed answer whose body records whether it was cancelled.
@@ -36,6 +36,14 @@ describe('fetch answers the library does not read are released', () => {
 		const response = failedResponse(404)
 		global.fetch = jest.fn(() => Promise.resolve(response))
 		await expect(fetchListTotal('dossiq', 'case', { assignee: 'sanne' })).rejects.toThrow('list returned 404')
+		expect(response.body.cancel).toHaveBeenCalledTimes(1)
+		expect(response.json).not.toHaveBeenCalled()
+	})
+
+	it('fetchFirstRecord cancels the body of a failed list read', async () => {
+		const response = failedResponse(404)
+		global.fetch = jest.fn(() => Promise.resolve(response))
+		await expect(fetchFirstRecord('shillinq', 'breach', { supplier: 's-1' }, { field: 'date' })).rejects.toThrow('list returned 404')
 		expect(response.body.cancel).toHaveBeenCalledTimes(1)
 		expect(response.json).not.toHaveBeenCalled()
 	})

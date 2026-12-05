@@ -147,6 +147,7 @@ export async function fetchFirstRecord(register, schema, filter, sort, ctx) {
 	const url = prefixUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}${qs}`)
 	const response = await fetch(url, { headers: buildHeaders() })
 	if (!response.ok) {
+		discardResponseBody(response)
 		throw new Error(`list returned ${response.status}`)
 	}
 	const data = await response.json()
