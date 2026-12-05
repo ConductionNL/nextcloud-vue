@@ -3700,7 +3700,7 @@
 /* A side list row with initials stays one line: a 28px circle 8px before
    the regular-weight text (DqSociaalDomein "Wie"). The library stacks side
    rows into a column, which put the initials above the name.
-   @spec openspec/changes/board-side-person-rows/specs/board-side-person-rows/spec.md#requirement-a-board-side-row-with-initials-keeps-them-beside-the-text */
+   @spec openspec/changes/archive/2026-12-05-board-side-person-rows/specs/board-side-person-rows/spec.md#requirement-a-board-side-row-with-initials-keeps-them-beside-the-text */
 .cn-look-board .cn-detail-page__side .cn-record-list__row:has(> .cn-record-list__avatar):not(.cn-look-nextcloud *) {
 	flex-direction: row;
 	align-items: center;
