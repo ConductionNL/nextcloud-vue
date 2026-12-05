@@ -442,7 +442,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-settings-form-file/specs/settings-form/spec.md#requirement-a-file-field-takes-a-file-from-the-nextcloud-picker
+		 * @spec openspec/specs/settings-form/spec.md#requirement-a-file-field-takes-a-file-from-the-nextcloud-picker
 		 */
 		async chooseFile(field) {
 			const picker = field.picker || {}
