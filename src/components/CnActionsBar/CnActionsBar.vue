@@ -480,6 +480,28 @@
 			<span class="cn-actions-bar__selection-count" aria-hidden="true">
 				{{ selectionCountText }}
 			</span>
+			<!--
+				@event select-all-matching
+				@description User widened the selection from the ticked page to every row matching the list (`allMatchingTotal`).
+			-->
+			<NcButton
+				v-if="allMatchingTotal > 0 && !allMatchingSelected"
+				variant="tertiary"
+				data-testid="cn-select-all-matching"
+				@click="$emit('select-all-matching')">
+				{{ n('nextcloud-vue', 'Select all %n matching', 'Select all %n matching', allMatchingTotal) }}
+			</NcButton>
+			<!--
+				@event select-page-only
+				@description User narrowed a widened selection back to the rows ticked on this page.
+			-->
+			<NcButton
+				v-if="allMatchingSelected"
+				variant="tertiary"
+				data-testid="cn-select-page-only"
+				@click="$emit('select-page-only')">
+				{{ n('nextcloud-vue', 'Select only the %n on this page', 'Select only the %n on this page', selectedIds.length) }}
+			</NcButton>
 			<NcButton
 				v-if="showMassCopy"
 				variant="secondary"
@@ -650,7 +672,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActionLink, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import BookOpenVariantOutline from 'vue-material-design-icons/BookOpenVariantOutline.vue'
 import CalendarMonthOutline from 'vue-material-design-icons/CalendarMonthOutline.vue'
@@ -886,6 +908,21 @@ export default {
 		selectedIds: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * How many rows match the list when "Select all N matching" may be offered: set by
+		 * `CnIndexPage` once every row on the page is ticked and more rows match. `0` offers nothing.
+		 */
+		allMatchingTotal: {
+			type: Number,
+			default: 0,
+		},
+
+		/** Whether the selection is widened to every matching row; the strip then reads "All N matching selected". */
+		allMatchingSelected: {
+			type: Boolean,
+			default: false,
 		},
 
 		/** Label for the Add button */
@@ -1244,6 +1281,8 @@ export default {
 		'refresh',
 		'remove-filter',
 		'search',
+		'select-all-matching',
+		'select-page-only',
 		'show-copy',
 		'show-delete',
 		'show-export',
@@ -1357,6 +1396,9 @@ export default {
 		 * @return {string}
 		 */
 		selectionCountText() {
+			if (this.allMatchingSelected && this.allMatchingTotal > 0) {
+				return n('nextcloud-vue', 'All %n matching selected', 'All %n matching selected', this.allMatchingTotal)
+			}
 			return t('nextcloud-vue', '{count} selected', { count: this.selectedIds.length })
 		},
 
@@ -1631,6 +1673,7 @@ export default {
 			return labelLang(this.cnTranslate, entry.label) || undefined
 		},
 
+		n,
 		t,
 		/**
 		 * Forward the inline search field's input to the host.
