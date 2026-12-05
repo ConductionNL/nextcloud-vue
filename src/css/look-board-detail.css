@@ -880,7 +880,7 @@
 
 /* A message's subject and note sit at the normal line height; its text keeps 1.5
    (DqZaakContact).
-   @spec openspec/changes/board-conversation-lines-as-drawn/specs/board-conversation-lines-as-drawn/spec.md#requirement-a-board-messages-subject-and-note-sit-at-the-normal-line-height */
+   @spec openspec/specs/board-conversation-lines-as-drawn/spec.md#requirement-a-board-messages-subject-and-note-sit-at-the-normal-line-height */
 .cn-look-board .cn-conversation-thread .cn-conversation-thread__subject:not(.cn-look-nextcloud *),
 .cn-look-board .cn-conversation-thread .cn-conversation-thread__note:not(.cn-look-nextcloud *) {
 	line-height: normal;
