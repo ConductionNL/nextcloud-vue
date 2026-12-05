@@ -1220,7 +1220,7 @@ export default {
 		 * through the host translate), or '' for the dash.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/badge-cell-empty-label/specs/badge-cell-empty-label/spec.md#requirement-a-badge-cell-can-name-an-empty-value
+		 * @spec openspec/specs/badge-cell-empty-label/spec.md#requirement-a-badge-cell-can-name-an-empty-value
 		 */
 		badgeEmptyLabel() {
 			const label = this.widgetProps && this.widgetProps.emptyLabel
