@@ -14,3 +14,10 @@ title line. A chosen option's fields SHALL start under its text when the option 
 #### Scenario: Next step dialog
 - **WHEN** the Next step dialog opens with Opschorten chosen
 - **THEN** each idle option is about 60px high and Opschorten's fields start at the x of its title
+
+### Requirement: A board choice option title is bold
+
+In the board look a choice option title SHALL be set at weight 700.
+
+#### Scenario: Next step dialog
+- **THEN** "Opschorten" reads at weight 700
