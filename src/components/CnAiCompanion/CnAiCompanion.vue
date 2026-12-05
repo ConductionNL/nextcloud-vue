@@ -368,7 +368,7 @@ export default {
 		 * backend answered, when the companion opts in; '' otherwise.
 		 *
 		 * @return {string} The record's uuid or ''.
-		 * @spec openspec/changes/ai-chat-opens-the-subject-session/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
+		 * @spec openspec/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
 		 */
 		subjectUuid() {
 			const uuid = this.effectiveContext && this.effectiveContext.objectUuid
@@ -381,7 +381,7 @@ export default {
 		 * Open the session about the record once it is known, once per record.
 		 *
 		 * @param {string} uuid The record's uuid or ''.
-		 * @spec openspec/changes/ai-chat-opens-the-subject-session/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
+		 * @spec openspec/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
 		 */
 		subjectUuid(uuid) {
 			if (uuid !== '' && uuid !== this.openedSubjectUuid) {
