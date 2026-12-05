@@ -542,7 +542,7 @@
 			:mode="bulkEditMode"
 			:fields="bulkEditFields"
 			:schema="effectiveSchema"
-			:register="register"
+			:register="bulkRegisterRef"
 			:schemaRef="bulkSchemaRef"
 			:selectedIds="internalSelectedIds"
 			:query="allMatchingSelected ? allMatchingQuery : null"
@@ -10198,6 +10198,20 @@ export default {
 		 */
 		stripBulkActions() {
 			return this.builtinBulkEntries.length > 0 ? [...this.builtinBulkEntries, ...this.viewBulkActions] : this.viewBulkActions
+		},
+
+		/**
+		 * The register a bulk job runs on: the page's, else the selected rows' own `@self.register`
+		 * (a host-managed list that passes rows but no register).
+		 *
+		 * @return {string|number}
+		 */
+		bulkRegisterRef() {
+			if (this.register) {
+				return this.register
+			}
+			const row = (this.selectedObjects || []).find((r) => r && r['@self'] && r['@self'].register)
+			return row ? row['@self'].register : ''
 		},
 
 		/**
