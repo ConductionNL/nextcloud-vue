@@ -7,10 +7,7 @@
 the top of the screen when the resolved environment is `development`, `test`
 or `acceptance`. The banner SHALL show the environment's name in words, use a
 colour per environment from CSS variables, carry `role="note"` with an
-accessible name, and SHALL NOT offer a close action. The document title SHALL
-be prefixed with `[DEV]`, `[TEST]` or `[ACC]` while the banner shows.
-`production`, an unknown value or no value SHALL render nothing and leave the
-title unchanged.
+accessible name, and SHALL NOT offer a close action.
 
 #### Scenario: an acceptance instance says so
 @e2e exclude Library-level mount: tests/components/CnAppRootEnvironment.spec.js mounts CnAppRoot with an acceptance organisation
@@ -18,17 +15,22 @@ title unchanged.
 - **WHEN** any page renders
 - **THEN** a banner reading "Acceptance environment" sits at the top with no close button, and the tab title starts with `[ACC]`
 
-#### Scenario: production shows nothing
-@e2e exclude Library-level mount: tests/components/CnAppRootEnvironment.spec.js
-- **GIVEN** an active organisation with `environment` `production`
-- **WHEN** the app renders
-- **THEN** no banner exists in the DOM and the title has no prefix
-
 #### Scenario: the admin settings say it too
 @e2e exclude Library-level mount: tests/components/CnAdminSettingsShell.spec.js
 - **GIVEN** an admin settings page on `CnAdminSettingsShell` in a test environment
 - **WHEN** it renders
 - **THEN** it shows the "Test environment" banner
+
+### Requirement: The tab title carries a marked environment, production carries nothing
+The document title SHALL be prefixed with `[DEV]`, `[TEST]` or `[ACC]` while
+the banner shows. `production`, an unknown value or no value SHALL render no
+banner and leave the title unchanged.
+
+#### Scenario: production shows nothing
+@e2e exclude Library-level mount: tests/components/CnAppRootEnvironment.spec.js
+- **GIVEN** an active organisation with `environment` `production`
+- **WHEN** the app renders
+- **THEN** no banner exists in the DOM and the title has no prefix
 
 ### Requirement: The environment is resolved from the app, then the organisation, never guessed
 The environment SHALL be the `environment` prop when it is one of

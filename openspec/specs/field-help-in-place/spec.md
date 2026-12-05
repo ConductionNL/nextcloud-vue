@@ -1,6 +1,10 @@
-# Spec: Field help in place
+# field-help-in-place Specification
 
-## ADDED Requirements
+## Purpose
+
+Let a schema author's `x-help` explanation open in place beside the field, through an accessible toggletip, in every form the library draws.
+
+## Requirements
 
 ### Requirement: A schema property carries an explanation separate from its description
 `fieldsFromSchema()` SHALL read a property's `x-help`, a string or a map of
@@ -25,17 +29,20 @@ SHALL be unchanged.
 ### Requirement: Every field with help offers a toggletip that opens it in place
 `CnFieldHelper` SHALL render a button when `help` or `more` is present, named
 "About {label}" through its accessible name, with `aria-expanded`. Enter,
-Space and a click SHALL toggle it; Escape SHALL close it and return focus to
-the button. The opened text SHALL be `help`, followed by `more` when both are
-present, rendered as text and announced through a polite live region. The
-button SHALL stay available while the field shows an error. Without `help`
-and `more`, the component SHALL render exactly as before.
+Space and a click SHALL toggle it; Escape SHALL close it with focus on the
+button. Opening it SHALL NOT move focus. The opened text SHALL be `help`,
+followed by `more` when both are present, rendered as text and announced
+through a polite live region.
 
 #### Scenario: an officer opens the explanation with the keyboard
-@e2e exclude Component contract: tests/components/CnFieldHelper.spec.js, plus the axe check in tests/components/CnFormDialog.spec.js
+@e2e exclude Component contract: tests/components/CnFieldHelper.spec.js, plus the axe checks in tests/a11y/CnFieldHelper.a11y.spec.js (closed, opened, in error)
 - **GIVEN** a form field "Woo category" with help text
 - **WHEN** the officer tabs to "About Woo category" and presses Enter
 - **THEN** the explanation opens next to the field, `aria-expanded` is true, the text is announced, and Escape closes it with focus back on the button
+
+### Requirement: Help stays reachable in error and changes nothing without it
+The button SHALL stay available while the field shows an error. Without `help`
+and `more`, the component SHALL render exactly as before.
 
 #### Scenario: help stays reachable when the field is in error
 @e2e exclude Component contract: tests/components/CnFieldHelper.spec.js
