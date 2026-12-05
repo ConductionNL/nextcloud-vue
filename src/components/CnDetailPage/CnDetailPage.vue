@@ -3493,8 +3493,9 @@ export default {
 		 * transition actions joins this record's header actions (manifest
 		 * `config.transitionActionsFrom`, e.g.
 		 * `@context.caseType.transitionActions`). Each entry is
-		 * `{ id, label, to | transition, reason?, icon?, successMessage? }`
-		 * and becomes a header action of type `transition`; nothing else the
+		 * `{ id, label, to | transition, reason?, icon?, successMessage?, variant? }`
+		 * (`variant` styles its button like any header action's, e.g.
+		 * `error-outline` for a refusal) and becomes a header action of type `transition`; nothing else the
 		 * data says becomes an action. A transition action is offered only
 		 * while OpenRegister's `/available-actions` offers its move, and the
 		 * move goes through the same transition endpoint a stage click uses,
@@ -4736,6 +4737,7 @@ export default {
 					...(typeof entry.icon === 'string' && entry.icon !== '' ? { icon: entry.icon } : {}),
 					...(typeof entry.successMessage === 'string' ? { successMessage: entry.successMessage } : {}),
 					...(typeof entry.group === 'string' ? { group: entry.group } : {}),
+					...(typeof entry.variant === 'string' && entry.variant !== '' ? { variant: entry.variant } : {}),
 				}))
 		},
 
