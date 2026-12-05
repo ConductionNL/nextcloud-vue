@@ -116,7 +116,7 @@ function joinList(items) {
  * own words: the card uses that noun, through the host translate, instead of
  * the one the leaf reports (DqZaak "Leges en betalingen" for the finance leaf).
  *
- * @spec openspec/changes/linked-integrations-card/specs/linked-integrations-card/spec.md#requirement-one-card-lists-the-linked-integrations-of-a-record
+ * @spec openspec/specs/linked-integrations-card/spec.md#requirement-one-card-lists-the-linked-integrations-of-a-record
  */
 export default {
 	name: 'CnLinkedWidget',
@@ -273,7 +273,7 @@ export default {
 		 * no line under it reads as broken. '' while a leaf is still reading.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/linked-integrations-card/specs/linked-integrations-card/spec.md#requirement-one-card-lists-the-linked-integrations-of-a-record
+		 * @spec openspec/specs/linked-integrations-card/spec.md#requirement-one-card-lists-the-linked-integrations-of-a-record
 		 */
 		nothingLine() {
 			const text = this.content && this.content.emptyText
