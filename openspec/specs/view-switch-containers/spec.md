@@ -177,3 +177,14 @@ region SHALL show an empty state with a sentence: the view's `emptyText`, else
 - **GIVEN** a view `team` with no widgets
 - **WHEN** the user chooses it
 - **THEN** the region shows "This view has no widgets yet." and no grid
+
+### Requirement: The page title follows the open view
+
+When the open view of a dashboard declares a `title`, CnDashboardPage SHALL render that title, translated, as the page
+heading. A view without a `title` SHALL leave the page's own title.
+
+#### Scenario: My team
+
+- **GIVEN** views "My work" and "My team" with title "Team work" translated as "Mijn team"
+- **WHEN** the "My team" view is open
+- **THEN** the page heading reads "Mijn team"
