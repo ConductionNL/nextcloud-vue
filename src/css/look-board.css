@@ -5207,7 +5207,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-save
 
 /* Action tiles: 10px from the icon to a 14px label at normal leading, so a
    tile is 97px high as the boards draw it (PqWerkplekKlant "Snelle acties").
-   @spec openspec/changes/board-action-tiles-as-drawn/specs/board-action-tiles-as-drawn/spec.md */
+   @spec openspec/specs/board-action-tiles-as-drawn/spec.md */
 .cn-look-board .cn-action-tiles .cn-action-tiles__tile:not(.cn-look-nextcloud *) {
 	gap: 10px;
 }
