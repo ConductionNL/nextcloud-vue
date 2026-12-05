@@ -54,10 +54,16 @@
       both empty states; run deep link, fallback, history rows, inert; both
       reads polled with a subject, one without.
 - [x] 7.2 The existing `CnFlowRunsWidget.spec.js` passes unmodified.
-- [ ] 7.3 Playwright coverage for the two `@e2e` scenarios (the case detail
+- [x] 7.3 Playwright coverage for the two `@e2e` scenarios (the case detail
       widget lists only the case's own runs; a finished flow appears in the
       case detail's run history). Blocked on the openregister implementation
-      of `flow-runs-subject-scope`: both need the server-side reads to exist. — not run: needs a live instance
+      of `flow-runs-subject-scope`: both need the server-side reads to exist.
+      > 5 Dec 2026 (dossiq-2 overflow): `e2e/flow-runs-subject.e2e.js` on the harness `?flowrunssubject=1`
+      > (`FlowRunsSubjectHarness.vue`: `subject: '@objectId'`, the case provided as `cnObjectContext`). The routes play
+      > OpenRegister's active and completed reads (flow-runs-subject-scope, merged on openregister main) and answer only
+      > the runs of the subject the request names. 2 passed: only the case's own live run is listed and both reads carry
+      > the page's object id; the finished run sits under Earlier runs as a terminal row, the live run outside it.
+      > Mutation (the active read without `subject`): both fail.
 
 ## Acceptance criteria
 
