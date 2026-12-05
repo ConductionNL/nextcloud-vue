@@ -497,3 +497,11 @@ An action in `actions` or `emptyActions` MAY declare `requires: "update"`. The c
 @e2e exclude the scope is mocked; asserted by tests/components/CnFactsWidgetTermCard.spec.js.
 - **WHEN** a user whose scope on pipelinq/ticket holds only read opens a request
 - **THEN** neither "Termijn instellen" nor "Bestaande zaak koppelen" is drawn
+
+### Requirement: A facts entry can write a moment as today's time or its date
+
+With `format: "today-time"`, a facts entry MUST write a moment from today as its time ("10:24") and a moment on another day as its board date.
+
+#### Scenario: A lookup this morning
+- GIVEN a client verified in the BRP today at 10:24
+- THEN "Bron" reads "BRP, opgezocht 10:24, vastgelegd"
