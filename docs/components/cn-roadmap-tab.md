@@ -25,7 +25,7 @@ The `labels` filter is hardcoded per design D23 in the openregister change.
 
 ## Reference
 
-- Spec: `openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md`
+- Spec: `openspec/specs/features-roadmap-component/spec.md`
   → Requirement "CnRoadmapTab"
 - Implementation: [src/components/CnRoadmapTab/CnRoadmapTab.vue](../../src/components/CnRoadmapTab/CnRoadmapTab.vue)
 

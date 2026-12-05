@@ -28,7 +28,7 @@ OpenRegister's `github-issue-proxy` capability (see
 
 ## Reference
 
-- Spec: `openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md`
+- Spec: `openspec/specs/features-roadmap-component/spec.md`
   → Requirement "CnFeaturesAndRoadmapLink"
 - Implementation: [src/components/CnFeaturesAndRoadmapLink/CnFeaturesAndRoadmapLink.vue](../../src/components/CnFeaturesAndRoadmapLink/CnFeaturesAndRoadmapLink.vue)
 

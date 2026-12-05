@@ -10,7 +10,7 @@
  * rendering path. If one of these tests starts allowing a tag/attribute through,
  * we've regressed the strict allowlist.
  *
- * @spec openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md
+ * @spec openspec/specs/features-roadmap-component/spec.md
  *       (requirement "SAFE_MARKDOWN_DOMPURIFY_CONFIG", scenario "XSS vectors stripped")
  */
 
