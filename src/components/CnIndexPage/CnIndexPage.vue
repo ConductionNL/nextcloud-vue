@@ -2930,7 +2930,7 @@ export default {
 		 * 14px weight 600 name in the main ink. The row stays clickable. The
 		 * Nextcloud look ignores it. Maps to CnDataTable `rowTitle`.
 		 *
-		 * @spec openspec/changes/screens-table-rows-parity/specs/index-list-board-look/spec.md#requirement-a-row-title-can-be-plain-text
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-row-title-can-be-plain-text
 		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-an-index-list-takes-every-title-look-the-table-draws
 		 */
 		rowTitle: {
@@ -4784,7 +4784,7 @@ export default {
 		 * Types resolve like dashboard widgets: the app registry, then the
 		 * dashboard catalog. Empty by default.
 		 *
-		 * @spec openspec/changes/screens-index-stat-row/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-stat-row-above-the-list
+		 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-stat-row-above-the-list
 		 * @type {Array<object>}
 		 */
 		statRow: {
@@ -4798,7 +4798,7 @@ export default {
 		 * drawn in a 300px column right of the toolbar and the list. Empty
 		 * by default; below 1024px the column moves above the list.
 		 *
-		 * @spec openspec/changes/screens-index-stat-row/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-side-panel-beside-the-list
+		 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-side-panel-beside-the-list
 		 * @type {Array<object>}
 		 */
 		sidePanel: {
@@ -5997,7 +5997,7 @@ export default {
 		/**
 		 * Whether the page draws cards beside its list (`sidePanel`).
 		 *
-		 * @spec openspec/changes/screens-index-stat-row/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-side-panel-beside-the-list
+		 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-side-panel-beside-the-list
 		 * @return {boolean}
 		 */
 		hasSidePanel() {

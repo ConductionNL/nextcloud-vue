@@ -6,7 +6,7 @@
  * text without an underline (PqTickets). The default and the Nextcloud look
  * render as before.
  *
- * @spec openspec/changes/screens-table-rows-parity/specs/index-list-board-look/spec.md#requirement-a-row-title-can-be-plain-text
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-row-title-can-be-plain-text
  * @spec openspec/specs/board-log-table-plain-cells/spec.md#requirement-a-tables-title-column-can-read-as-plain-text
  */
 const { mount } = require('@vue/test-utils')

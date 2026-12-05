@@ -9,4 +9,4 @@
 - [x] Test: e2e at 1440px (fits, menus inside, funnels inside, first column wider, values cut) with a control without the look; fails without the CSS (table 1596px in a 1118px card); unit test for the header class
 
 ### Task 2: Live check
-- [ ] Pixel diff PqTickets on :8080 (not run: the app runs the released package)
+- [x] Pixel diff PqTickets on :8080 (live NC34 + PG16, nextcloud-vue 2.312.0-dev.22, 5 Dec 2026), pipelinq#4665: table 1102px in a 1102px card, `table-layout: fixed`, first data column 18%, 16 cells cut with an ellipsis, all 8 headers and their filter buttons inside the card; side by side with the board the columns, padding and plain titles match. The board names Prioriteit and Categorie columns pipelinq's simple structure does not declare (app configuration, not this change).

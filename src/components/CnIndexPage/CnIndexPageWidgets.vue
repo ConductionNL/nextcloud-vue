@@ -123,7 +123,7 @@ export default {
 		/**
 		 * The renderable entries, in the listed order.
 		 *
-		 * @spec openspec/changes/screens-index-stat-row/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-stat-row-above-the-list
+		 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-stat-row-above-the-list
 		 * @return {Array<{id: string, type: string, title: string, content: object, headerLink: (object|null), renderer: object}>}
 		 */
 		entries() {
