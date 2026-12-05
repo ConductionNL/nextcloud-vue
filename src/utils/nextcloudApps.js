@@ -30,7 +30,7 @@ export function pageNavigationEntries() {
 	if (typeof document === 'undefined' || !document.body || document.body.id !== 'body-user') {
 		return null
 	}
-	let entries = null
+	let entries
 	try {
 		entries = loadState('core', 'apps', null)
 	} catch {
