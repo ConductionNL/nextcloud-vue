@@ -154,7 +154,7 @@ export function changeNote(entry, rule) {
  * @param {{[key: string]: string|Array<{when?: object, text: string}>}|null} labels The labels.
  * @param {object|null} [object] The record a label's condition reads.
  * @return {string|null} The label, or null.
- * @spec openspec/changes/audit-label-when/specs/audit-trail/spec.md#requirement-an-action-label-can-depend-on-the-record
+ * @spec openspec/specs/audit-trail/spec.md#requirement-an-action-label-can-depend-on-the-record
  * @spec openspec/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
  */
 export function actionLabelFor(entry, labels, object = null) {

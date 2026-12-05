@@ -148,3 +148,15 @@ with nothing when the entry recorded no such scalar value.
 - GIVEN an entry `dossiq.case.access-purpose` that recorded `purpose: handling`
 - WHEN the labels are `{ "dossiq.case.access-purpose": "Opened, purpose {changed.purpose}" }` and `valueLabels` `{ purpose: { handling: "handling the case" } }`
 - THEN the row reads "Opened, purpose handling the case"
+
+### Requirement: An action label can depend on the record
+
+An `actionLabels` value that is a list of `{ when?, text }` SHALL give the text of the first entry whose local
+visibleWhen condition holds for the record, an entry without `when` always holding. When none holds the entry SHALL be
+worded as without a label.
+
+#### Scenario: An event without a campaign
+
+- **GIVEN** the labels "Event created in campaign {object.campaign}" when `campaign` is not empty, else "Event created"
+- **WHEN** the history words the creation of an event without a campaign
+- **THEN** it reads "Event created"
