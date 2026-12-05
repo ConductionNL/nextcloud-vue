@@ -1,5 +1,8 @@
 {
   "translations": {
+    "Lock note": "Notitie vergrendelen",
+    "Locked by {name}": "Vergrendeld door {name}",
+    "The note could not be locked": "De notitie kon niet worden vergrendeld",
     "Turn parts of the app on or off for this installation": "Zet onderdelen per installatie aan of uit",
     "Could not save the features": "De functies konden niet worden opgeslagen",
     "Locked: needs the right {right}": "Vergrendeld: vraagt het recht {right}",
