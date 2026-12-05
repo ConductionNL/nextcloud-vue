@@ -426,6 +426,11 @@ export interface TManifest {
 	deepLinks?: TManifestDeepLink[]
 	/** External-provider credentials via the OpenRegister broker. */
 	credentials?: TManifestCredential[]
+	/**
+	 * Connector adapters this app ships (ADR-024), one entry per adapter. Read by
+	 * the app's own backend, not by the Vue renderer.
+	 */
+	connectors?: Array<Record<string, unknown>>
 	/** Declarative scheduled tasks (apphost-scheduling) reconciled into Integriq jobs. */
 	schedules?: TManifestSchedule[]
 	/**
