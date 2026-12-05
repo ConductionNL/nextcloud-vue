@@ -822,7 +822,7 @@ export default {
 		/**
 		 * The items of a checks field, from `options` or the record's `itemsPath`.
 		 *
-		 * @spec openspec/changes/action-dialog-checks-cards/specs/action-dialog-checks-cards/spec.md#requirement-a-field-ticks-several-items
+		 * @spec openspec/specs/action-dialog-checks-cards/spec.md#requirement-a-field-ticks-several-items
 		 * @param {object} field The field.
 		 * @return {Array<{value: string, label: string, secondary: string}>}
 		 */
@@ -844,7 +844,7 @@ export default {
 		 * The ticked values of a checks field: what the reader ticked, else its
 		 * `default`, a list or "all".
 		 *
-		 * @spec openspec/changes/action-dialog-checks-cards/specs/action-dialog-checks-cards/spec.md#requirement-a-field-ticks-several-items
+		 * @spec openspec/specs/action-dialog-checks-cards/spec.md#requirement-a-field-ticks-several-items
 		 * @param {object} field The field.
 		 * @return {Array<string>}
 		 */
@@ -874,7 +874,7 @@ export default {
 		/**
 		 * The options of a cards field, through the host translate.
 		 *
-		 * @spec openspec/changes/action-dialog-checks-cards/specs/action-dialog-checks-cards/spec.md#requirement-a-field-offers-one-choice-as-cards
+		 * @spec openspec/specs/action-dialog-checks-cards/spec.md#requirement-a-field-offers-one-choice-as-cards
 		 * @param {object} field The field.
 		 * @return {Array<object>}
 		 */
