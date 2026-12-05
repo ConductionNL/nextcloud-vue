@@ -2,7 +2,7 @@
 
 **Status**: implemented
 **Scope**: nextcloud-vue
-**Archived changes**: [admin-settings-lazy-tabs](../../changes/archive/2026-12-05-admin-settings-lazy-tabs/), [admin-settings-tabs](../../changes/archive/2026-12-05-admin-settings-tabs/)
+**Archived changes**: [admin-settings-lazy-tabs](../../changes/archive/2026-12-05-admin-settings-lazy-tabs/), [admin-settings-tabs](../../changes/archive/2026-12-05-admin-settings-tabs/), [admin-settings-underline-tabs](../../changes/archive/2026-12-05-admin-settings-underline-tabs/), [admin-shell-formatters](../../changes/archive/2026-12-05-admin-shell-formatters/), [admin-shell-provides-its-look](../../changes/archive/2026-12-05-admin-shell-provides-its-look/), [admin-shell-registers-catalogue](../../changes/archive/2026-12-05-admin-shell-registers-catalogue/), [admin-shell-remembers-tab](../../changes/archive/2026-12-05-admin-shell-remembers-tab/), [admin-shell-sub-tabs](../../changes/archive/2026-12-05-admin-shell-sub-tabs/), [admin-shell-support-end](../../changes/archive/2026-12-05-admin-shell-support-end/)
 
 ## Purpose
 
@@ -53,3 +53,101 @@ unmount it when another tab opens. Without `lazyTabs` it SHALL keep every panel 
 - **GIVEN** the address `/settings/admin/shillinq?tab=velden`
 - **WHEN** the page loads
 - **THEN** Verplichte velden is the open tab
+
+### Requirement: The admin shell can draw an underline tab strip
+
+`CnTabs` SHALL accept `variant: "underline"`, drawing each tab as a label without a fill or a frame on the strip's rule, 44px high, with a 3px bottom border that is the primary colour on the open tab and transparent on the others, the open tab bold. The strip SHALL wrap onto a further row instead of scrolling. `CnAdminSettingsShell` SHALL accept `tabsVariant` (`line` or `underline`, default `line`) and pass it to its strip as `variant`. Without `tabsVariant` the shell SHALL draw the folder strip as before. Roles, keyboard behaviour, the address and the first-tab chrome SHALL be the same in both.
+
+#### Scenario: Launchpad's admin page with an underline strip
+
+- **GIVEN** a shell with `tabsVariant: "underline"` and tabs Algemeen, Sjablonen and Delen
+- **THEN** the open tab Algemeen has a 3px primary bottom border and no fill, and Sjablonen has a transparent bottom border
+- **WHEN** the reader presses ArrowRight on the open tab
+- **THEN** Sjablonen is open and underlined, and the address reads `?tab=sjablonen`
+
+#### Scenario: The default stays folder tabs
+
+- **GIVEN** a shell with `tabs` and no `tabsVariant`
+- **THEN** the strip is the folder strip it drew before
+
+### Requirement: The admin shell provides the cell formatters
+
+`CnAdminSettingsShell` SHALL provide `cnFormatters` to everything inside it: the built-in formatters, overridden by an ancestor's `cnFormatters` when one is provided, overridden by the shell's `formatters` prop. A formatter id a column names SHALL then resolve on an admin page that no `CnAppRoot` wraps.
+
+#### Scenario: A relative date on an admin page
+
+- GIVEN an admin page with a table column `formatter: "relativeDate"` and no `CnAppRoot`
+- WHEN the shell renders the column
+- THEN the cell resolves `relativeDate` from the shell's `cnFormatters`, not the raw ISO value
+
+#### Scenario: The app's own formatter
+
+- GIVEN `formatters: { caseTypeTitles: fn }` on the shell
+- THEN `cnFormatters.caseTypeTitles` is that function, and the built-ins stay available
+
+### Requirement: The admin settings shell hands its look to what it holds
+
+CnAdminSettingsShell SHALL provide the look it resolves (its own `look` prop, else the injected `cnLook`, else `nextcloud`) as `cnLook`, so its CnVersionInfoCard and any component in its slots that follows `cnLook` SHALL draw in the shell's look without the app providing one.
+
+#### Scenario: An admin page with no CnAppRoot
+
+- **GIVEN** an admin settings page with no CnAppRoot, and CnAdminSettingsShell told `look: "board"`
+- **WHEN** the shell renders its version card
+- **THEN** the version card draws the board facts and footer
+
+#### Scenario: No look
+
+- **GIVEN** CnAdminSettingsShell with no `look` and no provided `cnLook`
+- **WHEN** it renders
+- **THEN** the version card draws the Nextcloud look, as before
+
+### Requirement: An admin page reads in the user's language without the app registering
+
+CnAdminSettingsShell and CnVersionInfoCard SHALL register the library's translation catalogue for the current language
+when the page has not registered it yet. A page that already registered it SHALL not register it again.
+
+#### Scenario: A Dutch admin page whose entry never registered the catalogue
+
+- **GIVEN** a Dutch user and an admin entry that never calls `registerTranslations()`
+- **WHEN** the shell and its version card render
+- **THEN** the version card reads "Naam van de app", "Bijgewerkt" and the footer "Ondersteuning"
+
+### Requirement: The admin shell can remember the last tab
+
+With `tabStorageKey`, CnAdminSettingsShell SHALL store the id of each tab the reader opens under that key, and SHALL open
+on the stored tab when the address names no tab. A tab named in the address SHALL win. Without `tabStorageKey` the
+shell SHALL store and read nothing. A shell that opens on a tab other than the first SHALL emit `tab-change` with
+that tab's id once when it mounts.
+
+#### Scenario: Back on the admin page
+
+- **GIVEN** an administrator opened the "Sharing" tab last time
+- **WHEN** they open the admin page without `?tab=`
+- **THEN** the "Sharing" tab is open
+
+### Requirement: A tab can hold its own tab strip
+
+When a shell tab declares `tabs`, `CnAdminSettingsShell` SHALL draw a second tab strip in that tab's panel, after its `tab-<id>` slot, with each tab's label and count, in the shell's look and variant, named after the tab. Each inner panel SHALL be the `tab-<id>-<subId>` slot. The first inner tab SHALL be open unless the address names another (`?<subTabQueryKey>=<subId>`); opening one SHALL write it to the address and emit `sub-tab-change` with both ids. With `lazyTabs` only the open inner panel SHALL be mounted. A tab without `tabs` SHALL render as before.
+
+#### Scenario: Klantportaal
+
+- **GIVEN** the tab Klantportaal with inner tabs Portalen (3) and Auditlog (1284)
+- **WHEN** the administrator opens Auditlog
+- **THEN** the address reads `?tab=portal&subtab=audit` and a reload opens Auditlog again
+
+### Requirement: Support can be its own card at the end
+
+With `supportPosition: "end"` `CnAdminSettingsShell` SHALL draw the support and SLA lines as a wide settings card after every other section of the first tab, and SHALL NOT draw them in the version card. In the board look that card SHALL be one row: the title, then the lines, wrapping in a narrow window. With the default `card`, or `showSupport` false, the page SHALL render as before.
+
+#### Scenario: Pipelinq's admin page
+
+- **GIVEN** the shell in the board look with `supportPosition: "end"`
+- **THEN** the last card reads "Ondersteuning", the support address and the SLA address, across the full width
+
+### Requirement: The board version card draws the configured version
+
+In the board look `CnVersionInfoCard` SHALL always draw the "Configured version" row, reading the configured version or "Unknown" when the app passes none. The default look SHALL draw the row only for a value.
+
+#### Scenario: No configured version passed
+
+- **THEN** the board version card reads "Ingestelde versie: Onbekend"

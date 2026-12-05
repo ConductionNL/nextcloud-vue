@@ -2438,7 +2438,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 /* The support card at the end of an admin page (`supportPosition: "end"`,
    board PqBeheer): one row, the title then the lines, wrapping in a narrow
    window, with less padding than a settings card.
-   @spec openspec/changes/admin-shell-support-end/specs/settings-board-look/spec.md#requirement-support-can-be-its-own-card-at-the-end */
+   @spec openspec/specs/settings-board-look/spec.md#requirement-support-can-be-its-own-card-at-the-end */
 .cn-look-board .settings-section.cn-admin-settings-shell__support:not(.cn-look-nextcloud *) {
 	flex-direction: row !important;
 	flex-wrap: wrap;

@@ -597,7 +597,7 @@ export default {
 		 * The query parameter that holds the open tab inside the open tab
 		 * (`tabs[].tabs`).
 		 *
-		 * @spec openspec/changes/admin-shell-sub-tabs/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
 		 */
 		subTabQueryKey: {
 			type: String,
@@ -609,7 +609,7 @@ export default {
 		 * opened tab, so the page opens on it again when the address names no
 		 * tab. Empty (the default) remembers nothing. The address still wins.
 		 *
-		 * @spec openspec/changes/admin-shell-remembers-tab/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
 		 */
 		tabStorageKey: {
 			type: String,
@@ -635,7 +635,7 @@ export default {
 		 * with the open one underlined (board LpBeheerAlgemeen).
 		 *
 		 * @type {'line'|'underline'}
-		 * @spec openspec/changes/admin-settings-underline-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-an-underline-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-an-underline-tab-strip
 		 */
 		tabsVariant: {
 			type: String,
@@ -816,7 +816,7 @@ export default {
 		 * default), or `end`, as their own wide card after everything else on
 		 * the first tab (board PqBeheer).
 		 *
-		 * @spec openspec/changes/admin-shell-support-end/specs/settings-board-look/spec.md#requirement-support-can-be-its-own-card-at-the-end
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-support-can-be-its-own-card-at-the-end
 		 */
 		supportPosition: {
 			type: String,
@@ -997,7 +997,7 @@ export default {
 		 * not empty.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/admin-shell-empty-tab-gap/specs/admin-shell-empty-tab-gap/spec.md#requirement-a-tab-without-a-panel-adds-no-space-under-the-strip
+		 * @spec openspec/specs/admin-shell-empty-tab-gap/spec.md#requirement-a-tab-without-a-panel-adds-no-space-under-the-strip
 		 */
 		openPanelIsEmpty() {
 			const open = this.tabItems.find((tab) => tab.id === this.activeTabId)
@@ -1152,7 +1152,7 @@ export default {
 	 * or remembered) tells the app once, as a click would, so a breadcrumb or
 	 * title that follows the tab is right from the first paint.
 	 *
-	 * @spec openspec/changes/admin-shell-remembers-tab/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
+	 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
 	 */
 	mounted() {
 		if (this.tabItems.length > 0 && this.activeTabId !== this.tabItems[0].id) {
@@ -1218,7 +1218,7 @@ export default {
 		 *
 		 * @param {object} tab A declared tab.
 		 * @return {Array<{id: string, label: string, count: (number|null)}>}
-		 * @spec openspec/changes/admin-shell-sub-tabs/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
 		 */
 		subTabItems(tab) {
 			return (Array.isArray(tab.tabs) ? tab.tabs : [])
@@ -1245,7 +1245,7 @@ export default {
 		 * @param {object} tab The resolved tab.
 		 * @param {number} index The index of the tab opened inside it.
 		 * @return {void}
-		 * @spec openspec/changes/admin-shell-sub-tabs/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
 		 */
 		onSubTabIndex(tab, index) {
 			const sub = tab.tabs[index]

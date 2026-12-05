@@ -2730,7 +2730,7 @@ export default {
 		 * it the cell shows `0` as before. Otherwise the row's value of the
 		 * column's `valueField` (else its key) via `getCellValue`.
 		 *
-		 * @spec openspec/changes/aggregate-zero-label/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
+		 * @spec openspec/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
 		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-column-can-show-one-field-and-sort-on-another
 		 * @param {object} row The row data.
 		 * @param {object} col The column definition.
@@ -2925,7 +2925,7 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/masked-formatter-max-aggregate/specs/index-page/spec.md#requirement-a-column-aggregate-can-take-the-highest-value
-		 * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
 		 */
 		async loadAggregates() {
 			const aggCols = this.effectiveColumns.filter((c) => c && c.aggregate && (isEndpointAggregate(c) || c.aggregate.op === 'count' || ((c.aggregate.op === 'max' || c.aggregate.op === 'list') && c.aggregate.field)))
@@ -2980,7 +2980,7 @@ export default {
 		 *
 		 * @param {object} col The column.
 		 * @return {boolean} True when the column is not drawn.
-		 * @spec openspec/changes/aggregate-from-endpoint/specs/cn-data-table/spec.md
+		 * @spec openspec/specs/cn-data-table/spec.md
 		 */
 		isAggregateHidden(col) {
 			const agg = col && typeof col === 'object' ? col.aggregate : null
@@ -3004,7 +3004,7 @@ export default {
 		 * @param {Map<string, object>} next The values being built, by row then column.
 		 * @param {number} id The batch id, to drop a stale answer.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/aggregate-from-endpoint/specs/cn-data-table/spec.md
+		 * @spec openspec/specs/cn-data-table/spec.md
 		 */
 		async loadEndpointAggregate(col, next, id) {
 			const agg = col.aggregate

@@ -4,6 +4,8 @@ status: reviewed
 
 # CnIndexPage
 
+**Archived changes**: [aggregate-list-op](../../changes/archive/2026-12-05-aggregate-list-op/)
+
 ## Purpose
 
 CnIndexPage is the top-level, schema-driven index page component that assembles sub-components (CnPageHeader, CnActionsBar, CnDataTable, CnCardGrid, CnPagination, CnRowActions, CnMassActionBar, and all 7 dialog components) into a single zero-config page for listing, selecting, and managing objects. It serves as the primary entry point for all CRUD-oriented list views across Conduction apps (OpenRegister, Pipelinq, Dossiq, etc.), eliminating boilerplate by providing built-in pagination, sorting pass-through, dual view modes, three-level dialog overrides, mass actions, and optional store integration. When paired with the `useListView` composable, a consumer can render a fully functional index page with as few as 3 props.
@@ -1004,3 +1006,32 @@ shows that day's records in the table view.
 - GIVEN a day with 9 inspections and `maxEventsPerDay` 3
 - WHEN the user activates "+6"
 - THEN the page shows the table filtered to that day with all 9
+
+### Requirement: A column aggregate can list the related records
+
+`CnDataTable` SHALL render a column whose `aggregate` has `op: "list"` and a
+`field` as the `field` values of the related OpenRegister records, ordered by
+`aggregate.sort` (numeric values compared as numbers), empty values left out,
+joined by `aggregate.separator` (default `", "`). When `aggregate.where` holds
+exactly one `"@self.<path>"` value, the component SHALL read every visible row
+in one list request, with that key set to the list of the rows' values and
+`_limit` set to `aggregate.limit` (default 500), and SHALL split the answer
+per row on that key. Otherwise it SHALL read each row on its own. A row with no
+related record SHALL read as a `max` aggregate with no value does.
+
+#### Scenario: Steps of every case type in one request
+
+- **GIVEN** a column with `aggregate: { schema: "statusType", op: "list", field: "name", sort: "order", where: { caseType: "@self.id" } }`
+- **AND** the visible rows are case types t1, t2 and t3
+- **WHEN** the table loads its aggregates
+- **THEN** it sends one list request with `caseType` = [t1, t2, t3]
+- **AND** t1's cell reads its status names in `order`, joined by ", "
+- **AND** t3, which has no status types, reads "—"
+- @e2e exclude request shaping and value mapping, covered by `tests/utils/rowAggregateList.spec.js`
+
+#### Scenario: A filter without one row link
+
+- **GIVEN** a list aggregate whose `where` reads two row fields
+- **WHEN** the table loads its aggregates
+- **THEN** each row is read with its own list request
+- @e2e exclude request shaping, covered by `tests/utils/rowAggregateList.spec.js`
