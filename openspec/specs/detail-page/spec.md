@@ -653,3 +653,14 @@ The detail widget host SHALL draw a library widget whose registry entry owns its
 - **GIVEN** a tab stack whose first widget is `retention`
 - **WHEN** the tab opens
 - **THEN** the retention widget SHALL stand in a card without a second title row
+
+### Requirement: A side card can stand aside for a tab
+
+A side column entry with `notTabs` SHALL NOT show while one of those body tabs is open, and SHALL show beside every
+other tab (subject to `tabs` and `visibleWhen`). Edit mode SHALL show it.
+
+#### Scenario: DqZaakAssistent
+
+- **GIVEN** the generic case side cards declare `notTabs: ["ai-oversight"]`
+- **WHEN** the handler opens AI-toezicht
+- **THEN** the side column holds only the Assistent card
