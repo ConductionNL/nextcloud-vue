@@ -16,6 +16,7 @@ const { valid, errors } = validateManifest(manifest, options)
 |----------|------|-------------|
 | `manifest` | `object` | The manifest object to validate. |
 | `options.allowedTypes` | `Array<string>` | Optional. When provided, restricts allowed `pages[].type` values to this list (plus `'custom'`, which is always allowed). Useful in CI / build-time checks where the consumer's full `pageTypes` registry is known up front. When omitted, any non-empty string is accepted; the runtime renderer logs a warning for unknown types. |
+| `options.schemas` | `object` | Optional, v2 manifests only. The object schemas the pages read, keyed by schema slug or `register/schema` (that key wins). When a page's schema is supplied, a local-mode `visibleWhen` on a `tabs` widget tab must name a property of it (the first segment of a dotted path; `@`-names and `source` / `endpoint` conditions are not checked), else the error names the tab and the field. Pages whose schema is not supplied are not checked, since the manifest does not carry the object schema. |
 
 ## Return value
 
