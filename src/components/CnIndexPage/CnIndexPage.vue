@@ -9750,8 +9750,8 @@ export default {
 
 		/**
 		 * The header buttons in the order they render. Under the board look
-		 * the order is fixed whatever the manifest declares: export (Download),
-		 * the Actions menu, any other secondary button, the buildiq square,
+		 * the order is fixed whatever the manifest declares: the column
+		 * chooser (`columns`), export (Download), the Actions menu, any other secondary button, the buildiq square,
 		 * then the primary button. Without the look it is the declared order.
 		 *
 		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-index-header-reads-title-count-and-the-board-buttons
@@ -9765,6 +9765,10 @@ export default {
 			const rank = (button) => {
 				if (button.variant === 'primary') {
 					return 4
+				}
+				// The column chooser leads, before Export (board frankendesk/DqCases: Kolommen, Exporteren).
+				if (button.action === 'columns') {
+					return -1
 				}
 				if (button.action === 'export') {
 					return 0
