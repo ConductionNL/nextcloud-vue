@@ -497,7 +497,7 @@ An object property that is either there or not, such as a field rule's `conditio
 
 ### Rules between fields
 
-These keys let one field follow another. A condition takes the shapes `visibleWhen` takes (`{ field, equals }`, `notEquals`, `in`, `notIn`, `truthy`, `falsy`, `empty`, `notEmpty`), or `{ all: [...] }` and `{ any: [...] }` of them.
+These keys let one field follow another. A condition takes the shapes `visibleWhen` takes (`{ field, equals }`, `notEquals`, `in`, `notIn`, `truthy`, `falsy`, `empty`, `notEmpty`), the shared `{ field, op, value }` grammar of [CnFormPage](cn-form-page.md) and [visibleWhen](../utilities/visible-when.md) (`eq`, `neq`, `in`, `gt`, `gte`, `lt`, `lte`, `empty`, `notEmpty`, …), or `{ all: [...] }` and `{ any: [...] }` of them. Both forms decide a condition with the same predicate, so it means the same in a dialog and on a page.
 
 | Key | What it does |
 |-----|--------------|
@@ -525,6 +525,24 @@ A property form's choice list, as dossiq's property form has it:
 `optionsFrom` can follow another field: `@answer.<key>` in it is that field's value, and the source is read again when the value changes. `where` keeps the rows whose fields equal its values and `itemsPath` reads the options from a list in each row, so a property type's formats come from the vocabulary: `{ "url": "/apps/openregister/api/schemas/property-vocabulary", "responsePath": "types", "where": { "type": "@answer.propertyType" }, "itemsPath": "formats", "hideWhenEmpty": true }`. With `hideWhenEmpty` the field is left out while there are no options.
 
 `optionsFrom` takes a `groupField` too: the options of one group stay together, groups in the order they first appear, and each option shows its group before its label.
+
+### Conditions from the schema
+
+An administrator can set the same rules on the schema itself, without a manifest. `fieldsFromSchema` reads two property annotations into `visibleWhen` and `requiredWhen`:
+
+```json
+"complaintCategory": {
+  "type": "string",
+  "x-openregister-visible-when": { "field": "requestType", "op": "eq", "value": "Klacht" },
+  "x-openregister-required-when": { "field": "requestType", "op": "eq", "value": "Klacht" }
+}
+```
+
+The field shows only for a complaint and is required while it shows. A hidden field is dropped from the form data, so it is not sent. Only a local condition is read from a schema: one that names an `endpoint` or a `source` is ignored with a console warning, because a schema is data and must not make the form call a URL. A field override in the manifest wins over the annotation.
+
+The form checks required-when before sending; OpenRegister enforcing it on save is its own change. Until then, an administrator who needs the server to refuse uses `x-openregister-validations`. When OpenRegister refuses a save with such rule entries (`{ properties, message }`), `parseResponseError` puts each message under every property it names and keeps an entry that names none as the message above the form.
+
+`x-openregister-dependent-values` narrows a select to the values allowed for the controlling field's value, see [Fields the data decides](#fields-the-data-decides).
 
 ### `section`
 

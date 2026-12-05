@@ -12,8 +12,10 @@
   - The old condition shapes translate to the local predicate and every existing `fieldCondition` test still passes
   - A field hidden in the dialog is left out of the payload
   - Verify: jest
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq (overflow): `conditionHolds` decides `{ field, op, value }` through `evaluateVisibleWhenLocal`; the old shapes keep their own branch (no translation needed, every existing test green); `CnFormDialog.fieldVisible` now calls `shouldShow`, so `visibleFields` and `pruneHiddenFields` share one predicate.
+- [x] Test
+  tests/utils/schemaConditions.spec.js, tests/components/CnFormDialogConditions.spec.js (hidden category dropped by `updateField`); CnFormDialog*, CnFormSmallFeatures and tests/utils suites green.
 
 ### Task 2: Visible-when and required-when from the schema
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value`
@@ -22,11 +24,14 @@
   - `fieldsFromSchema` emits `visibleWhen` and `requiredWhen`; an `endpoint` or `source` from a schema is ignored with a warning
   - Required-when blocks sending while its condition holds, naming the field
   - Verify: jest; mutation check: dropping the schema mapping reddens the complaint scenario
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  `schemaConditionsOf` in `src/utils/schema.js` emits `visibleWhen` / `requiredWhen` only when declared; endpoint/source dropped with a warning (`isLocallyDecidableVisibleWhen`). CnFormPage: `isFieldRequired` and validation follow `requiredWhen` (`withConditionalRequired`).
+- [x] Test
+  jest: complaint scenario in both forms. Mutation check: removing `...schemaConditionsOf(prop, key)` reddens 5 of the 11 new tests (seen this run).
 
 ### Task 3: Dependent values
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values`
+  > 5 Dec, hermiq: the CnFormDialog half already exists (change form-dependent-values, `dependentValuesOf`, tests/components/CnFormDialogDependentValues.spec.js green). Open: the CnFormPage half.
 - **files**: `src/components/CnFormDialog/CnFormDialog.vue`, `src/components/CnFormPage/CnFormPage.vue`, `tests/components/CnFormDialogDependentValues.spec.js`
 - **acceptance_criteria**:
   - Options narrow to the `allowed` row; no row offers everything; a stale value is cleared
@@ -49,8 +54,10 @@
 - **acceptance_criteria**:
   - Entries with `properties` and `message` become field errors on each named property; others stay form-level
   - Verify: jest with a recorded OpenRegister refusal body
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  `ruleRefusals` in `src/utils/errors.js`; `parseResponseError` maps entries with `properties` + `message` to a field map, entries naming none become the form message.
+- [x] Test
+  tests/utils/errorsRuleRefusals.spec.js (recorded refusal shape from OpenRegister `AdministeredValidations`: severity, properties, message).
 
 ### Task 6: Show when and Required when in the schema editor
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code`
@@ -64,12 +71,14 @@
 
 ### Task 7: Root export and docs
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-the-local-predicate-is-exported-from-the-package-root`
+  > Test open (5 Dec, hermiq): `npm run check:docs` green (275/275 utilities); `check:public-safe` and `check:docs-fresh` not run yet; no rootExports test added yet.
 - **files**: `src/index.js`, `tests/packaging/rootExports.spec.js`, `docs/components/cn-form-dialog.md`, `docs/components/cn-form-page.md`
 - **acceptance_criteria**:
   - The root entry exports the two functions
   - Docs name both annotations, dependent values, `requiredFields`, and that enforcement of required-when is OpenRegister's
   - Verify: jest; `npm run check:public-safe`; `npm run check:docs`, `npm run check:docs-fresh`
-- [ ] Implement
+- [x] Implement
+  Root export of `evaluateVisibleWhenLocal` and `isLocallyDecidableVisibleWhen`; docs: cn-form-dialog "Conditions from the schema", cn-form-page requiredWhen, two utility pages.
 - [ ] Test
 
 ## Cross-project
