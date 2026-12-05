@@ -96,3 +96,19 @@ read, the token SHALL read the id.
 - **GIVEN** an event whose `campaign` is the id of the campaign "Warmtenet Oost 2026"
 - **WHEN** the history words its creation "Event created in campaign {object.campaign}" with `resolve.campaign`
 - **THEN** it reads "Event created in campaign Warmtenet Oost 2026"
+
+### Requirement: A list entry's value reads in words
+
+A `lists` entry SHALL accept `valueLabels` (`{ <value>: <label> }`). An entry whose `labelField` value is a key of
+`valueLabels` SHALL be labelled by that label. Any other entry SHALL keep its stored value as its label.
+
+#### Scenario: Board PqAfspraak
+
+- **GIVEN** a booking whose `statusHistory` holds `{ status: "confirmed", changedAt }`
+- **WHEN** the timeline lists it with `labelField: "status"` and `valueLabels: { "confirmed": "Status: Confirmed" }`
+- **THEN** the event reads "Status: Confirmed" (in Dutch "Status: Bevestigd")
+
+#### Scenario: A value without words
+
+- **GIVEN** the same list with an entry whose status is "no-show" and no `valueLabels` key for it
+- **THEN** the event reads "no-show"
