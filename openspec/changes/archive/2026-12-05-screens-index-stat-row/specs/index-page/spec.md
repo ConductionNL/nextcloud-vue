@@ -36,7 +36,7 @@ CnIndexPage SHALL read `sidePanel`, a list of widget definitions `{ id, type,
 title?, content, headerLink? }` (default empty), and SHALL draw them as an
 `aside` of titled cards (title through the host translate function, the
 `headerLink` in the card header, no Actions menu) in a 300px column right of
-the toolbar and the list, 20px from them, 16px between cards. Below 1024px
+the toolbar and the list, 20px from them, 16px between cards (20px under the board look, as boards PqQueue and DqTeamQueue draw it; see board-index-side-panel-cards). Below 1024px
 the column SHALL sit above the toolbar. Types SHALL resolve as for the stat
 row. Without `sidePanel` the page SHALL render as before.
 

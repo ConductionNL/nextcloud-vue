@@ -1074,7 +1074,7 @@ export default {
 		 * (DqZaaktypeStatussen). The row stays clickable either way. The
 		 * Nextcloud look ignores it.
 		 *
-		 * @spec openspec/changes/screens-table-rows-parity/specs/index-list-board-look/spec.md#requirement-a-row-title-can-be-plain-text
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-row-title-can-be-plain-text
 		 * @spec openspec/specs/board-log-table-plain-cells/spec.md#requirement-a-tables-title-column-can-read-as-plain-text
 		 */
 		rowTitle: {
