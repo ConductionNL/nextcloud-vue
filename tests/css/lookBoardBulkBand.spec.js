@@ -8,7 +8,7 @@
  * DqFilterInMenu). jsdom draws no layout, so the rules are read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-bulk-band-leading/specs/board-bulk-band-leading/spec.md#requirement-the-bulk-band-sets-its-lead-as-the-boards-do
+ * @spec openspec/specs/board-bulk-band-leading/spec.md#requirement-the-bulk-band-sets-its-lead-as-the-boards-do
  */
 const fs = require('fs')
 const path = require('path')
