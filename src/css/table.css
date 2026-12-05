@@ -1069,3 +1069,82 @@
 	}
 }
 
+
+/* stackOnNarrow: when the table's own box is under 600px (measured by
+   CnDataTable, class cn-data-table--narrow), each row is a card: the naming
+   cell as its heading, the other cells as label and value lines, selection
+   and row actions inside the card. Square on purpose: the selected row's
+   inset stripe stays straight. */
+.cn-data-table--narrow thead {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.cn-data-table--narrow,
+.cn-data-table--narrow tbody,
+.cn-data-table--narrow tr,
+.cn-data-table--narrow td {
+	display: block;
+	width: 100%;
+	min-width: 0;
+}
+
+.cn-data-table--narrow {
+	table-layout: auto;
+}
+
+.cn-data-table--narrow tr.cn-table-row {
+	position: relative;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.cn-data-table--narrow td,
+.cn-data-table--narrow td.cn-table-col--pinned {
+	position: static;
+	display: flex;
+	gap: 8px;
+	max-width: none !important;
+	padding: 4px 12px;
+	border: 0;
+	box-shadow: none;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	text-align: start;
+}
+
+.cn-data-table--narrow tr.cn-table-row--linked td.cn-table-col--checkbox,
+.cn-data-table--narrow td.cn-table-col--actions {
+	position: relative;
+	z-index: 1;
+}
+
+.cn-data-table--narrow td[data-label]::before {
+	content: attr(data-label);
+	flex: 0 0 40%;
+	color: var(--color-text-maxcontrast);
+	font-weight: 600;
+}
+
+.cn-data-table--narrow td.cn-table-col--title {
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.cn-data-table--narrow td.cn-table-col--title::before {
+	content: none;
+}
+
+.cn-data-table--narrow td.cn-table-col--checkbox,
+.cn-data-table--narrow td.cn-table-col--actions {
+	width: 100%;
+	justify-content: flex-start;
+}
+
+.cn-data-table--narrow td button,
+.cn-data-table--narrow td .button-vue {
+	min-height: 44px;
+}
