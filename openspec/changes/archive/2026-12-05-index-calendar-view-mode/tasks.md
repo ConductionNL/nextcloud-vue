@@ -43,4 +43,4 @@
   - A harness page switches to Calendar, moves a month, and opens an entry
   - Verify: `npm run check:docs`, `npm run check:docs-fresh`, `npm run test:e2e -- index-calendar-view`
 - [x] Implement
-- [ ] Test — not run: needs the harness and `npm run test:e2e`
+- [x] Test — 5 Dec 2026: `npx playwright test index-calendar-view` 1/1 on the Vite harness (`?indexcalendar=1`: the toggle switches the list to Calendar, Next month moves the month, and an entry click emits `row-click` with that record). `npm run check:docs` 0, `npm run check:docs-fresh` clean, `npm run check:a11y` 169/169. The harness page is not selectable: on a selectable page an entry click toggles selection as a table row click does, which the calendar has no checkbox to show.
