@@ -232,3 +232,12 @@ with the separator before it. A line whose every token is empty SHALL not be dra
 - GIVEN the template `{amount|currency:EUR} · {cashier|user} · {at|longdate} {at|time}` and no cashier
 - WHEN the header renders
 - THEN the line reads "€ 96,41 · 7 oktober 11.43"
+
+### Requirement: A template can write a date in full
+
+A template token `{path|fulldate}` SHALL write the date at `path` with its long weekday, day, long month and year in the user's language, with the first letter capitalised. A value that is not a date SHALL write nothing.
+
+#### Scenario: an event's start
+- GIVEN an event that starts on 12 November 2026 and a Dutch user
+- WHEN the header line `{startAt|fulldate}` is filled
+- THEN it reads "Donderdag 12 november 2026"
