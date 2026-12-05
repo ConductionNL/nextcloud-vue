@@ -3843,7 +3843,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
    (DqDagAfsluiten "Hoe dit werkt"), its blocks at the widget's size and a
    1.5 line height. CnTextWidget pads itself 16px inline and the theme sets
    every p at 15px, hence the !important.
-   @spec openspec/changes/board-dashboard-text-card/specs/board-dashboard-text-card/spec.md#requirement-a-board-dashboard-text-card-sits-at-the-card-inset-under-its-title */
+   @spec openspec/specs/board-dashboard-text-card/spec.md#requirement-a-board-dashboard-text-card-sits-at-the-card-inset-under-its-title */
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-widget-wrapper:not(.cn-widget-wrapper--borderless) .cn-text-widget {
 	margin-top: -2px;
 	padding: 0 var(--cn-board-dashboard-card-inset) 20px !important;
