@@ -27,3 +27,14 @@ In the board look a tree menu with `expandedByDefault` SHALL draw no carets, and
 
 - **WHEN** the catalogue's folder card draws its case type folders
 - **THEN** "Informatie" sits 28px in under "Zaaktypen" at 14px in the muted ink, with no caret beside "Zaaktypen"
+
+### Requirement: A menu item can show a count
+
+With `countFrom` a CnMenuWidget item SHALL show a count at the end of its tree row: a register schema's total for
+`{ register, schema, filter? }`, or for `{ url, responsePath? }` the endpoint's `total` when it answers one, else the
+number of rows at `responsePath`. A failed read SHALL draw no count.
+
+#### Scenario: DqCatalogus
+
+- **GIVEN** "Case types" with `countFrom: { register: "dossiq", schema: "caseType" }` and 14 case types
+- **THEN** the row reads "Zaaktypen 14"
