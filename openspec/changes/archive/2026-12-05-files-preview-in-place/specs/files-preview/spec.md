@@ -1,11 +1,5 @@
 # files-preview Specification
 
-**Status**: proposed
-**Scope**: nextcloud-vue
-**OpenSpec changes**:
-
-- [files-preview-in-place](../../)
-
 ## Purpose
 
 Every files component opens a file the same way, and data files are
