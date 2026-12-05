@@ -1571,6 +1571,7 @@
     "Schema {id}": "Schema {id}",
     "The registers could not be loaded: {reason}": "The registers could not be loaded: {reason}",
     "Address (by hand)": "Address (by hand)",
+    "Use my position": "Use my position",
     "Looking for your location…": "Looking for your location…",
     "No location found. You can carry on, or add the address by hand.": "No location found. You can carry on, or add the address by hand.",
     "Location is inaccurate (±{accuracy} m). Wait for a better signal or add the address by hand.": "Location is inaccurate (±{accuracy} m). Wait for a better signal or add the address by hand.",
