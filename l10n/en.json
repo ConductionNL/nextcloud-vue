@@ -3142,7 +3142,13 @@
     "Source system": "Source system",
     "Documentation link": "Documentation link",
     "Labels, separated by commas": "Labels, separated by commas",
-    "Catalogue": "Catalogue"
+    "Catalogue": "Catalogue",
+    "What was shared with you could not be loaded.": "What was shared with you could not be loaded.",
+    "Nothing has been shared with you yet.": "Nothing has been shared with you yet.",
+    "Changed {date}": "Changed {date}",
+    "Can edit": "Can edit",
+    "Can view": "Can view",
+    "Text when nothing is shared": "Text when nothing is shared"
   },
   "plurals": {
     "{count} member": [
@@ -3415,6 +3421,10 @@
     "%n more item you may not see": [
       "%n more item you may not see",
       "%n more items you may not see"
+    ],
+    "%n more object": [
+      "%n more object",
+      "%n more objects"
     ]
   }
 }
