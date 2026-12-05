@@ -5802,7 +5802,7 @@ export default {
 		 * strip entries of type `object-action`.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
 		 */
 		objectBulkEntries() {
 			if (this.actionsFrom !== 'openregister') {
@@ -11601,7 +11601,7 @@ export default {
 		 * Read the bulk-surface actions OpenRegister offers for this schema.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
 		 */
 		async loadObjectBulkActions() {
 			if (this.actionsFrom !== 'openregister' || !this.copyRegisterSlug || !this.copySchemaSlug) {
@@ -11618,7 +11618,7 @@ export default {
 		 * @param {object} entry The bulk entry (`action`, `inputs?`).
 		 * @param {Array<string>} ids The selected ids.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
 		 */
 		async runBulkObjectAction(entry, ids) {
 			if (!entry.action || ids.length === 0) {

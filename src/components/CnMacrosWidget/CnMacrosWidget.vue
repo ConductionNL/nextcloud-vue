@@ -160,7 +160,7 @@ export default {
 		 * Whether the macros come from OpenRegister's action list of the record.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-the-macros-widget-reads-the-same-list
+		 * @spec openspec/specs/object-actions/spec.md#requirement-the-macros-widget-reads-the-same-list
 		 */
 		fromObjectActions() {
 			return this.content?.actionsFrom === 'openregister'
@@ -248,7 +248,7 @@ export default {
 		 * offers none.
 		 *
 		 * @return {Promise<Array<{key: string, name: string, description: string, available: boolean, reason: string}>>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-the-macros-widget-reads-the-same-list
+		 * @spec openspec/specs/object-actions/spec.md#requirement-the-macros-widget-reads-the-same-list
 		 */
 		async listedMacros() {
 			const language = String(getLanguage() || '').replace('_', '-')

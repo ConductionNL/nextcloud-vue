@@ -4218,7 +4218,7 @@ export default {
 		 * header action entries of type `object-action`.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
 		 */
 		objectActionEntries() {
 			if (this.actionsFrom !== 'openregister') {
@@ -7496,7 +7496,7 @@ export default {
 		 * Read the actions OpenRegister lists for the record (`actionsFrom`).
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
 		 */
 		async loadObjectActions() {
 			if (this.actionsFrom !== 'openregister' || !this.register || !this.schema || !this.objectId || this.isCreateMode) {
