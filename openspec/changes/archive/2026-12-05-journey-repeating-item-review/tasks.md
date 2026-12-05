@@ -35,4 +35,4 @@
   - A harness journey with two products shows both blocks with their type values
   - Verify: `npm run check:a11y`; `npm run test:e2e -- journey-item-review`; `npm run check:docs`
 - [x] Implement — Change returns to the list step with values kept and focus on the item's row; `docs/components/cn-journey.md` written
-- [ ] Test — the return-to-item behaviour is covered in `tests/components/CnJourneyReviewTargets.spec.js`; the a11y and e2e runs are not run: need a browser
+- [x] Test — 5 Dec 2026: `tests/a11y/CnJourneyReviewList.a11y.spec.js` 3/3 (`npm run check:a11y`); `npx playwright test journey-item-review` 2/2 on the Vite harness (`?journeyreview=1`, CnJourney resumed on its review step with two products: both blocks with PV/AC, and Change returns to the list step). The e2e found a crash: a `json` field handed its list answer to CnJsonViewer raw, which threw on `.trim()` and blanked the list step after Change. `cnFormFieldRenderer` now hands it the JSON text (jest, mutation-checked: 2 tests redden without it).
