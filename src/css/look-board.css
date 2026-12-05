@@ -679,7 +679,7 @@
    links 12px below that (DqDoorlooptijd
    "Zaken met risico", "Prestaties per zaaktype"; r32 a second frame inside
    the card, the pager 16px in).
-   @spec openspec/changes/board-dashboard-table-in-card/specs/board-dashboard-table-in-card/spec.md#requirement-a-table-on-a-board-dashboard-card-has-no-frame-of-its-own */
+   @spec openspec/specs/board-dashboard-table-in-card/spec.md#requirement-a-table-on-a-board-dashboard-card-has-no-frame-of-its-own */
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-widget-wrapper__content .cn-table-container.cn-table-container--board {
 	border: 0;
 	border-radius: 0;
