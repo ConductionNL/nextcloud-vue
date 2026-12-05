@@ -175,3 +175,10 @@ In the board look a settings section's name and description SHALL have no max-wi
 
 #### Scenario: Eerste keer
 - THEN the subtitle wraps at the card's edge, not at 900px
+
+### Requirement: A settings card's first line sits under the subtitle as on the board
+
+In the board look the hints toggle and a settings switch SHALL have a -8px block margin, a status note in a settings field SHALL have no margin, and a section's detailed description SHALL read 14px muted at 1.5 with no margin.
+
+#### Scenario: Zaak-e-mail
+- THEN "Uitleg tonen" reads about 16px under the subtitle
