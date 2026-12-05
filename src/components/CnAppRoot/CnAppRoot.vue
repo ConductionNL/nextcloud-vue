@@ -762,8 +762,10 @@ import { appShownName } from '../../utils/appShownName.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveModalEntry } from '../../utils/builtInModals.js'
+import { afterCurrentTask, countInFlight, countKey } from '../../utils/countsInFlight.js'
 import { addDiagnosticsListener, clearReportedDiagnostics, reportDiagnostic } from '../../utils/diagnostics.js'
 import { setFeatureFlags } from '../../utils/featureFlags.js'
+import { countFilterParams } from '../../utils/fetchFilterCounts.js'
 import { DEFAULT_FORGE, resolveForge } from '../../utils/forge.js'
 import { BUILT_IN_KB_PROVIDERS } from '../../utils/kbSearchProviders.js'
 import { appCatalogHas, createManifestTranslate } from '../../utils/manifestTranslate.js'
@@ -4631,11 +4633,11 @@ export default {
 
 		/**
 		 * Fetch the total of every menu entry (top level and children) whose
-		 * `count` is an object `{ register, schema, filter? }`: one
-		 * `GET /api/objects/{register}/{schema}?_limit=1` per entry with the
+		 * `count` is an object `{ register, schema, filter? }`, with the
 		 * filter's tokens (`@me`, `@today`, ...) resolved at fetch time, the
-		 * response `total` written to `cnMenuItemCounts[item.id]`. The
-		 * request goes straight through axios rather than the object store,
+		 * total written to `cnMenuItemCounts[item.id]`: the answer of a counts
+		 * batch the page already has out for the same list and filter
+		 * (countsInFlight), else one `?_limit=1` read through axios, not the object store,
 		 * so the index page's whole-schema total in the store is left alone.
 		 * Failures leave the badge unrendered. Given a changed register and
 		 * schema, only the entries counting that list are read again.
@@ -4729,9 +4731,16 @@ export default {
 					await loadMyTeam()
 				}
 				const resolved = dropOptionalUnresolved(resolveFilterTokens(raw, {}))
-				const url = generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`)
-				const { data } = await axios.get(url, { params: { _limit: 1, ...resolved } })
-				const total = data?.total
+				// A count the page already has out in a batch (the index page's tabs)
+				// takes that answer instead of a request of its own.
+				await afterCurrentTask()
+				const onItsWay = countInFlight(countKey(register, schema, countFilterParams(resolved)))
+				let total = onItsWay === undefined ? undefined : await onItsWay
+				if (total === undefined) {
+					const url = generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`)
+					const { data } = await axios.get(url, { params: { _limit: 1, ...resolved } })
+					total = data?.total
+				}
 				if (typeof total === 'number' && total >= 0) {
 					this.cnMenuItemCounts[item.id] = total
 				}

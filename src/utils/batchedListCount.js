@@ -18,6 +18,7 @@
  * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 
+import { countAnswers, countInFlight, countKey, settledFigure, trackCounts } from './countsInFlight.js'
 import { countFilterParams, fetchListTotal } from './fetchFilterCounts.js'
 import { buildHeaders, prefixUrl } from './headers.js'
 import { resolveFilterTokens } from './resolveFilterTokens.js'
@@ -86,6 +87,8 @@ async function flush(batch) {
 		return slotOf.get(key)
 	})
 	let figures = null
+	const { answers, settle } = countAnswers()
+	trackCounts(counts.map(({ register, schema, filter }) => countKey(register, schema, filter)), answers, settledFigure)
 	try {
 		const response = await fetch(prefixUrl('/apps/openregister/api/objects/counts'), {
 			method: 'POST',
@@ -96,11 +99,13 @@ async function flush(batch) {
 			const data = await response.json()
 			if (data && Array.isArray(data.results) && data.results.length === counts.length) {
 				figures = data.results.map(figureOf)
+				settle(data.results.map((result) => result?.count))
 			}
 		}
 	} catch {
 		figures = null
 	}
+	settle([])
 	batch.forEach(({ resolve, reject }, index) => {
 		const figure = figures === null ? undefined : figures[slots[index]]
 		if (figure === WITHHELD) {
@@ -129,6 +134,11 @@ export function batchedListCount(register, schema, filter) {
 		return Promise.resolve(undefined)
 	}
 	const entry = { register, schema, filter: countFilterParams(filter) }
+	// The same count already out in a batch: its answer, not another request.
+	const onItsWay = countInFlight(countKey(register, schema, entry.filter))
+	if (onItsWay !== undefined) {
+		return onItsWay
+	}
 	return new Promise((resolve, reject) => {
 		if (pending === null) {
 			pending = []
