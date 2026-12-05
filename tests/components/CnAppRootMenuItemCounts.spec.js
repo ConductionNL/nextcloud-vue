@@ -19,6 +19,7 @@ jest.mock('@nextcloud/auth', () => ({ getCurrentUser: jest.fn(() => ({ uid: 'pie
 
 const axios = require('@nextcloud/axios').default
 const CnAppRoot = require('../../src/components/CnAppRoot/CnAppRoot.vue').default
+const { countAnswers, countKey, trackCounts } = require('../../src/utils/countsInFlight.js')
 const { dispatchObjectsChanged } = require('../../src/utils/objectSignals.js')
 
 const flush = () => new Promise((resolve) => setTimeout(resolve))
@@ -111,5 +112,17 @@ describe('CnAppRoot — filtered menu-entry counts', () => {
 		const wrapper = mountRoot([{ id: 'mine', label: 'My work', route: 'Cases', count: { register: 'dossiq', schema: 'case' } }])
 		await flush()
 		expect(wrapper.vm.cnMenuItemCounts).toEqual({})
+	})
+
+	it('takes the answer of a counts batch already out for the same list and filter, without a request', async () => {
+		// dossiq Cases: the Queue badge counted what the index page's tabs had out in their batch.
+		const { answers, settle } = countAnswers()
+		trackCounts([countKey('dossiq', 'case', { assignee: 'IS NULL', isDraft: 'false' })], answers)
+		const wrapper = mountRoot([{ id: 'queue', label: 'Queue', route: 'Cases', count: { register: 'dossiq', schema: 'case', filter: { isDraft: false, assignee: 'IS NULL' } } }])
+		await flush()
+		settle([5])
+		await flush()
+		expect(axios.get.mock.calls.filter(([url]) => String(url).includes('/api/objects/'))).toHaveLength(0)
+		expect(wrapper.vm.cnMenuItemCounts).toEqual({ queue: 5 })
 	})
 })

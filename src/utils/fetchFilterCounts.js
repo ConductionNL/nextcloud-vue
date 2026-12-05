@@ -18,6 +18,7 @@
  * @module utils/fetchFilterCounts
  */
 
+import { countAnswers, countKey, settledFigure, trackCounts } from './countsInFlight.js'
 import { discardResponseBody } from './discardResponseBody.js'
 import { fetchAggregateValue, fetchGroupedCounts } from './fetchAggregate.js'
 import { buildHeaders, buildQueryString, prefixUrl } from './headers.js'
@@ -248,8 +249,11 @@ export async function fetchListTotals(lists, ctx) {
 	if (lists.length === 1) {
 		return eachOnItsOwn()
 	}
+	const { answers, settle } = countAnswers()
 	try {
 		const counts = lists.map(({ register, schema, filter }) => ({ register, schema, filter: countFilterParams(filter, ctx) }))
+		// While the batch is out, a count asked for one of these lists waits for its answer (countsInFlight).
+		trackCounts(counts.map(({ register, schema, filter }) => countKey(register, schema, filter)), answers, settledFigure)
 		const response = await fetch(prefixUrl('/apps/openregister/api/objects/counts'), {
 			method: 'POST',
 			headers: buildHeaders(),
@@ -263,8 +267,10 @@ export async function fetchListTotals(lists, ctx) {
 		if (!Array.isArray(data.results) || data.results.length !== lists.length) {
 			throw new Error('counts answered a different number of results')
 		}
+		settle(data.results.map((result) => result?.count))
 		return data.results.map((result) => (typeof result?.count === 'number' ? result.count : null))
 	} catch {
+		settle([])
 		return eachOnItsOwn()
 	}
 }
