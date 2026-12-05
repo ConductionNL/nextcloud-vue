@@ -364,6 +364,7 @@ function describeOpenRegisterEntity(kind, idOrSlug) {
 	}
 	return entityDescriptorCache.get(key).catch(() => null)
 }
+import { createExpressionEvaluator, evaluatorDocumentUrl } from '../../composables/useExpressionEvaluator.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { rememberDetailRead } from '../../utils/detailWarmRead.js'
 import { applyDocumentTitle, withoutEnvironmentPrefix } from '../../utils/documentTitle.js'
@@ -481,6 +482,8 @@ export default {
 		cnEditingBody: { default: false },
 		/** The app's look, provided by CnAppRoot (`nextcloud` or `board`). */
 		cnLook: { default: 'nextcloud' },
+		/** The host's code document resolver, provided by CnAppRoot (sandboxed-code-frame D2). */
+		cnCodeFrameUrl: { default: null },
 	},
 
 	/**
@@ -510,7 +513,16 @@ export default {
 		// page, and a getter cannot be an arrow function.
 		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		const self = this
+		// One expression evaluator per page (sandboxed-code-frame D9). It
+		// creates its frame on the first expression and not before.
+		this.expressionEvaluator = createExpressionEvaluator({
+			url: () => evaluatorDocumentUrl(self.cnCodeFrameUrl, {
+				appId: self.cnManifest?.appId ?? '',
+				pageId: self.currentPage?.id ?? null,
+			}),
+		})
 		return {
+			cnExpressionEvaluator: this.expressionEvaluator,
 			// The look for this page's descendants: the page's own
 			// `config.look` when it is a known look, else the app's. A computed
 			// ref so it follows the route, because provide() runs once.
@@ -1814,6 +1826,18 @@ export default {
 
 	watch: {
 		/**
+		 * Another page gets its own evaluator document: drop the frame of the last one.
+		 *
+		 * @param {string|undefined} id The new page id.
+		 * @param {string|undefined} before The last page id.
+		 */
+		'currentPage.id': function(id, before) {
+			if (id !== before) {
+				this.expressionEvaluator?.destroy()
+			}
+		},
+
+		/**
 		 * Name the page in the tab title on every route (WCAG 2.4.2).
 		 *
 		 * @spec openspec/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
@@ -1975,6 +1999,7 @@ export default {
 	 */
 	beforeUnmount() {
 		applyDocumentTitle({ base: this.documentTitleBase })
+		this.expressionEvaluator?.destroy()
 	},
 
 	methods: {
