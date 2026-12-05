@@ -9,7 +9,8 @@ TBD - created by archiving change cn-setup-wizard. Update Purpose after archive.
 
 `CnSetupWizard` SHALL wrap `CnWizardDialog` and render each `manifest.setup` step by
 its `type`: `info` (note card), `config-fields` (`fieldsFromSchema` fields saved via
-the app settings POST), `choice` (`NcSelect` persisting to its `configKey`),
+the app settings POST), `choice` (`NcSelect`, or `CnChoiceCards` when the step
+declares `display: "cards"`, persisting to its `configKey`),
 `run-action` (POST `/apps/{appId}/api/setup/action/{action}` then show success/error),
 `summary` (recap + optional health card), and `component` (app-registered component
 or `#step-<id>` slot). It SHALL NOT write OpenRegister objects directly.
@@ -28,6 +29,12 @@ or `#step-<id>` slot). It SHALL NOT write OpenRegister objects directly.
 - **WHEN** rendered
 - **THEN** it SHALL build inputs via `fieldsFromSchema` (the same field components the admin pages use)
 - **AND** "Save & continue" SHALL persist via the app settings endpoint before advancing
+
+#### Scenario: A choice step renders in the shape it declares
+
+- **GIVEN** two `choice` steps, one with `display: "cards"` and one without
+- **WHEN** both render
+- **THEN** the first SHALL show a card grid and the second a dropdown
 
 ### Requirement: REQ-SETUP-NV-011 — useSetupStatus Reports Required/Optional Unmet
 

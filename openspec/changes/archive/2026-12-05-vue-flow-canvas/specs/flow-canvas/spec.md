@@ -14,7 +14,7 @@ as the reason for the Vue 3 migration, and which n8n itself runs.
 The canvas RENDERS a graph and REPORTS interaction. It never mutates the graph
 it is given.
 
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: The canvas speaks Vue Flow's model
 
@@ -56,8 +56,6 @@ arithmetic; `connectionMode` in place of the boolean `connectable`; and
 
 - **WHEN** a graph larger than the viewport is rendered with `fitView`
 - **THEN** every node is within the visible viewport
-
-## ADDED Requirements
 
 ### Requirement: The canvas is fully keyboard operable
 

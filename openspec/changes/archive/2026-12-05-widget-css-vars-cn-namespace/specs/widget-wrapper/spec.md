@@ -1,4 +1,4 @@
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: A placement sets custom properties on its one widget
 `CnWidgetWrapper` MUST set every `styleConfig.cssVars` entry whose name matches `--cn-[a-z0-9-]+` and whose value is
