@@ -747,11 +747,13 @@ function tasksSource() {
 		count: async (config) => (await store.fetchFor({ ...(config || {}), limit: 1 })).total,
 
 		columns: [
+			// `filterField` names the search field behind a shown label, so the
+			// header funnels (`headerFilters: "searchFields"`) reach the inbox.
 			{ key: 'title', label: t('nextcloud-vue', 'Task') },
-			{ key: 'subjectLabel', label: t('nextcloud-vue', 'Subject') },
-			{ key: 'stateLabel', label: t('nextcloud-vue', 'State'), widget: 'badge', widgetProps: { colorMap: stateColorMap } },
-			{ key: 'priorityLabel', label: t('nextcloud-vue', 'Priority'), widget: 'badge', widgetProps: { colorMap: priorityColorMap }, sortable: true },
-			{ key: 'dueLabel', label: t('nextcloud-vue', 'Due'), sortable: true },
+			{ key: 'subjectLabel', label: t('nextcloud-vue', 'Subject'), filterField: 'objectUuid' },
+			{ key: 'stateLabel', label: t('nextcloud-vue', 'State'), widget: 'badge', widgetProps: { colorMap: stateColorMap }, filterField: 'state' },
+			{ key: 'priorityLabel', label: t('nextcloud-vue', 'Priority'), widget: 'badge', widgetProps: { colorMap: priorityColorMap }, sortable: true, filterField: 'priority' },
+			{ key: 'dueLabel', label: t('nextcloud-vue', 'Due'), sortable: true, filterField: 'dueAt' },
 			{ key: 'assignee', label: t('nextcloud-vue', 'Assignee') },
 		],
 

@@ -71,6 +71,16 @@ describe('header filters on the task list (DqTaken)', () => {
 		expect(defFor(w.vm, 'subjectLabel')).toMatchObject({ key: 'objectUuid', kind: 'reference', reference: { schema: 'case', register: 'dossiq' } })
 	})
 
+	it('gives the tasks source\'s own columns their funnels, for a page that declares none (dossiq Tasks)', () => {
+		const w = mountPage({ columns: [] })
+		expect(defFor(w.vm, 'subjectLabel')).toMatchObject({ key: 'objectUuid', kind: 'reference' })
+		expect(defFor(w.vm, 'stateLabel')).toMatchObject({ key: 'state', kind: 'enum' })
+		expect(defFor(w.vm, 'priorityLabel')).toMatchObject({ key: 'priority', kind: 'enum' })
+		expect(defFor(w.vm, 'dueLabel')).toMatchObject({ key: 'dueAt', kind: 'date' })
+		expect(defFor(w.vm, 'title')).toBeNull()
+		expect(defFor(w.vm, 'assignee')).toBeNull()
+	})
+
 	it('draws no funnel where nothing could answer', () => {
 		const w = mountPage()
 		expect(defFor(w.vm, 'title')).toBeNull()
