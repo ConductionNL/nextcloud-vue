@@ -749,7 +749,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 * @return {boolean} Whether the page is laid out as a canvas page.
 		 */
 		canvasLayout() {
@@ -761,7 +761,7 @@ export default {
 		 * page while a run is open (until closed), or while a step, a test
 		 * result or the runs are shown, or the toggle opened it.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 * @return {boolean}
 		 */
 		inspectorShown() {
@@ -1506,7 +1506,7 @@ export default {
 		 * Close the canvas page's side panel: in a run it hides the logs, in
 		 * the editor it clears the selected step, the test result and the runs.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 */
 		closePanel() {
 			if (this.store.inRunView) {
@@ -1524,7 +1524,7 @@ export default {
 		/**
 		 * The canvas toolbar's side panel toggle.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 */
 		togglePanel() {
 			if (this.store.inRunView) {
