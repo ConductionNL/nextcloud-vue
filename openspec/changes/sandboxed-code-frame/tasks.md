@@ -62,8 +62,10 @@
   - A custom page with `config.code` and a `code-frame` widget mount `CnCodeFrame` with the declared inputs
   - `tests/utils/libraryWidgetKeys.spec.js` stays green with the new key
   - Verify: jest
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq (overflow): `CnCodeFrameWidget` (reads the `code` block, posts `object` from the detail context, `route` params and `user` uid/display name; never `rows` on these surfaces; `setField` through the detail store's `saveObject`), registered as built-in widget `code-frame` (CnWidgetGrid forwards the entry's top-level `code` and `id`) and in `BUILT_IN_WIDGET_KEYS`; CnPageRenderer dispatches a custom page with `config.code` and no `component` to it with only the code block, page id and title.
+- [x] Test
+  tests/components/CnPageRendererCode.spec.js 4 green; tests/utils/libraryWidgetKeys.spec.js green with the new key; CnPageRenderer*, CnWidgetGrid* and tests/packaging 701 green; check:docs and check:jsdoc green (CnCodeFrameWidget 8/8).
 
 ### Task 6: The frame runtimes and the evaluator
 - **spec_ref**: `openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page`
