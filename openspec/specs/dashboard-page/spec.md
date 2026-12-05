@@ -1148,6 +1148,21 @@ SHALL win over the reported link. A widget that reports nothing SHALL keep the l
 - **WHEN** a widget emits no `header` event
 - **THEN** no note is drawn and the link is the one its content asks for
 
+### Requirement: A metric prefix and suffix are translated
+
+When a stat, stats-block entry, delta or gauge formats its value with a `format.prefix` or `format.suffix` that is a
+literal string, the library SHALL run that string through the host app's translate function (`cnTranslate`, or the
+widget's `translate` prop) before it joins the value. A prefix or suffix that is a `@config.<key>` or
+`@object.<field>` token SHALL be resolved as before and SHALL NOT be translated. Without a translate function the
+affix SHALL render as written.
+
+#### Scenario: A Dutch suffix
+
+- **GIVEN** a stat with `format: { style: "decimal", decimals: 1, suffix: " days" }` and a host translate that maps
+  " days" to " dagen"
+- **WHEN** the value 1.5 renders in the nl locale
+- **THEN** the tile reads "1,5 dagen"
+
 ## Current Implementation Status
 
 **Fully implemented** in `src/components/CnDashboardPage/CnDashboardPage.vue` (390 lines).
