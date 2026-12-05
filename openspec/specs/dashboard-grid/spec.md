@@ -395,6 +395,18 @@ A loading CnStatWidget SHALL show its spinner in a box of the number's line heig
 - **THEN** the tiles keep their height (within a few pixels)
 - **AND** the grid under the KPI row does not move down
 
+### Requirement: a placement can start below every earlier row
+
+A dashboard placement with `clear: true` MUST start below the lowest card that starts on an earlier layout row, in any column, after the cards are measured to their content, and MUST stay there outside edit mode.
+
+#### Scenario: DqMijnWerk
+- GIVEN My tasks and Recent activity on the side track reaching lower than Verder werken on the main track
+- THEN "Zaken die u volgt" and "Mijn archiefbeoordelingen" both start under Recent activity
+
+#### Scenario: DqMijnTeam
+- GIVEN Wachtrij van uw team taller than Vastgelopen zaken beside it
+- THEN "Zaken per status" and "Zaken per type" both start under Wachtrij van uw team
+
 ## Current Implementation Status
 
 **Fully implemented** in `src/components/CnDashboardGrid/CnDashboardGrid.vue` (225 lines).
