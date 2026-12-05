@@ -211,3 +211,10 @@ In a board settings card a labelled NcSelect MUST make room above itself for its
 #### Scenario: the Register select on DqInstellingen
 - GIVEN a settings card with a text field followed by a labelled select
 - THEN the select's label sits between the text field and the select, 14px/600
+
+### Requirement: A single-line field on its own row is at most 560px
+
+In the board look a text, password, secret, number, e-mail, URL, select or date field in a one-column CnSettingsFields grid SHALL have a max-width of 560px.
+
+#### Scenario: Financiële integratie
+- THEN the callback secret field is 560px wide, its hint under it
