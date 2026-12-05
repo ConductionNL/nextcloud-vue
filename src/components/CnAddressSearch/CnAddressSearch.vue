@@ -294,7 +294,7 @@ export default {
 		/**
 		 * The proxy's base URL.
 		 *
-		 * @spec openspec/changes/address-search/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
+		 * @spec openspec/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
 		 * @return {string}
 		 */
 		baseUrl() {
@@ -410,7 +410,7 @@ export default {
 		/**
 		 * Suggest addresses for the term; without suggestions, search free text.
 		 *
-		 * @spec openspec/changes/address-search/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
+		 * @spec openspec/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
 		 * @param {string} term The search term.
 		 * @return {Promise<void>}
 		 */
@@ -431,7 +431,7 @@ export default {
 		/**
 		 * Take the picked suggestion: look up the full document, then emit it.
 		 *
-		 * @spec openspec/changes/address-search/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
+		 * @spec openspec/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
 		 * @param {string|null} id The picked option's id.
 		 * @return {Promise<void>}
 		 */
