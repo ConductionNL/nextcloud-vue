@@ -5,7 +5,7 @@
  * CnSavedViewsWidget: the reader's own saved views as links into the index page
  * (screens-own-saved-views).
  *
- * @spec openspec/changes/screens-own-saved-views/specs/own-saved-views/spec.md
+ * @spec openspec/specs/own-saved-views/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnSavedViewsWidget from '@/components/CnSavedViewsWidget/CnSavedViewsWidget.vue'

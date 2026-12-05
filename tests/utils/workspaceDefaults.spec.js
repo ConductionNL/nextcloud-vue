@@ -39,7 +39,7 @@ describe('workspaceDefaults', () => {
 	})
 
 	it('seeds a switch with what it writes when created: address, default, else off', () => {
-		// @spec openspec/changes/workspace-toggle-seeds-before-widgets/specs/dashboard-page/spec.md#requirement-a-pages-workspace-switch-holds-its-value-before-its-widgets-read
+		// @spec openspec/specs/dashboard-page/spec.md#requirement-a-pages-workspace-switch-holds-its-value-before-its-widgets-read
 		const showDone = { type: 'workspace-filter', content: { layout: 'bar', controls: [{ style: 'toggle', control: 'checkbox', writes: '@workspace.showDone', urlKey: 'done' }] } }
 		expect(workspaceDefaults([showDone])).toEqual({ showDone: false })
 		expect(workspaceDefaults([showDone], { done: 'true' })).toEqual({ showDone: true })

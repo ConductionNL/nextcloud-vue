@@ -6,7 +6,7 @@
  * buildiq square off a phone: PqMobiel draws My work at 375px with only the
  * title in the header, where PqMijnWerk draws Downloaden beside it.
  *
- * @spec openspec/changes/dashboard-header-actions-viewport/specs/dashboard-header-actions-viewport/spec.md
+ * @spec openspec/specs/dashboard-header-actions-viewport/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'

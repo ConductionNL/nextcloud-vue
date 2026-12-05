@@ -103,6 +103,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `actionsInclude` | Array | `[]` | The action keys `actionsFrom` offers, in this order. Empty offers them all. |
 | `bulkEdit` | Object | `null` | `{ fields: ['status', 'theme'] }` adds **Change a field** to the selection strip: the user picks one of these properties, sets one value (or clears it) and applies it to every selected row as one previewed OpenRegister bulk job ([CnBulkEditDialog](./cn-bulk-edit-dialog.md)). Hidden when the instance's `/api/bulk-actions` lacks `openregister:set-properties` |
 | `bulkTransitions` | Boolean | `false` | Adds **Run a step** to the selection strip: the lifecycle actions the selected rows allow, each with how many rows allow it, run as one previewed bulk job. Hidden when the instance lacks `openregister:transition` |
+| `jobsHref` | String | `''` | Where the running bulk jobs are listed (OpenRegister: its Operations page). When a Change a field or Run a step dialog closes over a job that is still writing, the page shows "1 job running" above the list as a link here (plain text without it) until the job stops, then re-reads the list and emits `bulk-edit-done` |
 | `listQuery` | Object | `null` | A host-managed list's own request (filters, search, sort; paging is dropped). With a bulk edit on, it lets the page offer **Select all N matching**, and the job selects by this query. A self-fetched list ignores it |
 | `scan` | Object | `null` | Find a record by its code (`config.scan`): `{ enabled, field, onMatch?, formats? }`. A [scan field](./cn-scan-field.md) above the list reads a code from the camera or the keyboard and filters the list on `field` through the address. With `onMatch: "open"` a single match opens its record (as the View action does). No match says "No record has this code." |
 | `recordTemplates` | Boolean | `false` | Offer OpenRegister's record templates of this register and schema on the create form (`config.recordTemplates`): a "Start from a template" picker fills the form. See [CnFormDialog](./cn-form-dialog.md#starting-from-a-template). |
@@ -129,6 +130,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `excludeFields` | Array | `[]` | Form fields to hide |
 | `includeFields` | Array | `null` | Form fields to show (whitelist) |
 | `fieldOverrides` | Object | `\{\}` | Per-field overrides |
+| `requiredFields` | Array\|Object | `null` | Extra required field keys for the built-in form dialog: a list, or a map from schema slug (or id) to a list. Manifest `config.requiredFields` |
 | `formSize` | String | `'normal'` | NcDialog size for the built-in Add/Edit form dialog (`'small'`/`'normal'`/`'large'`) |
 | `formColumns` | Number | `1` | How many columns the built-in Add/Edit form flows its fields into (`1` or `2`) |
 | `createDefaults` | Object | `null` | Seed values for the built-in create dialog only (never edit). Resolves `@me`/`@now`/`@today` at any depth; `@object.*`/`@workspace.*`/`@config.*` are not resolved here and pass through unchanged. |

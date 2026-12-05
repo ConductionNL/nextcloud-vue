@@ -6,7 +6,7 @@
  * vandaag" reads "Via telefoon" from a ticket whose channel is stored as
  * `phone` (`{subject.channel|channelWord}`).
  *
- * @spec openspec/changes/screens-start-here-banner/specs/start-here-banner/spec.md#requirement-a-banner-can-name-the-first-row-of-a-query
+ * @spec openspec/specs/start-here-banner/spec.md#requirement-a-banner-can-name-the-first-row-of-a-query
  */
 import { mount } from '@vue/test-utils'
 

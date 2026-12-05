@@ -6,7 +6,7 @@
  * decisions (dossiq's MyArchivalReviews on DqMijnWerk; hermiq, learniq and
  * integriq approvals).
  *
- * @spec openspec/changes/decision-list-widget/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
+ * @spec openspec/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

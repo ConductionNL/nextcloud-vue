@@ -8,7 +8,7 @@
  * "checklist"` draws the rows that way, `done` says when a row is done and
  * `progress: true` draws the bar.
  *
- * @spec openspec/changes/record-list-checklist/specs/record-list/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-checklist
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-checklist
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

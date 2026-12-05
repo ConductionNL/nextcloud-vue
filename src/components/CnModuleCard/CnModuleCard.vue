@@ -81,7 +81,7 @@ const LISTED_PAGES = 4
  * Rendered by CnLinkCardsPage for each entry of `config.modules`; the page
  * resolves the links and the text before handing the module over.
  *
- * @spec openspec/changes/screens-links-module-cards/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
+ * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
  */
 export default {
 	name: 'CnModuleCard',

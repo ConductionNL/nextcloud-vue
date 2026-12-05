@@ -12,7 +12,7 @@ import { translate as t } from '@nextcloud/l10n'
  * The dialog's own `confirmLabel` prop is the button label, so the field's
  * label is `confirmFieldLabel`.
  *
- * @spec openspec/changes/screens-dialog-parity/specs/dialog-system/spec.md#requirement-type-to-confirm-keeps-the-button-off-until-it-matches
+ * @spec openspec/specs/dialog-system/spec.md#requirement-type-to-confirm-keeps-the-button-off-until-it-matches
  */
 export const confirmValueMixin = {
 	props: {

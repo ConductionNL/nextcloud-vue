@@ -8,7 +8,7 @@
  * `primaryActionFrom` can then name. Nothing else the data says becomes an
  * action, and an id the page declares keeps the page's action.
  *
- * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
+ * @spec openspec/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

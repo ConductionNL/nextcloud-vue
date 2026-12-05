@@ -6,7 +6,7 @@
  * a link, a year page filter that offers the coming year too, and a record
  * list row with its bar between its name and its figure.
  *
- * @spec openspec/changes/supervision-plan-board-gaps/specs/supervision-plan-board-gaps/spec.md
+ * @spec openspec/specs/supervision-plan-board-gaps/spec.md
  */
 
 import axios from '@nextcloud/axios'

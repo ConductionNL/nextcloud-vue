@@ -7,7 +7,7 @@
 //
 // WHY PLAYWRIGHT: rendered widths and font sizes of real text.
 //
-// @spec openspec/changes/stat-value-fits/specs/stat-tile-board-look/spec.md
+// @spec openspec/specs/stat-tile-board-look/spec.md
 
 import { expect, test } from '@playwright/test'
 

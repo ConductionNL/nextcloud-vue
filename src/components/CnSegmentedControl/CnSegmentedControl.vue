@@ -102,7 +102,7 @@ export default {
 		 * Id of the element the options switch, such as the region holding a
 		 * page view's widgets. Set as `aria-controls` on every option.
 		 *
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-the-view-switch-is-accessible
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-the-view-switch-is-accessible
 		 */
 		controls: {
 			type: String,
@@ -113,7 +113,7 @@ export default {
 		 * Size of the control: `normal` (default) or `compact` (the board
 		 * group: 3px track padding, 2px gap, 34px segments).
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-a-compact-segmented-control
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-compact-segmented-control
 		 */
 		size: {
 			type: String,
@@ -127,7 +127,7 @@ export default {
 		 * with `aria-pressed`, for a set of presets (the board's period group);
 		 * Tab visits every button.
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-the-period-as-a-segmented-group
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-period-as-a-segmented-group
 		 */
 		mode: {
 			type: String,
@@ -146,7 +146,7 @@ export default {
 		 * row that scrolls sideways, the chosen one filled (PqMobiel's lens
 		 * chips). Wider windows keep the segmented group.
 		 *
-		 * @spec openspec/changes/phone-list-look/specs/phone-list-look/spec.md
+		 * @spec openspec/specs/phone-list-look/spec.md
 		 */
 		phonePills: {
 			type: Boolean,
@@ -178,7 +178,7 @@ export default {
 		 * The options in one shape.
 		 *
 		 * @return {Array<{key: string, value: (string|number|boolean), label: string, disabled: boolean, count: (number|null)}>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
 		 */
 		normalizedOptions() {
 			return (Array.isArray(this.options) ? this.options : [])
@@ -202,7 +202,7 @@ export default {
 		 * The option Tab lands on: the chosen one, else the first enabled one.
 		 *
 		 * @return {number} Its index, or -1 when no option can take focus.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
 		 */
 		focusableIndex() {
 			const checked = this.normalizedOptions.findIndex((option) => this.isChecked(option) && !option.disabled)
@@ -219,7 +219,7 @@ export default {
 		 *
 		 * @param {{value: (string|number|boolean)}} option The option.
 		 * @return {boolean}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
 		 */
 		isChecked(option) {
 			return this.modelValue !== null && String(option.value) === String(this.modelValue)
@@ -230,7 +230,7 @@ export default {
 		 *
 		 * @param {{value: (string|number|boolean), disabled: boolean}} option The option.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
 		 */
 		select(option) {
 			if (option.disabled || this.isChecked(option)) {
@@ -245,7 +245,7 @@ export default {
 		 *
 		 * @param {KeyboardEvent} event The key press.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
 		 */
 		onKeydown(event) {
 			if (this.isToggle) {

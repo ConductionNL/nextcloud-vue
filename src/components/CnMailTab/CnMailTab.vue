@@ -419,7 +419,7 @@ export default {
 		 * The known header actions the config asks for.
 		 *
 		 * @return {string[]} `compose` and or `link`.
-		 * @spec openspec/changes/mail-tab-compose-and-link/specs/mail-tab-compose-and-link/spec.md#requirement-the-mail-tab-can-carry-compose-mail-and-link-mail-in-its-header
+		 * @spec openspec/specs/mail-tab-compose-and-link/spec.md#requirement-the-mail-tab-can-carry-compose-mail-and-link-mail-in-its-header
 		 */
 		headerActions() {
 			const list = Array.isArray(this.content.headerActions) ? this.content.headerActions : []
@@ -584,7 +584,7 @@ export default {
 		 * Keep a pick that is still in the list; otherwise select what `templates.preselect` picks.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/mail-tab-template-preselect/specs/mail-tab-template-preselect/spec.md#requirement-the-mail-tab-can-preselect-a-template
+		 * @spec openspec/changes/archive/2026-12-05-mail-tab-template-preselect/specs/mail-tab-template-preselect/spec.md#requirement-the-mail-tab-can-preselect-a-template
 		 */
 		applyPreselect() {
 			const idField = this.templateIdField

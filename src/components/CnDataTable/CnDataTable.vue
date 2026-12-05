@@ -937,7 +937,7 @@ export default {
 		 * when the response reports `@self.lenses.<lens>.available: false`.
 		 *
 		 * @type {{[key: string]: string}|null}
-		 * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
+		 * @spec openspec/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
 		 */
 		lensReasonTexts: {
 			type: Object,
@@ -1039,7 +1039,7 @@ export default {
 		 * Draw an unread record (`@self.unread`) in bold with the unread dot.
 		 * Off, every row reads alike whatever its read state.
 		 *
-		 * @spec openspec/changes/screens-index-board-gaps/specs/index-list-board-look/spec.md#requirement-unread-rows-are-marked-only-where-the-reader-asked-for-them
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-unread-rows-are-marked-only-where-the-reader-asked-for-them
 		 */
 		showUnread: {
 			type: Boolean,
@@ -1058,7 +1058,7 @@ export default {
 		 * Nextcloud look ignores it.
 		 *
 		 * @spec openspec/changes/screens-table-rows-parity/specs/index-list-board-look/spec.md#requirement-a-row-title-can-be-plain-text
-		 * @spec openspec/changes/board-log-table-plain-cells/specs/board-log-table-plain-cells/spec.md#requirement-a-tables-title-column-can-read-as-plain-text
+		 * @spec openspec/specs/board-log-table-plain-cells/spec.md#requirement-a-tables-title-column-can-read-as-plain-text
 		 */
 		rowTitle: {
 			type: String,
@@ -1082,7 +1082,7 @@ export default {
 		 * radius, 18px outer cell insets and a rule under the head and every row
 		 * but the last. Board look only; the Nextcloud look ignores it.
 		 *
-		 * @spec openspec/changes/data-table-framed/specs/data-table-framed/spec.md#requirement-a-data-table-in-a-card-can-be-framed
+		 * @spec openspec/specs/data-table-framed/spec.md#requirement-a-data-table-in-a-card-can-be-framed
 		 */
 		framed: {
 			type: Boolean,
@@ -1178,7 +1178,7 @@ export default {
 		 * else the first column. CnWidgetObjectTable turns this on.
 		 *
 		 * @type {boolean}
-		 * @spec openspec/changes/narrow-object-table-widgets/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
+		 * @spec openspec/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
 		 */
 		fitWidth: {
 			type: Boolean,
@@ -1192,7 +1192,7 @@ export default {
 		 * the table. Off by default.
 		 *
 		 * @type {boolean}
-		 * @spec openspec/changes/data-table-stack-on-phone/specs/data-table-stack-on-phone/spec.md#requirement-a-table-can-stack-its-rows-on-a-phone
+		 * @spec openspec/specs/data-table-stack-on-phone/spec.md#requirement-a-table-can-stack-its-rows-on-a-phone
 		 */
 		stackOnPhone: {
 			type: Boolean,
@@ -1215,7 +1215,7 @@ export default {
 		 * more than one page. Pages the rows the table holds; 0 (the default)
 		 * shows them all, or the first `limit`.
 		 *
-		 * @spec openspec/changes/object-table-pager/specs/object-table/spec.md#requirement-an-object-table-can-page-its-rows
+		 * @spec openspec/specs/object-table/spec.md#requirement-an-object-table-can-page-its-rows
 		 */
 		pageSize: {
 			type: Number,
@@ -1313,7 +1313,7 @@ export default {
 		 * `filterable: false`. Applying a filter emits `column-filter`; the
 		 * host owns the filter state and passes it back as `activeFilters`.
 		 *
-		 * @spec openspec/changes/table-header-sort-and-filter/specs/cn-data-table/spec.md#requirement-every-backed-column-filters-from-its-header
+		 * @spec openspec/specs/cn-data-table/spec.md#requirement-every-backed-column-filters-from-its-header
 		 */
 		filterable: {
 			type: Boolean,
@@ -1337,7 +1337,7 @@ export default {
 		 * A host that lists them itself (the index page's board Active line)
 		 * turns this off, so a filter is not shown twice.
 		 *
-		 * @spec openspec/changes/index-table-filter-chips-once/specs/cn-data-table/spec.md#requirement-a-host-that-lists-the-active-filters-itself-turns-the-table-chips-off
+		 * @spec openspec/specs/cn-data-table/spec.md#requirement-a-host-that-lists-the-active-filters-itself-turns-the-table-chips-off
 		 */
 		filterChips: {
 			type: Boolean,
@@ -1367,7 +1367,7 @@ export default {
 		 * `column-filter` still emit; `sortKey`, `sortKeys` and `activeFilters`
 		 * are not read.
 		 *
-		 * @spec openspec/changes/data-table-local-headers/specs/cn-data-table/spec.md#requirement-a-table-can-sort-and-filter-the-rows-it-holds
+		 * @spec openspec/specs/cn-data-table/spec.md#requirement-a-table-can-sort-and-filter-the-rows-it-holds
 		 */
 		localHeaders: {
 			type: Boolean,
@@ -1457,7 +1457,7 @@ export default {
 		 * the stylesheet gives (see `measureActionsColumn`).
 		 *
 		 * @return {object|undefined} An inline width and min-width, or nothing.
-		 * @spec openspec/changes/index-row-inline-actions/specs/index-row-inline-actions/spec.md#requirement-the-actions-column-holds-its-inline-buttons
+		 * @spec openspec/specs/index-row-inline-actions/spec.md#requirement-the-actions-column-holds-its-inline-buttons
 		 */
 		actionsColumnStyle() {
 			if (this.actionsColumnWidth === null) {
@@ -1471,7 +1471,7 @@ export default {
 		 * The leading icon tile's tone, one the board look draws.
 		 *
 		 * @return {string} `primary`, `teal`, `neutral` or `warning`.
-		 * @spec openspec/changes/board-row-icon-tile/specs/data-table/spec.md#requirement-a-board-tables-leading-icon-sits-on-a-tile
+		 * @spec openspec/changes/archive/2026-12-05-board-row-icon-tile/specs/data-table/spec.md#requirement-a-board-tables-leading-icon-sits-on-a-tile
 		 */
 		iconTone() {
 			return ROW_ICON_TONES.includes(this.rowIconTone) ? this.rowIconTone : 'primary'
@@ -1501,7 +1501,7 @@ export default {
 		 * table's own fetch reports: external `rows` carry no report.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
+		 * @spec openspec/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
 		 */
 		lensReasonText() {
 			if (this.rows && this.rows.length > 0) {
@@ -1517,7 +1517,7 @@ export default {
 		 * the first with `grow: true`, else `title` or `name`, else the first.
 		 *
 		 * @return {string|null} The column key, or null when not fitting.
-		 * @spec openspec/changes/narrow-object-table-widgets/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
+		 * @spec openspec/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
 		 */
 		/**
 		 * The column that names the row: it carries the row link, the title
@@ -1526,7 +1526,7 @@ export default {
 		 * time first and links the case title in the second).
 		 *
 		 * @return {number} The index in `effectiveColumns`.
-		 * @spec openspec/changes/screens-index-board-gaps/specs/index-list-board-look/spec.md#requirement-a-column-can-carry-the-row-link
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-column-can-carry-the-row-link
 		 */
 		titleColumnIndex() {
 			const index = this.effectiveColumns.findIndex((c) => c && c.link === true)
@@ -1628,7 +1628,7 @@ export default {
 		/**
 		 * The number of pages under `pageSize` (at least 1).
 		 *
-		 * @spec openspec/changes/object-table-pager/specs/object-table/spec.md#requirement-an-object-table-can-page-its-rows
+		 * @spec openspec/specs/object-table/spec.md#requirement-an-object-table-can-page-its-rows
 		 * @return {number}
 		 */
 		pageCount() {
@@ -1914,7 +1914,7 @@ export default {
 	/**
 	 * Re-measure the overflow after an update.
 	 *
-	 * @spec openspec/changes/board-table-fits-beside-side-panel/specs/board-table-fits-beside-side-panel/spec.md#requirement-the-table-fits-its-column-beside-the-open-side-panel
+	 * @spec openspec/specs/board-table-fits-beside-side-panel/spec.md#requirement-the-table-fits-its-column-beside-the-open-side-panel
 	 */
 	updated() {
 		// Columns and rows can change after mount (self-fetch resolving, a
@@ -1937,7 +1937,7 @@ export default {
 		 *
 		 * @param {object} col The column.
 		 * @return {string} `cn-table-col--end`, or ''.
-		 * @spec openspec/changes/data-table-column-align/specs/data-table-column-align/spec.md#requirement-a-column-can-align-to-the-end
+		 * @spec openspec/specs/data-table-column-align/spec.md#requirement-a-column-can-align-to-the-end
 		 */
 		alignClass(col) {
 			return col && (col.align === 'right' || col.align === 'end') ? 'cn-table-col--end' : ''
@@ -2225,7 +2225,7 @@ export default {
 		 * Measure the overflow in the next frame, once however many updates ask.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/board-table-fits-beside-side-panel/specs/board-table-fits-beside-side-panel/spec.md#requirement-the-table-fits-its-column-beside-the-open-side-panel
+		 * @spec openspec/specs/board-table-fits-beside-side-panel/spec.md#requirement-the-table-fits-its-column-beside-the-open-side-panel
 		 */
 		scheduleScrollOverflow() {
 			if (this._overflowFrame) {
@@ -2271,7 +2271,7 @@ export default {
 		 * content, so the header cell sets the width the fixed layout keeps.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/index-row-inline-actions/specs/index-row-inline-actions/spec.md#requirement-the-actions-column-holds-its-inline-buttons
+		 * @spec openspec/specs/index-row-inline-actions/spec.md#requirement-the-actions-column-holds-its-inline-buttons
 		 */
 		measureActionsColumn() {
 			const el = this.$refs.scrollEl
@@ -2312,7 +2312,7 @@ export default {
 		 * Tear down the overflow observer and drop a pending measurement.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/board-table-fits-beside-side-panel/specs/board-table-fits-beside-side-panel/spec.md#requirement-the-table-fits-its-column-beside-the-open-side-panel
+		 * @spec openspec/specs/board-table-fits-beside-side-panel/spec.md#requirement-the-table-fits-its-column-beside-the-open-side-panel
 		 */
 		disconnectScrollOverflow() {
 			if (this._overflowFrame) {
@@ -2414,7 +2414,7 @@ export default {
 		 * string, the result of the `rowIcon(row)` function, or the icon a
 		 * `rowIcon` object names for the row's field value ('' for none).
 		 *
-		 * @spec openspec/changes/notice-list-in-a-tab/specs/data-table/spec.md#requirement-a-row-icon-can-follow-a-field-of-the-row
+		 * @spec openspec/specs/data-table/spec.md#requirement-a-row-icon-can-follow-a-field-of-the-row
 		 * @param {object} row The row object.
 		 * @return {string} The MDI icon name (PascalCase).
 		 */
@@ -2433,7 +2433,7 @@ export default {
 		 * The tile tone of a row's leading icon: the tone a `rowIcon` object
 		 * names for the row's value, else the table's `rowIconTone`.
 		 *
-		 * @spec openspec/changes/notice-list-in-a-tab/specs/data-table/spec.md#requirement-a-row-icon-can-follow-a-field-of-the-row
+		 * @spec openspec/specs/data-table/spec.md#requirement-a-row-icon-can-follow-a-field-of-the-row
 		 * @param {object} row The row object.
 		 * @return {string} A tone the board look draws.
 		 */
@@ -2498,10 +2498,10 @@ export default {
 		 * holds the filled line, which is text whatever the key's schema type.
 		 *
 		 * @param {object} col Column definition.
-		 * @spec openspec/changes/screens-table-footer-and-system-dates-parity/specs/index-list-board-look/spec.md#requirement-a-system-date-can-be-a-column
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-system-date-can-be-a-column
 		 * @return {object} Property definition for CnCellRenderer.
-		 * @spec openspec/changes/screens-cell-pill-parity/specs/cell-pill-tones/spec.md#requirement-a-manifest-column-colours-its-enum-pills
-		 * @spec openspec/changes/template-cell-is-text/specs/data-table/spec.md
+		 * @spec openspec/specs/cell-pill-tones/spec.md#requirement-a-manifest-column-colours-its-enum-pills
+		 * @spec openspec/specs/data-table/spec.md
 		 */
 		columnProperty(col) {
 			if (col && typeof col.template === 'string' && col.template !== '') {
@@ -2551,7 +2551,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {object} col The column definition.
 		 * @return {Array<{label: string, variant: string}>} The pills, in declared order.
-		 * @spec openspec/changes/column-cell-pills/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value
+		 * @spec openspec/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value
 		 */
 		cellPills(row, col) {
 			if (!col || !Array.isArray(col.pills) || col.pills.length === 0) {
@@ -2598,7 +2598,7 @@ export default {
 		 * answer (rows or columns changed meanwhile) is dropped.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/secondary-line-from-references/specs/data-table/spec.md
+		 * @spec openspec/specs/data-table/spec.md
 		 */
 		async loadSecondaryRefLines() {
 			const cols = this.effectiveColumns.filter((c) => c && c.secondaryRefs && typeof c.secondaryRefs === 'object')
@@ -2621,7 +2621,7 @@ export default {
 		 * translation (PtToegangsverzoeken "Zaken van"). Returns '' when there
 		 * is nothing to draw.
 		 *
-		 * @spec openspec/changes/table-cell-overline/specs/data-table/spec.md#requirement-a-table-column-can-carry-a-muted-line-above-its-value
+		 * @spec openspec/specs/data-table/spec.md#requirement-a-table-column-can-carry-a-muted-line-above-its-value
 		 * @param {object} row The row.
 		 * @param {object} col The column definition.
 		 * @return {string} The overline text, or ''.
@@ -2640,7 +2640,7 @@ export default {
 		 * the row; any other string is a field key. Shared by `secondary` and
 		 * `overline`.
 		 *
-		 * @spec openspec/changes/table-cell-overline/specs/data-table/spec.md#requirement-a-table-column-can-carry-a-muted-line-above-its-value
+		 * @spec openspec/specs/data-table/spec.md#requirement-a-table-column-can-carry-a-muted-line-above-its-value
 		 * @param {object} row The row.
 		 * @param {Function|string|undefined} spec The line's spec.
 		 * @param {object} [col] The column, for its `secondaryLabels`.
@@ -2672,7 +2672,7 @@ export default {
 		 * in the user's language), as an enum cell does, so "regular" reads
 		 * "Gewone vergadering". Anything else is the stored value as text.
 		 *
-		 * @spec openspec/changes/screens-secondary-enum-label/specs/data-table/spec.md
+		 * @spec openspec/specs/data-table/spec.md
 		 * @param {object} row The row.
 		 * @param {string} key The field key (dotted paths allowed).
 		 * @param {object} [col] The column, for its `secondaryLabels`.
@@ -2707,7 +2707,7 @@ export default {
 		 * labels for that field (else kept as stored), translated, joined as a
 		 * list in the page's language ("website en Mijn Zuiddrecht").
 		 *
-		 * @spec openspec/changes/notice-list-in-a-tab/specs/data-table/spec.md#requirement-a-secondary-line-names-each-value-of-a-list-field
+		 * @spec openspec/specs/data-table/spec.md#requirement-a-secondary-line-names-each-value-of-a-list-field
 		 * @param {Array} values The field's values.
 		 * @param {object} [named] The labels for the field, `{ value: label }`.
 		 * @return {string} The text, or '' when no value holds anything.
@@ -2730,8 +2730,8 @@ export default {
 		 * it the cell shows `0` as before. Otherwise the row's value of the
 		 * column's `valueField` (else its key) via `getCellValue`.
 		 *
-		 * @spec openspec/changes/aggregate-zero-label/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
-		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-column-can-show-one-field-and-sort-on-another
+		 * @spec openspec/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
+		 * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-column-can-show-one-field-and-sort-on-another
 		 * @param {object} row The row data.
 		 * @param {object} col The column definition.
 		 * @return {unknown} The value handed to the slot / CnCellRenderer.
@@ -2789,7 +2789,7 @@ export default {
 		 * @param {object} row The row data.
 		 * @param {object} col The column definition.
 		 * @return {string} The words, or ''.
-		 * @spec openspec/changes/column-empty-label/specs/data-table/spec.md
+		 * @spec openspec/specs/data-table/spec.md
 		 */
 		emptyLabelFor(row, col) {
 			if (!col || typeof col.emptyLabel !== 'string' || col.emptyLabel === '') {
@@ -2831,7 +2831,7 @@ export default {
 		 * @param {object} row The row data.
 		 * @param {object} col The column definition.
 		 * @return {boolean}
-		 * @spec openspec/changes/aggregate-zero-as-text/specs/index-page/spec.md#requirement-a-count-column-can-show-its-zero-label-as-text
+		 * @spec openspec/changes/archive/2026-12-05-aggregate-zero-as-text/specs/index-page/spec.md#requirement-a-count-column-can-show-its-zero-label-as-text
 		 */
 		isTextZero(row, col) {
 			const aggregate = col && col.aggregate
@@ -2851,7 +2851,7 @@ export default {
 		 * @param {object} row The row data.
 		 * @param {Array<string>} paths The fields, in order.
 		 * @return {unknown} The value.
-		 * @spec openspec/changes/column-first-of/specs/data-table/spec.md#requirement-a-cell-shows-the-first-field-that-has-a-value
+		 * @spec openspec/specs/data-table/spec.md#requirement-a-cell-shows-the-first-field-that-has-a-value
 		 */
 		firstValueOf(row, paths) {
 			for (const path of paths) {
@@ -2870,7 +2870,7 @@ export default {
 		 *
 		 * @param {object} col Column definition.
 		 * @return {string} The field to read.
-		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-column-can-show-one-field-and-sort-on-another
+		 * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-column-can-show-one-field-and-sort-on-another
 		 */
 		columnValueField(col) {
 			return col && typeof col.valueField === 'string' && col.valueField !== '' ? col.valueField : col.key
@@ -2980,7 +2980,7 @@ export default {
 		 *
 		 * @param {object} col The column.
 		 * @return {boolean} True when the column is not drawn.
-		 * @spec openspec/changes/aggregate-from-endpoint/specs/cn-data-table/spec.md
+		 * @spec openspec/specs/cn-data-table/spec.md
 		 */
 		isAggregateHidden(col) {
 			const agg = col && typeof col === 'object' ? col.aggregate : null
@@ -3004,7 +3004,7 @@ export default {
 		 * @param {Map<string, object>} next The values being built, by row then column.
 		 * @param {number} id The batch id, to drop a stale answer.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/aggregate-from-endpoint/specs/cn-data-table/spec.md
+		 * @spec openspec/specs/cn-data-table/spec.md
 		 */
 		async loadEndpointAggregate(col, next, id) {
 			const agg = col.aggregate
@@ -3317,7 +3317,7 @@ export default {
 		 *
 		 * @param {object} params `{ paramKey: values[] }`.
 		 * @return {void}
-		 * @spec openspec/changes/data-table-local-headers/specs/cn-data-table/spec.md#requirement-a-table-can-sort-and-filter-the-rows-it-holds
+		 * @spec openspec/specs/cn-data-table/spec.md#requirement-a-table-can-sort-and-filter-the-rows-it-holds
 		 */
 		applyLocalFilter(params) {
 			if (!this.localHeaders) {
@@ -3419,7 +3419,7 @@ export default {
 		 * @param {object} col The column.
 		 * @param {object} state The panel state.
 		 * @return {void}
-		 * @spec openspec/changes/table-header-sort-and-filter/specs/cn-data-table/spec.md#requirement-a-header-filter-speaks-the-sidebars-query-language
+		 * @spec openspec/specs/cn-data-table/spec.md#requirement-a-header-filter-speaks-the-sidebars-query-language
 		 */
 		applyColumnFilter(col, state) {
 			const def = this.filterDefFor(col)

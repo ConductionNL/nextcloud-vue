@@ -34,7 +34,7 @@ import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue
  * Required fields carry no mark; the word "optional" comes from the
  * translatable `optionalLabel`.
  *
- * @spec openspec/changes/screens-form-parity/specs/form-field-anatomy/spec.md#requirement-the-label-sits-above-the-input
+ * @spec openspec/specs/form-field-anatomy/spec.md#requirement-the-label-sits-above-the-input
  */
 export default {
 	name: 'CnFormField',

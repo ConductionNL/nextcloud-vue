@@ -523,7 +523,7 @@ export default {
 		 * settings, then the app and the section). A crumb without `href` is
 		 * text; the last one is the current page.
 		 *
-		 * @spec openspec/changes/screens-admin-settings-board-header/specs/settings-board-look/spec.md
+		 * @spec openspec/specs/settings-board-look/spec.md
 		 */
 		breadcrumbs: {
 			type: Array,
@@ -534,7 +534,7 @@ export default {
 		 * Board look: a note after the path, behind a "·" ("geldt voor de
 		 * hele organisatie").
 		 *
-		 * @spec openspec/changes/screens-admin-settings-board-header/specs/settings-board-look/spec.md
+		 * @spec openspec/specs/settings-board-look/spec.md
 		 */
 		breadcrumbNote: {
 			type: String,
@@ -560,7 +560,7 @@ export default {
 		 * `tab-<id>-<subId>` slot.
 		 *
 		 * @type {Array<{id: string, label: string, count?: number, tabs?: Array<{id: string, label: string, count?: number}>}>}
-		 * @spec openspec/changes/admin-settings-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
 		 */
 		tabs: {
 			type: Array,
@@ -570,7 +570,7 @@ export default {
 		/**
 		 * The query parameter that holds the open tab's `id`.
 		 *
-		 * @spec openspec/changes/admin-settings-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
 		 */
 		tabQueryKey: {
 			type: String,
@@ -597,7 +597,7 @@ export default {
 		 * The query parameter that holds the open tab inside the open tab
 		 * (`tabs[].tabs`).
 		 *
-		 * @spec openspec/changes/admin-shell-sub-tabs/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
 		 */
 		subTabQueryKey: {
 			type: String,
@@ -609,7 +609,7 @@ export default {
 		 * opened tab, so the page opens on it again when the address names no
 		 * tab. Empty (the default) remembers nothing. The address still wins.
 		 *
-		 * @spec openspec/changes/admin-shell-remembers-tab/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
 		 */
 		tabStorageKey: {
 			type: String,
@@ -622,7 +622,7 @@ export default {
 		 * and the page does not load every tab at once. Off (the default),
 		 * every panel stays mounted and only the open one shows.
 		 *
-		 * @spec openspec/changes/admin-settings-lazy-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-mount-only-the-open-tab
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-mount-only-the-open-tab
 		 */
 		lazyTabs: {
 			type: Boolean,
@@ -635,7 +635,7 @@ export default {
 		 * with the open one underlined (board LpBeheerAlgemeen).
 		 *
 		 * @type {'line'|'underline'}
-		 * @spec openspec/changes/admin-settings-underline-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-an-underline-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-an-underline-tab-strip
 		 */
 		tabsVariant: {
 			type: String,
@@ -653,7 +653,7 @@ export default {
 		 * Under the board look the version card spans the whole settings grid.
 		 * Set to `false` to keep it one card in the grid.
 		 *
-		 * @spec openspec/changes/board-version-card-full-width/specs/settings-board-look/spec.md#requirement-the-board-version-card-spans-the-settings-grid
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-spans-the-settings-grid
 		 */
 		versionCardWide: {
 			type: Boolean,
@@ -666,7 +666,7 @@ export default {
 		 * for a page whose board starts with the app's own card. The keyboard
 		 * order follows, because the slot moves in the markup.
 		 *
-		 * @spec openspec/changes/screens-admin-settings-version-card-end/specs/settings-board-look/spec.md#requirement-the-version-card-can-follow-the-apps-sections
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-version-card-can-follow-the-apps-sections
 		 */
 		versionCardPosition: {
 			type: String,
@@ -679,7 +679,7 @@ export default {
 		 * Empty (the default) fits as many 420px columns as the width allows.
 		 *
 		 * @type {1|2|null}
-		 * @spec openspec/changes/version-card-board-compact/specs/settings-board-look/spec.md#requirement-the-admin-page-can-fix-its-columns
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-page-can-fix-its-columns
 		 */
 		sectionColumns: {
 			type: Number,
@@ -691,7 +691,7 @@ export default {
 		 * Board look: the version card draws its "Application name" row.
 		 * Dossiq's boards pass false.
 		 *
-		 * @spec openspec/changes/version-card-board-compact/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
 		 */
 		showAppName: {
 			type: Boolean,
@@ -702,7 +702,7 @@ export default {
 		 * Board look: the version card draws a rule above its buttons.
 		 * Dossiq's boards pass false.
 		 *
-		 * @spec openspec/changes/version-card-board-compact/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
 		 */
 		actionsDivider: {
 			type: Boolean,
@@ -714,7 +714,7 @@ export default {
 		 * configured version row instead of a disabled button. Dossiq's boards
 		 * pass true.
 		 *
-		 * @spec openspec/changes/version-card-board-compact/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
 		 */
 		inlineUpToDate: {
 			type: Boolean,
@@ -727,7 +727,7 @@ export default {
 		 * inline, support as one row, secondary buttons, no rule above them.
 		 * The default keeps PqBeheer's card.
 		 *
-		 * @spec openspec/changes/version-card-board-compact/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
 		 */
 		compact: {
 			type: Boolean,
@@ -816,7 +816,7 @@ export default {
 		 * default), or `end`, as their own wide card after everything else on
 		 * the first tab (board PqBeheer).
 		 *
-		 * @spec openspec/changes/admin-shell-support-end/specs/settings-board-look/spec.md#requirement-support-can-be-its-own-card-at-the-end
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-support-can-be-its-own-card-at-the-end
 		 */
 		supportPosition: {
 			type: String,
@@ -961,7 +961,7 @@ export default {
 		 * The tabs that have an id and a label.
 		 *
 		 * @return {Array<{id: string, label: string, count: number|null}>}
-		 * @spec openspec/changes/admin-settings-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
 		 */
 		tabItems() {
 			return (Array.isArray(this.tabs) ? this.tabs : [])
@@ -997,7 +997,7 @@ export default {
 		 * not empty.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/admin-shell-empty-tab-gap/specs/admin-shell-empty-tab-gap/spec.md#requirement-a-tab-without-a-panel-adds-no-space-under-the-strip
+		 * @spec openspec/specs/admin-shell-empty-tab-gap/spec.md#requirement-a-tab-without-a-panel-adds-no-space-under-the-strip
 		 */
 		openPanelIsEmpty() {
 			const open = this.tabItems.find((tab) => tab.id === this.activeTabId)
@@ -1008,7 +1008,7 @@ export default {
 		 * Whether the app's sections come before the version card.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/screens-admin-settings-version-card-end/specs/settings-board-look/spec.md#requirement-the-version-card-can-follow-the-apps-sections
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-version-card-can-follow-the-apps-sections
 		 */
 		versionCardAtEnd() {
 			return this.versionCardPosition === 'end'
@@ -1028,7 +1028,7 @@ export default {
 		 * The crumbs that have a label.
 		 *
 		 * @return {Array<{label: string, href?: string}>}
-		 * @spec openspec/changes/screens-admin-settings-board-header/specs/settings-board-look/spec.md
+		 * @spec openspec/specs/settings-board-look/spec.md
 		 */
 		crumbs() {
 			return (Array.isArray(this.breadcrumbs) ? this.breadcrumbs : [])
@@ -1152,7 +1152,7 @@ export default {
 	 * or remembered) tells the app once, as a click would, so a breadcrumb or
 	 * title that follows the tab is right from the first paint.
 	 *
-	 * @spec openspec/changes/admin-shell-remembers-tab/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
+	 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
 	 */
 	mounted() {
 		if (this.tabItems.length > 0 && this.activeTabId !== this.tabItems[0].id) {
@@ -1218,7 +1218,7 @@ export default {
 		 *
 		 * @param {object} tab A declared tab.
 		 * @return {Array<{id: string, label: string, count: (number|null)}>}
-		 * @spec openspec/changes/admin-shell-sub-tabs/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
 		 */
 		subTabItems(tab) {
 			return (Array.isArray(tab.tabs) ? tab.tabs : [])
@@ -1245,7 +1245,7 @@ export default {
 		 * @param {object} tab The resolved tab.
 		 * @param {number} index The index of the tab opened inside it.
 		 * @return {void}
-		 * @spec openspec/changes/admin-shell-sub-tabs/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
 		 */
 		onSubTabIndex(tab, index) {
 			const sub = tab.tabs[index]
@@ -1268,7 +1268,7 @@ export default {
 		 *
 		 * @param {number} index The picked tab's index.
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
 		 */
 		onTabIndex(index) {
 			const tab = this.tabItems[index]

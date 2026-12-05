@@ -76,6 +76,7 @@ export const BUILT_IN_WIDGET_KEYS = Object.freeze([
 	'saved-view-alert',
 	'exports',
 	'object-translations',
+	'code-frame',
 ])
 
 /**
@@ -170,6 +171,7 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'slot-grid',
 	'settings-form',
 	'share-list',
+	'shared-with-me',
 	'task-form',
 	'spend-analytics',
 	'stacked-bar',

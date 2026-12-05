@@ -523,7 +523,7 @@ export const DEFAULT_STORE_KINDS = [
  * @param {unknown} value The `installed` key of a search response.
  *
  * @return {{[slug: string]: string[]}}
- * @spec openspec/changes/store-installed-in/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
+ * @spec openspec/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
  */
 function installedMap(value) {
 	if (value === null || typeof value !== 'object' || Array.isArray(value)) {
@@ -670,7 +670,7 @@ export default {
 		 * chosen, and the install body carries `{ target: <id> }`. Without
 		 * any the install is sent as before.
 		 *
-		 * @spec openspec/changes/store-install-target/specs/store-page/spec.md#requirement-an-install-can-go-into-a-chosen-target
+		 * @spec openspec/specs/store-page/spec.md#requirement-an-install-can-go-into-a-chosen-target
 		 * @type {Array<{id: string, label: string}>|object|null}
 		 */
 		targets: {
@@ -686,7 +686,7 @@ export default {
 		 * that fit it, as a "Fits: {target}" chip the user can clear. An item
 		 * fits unless the engine reports it installed only into other targets.
 		 *
-		 * @spec openspec/changes/store-fits-active-target/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
 		 * @type {string}
 		 */
 		activeTarget: {
@@ -706,7 +706,7 @@ export default {
 		 * `{ title, subtitle?, parts?, notice?: { title, text }, crumbs?, buttons?, aside? }`.
 		 * The list reads `/api/store/packages`.
 		 *
-		 * @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages
+		 * @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages
 		 * @type {object|null}
 		 */
 		shipped: {
@@ -756,7 +756,7 @@ export default {
 		 * a string or a list of strings), after All, Installed and Updates
 		 * available, each with its count (board LpStore). Off by default.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-offers-a-lens-per-category
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-offers-a-lens-per-category
 		 */
 		categoryLenses: {
 			type: Boolean,
@@ -767,7 +767,7 @@ export default {
 		 * Cards per page under the board look; 0 (the default) shows them all.
 		 * A pager under the grid moves between the pages.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-pages-its-cards
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-pages-its-cards
 		 */
 		pageSize: {
 			type: Number,
@@ -783,7 +783,7 @@ export default {
 		 * register it says none is connected and links to `settingsUrl`.
 		 * Labels go through the app's translate. Null (the default) draws none.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-names-the-connected-register
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-names-the-connected-register
 		 */
 		banner: {
 			type: Object,
@@ -858,7 +858,7 @@ export default {
 		/**
 		 * Whether the shipped packages stand in for the marketplace.
 		 *
-		 * @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages
+		 * @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages
 		 * @return {boolean}
 		 */
 		showsPackages() {
@@ -868,7 +868,7 @@ export default {
 		/**
 		 * The header links of the shipped packages view.
 		 *
-		 * @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages
+		 * @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages
 		 * @return {Array<{label: string, href: string}>}
 		 */
 		shippedButtons() {
@@ -880,7 +880,7 @@ export default {
 		 * 260px), 1fr)` and `var(--cn-card-grid-gap, 16px)`. Empty without
 		 * the look.
 		 *
-		 * @spec openspec/changes/screens-card-parity/specs/card-board-look/spec.md#requirement-the-card-grid-takes-the-board-track
+		 * @spec openspec/specs/card-board-look/spec.md#requirement-the-card-grid-takes-the-board-track
 		 * @return {object}
 		 */
 		gridStyle() {
@@ -924,7 +924,7 @@ export default {
 		 * The targets an install can go into, `[{ id, label }]`.
 		 *
 		 * @return {Array<{id: string, label: string}>}
-		 * @spec openspec/changes/store-install-target/specs/store-page/spec.md#requirement-an-install-can-go-into-a-chosen-target
+		 * @spec openspec/specs/store-page/spec.md#requirement-an-install-can-go-into-a-chosen-target
 		 */
 		targetOptions() {
 			if (Array.isArray(this.targets)) {
@@ -938,7 +938,7 @@ export default {
 		/**
 		 * The chosen target: the picked one, else the active target, else the first.
 		 *
-		 * @spec openspec/changes/store-fits-active-target/specs/store-page/spec.md#requirement-the-install-picker-starts-on-the-active-target
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-install-picker-starts-on-the-active-target
 		 * @return {{id: string, label: string}|null}
 		 */
 		selectedTarget() {
@@ -952,7 +952,7 @@ export default {
 		 * The active target's id: `activeTarget` as written, or the workspace
 		 * value its `@workspace.<key>` token names. Empty when it resolves to nothing.
 		 *
-		 * @spec openspec/changes/store-fits-active-target/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
 		 * @return {string}
 		 */
 		resolvedActiveTarget() {
@@ -970,7 +970,7 @@ export default {
 		/**
 		 * The active target's label, its id where no label is known.
 		 *
-		 * @spec openspec/changes/store-fits-active-target/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
 		 * @return {string}
 		 */
 		activeTargetLabel() {
@@ -981,7 +981,7 @@ export default {
 		/**
 		 * Whether the list is narrowed to the active target.
 		 *
-		 * @spec openspec/changes/store-fits-active-target/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
 		 * @return {boolean}
 		 */
 		fitsFilterActive() {
@@ -991,7 +991,7 @@ export default {
 		/**
 		 * The cards the "Fits: {target}" filter keeps: every card when it is off.
 		 *
-		 * @spec openspec/changes/store-fits-active-target/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
 		 * @return {Array<object>}
 		 */
 		fittingCards() {
@@ -1034,7 +1034,7 @@ export default {
 		 *
 		 * @return {boolean} True when the current user is an administrator.
 		 *
-		 * @spec openspec/changes/store-page-action-visibility/specs/store-page/spec.md#requirement-req-stp-1-the-consuming-app-decides-who-sees-install
+		 * @spec openspec/specs/store-page/spec.md#requirement-req-stp-1-the-consuming-app-decides-who-sees-install
 		 */
 		isAdmin() {
 			return getCurrentUser()?.isAdmin === true
@@ -1049,7 +1049,7 @@ export default {
 		 *
 		 * @return {boolean} True when the Install buttons render.
 		 *
-		 * @spec openspec/changes/store-page-action-visibility/specs/store-page/spec.md#requirement-req-stp-1-the-consuming-app-decides-who-sees-install
+		 * @spec openspec/specs/store-page/spec.md#requirement-req-stp-1-the-consuming-app-decides-who-sees-install
 		 */
 		showInstall() {
 			if (typeof this.canInstall === 'boolean') {
@@ -1065,7 +1065,7 @@ export default {
 		 *
 		 * @return {object|null} A vue-router location, or null.
 		 *
-		 * @spec openspec/changes/store-page-action-visibility/specs/store-page/spec.md#requirement-req-stp-2-the-consuming-app-decides-who-sees-publish-and-where-it-leads
+		 * @spec openspec/specs/store-page/spec.md#requirement-req-stp-2-the-consuming-app-decides-who-sees-publish-and-where-it-leads
 		 */
 		publishTarget() {
 			if (typeof this.publishRoute === 'string') {
@@ -1087,7 +1087,7 @@ export default {
 		 *
 		 * @return {boolean} True when the Publish button renders.
 		 *
-		 * @spec openspec/changes/store-page-action-visibility/specs/store-page/spec.md#requirement-req-stp-2-the-consuming-app-decides-who-sees-publish-and-where-it-leads
+		 * @spec openspec/specs/store-page/spec.md#requirement-req-stp-2-the-consuming-app-decides-who-sees-publish-and-where-it-leads
 		 */
 		showPublish() {
 			if (this.publishTarget === null && this.publishable !== true) {
@@ -1193,7 +1193,7 @@ export default {
 		 * The cards the chosen lens shows (board look); every card otherwise,
 		 * within the cards that fit the active target.
 		 *
-		 * @spec openspec/changes/store-fits-active-target/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
 		 * @return {Array<object>}
 		 */
 		visibleCards() {
@@ -1217,7 +1217,7 @@ export default {
 		/**
 		 * The categories the served items carry, sorted, each with its count.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-offers-a-lens-per-category
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-offers-a-lens-per-category
 		 * @return {Array<{category: string, count: number}>}
 		 */
 		categoryCounts() {
@@ -1235,7 +1235,7 @@ export default {
 		/**
 		 * The number of pages, 1 without `pageSize`.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-pages-its-cards
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-pages-its-cards
 		 * @return {number}
 		 */
 		pageCount() {
@@ -1248,7 +1248,7 @@ export default {
 		/**
 		 * The page shown, kept inside 1..pageCount.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-pages-its-cards
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-pages-its-cards
 		 * @return {number}
 		 */
 		currentPage() {
@@ -1258,7 +1258,7 @@ export default {
 		/**
 		 * The cards of the current page; every visible card without `pageSize`.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-pages-its-cards
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-pages-its-cards
 		 * @return {Array<object>}
 		 */
 		pagedCards() {
@@ -1273,7 +1273,7 @@ export default {
 		 * Whether the register banner shows: the board look, a `banner` config,
 		 * the first answer in, and no shipped packages standing in.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-names-the-connected-register
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-names-the-connected-register
 		 * @return {boolean}
 		 */
 		showsBanner() {
@@ -1283,7 +1283,7 @@ export default {
 		/**
 		 * The banner's state: `not-connected`, `unreachable` or `connected`.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-names-the-connected-register
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-names-the-connected-register
 		 * @return {string}
 		 */
 		bannerState() {
@@ -1296,7 +1296,7 @@ export default {
 		/**
 		 * The register's name: the one the response carries, else its host.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-names-the-connected-register
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-names-the-connected-register
 		 * @return {string}
 		 */
 		registryName() {
@@ -1310,7 +1310,7 @@ export default {
 		/**
 		 * The register's address without its scheme, query or trailing slash.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-names-the-connected-register
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-names-the-connected-register
 		 * @return {string}
 		 */
 		registryAddress() {
@@ -1431,7 +1431,7 @@ export default {
 		/**
 		 * Another lens starts at the first page.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-pages-its-cards
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-pages-its-cards
 		 * @return {void}
 		 */
 		lens() {
@@ -1441,7 +1441,7 @@ export default {
 		/**
 		 * A new answer (a search, Check now) starts at the first page.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-pages-its-cards
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-pages-its-cards
 		 * @return {void}
 		 */
 		cards() {
@@ -1491,7 +1491,7 @@ export default {
 		/**
 		 * The categories of one item: `category` as a string or a list.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-the-board-store-offers-a-lens-per-category
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-board-store-offers-a-lens-per-category
 		 * @param {object} card The store item.
 		 * @return {Array<string>}
 		 */
@@ -1504,7 +1504,7 @@ export default {
 		 * A card's count field (`widgets`, `usage`) as a whole number, or null
 		 * when the register does not report it.
 		 *
-		 * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md#requirement-a-board-store-card-shows-its-widgets-and-its-usage
+		 * @spec openspec/specs/store-page/spec.md#requirement-a-board-store-card-shows-its-widgets-and-its-usage
 		 * @param {string|number|null|undefined} value The raw value.
 		 * @return {number|null}
 		 */
@@ -1559,6 +1559,25 @@ export default {
 			this.typeNames = names
 		},
 
+		/**
+		 * Keep the type names the engine served beside the kinds, so a chip of
+		 * a type nobody has published yet reads its name, not its raw id.
+		 *
+		 * @param {object} kindNames Type id to display name.
+		 */
+		rememberKindNames(kindNames) {
+			if (kindNames === null || typeof kindNames !== 'object' || Array.isArray(kindNames)) {
+				return
+			}
+			const names = { ...this.typeNames }
+			for (const [id, name] of Object.entries(kindNames)) {
+				if (typeof name === 'string' && name !== '') {
+					names[id] = name
+				}
+			}
+			this.typeNames = names
+		},
+
 		cardKindLine(card) {
 			return [card.typeName || this.kindLabel(card.kind), card.publisher].filter((part) => typeof part === 'string' && part !== '').join(' · ')
 		},
@@ -1584,7 +1603,7 @@ export default {
 		 *
 		 * @param {object} card The card.
 		 * @return {string} The label.
-		 * @spec openspec/changes/store-page-board-as-drawn/specs/store-page/spec.md#requirement-a-board-look-store-card-shows-its-state-and-its-action-as-drawn
+		 * @spec openspec/specs/store-page/spec.md#requirement-a-board-look-store-card-shows-its-state-and-its-action-as-drawn
 		 */
 		cardStateLabel(card) {
 			const state = this.cardState(card)
@@ -1634,7 +1653,7 @@ export default {
 		 * through the app's translate, so an app with kinds of its own names
 		 * them in its catalogue. Never the raw id of a known kind.
 		 *
-		 * @spec openspec/changes/screens-store-page-translations/specs/store-page/spec.md#requirement-the-store-page-reads-in-the-users-language
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-store-page-reads-in-the-users-language
 		 * @param {string} kind The kind id.
 		 * @return {string} The label.
 		 */
@@ -1658,7 +1677,7 @@ export default {
 		 * A manifest label through the injected lookup, or as written. The
 		 * built-in items' titles and descriptions read through it too.
 		 *
-		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-the-stores-own-items-read-in-the-users-language
+		 * @spec openspec/specs/cell-config-growth/spec.md#requirement-the-stores-own-items-read-in-the-users-language
 		 * @param {string} text The label as written.
 		 * @return {string} The label in the user's language.
 		 */
@@ -1710,7 +1729,7 @@ export default {
 		 * Fetch the current page of store cards.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/store-installed-in/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
+		 * @spec openspec/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
 		 */
 		async search() {
 			// An unconfigured `app` cannot address any endpoint. Reporting
@@ -1749,6 +1768,7 @@ export default {
 				// not_configured and store_unreachable, so the filters survive
 				// a registry that is down.
 				this.servedKinds = Array.isArray(body.kinds) ? body.kinds : null
+				this.rememberKindNames(body.kindNames)
 				this.rememberTypeNames(this.cards)
 				// Same contract as `kinds`: present on every arm the engine
 				// answers, so an app's own items survive a registry that is
@@ -1770,7 +1790,7 @@ export default {
 		 * Read the targets of a `targets` source once; a failed read offers none.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/store-install-target/specs/store-page/spec.md#requirement-an-install-can-go-into-a-chosen-target
+		 * @spec openspec/specs/store-page/spec.md#requirement-an-install-can-go-into-a-chosen-target
 		 */
 		async loadTargets() {
 			if (!isOptionsFrom(this.targets)) {
@@ -1794,7 +1814,7 @@ export default {
 		 * @param {string} target The target id.
 		 *
 		 * @return {boolean} Whether the card fits.
-		 * @spec openspec/changes/store-fits-active-target/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
+		 * @spec openspec/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
 		 */
 		fitsTarget(card, target) {
 			const targets = this.servedInstalled[card?.slug] ?? []
@@ -1809,7 +1829,7 @@ export default {
 		 * @param {{slug: string}} card The card.
 		 *
 		 * @return {string} The line, or an empty string.
-		 * @spec openspec/changes/store-installed-in/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
+		 * @spec openspec/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
 		 */
 		cardInstalledIn(card) {
 			const targets = (this.servedInstalled[card?.slug] ?? []).filter((id) => id !== '')
@@ -1827,7 +1847,7 @@ export default {
 		 * @param {string} target The target it went into, '' for none.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/store-installed-in/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
+		 * @spec openspec/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
 		 */
 		rememberInstall(slug, target) {
 			const targets = this.servedInstalled[slug] ?? []
@@ -1846,7 +1866,7 @@ export default {
 		 * @param {{slug: string, title: string}} card The card to install.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/store-installed-in/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
+		 * @spec openspec/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
 		 */
 		async install(card) {
 			this.installing = card.slug

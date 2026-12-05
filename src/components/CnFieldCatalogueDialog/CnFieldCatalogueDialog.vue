@@ -143,42 +143,42 @@ export default {
 
 	computed: {
 		/**
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		dialogTitle() {
 			return this.tr(this.title) || t('nextcloud-vue', 'Choose an attribute from the catalogue')
 		},
 
 		/**
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		foldersLabel() {
 			return t('nextcloud-vue', 'Folders')
 		},
 
 		/**
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		loadingLabel() {
 			return t('nextcloud-vue', 'Loading …')
 		},
 
 		/**
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		emptyLabel() {
 			return t('nextcloud-vue', 'No attributes in this folder.')
 		},
 
 		/**
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		cancelLabel() {
 			return t('nextcloud-vue', 'Cancel')
 		},
 
 		/**
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		confirmText() {
 			return this.tr(this.confirmLabel) || t('nextcloud-vue', 'Add')
@@ -187,7 +187,7 @@ export default {
 		/**
 		 * @return {Array<object>} The alert for a read refusal.
 		 *
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		notices() {
 			return this.error ? [{ variant: 'error', role: 'alert', text: this.error }] : []
@@ -196,7 +196,7 @@ export default {
 		/**
 		 * @return {Array<object>} The pickable fields as drawn.
 		 *
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		options() {
 			const excluded = new Set(this.excludeIds.map(String))
@@ -223,7 +223,7 @@ export default {
 		 * The folder list: All first, the folders, then the uncategorised ones.
 		 *
 		 * @return {Array<{id: string, name: string, count: number}>} The folders with their counts.
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		folderTree() {
 			const count = (id) => this.options.filter((option) => option.folder === id).length
@@ -240,7 +240,7 @@ export default {
 		/**
 		 * @return {Array<{id: string, name: string, fields: Array<object>}>} The fields shown, by folder.
 		 *
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		groups() {
 			const shown = this.folderTree.filter((folder) => folder.id !== ALL && (this.activeFolder === ALL || folder.id === this.activeFolder))
@@ -254,7 +254,7 @@ export default {
 		/**
 		 * @param {unknown} key A text.
 		 * @return {string} Its translation.
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		tr(key) {
 			return typeof key === 'string' && key !== '' ? this.cnTranslate(key) : ''
@@ -263,7 +263,7 @@ export default {
 		/**
 		 * @param {string} id The field id.
 		 * @param {boolean} on Whether it is now chosen.
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		toggle(id, on) {
 			if (!this.multiple) {
@@ -276,7 +276,7 @@ export default {
 		/**
 		 * Emit the chosen fields.
 		 *
-		 * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+		 * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
 		 */
 		confirm() {
 			const picked = this.options.filter((option) => this.chosen.includes(option.id)).map((option) => option.raw)

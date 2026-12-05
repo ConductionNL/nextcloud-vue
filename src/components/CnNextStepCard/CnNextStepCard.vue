@@ -188,7 +188,7 @@ export default {
 		 * primary text, a success-tinted done marker and a 44px button.
 		 *
 		 * @return {boolean} True in the board look.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-next-step-card-takes-the-board-anatomy
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-next-step-card-takes-the-board-anatomy
 		 */
 		isBoard() {
 			return normalizeLook(this.cnLook) === 'board'
@@ -198,7 +198,7 @@ export default {
 		 * The items that can render: an object with a label.
 		 *
 		 * @return {Array<{label: string, done: boolean, hint: string}>} The checklist.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-next-step-card
 		 */
 		normalisedItems() {
 			return (Array.isArray(this.items) ? this.items : [])
@@ -214,7 +214,7 @@ export default {
 		 * Index of the first open item, the one to pick up now.
 		 *
 		 * @return {number} The index, or -1 when everything is done.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-next-step-card
 		 */
 		currentIndex() {
 			return this.normalisedItems.findIndex((item) => !item.done)
@@ -224,7 +224,7 @@ export default {
 		 * Accessible name for a card without a title.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-next-step-card
 		 */
 		fallbackLabel() {
 			return t('nextcloud-vue', 'Next step')

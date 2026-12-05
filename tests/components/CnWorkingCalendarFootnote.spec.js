@@ -7,7 +7,7 @@
  * widget draws `content.footnote` after the month grid, through the host's
  * translate.
  *
- * @spec openspec/changes/working-calendar-footnote/specs/working-calendar-footnote/spec.md
+ * @spec openspec/specs/working-calendar-footnote/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(() => Promise.resolve({ data: { dates: [] } })), patch: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
@@ -51,7 +51,7 @@ describe('CnWorkingCalendarWidget footnote', () => {
  * A theme's paragraph rule (thematiq) sets every p's size and colour with
  * !important, so the footnote and the note set its tokens.
  *
- * @spec openspec/changes/calendar-footnote-paragraph-tokens/specs/working-calendar-footnote/spec.md#requirement-the-footnote-keeps-its-size-and-colour-under-a-themes-paragraph-rule
+ * @spec openspec/specs/working-calendar-footnote/spec.md#requirement-the-footnote-keeps-its-size-and-colour-under-a-themes-paragraph-rule
  */
 describe('CnWorkingCalendarWidget paragraph tokens', () => {
 	const source = require('fs').readFileSync(require('path').resolve(__dirname, '../../src/components/CnWorkingCalendarWidget/CnWorkingCalendarWidget.vue'), 'utf8')

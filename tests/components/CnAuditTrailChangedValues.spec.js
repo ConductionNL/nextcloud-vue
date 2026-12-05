@@ -5,7 +5,7 @@
  * An action label quotes what the entry recorded (`{changed.<key>}`), in the
  * words of `valueLabels` (DqSociaalDomein Historie: why a reader opened the case).
  *
- * @spec openspec/changes/audit-label-changed-values/specs/audit-trail/spec.md
+ * @spec openspec/specs/audit-trail/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnAuditTrailCard from '../../src/components/CnAuditTrailCard/CnAuditTrailCard.vue'

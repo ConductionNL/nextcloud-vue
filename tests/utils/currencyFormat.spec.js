@@ -4,7 +4,7 @@
  *
  * A money amount in a record-list template, a formatter and a table cell.
  *
- * @spec openspec/changes/screens-currency-format/specs/currency-format/spec.md
+ * @spec openspec/specs/currency-format/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const { registerTranslations } = require('../../src/l10n/index.js')

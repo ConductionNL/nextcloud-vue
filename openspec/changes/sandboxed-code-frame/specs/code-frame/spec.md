@@ -20,7 +20,7 @@ and REQ-BQCC-004; rows `pg-custom-js` and `pg-custom-code-component`
 ### Requirement: A code page or code widget renders in a fixed sandbox
 
 A `type: custom` page with `config.code`, and a widget with
-`widgetKey: "code"` and a `code` block, SHALL render through
+`widgetKey: "code-frame"` and a `code` block, SHALL render through
 `CnCodeFrame`. `CnCodeFrame` SHALL mount an iframe whose `sandbox`
 attribute is exactly `allow-scripts`, with no `allow` attribute and
 `referrerpolicy="no-referrer"`. No prop or manifest key SHALL change the
@@ -32,7 +32,7 @@ cannot run here." and SHALL create no frame.
 
 #### Scenario: A floor plan draws in a frame
 
-- GIVEN a detail page of `gebouw` with a widget `plattegrond` of `widgetKey: "code"` and inputs `object`, in buildiq with a `codeFrameUrl` resolver
+- GIVEN a detail page of `gebouw` with a widget `plattegrond` of `widgetKey: "code-frame"` and inputs `object`, in buildiq with a `codeFrameUrl` resolver
 - WHEN a caretaker opens building 7
 - THEN the widget holds an iframe with `sandbox="allow-scripts"` loading buildiq's document for `plattegrond`
 - AND the frame receives building 7 as `object`
@@ -129,10 +129,10 @@ the host page.
 
 The manifest v2 schema SHALL accept `config.code` on a `type: custom`
 page, a `code` block `{ html, css, js, inputs }` on a widget entry with
-`widgetKey: "code"`, `expression` on a column, `expressionDefault` on a
+`widgetKey: "code-frame"`, `expression` on a column, `expressionDefault` on a
 form field and `expression` in a form field's `visibleWhen`.
 `validateManifestV2` SHALL refuse `config.code` beside `component`, a
-`code` block on another widget key, a `code` widget without `id`, an
+`code` block on another widget key, a `code-frame` widget without `id`, an
 `inputs` entry outside `object`, `rows`, `route` and `user`, and
 `visibleWhen.expression` outside a form field.
 
@@ -140,4 +140,4 @@ form field and `expression` in a form field's `visibleWhen`.
 
 - GIVEN a manifest with a widget of `widgetKey: "chart"` carrying a `code` block
 - WHEN `validateManifestV2` runs
-- THEN it fails naming the widget and saying a `code` block needs `widgetKey: "code"`
+- THEN it fails naming the widget and saying a `code` block needs `widgetKey: "code-frame"`

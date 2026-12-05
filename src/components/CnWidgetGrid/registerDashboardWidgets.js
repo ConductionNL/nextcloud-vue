@@ -226,7 +226,7 @@ registerDashboardWidget('object-list', {
 // widget a user may add themselves, because the view carries the register and
 // schema a user would otherwise have to name. Registered inline for the same
 // tree-shaking reason as `object-list` above.
-// @spec openspec/changes/a-saved-view-drives-a-widget/tasks.md#task-1.1
+// @spec openspec/specs/saved-views-ui/spec.md#requirement-a-saved-view-drives-a-dashboard-widget
 registerDashboardWidget('saved-view', {
 	placeholder: 'rows',
 	renderer: LazyCnSavedViewWidget2,
@@ -254,7 +254,7 @@ registerDashboardWidget('saved-view', {
 // `markdown`: prose inside a grid page, through the one shared renderer. The
 // only catalog widget a PUBLIC host may mount so far: every other entry is
 // `public: false` until its author opts in deliberately.
-// @spec openspec/changes/widget-registry-public-flag/tasks.md#task-4
+// @spec openspec/changes/archive/2026-12-05-widget-registry-public-flag/tasks.md#task-4
 registerDashboardWidget('markdown', {
 	placeholder: 'lines',
 	renderer: LazyCnMarkdownWidget2,

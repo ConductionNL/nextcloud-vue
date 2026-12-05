@@ -6,7 +6,7 @@
  * eyebrow and subtitle, the frame, the footer order, the destructive sentence
  * and type-to-confirm. The Nextcloud look is asserted unchanged next to each.
  *
- * @spec openspec/changes/screens-dialog-parity/tasks.md
+ * @spec openspec/changes/archive/2026-12-05-screens-dialog-parity/tasks.md
  */
 import { mount } from '@vue/test-utils'
 import CnCopyDialog from '../../src/components/CnCopyDialog/CnCopyDialog.vue'

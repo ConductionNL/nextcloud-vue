@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/screens-record-list-avatar/specs/record-list-avatar/spec.md#requirement-a-record-list-row-can-carry-an-avatar
+ * @spec openspec/specs/record-list-avatar/spec.md#requirement-a-record-list-row-can-carry-an-avatar
  */
 import { initialsOf } from '@/utils/initials.js'
 

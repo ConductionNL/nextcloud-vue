@@ -8,7 +8,7 @@
  * below the forecast. A card brought back, or moved down, now stands under the
  * cards above it as the grid holds them.
  *
- * @spec openspec/changes/dashboard-shown-card-under-grown-cells/specs/dashboard-grid/spec.md#requirement-a-card-the-layout-brings-back-stands-under-the-cards-above-it
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-card-the-layout-brings-back-stands-under-the-cards-above-it
  */
 import { mount } from '@vue/test-utils'
 import CnDashboardGrid from '../../src/components/CnDashboardGrid/CnDashboardGrid.vue'

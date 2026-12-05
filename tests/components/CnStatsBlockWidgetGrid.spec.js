@@ -6,7 +6,7 @@
  * contents, any source kind) in columns inside one card: the board's
  * "Je week tot nu toe" card on PqMijnWerk.
  *
- * @spec openspec/changes/screens-stats-block-grid/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
+ * @spec openspec/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 

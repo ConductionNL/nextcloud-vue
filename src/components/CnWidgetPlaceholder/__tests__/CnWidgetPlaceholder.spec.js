@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-3
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

@@ -138,7 +138,7 @@ let popoverSeq = 0
  * Internal to CnDataTable. It emits a state object; CnDataTable turns that
  * into query parameters with `columnFilterParams`.
  *
- * @spec openspec/changes/table-header-sort-and-filter/specs/cn-data-table/spec.md#requirement-every-backed-column-filters-from-its-header
+ * @spec openspec/specs/cn-data-table/spec.md#requirement-every-backed-column-filters-from-its-header
  */
 export default {
 	name: 'CnColumnFilterPopover',

@@ -7,7 +7,7 @@
  * and tied to its message, and the section reads clean with real
  * `@nextcloud/vue` controls, in the default and the board look.
  *
- * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-a-failing-field-says-why
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-failing-field-says-why
  */
 
 jest.mock('@nextcloud/axios', () => ({

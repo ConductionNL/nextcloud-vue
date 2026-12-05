@@ -409,7 +409,7 @@ import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
  * The server decides who may write: a refused PATCH shows the server's words
  * and leaves the list as stored.
  *
- * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md
+ * @spec openspec/specs/field-list/spec.md
  */
 /**
  * A link a row title may carry: http(s) or root-relative, '' otherwise.
@@ -551,7 +551,7 @@ export default {
 		 * The rows to draw.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md#requirement-a-field-list-draws-the-entries-of-one-object-field
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-draws-the-entries-of-one-object-field
 		 */
 		rows() {
 			const spec = this.content.row || {}
@@ -732,7 +732,7 @@ export default {
 		/**
 		 * The line above the rows, filled from the object.
 		 *
-		 * @spec openspec/changes/field-list-links-lead-after-save/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
 		 * @return {string}
 		 */
 		lead() {
@@ -860,7 +860,7 @@ export default {
 		 * string part a literal and an object part a value off the entry
 		 * (`{ path, map? }`), the filled parts joined with ", " ("E-mail, privé").
 		 *
-		 * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-draws-its-entries-as-label-and-value-pairs
+		 * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-draws-its-entries-as-label-and-value-pairs
 		 * @param {object} entry The entry.
 		 * @param {string|Array|undefined} label The `row.label` config.
 		 * @return {string}
@@ -890,7 +890,7 @@ export default {
 		 * The plain field `mirror` keeps in step with the list: the `path` of the
 		 * entry flagged `prefer`, else of the first entry, else ''.
 		 *
-		 * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-keeps-a-plain-field-in-step-with-its-preferred-entry
+		 * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-keeps-a-plain-field-in-step-with-its-preferred-entry
 		 * @param {Array} list The list about to be saved.
 		 * @return {object} `{ [mirror.field]: value }`, or `{}` without a mirror.
 		 */
@@ -1282,7 +1282,7 @@ export default {
 		 * @param {(stored: Array) => Array} change Builds the next list from the stored one, or throws an Error with a `userMessage`.
 		 * @param {string} busyKey What is busy.
 		 * @return {Promise<boolean>} Whether it saved.
-		 * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md#requirement-a-field-list-saves-one-field-with-one-patch
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-saves-one-field-with-one-patch
 		 */
 		async save(change, busyKey) {
 			if (!this.objectUrl) {
@@ -1318,7 +1318,7 @@ export default {
 		 * Call `afterSave` once a save went through. A failure leaves the save
 		 * standing and shows `failureText`.
 		 *
-		 * @spec openspec/changes/field-list-links-lead-after-save/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
 		 * @param {object} axios The HTTP client.
 		 * @return {Promise<void>}
 		 */
@@ -1351,7 +1351,7 @@ export default {
 		 * Validate the draft and add it.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md#requirement-a-field-list-adds-and-removes-entries
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-adds-and-removes-entries
 		 */
 		async add() {
 			const errors = {}
@@ -1406,7 +1406,7 @@ export default {
 		 * @param {Array<object>} list The list to save.
 		 * @param {number} index The entry just added or edited.
 		 * @return {Array<object>} The list.
-		 * @spec openspec/changes/field-list-edit/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
 		 */
 		withExclusive(list, index) {
 			const flags = Array.isArray(this.content.add?.exclusive) ? this.content.add.exclusive : []
@@ -1433,7 +1433,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {void}
-		 * @spec openspec/changes/field-list-edit/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
 		 */
 		startEdit(row) {
 			const draft = {}
@@ -1461,7 +1461,7 @@ export default {
 		 * first add field itself (a list of strings such as `enumValues`).
 		 *
 		 * @return {object|string} The entry.
-		 * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md#requirement-a-field-list-adds-plain-values
+		 * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-field-list-adds-plain-values
 		 */
 		newEntry() {
 			const add = this.content.add || {}
@@ -1566,7 +1566,7 @@ export default {
 		 * @param {object} action The action.
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md#requirement-a-field-list-row-can-run-a-configured-request
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-row-can-run-a-configured-request
 		 */
 		/**
 		 * The copy buttons of a row's detail line: one per named value that is not empty.

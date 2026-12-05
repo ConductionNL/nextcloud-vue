@@ -5,7 +5,7 @@
  * A detail page widget's props read `@context.<name>.<path>` from the records
  * the page reads beside the record.
  *
- * @spec openspec/changes/files-second-line-fields/specs/files-second-line-fields/spec.md#requirement-widget-props-can-read-the-detail-pages-context-records
+ * @spec openspec/specs/files-second-line-fields/spec.md#requirement-widget-props-can-read-the-detail-pages-context-records
  */
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'
 

@@ -6,7 +6,7 @@
  * the open view ("Mijn team", board DqMijnTeam). A view without one keeps the
  * page title.
  *
- * @spec openspec/changes/view-title/specs/view-switch-containers/spec.md#requirement-the-page-title-follows-the-open-view
+ * @spec openspec/specs/view-switch-containers/spec.md#requirement-the-page-title-follows-the-open-view
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })

@@ -1,5 +1,7 @@
 {
   "translations": {
+    "Widgets are loading": "Widgets worden geladen",
+    "All widgets loaded": "Alle widgets geladen",
     "Export {format}": "{format} exporteren",
     "Export failed": "Exporteren is mislukt",
     "The export runs in the background. You get a notification when it is ready.": "De export loopt op de achtergrond. Je krijgt een melding als hij klaar is.",
@@ -978,6 +980,8 @@
     "What happened, who did it and when, newest first": "Wat er gebeurde, door wie en wanneer, nieuwste eerst",
     "{app} is not installed": "{app} is niet geïnstalleerd",
     "Install and enable the {app} app to see this.": "Installeer en activeer de app {app} om dit te zien.",
+    "Install {app}": "{app} installeren",
+    "This widget shows data from another app that isn't installed yet.": "Deze widget toont gegevens uit een andere app die nog niet is geïnstalleerd.",
     "{title} needs the {app} app. Install and enable it to see this.": "{title} heeft de app {app} nodig. Installeer en activeer die om dit te zien.",
     "View all ({total})": "Alles bekijken ({total})",
     "No items": "Geen items",
@@ -1569,6 +1573,7 @@
     "Reset columns": "Kolommen herstellen",
     "Open the copy": "De kopie openen",
     "Address (by hand)": "Adres (handmatig)",
+    "Use my position": "Gebruik mijn positie",
     "Looking for your location…": "Je locatie wordt gezocht…",
     "No location found. You can carry on, or add the address by hand.": "Geen locatie gevonden. Je kunt doorgaan, of het adres handmatig toevoegen.",
     "Location is inaccurate (±{accuracy} m). Wait for a better signal or add the address by hand.": "Locatie onnauwkeurig (±{accuracy} m). Wacht op beter signaal of voeg het adres handmatig toe.",
@@ -3713,6 +3718,8 @@
     "Show a total count next to the title": "Totaal naast de titel tonen",
     "Show an address search box": "Zoekvak voor een adres tonen",
     "Show birthdays": "Verjaardagen tonen",
+    "Show presence": "Aanwezigheid tonen",
+    "Show how many are present": "Aantal aanwezigen tonen",
     "Show descriptions": "Beschrijvingen tonen",
     "Show labels": "Labels tonen",
     "Show section titles": "Sectietitels tonen",
@@ -3929,7 +3936,51 @@
     "No step is available on the selected items.": "Op de geselecteerde items is geen stap beschikbaar.",
     "The change could not be prepared.": "De wijziging kon niet worden voorbereid.",
     "This instance changes at most {ceiling} items in one go, and this selection holds {count}. Nothing was changed.": "Deze omgeving wijzigt hooguit {ceiling} items in één keer, en deze selectie bevat er {count}. Er is niets gewijzigd.",
-    "{step} ({count} of {total})": "{step} ({count} van {total})"
+    "{step} ({count} of {total})": "{step} ({count} van {total})",
+    "A credential that is no longer available": "Inloggegevens die er niet meer zijn",
+    "Choose a kind": "Kies een soort",
+    "Configuration store": "Configuratiewinkel",
+    "Copying is not possible here. Select the key and copy it yourself.": "Kopiëren kan hier niet. Selecteer de sleutel en kopieer hem zelf.",
+    "Credential used to publish and search": "Inloggegevens om mee te publiceren en te zoeken",
+    "Everything this instance publishes is signed with this key. Give it to an organisation that wants to trust what you share.": "Alles wat deze omgeving publiceert, is ondertekend met deze sleutel. Geef hem aan een organisatie die wil vertrouwen wat je deelt.",
+    "Find shared configuration": "Gedeelde configuratie zoeken",
+    "GitHub credential": "GitHub-inloggegevens",
+    "Kind of configuration": "Soort configuratie",
+    "No credential (search only, without publishing)": "Geen inloggegevens (alleen zoeken, niet publiceren)",
+    "No installed app offers configuration to share.": "Geen geïnstalleerde app biedt configuratie aan om te delen.",
+    "Nobody has shared this kind of configuration yet.": "Niemand heeft deze soort configuratie al gedeeld.",
+    "Publishing creates the repository with this credential.": "Bij publiceren wordt de repository met deze inloggegevens aangemaakt.",
+    "Searching failed. Try again later.": "Zoeken is mislukt. Probeer het later opnieuw.",
+    "Share configuration with other organisations through GitHub, and find what they shared.": "Deel configuratie via GitHub met andere organisaties en vind wat zij gedeeld hebben.",
+    "Signing key of this instance": "Ondertekeningssleutel van deze omgeving",
+    "The credential could not be saved. Try again.": "De inloggegevens konden niet worden opgeslagen. Probeer het opnieuw.",
+    "The kinds of configuration could not be loaded.": "De soorten configuratie konden niet worden geladen.",
+    "The signing key could not be loaded.": "De ondertekeningssleutel kon niet worden geladen.",
+    "Without a credential you can search, but not publish.": "Zonder inloggegevens kun je zoeken, maar niet publiceren.",
+    "You have no GitHub credential yet. Add one under Credentials to publish configuration.": "Je hebt nog geen GitHub-inloggegevens. Voeg ze toe onder Inloggegevens om configuratie te publiceren.",
+    "Your credentials could not be loaded.": "Je inloggegevens konden niet worden geladen.",
+    "Comments": "Reacties",
+    "Comments on {name}": "Reacties op {name}",
+    "Write a comment": "Schrijf een reactie",
+    "Post comment": "Reactie plaatsen",
+    "The comments could not be read": "De reacties konden niet worden gelezen",
+    "No comments yet": "Nog geen reacties",
+    "Delete comment": "Reactie verwijderen",
+    "The comment could not be saved": "De reactie kon niet worden opgeslagen",
+    "You cannot delete this comment": "Je kunt deze reactie niet verwijderen",
+    "The comment could not be deleted": "De reactie kon niet worden verwijderd",
+    "Show when": "Tonen als",
+    "Required when": "Verplicht als",
+    "{condition}: property": "{condition}: eigenschap",
+    "{condition}: operator": "{condition}: vergelijking",
+    "Clear {condition}": "{condition} wissen",
+    "Clear condition": "Voorwaarde wissen",
+    "is empty": "is leeg",
+    "is not empty": "is niet leeg",
+    "Code for this part cannot run here.": "De code voor dit onderdeel kan hier niet draaien.",
+    "This part stopped because it tried to open another page.": "Dit onderdeel is gestopt omdat het een andere pagina probeerde te openen.",
+    "Custom code": "Eigen code",
+    "You cannot change this record.": "Je kunt dit record niet wijzigen."
   },
   "plurals": {
     "{count} member": [
@@ -4247,6 +4298,14 @@
     "All %n matching selected": [
       "%n overeenkomend geselecteerd",
       "Alle %n overeenkomende geselecteerd"
+    ],
+    "%n job running": [
+      "%n actie loopt",
+      "%n acties lopen"
+    ],
+    "%n comment": [
+      "%n reactie",
+      "%n reacties"
     ]
   }
 }

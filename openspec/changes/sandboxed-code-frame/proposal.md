@@ -51,7 +51,7 @@ The rows that change covers:
   `<iframe sandbox="allow-scripts">`. The sandbox value is fixed. No prop
   or manifest key can widen it.
 - A `type: custom` page with `config.code`, and a widget with
-  `widgetKey: "code"` and a `code` block, render through `CnCodeFrame`.
+  `widgetKey: "code-frame"` and a `code` block, render through `CnCodeFrame`.
 - The page hands the frame only the inputs the manifest declares:
   `object`, `rows`, `route`, `user`. It never hands it a token.
 - The frame may ask for three things: `navigate`, `notice` and

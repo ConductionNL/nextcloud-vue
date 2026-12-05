@@ -4,7 +4,7 @@
  *
  * CnStatusList: items with a status pill and a due date, and counts per status.
  *
- * @spec openspec/changes/status-list/specs/status-list/spec.md
+ * @spec openspec/specs/status-list/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { h } from 'vue'

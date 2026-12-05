@@ -436,6 +436,7 @@ import { clearAnonymousDrafts, draftIndicatorText, draftKey, formDraftMixin, rea
 import { normalizeLook } from '../../composables/useLook.js'
 import { cnSelectAria } from '../../directives/cnSelectAria.js'
 import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
+import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
@@ -608,6 +609,17 @@ export default {
 
 		/** Form fields. Each MUST conform to the `formField` $def. */
 		fields: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
+		 * Extra required field keys from the host, merged with each field's own
+		 * `validation.required` for marking and checking.
+		 *
+		 * @type {string[]}
+		 */
+		requiredFields: {
 			type: Array,
 			default: () => [],
 		},
@@ -839,6 +851,21 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * A signature of the controlling values every dependent-values table
+		 * reads; a change clears values the new row does not allow.
+		 *
+		 * @return {string} The signature.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		dependentValuesToken() {
+			return this.fields
+				.map((field) => this.dependentValuesOf(field))
+				.filter(Boolean)
+				.map((decl) => `${decl.controlledBy}=${String(this.formData[decl.controlledBy] ?? '')}`)
+				.join('|')
+		},
+
 		/** @return {Array<{id: string, label: string}>} The steps in the stepper's shape. */
 		boardSteps() {
 			return this.steps.map((step) => ({
@@ -1018,7 +1045,7 @@ export default {
 		 * Whether this form queues its submission while offline: listed as an
 		 * offline form and writing to a register and schema.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
 		 * @return {boolean}
 		 */
 		offlineForm() {
@@ -1051,7 +1078,7 @@ export default {
 		 * Who the draft belongs to: `draftUserId`, else the signed-in user.
 		 *
 		 * @return {string} The user id, or '' when nobody is signed in.
-		 * @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
+		 * @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
 		 */
 		draftUserOwner() {
 			return resolveDraftUserId(this.draftUserId)
@@ -1063,7 +1090,7 @@ export default {
 		 * so it cannot be read as the server save that just failed.
 		 *
 		 * @return {string} The text, or '' before anything is typed.
-		 * @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
+		 * @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
 		 */
 		draftIndicatorLabel() {
 			return draftIndicatorText(this.draftState, this.draftSavedAt, Date.now(), { saveFailed: Boolean(this.lastError) })
@@ -1071,6 +1098,10 @@ export default {
 	},
 
 	watch: {
+		dependentValuesToken() {
+			this.clearDisallowedDependentValues()
+		},
+
 		// Keep the local draft in step with what is typed. Only a form that differs
 		// from its initial values counts as typed-in, and nothing is written while
 		// an earlier draft is being offered (the user has not chosen yet).
@@ -1353,7 +1384,48 @@ export default {
 		 * @return {boolean} True for a required field.
 		 */
 		isFieldRequired(field) {
-			return !!(field && ((field.validation && field.validation.required) || field.required === true))
+			return !!(field && ((field.validation && field.validation.required) || field.required === true || this.requiredWhenHolds(field)))
+		},
+
+		/**
+		 * Whether the host requires the field (`requiredFields`).
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {boolean} True when its key is listed.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
+		 */
+		hostRequires(field) {
+			return !!(field && Array.isArray(this.requiredFields) && this.requiredFields.includes(field.key))
+		},
+
+		/**
+		 * Whether a field is required beyond its own `validation.required`: the
+		 * host lists it in `requiredFields`, or its `requiredWhen` holds.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {boolean} True while the field is required by the host or another field's value.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
+		 */
+		requiredWhenHolds(field) {
+			if (this.hostRequires(field)) {
+				return true
+			}
+			return !!(field && field.requiredWhen && conditionHolds(field.requiredWhen, this.formData, field.key))
+		},
+
+		/**
+		 * The field as validation sees it: `validation.required` set while its
+		 * `requiredWhen` holds, so the check refuses an empty value.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {object} The field, or a copy carrying the required flag.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
+		 */
+		withConditionalRequired(field) {
+			if (!this.requiredWhenHolds(field)) {
+				return field
+			}
+			return { ...field, validation: { ...(field.validation || {}), required: true } }
 		},
 
 		/**
@@ -1483,6 +1555,90 @@ export default {
 		},
 
 		/**
+		 * A field's dependent-values table (`dependentValues`, or the schema's
+		 * `x-openregister-dependent-values`): `{ controlledBy, allowed }`.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {{controlledBy: string, allowed: object}|null} The table, or null.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		dependentValuesOf(field) {
+			const decl = field && (field.dependentValues || field['x-openregister-dependent-values'])
+			if (!decl || typeof decl !== 'object' || typeof decl.controlledBy !== 'string' || !decl.allowed || typeof decl.allowed !== 'object') {
+				return null
+			}
+			return decl
+		},
+
+		/**
+		 * The values a dependent field may take now: the table's row for the
+		 * controlling field's value, or null (every value) when the table has
+		 * no row for it, which is OpenRegister's own rule.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {string[]|null} The allowed values, or null for no narrowing.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		allowedDependentValues(field) {
+			const decl = this.dependentValuesOf(field)
+			if (!decl) {
+				return null
+			}
+			const controlling = this.formData[decl.controlledBy]
+			if (controlling === undefined || controlling === null || controlling === '' || !Object.hasOwn(decl.allowed, String(controlling))) {
+				return null
+			}
+			const row = decl.allowed[String(controlling)]
+			return Array.isArray(row) ? row.map(String) : []
+		},
+
+		/**
+		 * The field with its options narrowed to the allowed values.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {object} The field, or a copy with narrowed `enum` / `options`.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		withDependentValues(field) {
+			const allowed = this.allowedDependentValues(field)
+			if (allowed === null) {
+				return field
+			}
+			const keep = (o) => allowed.includes(String(o && typeof o === 'object' ? o.value : o))
+			const narrowed = { ...field }
+			if (Array.isArray(field.enum)) {
+				narrowed.enum = field.enum.filter(keep)
+			}
+			if (Array.isArray(field.options)) {
+				narrowed.options = field.options.filter(keep)
+			}
+			return narrowed
+		},
+
+		/**
+		 * Clear a dependent field whose value the new row does not allow.
+		 *
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		clearDisallowedDependentValues() {
+			for (const field of this.fields) {
+				const allowed = this.allowedDependentValues(field)
+				const value = field ? this.formData[field.key] : undefined
+				if (allowed === null || value === undefined || value === null || value === '') {
+					continue
+				}
+				if (Array.isArray(value)) {
+					const kept = value.filter((v) => allowed.includes(String(v)))
+					if (kept.length !== value.length) {
+						this.formData = { ...this.formData, [field.key]: kept }
+					}
+				} else if (!allowed.includes(String(value))) {
+					this.formData = { ...this.formData, [field.key]: null }
+				}
+			}
+		},
+
+		/**
 		 * Resolve render bindings for a field by delegating to the
 		 * shared `cnRenderFormField` helper. Memoised inline so the
 		 * template can call it once per field per render without
@@ -1493,7 +1649,7 @@ export default {
 		 */
 		resolveFieldRender(field) {
 			const rendered = cnRenderFormField({
-				field,
+				field: this.withDependentValues(field),
 				value: this.formData[field.key],
 				values: this.formData,
 				onInput: field.type === 'location'
@@ -1639,7 +1795,7 @@ export default {
 				const value = field.type === 'location' && field.latField && field.lngField
 					? (typeof this.formData[field.latField] === 'number' && typeof this.formData[field.lngField] === 'number' ? { lat: this.formData[field.latField], lng: this.formData[field.lngField] } : null)
 					: this.formData[field.key]
-				const message = validateFieldValue(field, value, this.resolveLabel)
+				const message = validateFieldValue(this.withConditionalRequired(field), value, this.resolveLabel)
 				if (message) {
 					this.fieldErrors[field.key] = message
 					invalidKeys.push(field.key)
@@ -2012,7 +2168,7 @@ export default {
 		 * offline form without a connection, queue it on the device. A send
 		 * that fails without any answer (status 0) counts as offline too.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
 		 * @return {Promise<boolean>} True when the submission was queued.
 		 */
 		async dispatchSubmit() {
@@ -2058,7 +2214,7 @@ export default {
 		 * register and schema: `create`, or `update` of the route's record in
 		 * edit mode.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
 		 * @return {Promise<void>}
 		 */
 		async queueSubmission() {

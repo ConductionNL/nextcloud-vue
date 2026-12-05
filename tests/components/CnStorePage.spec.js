@@ -349,6 +349,31 @@ describe('CnStorePage', () => {
 		expect(w.vm.kindOptions[1]).toEqual({ value: 'decision-procedure', label: 'Decision procedure' })
 	})
 
+	it('names a kind from the engine\'s kindNames before any card of it exists', async () => {
+		stubFetch({
+			outcome: 'ok',
+			kinds: ['openregister.configset', 'nldesign.theme'],
+			kindNames: { 'nldesign.theme': 'NL Design theme' },
+			cards: [],
+		})
+		const w = mountPage()
+		await flushPromises()
+
+		expect(w.vm.kindOptions).toEqual([
+			{ value: '', label: 'All kinds' },
+			{ value: 'openregister.configset', label: 'openregister.configset' },
+			{ value: 'nldesign.theme', label: 'NL Design theme' },
+		])
+	})
+
+	it('ignores a kindNames that is not an object', async () => {
+		stubFetch({ outcome: 'ok', kinds: ['nldesign.theme'], kindNames: ['NL Design theme'], cards: [] })
+		const w = mountPage()
+		await flushPromises()
+
+		expect(w.vm.kindOptions[1]).toEqual({ value: 'nldesign.theme', label: 'nldesign.theme' })
+	})
+
 	it('keeps the library name of a known kind over a type name', async () => {
 		stubFetch({
 			outcome: 'ok',

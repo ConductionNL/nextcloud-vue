@@ -54,7 +54,7 @@ import { fetchSearchIndexStatus, SEARCH_INDEX_COMMAND, SEARCH_INDEX_STATUS_URL }
  * rebuild walks every table in scope and nothing stops one from a settings
  * page, so the occ verbs are printed for somebody with a shell.
  *
- * @spec openspec/changes/search-index-status/specs/search-index-status/spec.md
+ * @spec openspec/specs/search-index-status/spec.md
  */
 export default {
 	name: 'CnSearchIndexStatus',

@@ -6,7 +6,7 @@
  * PqWachtrij draws "In behandeling nemen" as a light-blue pill and View as an
  * eye on every queue row, with no menu when nothing else is left.
  *
- * @spec openspec/changes/index-row-inline-actions/specs/index-row-inline-actions/spec.md#requirement-a-row-can-show-its-first-actions-as-buttons
+ * @spec openspec/specs/index-row-inline-actions/spec.md#requirement-a-row-can-show-its-first-actions-as-buttons
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

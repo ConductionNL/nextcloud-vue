@@ -133,7 +133,7 @@ export function isExternalActionTarget(target) {
  *
  * @param {unknown} target The resolved target.
  * @return {boolean} True for a `/index.php/...` path.
- * @spec openspec/changes/instance-page-action-links/specs/actions/spec.md
+ * @spec openspec/specs/actions/spec.md
  */
 export function isInstancePageTarget(target) {
 	return typeof target === 'string' && target.startsWith('/index.php/')
@@ -157,7 +157,7 @@ export function isInstancePageTarget(target) {
  * objects API for a schema that does not exist and 404s (pipelinq review,
  * round two).
  *
- * @spec openspec/changes/review-round-two/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  *
  * A title is not always registered under its kebab form: learniq holds
  * `LearniqSettings` and `SubjectTeacherAssignment` as written. So a type
@@ -166,7 +166,7 @@ export function isInstancePageTarget(target) {
  * when the kebab form answers 404 (keeping it from then on). The kebab form
  * is still tried first, so a schema registered under it costs nothing.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
  * @param {object} store The object store instance (useObjectStore shape).
  * @param {{register: (string|number), schema: (string|number)}} source The widget source.
  * @param {{exactSchema: (boolean|undefined)}} [options] `exactSchema: true` skips the title-to-slug step.
@@ -451,7 +451,7 @@ export function hasActionTargetTokens(target) {
  * @param {object} action The manifest action.
  * @param {{router?: object, tokenCtx?: object}} [context] The dispatch context.
  * @return {{href: string, to: (string|object|null), external: boolean, pageLoad?: boolean}|null} The link, or null.
- * @spec openspec/changes/instance-page-action-links/specs/actions/spec.md
+ * @spec openspec/specs/actions/spec.md
  */
 export function actionLink(action, context = {}) {
 	if (!action || typeof action !== 'object' || action.confirm) {
@@ -513,7 +513,7 @@ export function actionLink(action, context = {}) {
  *   context (`{ objectId?, object?, workspace?, config? }`) the URL/body
  *   resolve against.
  * @return {Promise<{ok: boolean, data?: unknown, error?: unknown}>} The call outcome.
- * @spec openspec/changes/api-call-delete/specs/api-call-delete/spec.md#requirement-an-api-call-action-can-send-delete
+ * @spec openspec/specs/api-call-delete/spec.md#requirement-an-api-call-action-can-send-delete
  */
 async function executeApiCall(action, context) {
 	const tokenCtx = context.tokenCtx || {}
@@ -587,7 +587,7 @@ async function executeApiCall(action, context) {
  * @param {(boolean|string|{field?: string, newTab?: boolean})} openResponse The action's `openResponse`.
  * @param {unknown} data The call's answer.
  * @return {{url: string, newTab: boolean}|null} What to open, or null.
- * @spec openspec/changes/api-call-open-response/specs/api-call-open-response/spec.md#requirement-an-api-call-can-open-what-the-call-answered
+ * @spec openspec/specs/api-call-open-response/spec.md#requirement-an-api-call-can-open-what-the-call-answered
  */
 export function resolveOpenResponse(openResponse, data) {
 	const spec = typeof openResponse === 'string'
@@ -634,7 +634,7 @@ function openResponseUrl(openResponse, data) {
  * @param {object} action The action (`action`, `inputs?`, `register?`, `schema?`, `objectId?`).
  * @param {object} context The runtime context (`tokenCtx`).
  * @return {Promise<{ok: boolean, data?: unknown, error?: unknown}>}
- * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+ * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
  */
 async function executeObjectAction(action, context) {
 	const tokenCtx = context.tokenCtx || {}
@@ -833,7 +833,7 @@ async function executeAgentAction(action, context) {
  * @return {Promise<{ok: boolean, data?: object, error?: Error}>} The call outcome —
  *   `data` is the created `FlowRun` on success.
  *
- * @spec openspec/changes/manifest-run-node-action/specs/manifest-run-node-action/spec.md#requirement-a-run-node-action-invokes-one-flow-node-against-the-page-object
+ * @spec openspec/specs/manifest-run-node-action/spec.md#requirement-a-run-node-action-invokes-one-flow-node-against-the-page-object
  */
 export async function postRunNode(action, context, config = {}) {
 	const tokenCtx = context.tokenCtx || {}
@@ -998,7 +998,7 @@ export async function postRunNode(action, context, config = {}) {
  * @param {object} action The action.
  * @param {object} context The dispatch context.
  * @return {Promise<unknown>} What the dispatch returns, or `{ ok: false }` without a record.
- * @spec openspec/changes/screens-action-resolve/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
  */
 async function dispatchResolved(action, context) {
 	const tokenCtx = context.tokenCtx || {}

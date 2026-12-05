@@ -10,6 +10,7 @@
 			<NcPopover
 				v-model:shown="open"
 				:triggers="[]"
+				noFocusTrap
 				popupRole="dialog"
 				popoverBaseClass="cn-field-helper__popper">
 				<template #trigger>
@@ -28,6 +29,8 @@
 					{{ full }}
 				</div>
 			</NcPopover>
+			<!-- A toggletip keeps focus on its button (Esc closes it there). NcPopover's focus
+			     trap would also throw on open: the text holds no tabbable node. -->
 			<!-- The opened text is also announced politely, since a popover alone is not read out. -->
 			<span class="cn-field-helper__live" role="status" aria-live="polite">{{ open ? full : '' }}</span>
 		</template>

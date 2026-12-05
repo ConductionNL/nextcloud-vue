@@ -2,9 +2,9 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/flow-task-form-component/tasks.md#task-1
- * @spec openspec/changes/flow-task-form-component/tasks.md#task-2
- * @spec openspec/changes/flow-task-form-component/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-flow-task-form-component/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-flow-task-form-component/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-flow-task-form-component/tasks.md#task-3
  */
 import axios from '@nextcloud/axios'
 import { shallowMount } from '@vue/test-utils'

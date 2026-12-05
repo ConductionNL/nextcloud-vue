@@ -6,7 +6,7 @@
  * 14px label at normal leading (PqWerkplekKlant "Snelle acties"). jsdom has no
  * layout, so the stylesheet is read as text.
  *
- * @spec openspec/changes/board-action-tiles-as-drawn/specs/board-action-tiles-as-drawn/spec.md#requirement-an-action-tile-is-drawn-as-the-board-draws-it
+ * @spec openspec/specs/board-action-tiles-as-drawn/spec.md#requirement-an-action-tile-is-drawn-as-the-board-draws-it
  */
 const fs = require('fs')
 const path = require('path')

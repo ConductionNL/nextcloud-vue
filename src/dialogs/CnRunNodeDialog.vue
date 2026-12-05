@@ -117,7 +117,7 @@ import { hasStaticOptions, normaliseSelectOptions } from '../utils/selectOptions
  * avoid an invasive refactor of an unrelated, already-shipped surface for a
  * dialog whose actual field vocabulary is a fifth its size.
  *
- * @spec openspec/changes/manifest-run-node-action/specs/manifest-run-node-action/spec.md#requirement-the-nodes-own-config-form-drives-the-dialog-not-a-new-token
+ * @spec openspec/specs/manifest-run-node-action/spec.md#requirement-the-nodes-own-config-form-drives-the-dialog-not-a-new-token
  */
 export default {
 	name: 'CnRunNodeDialog',

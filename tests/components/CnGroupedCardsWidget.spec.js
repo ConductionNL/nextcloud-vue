@@ -6,7 +6,7 @@
  * endpoint (board DqZaaktype, Fasen en taken: each phase with its tasks, and a
  * dashed box of the acts available in every phase).
  *
- * @spec openspec/changes/grouped-cards-widget/specs/grouped-cards-widget/spec.md#requirement-a-widget-draws-groups-of-cards-from-an-endpoint
+ * @spec openspec/specs/grouped-cards-widget/spec.md#requirement-a-widget-draws-groups-of-cards-from-an-endpoint
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

@@ -5,7 +5,7 @@
  * useWriteFeedback — one voice for "your write landed", "it failed" and "are
  * you sure", over `@nextcloud/dialogs` toasts and the confirm dialog.
  *
- * @spec openspec/changes/write-feedback-toast-and-undo/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-write-feedback-toast-and-undo/tasks.md#task-1
  */
 import { showError, showSuccess, showUndo } from '@nextcloud/dialogs'
 

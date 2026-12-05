@@ -101,7 +101,7 @@ import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon } from '@nextcloud/vue'
 import { cnRenderFormField } from '../../composables/cnFormFieldRenderer.js'
 import { BULK_ACTION_IDS, BulkJobRefusal, useBulkJob } from '../../composables/useBulkJob.js'
 import { readAvailableActions } from '../../composables/useLifecycleTransitions.js'
-import { resolveOpenRegisterId } from '../../utils/bulkJobApi.js'
+import { isBulkJobFinished, resolveOpenRegisterId } from '../../utils/bulkJobApi.js'
 import { CnBulkJobProgress } from '../CnBulkJobProgress/index.js'
 import { CnDialog } from '../CnDialog/index.js'
 import { bulkFieldsOf, selectionFor, setFieldParameters, unionOfAvailableActions } from './bulkEdit.js'
@@ -205,7 +205,7 @@ export default {
 		translate: { type: Function, default: null },
 	},
 
-	emits: ['close', 'done'],
+	emits: ['close', 'done', 'running'],
 
 	setup() {
 		return { bulkJob: useBulkJob() }
@@ -374,10 +374,17 @@ export default {
 			this.$emit('done', job)
 		},
 
-		/** Close, unless a request is in flight. */
+		/** Close, unless a request is in flight. A job still writing is handed to the page first. */
 		close() {
 			if (this.busy) {
 				return
+			}
+			if (this.job !== null && this.job.state !== 'previewed' && !isBulkJobFinished(this.job)) {
+				/**
+				 * @event running The dialog closed over a job that is still writing. Payload: the job as last read.
+				 * @type {object}
+				 */
+				this.$emit('running', this.job)
 			}
 			/** @event close The dialog was closed. */
 			this.$emit('close')

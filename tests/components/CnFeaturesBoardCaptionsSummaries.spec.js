@@ -6,7 +6,7 @@
  * `board.summaries: false` draws a rows-layout feature as its title and status
  * only.
  *
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md
+ * @spec openspec/specs/features-roadmap-board-look/spec.md
  */
 jest.mock('../../src/utils/roadmapIssues.js', () => ({
 	...jest.requireActual('../../src/utils/roadmapIssues.js'),

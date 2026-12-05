@@ -7,7 +7,7 @@
  * offer "Bestand toevoegen" (pipelinq PqTaak Documenten) without a slot.
  * `addLabel` defaults to the translated "Add file".
  *
- * @spec openspec/changes/files-card-add-button/specs/files-card-add-button/spec.md#requirement-a-files-card-can-add-a-file
+ * @spec openspec/specs/files-card-add-button/spec.md#requirement-a-files-card-can-add-a-file
  */
 const { flushPromises, mount } = require('@vue/test-utils')
 

@@ -9,7 +9,7 @@
  * specificity (0,2,1), which beats a scoped single-class rule (0,2,0) and
  * made the gap 11px. The chip rule carries the group class to win.
  *
- * @spec openspec/changes/connections-chip-gap/specs/connections-chip-gap/spec.md#requirement-the-status-chips-stand-8px-apart
+ * @spec openspec/specs/connections-chip-gap/spec.md#requirement-the-status-chips-stand-8px-apart
  */
 const fs = require('fs')
 const path = require('path')

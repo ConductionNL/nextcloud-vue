@@ -5,7 +5,7 @@
  * formatTermDuration — a term in words, with the extension it may get
  * (DqZaak Termijn en betaling: "4 weken, te verdagen met 2").
  *
- * @spec openspec/changes/data-widget-duration-format/specs/data-widget/spec.md
+ * @spec openspec/specs/data-widget/spec.md
  * @spec openspec/changes/duration-time-units/specs/data-widget/spec.md#requirement-a-duration-in-hours-or-minutes-reads-in-words
  */
 

@@ -7,7 +7,7 @@
  * flow runs in one panel with a rule between titled sections, not five cards.
  * A widget whose definition says `showTitle: false` draws no title in a stack.
  *
- * @spec openspec/changes/tab-stack-sections/specs/tab-stack-sections/spec.md
+ * @spec openspec/specs/tab-stack-sections/spec.md
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

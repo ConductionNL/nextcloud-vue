@@ -8,7 +8,7 @@
  * colour alone, and a focusable, named scroll area.
  *
  * @spec openspec/specs/wcag-a11y-anchor/spec.md
- * @spec openspec/changes/week-grid/specs/week-grid/spec.md#requirement-a-week-grid-draws-days-as-columns-and-slots-as-rows
+ * @spec openspec/specs/week-grid/spec.md#requirement-a-week-grid-draws-days-as-columns-and-slots-as-rows
  */
 
 const { expectAccessible } = require('../../src/testing/a11y.js')

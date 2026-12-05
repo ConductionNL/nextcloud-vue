@@ -5,7 +5,7 @@
  * The signed-in user's display name and e-mail, for `@me.displayName` and
  * `@me.email` defaults. Asked for once per page load; a failure is `{}`.
  *
- * @spec openspec/changes/form-live-values/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-form-live-values/tasks.md#task-2
  */
 import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'

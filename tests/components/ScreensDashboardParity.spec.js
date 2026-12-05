@@ -6,7 +6,7 @@
  * group, the compact segmented control, the board KPI tile and the KPI row.
  * Every board rule is opt-in; the same mounts without `cnLook` render as before.
  *
- * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md
+ * @spec openspec/specs/dashboard-page/spec.md
  */
 
 import axios from '@nextcloud/axios'

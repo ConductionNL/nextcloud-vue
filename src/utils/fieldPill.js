@@ -31,7 +31,7 @@ import { evaluateVisibleWhenLocal } from './visibleWhen.js'
  * @param {(text: string) => string} [options.translate] The app's translate.
  * @param {(template: string, row: object) => string} [options.fill] Fill a template from the row (translated).
  * @return {{label: string, variant: string}|null} The pill, or null.
- * @spec openspec/changes/record-list-pill-cases-footer-choice/specs/record-list/spec.md#requirement-a-record-list-row-pill-can-read-a-state-from-several-fields
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-pill-can-read-a-state-from-several-fields
  * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md
  */
 export function fieldPill(row, pill, options = {}) {

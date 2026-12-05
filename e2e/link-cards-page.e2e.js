@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 // SPDX-License-Identifier: EUPL-1.2
 //
-// @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-link-card-looks-like-a-card
-// @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-heading-clears-the-navigation-toggle
+// @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-link-card-looks-like-a-card
+// @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-heading-clears-the-navigation-toggle
 //
 // WHY THIS IS AN e2e SPEC AND NOT A JEST SPEC.
 //

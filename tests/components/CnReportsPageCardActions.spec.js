@@ -6,7 +6,7 @@
  * card's state (`cardState`), as hermiq's Reports page offers Subscribe and
  * Cancel on each card.
  *
- * @spec openspec/changes/reports-card-actions/specs/reports-card-actions/spec.md
+ * @spec openspec/specs/reports-card-actions/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), delete: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: (p) => p }))

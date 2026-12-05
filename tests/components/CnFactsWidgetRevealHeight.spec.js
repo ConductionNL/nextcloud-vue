@@ -5,7 +5,7 @@
  * DqContact draws "BSN tonen" as a 30px outlined pill; the reveal button stood
  * 28px.
  *
- * @spec openspec/changes/facts-reveal-button-ink/specs/facts-widget/spec.md
+ * @spec openspec/specs/facts-widget/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -245,7 +245,7 @@ export default {
 		/**
 		 * What to draw and offer.
 		 *
-		 * @spec openspec/changes/duplicate-warning/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
+		 * @spec openspec/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
 		 * @return {{show: boolean, blocked: boolean, mayContinue: boolean, needsReason: boolean}}
 		 */
 		affordances() {
@@ -270,7 +270,7 @@ export default {
 		 * One row per match: the readable record's title and meta and link, or
 		 * a neutral name for one the user may not read.
 		 *
-		 * @spec openspec/changes/duplicate-warning/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
+		 * @spec openspec/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
 		 * @return {Array<object>}
 		 */
 		rows() {

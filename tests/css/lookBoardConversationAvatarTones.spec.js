@@ -4,7 +4,7 @@
  *
  * A message's initials take their side's tone (DqZaakContact r31). Read from the stylesheet.
  *
- * @spec openspec/changes/board-conversation-avatar-tones/specs/board-conversation-avatar-tones/spec.md
+ * @spec openspec/specs/board-conversation-avatar-tones/spec.md
  */
 const fs = require('fs')
 const path = require('path')

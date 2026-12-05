@@ -319,7 +319,7 @@ export default {
 		 * preview, the stored exceptions.
 		 *
 		 * @return {Map<string, {name: string, kind: string}>}
-		 * @spec openspec/changes/working-calendar-widget/specs/working-calendar-widget/spec.md#requirement-a-working-calendar-shows-a-month
+		 * @spec openspec/specs/working-calendar-widget/spec.md#requirement-a-working-calendar-shows-a-month
 		 */
 		closures() {
 			const own = new Set(this.exceptions.map((e) => e.date))
@@ -453,7 +453,7 @@ export default {
 		 * once per year.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/working-calendar-widget/specs/working-calendar-widget/spec.md#requirement-a-working-calendar-shows-a-month
+		 * @spec openspec/specs/working-calendar-widget/spec.md#requirement-a-working-calendar-shows-a-month
 		 */
 		async loadPreview() {
 			const year = this.year
@@ -550,7 +550,7 @@ export default {
 		 * under the reader's rights, then read the closures again.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/working-calendar-widget/specs/working-calendar-widget/spec.md#requirement-a-day-can-be-added-to-the-calendar
+		 * @spec openspec/specs/working-calendar-widget/spec.md#requirement-a-day-can-be-added-to-the-calendar
 		 */
 		async saveDay() {
 			if (!/^\d{4}-\d{2}-\d{2}$/.test(this.newDate) || !this.calendar) {
@@ -705,14 +705,14 @@ export default {
 
 /* A theme's paragraph rule sets every p's size and colour with !important
    (thematiq), so the note and the footnote also set its tokens.
-   @spec openspec/changes/calendar-footnote-paragraph-tokens/specs/working-calendar-footnote/spec.md */
+   @spec openspec/specs/working-calendar-footnote/spec.md */
 .cn-working-calendar__note {
 	--nldesign-component-paragraph-color: var(--color-text-maxcontrast);
 	color: var(--color-text-maxcontrast);
 	margin: 0;
 }
 
-/* @spec openspec/changes/working-calendar-footnote/specs/working-calendar-footnote/spec.md */
+/* @spec openspec/specs/working-calendar-footnote/spec.md */
 .cn-working-calendar__footnote {
 	--nldesign-component-paragraph-font-size: 13px;
 	--nldesign-component-paragraph-line-height: 1.3;

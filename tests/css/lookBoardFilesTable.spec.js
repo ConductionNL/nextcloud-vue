@@ -7,7 +7,7 @@
  * the ticked row grey, "Document" a 34px grey button, a bare row menu).
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-files-table/specs/board-files-table/spec.md#requirement-a-board-file-list-is-the-boards-compact-table
+ * @spec openspec/specs/board-files-table/spec.md#requirement-a-board-file-list-is-the-boards-compact-table
  */
 const fs = require('fs')
 const path = require('path')

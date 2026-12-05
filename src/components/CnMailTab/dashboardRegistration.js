@@ -8,7 +8,7 @@
  * declared in the manifest. The file name keeps it in the package's
  * `sideEffects` allowlist, so a bundler does not drop the registration.
  *
- * @spec openspec/changes/mail-widget-kept-in-dist/specs/widget-registration/spec.md
+ * @spec openspec/specs/widget-registration/spec.md
  */
 
 import { lazyComponent } from '../../utils/lazyComponent.js'
@@ -29,7 +29,7 @@ registerDashboardWidget('mail', {
 	icon: 'EmailOutline',
 	surfaces: ['detail-page'],
 	// Draws its own title row; on a card surface it stands in an untitled card.
-	// @spec openspec/changes/mail-widget-card/specs/mail-widget-card/spec.md#requirement-the-mail-widget-stands-in-a-card-on-a-card-surface
+	// @spec openspec/specs/mail-widget-card/spec.md#requirement-the-mail-widget-stands-in-a-card-on-a-card-surface
 	ownsTitle: true,
 	chrome: 'card',
 })

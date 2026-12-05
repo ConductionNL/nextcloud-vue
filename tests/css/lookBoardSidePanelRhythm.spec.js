@@ -13,7 +13,7 @@
  * vs 50).
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-side-panel-rhythm/specs/board-side-panel-rhythm/spec.md
+ * @spec openspec/specs/board-side-panel-rhythm/spec.md
  */
 const fs = require('fs')
 const path = require('path')

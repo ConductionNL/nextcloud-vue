@@ -10,7 +10,7 @@
  * file references onto the property. A failed upload leaves the object saved
  * and reports which file did not go, so the form can offer Retry.
  *
- * @spec openspec/changes/form-file-and-camera-fields/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-form-file-and-camera-fields/tasks.md#task-3
  */
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'

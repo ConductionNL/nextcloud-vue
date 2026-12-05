@@ -11,7 +11,7 @@
  * `createRouter` and `createWebHistory` (`vueRouter`), or a ready router.
  *
  * @module utils/mountCnApp
- * @spec openspec/changes/mount-cn-app/specs/mount-cn-app/spec.md
+ * @spec openspec/specs/mount-cn-app/spec.md
  */
 
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
@@ -32,7 +32,7 @@ import { createLeanWebHistory } from './leanWebHistory.js'
  * @param {{pages?: Array<{id: string, route: string}>}} manifest The manifest.
  * @param {{component?: object, fallback?: string}} [options] The page component (default CnPageRenderer) and where an unknown path goes (default `/`).
  * @return {Array<object>} The routes.
- * @spec openspec/changes/mount-cn-app/specs/mount-cn-app/spec.md#requirement-the-router-comes-from-the-manifest
+ * @spec openspec/specs/mount-cn-app/spec.md#requirement-the-router-comes-from-the-manifest
  */
 export function routesFromManifest(manifest, { component = null, fallback = '/' } = {}) {
 	// A shallow copy: the barrel's component record is not extensible, and the router attaches caches to it.
@@ -52,7 +52,7 @@ export function routesFromManifest(manifest, { component = null, fallback = '/' 
  * @param {string} appId The app id.
  * @param {string} [pathname] The current path (default `window.location.pathname`).
  * @return {string} The base.
- * @spec openspec/changes/mount-cn-app/specs/mount-cn-app/spec.md#requirement-the-router-comes-from-the-manifest
+ * @spec openspec/specs/mount-cn-app/spec.md#requirement-the-router-comes-from-the-manifest
  */
 export function appRouterBase(appId, pathname = (typeof window !== 'undefined' ? window.location.pathname : '')) {
 	const escaped = String(appId).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -76,7 +76,7 @@ export function appRouterBase(appId, pathname = (typeof window !== 'undefined' ?
  * @param {object} [options.rootComponent] The root (default CnAppRoot); a host App.vue that wraps CnAppRoot.
  * @param {object} [options.rootProps] More props for the root (`customComponents`, `translate`, ...).
  * @return {{app: object, router: object}} The mounted app and its router.
- * @spec openspec/changes/mount-cn-app/specs/mount-cn-app/spec.md#requirement-a-manifest-app-boots-in-one-call
+ * @spec openspec/specs/mount-cn-app/spec.md#requirement-a-manifest-app-boots-in-one-call
  */
 export function mountCnApp(target, { appId, manifest, registry = {}, pageTypes = defaultPageTypes, icons = null, router = null, vueRouter = null, plugins = [], rootComponent = null, rootProps = {} } = {}) {
 	if (!appId || !manifest) {

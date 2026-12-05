@@ -76,7 +76,7 @@ function textOf(value) {
  *
  * @param {object} board The board configuration (manifest `config.board`).
  * @return {Array<{field: string, label: string, source: (object|null), kind: string, readOnly: boolean, moveHandler: string, moveTargetsHandler: string}>} The fields.
- * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-a-board-can-switch-the-field-its-columns-come-from
+ * @spec openspec/specs/board-view/spec.md#requirement-a-board-can-switch-the-field-its-columns-come-from
  */
 export function columnFieldsOf(board) {
 	const declared = Array.isArray(board?.columnFields) ? board.columnFields : []
@@ -108,7 +108,7 @@ export function columnFieldsOf(board) {
  * @param {object|null} active The active column field from `columnFieldsOf`, or null.
  * @param {string} field The field the columns come from.
  * @return {Array<{key: string, label: string, hidden: boolean, closed: boolean, color?: string}>|null} The states, or null when none are declared.
- * @spec openspec/changes/board-declared-states/specs/board-view/spec.md#requirement-a-board-can-declare-the-states-its-columns-come-from
+ * @spec openspec/specs/board-view/spec.md#requirement-a-board-can-declare-the-states-its-columns-come-from
  */
 export function declaredStatesOf(board, active, field) {
 	if (active && active.kind !== 'schema') {
@@ -173,8 +173,8 @@ export function referenceTargetOf(source, { register = '', property = null } = {
  * @param {string} [options.closedField] The row field that marks a stage closed (a won or
  *   lost deal): its column starts collapsed. A merged column is closed when all its rows are.
  * @return {{states: Array<{key: string, label: string, color: string, capacity?: (number|null), closed?: boolean}>, keyByValue: Map<string, string>, refsByKey: Map<string, Array<object>>}} The stages.
- * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-columns-can-be-the-rows-a-field-references
- * @spec openspec/changes/pl4-board-list-stages/specs/pl4-board-list-stages/spec.md#requirement-a-closed-stage-starts-collapsed
+ * @spec openspec/specs/board-view/spec.md#requirement-columns-can-be-the-rows-a-field-references
+ * @spec openspec/specs/pl4-board-list-stages/spec.md#requirement-a-closed-stage-starts-collapsed
  */
 export function buildReferenceStages({
 	refs = [],
@@ -252,7 +252,7 @@ export function buildReferenceStages({
  * @param {string} options.itemsPath Where each parent holds its list.
  * @param {string} options.keyField The item field a card stores.
  * @return {Array<object>} The items as rows.
- * @spec openspec/changes/pl4-board-list-stages/specs/pl4-board-list-stages/spec.md#requirement-columns-can-be-a-list-on-a-parent-row
+ * @spec openspec/specs/pl4-board-list-stages/spec.md#requirement-columns-can-be-a-list-on-a-parent-row
  */
 export function flattenItemRefs(rows, { itemsPath, keyField } = {}) {
 	const out = []
@@ -292,7 +292,7 @@ function colorOfRef(ref, colorField) {
  * @param {string} neutralColor The colour a row holds when nobody chose one.
  * @param {string} fallback The colour when no row has a chosen or neutral one.
  * @return {string} The column's colour.
- * @spec openspec/changes/board-neutral-column-colour/specs/board-view/spec.md#requirement-a-merged-column-prefers-a-chosen-colour
+ * @spec openspec/specs/board-view/spec.md#requirement-a-merged-column-prefers-a-chosen-colour
  */
 export function mergedColumnColor(colors, neutralColor, fallback = '') {
 	const chosen = colors.find((color) => color !== '' && color !== neutralColor)
@@ -309,7 +309,7 @@ export function mergedColumnColor(colors, neutralColor, fallback = '') {
  * @param {string} color The stored colour.
  * @param {object|null} colorMap A stored colour to a CSS colour.
  * @return {string} The mapped colour, else the stored one.
- * @spec openspec/changes/board-column-colour-map/specs/board-view/spec.md#requirement-a-column-colour-can-be-mapped-to-a-css-colour
+ * @spec openspec/specs/board-view/spec.md#requirement-a-column-colour-can-be-mapped-to-a-css-colour
  */
 export function mappedColor(color, colorMap) {
 	if (!colorMap || typeof colorMap !== 'object' || color === '' || !Object.hasOwn(colorMap, color)) {
@@ -325,7 +325,7 @@ export function mappedColor(color, colorMap) {
  * @param {object} ref The referenced row.
  * @param {string} capacityField The row field that holds the limit.
  * @return {number|null} The limit, or null when it has none.
- * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+ * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
  */
 export function capacityOfRef(ref, capacityField) {
 	return capacityField ? capacityValue(readPath(ref, capacityField)) : null
@@ -345,7 +345,7 @@ export function capacityOfRef(ref, capacityField) {
  * @param {string} options.capacityField The referenced row's limit field.
  * @param {string} [options.rowKey] The row key, so the moving card is not counted.
  * @return {{count: number, capacity: number}|null} The count and limit when full, else null.
- * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-drop-into-a-full-column-is-refused
+ * @spec openspec/specs/board-view/spec.md#requirement-a-drop-into-a-full-column-is-refused
  */
 export function fullTargetOf({ target, card, rows = [], field, capacityField, rowKey = 'id' } = {}) {
 	const capacity = capacityOfRef(target, capacityField)
@@ -368,7 +368,7 @@ export function fullTargetOf({ target, card, rows = [], field, capacityField, ro
  * @param {object} [options.valueLabels] Raw value to the label to show.
  * @param {string} [options.emptyLabel] The no-value column's label.
  * @return {{states: Array<{key: string, label: string, color: string}>, keyByValue: Map<string, string>, refsByKey: Map<string, Array<object>>}} The stages.
- * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-a-field-without-a-referenced-schema-takes-its-values
+ * @spec openspec/specs/board-view/spec.md#requirement-a-field-without-a-referenced-schema-takes-its-values
  */
 export function buildValueStages({ rows = [], field = '', valueLabels = null, emptyLabel = 'Nobody' } = {}) {
 	const labels = valueLabels && typeof valueLabels === 'object' ? valueLabels : {}
@@ -415,7 +415,7 @@ export function columnKeyOfRow(row, field, keyByValue) {
  * @param {Map<string, Array<object>>} [options.refsByKey] The column's rows.
  * @param {{field: string, rowField: string}|null} [options.narrowBy] The parent link.
  * @return {{value: (string|null), target: (object|null)}|null} The value to write and its row, or null.
- * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-a-drop-writes-the-reference
+ * @spec openspec/specs/board-view/spec.md#requirement-a-drop-writes-the-reference
  */
 export function resolveDropValue({ card, toKey, kind, refsByKey = new Map(), narrowBy = null } = {}) {
 	if (kind === 'values') {
@@ -442,7 +442,7 @@ export function resolveDropValue({ card, toKey, kind, refsByKey = new Map(), nar
  * @param {object} [options.filter] Equality filters, e.g. `{ isFinal: false }`.
  * @param {number} [options.limit] The page size, 500 by default.
  * @return {Promise<Array<object>>} The rows.
- * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-columns-can-be-the-rows-a-field-references
+ * @spec openspec/specs/board-view/spec.md#requirement-columns-can-be-the-rows-a-field-references
  */
 export async function fetchReferenceObjects({ register, schema, filter = {}, limit = 500 } = {}) {
 	if (!register || !schema) {

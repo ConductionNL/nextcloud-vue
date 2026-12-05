@@ -6,7 +6,7 @@
  * Nextcloud Mail…") is 13px on the normal line as drawn; live drew it at the
  * body's 15px/22.5, which put the mail rows 9px low.
  *
- * @spec openspec/changes/board-mail-tab-hint/specs/mail-tab/spec.md
+ * @spec openspec/specs/mail-tab/spec.md
  */
 import fs from 'fs'
 import path from 'path'

@@ -7,7 +7,7 @@
  * now" side that opens on a bold sentence above the muted line, and a
  * record-notes outcome button that may be the primary one.
  *
- * @spec openspec/changes/contact-moment-parts/specs/contact-moment-parts/spec.md
+ * @spec openspec/specs/contact-moment-parts/spec.md
  */
 jest.mock('@nextcloud/event-bus', () => ({ __esModule: true, emit: jest.fn(), subscribe: jest.fn(), unsubscribe: jest.fn() }))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { patch: jest.fn() } }))

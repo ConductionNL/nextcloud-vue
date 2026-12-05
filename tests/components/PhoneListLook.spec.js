@@ -7,7 +7,7 @@
  * grouped by when they are due, each group an uppercase heading over its
  * own card ("TE LAAT" in the error ink).
  *
- * @spec openspec/changes/phone-list-look/specs/phone-list-look/spec.md
+ * @spec openspec/specs/phone-list-look/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -108,7 +108,7 @@ describe('due groups as cards', () => {
 		expect(wrapper.classes()).not.toContain('cn-record-list--group-cards')
 	})
 
-	// @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/record-list/spec.md#requirement-a-grouped-record-list-can-keep-its-group-heading-in-view
+	// @spec openspec/specs/record-list/spec.md#requirement-a-grouped-record-list-can-keep-its-group-heading-in-view
 	it('keeps the group headings in view with stickyGroupHeadings', async () => {
 		const wrapper = await render({ groupLook: 'cards', stickyGroupHeadings: true })
 		expect(wrapper.classes()).toContain('cn-record-list--sticky-headings')

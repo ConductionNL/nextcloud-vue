@@ -106,7 +106,7 @@ export function taskFieldUnavailableReason(field) {
  * <CnTaskFormFields :form="task.form" :values="answers" @answer="({ field, value }) => answers[field] = value" />
  * ```
  *
- * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-a-task-form-renders-inline
+ * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-a-task-form-renders-inline
  */
 export default {
 	name: 'CnTaskFormFields',

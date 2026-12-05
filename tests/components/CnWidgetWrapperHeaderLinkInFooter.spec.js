@@ -6,7 +6,7 @@
  * (`placement: "footer"`): LpVandaag and the LpDemo boards draw "Agenda openen"
  * and "Mail openen" there, not in the title row.
  *
- * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md
+ * @spec openspec/specs/header-link-in-footer/spec.md
  */
 import { mount } from '@vue/test-utils'
 

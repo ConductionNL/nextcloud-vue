@@ -5,7 +5,7 @@
  * The widget dialog shows the host's notices about the widget above its form
  * (launchpad drill-down-cross-widget-filter task 9).
  *
- * @spec openspec/changes/add-widget-modal-notices/specs/add-widget-modal-notices/spec.md#requirement-the-widget-dialog-can-show-the-hosts-notices
+ * @spec openspec/specs/add-widget-modal-notices/spec.md#requirement-the-widget-dialog-can-show-the-hosts-notices
  */
 
 import { mount } from '@vue/test-utils'

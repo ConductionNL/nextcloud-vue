@@ -55,17 +55,19 @@ Security rules from hydra ADR-005 and ADR-054.
 ```
 
 ```json
-{ "id": "plattegrond", "widgetKey": "code", "slot": "body", "gridX": 0, "gridY": 0, "gridWidth": 12, "gridHeight": 6,
+{ "id": "plattegrond", "widgetKey": "code-frame", "slot": "body", "gridX": 0, "gridY": 0, "gridWidth": 12, "gridHeight": 6,
   "code": { "html": "...", "css": "...", "js": "...", "inputs": ["object"] } }
 ```
 
 `code` is `{ html, css, js, inputs }`, with `inputs` a subset of
 `object`, `rows`, `route` and `user`, as buildiq's D1 says. On a page it
 lives in `config.code`. On a widget entry it is a typed `code` block, and
-`widgetKey` is the built-in key `code`. A `code` widget needs an `id`, so
+`widgetKey` is the built-in key `code-frame` (`code` is already the QR /
+barcode widget of scan-and-generate-codes; decided 5 Dec, hermiq lane). A
+`code-frame` widget needs an `id`, so
 the host can serve its document by name. `validateManifestV2` refuses
 `config.code` beside `component`, a `code` block on any other widget key,
-and a `code` widget without an `id`.
+and a `code-frame` widget without an `id`.
 
 Expressions: `columns[].expression`, `expressionDefault` on a form field
 and `expression` inside a form field's `visibleWhen`. buildiq's proposal
@@ -270,7 +272,7 @@ wrote.
 - `src/components/CnPageRenderer/CnPageRenderer.vue`: `config.code` on
   custom pages, the evaluator provide.
 - `src/components/CnWidgetGrid/builtInWidgets.js`,
-  `src/utils/libraryWidgetKeys.js`: the `code` widget key.
+  `src/utils/libraryWidgetKeys.js`: the `code-frame` widget key.
 - `src/components/CnDataTable/CnDataTable.vue`: expression columns.
 - `src/components/CnFormPage/CnFormPage.vue`, `src/utils/visibleWhen.js`:
   `expressionDefault` and `visibleWhen.expression`.

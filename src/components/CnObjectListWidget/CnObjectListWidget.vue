@@ -768,7 +768,7 @@ export default {
 		 * null when this list offers no row selection.
 		 *
 		 * @return {((row: object) => string)|null} The class per row.
-		 * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
+		 * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
 		 */
 		selectionRowClass() {
 			if (this.content.rowSelection !== true || !this.cnWidgetSelection || typeof this.cnHostWidgetId !== 'function') {
@@ -784,7 +784,7 @@ export default {
 		 * text or strong), link when unset or unknown.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/board-log-table-plain-cells/specs/board-log-table-plain-cells/spec.md#requirement-a-tables-title-column-can-read-as-plain-text
+		 * @spec openspec/specs/board-log-table-plain-cells/spec.md#requirement-a-tables-title-column-can-read-as-plain-text
 		 */
 		rowTitle() {
 			return ['plain', 'text', 'strong'].includes(this.content.rowTitle) ? this.content.rowTitle : 'link'
@@ -811,7 +811,7 @@ export default {
 		 * date. Null without a field.
 		 *
 		 * @return {Function|null}
-		 * @spec openspec/changes/row-mark-muted-when/specs/data-table-row-mark/spec.md#requirement-a-row-mark-can-be-muted-by-a-condition-on-the-row
+		 * @spec openspec/specs/data-table-row-mark/spec.md#requirement-a-row-mark-can-be-muted-by-a-condition-on-the-row
 		 */
 		rowMark() {
 			const rule = this.content?.rowMark
@@ -971,7 +971,7 @@ export default {
 		 * they point at (`widgetProps.resolve: { register, schema, colorField?, iconField? }`).
 		 *
 		 * @return {Array<{key: string, register: string, schema: string, colorField: string, iconField: string}>}
-		 * @spec openspec/changes/object-list-badge-tone-from-record/specs/object-list-badge-tone-from-record/spec.md
+		 * @spec openspec/specs/object-list-badge-tone-from-record/spec.md
 		 */
 		refLookSpecs() {
 			const cols = Array.isArray(this.content.columns) ? this.content.columns : []
@@ -989,7 +989,7 @@ export default {
 		 * unless it draws its cell with a widget or a formatter. Else null.
 		 *
 		 * @return {{key: string, register: string, schema: string}|null}
-		 * @spec openspec/changes/reference-preview-from-page/specs/reference-preview-from-page/spec.md#requirement-an-object-list-row-shows-its-records-summary
+		 * @spec openspec/specs/reference-preview-from-page/spec.md#requirement-an-object-list-row-shows-its-records-summary
 		 */
 		previewColumn() {
 			const preview = this.cnReferencePreview
@@ -1152,7 +1152,7 @@ export default {
 		 * or '' when the list does not reorder. A grouped list does not.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/list-reorder-order-field/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
 		 */
 		reorderField() {
 			const reorder = this.content && this.content.reorder
@@ -1165,7 +1165,7 @@ export default {
 		 * list shows no children.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/object-list-children/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
 		 */
 		childrenConfig() {
 			const children = this.content && this.content.children
@@ -1180,7 +1180,7 @@ export default {
 		 * is an `@row.<field>` token, and that row field. Null without one.
 		 *
 		 * @return {{key: string, field: string}|null}
-		 * @spec openspec/changes/object-list-children/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
 		 */
 		childLink() {
 			const filter = (this.childrenConfig && this.childrenConfig.filter) || {}
@@ -1411,7 +1411,7 @@ export default {
 		 * `href` as given. A link with `group` shows only to that group's
 		 * members, and not before the groups are known.
 		 *
-		 * @spec openspec/changes/object-list-footer-links/specs/object-list/spec.md#requirement-an-object-list-can-end-with-a-row-of-links
+		 * @spec openspec/specs/object-list/spec.md#requirement-an-object-list-can-end-with-a-row-of-links
 		 * @return {Array<{key: string, label: string, note: string, href: string, location: object|null}>}
 		 */
 		footerLinks() {
@@ -1623,7 +1623,7 @@ export default {
 		 * card title ("4 vastgelegd"), or '' without one.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/object-list-header-note/specs/object-list-header-note/spec.md#requirement-an-object-list-can-say-its-counts-beside-its-card-title
+		 * @spec openspec/specs/object-list-header-note/spec.md#requirement-an-object-list-can-say-its-counts-beside-its-card-title
 		 */
 		headerNoteText() {
 			return this.countLine(this.content.headerNote)
@@ -1697,7 +1697,7 @@ export default {
 		 * `content.createDefaults` merges over it for values a filter cannot express.
 		 *
 		 * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
-		 * @spec openspec/changes/object-list-create-with-initial-data/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-object-list-create-with-initial-data/tasks.md#task-1
 		 * @return {object}
 		 */
 		createInitialData() {
@@ -1733,7 +1733,7 @@ export default {
 		 * translate, then their `{path}` tokens are filled from the record
 		 * ("Btw {vatRate}%").
 		 *
-		 * @spec openspec/changes/object-list-add-actions/specs/object-list/spec.md#requirement-a-list-can-end-in-the-totals-of-the-record-it-sits-on
+		 * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-end-in-the-totals-of-the-record-it-sits-on
 		 * @return {Array<{key: string, label: string, value: string, emphasis: boolean}>}
 		 */
 		totalRows() {
@@ -1764,7 +1764,7 @@ export default {
 		 * (`content.addVariant: "tonal"`, board PqLead "Product toevoegen")
 		 * instead of the wide tertiary button.
 		 *
-		 * @spec openspec/changes/board-tonal-card-actions/specs/board-tonal-card-actions/spec.md#requirement-an-object-list-add-can-be-the-tonal-pill
+		 * @spec openspec/specs/board-tonal-card-actions/spec.md#requirement-an-object-list-add-can-be-the-tonal-pill
 		 * @return {boolean}
 		 */
 		addTonal() {
@@ -1775,7 +1775,7 @@ export default {
 		 * Whether the Add sits in the card's title row (`content.addPlacement:
 		 * "header"`) instead of below the rows.
 		 *
-		 * @spec openspec/changes/list-add-in-panel-heading/specs/object-list/spec.md#requirement-a-list-can-put-its-add-in-the-title-row
+		 * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-put-its-add-in-the-title-row
 		 * @return {boolean}
 		 */
 		addInHeader() {
@@ -1786,7 +1786,7 @@ export default {
 		 * The title-row Add reported to the card, or null: an outlined button
 		 * with `content.addIcon` (default Plus).
 		 *
-		 * @spec openspec/changes/list-add-in-panel-heading/specs/object-list/spec.md#requirement-a-list-can-put-its-add-in-the-title-row
+		 * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-put-its-add-in-the-title-row
 		 * @return {object|null}
 		 */
 		headerAddAction() {
@@ -1809,7 +1809,7 @@ export default {
 		 * app's translate. Empty without create, or while a declared
 		 * `createAction` replaces the form.
 		 *
-		 * @spec openspec/changes/object-list-add-actions/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
+		 * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
 		 * @return {Array<{label: string, icon: string, createDefaults: object|null}>}
 		 */
 		addActions() {
@@ -1863,7 +1863,7 @@ export default {
 		 * The Add label: `content.addLabel` through the app's translate
 		 * function, else the library's "Add".
 		 *
-		 * @spec openspec/changes/r4-object-lock-url-and-credentials-copy/specs/object-list-add-label/spec.md
+		 * @spec openspec/specs/object-list-add-label/spec.md
 		 * @return {string}
 		 */
 		addLabel() {
@@ -2068,7 +2068,7 @@ export default {
 		 * badge as declared.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-badge-tone-from-record/specs/object-list-badge-tone-from-record/spec.md
+		 * @spec openspec/specs/object-list-badge-tone-from-record/spec.md
 		 */
 		async loadRefLooks() {
 			if (this.refLookSpecs.length === 0) {
@@ -2111,7 +2111,7 @@ export default {
 		 * button, and the export endpoint still decides what anyone may read.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/widget-subtitle-and-list-export/specs/object-list-widget/spec.md#requirement-a-list-can-offer-its-rows-as-an-export
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-offer-its-rows-as-an-export
 		 */
 		/**
 		 * The content of one row's child list: the declared `children` with
@@ -2120,7 +2120,7 @@ export default {
 		 *
 		 * @param {object} row The parent row.
 		 * @return {object}
-		 * @spec openspec/changes/object-list-children/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
 		 */
 		childContentFor(row) {
 			const children = this.childrenConfig || {}
@@ -2151,7 +2151,7 @@ export default {
 		 * row values, page by page) and file them under their row.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-children/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
 		 */
 		/**
 		 * Read the rows `content.readOnlyRows` adds after the list's own:
@@ -2161,7 +2161,7 @@ export default {
 		 * fails adds nothing.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-read-only-rows/specs/object-list-widget/spec.md#requirement-a-list-can-add-read-only-rows-from-an-endpoint
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-add-read-only-rows-from-an-endpoint
 		 */
 		async fetchReadOnlyRows() {
 			const config = this.content && this.content.readOnlyRows
@@ -2352,7 +2352,7 @@ export default {
 		 * (`content.headerSubtitle`) and the note beside it
 		 * (`content.headerNote`). Nothing when the list has none of them.
 		 *
-		 * @spec openspec/changes/widget-header-subtitle-counts/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
+		 * @spec openspec/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
 		 */
 		emitHeader() {
 			const subtitle = this.headerSubtitleText
@@ -2387,7 +2387,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {number} delta -1 for up, 1 for down.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/list-reorder-order-field/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
 		 */
 		moveRowBy(row, delta) {
 			const from = this.rows.findIndex((r) => rowIdOf(r) === rowIdOf(row))
@@ -2413,7 +2413,7 @@ export default {
 		 * @param {number} from The index moved from.
 		 * @param {number} to The index moved to.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/list-reorder-order-field/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
 		 */
 		async reorderTo(from, to) {
 			const field = this.reorderField
@@ -2675,7 +2675,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-edit-in-place/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
 		 */
 		async openEdit(row) {
 			try {
@@ -2693,7 +2693,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-edit-in-place/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
 		 */
 		async deleteRow(row) {
 			const c = this.content || {}
@@ -2734,7 +2734,7 @@ export default {
 		 *
 		 * @param {object} formData The edited values.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-edit-in-place/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
 		 */
 		async onEditConfirm(formData) {
 			const c = this.content || {}
@@ -2773,7 +2773,7 @@ export default {
 		 * (`content.addActions`) merged over the list's.
 		 *
 		 * @param {object|null} defaults The extra add's `createDefaults`.
-		 * @spec openspec/changes/object-list-add-actions/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
+		 * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
 		 */
 		async openCreateWith(defaults) {
 			await this.startCreate(defaults && typeof defaults === 'object' && !Array.isArray(defaults) ? defaults : null)
@@ -2918,7 +2918,7 @@ export default {
 		 *
 		 * @param {object|string} column The declared column.
 		 * @return {object|null} The widget props, or null without a toggle.
-		 * @spec openspec/changes/cell-toggle-request/specs/object-list-widget/spec.md#requirement-a-column-can-toggle-a-value-through-an-endpoint
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-column-can-toggle-a-value-through-an-endpoint
 		 */
 		cellToggleProps(column) {
 			const cfg = column && typeof column === 'object' ? column.toggle : null
@@ -3159,7 +3159,7 @@ export default {
 		 * follows them (`content.rowSelection`).
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
+		 * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
 		 */
 		publishSelectionRows() {
 			if (this.content.rowSelection !== true || !this.cnWidgetSelection || typeof this.cnHostWidgetId !== 'function') {
@@ -3562,7 +3562,7 @@ export default {
 		 *
 		 * @param {{key: string, params: object}} payload The column's filter.
 		 * @return {void}
-		 * @spec openspec/changes/table-widget-header-controls/specs/table-widget-header-controls/spec.md
+		 * @spec openspec/specs/table-widget-header-controls/spec.md
 		 */
 		onHeaderFilter(payload) {
 			this.headerFilters = nextHeaderFilters(this.headerFilters, payload)

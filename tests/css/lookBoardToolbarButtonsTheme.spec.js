@@ -6,7 +6,7 @@
  * nldesign button tokens, and the Filter button keeps 12px sides and 14px
  * text. jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-toolbar-buttons-theme/specs/board-toolbar-buttons-theme/spec.md#requirement-board-toolbar-buttons-are-neutral-under-a-theme
+ * @spec openspec/specs/board-toolbar-buttons-theme/spec.md#requirement-board-toolbar-buttons-are-neutral-under-a-theme
  */
 const fs = require('fs')
 const path = require('path')

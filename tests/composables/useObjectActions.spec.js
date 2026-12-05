@@ -6,7 +6,7 @@
  * (object-actions-declared-and-run 5.2): the list, the run, a header entry per
  * listed action, an inputs dialog, a disabled action with its reason.
  *
- * @spec openspec/changes/object-actions/specs/object-actions/spec.md
+ * @spec openspec/specs/object-actions/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: (p) => `/index.php${p}` }))

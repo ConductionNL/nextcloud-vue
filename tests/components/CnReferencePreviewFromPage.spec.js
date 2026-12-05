@@ -8,7 +8,7 @@
  * list whose rows open a detail page then draws each row's title as a
  * CnReferencePreview of that row's record, and opens it on activation.
  *
- * @spec openspec/changes/reference-preview-from-page/specs/reference-preview-from-page/spec.md#requirement-a-page-can-turn-on-reference-previews
+ * @spec openspec/specs/reference-preview-from-page/spec.md#requirement-a-page-can-turn-on-reference-previews
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(() => new Promise(() => {})) } }))
 

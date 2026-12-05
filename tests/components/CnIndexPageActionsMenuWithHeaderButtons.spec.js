@@ -5,7 +5,7 @@
  * DqAfdelingen draws Downloaden beside the title and the Acties menu in the
  * toolbar: `showActionsMenu` keeps the menu beside header buttons.
  *
- * @spec openspec/changes/index-actions-menu-with-header-buttons/specs/index-actions-menu-with-header-buttons/spec.md#requirement-an-index-page-decides-its-toolbar-actions-menu
+ * @spec openspec/specs/index-actions-menu-with-header-buttons/spec.md#requirement-an-index-page-decides-its-toolbar-actions-menu
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

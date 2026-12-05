@@ -6,7 +6,7 @@
  * the 56px inset while the navigation is open (screens-store-page-board-header).
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/screens-store-page-board-header/specs/store-page/spec.md
+ * @spec openspec/specs/store-page/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -23,7 +23,7 @@
  * getter on every call, so an edit to the working copy shows at once.
  *
  * @module utils/manifestTranslate
- * @spec openspec/changes/manifest-i18n-labels/tasks.md#task-2
+ * @spec openspec/specs/manifest-i18n/spec.md
  */
 
 /**
@@ -75,7 +75,7 @@ function loadedCatalogs() {
  * @param {(text: string, vars?: object) => string} fn The translate function.
  * @param {() => string} getLanguage The language to show.
  * @return {(text: string, vars?: object) => string} The same lookup, remembered.
- * @spec openspec/changes/manifest-i18n-labels/tasks.md#task-2
+ * @spec openspec/specs/manifest-i18n/spec.md
  */
 export function memoTranslate(fn, getLanguage) {
 	const answers = new Map()
@@ -112,7 +112,7 @@ export function memoTranslate(fn, getLanguage) {
  * @param {(text: string, vars?: object) => string} [options.library] The library's translate, asked when the host has no translation.
  * @param {(text: string) => boolean} [options.hasTranslation] Whether the host's catalog holds the text, so an answer equal to it is a translation.
  * @return {Function} `(text, vars) => string`, with `lookup`, `fellBack` and `sourceLanguage` attached.
- * @spec openspec/changes/translate-identical-label/specs/manifest-i18n/spec.md
+ * @spec openspec/specs/manifest-i18n/spec.md
  */
 export function createManifestTranslate({ getManifest, getLanguage, translate, library, hasTranslation }) {
 	const host = memoTranslate(typeof translate === 'function' ? translate : (text) => text, getLanguage)
@@ -185,7 +185,7 @@ export function labelLang(translate, text) {
  * @param {string} appId The app id.
  * @param {string} text The text as written.
  * @return {boolean} True when the app's catalog has the text.
- * @spec openspec/changes/translate-identical-label/specs/manifest-i18n/spec.md
+ * @spec openspec/specs/manifest-i18n/spec.md
  */
 export function appCatalogHas(appId, text) {
 	const registry = typeof window !== 'undefined' ? window._oc_l10n_registry_translations : null
