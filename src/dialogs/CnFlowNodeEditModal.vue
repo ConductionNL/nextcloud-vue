@@ -21,6 +21,21 @@
 				:helperText="t('nextcloud-vue', 'Shown on the card. Leave empty to show the step type.')"
 				@update:modelValue="draft.name = $event" />
 
+			<!-- Two or more paths come in: the author says whether the step
+			     waits for all of them (`join: true`) or goes on with the first. -->
+			<div v-if="incomingCount >= 2" class="cn-flow-node-edit__field" data-testid="flow-node-join">
+				<NcCheckboxRadioSwitch :modelValue="draft.join"
+					type="switch"
+					@update:modelValue="draft.join = $event === true">
+					{{ t('nextcloud-vue', 'Wait for all paths') }}
+				</NcCheckboxRadioSwitch>
+				<p class="cn-flow-node-edit__field-help">
+					{{ draft.join
+						? t('nextcloud-vue', 'This step runs once every incoming path has reached it.')
+						: t('nextcloud-vue', 'This step runs as soon as one incoming path reaches it.') }}
+				</p>
+			</div>
+
 			<!-- One field per option the ENGINE declares for this step
 			     (`configKeys`), plus any key already set on the node. The
 			     widget follows the value: switches for booleans, a number
@@ -255,6 +270,7 @@ export default {
 
 			// The draft the form edits. Committed on Done, discarded on Cancel.
 			draft: {
+				join: node.join === true,
 				name: node.name || node.label || '',
 				config: JSON.parse(JSON.stringify(node.config || {})),
 			},
@@ -288,6 +304,18 @@ export default {
 		 */
 		entry() {
 			return this.store.catalogEntry(this.node.type)
+		},
+
+		/**
+		 * @return {number} How many connections end at this step.
+		 */
+		incomingCount() {
+			const id = this.node.id
+			if (id === undefined || id === null) {
+				return 0
+			}
+
+			return (this.store.edges || []).filter((edge) => (edge.target ?? edge.to) === id).length
 		},
 
 		/**
@@ -891,6 +919,9 @@ export default {
 			if (id !== null) {
 				this.store.setNodeConfigById(id, this.draft.config)
 				this.store.setNodeName(id, this.draft.name)
+				if (this.incomingCount >= 2) {
+					this.store.setNodeJoin(id, this.draft.join)
+				}
 			}
 			this.store.editingNodeId = null
 		},

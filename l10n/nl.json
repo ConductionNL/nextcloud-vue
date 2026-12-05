@@ -1,5 +1,9 @@
 {
   "translations": {
+    "Wait for all paths": "Wachten op alle paden",
+    "Waits for all paths": "Wacht op alle paden",
+    "This step runs once every incoming path has reached it.": "Deze stap gaat verder zodra elk binnenkomend pad hem heeft bereikt.",
+    "This step runs as soon as one incoming path reaches it.": "Deze stap gaat verder zodra één binnenkomend pad hem bereikt.",
     "Do not disturb": "Niet storen",
     "Offline": "Offline",
     "Language of the texts": "Taal van de teksten",

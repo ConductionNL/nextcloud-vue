@@ -1652,6 +1652,30 @@ export const useFlowStore = defineStore('cnFlow', {
 		},
 
 		/**
+		 * Make one node wait for all its incoming paths (`join: true`), or
+		 * continue on the first one again (the key is removed).
+		 *
+		 * @param {string}  id   The node id.
+		 * @param {boolean} join Whether the node waits for all paths.
+		 * @return {void}
+		 */
+		setNodeJoin(id, join) {
+			const node = this.nodes.find((n) => n.id === id)
+			if (!node || (node.join === true) === (join === true) || !this.pushUndo()) {
+				return
+			}
+
+			this.flow.nodes = this.nodes.map((n) => {
+				if (n.id !== id) {
+					return n
+				}
+				const { join: _dropped, ...rest } = n
+				return join === true ? { ...rest, join: true } : rest
+			})
+			this.dirty = true
+		},
+
+		/**
 		 * Rename one node. The name is display only — the card's headline —
 		 * so it does not invalidate a check verdict.
 		 *

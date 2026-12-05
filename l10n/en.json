@@ -1,5 +1,9 @@
 {
   "translations": {
+    "Wait for all paths": "Wait for all paths",
+    "Waits for all paths": "Waits for all paths",
+    "This step runs once every incoming path has reached it.": "This step runs once every incoming path has reached it.",
+    "This step runs as soon as one incoming path reaches it.": "This step runs as soon as one incoming path reaches it.",
     "Do not disturb": "Do not disturb",
     "Offline": "Offline",
     "Present": "Present",
