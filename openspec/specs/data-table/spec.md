@@ -88,3 +88,22 @@ be drawn.
 - **GIVEN** the BSN column with `pills: [{ field: "indicatieGeheim", equals: true, label: "Data protection", variant: "warning" }]`
 - **AND** Bram Smit with `indicatieGeheim: true`
 - **THEN** his BSN cell reads "*****4054" with the pill "Geheimhouding" beside it
+
+### Requirement: A board head's plain label wraps beside its filter
+
+In the board look, an unsortable head label followed by a filter funnel SHALL wrap by word within the cell less the
+funnel's room, with the funnel beside it, so the funnel does not take a line of its own.
+
+#### Scenario: DqOrganisaties
+
+- **GIVEN** the organisations list with the unsortable "Lopende zaken" column filterable
+- **THEN** the head reads "Lopende / zaken" with the funnel beside it, and the head row is about 59px
+
+### Requirement: A board title heading starts over the row icon
+
+In the board look, the heading of the column after a leading row-icon column SHALL start over the icon, as the boards
+draw the icon inside the title cell.
+
+#### Scenario: DqOrganisaties
+
+- **THEN** "Naam" starts at the icon's x, 76px into the table
