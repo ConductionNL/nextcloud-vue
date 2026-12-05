@@ -8,6 +8,12 @@ When the host app does NOT bind a listener for `@refresh` or `@request-feature`,
 
 The menu entries SHALL each carry a stable `data-testid` (`cn-widget-wrapper-action-refresh`, `cn-widget-wrapper-action-request-feature`) so consumer tests can target them.
 
+#### Scenario: action buttons rendered
+
+- **GIVEN** content is placed in the `#header-actions` slot
+- **WHEN** the header renders
+- **THEN** the slot content appears in the `.cn-widget-wrapper__actions` area on the right side of the header
+
 #### Scenario: built-in actions render by default
 
 - **GIVEN** `CnWidgetWrapper` is mounted with a widget body slot

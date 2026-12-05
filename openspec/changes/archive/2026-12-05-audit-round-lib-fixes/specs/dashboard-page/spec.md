@@ -1,6 +1,6 @@
 # dashboard-page: the install placeholder fits a small tile
 
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: REQ-DP-AUD-001 The requires-app placeholder fits its tile
 

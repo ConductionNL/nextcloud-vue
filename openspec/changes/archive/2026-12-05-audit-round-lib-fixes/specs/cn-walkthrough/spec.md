@@ -1,6 +1,6 @@
 # cn-walkthrough: the X pauses the tour
 
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: REQ-WALK-AUD-001 The corner X pauses the tour
 

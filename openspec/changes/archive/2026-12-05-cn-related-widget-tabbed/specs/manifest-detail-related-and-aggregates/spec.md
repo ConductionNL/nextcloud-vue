@@ -1,6 +1,6 @@
 # manifest-detail-related-and-aggregates Specification
 
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: REQ-MDRA-6 — CnRelatedObjectsWidget SHALL self-fetch and render related content as a tabbed browser
 

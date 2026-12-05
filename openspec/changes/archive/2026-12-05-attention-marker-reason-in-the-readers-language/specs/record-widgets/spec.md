@@ -1,4 +1,4 @@
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: A system marker's reason reads in the reader's language
 The attention flag widget SHALL pass the reason of each marker the system raised through the host translate, as it does the panel label, and SHALL show a person's flag reason and history reasons as written.
