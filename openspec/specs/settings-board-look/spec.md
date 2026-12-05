@@ -346,3 +346,11 @@ In the board look, an `NcTextField`, `NcInputField` or `NcTextArea` with its lab
 - **GIVEN** pipelinq's Leadbeheer card in the board look with an `NcTextField` labelled "Verouderd na (dagen)"
 - **THEN** the label sits above the input, not inside its border
 - **AND** the label still names the input for a screen reader
+
+### Requirement: A linked cell in a settings table reads in the text ink
+
+In the board look a linked cell (`widget: "link"`) in a table inside an admin settings card SHALL use the main text colour and an underline, not the page's link colour.
+
+#### Scenario: A connection's name
+- GIVEN the Integraties tab's connections table in the board look
+- THEN "Kadaster (BRK) en WOZ" reads in the text ink, underlined
