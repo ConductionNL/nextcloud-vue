@@ -4,11 +4,46 @@
  */
 
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
-import { computed, inject, onMounted, onUnmounted, watch } from 'vue'
+import { computed, getCurrentInstance, inject, onMounted, onUnmounted, watch } from 'vue'
 import { resolveIndexSource } from '../../composables/indexSources.js'
 import { withPersonalLenses } from '../../utils/personalLenses.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { searchFieldParams } from '../../utils/searchFieldParams.js'
+
+/**
+ * The URL query keys a named source reads (`queryParams`), as loader
+ * arguments. A link into the page (a report's "3 overdue" opening the task
+ * inbox with `?flow=&node=&overdue=true`) narrows the list it lands on. Only
+ * the declared keys are read, so an unrelated query key never reaches the wire.
+ *
+ * @param {object} source The named source.
+ * @param {object|null} query The route query, or null to read `window.location.search`.
+ * @return {object} The declared keys present in the query, `{ key: value }`.
+ * @spec openspec/changes/tasks-progress-report/tasks.md#task-4-2
+ */
+export function routeQueryParams(source, query) {
+	const keys = source && Array.isArray(source.queryParams) ? source.queryParams : []
+	if (keys.length === 0) {
+		return {}
+	}
+	let read = query
+	if (!read || typeof read !== 'object') {
+		read = {}
+		if (typeof window !== 'undefined' && window.location) {
+			for (const [key, value] of new URLSearchParams(window.location.search)) {
+				read[key] = value
+			}
+		}
+	}
+	const params = {}
+	for (const key of keys) {
+		const raw = Array.isArray(read[key]) ? read[key][0] : read[key]
+		if (raw !== undefined && raw !== null && raw !== '') {
+			params[key] = String(raw)
+		}
+	}
+	return params
+}
 
 /**
  * The filters a named source turns into its arguments: the source's own
@@ -136,6 +171,10 @@ export function useNamedSource(props, options = {}) {
 	// A source that sorts on the server (`sortParam`) gets the header's order
 	// as request parameters.
 	const sort = typeof source.sortParam === 'function' ? (options.sort || null) : null
+	// The route, when the host has a router: its query is read on every load
+	// and a new query reloads. Without one, `window.location.search` is read.
+	const vm = getCurrentInstance()?.proxy
+	const routeQuery = () => (vm && vm.$route ? vm.$route.query : null)
 
 	// Seed the default tab before the watcher below registers: the mount load
 	// already carries this tab's filter, so the seed must not fire a second
@@ -200,6 +239,10 @@ export function useNamedSource(props, options = {}) {
 				...(searchTerm && searchTerm.value ? { [source.searchParam]: searchTerm.value } : {}),
 				...(paging ? { limit: paging.value.limit, offset: (paging.value.page - 1) * paging.value.limit } : {}),
 				...((sort && sort.value && sort.value.key) ? (source.sortParam(sort.value.key, sort.value.order) || {}) : {}),
+				// A link's narrowing holds while it is in the address: merged
+				// last, over the tab, so `?scope=all&flow=` is not undone by
+				// the default "Assigned to me" tab.
+				...routeQueryParams(source, routeQuery()),
 			},
 			tokenCtx(),
 		)
@@ -256,6 +299,11 @@ export function useNamedSource(props, options = {}) {
 
 	if (searchTerm) {
 		watch(searchTerm, reloadFromFirstPage)
+	}
+
+	// A new address query on the same page (a second report link) is a new query.
+	if (vm && vm.$route && Array.isArray(source.queryParams) && source.queryParams.length > 0) {
+		watch(() => JSON.stringify(routeQueryParams(source, routeQuery())), reloadFromFirstPage)
 	}
 
 	// A new order is a new query: back to page 1.
