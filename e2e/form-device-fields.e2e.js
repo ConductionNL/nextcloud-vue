@@ -39,7 +39,7 @@ test('a form submits a signature, a spoken note and a position', async ({ page }
 
 	// The position is read only on Use my position.
 	await page.getByTestId('cn-geo-capture-ask').click()
-	await expect(page.getByTestId('cn-geo-capture-lat').locator('input')).toHaveValue('52.0116')
+	await expect(page.getByLabel('Latitude')).toHaveValue('52.0116')
 
 	await page.locator('button', { hasText: 'Submit' }).click()
 	const result = page.getByTestId('devicefields-result')
