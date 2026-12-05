@@ -1560,6 +1560,8 @@
     "The camera could not be started. Check that you allowed it.": "De camera kon niet starten. Controleer of je toestemming hebt gegeven.",
     "Add files": "Bestanden toevoegen",
     "Or drop files here.": "Of sleep bestanden hierheen.",
+    "Drop files here": "Sleep bestanden hierheen",
+    "Or use the button below.": "Of gebruik de knop hieronder.",
     "Uploads when saved": "Wordt geüpload bij opslaan",
     "Remove {name}": "{name} verwijderen",
     "Saved, but some files were not uploaded: {files}": "Opgeslagen, maar niet alle bestanden zijn geüpload: {files}",

@@ -1793,7 +1793,7 @@ const RANGE_SEPARATOR = '..'
  * @param {object} schema The page schema.
  * @param {Array<string>} keys The keys looked up.
  * @return {Array<object>} The fields, as fieldsFromSchema gives them.
- * @spec openspec/changes/reference-specs-read-named-fields/specs/index-page/spec.md#requirement-a-reference-look-up-builds-only-the-fields-it-reads
+ * @spec openspec/specs/index-page/spec.md
  */
 function fieldsNamed(schema, keys) {
 	const include = [...new Set(keys.filter((key) => typeof key === 'string' && key !== '' && !key.includes('.')))]
@@ -1911,7 +1911,7 @@ function namedFiltersFromRoute(instance, props) {
  * @param {object} props The CnIndexPage props.
  *
  * @return {object} The `{ fieldKey: values | { from, to } }` map.
- * @spec openspec/changes/named-source-default-filters/specs/index-page/spec.md#requirement-a-named-source-page-can-open-with-removable-default-filters
+ * @spec openspec/specs/index-page/spec.md
  */
 function namedFiltersWithDefaults(instance, props) {
 	const fromRoute = namedFiltersFromRoute(instance, props)
@@ -2485,7 +2485,7 @@ export default {
 		 * is in one of `views` (every view when unset).
 		 *
 		 * @type {{url: string, interval?: number, views?: string[], titleTemplate?: string}|null}
-		 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-an-index-page-follows-changes-live
+		 * @spec openspec/specs/realtime-toast/spec.md
 		 */
 		realtime: {
 			type: Object,
@@ -3254,7 +3254,7 @@ export default {
 		 * hairline with each count in a pill (board frankendesk/DqCases).
 		 * Chips mode only.
 		 *
-		 * @spec openspec/changes/quick-filter-tabs-style/specs/index-page/spec.md#requirement-quick-filters-can-draw-as-underlined-tabs
+		 * @spec openspec/specs/index-page/spec.md
 		 * @type {'chips'|'tabs'}
 		 */
 		quickFilterStyle: {
@@ -5921,7 +5921,7 @@ export default {
 
 		/**
 		 * @return {boolean} Whether the page follows changes now.
-		 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-an-index-page-follows-changes-live
+		 * @spec openspec/specs/realtime-toast/spec.md
 		 */
 		realtimeShown() {
 			const config = this.realtime
@@ -5934,7 +5934,7 @@ export default {
 		/**
 		 * @return {Array<object>} The manifest's notices, then the ones this page's actions raised.
 		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
-		 * @spec openspec/changes/notice-text-from-endpoint/specs/card-state-notices/spec.md#requirement-an-index-page-notice-can-belong-to-saved-views
+		 * @spec openspec/specs/card-state-notices/spec.md
 		 */
 		pageNotices() {
 			const view = this.appliedSavedView
@@ -14615,7 +14615,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {(object|null)} The action, or null.
-		 * @spec openspec/changes/row-action-builtin-placement/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		primaryRowActionFor(row) {
 			return this.rowActionsFor(row).find((action) => isRowActionVisible(action, row)
@@ -14833,7 +14833,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {boolean} True when the row opens a detail page.
-		 * @spec openspec/changes/row-menu-edits-when-the-row-opens-the-detail/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		rowOpensDetailFor(row) {
 			if (!this.rowClickOpens) {

@@ -155,7 +155,7 @@ describe('createRefLabelResolver strict field', () => {
 
 describe('createRefLabelResolver and rows the store already read', () => {
 	/**
-	 * @spec openspec/changes/ref-labels-read-known-rows/specs/store/spec.md#requirement-a-reference-lookup-reads-rows-the-store-already-fetched
+	 * @spec openspec/specs/store/spec.md
 	 */
 	it('reads a colour off a whole row an options read fetched, with no request', async () => {
 		const store = makeStore([])

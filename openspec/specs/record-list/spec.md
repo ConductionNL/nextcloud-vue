@@ -534,3 +534,42 @@ A record list whose content declares `selects: true` SHALL draw each row that ha
 - **GIVEN** that list
 - **WHEN** the reader clicks Groenwerk Zuiddrecht
 - **THEN** the list SHALL emit `select` with Groenwerk Zuiddrecht
+
+### Requirement: A checklist row can say where it comes from
+
+In `presentation: "checklist"` the record list SHALL draw a row's `meta` as a 13px muted line under its title, or with `content.metaAt: "end"` at the row's end. While a row is not done and `content.missingText` is set, that line SHALL read `missingText` instead.
+
+### Requirement: A checklist can mark the next step
+
+`content.next: { when, label?, action?: { labelField?, hrefField? } }` SHALL mark the rows where the local condition `when` holds: the row spans every column on the primary-light ground, its title at 600 with a primary pill `label` (default "Next step") after it, and, when the row carries a label at `labelField` (default `action.label`), a primary button at the row's end that opens the row's `hrefField` (default `action.href`), or dispatches the row's `action` when it has no href.
+
+### Requirement: A record list's header can carry a pill from the answer
+
+`content.headerPillFrom: { path, labels?, colorMap? }` SHALL read the value at `path` of the endpoint's answer (sharing its request) and report it to the card as the header `pill`, its label through `labels` and its tone through `colorMap`, as a row pill reads. Without a value no pill SHALL be reported.
+
+### Requirement: A record list can end with several actions side by side
+
+`content.footerActions` SHALL draw a row of buttons under the list, one per entry `{ label, icon?, variant?, visibleWhen?, ...action }` whose `visibleWhen` (a local condition over the page's record) holds; the first is primary and the others secondary unless `variant` says otherwise. A click SHALL dispatch the entry as `footerAction` does.
+
+### Requirement: A record list can list rows the page record holds
+
+A record list with `objectRows: { path, where?, valuePath? }` SHALL list the
+rows the page record holds there: the list at `path`, narrowed to its entry
+matching every key of `where`, that entry's `valuePath`, a JSON string decoded.
+It SHALL send no request for them, and anything that is not a list of objects
+SHALL be no rows.
+
+#### Scenario: the investigation steps of a case
+- GIVEN a case whose `sensitiveProperties` holds `{ name: "onderzoeksstappen", value: "[{\"kind\":\"gesprek\"},{\"kind\":\"informatie-opgevraagd\"}]" }`
+- WHEN a record list declares `objectRows: { path: "sensitiveProperties", where: { name: "onderzoeksstappen" }, valuePath: "value" }`
+- THEN it lists two rows
+- AND for a reader the case came without `sensitiveProperties`, it lists none
+
+### Requirement: A tab can count the rows its record holds
+
+A tab with `countObjectRows` SHALL show the number of rows that declaration
+names on the page record.
+
+### Requirement: A section's intro can be its group heading
+
+With `content.introAsHeading: true` a record list SHALL draw its `intro` as a group heading (`h3`, the `cn-record-list__group-heading` style) instead of the intro line. While such a list has read no rows and declares `emptyText: ""`, the heading SHALL NOT be drawn. Without `introAsHeading` the intro SHALL stay the plain line.

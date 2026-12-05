@@ -5246,7 +5246,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-save
 
 /* The party picker's kind switch on the board: 30px segments in 13px text, 6px
    above the field (DqNieuweZaak "Soort aanvrager").
-   @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds */
+   @spec openspec/specs/party-picker-kind-switch/spec.md */
 .cn-look-board .cn-party-picker__kinds.cn-segmented-control--compact:not(.cn-look-nextcloud *) {
 	margin-bottom: 6px;
 }

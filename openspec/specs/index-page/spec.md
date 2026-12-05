@@ -276,31 +276,32 @@ CnIndexPage SHALL allow consumer apps to override dialogs at three levels of gra
 
 ### Requirement: Built-In Row Actions
 
-CnIndexPage SHALL auto-generate row actions (View, Edit, Copy, Delete) based on `show*Action` props and listener detection. App-provided `actions` SHALL appear before built-in actions. Row actions MUST be rendered via CnRowActions in both table and card views.
+CnIndexPage SHALL auto-generate row actions (View, Edit, Copy, Delete) based on the `show*Action` props, which all default to true outside a named `entitySource` page. App actions SHALL precede built-in actions unless built-ins are placed explicitly with `builtin:*` placeholders. Row actions MUST be rendered via CnRowActions in both table and card views.
 
 #### Scenario: Default row actions
 
-- **GIVEN** `showEditAction=true`, `showCopyAction=true`, `showDeleteAction=true` (all defaults)
-- **AND** a `@row-click` listener is attached
+- **GIVEN** `showViewAction=true`, `showEditAction=true`, `showCopyAction=true`, `showDeleteAction=true` (all defaults)
+- **AND** `actions` contains no `builtin:*` placeholder
 - **WHEN** CnIndexPage renders row actions
 - **THEN** `mergedActions` MUST contain, in order: any app-provided `actions`, then View, Edit, Copy, Delete
-- **AND** View icon MUST be the schema icon (from ICON_MAP) or Eye fallback
+- **AND** View icon MUST be Eye
 - **AND** Edit icon MUST be Pencil
 - **AND** Copy icon MUST be ContentCopy
 - **AND** Delete icon MUST be TrashCanOutline with `destructive: true`
 
-#### Scenario: View action appears only with row-click listener
+#### Scenario: View action appears by default
 
 - **GIVEN** NO `@row-click` listener is attached
+- **AND** `showViewAction` is not passed
 - **WHEN** CnIndexPage computes `defaultActions`
-- **THEN** the View action MUST NOT be included
-- **AND** only Edit, Copy, Delete actions MUST appear (if their show props are true)
+- **THEN** the View action MUST be included
+- **AND** it MUST be left out only when `showViewAction` is false, or on a named `entitySource` page that does not pass `showViewAction`
 
 #### Scenario: Disabling individual row actions
 
 - **GIVEN** `showEditAction=false` AND `showDeleteAction=false`
 - **WHEN** CnIndexPage renders row actions
-- **THEN** only the Copy action (and View, if `@row-click` is attached) MUST appear
+- **THEN** only the View and Copy actions MUST appear among the built-ins
 
 #### Scenario: Custom row actions slot
 
@@ -316,8 +317,6 @@ CnIndexPage SHALL auto-generate row actions (View, Edit, Copy, Delete) based on 
 - **THEN** "Archive" MUST appear before the built-in View, Edit, Copy, Delete actions
 
 **Cross-reference:** CnRowActions in `data-display/spec.md`
-
----
 
 ### Requirement: Search and Sort Integration
 
@@ -2263,6 +2262,525 @@ CnIndexPage SHALL take `formEyebrow` and `formSubtitle` (page `config.formEyebro
 
 - **GIVEN** a page without `formEyebrow` and `formSubtitle`
 - **THEN** the form dialog draws no eyebrow and no subtitle
+
+### Requirement: Page-Level Header Actions
+
+CnIndexPage SHALL accept an optional `headerActions: Array` prop (and the matching `pages[].config.headerActions[]` manifest key) carrying page-level action items rendered inside CnActionsBar's overflow dropdown. Each item SHALL use the same `{ id, label, icon, handler, route }` shape as the existing row-level `actions[]` so manifest authors and consumers reuse the same mental model. The `handler` string SHALL be dispatched through the same registry pattern (`navigate` / `emit` / `none` / registry name) — but with **no row context**, because the action is page-level.
+
+Header actions SHALL render between the built-in Refresh action and the existing `#action-items` slot, after which the existing built-in mass actions and `#mass-actions` slot continue to render unchanged.
+
+Reserved built-in ids (`refresh`, `import`, `export`, `copy`, `delete`) SHALL be silently dropped from the merged list with a `console.warn` so manifest authors cannot accidentally shadow a built-in.
+
+#### Scenario: Renders headerActions in CnActionsBar overflow
+
+- GIVEN CnIndexPage is mounted with `headerActions: [{ id: 'view-logs', label: 'View logs', icon: 'icon-history' }]`
+- WHEN the CnActionsBar overflow dropdown opens
+- THEN an `NcActionButton` labelled "View logs" is rendered AFTER the built-in Refresh item
+- AND it is rendered BEFORE any `#action-items` slot content
+- AND it is rendered BEFORE the mass-action items (Import / Export / Copy selected / Delete selected)
+
+#### Scenario: handler 'navigate' pushes the configured route
+
+- GIVEN `headerActions: [{ id: 'view-logs', label: 'View logs', handler: 'navigate', route: 'SourceLogs' }]`
+- WHEN the user clicks "View logs"
+- THEN `$router.push({ name: 'SourceLogs' })` is called
+- AND `params.id` is NOT included on the push payload (header actions have no row context)
+- AND `@header-action({ action: 'view-logs', id: 'view-logs' })` is ALSO emitted (handler-AND-emit, mirroring the row-level pattern)
+
+#### Scenario: handler 'navigate' missing route falls back to emit-only
+
+- GIVEN `headerActions: [{ id: 'broken', label: 'Broken', handler: 'navigate' }]` (no `route`)
+- WHEN the user clicks "Broken"
+- THEN a `console.warn` is logged once (per page mount) explaining that `handler:"navigate"` requires `route`
+- AND `@header-action({ action: 'broken', id: 'broken' })` is emitted to the parent for fallback handling
+
+#### Scenario: handler 'emit' emits @header-action
+
+- GIVEN `headerActions: [{ id: 'open-bulk', label: 'Open bulk', handler: 'emit' }]`
+- WHEN the user clicks "Open bulk"
+- THEN `@header-action({ action: 'open-bulk', id: 'open-bulk' })` is emitted to the parent
+- AND no router navigation occurs
+
+#### Scenario: handler 'none' is silent
+
+- GIVEN `headerActions: [{ id: 'placeholder', label: 'Placeholder', handler: 'none' }]`
+- WHEN the user clicks "Placeholder"
+- THEN NO `@header-action` event is emitted
+- AND no router navigation occurs
+- AND no `console.warn` is logged (explicit no-op is valid)
+
+#### Scenario: handler registry name calls the customComponents function
+
+- GIVEN the consumer's `customComponents` map contains a function `openLogsPanel`
+- AND `headerActions: [{ id: 'open-logs', label: 'Open logs panel', handler: 'openLogsPanel' }]`
+- WHEN the user clicks "Open logs panel"
+- THEN `customComponents.openLogsPanel({ actionId: 'open-logs' })` is called
+- AND `@header-action({ action: 'open-logs', id: 'open-logs' })` is ALSO emitted to the parent (matches the row-level pattern: handler runs AND event emits, so consumers can wire either)
+
+#### Scenario: Registry name resolves to a non-function
+
+- GIVEN `customComponents: { LogsPanel: SomeVueComponent }`
+- AND `headerActions: [{ id: 'open-logs', label: 'Open logs', handler: 'LogsPanel' }]`
+- WHEN the user clicks "Open logs"
+- THEN a `console.warn` is logged explaining the registry value is not a function
+- AND `@header-action({ action: 'open-logs', id: 'open-logs' })` is emitted as fallback
+
+#### Scenario: Unknown registry name falls through to emit-only
+
+- GIVEN `headerActions: [{ id: 'mystery', label: 'Mystery', handler: 'mysteryFn' }]`
+- AND `customComponents` does NOT contain `mysteryFn`
+- WHEN the user clicks "Mystery"
+- THEN `@header-action({ action: 'mystery', id: 'mystery' })` is emitted
+- AND NO `console.warn` is logged (silent fall-through matches row-level behaviour)
+
+#### Scenario: Reserved built-in id is dropped
+
+- GIVEN `headerActions: [{ id: 'refresh', label: 'Custom refresh' }]` (collides with built-in Refresh)
+- WHEN CnIndexPage computes `mergedHeaderActions`
+- THEN the entry is DROPPED from the list passed to CnActionsBar
+- AND a `console.warn` is logged once per page mount explaining the reserved id
+- AND only the built-in Refresh action is rendered
+
+#### Scenario: Action without handler emits on click (back-compat with row-level)
+
+- GIVEN `headerActions: [{ id: 'plain', label: 'Plain' }]` (no `handler`)
+- WHEN the user clicks "Plain"
+- THEN `@header-action({ action: 'plain', id: 'plain' })` is emitted
+- AND no router navigation occurs
+
+#### Scenario: Existing consumers without headerActions are unchanged
+
+- GIVEN a CnIndexPage mounted WITHOUT a `headerActions` prop
+- WHEN CnActionsBar renders
+- THEN the overflow dropdown contains only Refresh + `#action-items` slot + (separator) + built-in mass actions + `#mass-actions` slot — identical to the pre-change rendering
+
+#### Scenario: Manifest config.headerActions reaches CnIndexPage
+
+- GIVEN a v2 manifest page `{ id: 'sources', type: 'index', config: { register: 'oc', schema: 'sources', headerActions: [{ id: 'view-logs', label: 'View logs', handler: 'navigate', route: 'SourceLogs' }] } }`
+- WHEN CnPageRenderer mounts the page
+- THEN CnIndexPage receives `headerActions` containing the manifest entry
+- AND the v1 + v2 manifest validators MUST accept this manifest as valid (the new `headerActions` key is enumerated on `pages[].config` referencing the existing `action` $def)
+
+### Requirement: A column can mask its value for display
+
+The `masked` formatter SHALL show all but the last `formatterOptions.visible` (default 4) characters as `*`, at most five
+of them, and SHALL leave a value no longer than that unchanged. It SHALL be documented as display only, not an access
+control.
+
+#### Scenario: An IBAN
+
+- **GIVEN** a column with `formatter: "masked"` and the value `NL91ABNA0417164300`
+- **THEN** the cell reads `*****4300`
+
+### Requirement: A column aggregate can take the highest value
+
+A column `aggregate` with `op: "max"` and `field` SHALL show, per row, the highest `field` among the related objects its
+`where` selects, read with one request sorted on `field` descending; with none it SHALL show `zeroLabel`, else a dash.
+
+#### Scenario: Laatste contact
+
+- **GIVEN** `aggregate: { register: "dossiq", schema: "contactmoment", op: "max", field: "meta.at", where: { organisation: "@self.id" } }`
+- **THEN** each organisation shows the date of its latest contact moment
+
+### Requirement: A named-source page can open with removable default filters
+
+An index page over a named source SHALL start its sidebar filters from `defaultFilters` when the route query names no
+declared filter and no saved view, with `@`-tokens resolved; a range filter is `{ from, to }`. The filters SHALL be sent
+to the source and removed with their chip or "Clear all" like any other. A route query that names a filter or a saved
+view SHALL win over the defaults.
+
+#### Scenario: DqTaken
+
+- **GIVEN** the Tasks page with `defaultFilters: { dueAt: { from: "@monthStart", to: "@monthEnd" } }`
+- **WHEN** it opens at `/tasks` in October
+- **THEN** the list shows the tasks due from 1 to 31 October and the Active line reads "Deadline: 1 tot en met 31 oktober"
+
+### Requirement: Refresh reads a named source again
+
+On an index page over a named source, Refresh (the header's Actions menu entry or a `refresh` header button) SHALL read
+the source again with the active tab, filters and search, and SHALL emit `refresh` as on a register list.
+
+#### Scenario: DqPostvak
+
+- **GIVEN** the inbox page
+- **WHEN** the reader picks Acties, Vernieuwen
+- **THEN** the inbox is read again
+
+### Requirement: A quick filter counts within the active filters
+
+A quick-filter tab's count SHALL count the records the list would show with that tab chosen: the page's filter, the
+active filters and the tab's own filter (which wins on its field). A saved view's count SHALL stay its own query.
+
+#### Scenario: DqTeamwachtrij
+
+- GIVEN the team queue filtered on team Woo en informatie with 11 unassigned cases
+- THEN "Alle typen" reads 11 and each type tab counts that team's cases of its type
+
+### Requirement: Quick filters can draw as underlined tabs
+
+An index page MAY declare `quickFilterStyle: "tabs"`. Its quick filters MUST then draw as underlined tabs on a
+hairline, the current tab marked by the primary colour and an indicator line, each count in a pill, as a tablist in
+every look. Without `quickFilterStyle`, or with `"chips"`, the quick filters MUST draw as before. A saved view MAY
+carry its own `quickFilterStyle`. Every colour and size of the tabs MUST be a CSS variable with a theme default.
+
+#### Scenario: Inês sees her case list's states as tabs
+
+- GIVEN the My cases view declares `quickFilterStyle: "tabs"` and the quick filters Open, Completed and All with counts
+- WHEN Inês opens My cases
+- THEN Open, Completed and All draw as tabs with their counts in pills, Open marked as the current tab
+- AND a screen reader announces a tab list with Open selected
+
+#### Scenario: Another app's chips are unchanged
+
+- GIVEN a case list that declares quick filters and no `quickFilterStyle`
+- WHEN a user opens it in the board look
+- THEN the quick filters draw as pressed chips, as before
+
+### Requirement: The selected row's rail can be restyled
+
+The selected table row's rail MUST read its width from `--cn-table-row-selected-rail-width` (default 3px) and its
+colour from `--cn-table-row-selected-rail-color` (default the primary colour).
+
+#### Scenario: A token set draws a 2px rail
+
+- GIVEN a token set sets `--cn-table-row-selected-rail-width: 2px`
+- WHEN a row is selected
+- THEN its rail is 2px wide; without the variable it stays 3px
+
+### Requirement: Quick filter tabs can name a record matched on another field
+
+With `quickFiltersFrom.register`, `schema` and `valueField`, CnIndexPage SHALL label each generated tab with the `labelField` (else title, else name) of the record whose `valueField` equals the tab's value, found in one list request. A value no record carries SHALL keep its raw text, and a failed request SHALL leave every tab with its raw text. The tab SHALL still filter the list on the raw value.
+
+#### Scenario: Glossary terms per portal
+
+- **GIVEN** 24 terms of portal `zuiddrecht` and 7 of `mijn-zuiddrecht`, and `quickFiltersFrom: { field: "portal", register: "portaliq", schema: "portal", valueField: "slug", labelField: "title", allLabel: "Alles" }`
+- **THEN** the tabs read "Alles 31", "Gemeente Zuiddrecht 24", "Mijn Zuiddrecht 7"
+- **AND** "Gemeente Zuiddrecht" filters the list on `portal: zuiddrecht`
+
+### Requirement: A reference look-up builds only the fields it reads
+
+An index page that looks up the referenced register and schema of its reference columns, its looked-up pills or its
+Active-line filters SHALL build the schema fields of those keys only, not of every property of the schema. The specs it
+derives SHALL be the same as when every field is built.
+
+#### Scenario: dossiq Cases with two reference columns
+
+- GIVEN the dossiq case schema with 236 properties
+- AND a Cases list whose Case type and Status columns name a `labelField`
+- WHEN the page renders
+- THEN the reference look-up builds the fields of those two keys only
+- AND the columns read their labels from the same referenced schemas as before
+
+### Requirement: An address carrying @myTeam opens on the reader's team
+
+When an index page's address carries `@myTeam` in a filter, the list SHALL wait for the reader's team and then filter on
+it (or on several teams, or on none for a reader in no team), as a saved view on `@myTeam` does. The token SHALL not be
+sent or shown literally once the team is read.
+
+#### Scenario: DqWerkbord
+
+- GIVEN /apps/dossiq/cases?_view=board&assignedGroup=@myTeam for a reader in Woo en informatie
+- THEN the board shows that team's cases and the Active line reads "Team: Woo en informatie"
+
+### Requirement: Built-in row actions can be placed among app actions
+
+On a `type: "index"` page, `config.actions` (and a named source's `rowActions`) SHALL accept the placeholder strings `builtin:view`, `builtin:edit`, `builtin:copy` and `builtin:delete`. Each placeholder MUST put that built-in at its array position. An object entry MUST always be treated as an app action, whatever its `id`, and MUST NOT replace or suppress a built-in. Enabled built-ins that are not placed MUST be appended after all other entries in the order View, Edit, Copy, Delete. The table, list view, card grid, right-click context menu and keyboard primary action MUST all use this one resolved order. The keyboard primary action MUST run the first entry the row's menu shows and enables, skipping entries hidden by `visible` / `visibleWhen` and entries that are `disabled` for the row.
+
+#### Scenario: Built-ins placed around an app action
+
+- **GIVEN** an index page with all built-in toggles on except `showViewAction: false`
+- **AND** `config.actions` is `["builtin:edit", "builtin:copy", { "id": "file-list", "label": "File list", "handler": "openPublicationFiles" }, "builtin:delete"]`
+- **WHEN** a row's action menu renders
+- **THEN** the entries MUST be, in order: Edit, Copy, File list, Delete
+
+#### Scenario: Unplaced built-ins are appended
+
+- **GIVEN** all built-in toggles on
+- **AND** `config.actions` is `["builtin:edit", { "id": "archive", "label": "Archive" }]`
+- **WHEN** a row's action menu renders
+- **THEN** the entries MUST be, in order: Edit, Archive, View, Copy, Delete
+
+#### Scenario: An object with a reserved id stays an app action
+
+- **GIVEN** `showEditAction` is on
+- **AND** `config.actions` is `[{ "id": "edit", "label": "Open editor", "handler": "openEditor" }]`
+- **WHEN** a row's action menu renders
+- **THEN** "Open editor" and the built-in Edit MUST both render, "Open editor" first
+- **AND** choosing either MUST run only its own handler
+
+#### Scenario: Every surface shows the same order
+
+- **GIVEN** `config.actions` is `["builtin:edit", { "id": "file-list", "label": "File list" }]`
+- **WHEN** the row menu in table, list and card view, and the right-click menu, render for the same row
+- **THEN** each MUST list Edit before File list
+- **AND** the keyboard primary action on that row MUST run Edit
+
+#### Scenario: The keyboard primary action skips hidden and disabled entries
+
+- **GIVEN** a row whose first resolved action is hidden for it by `visibleWhen`, and whose second is `disabled` for it
+- **WHEN** the user runs the keyboard primary action on that row
+- **THEN** the third entry MUST run
+- **AND** neither the hidden nor the disabled action MUST run
+
+#### Scenario: A named source places built-ins in its own row actions
+
+- **GIVEN** an index page backed by a named source that implements `deleteRow` and declares `rowActions: ["builtin:delete", { "id": "open", "label": "Open", "action": "open" }]`
+- **AND** the manifest declares no `config.actions`
+- **WHEN** a row's action menu renders
+- **THEN** the entries MUST be, in order: Delete, Open
+
+#### Scenario: Existing fleet patterns render unchanged
+
+- **GIVEN** a page with `showViewAction: false` and `config.actions: [{ "id": "view", "label": "View", "handler": "navigate", "route": "item-detail" }]`
+- **AND** a page with `config.actions: [{ "id": "edit", "label": "Open editor", "handler": "openEditor" }]` and the built-in Edit on
+- **AND** a page with `showEditAction: false`, `showCopyAction: false` and `config.actions: [{ "id": "change", "label": "Change", "handler": "openChange" }]`
+- **WHEN** each page's row menu renders in English
+- **THEN** each page MUST render its app actions first, then its enabled built-ins in default order, as before this change
+- **AND** the built-ins' testids MUST be `cn-action-item-view`, `cn-action-item-edit`, `cn-action-item-copy` and `cn-action-item-delete`, and the app actions' testids MUST be unchanged
+- **AND** entries MUST NOT share a render key
+
+### Requirement: The toggle decides whether a placed built-in renders
+
+A placeholder for a built-in whose toggle (`actionToggles`, `show*Action`, or a named source's default) is off SHALL render nothing. When the manifest itself turns that built-in off, `validateManifest()` MUST return a warning naming the placeholder. The page MUST NOT warn about it at runtime, because a toggle turned off at runtime (a permission check, `readOnly`) is legitimate.
+
+#### Scenario: Placeholder for a disabled built-in
+
+- **GIVEN** `actionToggles.showCopyAction` is `false`
+- **AND** `config.actions` is `["builtin:edit", "builtin:copy"]`
+- **WHEN** a row's action menu renders
+- **THEN** Copy MUST NOT render
+- **AND** `validateManifest()` MUST return a warning naming `builtin:copy`
+
+#### Scenario: Placeholder for a built-in turned off at runtime
+
+- **GIVEN** `config.actions` is `["builtin:edit", "builtin:delete"]` and the manifest leaves Delete on
+- **AND** the page turns `showDeleteAction` off at runtime for a user without the permission
+- **WHEN** a row's action menu renders
+- **THEN** Delete MUST NOT render
+- **AND** no warning about `builtin:delete` MUST be logged
+
+### Requirement: Invalid placement strings are manifest errors
+
+The v2 manifest schema SHALL reject any string in `config.actions` other than the four placeholders, a placeholder repeated within one array, an object whose `id` starts with `builtin:`, and an object that sets a `builtin` key. On any page type other than `index`, the schema MUST reject strings in `config.actions`. Because both apps' `check:manifest` and the library's `validateManifestV2()` validate against this schema, both MUST report these errors.
+
+#### Scenario: Unknown placeholder
+
+- **WHEN** an index page declares `config.actions: ["builtin:archive"]`
+- **THEN** schema validation MUST fail on that entry
+
+#### Scenario: Bare reserved string
+
+- **WHEN** an index page declares `config.actions: ["edit"]`
+- **THEN** schema validation MUST fail on that entry
+
+#### Scenario: Repeated placeholder
+
+- **WHEN** an index page declares `config.actions: ["builtin:edit", "builtin:edit"]`
+- **THEN** schema validation MUST fail on `config.actions`
+
+#### Scenario: Repeated placeholder from a named source
+
+- **GIVEN** a named source whose `rowActions` are `["builtin:delete", "builtin:delete"]`
+- **WHEN** a row's action menu renders
+- **THEN** Delete MUST render once
+- **AND** a warning about the repeated placeholder MUST be logged in development
+
+#### Scenario: App action claims the built-in namespace by id
+
+- **WHEN** an index page declares `config.actions: [{ "id": "builtin:edit", "label": "Edit" }]`
+- **THEN** schema validation MUST fail on that entry's `id`
+
+#### Scenario: App action claims the built-in marker
+
+- **WHEN** an index page declares `config.actions: [{ "id": "edit", "label": "Edit", "builtin": true }]`
+- **THEN** schema validation MUST fail on that entry
+
+#### Scenario: Placeholder on a detail page
+
+- **WHEN** a `type: "detail"` page declares `config.actions: ["builtin:edit"]`
+- **THEN** schema validation MUST fail on that entry
+
+### Requirement: Delete placed before other actions produces a warning
+
+`validateManifest()` SHALL return a `warnings` array beside `errors` for v2 manifests, filled by `validateManifestV2()`'s post-schema checks, so an app's `check:manifest` can print them in CI without failing on them. When the built-in Delete is enabled and is not the last entry of an index page's effective row action order (the declared entries followed by the enabled built-ins that are not placed), it MUST add a warning and MUST NOT add an error, and the placement MUST be honoured at runtime. On a page with `config.entitySource`, whose built-in defaults depend on the source at runtime, the validator MUST NOT add this warning; the runtime development warning still applies.
+
+#### Scenario: Delete placed first
+
+- **GIVEN** a v2 manifest
+- **WHEN** an index page declares `config.actions: ["builtin:delete", "builtin:edit"]`
+- **THEN** `validateManifest()` MUST return `valid: true` with one warning about `builtin:delete`
+- **AND** the row menu MUST list Delete before Edit
+
+#### Scenario: Delete last in the array but followed by appended built-ins
+
+- **GIVEN** a v2 manifest with the built-in Edit enabled
+- **WHEN** an index page declares `config.actions: [{ "id": "archive", "label": "Archive" }, "builtin:delete"]`
+- **THEN** the row menu MUST list Archive, Delete, then the appended built-ins including Edit
+- **AND** `validateManifest()` MUST return one warning about `builtin:delete`
+
+#### Scenario: Delete appended by default
+
+- **GIVEN** a v2 manifest
+- **WHEN** an index page declares `config.actions: ["builtin:edit", { "id": "archive", "label": "Archive" }]`
+- **THEN** `validateManifest()` MUST return no warning about Delete
+
+#### Scenario: Entity-source page is not checked by the validator
+
+- **GIVEN** a v2 manifest
+- **WHEN** an index page with `config.entitySource` declares `config.actions: ["builtin:delete", { "id": "open", "label": "Open" }]`
+- **THEN** `validateManifest()` MUST return no warning about Delete
+- **AND** if the source implements `deleteRow`, a development warning about `builtin:delete` MUST be logged when the page renders
+
+### Requirement: Built-in row actions carry stable ids
+
+Built-in row actions SHALL carry the ids `view`, `edit`, `copy` and `delete`. Their `data-testid` MUST be `cn-action-item-<id>` in every locale, and their render key and click matching MUST use the id rather than the label. The `action` event payload MUST keep `action` as the label, MUST add the action's `id`, and MUST add `builtin: true` for a built-in only, so a built-in and an app action sharing an id stay distinguishable. When matching built-ins against the row availability block (`rowActionField`, default `@self.actions`), the id MUST be used, never the label; a block entry that equals a built-in's translated label MUST NOT match it.
+
+#### Scenario: Testid in a non-English locale
+
+- **GIVEN** the user's language is Dutch, so the built-in Edit is labelled "Bewerken"
+- **WHEN** a row's action menu renders
+- **THEN** the Edit entry MUST have `data-testid="cn-action-item-edit"`
+
+#### Scenario: Event payload keeps the label
+
+- **WHEN** the user chooses the built-in Edit
+- **THEN** the `action` event payload MUST contain `action: "Edit"` (the label), `id: "edit"` and `builtin: true`
+
+#### Scenario: Built-in and app action with the same id
+
+- **GIVEN** `showEditAction` is on
+- **AND** `config.actions` is `[{ "id": "edit", "label": "Open editor", "handler": "openEditor" }]`
+- **WHEN** the user chooses "Open editor"
+- **THEN** the payload MUST contain `id: "edit"` and MUST NOT contain `builtin: true`
+- **AND** only the `openEditor` handler MUST run
+- **WHEN** the user then chooses the built-in Edit
+- **THEN** the payload MUST contain `id: "edit"` and `builtin: true`
+- **AND** only the built-in edit dialog MUST open
+
+#### Scenario: Availability block names built-ins by id
+
+- **GIVEN** a row whose `@self.actions` is `["edit", "delete"]`
+- **AND** all built-in toggles on
+- **WHEN** a row's action menu renders
+- **THEN** only Edit and Delete MUST render among the built-ins
+
+#### Scenario: Availability block names a built-in by label
+
+- **GIVEN** a row whose `@self.actions` is `["Edit"]`
+- **AND** all built-in toggles on
+- **WHEN** a row's action menu renders
+- **THEN** no built-in MUST render
+
+### Requirement: The right-click menu and the row menu stay in sync
+
+The right-click context menu on a CnIndexPage row SHALL be the same menu as that row's actions menu. It MUST be built from the same per-row list (`rowActionsFor(row)`), so it MUST contain the same entries, in the same order, after the same `@self.actions` narrowing and the same visibility rules (`visible`, and a locally decidable `visibleWhen`). Each entry MUST carry the same render key, `data-testid` and `action` event payload in both menus.
+
+#### Scenario: Context menu narrowed like the row menu
+
+- **GIVEN** `config.actions` is `["builtin:edit", { "id": "file-list", "label": "File list" }, "builtin:delete"]`
+- **AND** a row whose `@self.actions` is `["edit", "delete"]`
+- **WHEN** the user right-clicks that row
+- **THEN** the context menu MUST list Edit, Delete, exactly as that row's actions menu does
+- **AND** "File list" MUST NOT appear in either menu
+
+#### Scenario: The closing context menu keeps its entries
+
+- **GIVEN** the user right-clicked a row whose `@self.actions` is `["edit", "delete"]`
+- **WHEN** the context menu closes and its hide animation runs
+- **THEN** the menu MUST keep that row as its target and keep listing Edit, Delete
+- **AND** a close that lands after the user right-clicks another row MUST NOT clear the new menu's row
+
+#### Scenario: Context menu hides what the row menu hides
+
+- **GIVEN** an app action with `visibleWhen` that is false for a row
+- **WHEN** that row's actions menu and its context menu render
+- **THEN** the action MUST NOT appear in either menu
+
+### Requirement: Built-in row actions match OpenRegister permission verbs
+
+When CnIndexPage narrows a row's actions by its availability block (`rowActionField`, default `@self.actions`), a built-in row action MUST be allowed when the block allows its id OR the permission verb that governs it: `read` for View, `update` for Edit, `read` for Copy, `delete` for Delete. A built-in whose id and verb the block both leave out MUST NOT render. The three block shapes (a list of ids, a map of id to boolean, a map or list of `{ allowed, reason }`) MUST all be read this way. An app action MUST match by its own id only, even when that id is `view`, `edit`, `copy` or `delete`. `rowActionsNotDeclared(row)` MUST NOT list a verb that governs a declared built-in.
+
+#### Scenario: OpenRegister's block keeps all four built-ins
+
+- **GIVEN** all built-in toggles on
+- **AND** a row whose `@self.actions` is `["read", "update", "delete", "destroy", "export", "assign"]`
+- **WHEN** the row's action menu renders
+- **THEN** View, Edit, Copy and Delete MUST render
+- **AND** `rowActionsNotDeclared(row)` MUST return `["assign", "destroy", "export"]`
+
+#### Scenario: A refused verb hides its built-in
+
+- **GIVEN** a row whose `@self.actions` is `{ "read": true, "update": false, "delete": true }`
+- **WHEN** the row's action menu renders
+- **THEN** View, Copy and Delete MUST render and Edit MUST NOT
+
+#### Scenario: Ids still match
+
+- **GIVEN** a row whose `@self.actions` is `["edit", "delete"]`
+- **WHEN** the row's action menu renders
+- **THEN** only Edit and Delete MUST render among the built-ins
+
+#### Scenario: An app action sharing a built-in id is not mapped
+
+- **GIVEN** `config.actions` is `[{ "id": "edit", "label": "Open editor" }]`
+- **AND** a row whose `@self.actions` is `["update"]`
+- **WHEN** the row's action menu renders
+- **THEN** "Open editor" MUST NOT render
+
+### Requirement: A built-in carries the refusal reason of its verb
+
+`rowActionRefusal(row, action)` for a built-in MUST return `''` when the block allows the built-in by its id or its verb. When neither is allowed, it MUST return the reason given for the built-in's own id when there is one, else the reason given for its verb, else `''`.
+
+#### Scenario: Verb refused with a reason
+
+- **GIVEN** a row whose `@self.actions` is `{ "read": true, "update": { "allowed": false, "reason": "The case is closed" } }`
+- **WHEN** a caller asks `rowActionRefusal(row, <built-in Edit>)`
+- **THEN** it MUST return "The case is closed"
+
+#### Scenario: Allowed by its id despite a refused verb
+
+- **GIVEN** a row whose `@self.actions` is `{ "edit": true, "update": { "allowed": false, "reason": "The case is closed" } }`
+- **WHEN** the row's action menu renders
+- **THEN** Edit MUST render
+- **AND** `rowActionRefusal(row, <built-in Edit>)` MUST return `''`
+
+### Requirement: The row menu offers Edit, not View, when the row opens the detail page
+
+When a click on a row of `CnIndexPage` navigates to that record's detail page
+(`rowClickOpens` is true and `viewTo`, when set, returns a location for the
+row), the row's action menu MUST NOT contain the built-in View action. The
+built-in Edit action, labelled "Edit" (Dutch "Bewerken") with the pencil icon,
+MUST remain when its toggle is on and the row's availability allows it. The
+same list MUST apply to the right-click context menu. A row that has no detail
+page (`rowClickOpens` false, or `viewTo` returns null for it) MUST keep View.
+An action the page declares itself MUST NOT be removed by this rule. The rule
+MUST apply in every look.
+
+#### Scenario: A row that opens the detail page
+
+- **GIVEN** a page with `rowClickToView` on and a `row-click` listener, and the default built-in actions
+- **WHEN** the row menu renders
+- **THEN** it MUST contain Edit with the pencil icon and MUST NOT contain View
+
+#### Scenario: A row without a detail page
+
+- **GIVEN** a page with no row-click listener, or a `viewTo` that returns null for the row
+- **WHEN** the row menu renders
+- **THEN** it MUST contain View
+
+#### Scenario: An action the page declared
+
+- **GIVEN** a page that declares its own action "Open case" and whose rows open the detail page
+- **WHEN** the row menu renders
+- **THEN** "Open case" MUST still render and the built-in View MUST NOT
+
+#### Scenario: The board look
+
+- **GIVEN** the same page under `look: "board"`
+- **WHEN** the row menu renders
+- **THEN** it MUST offer the same actions as without the look
+
+@e2e exclude Covered by unit tests over the real CnIndexPage; the rule has no layout.
 
 ## Complete Props Reference
 
