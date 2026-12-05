@@ -2,7 +2,9 @@
 
 ## Purpose
 `@mention` support for `CnNotesTab`: autocomplete in the note composer (reusing the upstream `NcRichContenteditable`), canonical `@userId` / `@"user id"` inline storage in the note text, chip rendering of stored mentions with graceful degradation for unknown users, and a frontend-only `mention` event that consuming apps translate into Nextcloud notifications from their own backend.
+
 ## Requirements
+
 ### Requirement: The note composer SHALL offer `@mention` autocomplete via the upstream rich input
 
 `CnNotesTab`'s note composer SHALL render an `NcRichContenteditable` (from `@nextcloud/vue`, `multiline`) in place of the plain `<textarea>`, bound to a `fetchMentionSuggestions(search, callback)` method passed as the `auto-complete` prop. `fetchMentionSuggestions` SHALL call `searchNextcloudUsers(search)` (`src/utils/userAutocomplete.js`) and invoke `callback` with the mapped results (`{ id, label, subline, icon: 'icon-user', source: 'users' }`).
@@ -208,3 +210,35 @@ rest of the note SHALL render as plain text with mention chips.
 - GIVEN a note whose text contains an image reference to another site
 - WHEN it renders
 - THEN it shows a link, and no request goes to that site
+
+### Requirement: The notes card takes a file as its source
+
+`CnNotesCard` SHALL accept `fileId`. When `fileId` is set and no object
+is given, the card SHALL list the file's Nextcloud comments, SHALL add a
+note as a file comment, and SHALL offer delete on the user's own
+comments, through `/remote.php/dav/comments/files/{fileId}`. With an
+object given, the card SHALL behave as before.
+
+#### Scenario: A registrar leaves a line on a letter
+
+- GIVEN a letter in My documents with no record behind it
+- WHEN the registrar writes "Check with finance before assigning" in the notes card and saves
+- THEN the note is listed in the card
+- AND the same note shows in the Files sidebar's comments for that file
+
+#### Scenario: A colleague without access sees nothing
+
+- GIVEN a colleague who cannot open the file
+- WHEN a card for that file is mounted for her
+- THEN it shows no notes and no add field, because Nextcloud refuses the request
+
+### Requirement: File comments are usable without the card
+
+`useFileComments(fileId)` SHALL expose `list`, `add`, `remove` and
+`count` over the same endpoint, exported from the package root.
+
+#### Scenario: A row shows its note count
+
+- GIVEN a list that calls `count()` for a file with three comments
+- WHEN the row renders
+- THEN it shows 3
