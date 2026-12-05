@@ -170,3 +170,13 @@ subtitle, and SHALL hand it no subtitle when none is configured.
 
 - **WHEN** a page configures `editSubtitle` and the user opens Edit
 - **THEN** the edit dialog shows that line, translated, under its title
+
+### Requirement: A detail page's edit form can carry its own title
+
+CnDetailPage SHALL title its record edit form with the configured `editTitle`, translated by the host, and SHALL fall
+back to the Edit button's label when none is configured.
+
+#### Scenario: DqZaakDialogen Zaak bewerken
+
+- **WHEN** a page configures `editTitle` "Edit case" and the user presses Bewerken
+- **THEN** the edit dialog is titled "Zaak bewerken"
