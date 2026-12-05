@@ -7,7 +7,7 @@
  * DqZaakAssistent "Wat de assistent op deze zaak deed" reads hermiq's
  * records about the case and downloads them for the AI oversight role.
  *
- * @spec openspec/changes/object-list-endpoint-rows/specs/object-list-widget/spec.md#requirement-a-list-can-read-its-rows-from-an-app-endpoint
+ * @spec openspec/specs/object-list-widget/spec.md
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'
