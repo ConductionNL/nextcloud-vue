@@ -39,7 +39,8 @@
   - 5 Dec (or-11): CnAddWidgetModal was already on CnDialog; the other three moved from NcDialog onto CnDialog. Style editor footer: Delete and Reset (tertiary) at the start, then Cancel (secondary, `data-cn-dialog-cancel`), then Save; visibility rules: Cancel secondary, then Save. `tests/dialogs/dialogShellLaunchpadDialogs.spec.js` (5 of 6 fail on development).
 - [x] 2.3 The nine `CnEdit*Modal`
   - 5 Dec (or-11): all nine moved from NcDialog onto CnDialog; the "Add …" button of seven is a tertiary action at the start of the footer, Done stays the primary at the end, its loading icon is named "Loading …"; CnEditDataModal ends in one Close. `tests/dialogs/dialogShellEditModals.spec.js` (the old CnEditMenuModal fails 3 of its assertions).
-- [ ] 2.4 The six flow dialogs and CnRunNodeDialog
+- [x] 2.4 The six flow dialogs and CnRunNodeDialog
+  - 5 Dec (or-11): CnFlowEdgeEditModal (confirm width), CnFlowNodeEditModal, CnFlowPublishDialog, CnFlowSettingsModal, CnFlowStepPickerModal (browse width) and CnRunNodeDialog moved from NcDialog onto CnDialog; Remove connection / Remove step are tertiary at the start of the footer, Cancel carries `data-cn-dialog-cancel`, loading icons named. CnFlowEditModal (size full, deprecated) is a full-screen editor and carries `@dialog-shell exclude`; its discard confirm is a danger CnDialog. `tests/dialogs/dialogShellFlowDialogs.spec.js` (12 of 16 fail on development).
 - [ ] 2.5 CnJourneyDialog, CnObjectMetadataModal, CnTaskFormDialog, CnTaskDelegateDialog, CnAiHistoryDialog, CnRelationLinkModal, CnReplaceValuesDialog, CnSmartPasteDialog
 - [ ] 2.6 The integration pickers and create dialogs (`Cn*Picker`, `Cn*Create`, `CnFormPicker`, `CnFormCreate`)
 - [ ] 2.7 `tests/build/dialogShellAdoption.spec.js`: no `NcDialog` or `NcModal` outside `CnDialog` and the three exemptions
