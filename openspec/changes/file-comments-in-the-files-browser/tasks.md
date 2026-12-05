@@ -53,8 +53,9 @@ Kind: code. Row 4.18 of the dossiq gap scan.
 - [x] 4.2 Mutation check: make an unreachable comments service render the
   empty state, and assert the "a failed read is not an empty one" test
   reddens on its own assertion rather than on a setup line.
-- [ ] 4.3 `docs/components/_generated/CnFilesBrowser.md` regenerates with
+- [x] 4.3 `docs/components/_generated/CnFilesBrowser.md` regenerates with
   the new prop.
+  - Done (thematiq lane, 5 Dec): CnFileComments' `@example` was read by vue-docgen as a file path and broke prebuild:docs for every component; now a usage block, prebuild:docs green, partial regenerated.
   - Open (or-11, 5 Dec): the hand-written `docs/components/cn-files-browser.md`
     carries the prop and a section; the generated partial needs the docusaurus
     dependencies, which this lane's sandbox does not install. The next
