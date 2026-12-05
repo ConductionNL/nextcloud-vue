@@ -59,7 +59,10 @@
 			<slot name="footer" />
 		</template>
 		<template v-else-if="builtinButtons.length" #actions>
-			<slot name="actions" />
+			<!-- With built-in buttons the `actions` slot holds tertiary actions, drawn at the start of the footer (REQ-DG-025). -->
+			<div v-if="$slots.actions" class="cn-dialog__tertiary" data-testid="cn-dialog-tertiary">
+				<slot name="actions" />
+			</div>
 			<NcButton v-if="showClose"
 				:disabled="loading"
 				data-cn-dialog-cancel
@@ -154,7 +157,7 @@ let titleIdCounter = 0
  * @slot default The dialog body, below the board header.
  * @slot header Replaces the board header, or adds content above the body in the Nextcloud look.
  * @slot tabs A tab strip under the header; it stays put with the header while the body scrolls.
- * @slot actions The dialog footer buttons, before the built-in ones.
+ * @slot actions The dialog footer buttons. With the built-in close or primary button they are tertiary actions at the start of the footer.
  * @slot footer Replaces the whole footer.
  */
 export default {

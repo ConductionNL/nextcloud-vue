@@ -348,6 +348,8 @@ export default {
 
 <style scoped>
 /* Every preset keeps the cn-mass-delete class names: apps style against them. */
+/* @dialog-shell fixed-height list: the selected items keep their own
+   300px scroll area inside the body (REQ-DG-024 allows a fixed-height list). */
 .cn-mass-delete__list {
 	max-height: 300px;
 	overflow-y: auto;

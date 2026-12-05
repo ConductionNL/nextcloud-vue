@@ -1407,9 +1407,8 @@ export default {
 	flex-direction: column;
 	gap: 20px;
 	min-height: 220px;
-	max-height: 55vh;
-	overflow-y: auto;
-	/* room so the scrollbar + each field's floating notch-label don't clip */
+	/* No own scroll area: the dialog body is the one scroll (dialog-shell
+	   REQ-DG-024). The padding keeps each field's floating notch-label clear. */
 	padding: 4px 4px 0;
 }
 
