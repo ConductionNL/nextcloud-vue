@@ -17,3 +17,9 @@ In the board look a CnStatusBadge, including one in a board table cell, SHALL ta
 
 - **GIVEN** a tag in a board table cell and no `--cn-board-tag-font-weight` on any ancestor
 - **THEN** it draws at weight 600, as before
+
+#### Scenario: a widget sets 500
+
+- **GIVEN** an object-list widget whose style sets `--cn-board-tag-font-weight: 500`
+- **THEN** the badges inside that widget draw at weight 500
+- **AND** badges outside that widget still draw at 600
