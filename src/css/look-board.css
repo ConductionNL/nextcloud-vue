@@ -2131,7 +2131,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
    half-width card keeps them there (DqVthInstellingen "Inspectiechecklists",
    about 504px inside); only a card under 400px, such as on a phone, drops
    them under the title and description.
-   @spec openspec/changes/board-half-card-title-actions/specs/board-half-card-title-actions/spec.md */
+   @spec openspec/specs/board-half-card-title-actions/spec.md */
 .cn-look-board .settings-section:not(.cn-look-nextcloud *):has(> .cn-settings-section__actions) {
 	/* `!important`: the card rules above set `display: flex` at higher specificity for a section in a wrapping element. */
 	display: grid !important;

@@ -8,7 +8,7 @@
  * in a 550px card (about 504px inside). The buttons drop under the title only
  * in a card narrower than that, such as on a phone.
  *
- * @spec openspec/changes/board-half-card-title-actions/specs/board-half-card-title-actions/spec.md
+ * @spec openspec/specs/board-half-card-title-actions/spec.md
  */
 const fs = require('fs')
 const path = require('path')
