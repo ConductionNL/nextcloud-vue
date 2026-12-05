@@ -65,7 +65,7 @@ describe('look-board.css: widgets on a board dashboard card keep its side inset'
 	 * DqProcesanalyse). The table used to run to the card's edge with its first
 	 * and last column padded to the inset.
 	 *
-	 * @spec openspec/changes/board-dashboard-table-inset/specs/board-dashboard-table-inset/spec.md#requirement-a-board-dashboard-table-sits-inside-the-cards-inset
+	 * @spec openspec/specs/board-dashboard-table-inset/spec.md#requirement-a-board-dashboard-table-sits-inside-the-cards-inset
 	 */
 	it('puts a widget table inside the inset, its outer columns at the table\'s own 12px', () => {
 		expect(bodyOf(board, `${CARD} .cn-widget-object-table`)).toContain('padding: 0 22px 20px;')
