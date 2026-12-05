@@ -325,7 +325,7 @@ export function mappedColor(color, colorMap) {
  * @param {object} ref The referenced row.
  * @param {string} capacityField The row field that holds the limit.
  * @return {number|null} The limit, or null when it has none.
- * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+ * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
  */
 export function capacityOfRef(ref, capacityField) {
 	return capacityField ? capacityValue(readPath(ref, capacityField)) : null
@@ -345,7 +345,7 @@ export function capacityOfRef(ref, capacityField) {
  * @param {string} options.capacityField The referenced row's limit field.
  * @param {string} [options.rowKey] The row key, so the moving card is not counted.
  * @return {{count: number, capacity: number}|null} The count and limit when full, else null.
- * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-drop-into-a-full-column-is-refused
+ * @spec openspec/specs/board-view/spec.md#requirement-a-drop-into-a-full-column-is-refused
  */
 export function fullTargetOf({ target, card, rows = [], field, capacityField, rowKey = 'id' } = {}) {
 	const capacity = capacityOfRef(target, capacityField)

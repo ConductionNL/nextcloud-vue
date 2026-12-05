@@ -641,7 +641,7 @@ export default {
 		 * The line under a full column's heading (manifest
 		 * `config.board.fullNote`), host-translated. Empty draws none.
 		 *
-		 * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
 		 */
 		fullNote: {
 			type: String,
@@ -653,7 +653,7 @@ export default {
 		 * (manifest `config.board.mergedNote`), host-translated, with `{count}`
 		 * for the rows. Empty draws none.
 		 *
-		 * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
 		 */
 		mergedNote: {
 			type: String,
@@ -1046,7 +1046,7 @@ export default {
 		 *
 		 * @param {object} column The column.
 		 * @return {string} The line, or ''.
-		 * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
 		 */
 		columnNote(column) {
 			if (this.isFull(column)) {
@@ -1060,7 +1060,7 @@ export default {
 		 *
 		 * @param {object} column The column.
 		 * @return {number|null} The limit, or null when it has none.
-		 * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
 		 */
 		capacityOf(column) {
 			const capacity = Number(column?.capacity)
@@ -1072,7 +1072,7 @@ export default {
 		 *
 		 * @param {object} column The column.
 		 * @return {boolean} True when full; false without a limit.
-		 * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
 		 */
 		isFull(column) {
 			const capacity = this.capacityOf(column)
@@ -1099,7 +1099,7 @@ export default {
 		 * @param {object} card The card.
 		 * @param {object} target The column.
 		 * @return {boolean} True when the move may be asked for.
-		 * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-drop-into-a-full-column-is-refused
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-into-a-full-column-is-refused
 		 */
 		canMoveTo(card, target) {
 			return this.isMoveAllowed(card, target) && !this.isFull(target)

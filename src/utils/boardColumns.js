@@ -37,7 +37,7 @@ export const OFF_BOARD_KEY = '__off_board__'
  *   declared `color` is used.
  * @return {{stages: Array<object>, usable: boolean}} The stages (each with a
  *   `color`, '' when it has none), and whether the field can back a board at all.
- * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+ * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
  */
 export function stagesOf(field, colorField = '') {
 	const declared = Array.isArray(field?.states)
@@ -70,7 +70,7 @@ export function stagesOf(field, colorField = '') {
  *
  * @param {unknown} value - The declared limit.
  * @return {number|null} The limit, or null when there is none (not a number above 0).
- * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+ * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
  */
 export function capacityValue(value) {
 	if (value === null || value === undefined || value === '') {
@@ -154,7 +154,7 @@ function labelFor(field, value) {
  *
  * @return {{columns: Array<object>, usable: boolean}} The columns, each
  *   `{ key, label, cards, count, closed }`, and whether the field could back a board.
- * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+ * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
  */
 export function buildBoardColumns({
 	field,
