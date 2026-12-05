@@ -582,7 +582,7 @@
 		},
 		"CnBulkEditDialog": {
 			"direct": 0,
-			"transitive": 134,
+			"transitive": 135,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -611,6 +611,7 @@
 				"CnFormDialog",
 				"CnIndexPage",
 				"CnMapPoiPicker",
+				"CnMapWidget",
 				"CnNoteComposer",
 				"CnNotesCard",
 				"CnObjectSidebar",
@@ -757,13 +758,14 @@
 		},
 		"CnChecklistRunWidget": {
 			"direct": 2,
-			"transitive": 13,
+			"transitive": 14,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
 				"CnAssignDialog",
 				"CnBulkJobProgress",
-				"CnIndexPage"
+				"CnIndexPage",
+				"CnMapWidget"
 			],
 			"page": "cn-checklist-run-widget"
 		},
@@ -2438,8 +2440,8 @@
 			"page": null
 		},
 		"CnFormPage": {
-			"direct": 1,
-			"transitive": 132,
+			"direct": 2,
+			"transitive": 133,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2468,6 +2470,7 @@
 				"CnFormDialog",
 				"CnIndexPage",
 				"CnMapPoiPicker",
+				"CnMapWidget",
 				"CnNoteComposer",
 				"CnNotesCard",
 				"CnObjectSidebar",
@@ -2517,9 +2520,11 @@
 		},
 		"CnGeoCaptureField": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 4,
+			"tier": "medium",
+			"via": [
+				"CnMapWidget"
+			],
 			"page": "cn-geo-capture-field"
 		},
 		"CnGraphCanvas": {
@@ -3063,7 +3068,7 @@
 		},
 		"CnJourney": {
 			"direct": 1,
-			"transitive": 133,
+			"transitive": 134,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3093,6 +3098,7 @@
 				"CnFormPage",
 				"CnIndexPage",
 				"CnMapPoiPicker",
+				"CnMapWidget",
 				"CnNoteComposer",
 				"CnNotesCard",
 				"CnObjectSidebar",
@@ -3116,7 +3122,7 @@
 		},
 		"CnJourneyDialog": {
 			"direct": 1,
-			"transitive": 134,
+			"transitive": 135,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3147,6 +3153,7 @@
 				"CnIndexPage",
 				"CnJourney",
 				"CnMapPoiPicker",
+				"CnMapWidget",
 				"CnNoteComposer",
 				"CnNotesCard",
 				"CnObjectSidebar",
@@ -3355,7 +3362,7 @@
 		},
 		"CnLogsPage": {
 			"direct": 4,
-			"transitive": 144,
+			"transitive": 145,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3384,6 +3391,7 @@
 				"CnFormDialog",
 				"CnIndexPage",
 				"CnMapPoiPicker",
+				"CnMapWidget",
 				"CnNoteComposer",
 				"CnNotesCard",
 				"CnObjectSidebar",
@@ -6294,7 +6302,7 @@
 		},
 		"CnWidgetFormRenderer": {
 			"direct": 0,
-			"transitive": 134,
+			"transitive": 135,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6325,6 +6333,7 @@
 				"CnFormPage",
 				"CnIndexPage",
 				"CnMapPoiPicker",
+				"CnMapWidget",
 				"CnNoteComposer",
 				"CnNotesCard",
 				"CnObjectSidebar",

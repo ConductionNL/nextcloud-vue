@@ -27,6 +27,17 @@
 				data-testid="cn-geo-capture-lng"
 				@update:modelValue="setCoordinate('lng', $event)" />
 		</div>
+		<CnMapWidget v-if="coordinates && mapPick"
+			class="cn-geo-capture__map"
+			:center="pickCenter"
+			:zoom="hasFix ? 15 : 7"
+			:layers="pickLayers"
+			:markers="pickMarkers"
+			height="220px"
+			:autoFit="false"
+			:aria-label="t('nextcloud-vue', 'Map')"
+			data-testid="cn-geo-capture-map"
+			@click="pickOnMap" />
 		<template v-if="!searching && needsAddress && !coordinates">
 			<NcButton variant="tertiary" data-testid="cn-geo-capture-retry" @click="retry">
 				{{ t('nextcloud-vue', 'Try again') }}
@@ -43,6 +54,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcTextField } from '@nextcloud/vue'
+import { defineAsyncComponent } from 'vue'
 import { captureLocation } from '../../utils/captureLocation.js'
 
 /**
@@ -64,7 +76,12 @@ import { captureLocation } from '../../utils/captureLocation.js'
 export default {
 	name: 'CnGeoCaptureField',
 
-	components: { NcButton, NcTextField },
+	components: {
+		// Loaded only when a form shows the pick map, so a checklist does not carry Leaflet.
+		CnMapWidget: defineAsyncComponent(() => import('../CnMapWidget/CnMapWidget.vue')),
+		NcButton,
+		NcTextField,
+	},
 
 	props: {
 		/** The captured place: `{ lat, lng, accuracy, at, low, address? }`, or null. */
@@ -81,6 +98,11 @@ export default {
 		 * fallback. The device is asked only when the button is pressed.
 		 */
 		coordinates: { type: Boolean, default: false },
+		/**
+		 * Form mode only: show a map where a click places the pin. The map
+		 * opens on the held place, else on the Netherlands.
+		 */
+		mapPick: { type: Boolean, default: false },
 	},
 
 	emits: ['update:modelValue'],
@@ -103,6 +125,27 @@ export default {
 		/** @return {boolean} Whether the fix is missing or too rough. */
 		needsAddress() {
 			return !this.hasFix || this.modelValue.low === true
+		},
+
+		/** @return {number[]} Where the pick map opens: the held place, else the Netherlands. */
+		pickCenter() {
+			return this.hasFix ? [this.modelValue.lat, this.modelValue.lng] : [52.13, 5.29]
+		},
+
+		/** @return {object[]} The pick map's background: OpenStreetMap tiles. */
+		pickLayers() {
+			return [{ type: 'tile', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', options: { attribution: '© OpenStreetMap contributors', maxZoom: 19, subdomains: 'abc' } }]
+		},
+
+		/** @return {object|null} The pin at the held place, or none. */
+		pickMarkers() {
+			if (!this.hasFix) {
+				return null
+			}
+			return {
+				features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [this.modelValue.lng, this.modelValue.lat] }, properties: {} }],
+				iconColor: 'var(--color-primary-element)',
+			}
 		},
 
 		/** @return {boolean} Whether to offer asking the device (form mode). */
@@ -180,6 +223,19 @@ export default {
 			const number = text === '' || text === null ? null : Number(text)
 			const next = { ...(this.modelValue || {}), [axis]: Number.isFinite(number) ? number : null, accuracy: null, low: false }
 			this.$emit('update:modelValue', next)
+		},
+
+		/**
+		 * Place the pin where the map was clicked. A picked place has no accuracy.
+		 *
+		 * @param {{lat: number, lng: number}} point The clicked point.
+		 * @return {void}
+		 */
+		pickOnMap(point) {
+			if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) {
+				return
+			}
+			this.$emit('update:modelValue', { ...(this.modelValue || {}), lat: point.lat, lng: point.lng, accuracy: null, low: false })
 		},
 
 		/**
