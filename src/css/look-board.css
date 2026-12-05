@@ -2353,7 +2353,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
    A form card outside the settings (PqKlant "Contactmoment registreren")
    opts into the same fields and 40px buttons with `cn-board-form`.
    @spec openspec/changes/board-settings-field-label/specs/board-settings-field-label/spec.md#requirement-a-board-settings-label-sits-as-drawn-also-under-a-theme
-   @spec openspec/changes/board-form-card-fields/specs/board-form-card-fields/spec.md */
+   @spec openspec/specs/board-form-card-fields/spec.md */
 .cn-look-board .cn-board-form:not(.cn-look-nextcloud *),
 .cn-look-board .settings-section:not(.cn-look-nextcloud *) {
 	--nldesign-component-form-field-label-font-weight: 600;
