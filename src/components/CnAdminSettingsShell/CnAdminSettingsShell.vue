@@ -816,7 +816,7 @@ export default {
 		 * default), or `end`, as their own wide card after everything else on
 		 * the first tab (board PqBeheer).
 		 *
-		 * @spec openspec/changes/admin-shell-support-end/specs/settings-board-look/spec.md#requirement-support-can-be-its-own-card-at-the-end
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-support-can-be-its-own-card-at-the-end
 		 */
 		supportPosition: {
 			type: String,
