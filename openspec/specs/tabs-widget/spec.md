@@ -13,7 +13,6 @@ supplies the object schemas (`validateManifest(manifest, { schemas })`).
 
 ## Requirements
 
-
 ### Requirement: A tab may declare a visibility condition
 
 The manifest v2 schema SHALL accept `visibleWhen` on a `tabs` widget tab
@@ -77,3 +76,18 @@ SHALL fall back to the first visible tab without an error.
 - **THEN** the first visible tab is active and no error is logged
 
 @e2e include Navigate to a case detail with `#participants` while the tab is hidden; assert the first tab is active.
+
+### Requirement: A laid-out card alone in its row fills it
+
+In a gridded tab stack, a widget whose width comes from `layout` and that is alone in its row SHALL span the whole
+row. Widgets sharing a row SHALL keep their `layout` widths; a `columns` share SHALL be left as it is.
+
+#### Scenario: DqZaakLocatie
+
+- **GIVEN** a case whose type hides the Priority card
+- **THEN** the Locations card spans the whole Overview row
+
+#### Scenario: DqZaak
+
+- **GIVEN** a case that shows both Priority and Locations
+- **THEN** they share the row at half width each
