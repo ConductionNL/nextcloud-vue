@@ -45,6 +45,26 @@
 								v-else-if="button.action === 'export' && button.exportMenu"
 								:button="button"
 								:entries="exportMenuEntries(button)" />
+							<!-- `columns`: the column chooser as a labelled menu beside the title, one checkbox per governed column. -->
+							<NcActions
+								v-else-if="button.action === 'columns'"
+								:forceMenu="true"
+								:forceName="true"
+								:menuName="button.label"
+								:aria-label="button.label"
+								:variant="button.variant"
+								:data-testid="`cn-index-header-button-${button.key}`">
+								<template #icon>
+									<CnIcon :name="button.icon" :size="20" />
+								</template>
+								<NcActionCheckbox
+									v-for="col in governedColumns"
+									:key="`header-col-${col.key}`"
+									:modelValue="isColumnVisible(col.key)"
+									@update:modelValue="toggleColumn(col.key)">
+									{{ cnTranslate(col.label || col.key) }}
+								</NcActionCheckbox>
+							</NcActions>
 							<NcButton
 								v-else
 								:variant="button.variant"
@@ -2771,9 +2791,12 @@ export default {
 		 * `run` and without a `@mass-export` listener it is not drawn),
 		 * `import`,
 		 * `refresh`, `save-view` (the save-current-view dialog: the board's
-		 * "Zoekopdracht opslaan", label "Save view" by default), or the id of a
-		 * `headerActions` entry; `variant` is
-		 * `primary` or `secondary` (the default). Shown only with
+		 * "Zoekopdracht opslaan", label "Save view" by default), `columns`
+		 * (the column chooser as a labelled menu, one checkbox per governed
+		 * column, label "Columns" and the column icon by default; not drawn
+		 * without columns), or the id of a `headerActions` entry; `variant` is
+		 * `primary`, `secondary` (the default) or `tertiary` (no fill or
+		 * border, as the board's text buttons). Shown only with
 		 * `showTitle`. When they show, the actions bar drops its Views and
 		 * Actions menus, and the Add button and Export menu when a button
 		 * takes their action. Empty (the default) changes nothing.
@@ -2789,7 +2812,7 @@ export default {
 		 *
 		 * @spec openspec/changes/index-actions-menu-beside-tabs/specs/index-header/spec.md#requirement-the-header-actions-menu-can-stand-beside-the-page-tabs
 		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
-		 * @type {Array<{label?: string, action: string, variant?: ('primary'|'secondary'), icon?: string, format?: ('csv'|'excel'), id?: string, items?: Array<(string|{heading: string})>, placement?: ('header'|'tabs')}>}
+		 * @type {Array<{label?: string, action: string, variant?: ('primary'|'secondary'|'tertiary'), icon?: string, format?: ('csv'|'excel'), id?: string, items?: Array<(string|{heading: string})>, placement?: ('header'|'tabs')}>}
 		 */
 		headerButtons: {
 			type: Array,
@@ -9645,7 +9668,7 @@ export default {
 				: undefined
 			const headerButtons = Array.isArray(ownForView) ? ownForView : this.presented('headerButtons')
 			const declared = Array.isArray(headerButtons) ? headerButtons : []
-			const builtInActions = new Set(['add', 'export', 'import', 'refresh', 'save-view', 'actions-menu'])
+			const builtInActions = new Set(['add', 'export', 'import', 'refresh', 'save-view', 'actions-menu', 'columns'])
 			return declared
 				.filter((button) => button && typeof button === 'object' && typeof button.action === 'string' && button.action !== '')
 				// A button that runs an `adminOnly` header action is drawn for an
@@ -9679,6 +9702,12 @@ export default {
 					if (label === '' && button.action === 'save-view') {
 						label = t('nextcloud-vue', 'Save view')
 					}
+					// The column chooser reads "Columns" with the column icon
+					// unless the manifest names its own.
+					if (button.action === 'columns') {
+						label = label || t('nextcloud-vue', 'Columns')
+						icon = icon || 'ViewColumnOutline'
+					}
 					const run = typeof button.run === 'string' ? button.run : ''
 					// A button that runs a manifest `href` header action is that link;
 					// a `type: "navigate"` or function-handler entry keeps dispatching.
@@ -9690,7 +9719,7 @@ export default {
 						key: String(button.id || button.action || index),
 						label,
 						action: button.action,
-						variant: button.variant === 'primary' ? 'primary' : 'secondary',
+						variant: button.variant === 'primary' || button.variant === 'tertiary' ? button.variant : 'secondary',
 						icon,
 						format: button.format === 'excel' ? 'excel' : 'csv',
 						run,
@@ -9715,6 +9744,8 @@ export default {
 				// entries its `items` name), so a menu with nothing to list
 				// is not drawn.
 				.filter((button) => button.action !== 'actions-menu' || this.headerMenuEntries(button).length > 0)
+				// The column chooser with no columns to choose is not drawn.
+				.filter((button) => button.action !== 'columns' || this.governedColumns.length > 0)
 		},
 
 		/**
