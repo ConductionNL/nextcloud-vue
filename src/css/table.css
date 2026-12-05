@@ -209,6 +209,13 @@
 	color: var(--color-text-maxcontrast);
 }
 
+/* An `expression` cell that could not be computed: an empty cell with a small marker. */
+.cn-data-table .cn-table-cell__expression-error {
+	display: inline-flex;
+	align-items: center;
+	color: var(--color-text-maxcontrast);
+}
+
 .cn-data-table .cn-table-cell__overline {
 	display: block;
 	color: var(--cn-table-secondary-color, var(--color-text-maxcontrast));
