@@ -1124,7 +1124,7 @@
 /* A plain (unsortable) label wraps by word beside its funnel, as a sort
    button does, instead of the funnel dropping onto a line of its own
    ("Lopende / zaken", DqOrganisaties: head 64 -> 59, board 58.5).
-   @spec openspec/changes/board-head-label-beside-funnel/specs/data-table/spec.md#requirement-a-board-heads-plain-label-wraps-beside-its-filter */
+   @spec openspec/specs/data-table/spec.md#requirement-a-board-heads-plain-label-wraps-beside-its-filter */
 .cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table th > span:first-child:has(~ .cn-table-header__filter) {
 	display: inline-block;
 	max-width: calc(100% - 26px);
@@ -3223,7 +3223,7 @@
    heading starts over the icon (DqOrganisaties "Naam" at 76, the icon's x),
    as an avatar shares its column's heading (DqContacten). The blank icon
    heading stays for the column count; the title heading reaches back over it.
-   @spec openspec/changes/board-head-over-row-icon/specs/data-table/spec.md#requirement-a-board-title-heading-starts-over-the-row-icon */
+   @spec openspec/specs/data-table/spec.md#requirement-a-board-title-heading-starts-over-the-row-icon */
 .cn-look-board .cn-table-container--board .cn-data-table th.cn-table-col--icon + th:not(.cn-look-nextcloud *) {
 	padding-inline-start: 0;
 	overflow: visible;

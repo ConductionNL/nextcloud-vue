@@ -6,7 +6,7 @@
  * entry, through OpenRegister's revert route. OpenRegister saves the restore
  * as a new version, so nothing is lost.
  *
- * @spec openspec/changes/audit-trail-restore-version/tasks.md#task-1
+ * @spec openspec/specs/audit-trail-restore/spec.md
  */
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
