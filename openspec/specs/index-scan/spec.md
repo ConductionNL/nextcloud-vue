@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change index-scan. Update Purpose after archive.
+An index page finds a record by scanning or typing its code (buildiq `pages-qr-and-barcodes` D1).
 
 ## Requirements
 

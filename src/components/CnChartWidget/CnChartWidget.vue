@@ -1560,7 +1560,7 @@ export default {
 		 * the user's language in the legend and the tooltip. Views still
 		 * filter on the name as written (`displayedSeries`).
 		 *
-		 * @spec openspec/changes/screens-dashboard-i18n/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
 		 * @return {Array} The series handed to ApexCharts.
 		 */
 		plottedSeries() {
@@ -2543,7 +2543,7 @@ export default {
 		/**
 		 * A manifest-authored label through the host translate function.
 		 *
-		 * @spec openspec/changes/screens-dashboard-i18n/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
 		 * @param {string} key The label.
 		 * @return {string} The translated label.
 		 */

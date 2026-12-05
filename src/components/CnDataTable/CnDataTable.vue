@@ -2501,7 +2501,7 @@ export default {
 		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-system-date-can-be-a-column
 		 * @return {object} Property definition for CnCellRenderer.
 		 * @spec openspec/specs/cell-pill-tones/spec.md#requirement-a-manifest-column-colours-its-enum-pills
-		 * @spec openspec/changes/template-cell-is-text/specs/data-table/spec.md
+		 * @spec openspec/specs/data-table/spec.md
 		 */
 		columnProperty(col) {
 			if (col && typeof col.template === 'string' && col.template !== '') {

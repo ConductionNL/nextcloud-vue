@@ -6,7 +6,7 @@
 		:eyebrow="eyebrow"
 		:subtitle="subtitle"
 		:name="resolvedTitle"
-		:size="size"
+		:size="dialogSize"
 		:noClose="loading || noClose"
 		@closing="$emit('close')">
 		<!-- Result phase -->
@@ -1851,6 +1851,8 @@ export default {
 
 	data() {
 		return {
+			/** The window is phone width (640px or less): the dialog opens full screen. */
+			phoneWidth: false,
 			formData: {},
 			errors: {},
 			/** Field key -> label of the answer a rule filled it in from (`assign`). */
@@ -1980,6 +1982,16 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The dialog size: full at phone width, so Save stays in view while
+		 * the fields scroll; the `size` prop otherwise.
+		 *
+		 * @return {string}
+		 */
+		dialogSize() {
+			return this.phoneWidth ? 'full' : this.size
+		},
+
 		/**
 		 * Where this form's draft lives, or '' when recovery is off.
 		 *
@@ -2733,9 +2745,13 @@ export default {
 		// (unresolved).
 		this.resolveSemanticReferences()
 		this.loadRecordTemplates()
+		this.watchPhoneWidth()
 	},
 
 	beforeUnmount() {
+		if (this._phoneQuery) {
+			this._phoneQuery.removeEventListener?.('change', this._onPhoneQuery)
+		}
 		for (const state of Object.values(this.asyncState)) {
 			if (state.searchTimeout) {
 				clearTimeout(state.searchTimeout)
@@ -2747,6 +2763,26 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Follow the phone breakpoint, so the dialog asks for its full size on a phone.
+		 *
+		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-forms-are-full-screen-at-phone-width
+		 */
+		watchPhoneWidth() {
+			const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+				? window.matchMedia('(max-width: 640px)')
+				: null
+			if (!query) {
+				return
+			}
+			this._phoneQuery = query
+			this._onPhoneQuery = (event) => {
+				this.phoneWidth = Boolean(event.matches)
+			}
+			this.phoneWidth = Boolean(query.matches)
+			query.addEventListener?.('change', this._onPhoneQuery)
+		},
+
 		/**
 		 * A `resource` field's scope with its `value` token read against the
 		 * page's object: `@object.caseType` on a case's page is that case's type,

@@ -1717,8 +1717,8 @@ export default {
 	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 
 	/* ⚠️ THE POINTER IS AIMED AT THE HEX, and this number is the only thing
-	   keeping it there. The hex is 36px wide at a 56px inset, so its centre is
-	   56 + 18 = 74px from the viewport edge. The window sits at a 44px inset, so
+	   keeping it there. The hex is 52px wide at a 48px inset, so its centre is
+	   48 + 26 = 74px from the viewport edge. The window sits at a 44px inset, so
 	   the pointer's centre must be 74 - 44 = 30px in from the window's edge; the
 	   triangle is 22px wide, so its leading edge is 30 - 11 = 19px.
 
@@ -1730,10 +1730,11 @@ export default {
 
 /* Anchored ABOVE the hex and inboard of it.
  *
- * The hex sits at a 56px inset (see CnAiFloatingButton) to clear the host
- * application's own bottom-right chrome — an office editor puts a zoom control
- * and a status bar exactly there. The window clears the hex itself: 56px inset
- * + 30px tall + 14px for the pointer + breathing room = 108px.
+ * The hex sits at a 48px side inset and 36px up (see CnAiFloatingButton) to
+ * clear the host application's own bottom-right chrome — an office editor puts a
+ * zoom control and a status bar exactly there. The window clears the hex itself:
+ * 36px + 60px tall = 96px, plus the 12px pointer whose tip meets the hex's point
+ * = 108px.
  *
  * The pointer offset these lean on is declared with the rest of the window's
  * own properties above, not repeated here — a second `.cn-ai-chat-window` block

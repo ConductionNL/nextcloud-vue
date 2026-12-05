@@ -3976,7 +3976,11 @@
     "Clear {condition}": "{condition} wissen",
     "Clear condition": "Voorwaarde wissen",
     "is empty": "is leeg",
-    "is not empty": "is niet leeg"
+    "is not empty": "is niet leeg",
+    "Code for this part cannot run here.": "De code voor dit onderdeel kan hier niet draaien.",
+    "This part stopped because it tried to open another page.": "Dit onderdeel is gestopt omdat het een andere pagina probeerde te openen.",
+    "Custom code": "Eigen code",
+    "You cannot change this record.": "Je kunt dit record niet wijzigen."
   },
   "plurals": {
     "{count} member": [

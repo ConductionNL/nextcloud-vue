@@ -1419,7 +1419,7 @@ function isPlainObject(value) {
 // and the form-page set, which also accepts `file` and the three device
 // fields (see validateFieldsArray).
 const FORM_FIELD_TYPES = ['boolean', 'number', 'string', 'enum', 'password', 'json']
-const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', ...DEVICE_FIELD_TYPES]
+const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', ...DEVICE_FIELD_TYPES]
 
 /**
  * Validate a page's `config` object against per-type rules for the
@@ -2694,6 +2694,11 @@ function validateDeviceField(field, fieldPath, errors) {
 		}
 		if (field.maxSize !== undefined && (!Number.isInteger(field.maxSize) || field.maxSize < 1)) {
 			errors.push(`${fieldPath}/maxSize: must be a positive whole number`)
+		}
+	}
+	if (field.type === 'scan' && field.formats !== undefined) {
+		if (!Array.isArray(field.formats) || field.formats.some((f) => !['qr', 'code128', 'ean13'].includes(f))) {
+			errors.push(`${fieldPath}/formats: must be a list of qr, code128, ean13`)
 		}
 	}
 	if (field.type === 'location') {

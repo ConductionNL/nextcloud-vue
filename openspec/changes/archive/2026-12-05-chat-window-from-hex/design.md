@@ -52,8 +52,12 @@ Three reasons, in order of weight:
 3. It removes a state transition: no show/hide animation to coordinate with the
    window's own.
 
-⚠️ The panel and the hex must therefore not overlap. The window anchors at 70px from
-the same edge, clearing the 26×30 hex at its 24px inset.
+⚠️ The panel and the hex must therefore not overlap. As shipped, the window sits
+108px up from the hex's edge with a 12px pointer whose tip meets the hex's top point;
+the hex is 52×60 with its bottom at 36px (36 + 60 = 96 = 108 - 12), so the two touch
+at a point and never overlap. The geometry is written out in
+`CnAiFloatingButton.vue` (position variants) and `CnAiChatPanel.vue`
+(`--cn-ai-pointer-offset`).
 
 ### D3 — The window anchors to the hex's corner, not to a fixed corner
 
@@ -73,11 +77,15 @@ consumed most of the first screen before a message was visible. Both become
 Icon-only, with `title` + `aria-label` carrying the label to hover and to screen
 readers — a 380px titlebar cannot hold three labelled controls and an agent name.
 
-### D5 — Halve the hex, and move both numbers together
+### D5 — Keep the hex equilateral, and move both numbers together
 
-52×60 → 26×30, glyph 26 → 13.
+Proposed: 52×60 → 26×30, glyph 26 → 13. As shipped (amended 5 Dec 2026): the hex
+is 52×60 with a 28px glyph, and the window's pointer is aimed at it by arithmetic
+(the insets in `CnAiFloatingButton.vue` and `--cn-ai-pointer-offset` in
+`CnAiChatPanel.vue` are solved together for that size). The size is load-bearing for the pointer geometry (D2); the ratio rule below holds at
+either size.
 
-⚠️ **26:30 is √3:2, and that ratio is the only one at which the `clip-path` polygon
+⚠️ **26:30 (and 52:60) is √3:2, and that ratio is the only one at which the `clip-path` polygon
 has six equal sides.** Changing one number "to make it a bit bigger" silently produces
 a squashed hexagon. The numbers are a pair.
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change scan-field. Update Purpose after archive.
+A form field takes a code read from the camera or typed by hand (buildiq `pages-qr-and-barcodes` D2).
 
 ## Requirements
 

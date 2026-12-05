@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change code-widget. Update Purpose after archive.
+A detail page shows a record as a QR, Code 128 or EAN-13 code with a download for printing (buildiq `pages-qr-and-barcodes` D3).
 
 ## Requirements
 
