@@ -1,5 +1,8 @@
 {
   "translations": {
+    "Export {format}": "Export {format}",
+    "Export failed": "Export failed",
+    "The export runs in the background. You get a notification when it is ready.": "The export runs in the background. You get a notification when it is ready.",
     "Lock note": "Lock note",
     "Locked by {name}": "Locked by {name}",
     "The note could not be locked": "The note could not be locked",

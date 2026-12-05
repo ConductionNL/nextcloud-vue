@@ -1,5 +1,8 @@
 {
   "translations": {
+    "Export {format}": "{format} exporteren",
+    "Export failed": "Exporteren is mislukt",
+    "The export runs in the background. You get a notification when it is ready.": "De export loopt op de achtergrond. Je krijgt een melding als hij klaar is.",
     "Lock note": "Notitie vergrendelen",
     "Locked by {name}": "Vergrendeld door {name}",
     "The note could not be locked": "De notitie kon niet worden vergrendeld",
