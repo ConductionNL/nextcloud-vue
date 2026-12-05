@@ -241,18 +241,18 @@
 					@change="onSegmentChange" />
 				<label
 					v-for="control in filterSelectControls"
-					:key="`filter-select-${control.field}`"
+					:key="`filter-select-${control.id}`"
 					class="cn-index-page__filter-select"
-					:data-testid="`cn-filter-select-${control.field}`">
+					:data-testid="`cn-filter-select-${control.id}`">
 					<span class="cn-index-page__filter-select-label">{{ control.label }}</span>
 					<select
 						class="cn-index-page__filter-select-input"
 						:value="control.value"
-						@change="onFilterSelectChange(control.field, $event.target.value)">
-						<option value="">{{ control.allLabel }}</option>
+						@change="onFilterSelectControlChange(control, $event.target.value)">
+						<option v-if="control.allLabel !== null" value="">{{ control.allLabel }}</option>
 						<option
 							v-for="option in control.options"
-							:key="`filter-select-${control.field}-${option.value}`"
+							:key="`filter-select-${control.id}-${option.value}`"
 							:value="option.value">
 							{{ option.label }}
 						</option>
@@ -1680,7 +1680,7 @@ import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { buildDefaultActions } from './defaultActions.js'
-import { chosenFilterSelectValue, declaredFilterSelectOptions, filterSelectEntriesOf } from './filterSelects.js'
+import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf } from './filterSelects.js'
 import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
 import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
@@ -2955,7 +2955,16 @@ export default {
 		 * (default `title`). Absent (the default) draws nothing (board
 		 * frankendesk/DqCases: "Zaaktype: Alle").
 		 *
-		 * @type {Array<{field: string, label?: string, allLabel?: string, options?: Array<{value: string, label?: string}>, source?: object}>|null}
+		 * Two kinds of entry set no field. `{ kind: 'quickFilters', label? }`
+		 * offers the page's quick filters by label and shows the one in force;
+		 * a choice picks that quick filter, as clicking its tab does ("Status:
+		 * Open" beside the state tabs). `{ kind: 'sort', label?, options: [{
+		 * value, label, order? }] }` offers the declared orders (`order` an
+		 * `orderToSortKeys` form, else `value` read as one) and shows the one in
+		 * force; a choice sorts the list by it ("Sortering: Termijn"). Neither
+		 * offers All.
+		 *
+		 * @type {Array<{field?: string, kind?: string, label?: string, allLabel?: string, options?: Array<{value: string, label?: string, order?: (string|object|Array)}>, source?: object}>|null}
 		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
 		 */
 		filterSelects: {
@@ -5604,13 +5613,19 @@ export default {
 		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
 		 */
 		filterSelectControls() {
-			const entries = filterSelectEntriesOf(this.filterSelects)
+			const entries = filterSelectControlEntriesOf(this.filterSelects)
 			if (entries.length === 0) {
 				return []
 			}
 			const properties = this.effectiveSchema?.properties || {}
 			const active = this.effectiveActiveFilters || {}
-			return entries.map((entry) => {
+			return entries.map((entry, index) => {
+				if (entry.kind === 'quickFilters') {
+					return this.quickFilterSelectControl(entry, index)
+				}
+				if (entry.kind === 'sort') {
+					return this.sortSelectControl(entry, index)
+				}
 				const property = properties[entry.field] || null
 				const declared = declaredFilterSelectOptions(entry, property)
 				const options = (declared || this.filterSelectRefOptions[entry.field] || [])
@@ -5621,6 +5636,8 @@ export default {
 				}
 				const label = this.cnTranslate(entry.label || propertyTitle(property || {}, entry.field))
 				return {
+					id: entry.field,
+					kind: 'field',
 					field: entry.field,
 					label: t('nextcloud-vue', '{label}:', { label }),
 					allLabel: entry.allLabel ? this.cnTranslate(entry.allLabel) : t('nextcloud-vue', 'All'),
@@ -13449,6 +13466,85 @@ export default {
 		 * @param {string} value The value chosen, '' for All.
 		 * @return {void}
 		 */
+		/**
+		 * A `filterSelects` entry of kind `quickFilters`: the quick filters by
+		 * label, showing the one in force.
+		 *
+		 * @param {object} entry The entry.
+		 * @param {number} index Its position, for its id.
+		 * @return {object} The control.
+		 * @spec openspec/changes/filter-select-quick-filters-and-sort/specs/index-page/spec.md#requirement-a-filter-select-can-pick-the-quick-filter-or-the-order
+		 */
+		quickFilterSelectControl(entry, index) {
+			const tabs = this.tabStripEntries || []
+			const label = entry.label ? this.cnTranslate(entry.label) : t('nextcloud-vue', 'Status')
+			const shown = this.shownQuickFilterIndex
+			return {
+				id: `quick-filters-${index}`,
+				kind: 'quickFilters',
+				label: t('nextcloud-vue', '{label}:', { label }),
+				allLabel: null,
+				value: shown === null || shown === undefined ? '' : String(shown),
+				options: tabs.map((tab, i) => ({ value: String(i), label: this.cnTranslate(tab.label || '') })),
+			}
+		},
+
+		/**
+		 * A `filterSelects` entry of kind `sort`: its declared orders, showing
+		 * the one in force.
+		 *
+		 * @param {object} entry The entry.
+		 * @param {number} index Its position, for its id.
+		 * @return {object} The control.
+		 * @spec openspec/changes/filter-select-quick-filters-and-sort/specs/index-page/spec.md#requirement-a-filter-select-can-pick-the-quick-filter-or-the-order
+		 */
+		sortSelectControl(entry, index) {
+			const options = (Array.isArray(entry.options) ? entry.options : [])
+				.filter((o) => o && o.value !== undefined && o.value !== null && o.value !== '')
+				.map((o) => ({
+					value: String(o.value),
+					label: this.cnTranslate(o.label || String(o.value)),
+					keys: orderToSortKeys(o.order !== undefined ? o.order : o.value),
+				}))
+				.filter((o) => o.keys.length > 0)
+			const label = entry.label ? this.cnTranslate(entry.label) : t('nextcloud-vue', 'Sort')
+			return {
+				id: `sort-${index}`,
+				kind: 'sort',
+				label: t('nextcloud-vue', '{label}:', { label }),
+				allLabel: null,
+				value: chosenSortSelectValue(options, this.currentSortKeys),
+				options,
+			}
+		},
+
+		/**
+		 * A filter select changed: a field entry filters, a `quickFilters`
+		 * entry picks the quick filter, a `sort` entry sorts.
+		 *
+		 * @param {object} control The control.
+		 * @param {string} value The value chosen.
+		 * @return {void}
+		 */
+		onFilterSelectControlChange(control, value) {
+			if (control.kind === 'quickFilters') {
+				const index = Number(value)
+				if (value !== '' && Number.isInteger(index) && index !== this.shownQuickFilterIndex) {
+					this.onQuickFilterChange(index)
+				}
+				return
+			}
+			if (control.kind === 'sort') {
+				const option = control.options.find((o) => o.value === value)
+				if (option && option.keys.length > 0) {
+					this.viewChanged = true
+					this.onSortEvent({ key: option.keys[0].key, order: option.keys[0].order, keys: option.keys })
+				}
+				return
+			}
+			this.onFilterSelectChange(control.field, value)
+		},
+
 		onFilterSelectChange(field, value) {
 			this.viewChanged = true
 			this.onFilterEvent({ key: field, values: value === '' ? [] : [value] })
