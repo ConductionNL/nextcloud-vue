@@ -2551,7 +2551,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {object} col The column definition.
 		 * @return {Array<{label: string, variant: string}>} The pills, in declared order.
-		 * @spec openspec/changes/column-cell-pills/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value
+		 * @spec openspec/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value
 		 */
 		cellPills(row, col) {
 			if (!col || !Array.isArray(col.pills) || col.pills.length === 0) {

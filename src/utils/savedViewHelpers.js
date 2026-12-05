@@ -484,7 +484,7 @@ export function defaultFilterViews(defaults, page = {}) {
  *
  * @param {unknown} keys The configured `workspace.keys`.
  * @return {Array<string>} The keys.
- * @spec openspec/changes/dashboard-page-saved-views/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-saves-its-controls-as-a-view
+ * @spec openspec/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-saves-its-controls-as-a-view
  */
 export function workspaceViewKeys(keys) {
 	const out = []
@@ -508,7 +508,7 @@ export function workspaceViewKeys(keys) {
  * @param {object} options.workspace The page workspace bag.
  * @param {Array<string>} options.keys The workspace keys to store.
  * @return {object} The request body for the OR views API.
- * @spec openspec/changes/dashboard-page-saved-views/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-saves-its-controls-as-a-view
+ * @spec openspec/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-saves-its-controls-as-a-view
  */
 export function buildWorkspaceViewPayload({ name, scope, workspace, keys } = {}) {
 	const bag = workspace && typeof workspace === 'object' ? workspace : {}
@@ -529,7 +529,7 @@ export function buildWorkspaceViewPayload({ name, scope, workspace, keys } = {})
  * @param {object|null|undefined} view The View API object.
  * @param {Array<string>} keys The page's workspace keys.
  * @return {object|null} The stored values by key.
- * @spec openspec/changes/dashboard-page-saved-views/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-applies-a-saved-view
+ * @spec openspec/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-applies-a-saved-view
  */
 export function extractViewWorkspace(view, keys) {
 	const query = view && typeof view === 'object' ? view.query : null

@@ -2,7 +2,9 @@
 
 ### OpenRegister reliance
 
-**none**: this component does not touch OpenRegister, directly or through anything it imports. 0 direct references, 0 files reached through imports.
+**medium**: this component relies on OpenRegister for part of what it does. 0 direct references, 4 files reached through imports.
+
+Through: `CnMapWidget`.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 
@@ -15,6 +17,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `busy`         | `boolean` |          | `false` | A host is capturing; the field says it is looking.                                                                                                                                          |
 | `goodAccuracy` | `number`  |          | `50`    | The accuracy in metres above which a fix counts as low.                                                                                                                                     |
 | `coordinates`  | `boolean` |          | `false` | Form mode: offer a "Use my position" button and latitude and longitude inputs the user can type into, instead of the address fallback. The device is asked only when the button is pressed. |
+| `mapPick`      | `boolean` |          | `false` | Form mode only: show a map where a click places the pin. The map opens on the held place, else on the Netherlands.                                                                          |
 
 ### Events
 

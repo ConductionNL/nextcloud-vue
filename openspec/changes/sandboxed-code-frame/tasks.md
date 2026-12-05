@@ -22,8 +22,10 @@
 - **acceptance_criteria**:
   - A message fails on the wrong source, an origin other than `"null"`, a wrong channel, over 64 KB, or an unknown type, each tested on its own
   - Verify: jest; mutation check: removing the source check reddens the two-frames test
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq (overflow): `src/codeFrame/protocol.js`: `checkCodeFrameMessage` (source, origin, shape, size in UTF-8 bytes, channel, type per frame kind, in that order; an origin other than "null" returns `removeFrame`), `createCodeFrameChannel`, and the `connect` / `inputs` builders (declared inputs only, JSON copies) for Task 3 to use.
+- [x] Test
+  tests/codeFrame/protocol.spec.js 12 green: each refusal on its own, the two-frames case, bytes not characters, inputs carry no token. Mutation check: removing the source check reddens the two-frames and other-frame tests (2 of 12, seen).
 
 ### Task 3: `CnCodeFrame`
 - **spec_ref**: `openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-a-code-page-or-code-widget-renders-in-a-fixed-sandbox`
