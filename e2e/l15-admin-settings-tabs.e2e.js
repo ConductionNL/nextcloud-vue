@@ -9,7 +9,7 @@
 // WHY PLAYWRIGHT: real keyboard focus, the address bar across a reload, and
 // laid-out card positions.
 //
-// @spec openspec/changes/admin-settings-tabs/specs/settings-board-look/spec.md
+// @spec openspec/specs/settings-board-look/spec.md
 
 import { expect, test } from '@playwright/test'
 

@@ -560,7 +560,7 @@ export default {
 		 * `tab-<id>-<subId>` slot.
 		 *
 		 * @type {Array<{id: string, label: string, count?: number, tabs?: Array<{id: string, label: string, count?: number}>}>}
-		 * @spec openspec/changes/admin-settings-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
 		 */
 		tabs: {
 			type: Array,
@@ -570,7 +570,7 @@ export default {
 		/**
 		 * The query parameter that holds the open tab's `id`.
 		 *
-		 * @spec openspec/changes/admin-settings-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
 		 */
 		tabQueryKey: {
 			type: String,
@@ -961,7 +961,7 @@ export default {
 		 * The tabs that have an id and a label.
 		 *
 		 * @return {Array<{id: string, label: string, count: number|null}>}
-		 * @spec openspec/changes/admin-settings-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
 		 */
 		tabItems() {
 			return (Array.isArray(this.tabs) ? this.tabs : [])
@@ -1268,7 +1268,7 @@ export default {
 		 *
 		 * @param {number} index The picked tab's index.
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
 		 */
 		onTabIndex(index) {
 			const tab = this.tabItems[index]
