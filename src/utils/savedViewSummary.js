@@ -95,7 +95,7 @@ export function summarizeViewFilters(state, options = {}) {
  * @param {Array<object>} fields The page schema's fields (`fieldsFromSchema`).
  * @param {{[key: string]: {reference?: object}}} [filterLabels] The page's `config.filterLabels`.
  * @return {Array<{key: string, register: string, schema: string, labelField: string, matchField?: string, ids: Array<string>}>} One entry per reference filter.
- * @spec openspec/changes/saved-view-summary-match-field-labels/specs/saved-view-menu-settings/spec.md#requirement-a-filter-on-a-records-identifier-reads-as-the-records-name
+ * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-a-filter-on-a-records-identifier-reads-as-the-records-name
  */
 export function viewFilterReferences(state, fields, filterLabels = {}) {
 	const filters = (state && state.filters && typeof state.filters === 'object') ? state.filters : {}
