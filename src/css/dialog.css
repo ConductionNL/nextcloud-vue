@@ -567,7 +567,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    filled), which would pin the label's top as well and squash it. A select
    that holds a value has a heavier rule of NcSelect's own, so it gets the
    heavier selector (DqPersoonlijkeInstellingen "Meldingsdomein").
-   @spec openspec/changes/board-filled-select-label/specs/board-filled-select-label/spec.md */
+   @spec openspec/specs/board-filled-select-label/spec.md */
 .cn-dialog-board .dialog__content .input-field__input + .input-field__label.input-field__label,
 .cn-dialog-board .dialog__content .nc-select.v-select.select .vs__selected-options:has(.vs__selected) .vs__search .input-field__input + .input-field__label.input-field__label,
 .cn-dialog-board .dialog__content .textarea__input + .textarea__label.textarea__label {

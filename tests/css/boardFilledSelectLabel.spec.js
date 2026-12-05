@@ -18,7 +18,7 @@
  * reads the stylesheets: a rule that sets `inset-block-start: auto` on that
  * label must outrank NcSelect's.
  *
- * @spec openspec/changes/board-filled-select-label/specs/board-filled-select-label/spec.md
+ * @spec openspec/specs/board-filled-select-label/spec.md
  */
 
 const fs = require('fs')

@@ -2422,7 +2422,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
    "Kadaster (BRK): bron", DqBeheerinstellingen "Zaakschema"); the second
    selector above outranks that one.
    @spec openspec/changes/board-settings-select-label/specs/settings-board-look/spec.md
-   @spec openspec/changes/board-filled-select-label/specs/board-filled-select-label/spec.md */
+   @spec openspec/specs/board-filled-select-label/spec.md */
 .cn-look-board .cn-board-form:not(.cn-look-nextcloud *) .v-select:has(.input-field__label),
 .cn-look-board .settings-section:not(.cn-look-nextcloud *) .v-select:has(.input-field__label) {
 	margin-block-start: 22px;
