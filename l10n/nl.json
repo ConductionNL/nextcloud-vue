@@ -3913,7 +3913,13 @@
     "Source system": "Bronsysteem",
     "Documentation link": "Link naar documentatie",
     "Labels, separated by commas": "Labels, gescheiden door komma's",
-    "Catalogue": "Catalogus"
+    "Catalogue": "Catalogus",
+    "What was shared with you could not be loaded.": "Wat met je is gedeeld kon niet worden geladen.",
+    "Nothing has been shared with you yet.": "Er is nog niets met je gedeeld.",
+    "Changed {date}": "Gewijzigd {date}",
+    "Can edit": "Mag bewerken",
+    "Can view": "Mag bekijken",
+    "Text when nothing is shared": "Tekst als er niets met je gedeeld is"
   },
   "plurals": {
     "{count} member": [
@@ -4207,6 +4213,10 @@
     "%n more item you may not see": [
       "Nog %n item dat je niet mag zien",
       "Nog %n items die je niet mag zien"
+    ],
+    "%n more object": [
+      "Nog %n object",
+      "Nog %n objecten"
     ]
   }
 }

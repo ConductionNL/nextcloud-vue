@@ -252,7 +252,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 275,
+			"transitive": 277,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -358,6 +358,7 @@
 				"CnSearchPage",
 				"CnSettingsField",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -1056,7 +1057,7 @@
 		},
 		"CnDashboardPage": {
 			"direct": 4,
-			"transitive": 250,
+			"transitive": 252,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1145,6 +1146,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -1333,7 +1335,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 16,
-			"transitive": 249,
+			"transitive": 251,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1422,6 +1424,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -2092,7 +2095,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 2,
-			"transitive": 247,
+			"transitive": 249,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2181,6 +2184,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -2611,7 +2615,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 247,
+			"transitive": 249,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2700,6 +2704,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -2733,7 +2738,7 @@
 		},
 		"CnIndexPage": {
 			"direct": 16,
-			"transitive": 242,
+			"transitive": 244,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2821,6 +2826,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -4138,7 +4144,7 @@
 		},
 		"CnPageRenderer": {
 			"direct": 7,
-			"transitive": 267,
+			"transitive": 269,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4237,6 +4243,7 @@
 				"CnSearchPage",
 				"CnSettingsField",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -4707,7 +4714,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 251,
+			"transitive": 253,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4797,6 +4804,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -5296,6 +5304,20 @@
 				"CnIndexPage"
 			],
 			"page": "cn-share-list"
+		},
+		"CnSharedWithMeWidget": {
+			"direct": 3,
+			"transitive": 4,
+			"tier": "medium",
+			"via": [],
+			"page": null
+		},
+		"CnSharedWithMeWidgetForm": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": null
 		},
 		"CnShippedConfigurationSection": {
 			"direct": 0,
@@ -6267,7 +6289,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 247,
+			"transitive": 249,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -6356,6 +6378,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
