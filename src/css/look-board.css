@@ -565,7 +565,7 @@
    NcSelect's search box, draws 30px. The wrapper holds the input and its
    2px focus ring. A multiple select's search box sits beside its chips and
    keeps its own height.
-   @spec openspec/changes/board-field-heights/specs/board-field-heights/spec.md#requirement-side-panel-fields-and-page-filters-are-as-tall-as-the-boards-draw-them */
+   @spec openspec/specs/board-field-heights/spec.md#requirement-side-panel-fields-and-page-filters-are-as-tall-as-the-boards-draw-them */
 .cn-look-board .cn-dashboard-page__page-filter:not(.cn-look-nextcloud *) {
 	--cn-field-height: 36px;
 }
