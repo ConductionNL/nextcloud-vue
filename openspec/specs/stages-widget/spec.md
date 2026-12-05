@@ -29,3 +29,17 @@ filled, its label bold and "you are here" beside it, and a stage's `hint` beside
 - **GIVEN** a draft quote and the stage Expired with the hint "after 30 days"
 - **WHEN** the Status card draws the list
 - **THEN** Draft reads "you are here" and Expired reads "after 30 days"
+
+### Requirement: A side status stays off the strip unless it is current
+
+A stages widget with `offPathField` SHALL leave out every stage whose row holds true at that field, except the stage the record is in.
+
+#### Scenario: DqSociaalDomein
+
+- **GIVEN** "Verlenging aangevraagd" and "Ingetrokken" are marked off the path and the case is in Onderzoek
+- **THEN** the strip draws Melding ontvangen to Afgehandeld, eight stages
+
+#### Scenario: a withdrawn case
+
+- **GIVEN** the case is in Ingetrokken
+- **THEN** the strip draws Ingetrokken too
