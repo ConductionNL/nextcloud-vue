@@ -2366,7 +2366,7 @@
    the open folder on the primary tint in the deep primary at 700. The weight
    goes through the theme's button token too: a row is a button, and the
    nldesign theme sets every button's weight with `!important`.
-   @spec openspec/changes/board-folder-pane-rows/specs/board-folder-pane-rows/spec.md#requirement-a-board-folder-pane-draws-the-boards-folder-rows */
+   @spec openspec/specs/board-folder-pane-rows/spec.md#requirement-a-board-folder-pane-draws-the-boards-folder-rows */
 .cn-look-board .cn-index-page__folder-pane .cn-folder-tree__children {
 	padding-inline-start: 0;
 }
@@ -2401,7 +2401,7 @@
 
 /* "Alle" keeps its 18px all-inclusive icon, 8px before the label, as the
    board draws it (DqAfdelingen "∞ Alle"); the folder rows draw no icon.
-   @spec openspec/changes/board-folder-pane-rows/specs/board-folder-pane-rows/spec.md#requirement-a-board-folder-pane-draws-the-boards-folder-rows */
+   @spec openspec/specs/board-folder-pane-rows/spec.md#requirement-a-board-folder-pane-draws-the-boards-folder-rows */
 .cn-look-board .cn-index-page__folder-pane .cn-folder-sidebar__all {
 	display: flex;
 	align-items: center;
@@ -2417,7 +2417,7 @@
 
 /* "Alle" is drawn in the secondary ink until it is the open entry
    (DqAfdelingen: #3d4047 beside the folders' main ink).
-   @spec openspec/changes/board-folder-pane-rows/specs/board-folder-pane-rows/spec.md#requirement-a-board-folder-pane-draws-the-boards-folder-rows */
+   @spec openspec/specs/board-folder-pane-rows/spec.md#requirement-a-board-folder-pane-draws-the-boards-folder-rows */
 .cn-look-board .cn-index-page__folder-pane .cn-folder-sidebar__all:not(.cn-folder-sidebar__all--active) {
 	color: color-mix(in srgb, var(--color-text-maxcontrast) 50%, var(--color-main-text));
 }
