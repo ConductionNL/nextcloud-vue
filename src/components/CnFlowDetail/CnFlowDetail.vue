@@ -2655,8 +2655,13 @@ export default {
 	inset-inline-end: 12px;
 	z-index: 10;
 	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
 	gap: 4px;
 	align-items: center;
+	/* Anchored right; without a cap a narrow canvas pushed the first button past its left edge. */
+	max-inline-size: calc(100% - 24px);
+	box-sizing: border-box;
 	padding: 4px;
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large);
