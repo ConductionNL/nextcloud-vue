@@ -16,3 +16,10 @@ edit the field in place. A field whose override has a `hint` SHALL show it, tran
 - **GIVEN** the quote's title with the hint "Printed on the PDF"
 - **WHEN** the Quote card draws its fields with `fieldLook: "input"`
 - **THEN** the title reads in an input box with "Staat op de pdf" under it, and a click edits it
+
+### Requirement: A data widget field can read a date the board way
+
+A data widget field override with `format: 'date'` SHALL show the board's short date, and `format: 'date-long'` SHALL show it with the year.
+
+#### Scenario: case data
+- **THEN** Startdatum reads "3 okt 2026"
