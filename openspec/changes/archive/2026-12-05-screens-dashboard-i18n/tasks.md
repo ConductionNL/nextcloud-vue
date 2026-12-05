@@ -13,4 +13,4 @@
 - **files**: `src/components/CnChartWidget/CnChartWidget.vue`
 - [x] Implement: `hostTranslate`, `plottedSeries`, the view pill label
 - [x] Test: translated pill and series, view filter on the written name
-- [ ] Browser: PqVerkoopoverzicht on :8080 (not run: app lane checks after the release)
+- [x] Browser: PqVerkoopoverzicht on :8080 — 5 Dec 2026, Nextcloud 34 + PostgreSQL 16.15, OpenRegister main aa547996, pipelinq development 21c57c0b (nextcloud-vue 2.312.0-dev.7), demo seed, Dutch admin, 1440px: the period group reads Afgelopen 7 dagen, Afgelopen 30 dagen, Afgelopen 90 dagen (selected), Afgelopen 365 dagen, and the subtitle "Afgelopen 90 dagen · vergeleken met de 90 dagen ervoor"; no English preset label anywhere on the page; the chart reads "Omzet per maand" / "Gewonnen deals" (one series, so no legend or view pill is drawn). The same pass found the requires-app placeholder in English, fixed in #2954.
