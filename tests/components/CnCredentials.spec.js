@@ -89,6 +89,47 @@ describe('CnCredentials', () => {
 		expect(mountPane({ vaultUrl: '' }).vm.resolvedVaultUrl).toBe('')
 	})
 
+	it('says a credential is held in an outside vault, with its path and last read time', async () => {
+		axios.get.mockResolvedValue({
+			data: {
+				results: [{
+					id: 'c1',
+					name: 'Registry token',
+					provider: 'github',
+					allowedApps: ['buildiq'],
+					custody: 'outside',
+					vaultRef: { connection: 'bao', path: 'kv/data/registry' },
+					lastReadAt: '2026-12-05T10:00:00Z',
+				}],
+			},
+		})
+		const wrapper = mountPane()
+		await new Promise((resolve) => setTimeout(resolve, 0))
+
+		const custody = wrapper.find('[data-testid="credential-custody"]')
+		expect(custody.exists()).toBe(true)
+		expect(custody.text()).toContain('Held in an outside vault')
+		expect(custody.text()).toContain('Path: kv/data/registry')
+		expect(custody.text()).toContain('Last read ' + new Date('2026-12-05T10:00:00Z').toLocaleString())
+	})
+
+	it('says an outside credential was not read yet, and shows nothing for a stored one', async () => {
+		axios.get.mockResolvedValue({
+			data: {
+				results: [
+					{ id: 'c1', name: 'Outside', provider: 'github', custody: 'outside', vaultRef: { path: 'kv/x' } },
+					{ id: 'c2', name: 'Stored', provider: 'github' },
+				],
+			},
+		})
+		const wrapper = mountPane()
+		await new Promise((resolve) => setTimeout(resolve, 0))
+
+		const rows = wrapper.findAll('[data-testid="credential-custody"]')
+		expect(rows.length).toBe(1)
+		expect(rows.at(0).text()).toContain('Not read yet')
+	})
+
 	it('translates a manifest reason in the consuming app bundle', () => {
 		translate.mockImplementation((app, text) => (
 			app === 'buildiq' && text === 'Publish your app to GitHub'
