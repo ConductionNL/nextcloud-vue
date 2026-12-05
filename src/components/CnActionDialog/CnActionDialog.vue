@@ -901,7 +901,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {boolean}
-		 * @spec openspec/changes/action-dialog-checkbox-field/specs/action-dialog-checkbox-field/spec.md#requirement-an-action-dialog-field-can-be-a-checkbox
+		 * @spec openspec/specs/action-dialog-checkbox-field/spec.md#requirement-an-action-dialog-field-can-be-a-checkbox
 		 */
 		checkboxValue(field) {
 			return field.field in this.values ? this.values[field.field] === true : field.default === true

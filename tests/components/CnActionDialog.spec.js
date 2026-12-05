@@ -222,7 +222,7 @@ describe('CnActionDialog fields and a permission read from a list', () => {
 
 describe('CnActionDialog checkbox field', () => {
 	/**
-	 * @spec openspec/changes/action-dialog-checkbox-field/specs/action-dialog-checkbox-field/spec.md#requirement-an-action-dialog-field-can-be-a-checkbox
+	 * @spec openspec/specs/action-dialog-checkbox-field/spec.md#requirement-an-action-dialog-field-can-be-a-checkbox
 	 */
 	it('draws a checkbox with a label filled from the record, checked by default, and sends it as a boolean', async () => {
 		axios.post.mockReset()
