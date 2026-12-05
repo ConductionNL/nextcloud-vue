@@ -16,7 +16,7 @@ import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
 import { fetchAutocompleteNow } from './autocompleteNow.js'
-import { recallName, rememberName } from './rememberedNames.js'
+import { isAnswered, markAnswered, recallName, rememberName } from './rememberedNames.js'
 
 /**
  * The signed-in user as a picker option, or null when nobody is signed in.
@@ -254,7 +254,8 @@ function lookUpUser(uid, fallback) {
 	if (USER_LOOKUPS_IN_FLIGHT.has(uid)) {
 		return USER_LOOKUPS_IN_FLIGHT.get(uid)
 	}
-	return shareLookup(uid, searchNextcloudUsers(uid).then((results) => results.find((opt) => opt.id === uid) || fallback))
+	// searchNextcloudUsers answers [] on failure too, so only a match counts as answered.
+	return shareLookup(uid, searchNextcloudUsers(uid).then((results) => markAnswered(results.find((opt) => opt.id === uid)) || fallback))
 }
 
 /**
@@ -285,8 +286,9 @@ export function primeNextcloudUser(uid) {
 	if (USER_LOOKUPS_IN_FLIGHT.has(id)) {
 		return USER_LOOKUPS_IN_FLIGHT.get(id)
 	}
+	// The server's answer, a match or none, is marked answered; a failed request is not.
 	const lookup = fetchAutocompleteNow(id, 0).then(
-		(list) => list.map(toUserOption).find((opt) => opt !== null && opt.id === id) || fallback,
+		(list) => markAnswered(list.map(toUserOption).find((opt) => opt !== null && opt.id === id) || { ...fallback }),
 		() => fallback,
 	)
 	return shareLookup(id, lookup)
@@ -294,9 +296,11 @@ export function primeNextcloudUser(uid) {
 
 /**
  * Keep a running lookup of `uid` for other callers until it settles, and
- * remember the name it finds for the tab (a uid fallback is not kept).
+ * remember the name it finds for the tab (a uid fallback is kept only when
+ * the server answered it).
  *
  * @spec openspec/changes/display-names-remembered-per-tab/specs/data-display/spec.md#requirement-a-resolved-display-name-is-remembered-in-the-tab-for-five-minutes
+ * @spec openspec/changes/answered-names-remembered/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
  * @param {string} uid The user id.
  * @param {Promise<{id: string, label: string}>} lookup The lookup.
  * @return {Promise<{id: string, label: string}>} The same lookup.
@@ -305,7 +309,7 @@ function shareLookup(uid, lookup) {
 	USER_LOOKUPS_IN_FLIGHT.set(uid, lookup)
 	lookup.then((option) => {
 		if (option && typeof option.label === 'string') {
-			rememberName('user', uid, option.label)
+			rememberName('user', uid, option.label, isAnswered(option))
 		}
 	}, () => {})
 	const forget = () => {
