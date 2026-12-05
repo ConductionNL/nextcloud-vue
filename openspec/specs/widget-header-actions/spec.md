@@ -46,3 +46,18 @@ widget's buttons in its panel heading, or on a row of their own when the panel h
 
 - **GIVEN** the history tab's widget with a header action "Add note"
 - **THEN** "Notitie toevoegen" stands beside the panel's title, not inside the widget
+
+### Requirement: A widget header button can open a sidebar tab
+
+A widget header action whose action is `{ type: "open-sidebar-tab", tab }` SHALL open the page's object sidebar and request that tab, without going through the page's action dispatcher. Where the page provides no object sidebar state the button SHALL be left out.
+
+#### Scenario: DqZaakBetrokkenen Toegang "Delen"
+
+- GIVEN the case page with its object sidebar, and the Toegang card declaring `headerActions: [{ label: "Share", action: { type: "open-sidebar-tab", tab: "sharing" } }]`
+- WHEN the user clicks "Delen"
+- THEN the sidebar opens on the Sharing tab
+
+#### Scenario: no object sidebar
+
+- GIVEN the same card on a page without an object sidebar
+- THEN the card draws no "Delen" button
