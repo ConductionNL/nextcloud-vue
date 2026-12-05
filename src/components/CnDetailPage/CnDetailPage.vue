@@ -4832,7 +4832,7 @@ export default {
 		 * It stays in the Actions menu either way.
 		 *
 		 * @return {boolean} true when the button may show.
-		 * @spec openspec/changes/stage-primary-follows-tab/specs/detail-page/spec.md#requirement-a-stage-action-can-follow-the-open-tab
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-stage-action-can-follow-the-open-tab
 		 */
 		stagePrimaryOnTab() {
 			return !this.stagePrimaryEntry || onTab(this.stagePrimary, this.activeBodyTab)
