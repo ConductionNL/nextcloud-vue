@@ -56,6 +56,9 @@ if (filesBar) {
 	root = (await import('./FilesBarHarness.vue')).default
 } else if (journeyReview) {
 	root = (await import('./JourneyReviewHarness.vue')).default
+} else if (/[?&]manifesti18n=/.test(window.location.search)) {
+	// A whole app from a Dutch manifest with English labels (?manifesti18n=1).
+	root = (await import('./ManifestI18nHarness.vue')).default
 } else if (/[?&]indexcalendar=/.test(window.location.search)) {
 	// The index page's calendar view mode (?indexcalendar=1).
 	root = (await import('./IndexCalendarHarness.vue')).default
@@ -99,6 +102,22 @@ if (typeof window !== 'undefined' && window.location.search.includes('runlink'))
 				props: () => ({ manifest }),
 			},
 		],
+	}))
+}
+// The manifest label lookup (?manifesti18n=1): the routes come from the
+// manifest's pages and mount CnPageRenderer, as `mountCnApp` does in an app.
+if (typeof window !== 'undefined' && /[?&]manifesti18n=/.test(window.location.search)) {
+	const { createRouter, createWebHashHistory } = await import('vue-router')
+	const { default: CnPageRenderer } = await import('../../src/components/CnPageRenderer/CnPageRenderer.vue')
+	const { buildManifestRoutes } = await import('../../src/utils/buildManifestRoutes.js')
+	const { MANIFEST } = await import('./manifestI18nManifest.js')
+	// NcContent teleports its skip links to #skip-actions, which Nextcloud's page carries.
+	const skip = document.createElement('div')
+	skip.id = 'skip-actions'
+	document.body.prepend(skip)
+	app.use(createRouter({
+		history: createWebHashHistory(),
+		routes: buildManifestRoutes(MANIFEST, { component: CnPageRenderer }),
 	}))
 }
 // A router for the round-3 pixel-gap scenarios too (?pixgaps3=nav|greeting):
