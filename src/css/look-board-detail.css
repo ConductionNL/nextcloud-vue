@@ -2381,7 +2381,7 @@
 /* Groups 14px apart, each padded 14px with a 10px radius and a bold title; a
    card in a group is padded 9px 12px with the 8px control radius, its title
    15px. The doubled class outranks the widget's scoped rules.
-   @spec openspec/changes/board-grouped-cards/specs/board-grouped-cards/spec.md#requirement-board-grouped-cards-take-the-boards-group-and-card-shape */
+   @spec openspec/specs/board-grouped-cards/spec.md#requirement-board-grouped-cards-take-the-boards-group-and-card-shape */
 .cn-look-board .cn-grouped-cards__grid.cn-grouped-cards__grid {
 	gap: 14px;
 }
@@ -3964,7 +3964,7 @@
 
 /* Grouped cards that open on their buttons set them 10px under the
    subtitle (DqZaaktype "Fasen en taken": subtitle 329, buttons 339).
-   @spec openspec/changes/board-grouped-cards/specs/board-grouped-cards/spec.md */
+   @spec openspec/specs/board-grouped-cards/spec.md */
 .cn-look-board .cn-detail-page .cn-widget-wrapper:not(.cn-detail-page__side *):has(> .cn-widget-wrapper__header .cn-widget-wrapper__subtitle) > .cn-widget-wrapper__content:has(> .cn-grouped-cards > .cn-grouped-cards__actions:first-child) {
 	padding-top: 10px;
 }
