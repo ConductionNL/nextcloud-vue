@@ -3499,7 +3499,7 @@
 /* The calendar and Deck cards' rows as DqZaakTaken "Afspraken" and "Kaarten"
    draw them: ruled rows, the title over a muted meta line, the pill at the
    end, and the link to the app under the rows.
-   @spec openspec/changes/board-deck-calendar-rows/specs/integrations/spec.md */
+   @spec openspec/specs/integrations/spec.md */
 .cn-look-board .cn-detail-page .cn-calendar-card__row,
 .cn-look-board .cn-detail-page .cn-deck-card__row {
 	display: flex;
