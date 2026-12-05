@@ -635,7 +635,7 @@ export default {
 		 * with the open one underlined (board LpBeheerAlgemeen).
 		 *
 		 * @type {'line'|'underline'}
-		 * @spec openspec/changes/admin-settings-underline-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-an-underline-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-an-underline-tab-strip
 		 */
 		tabsVariant: {
 			type: String,
