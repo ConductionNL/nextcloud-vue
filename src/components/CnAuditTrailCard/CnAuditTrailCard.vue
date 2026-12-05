@@ -561,7 +561,7 @@ export default {
 		 *
 		 * @param {object} entry The entry.
 		 * @return {string} The note, '' for none.
-		 * @spec openspec/changes/audit-change-from-to/specs/audit-trail/spec.md#requirement-a-change-rule-can-show-a-note-under-its-entry
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-change-rule-can-show-a-note-under-its-entry
 		 */
 		noteFor(entry) {
 			return changeNote(entry, changeRuleFor(entry, this.changeLabels))

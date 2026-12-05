@@ -73,7 +73,7 @@ export function changeLabelFor(entry, rules) {
  * @param {object} entry The entry.
  * @param {Array<{action?: string, field: string, to?: unknown, label: string, values?: string, note?: string}>} rules The rules.
  * @return {object|null} The rule, or null.
- * @spec openspec/changes/audit-change-from-to/specs/audit-trail/spec.md#requirement-a-change-label-can-say-from-what-to-what
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-change-label-can-say-from-what-to-what
  */
 export function changeRuleFor(entry, rules) {
 	const changed = entry && typeof entry.changed === 'object' && entry.changed !== null ? entry.changed : {}
@@ -103,7 +103,7 @@ export function changeRuleFor(entry, rules) {
  * @param {'old'|'new'} side Which side.
  * @param {{valueLabels?: object|null, names?: Function|null}} [context] The words and the name lookup.
  * @return {string} The value in words, '' when the side is empty.
- * @spec openspec/changes/audit-change-from-to/specs/audit-trail/spec.md#requirement-a-change-label-can-say-from-what-to-what
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-change-label-can-say-from-what-to-what
  */
 export function changeSideValue(entry, rule, side, { valueLabels = null, names = null } = {}) {
 	if (!rule || typeof rule.field !== 'string' || rule.field === '') {
@@ -132,7 +132,7 @@ export function changeSideValue(entry, rule, side, { valueLabels = null, names =
  * @param {object} entry The entry.
  * @param {{note?: string}|null} rule The matched rule.
  * @return {string} The note.
- * @spec openspec/changes/audit-change-from-to/specs/audit-trail/spec.md#requirement-a-change-rule-can-show-a-note-under-its-entry
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-change-rule-can-show-a-note-under-its-entry
  */
 export function changeNote(entry, rule) {
 	if (!rule || typeof rule.note !== 'string' || rule.note === '') {
