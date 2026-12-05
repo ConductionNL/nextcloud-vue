@@ -777,7 +777,7 @@ export default {
 		 * @param {object} field The field.
 		 * @param {string} typed What the reader typed.
 		 * @return {void}
-		 * @spec openspec/changes/action-dialog-search-field/specs/action-dialog-search-field/spec.md#requirement-an-action-dialog-field-can-search-records
+		 * @spec openspec/specs/action-dialog-search-field/spec.md#requirement-an-action-dialog-field-can-search-records
 		 */
 		onSearch(field, typed) {
 			clearTimeout(this.searchTimer)
