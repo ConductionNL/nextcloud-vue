@@ -233,7 +233,7 @@ export default {
 		 * `content.valueLabels`, each word through the app's translate.
 		 *
 		 * @return {{[key: string]: {[value: string]: string}}|null}
-		 * @spec openspec/changes/audit-label-changed-values/specs/audit-trail/spec.md#requirement-a-trail-label-can-quote-what-the-entry-recorded
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-trail-label-can-quote-what-the-entry-recorded
 		 */
 		valueLabels() {
 			const labels = this.content.valueLabels

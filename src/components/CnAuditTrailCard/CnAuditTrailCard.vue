@@ -539,7 +539,7 @@ export default {
 		 * @param {object} entry The entry.
 		 * @param {string} key The recorded key.
 		 * @return {string} The value in words.
-		 * @spec openspec/changes/audit-label-changed-values/specs/audit-trail/spec.md#requirement-a-trail-label-can-quote-what-the-entry-recorded
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-trail-label-can-quote-what-the-entry-recorded
 		 */
 		changedValue(entry, key) {
 			return changedValue(entry, key, this.valueLabels)
