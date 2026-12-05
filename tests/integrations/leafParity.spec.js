@@ -34,7 +34,7 @@ describe('leafIdMismatch', () => {
 
 	it('names the server id when the app announces a leaf under another id', () => {
 		const reason = leafIdMismatch({ id: 'decisions', requiredApp: 'decidiq' }, LEAVES)
-		expect(reason).toContain("registerIntegration('decisions')")
+		expect(reason).toContain("JS leaf id 'decisions'")
 		expect(reason).toContain("'decidiq-decisions'")
 	})
 
@@ -89,6 +89,6 @@ describe('registerIntegration and the server leaves', () => {
 
 		registerIntegration({ id: 'decidiq-decisions', label: 'Decisions', requiredApp: 'decidiq', tab, widget }, fakeWindow)
 
-		expect(warn.mock.calls.some(([message]) => String(message).includes('registerIntegration('))).toBe(false)
+		expect(warn.mock.calls.some(([message]) => String(message).includes('JS leaf id'))).toBe(false)
 	})
 })

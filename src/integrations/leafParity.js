@@ -55,6 +55,6 @@ export function leafIdMismatch(descriptor, leaves) {
 	if (declared.length === 0) {
 		return null
 	}
-	return `registerIntegration('${descriptor.id}'): the server declares ${app}'s leaf as '${declared.join("', '")}'. `
+	return `JS leaf id '${descriptor.id}' is not the server's: it declares ${app}'s leaf as '${declared.join("', '")}'. `
 		+ 'The JS registration must use the server descriptor id, or the two halves of the leaf never meet.'
 }
