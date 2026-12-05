@@ -14,3 +14,13 @@ The working calendar's footnote SHALL set `--nldesign-component-paragraph-font-s
 - GIVEN thematiq's paragraph rule is active
 - WHEN the Werkdagen en feestdagen card renders its footnote
 - THEN the footnote reads 13px in the muted colour
+
+### Requirement: A working calendar can end with a footnote
+
+CnWorkingCalendarWidget SHALL draw `content.footnote`, translated, as a muted line after the month grid, and nothing
+without one.
+
+#### Scenario: DqInstellingenAlgemeen
+
+- **GIVEN** the Werkdagen en feestdagen card with a footnote
+- **THEN** "Rood: feestdag of sluitingsdag. ..." stands under the calendar, not under the card title
