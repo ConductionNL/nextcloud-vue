@@ -490,7 +490,11 @@
 			</div>
 			<h3>Not overflowing</h3>
 			<div class="dt-narrow" data-testid="dt-fitting">
-				<CnDataTable :rows="dtRows" :columns="dtNarrowColumns" :stackOnNarrow="false" borderless />
+				<CnDataTable
+					:rows="dtRows"
+					:columns="dtNarrowColumns"
+					:stackOnNarrow="false"
+					borderless />
 			</div>
 			<h3>First column pinned</h3>
 			<div class="dt-narrow" data-testid="dt-pinned">
@@ -511,7 +515,11 @@
 		<template v-else-if="showDtCards">
 			<h2>Data table cards</h2>
 			<div style="width: 360px" data-testid="dt-cards-360">
-				<CnDataTable :rows="dtRows" :columns="dtWideColumns" selectable rowClickToView>
+				<CnDataTable
+					:rows="dtRows"
+					:columns="dtWideColumns"
+					selectable
+					rowClickToView>
 					<template #row-actions>
 						<button type="button">Open</button>
 					</template>
