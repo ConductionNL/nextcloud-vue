@@ -62,6 +62,9 @@ if (filesBar) {
 } else if (/[?&]indexcalendar=/.test(window.location.search)) {
 	// The index page's calendar view mode (?indexcalendar=1).
 	root = (await import('./IndexCalendarHarness.vue')).default
+} else if (/[?&]indexscan=/.test(window.location.search)) {
+	// The index page's scan field opening a record, and its code widget (?indexscan=1).
+	root = (await import('./IndexScanHarness.vue')).default
 }
 const app = createApp(root)
 app.use(createPinia())
@@ -189,6 +192,15 @@ if (typeof window !== 'undefined' && /[?&]l7=l18-tabs-/.test(window.location.sea
 			{ path: '/receivables', name: 'AccountsReceivable', component: page },
 			{ path: '/payment-requests', name: 'PaymentRequests', component: page },
 		],
+	}))
+}
+// The index page's scan (?indexscan=1): the page puts the code in the address
+// through `$router.replace`, so the claim needs the real router.
+if (typeof window !== 'undefined' && /[?&]indexscan=/.test(window.location.search)) {
+	const { createRouter, createWebHashHistory } = await import('vue-router')
+	app.use(createRouter({
+		history: createWebHashHistory(),
+		routes: [{ path: '/', name: 'Devices', component: { render: () => null } }],
 	}))
 }
 // Vue 3's replacement for Vue.prototype.
