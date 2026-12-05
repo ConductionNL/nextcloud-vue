@@ -71,3 +71,12 @@ In the board look the edit dialog MUST label the name above its field and MUST o
 - WHEN its edit dialog opens in the board look
 - THEN "Keep what is saved" reads its status filter and "Sorted by deadline, ascending."
 - AND "Replace with …" reads the current search term, filters and sort
+
+### Requirement: The address may name a view by its uuid
+
+`?savedView=` SHALL apply the view whose id, slug or uuid it names.
+
+#### Scenario: A menu entry with the uuid
+- **GIVEN** a view with id 3 and uuid 551f656a-…
+- **WHEN** the page opens on `?savedView=551f656a-…`
+- **THEN** that view SHALL be applied
