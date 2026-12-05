@@ -597,7 +597,7 @@ export default {
 		 * The query parameter that holds the open tab inside the open tab
 		 * (`tabs[].tabs`).
 		 *
-		 * @spec openspec/changes/admin-shell-sub-tabs/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
 		 */
 		subTabQueryKey: {
 			type: String,
@@ -1218,7 +1218,7 @@ export default {
 		 *
 		 * @param {object} tab A declared tab.
 		 * @return {Array<{id: string, label: string, count: (number|null)}>}
-		 * @spec openspec/changes/admin-shell-sub-tabs/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
 		 */
 		subTabItems(tab) {
 			return (Array.isArray(tab.tabs) ? tab.tabs : [])
@@ -1245,7 +1245,7 @@ export default {
 		 * @param {object} tab The resolved tab.
 		 * @param {number} index The index of the tab opened inside it.
 		 * @return {void}
-		 * @spec openspec/changes/admin-shell-sub-tabs/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
 		 */
 		onSubTabIndex(tab, index) {
 			const sub = tab.tabs[index]
