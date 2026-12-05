@@ -1,7 +1,7 @@
 /**
  * Tests for CnEnvironmentBanner and the environment helpers.
  *
- * @spec openspec/changes/environment-banner/tasks.md#task-1
+ * @spec openspec/specs/environment-banner/spec.md
  */
 
 import { mount } from '@vue/test-utils'
