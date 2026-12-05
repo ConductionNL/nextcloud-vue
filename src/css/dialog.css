@@ -402,7 +402,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    class outrank NcButton's text-only rule, `.button-vue[data-v-…]:has(…:empty)`
    (four classes, in a stylesheet a spawned dialog loads later), and the board
    look's general icon-and-label rule.
-   @spec openspec/changes/board-dialog-controls/specs/board-dialog-controls/spec.md#requirement-a-board-dialog-draws-its-controls-as-the-boards-do */
+   @spec openspec/specs/board-dialog-controls/spec.md#requirement-a-board-dialog-draws-its-controls-as-the-boards-do */
 .modal-mask.cn-dialog-board .dialog__actions .button-vue.button-vue {
 	--button-padding: 16px;
 	font-size: 14px;
