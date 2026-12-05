@@ -27,6 +27,7 @@ import {
 	codeFrameInputsMessage,
 	createCodeFrameChannel,
 } from '../../codeFrame/protocol.js'
+import { createCodeFrameRequestHandler } from '../../codeFrame/requests.js'
 import { safeHref } from '../../utils/safeHref.js'
 
 /**
@@ -57,6 +58,7 @@ export default {
 
 	inject: {
 		cnCodeFrameUrl: { default: null },
+		cnManifest: { default: null },
 	},
 
 	props: {
@@ -96,6 +98,20 @@ export default {
 		 * Theme values posted with `connect`.
 		 */
 		theme: { type: Object, default: () => ({}) },
+		/**
+		 * The record the page shows. `setField` always writes this record, never one the message names.
+		 */
+		object: { type: Object, default: null },
+		/**
+		 * That record's schema: `setField` accepts only its properties that are not `readOnly`, with a value of their type.
+		 */
+		schema: { type: Object, default: null },
+		/**
+		 * Writes the record under the person's own session (e.g. the object store's `saveObject`). Without it `setField` is dropped.
+		 *
+		 * @type {Function|null}
+		 */
+		saveObject: { type: Function, default: null },
 	},
 
 	emits: ['request', 'stopped'],
@@ -151,6 +167,19 @@ export default {
 				}
 			},
 		},
+	},
+
+	created() {
+		this.handleRequest = createCodeFrameRequestHandler({
+			manifest: () => this.cnManifest,
+			navigate: (location) => this.$router && this.$router.push(location),
+			notify: (text, kind) => this.notify(text, kind),
+			inputs: () => this.inputs,
+			object: () => this.object,
+			schema: () => this.schema,
+			saveObject: (record) => (typeof this.saveObject === 'function' ? this.saveObject(record) : Promise.reject(new Error('no saveObject'))),
+			refusedText: t('nextcloud-vue', 'You cannot change this record.'),
+		})
 	},
 
 	mounted() {
@@ -225,6 +254,25 @@ export default {
 			 * @type {{type: string, channel: string}}
 			 */
 			this.$emit('request', verdict.message)
+			this.handleRequest(verdict.message)
+		},
+
+		/**
+		 * Show a frame's notice or a refusal as a toast, as plain text.
+		 *
+		 * @param {string} text The text.
+		 * @param {'info'|'error'} kind The toast kind.
+		 */
+		async notify(text, kind) {
+			try {
+				const dialogs = await import('@nextcloud/dialogs')
+				const show = kind === 'error' ? dialogs.showError : dialogs.showInfo
+				if (typeof show === 'function') {
+					show(text)
+				}
+			} catch {
+				// No toast library on this host: the notice is dropped, nothing else changes.
+			}
 		},
 	},
 }

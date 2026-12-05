@@ -25,6 +25,14 @@ Every message back is checked in order: its source is this frame's own window, i
 
 A second `load` means the frame navigated itself. The page stops posting to it, removes it and shows "This part stopped because it tried to open another page."
 
+## The frame asks, the page decides
+
+- `navigate { page, params }`: only a page id from the manifest, with only that route's parameters, as strings. The page pushes the route; there is no URL form.
+- `notice { text }`: plain text, cut at 200 characters, at most one every two seconds per frame, shown as a toast. Never HTML.
+- `setField { field, value }`: only when the frame has the `object` input, for a property of `schema` that is not `readOnly`, with a value of its type. The page writes the record it shows through `saveObject`, so OpenRegister applies the person's rights. A refusal shows "You cannot change this record." and the record stays as it was. One `setField` at a time.
+
+Any other request is dropped.
+
 ## What a host serves
 
 The resolver's URL answers the maker's document with a strict content security policy, with the library's frame runtime inlined before the maker's code. The frame cannot fetch: everything it needs comes in as inputs.
@@ -41,6 +49,9 @@ The resolver's URL answers the maker's document with a strict content security p
 | `title` | `String` | `''` | The frame's accessible title; "Custom code" when empty. |
 | `codeFrameUrl` | `Function` | `null` | The resolver; falls back to CnAppRoot's `codeFrameUrl`. |
 | `theme` | `Object` | `{}` | Theme values posted with `connect`. |
+| `object` | `Object` | `null` | The record the page shows. `setField` writes this record, never one the message names. |
+| `schema` | `Object` | `null` | That record's schema: `setField` accepts only a property that is not `readOnly`, with a value of its type. |
+| `saveObject` | `Function` | `null` | Writes the record under the person's own session (the object store's `saveObject`). Without it `setField` is dropped. |
 
 ## Events
 
