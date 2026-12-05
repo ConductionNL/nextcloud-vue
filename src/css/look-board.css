@@ -620,7 +620,7 @@
    "Laatste 12 maanden" and "Alle zaaktypen" as compact selects beside the
    period group (DqProcesanalyse), where NcSelect's own 260px minimum pushed
    the last one onto a line of its own.
-   @spec openspec/changes/board-description-select-compact/specs/board-description-select-compact/spec.md#requirement-a-description-select-is-as-wide-as-its-choice */
+   @spec openspec/specs/board-description-select-compact/spec.md#requirement-a-description-select-is-as-wide-as-its-choice */
 .cn-look-board .cn-dashboard-page__description:not(.cn-look-nextcloud *) .v-select.select.cn-dashboard-page__description-select {
 	min-width: 0;
 	width: auto;
