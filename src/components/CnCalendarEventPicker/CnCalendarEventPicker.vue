@@ -15,7 +15,7 @@
   NcModal, never inlined into the parent.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		size="normal"
 		:name="title"
 		@closing="onClose">
@@ -25,7 +25,7 @@
 				<p class="cn-calendar-event-picker__instructions">
 					{{ pickCalendarLabel }}
 				</p>
-				<NcLoadingIcon v-if="loadingCalendars" :size="32" />
+				<NcLoadingIcon v-if="loadingCalendars" :size="32" :name="t('nextcloud-vue', 'Loading …')" />
 				<div v-else-if="errorCalendars" class="cn-calendar-event-picker__banner cn-calendar-event-picker__banner--error" role="alert">
 					{{ errorCalendars }}
 				</div>
@@ -68,7 +68,7 @@
 					:label="filterLabel"
 					class="cn-calendar-event-picker__filter" />
 
-				<NcLoadingIcon v-if="loadingEvents" :size="32" />
+				<NcLoadingIcon v-if="loadingEvents" :size="32" :name="t('nextcloud-vue', 'Loading …')" />
 				<div v-else-if="errorEvents" class="cn-calendar-event-picker__banner cn-calendar-event-picker__banner--error" role="alert">
 					{{ errorEvents }}
 				</div>
@@ -112,13 +112,14 @@
 				{{ confirmLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 import ChevronLeft from 'vue-material-design-icons/ChevronLeft.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { userLocale } from '../../utils/userLocale.js'
 
@@ -132,7 +133,7 @@ export default {
 	name: 'CnCalendarEventPicker',
 
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcTextField,
 		NcLoadingIcon,

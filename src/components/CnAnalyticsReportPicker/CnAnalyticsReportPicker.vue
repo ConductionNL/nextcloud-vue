@@ -27,7 +27,7 @@
   SPDX-FileCopyrightText: 2026 Conduction B.V.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		data-testid="cn-analytics-report-picker"
@@ -44,7 +44,7 @@
 				class="cn-analytics-report-picker__search"
 				@update:modelValue="onSearch" />
 
-			<NcLoadingIcon v-if="loading" />
+			<NcLoadingIcon v-if="loading" :name="t('nextcloud-vue', 'Loading …')" />
 			<NcEmptyContent
 				v-else-if="visibleReports.length === 0"
 				:name="t('nextcloud-vue', 'No reports available')"
@@ -74,7 +74,7 @@
 		</div>
 
 		<template #actions>
-			<NcButton @click="onClose">
+			<NcButton data-cn-dialog-cancel @click="onClose">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -84,7 +84,7 @@
 				{{ t('nextcloud-vue', 'Link report') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -98,15 +98,16 @@
  * @see ADR-019 (pluggable integrations) and ADR-022 (sidebar tabs)
  */
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import ChartBar from 'vue-material-design-icons/ChartBar.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { userLocale } from '../../utils/userLocale.js'
 
 export default {
 	name: 'CnAnalyticsReportPicker',
 
-	components: { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField, ChartBar },
+	components: { NcButton, CnDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField, ChartBar },
 
 	props: {
 		/** Base API URL for OR. */

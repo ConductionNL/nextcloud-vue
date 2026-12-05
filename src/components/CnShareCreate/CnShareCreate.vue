@@ -29,7 +29,7 @@
   SPDX-FileCopyrightText: 2026 Conduction B.V.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		data-testid="cn-share-create"
@@ -122,7 +122,7 @@
 		</form>
 
 		<template #actions>
-			<NcButton @click="onClose">
+			<NcButton data-cn-dialog-cancel @click="onClose">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -133,7 +133,7 @@
 				{{ t('nextcloud-vue', 'Create share') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -147,7 +147,8 @@
  * @see ADR-019 (pluggable integrations) and ADR-004 (modal isolation)
  */
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 
 // NC core share-type constants (OCP\Share\IShare::TYPE_*).
 const SHARE_TYPE_USER = 0
@@ -167,7 +168,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export default {
 	name: 'CnShareCreate',
 
-	components: { NcButton, NcCheckboxRadioSwitch, NcDialog, NcNoteCard, NcSelect, NcTextField },
+	components: { NcButton, NcCheckboxRadioSwitch, CnDialog, NcNoteCard, NcSelect, NcTextField },
 
 	props: {
 		/** Pre-translated dialog title. */
