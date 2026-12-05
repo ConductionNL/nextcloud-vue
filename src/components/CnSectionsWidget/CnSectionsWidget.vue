@@ -112,7 +112,7 @@ let instanceCounter = 0
  * children share one cell, so an object list in a section renders every
  * fetched row (`content.fit: false`) unless its definition says otherwise.
  *
- * @spec openspec/changes/abstract-sections-widget/specs/sections-widget/spec.md
+ * @spec openspec/specs/sections-widget/spec.md
  */
 export default {
 	name: 'CnSectionsWidget',
@@ -294,7 +294,7 @@ export default {
 		 * dropped (with a development warning for an unknown id).
 		 *
 		 * @return {Array<{key: string, title: string, description: string, column: string, widget: object}>}
-		 * @spec openspec/changes/abstract-sections-widget/specs/sections-widget/spec.md#requirement-a-sections-widget-stacks-configured-widgets-under-headings
+		 * @spec openspec/specs/sections-widget/spec.md#requirement-a-sections-widget-stacks-configured-widgets-under-headings
 		 */
 		sections() {
 			const raw = Array.isArray(this.content?.sections) ? this.content.sections : []
@@ -367,7 +367,7 @@ export default {
 		 * The columns to draw, each with its sections in order.
 		 *
 		 * @return {Array<{id: string, sections: Array<object>}>}
-		 * @spec openspec/changes/abstract-sections-widget/specs/sections-widget/spec.md#requirement-a-sections-widget-can-draw-cards-in-a-main-and-a-side-column
+		 * @spec openspec/specs/sections-widget/spec.md#requirement-a-sections-widget-can-draw-cards-in-a-main-and-a-side-column
 		 */
 		columns() {
 			if (!this.twoColumn) {
@@ -464,7 +464,7 @@ export default {
 		 *
 		 * @param {string} key The section key.
 		 * @return {boolean}
-		 * @spec openspec/changes/abstract-sections-widget/specs/sections-widget/spec.md#requirement-a-section-whose-widget-draws-nothing-stays-silent
+		 * @spec openspec/specs/sections-widget/spec.md#requirement-a-section-whose-widget-draws-nothing-stays-silent
 		 */
 		isShown(key) {
 			return !this.hideEmpty || this.filled[key] === true

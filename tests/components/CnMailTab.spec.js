@@ -97,7 +97,7 @@ describe('CnMailTab', () => {
 			return wrapper
 		}
 
-		// @spec openspec/changes/mail-tab-template-preselect/specs/mail-tab-template-preselect/spec.md#requirement-the-mail-tab-can-preselect-a-template
+		// @spec openspec/changes/archive/2026-12-05-mail-tab-template-preselect/specs/mail-tab-template-preselect/spec.md#requirement-the-mail-tab-can-preselect-a-template
 		it('selects nothing without a rule', async () => {
 			const wrapper = await mountWith(undefined)
 			expect(wrapper.vm.selectedTemplate).toBe(null)

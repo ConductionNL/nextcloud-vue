@@ -436,6 +436,7 @@ import { clearAnonymousDrafts, draftIndicatorText, draftKey, formDraftMixin, rea
 import { normalizeLook } from '../../composables/useLook.js'
 import { cnSelectAria } from '../../directives/cnSelectAria.js'
 import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
+import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
@@ -608,6 +609,16 @@ export default {
 
 		/** Form fields. Each MUST conform to the `formField` $def. */
 		fields: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
+		 * Extra required field keys from the host, merged with each field's own
+		 * `validation.required` for marking and checking.
+		 * @type {string[]}
+		 */
+		requiredFields: {
 			type: Array,
 			default: () => [],
 		},
@@ -1353,7 +1364,48 @@ export default {
 		 * @return {boolean} True for a required field.
 		 */
 		isFieldRequired(field) {
-			return !!(field && ((field.validation && field.validation.required) || field.required === true))
+			return !!(field && ((field.validation && field.validation.required) || field.required === true || this.requiredWhenHolds(field)))
+		},
+
+		/**
+		 * Whether the host requires the field (`requiredFields`).
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {boolean} True when its key is listed.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
+		 */
+		hostRequires(field) {
+			return !!(field && Array.isArray(this.requiredFields) && this.requiredFields.includes(field.key))
+		},
+
+		/**
+		 * Whether a field is required beyond its own `validation.required`: the
+		 * host lists it in `requiredFields`, or its `requiredWhen` holds.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {boolean} True while the field is required by the host or another field's value.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
+		 */
+		requiredWhenHolds(field) {
+			if (this.hostRequires(field)) {
+				return true
+			}
+			return !!(field && field.requiredWhen && conditionHolds(field.requiredWhen, this.formData, field.key))
+		},
+
+		/**
+		 * The field as validation sees it: `validation.required` set while its
+		 * `requiredWhen` holds, so the check refuses an empty value.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {object} The field, or a copy carrying the required flag.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
+		 */
+		withConditionalRequired(field) {
+			if (!this.requiredWhenHolds(field)) {
+				return field
+			}
+			return { ...field, validation: { ...(field.validation || {}), required: true } }
 		},
 
 		/**
@@ -1639,7 +1691,7 @@ export default {
 				const value = field.type === 'location' && field.latField && field.lngField
 					? (typeof this.formData[field.latField] === 'number' && typeof this.formData[field.lngField] === 'number' ? { lat: this.formData[field.latField], lng: this.formData[field.lngField] } : null)
 					: this.formData[field.key]
-				const message = validateFieldValue(field, value, this.resolveLabel)
+				const message = validateFieldValue(this.withConditionalRequired(field), value, this.resolveLabel)
 				if (message) {
 					this.fieldErrors[field.key] = message
 					invalidKeys.push(field.key)

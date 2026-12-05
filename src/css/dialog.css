@@ -83,7 +83,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 /* The user settings dialog (CnUserSettingsDialog, DqPersoonlijkeInstellingen
    board): the frame takes the navigation's tint and the body fills it edge
    to edge; the white pane and the navigation are drawn by the component.
-   @spec openspec/changes/user-settings-dialog-dq-board/specs/user-settings-dialog-dq-board/spec.md#requirement-the-user-settings-dialog-follows-the-dq-board */
+   @spec openspec/specs/user-settings-dialog/spec.md#requirement-the-user-settings-dialog-follows-the-dq-board */
 .modal-mask.cn-dialog-board.cn-user-settings-dialog .modal-wrapper .modal-container {
 	overflow: hidden;
 	background: var(--color-primary-element-light);

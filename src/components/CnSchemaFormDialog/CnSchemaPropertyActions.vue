@@ -75,6 +75,40 @@
 			@update:modelValue="updateFacetConfigField(propertyKey, property, 'order', $event)" />
 
 		<NcActionSeparator />
+		<template v-for="condition in conditionAnnotations" :key="condition.annotation">
+			<NcActionCaption :name="condition.label" />
+			<NcActionInput
+				type="multiselect"
+				:modelValue="conditionFieldOption(condition.annotation)"
+				:options="conditionFieldOptions"
+				:inputLabel="t('nextcloud-vue', '{condition}: property', { condition: condition.label })"
+				:label="t('nextcloud-vue', 'Property')"
+				@update:modelValue="updateCondition(propertyKey, condition.annotation, 'field', $event)" />
+			<template v-if="propertyCondition(condition.annotation)">
+				<NcActionInput
+					type="multiselect"
+					:modelValue="conditionOperatorOption(condition.annotation)"
+					:options="conditionOperatorOptions"
+					:inputLabel="t('nextcloud-vue', '{condition}: operator', { condition: condition.label })"
+					:label="t('nextcloud-vue', 'Operator')"
+					@update:modelValue="updateCondition(propertyKey, condition.annotation, 'op', $event)" />
+				<NcActionInput
+					v-if="!conditionTakesNoValue(condition.annotation)"
+					:modelValue="conditionValue(condition.annotation)"
+					:label="t('nextcloud-vue', 'Value')"
+					@update:modelValue="updateCondition(propertyKey, condition.annotation, 'value', $event)" />
+				<NcActionButton
+					:aria-label="t('nextcloud-vue', 'Clear {condition}', { condition: condition.label })"
+					@click="clearCondition(propertyKey, condition.annotation)">
+					<template #icon>
+						<Close :size="16" />
+					</template>
+					{{ t('nextcloud-vue', 'Clear condition') }}
+				</NcActionButton>
+			</template>
+		</template>
+
+		<NcActionSeparator />
 		<NcActionCaption :name="t('nextcloud-vue', 'Properties')" />
 		<NcActionInput
 			:modelValue="property.title || ''"
@@ -607,6 +641,46 @@ export default {
 			return this.schemaItem
 		},
 
+		/**
+		 * The two conditions an administrator sets on a property (Show when,
+		 * Required when) and the annotation each writes.
+		 *
+		 * @return {Array<{annotation: string, label: string}>} The conditions.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code
+		 */
+		conditionAnnotations() {
+			return [
+				{ annotation: 'x-openregister-visible-when', label: t('nextcloud-vue', 'Show when') },
+				{ annotation: 'x-openregister-required-when', label: t('nextcloud-vue', 'Required when') },
+			]
+		},
+
+		/**
+		 * The other properties of the schema a condition can read.
+		 *
+		 * @return {Array<{id: string, label: string}>} The options.
+		 */
+		conditionFieldOptions() {
+			const properties = (this.schema && this.schema.properties) || {}
+			return Object.keys(properties)
+				.filter((key) => key !== this.propertyKey)
+				.map((key) => ({ id: key, label: (properties[key] && properties[key].title) || key }))
+		},
+
+		/**
+		 * The comparisons a condition offers.
+		 *
+		 * @return {Array<{id: string, label: string}>} The options.
+		 */
+		conditionOperatorOptions() {
+			return [
+				{ id: 'eq', label: t('nextcloud-vue', 'equals') },
+				{ id: 'neq', label: t('nextcloud-vue', 'does not equal') },
+				{ id: 'empty', label: t('nextcloud-vue', 'is empty') },
+				{ id: 'notEmpty', label: t('nextcloud-vue', 'is not empty') },
+			]
+		},
+
 		objectHandlingOptions() {
 			return [
 				{ id: 'nested-object', label: t('nextcloud-vue', 'Nested object') },
@@ -684,6 +758,112 @@ export default {
 		},
 
 		// --- Property setting updates ---
+
+		/**
+		 * The condition annotation on this property, or null.
+		 *
+		 * @param {string} annotation `x-openregister-visible-when` or `x-openregister-required-when`.
+		 * @return {object|null} The condition.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code
+		 */
+		propertyCondition(annotation) {
+			const cond = this.property && this.property[annotation]
+			return cond && typeof cond === 'object' && !Array.isArray(cond) ? cond : null
+		},
+
+		/**
+		 * The selected property of a condition, as the select shows it (its
+		 * title). NcActionInput takes a string here; a pick emits the option.
+		 *
+		 * @param {string} annotation The annotation.
+		 * @return {string} The label, or '' when none is set.
+		 */
+		conditionFieldOption(annotation) {
+			const cond = this.propertyCondition(annotation)
+			if (!cond) {
+				return ''
+			}
+			const option = this.conditionFieldOptions.find((o) => o.id === cond.field)
+			return option ? option.label : String(cond.field || '')
+		},
+
+		/**
+		 * The selected operator of a condition, as the select shows it.
+		 *
+		 * @param {string} annotation The annotation.
+		 * @return {string} The label.
+		 */
+		conditionOperatorOption(annotation) {
+			const cond = this.propertyCondition(annotation)
+			const op = (cond && cond.op) || 'eq'
+			const option = this.conditionOperatorOptions.find((o) => o.id === op)
+			return option ? option.label : op
+		},
+
+		/**
+		 * Whether the condition's operator compares without a value.
+		 *
+		 * @param {string} annotation The annotation.
+		 * @return {boolean} True for empty / not empty.
+		 */
+		conditionTakesNoValue(annotation) {
+			const cond = this.propertyCondition(annotation)
+			return !!cond && (cond.op === 'empty' || cond.op === 'notEmpty')
+		},
+
+		/**
+		 * The condition's value as text for the input.
+		 *
+		 * @param {string} annotation The annotation.
+		 * @return {string} The value.
+		 */
+		conditionValue(annotation) {
+			const cond = this.propertyCondition(annotation)
+			return cond && cond.value !== undefined && cond.value !== null ? String(cond.value) : ''
+		},
+
+		/**
+		 * Write one part of a condition annotation (`{ field, op, value }`).
+		 * Picking no property removes the annotation.
+		 *
+		 * @param {string} key The property key.
+		 * @param {string} annotation The annotation.
+		 * @param {'field'|'op'|'value'} part The part to set.
+		 * @param {unknown} picked The picked option or typed value.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code
+		 */
+		updateCondition(key, annotation, part, picked) {
+			if (isPrototypeKey(key) || !this.schema.properties[key]) {
+				return
+			}
+			const value = picked && typeof picked === 'object' && Object.hasOwn(picked, 'id') ? picked.id : picked
+			if (part === 'field' && (value === null || value === undefined || value === '')) {
+				this.clearCondition(key, annotation)
+				return
+			}
+			const current = this.schema.properties[key][annotation]
+			const next = current && typeof current === 'object' ? { ...current } : { field: '', op: 'eq', value: '' }
+			next[part] = value
+			if (part === 'op' && (value === 'empty' || value === 'notEmpty')) {
+				delete next.value
+			}
+			// A new object on an existing key, so the change is reactive.
+			this.schema.properties[key] = { ...this.schema.properties[key], [annotation]: next }
+		},
+
+		/**
+		 * Remove a condition annotation from the property.
+		 *
+		 * @param {string} key The property key.
+		 * @param {string} annotation The annotation.
+		 */
+		clearCondition(key, annotation) {
+			if (isPrototypeKey(key) || !this.schema.properties[key]) {
+				return
+			}
+			const { [annotation]: _removed, ...rest } = this.schema.properties[key]
+			this.schema.properties[key] = rest
+		},
 
 		updatePropertySetting(key, setting, value) {
 			if (isPrototypeKey(key) || isPrototypeKey(setting)) {

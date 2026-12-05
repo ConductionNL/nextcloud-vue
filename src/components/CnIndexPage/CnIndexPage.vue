@@ -749,6 +749,7 @@
 				:excludeFields="rowFormTarget ? [] : excludeFields"
 				:includeFields="rowFormTarget ? null : includeFields"
 				:fieldOverrides="rowFormTarget ? {} : fieldOverrides"
+				:requiredFields="rowFormTarget ? [] : formRequiredFields"
 				:nameField="massActionNameField"
 				:size="formSize"
 				:columns="formColumns"
@@ -2126,7 +2127,7 @@ function boundsAsRanges(params) {
  *
  * @param {object} vm The index page.
  * @return {boolean}
- * @spec openspec/changes/tasks-source-sorts-on-server/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
+ * @spec openspec/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
  */
 function namedSourceSorts(vm) {
 	return Boolean(vm.isNamedSource && vm.namedSource
@@ -4504,6 +4505,18 @@ export default {
 			default: () => ({}),
 		},
 
+		/**
+		 * Extra required field keys for the built-in form dialog: a list, or a
+		 * map from schema slug (or id) to a list, for a host whose rules differ
+		 * per schema. Merged with the schema's `required`; the server stays the
+		 * enforcement. Maps to manifest `config.requiredFields`.
+		 * @type {string[]|Object<string, string[]>}
+		 */
+		requiredFields: {
+			type: [Array, Object],
+			default: null,
+		},
+
 		/** Whether to show the Cards/Table view toggle in the actions bar */
 		showViewToggle: {
 			type: Boolean,
@@ -5715,6 +5728,26 @@ export default {
 
 	computed: {
 		/**
+		 * The `requiredFields` for the form's schema: the list as given, or the
+		 * entry of a per-schema map under the schema's slug or id.
+		 *
+		 * @return {string[]} The extra required keys.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
+		 */
+		formRequiredFields() {
+			const given = this.requiredFields
+			if (Array.isArray(given)) {
+				return given
+			}
+			if (!given || typeof given !== 'object') {
+				return []
+			}
+			const schema = this.formSchema || {}
+			const entry = given[schema.slug] || given[schema.id]
+			return Array.isArray(entry) ? entry : []
+		},
+
+		/**
 		 * The segment switch's entries (`segmentFilters`) with their labels
 		 * in the host's translation; empty draws no switch.
 		 *
@@ -5802,7 +5835,7 @@ export default {
 		 * strip entries of type `object-action`.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
 		 */
 		objectBulkEntries() {
 			if (this.actionsFrom !== 'openregister') {
@@ -10093,7 +10126,7 @@ export default {
 		 * through the app's translate. A tab without one (an "All" tab) adds no
 		 * chip. The chip carries the tab's index so removing it can deselect it.
 		 *
-		 * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
 		 * @return {Array<{key: string, label: string, quickFilterIndex: number}>}
 		 */
 		quickFilterActiveChips() {
@@ -10114,7 +10147,7 @@ export default {
 		 * and that no reference column resolves already: one spec each, with the
 		 * referenced register and schema off the page schema's `$ref`.
 		 *
-		 * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
 		 * @return {Array<{key: string, labelField: string, register: string, schema: string}>}
 		 */
 		activeFilterRefSpecs() {
@@ -11601,7 +11634,7 @@ export default {
 		 * Read the bulk-surface actions OpenRegister offers for this schema.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
 		 */
 		async loadObjectBulkActions() {
 			if (this.actionsFrom !== 'openregister' || !this.copyRegisterSlug || !this.copySchemaSlug) {
@@ -11618,7 +11651,7 @@ export default {
 		 * @param {object} entry The bulk entry (`action`, `inputs?`).
 		 * @param {Array<string>} ids The selected ids.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
 		 */
 		async runBulkObjectAction(entry, ids) {
 			if (!entry.action || ids.length === 0) {
@@ -14157,7 +14190,7 @@ export default {
 		 *
 		 * @param {number} index The tab index the chip stands for.
 		 * @return {void}
-		 * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
 		 */
 		deselectQuickFilterChip(index) {
 			if (this.quickFilterMultiple) {
@@ -14185,7 +14218,7 @@ export default {
 		 * @param {string} key The filter key.
 		 * @param {unknown} value One value of that filter.
 		 * @return {string} The label.
-		 * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
 		 * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-page-names-its-filters
 		 */
 		/**

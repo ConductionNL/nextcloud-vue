@@ -584,7 +584,7 @@ export default {
 		 * Keep a pick that is still in the list; otherwise select what `templates.preselect` picks.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/mail-tab-template-preselect/specs/mail-tab-template-preselect/spec.md#requirement-the-mail-tab-can-preselect-a-template
+		 * @spec openspec/changes/archive/2026-12-05-mail-tab-template-preselect/specs/mail-tab-template-preselect/spec.md#requirement-the-mail-tab-can-preselect-a-template
 		 */
 		applyPreselect() {
 			const idField = this.templateIdField

@@ -802,7 +802,7 @@ export default {
 		 * @param {object} tour The tour definition.
 		 * @param {string} [routeName] The current route name.
 		 * @return {boolean} True when the tour may open on this route.
-		 * @spec openspec/changes/a-tour-starts-on-the-pages-it-names/specs/walkthrough/spec.md
+		 * @spec openspec/specs/walkthrough/spec.md
 		 */
 		routeMatchesTour(tour, routeName) {
 			// A tour that names where it starts (`startOn`) opens only there.

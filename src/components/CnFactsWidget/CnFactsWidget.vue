@@ -1894,7 +1894,7 @@ export default {
 		 * @param {object} record The record shown.
 		 * @param {object} field The entry.
 		 * @return {string}
-		 * @spec openspec/changes/facts-label-from-path/specs/facts-widget/spec.md#requirement-a-facts-row-can-take-its-label-from-the-record-or-its-context
+		 * @spec openspec/changes/archive/2026-12-05-facts-label-from-path/specs/facts-widget/spec.md#requirement-a-facts-row-can-take-its-label-from-the-record-or-its-context
 		 */
 		labelOf(record, field) {
 			if (typeof field.labelPath === 'string' && field.labelPath !== '') {

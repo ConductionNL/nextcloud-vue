@@ -102,7 +102,7 @@ const LEGACY_DESIGN_KEY = Symbol.for('NcAppSettingsDialog:legacy')
  * dialog instead of `NcAppSettingsDialog` under the board look.
  *
  * @spec openspec/changes/user-settings-board-dialog/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
- * @spec openspec/changes/user-settings-dialog-dq-board/specs/user-settings-dialog-dq-board/spec.md#requirement-the-user-settings-dialog-follows-the-dq-board
+ * @spec openspec/specs/user-settings-dialog/spec.md#requirement-the-user-settings-dialog-follows-the-dq-board
  *
  * @event update:open Emitted with `false` when the dialog closes.
  */

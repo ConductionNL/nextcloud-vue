@@ -12,8 +12,10 @@
   - The old condition shapes translate to the local predicate and every existing `fieldCondition` test still passes
   - A field hidden in the dialog is left out of the payload
   - Verify: jest
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq (overflow): `conditionHolds` decides `{ field, op, value }` through `evaluateVisibleWhenLocal`; the old shapes keep their own branch (no translation needed, every existing test green); `CnFormDialog.fieldVisible` now calls `shouldShow`, so `visibleFields` and `pruneHiddenFields` share one predicate.
+- [x] Test
+  tests/utils/schemaConditions.spec.js, tests/components/CnFormDialogConditions.spec.js (hidden category dropped by `updateField`); CnFormDialog*, CnFormSmallFeatures and tests/utils suites green.
 
 ### Task 2: Visible-when and required-when from the schema
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value`
@@ -22,11 +24,14 @@
   - `fieldsFromSchema` emits `visibleWhen` and `requiredWhen`; an `endpoint` or `source` from a schema is ignored with a warning
   - Required-when blocks sending while its condition holds, naming the field
   - Verify: jest; mutation check: dropping the schema mapping reddens the complaint scenario
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  `schemaConditionsOf` in `src/utils/schema.js` emits `visibleWhen` / `requiredWhen` only when declared; endpoint/source dropped with a warning (`isLocallyDecidableVisibleWhen`). CnFormPage: `isFieldRequired` and validation follow `requiredWhen` (`withConditionalRequired`).
+- [x] Test
+  jest: complaint scenario in both forms. Mutation check: removing `...schemaConditionsOf(prop, key)` reddens 5 of the 11 new tests (seen this run).
 
 ### Task 3: Dependent values
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values`
+  > 5 Dec, hermiq: the CnFormDialog half already exists (change form-dependent-values, `dependentValuesOf`, tests/components/CnFormDialogDependentValues.spec.js green). Open: the CnFormPage half.
 - **files**: `src/components/CnFormDialog/CnFormDialog.vue`, `src/components/CnFormPage/CnFormPage.vue`, `tests/components/CnFormDialogDependentValues.spec.js`
 - **acceptance_criteria**:
   - Options narrow to the `allowed` row; no row offers everything; a stale value is cleared
@@ -40,8 +45,10 @@
 - **acceptance_criteria**:
   - `requiredFields` merges with `required` for marking and checking; `CnIndexPage` forwards `config.requiredFields`
   - Verify: jest; `npm run build:validators`
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq: `requiredFields` prop on CnFormDialog (marks `required`, survives a `requiredWhen` that does not hold), CnFormPage (`hostRequires` in `isFieldRequired` and validation) and CnIndexPage (`formRequiredFields`: a list, or a map keyed by schema slug or id); `config.requiredFields` in the v2 manifest schema.
+- [x] Test
+  tests/components/CnFormDialogRequiredFields.spec.js 6 green incl. validateManifestV2 accepting list and map and refusing a string; `npm run build:validators` regenerates the (gitignored) compiled validator; mutation check: dropping the dialog mapping reddens the cost-centre test (seen).
 
 ### Task 5: Refusals under their fields
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-rule-refusal-lands-under-the-fields-it-names`
@@ -49,8 +56,10 @@
 - **acceptance_criteria**:
   - Entries with `properties` and `message` become field errors on each named property; others stay form-level
   - Verify: jest with a recorded OpenRegister refusal body
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  `ruleRefusals` in `src/utils/errors.js`; `parseResponseError` maps entries with `properties` + `message` to a field map, entries naming none become the form message.
+- [x] Test
+  tests/utils/errorsRuleRefusals.spec.js (recorded refusal shape from OpenRegister `AdministeredValidations`: severity, properties, message).
 
 ### Task 6: Show when and Required when in the schema editor
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code`
@@ -59,17 +68,21 @@
   - Picking a property, operator and value writes the annotation; clearing removes the key
   - The controls carry `inputLabel` (hydra NcSelect gate)
   - Verify: jest; `npm run check:a11y`
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq: CnSchemaPropertyActions gains Show when / Required when (property select over the other properties by title, operator equals / does not equal / is empty / is not empty, value input, Clear condition); writes `x-openregister-visible-when` / `x-openregister-required-when` as `{ field, op, value }` (value dropped for empty / not empty); clearing the property or Clear removes the key. nl strings added.
+- [x] Test
+  tests/components/CnSchemaPropertyConditions.spec.js 4 green: annotation written and read back by fieldsFromSchema, value dropped for notEmpty, clear removes the key, every condition select carries `inputLabel`. Mutation (writing under another key) reddens 3 of 4 (seen). l10n catalogue tests green. `npm run check:a11y` not run for this dialog (no CnSchemaFormDialog a11y spec yet; the inputLabel gate is asserted in jest).
 
 ### Task 7: Root export and docs
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-the-local-predicate-is-exported-from-the-package-root`
+  > Test open (5 Dec, hermiq): `npm run check:docs` green (275/275 utilities); `check:public-safe` and `check:docs-fresh` not run yet; no rootExports test added yet.
 - **files**: `src/index.js`, `tests/packaging/rootExports.spec.js`, `docs/components/cn-form-dialog.md`, `docs/components/cn-form-page.md`
 - **acceptance_criteria**:
   - The root entry exports the two functions
   - Docs name both annotations, dependent values, `requiredFields`, and that enforcement of required-when is OpenRegister's
   - Verify: jest; `npm run check:public-safe`; `npm run check:docs`, `npm run check:docs-fresh`
-- [ ] Implement
+- [x] Implement
+  Root export of `evaluateVisibleWhenLocal` and `isLocallyDecidableVisibleWhen`; docs: cn-form-dialog "Conditions from the schema", cn-form-page requiredWhen, two utility pages.
 - [ ] Test
 
 ## Cross-project
