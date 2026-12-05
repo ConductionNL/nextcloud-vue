@@ -86,7 +86,7 @@ list SHALL NOT be offered.
 
 ### Requirement: One outcome panel renders every bulk job
 
-`CnBulkJobOutcome` SHALL render a bulk job envelope with its applied,
+`CnBulkJobProgress` SHALL render a bulk job envelope with its applied,
 skipped and refused counts, progress while the job runs, and the per-row
 outcome with its reason and a link to the row. A row refused for access
 SHALL show as refused, not as skipped.

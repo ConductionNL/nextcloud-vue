@@ -3919,7 +3919,14 @@
     "Changed {date}": "Gewijzigd {date}",
     "Can edit": "Mag bewerken",
     "Can view": "Mag bekijken",
-    "Text when nothing is shared": "Tekst als er niets met je gedeeld is"
+    "Text when nothing is shared": "Tekst als er niets met je gedeeld is",
+    "Change a field": "Een veld wijzigen",
+    "Run a step": "Een stap uitvoeren",
+    "Clear this field on every selected item": "Dit veld leegmaken op elk geselecteerd item",
+    "No step is available on the selected items.": "Op de geselecteerde items is geen stap beschikbaar.",
+    "The change could not be prepared.": "De wijziging kon niet worden voorbereid.",
+    "This instance changes at most {ceiling} items in one go, and this selection holds {count}. Nothing was changed.": "Deze omgeving wijzigt hooguit {ceiling} items in één keer, en deze selectie bevat er {count}. Er is niets gewijzigd.",
+    "{step} ({count} of {total})": "{step} ({count} van {total})"
   },
   "plurals": {
     "{count} member": [
@@ -4217,6 +4224,26 @@
     "%n more object": [
       "Nog %n object",
       "Nog %n objecten"
+    ],
+    "All %n matching item": [
+      "%n overeenkomend item",
+      "Alle %n overeenkomende items"
+    ],
+    "%n selected item": [
+      "%n geselecteerd item",
+      "%n geselecteerde items"
+    ],
+    "Select all %n matching": [
+      "Selecteer het %n overeenkomende",
+      "Selecteer alle %n overeenkomende"
+    ],
+    "Select only the %n on this page": [
+      "Alleen de %n op deze pagina selecteren",
+      "Alleen de %n op deze pagina selecteren"
+    ],
+    "All %n matching selected": [
+      "%n overeenkomend geselecteerd",
+      "Alle %n overeenkomende geselecteerd"
     ]
   }
 }

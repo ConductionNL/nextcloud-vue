@@ -252,7 +252,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 277,
+			"transitive": 278,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -429,7 +429,7 @@
 			"page": "cn-app-tiles-widget-form"
 		},
 		"CnAssignDialog": {
-			"direct": 3,
+			"direct": 2,
 			"transitive": 11,
 			"tier": "heavy",
 			"via": [
@@ -579,6 +579,58 @@
 				"CnSchemaFormDialog"
 			],
 			"page": "cn-buildiq-edit-button"
+		},
+		"CnBulkEditDialog": {
+			"direct": 0,
+			"transitive": 134,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAnalyticsReportPicker",
+				"CnAssignDialog",
+				"CnAuditTrailCard",
+				"CnBookmarkPicker",
+				"CnBulkJobProgress",
+				"CnCalendarEventCreate",
+				"CnCalendarEventPicker",
+				"CnCellRenderer",
+				"CnChildRecordsField",
+				"CnCollectivePageCreate",
+				"CnCollectivePagePicker",
+				"CnContactPicker",
+				"CnCospendCreate",
+				"CnCospendPicker",
+				"CnDataTable",
+				"CnDeckCardCreate",
+				"CnDeckCardPicker",
+				"CnEmailPicker",
+				"CnFilesBrowser",
+				"CnFilesCard",
+				"CnFkResolveCell",
+				"CnFlowOperationPicker",
+				"CnFormDialog",
+				"CnIndexPage",
+				"CnMapPoiPicker",
+				"CnNoteComposer",
+				"CnNotesCard",
+				"CnObjectSidebar",
+				"CnOpenProjectCreate",
+				"CnOpenProjectPicker",
+				"CnPartyPicker",
+				"CnPhotoAlbumPicker",
+				"CnPollPicker",
+				"CnResourceSelect",
+				"CnTagsCard",
+				"CnTalkRoomPicker",
+				"CnTasksCard",
+				"CnTemplateSelect",
+				"CnTimeTrackerCreate",
+				"CnTimeTrackerPicker",
+				"CnVersionHistory",
+				"CnXwikiPageCreate",
+				"CnXwikiPagePicker"
+			],
+			"page": "cn-bulk-edit-dialog"
 		},
 		"CnBulkJobProgress": {
 			"direct": 2,
@@ -1057,7 +1109,7 @@
 		},
 		"CnDashboardPage": {
 			"direct": 4,
-			"transitive": 252,
+			"transitive": 253,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1335,7 +1387,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 16,
-			"transitive": 251,
+			"transitive": 252,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2095,7 +2147,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 2,
-			"transitive": 249,
+			"transitive": 250,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2615,7 +2667,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 249,
+			"transitive": 250,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2738,7 +2790,7 @@
 		},
 		"CnIndexPage": {
 			"direct": 16,
-			"transitive": 244,
+			"transitive": 245,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -3296,7 +3348,7 @@
 		},
 		"CnLogsPage": {
 			"direct": 4,
-			"transitive": 143,
+			"transitive": 144,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4144,7 +4196,7 @@
 		},
 		"CnPageRenderer": {
 			"direct": 7,
-			"transitive": 269,
+			"transitive": 270,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4714,7 +4766,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 253,
+			"transitive": 254,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5310,7 +5362,7 @@
 			"transitive": 4,
 			"tier": "medium",
 			"via": [],
-			"page": null
+			"page": "cn-shared-with-me-widget"
 		},
 		"CnSharedWithMeWidgetForm": {
 			"direct": 0,
@@ -6289,7 +6341,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 249,
+			"transitive": 250,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",

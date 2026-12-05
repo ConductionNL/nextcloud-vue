@@ -101,6 +101,8 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `savedViewsScope` | String | `''` | Which pages share this page's saved views. By default a view is shared by every page over the same `register` and `schema` and shown on no other page, since a view is filters over one schema's fields. Set a name to share views across pages over different sources, or to keep two pages over one source apart. Written into the saved view's `query.scope` on save; views saved before scoping existed carry no scope and stay visible everywhere. |
 | `actionsFrom` | String | `''` | `openregister` adds to the selection strip every action OpenRegister offers on the bulk surface of this schema (`GET /api/object-actions/{register}/{schema}`, actions whose `surfaces` include `bulk`). Choosing one posts `{ ids, inputs }` to `/api/object-actions/{register}/{schema}/{action}` in one request; a `202` reads as queued. A manifest `bulkActions` entry with `type: "object-action"` and `action: "<key>"` runs the same way. |
 | `actionsInclude` | Array | `[]` | The action keys `actionsFrom` offers, in this order. Empty offers them all. |
+| `bulkEdit` | Object | `null` | `{ fields: ['status', 'theme'] }` adds **Change a field** to the selection strip: the user picks one of these properties, sets one value (or clears it) and applies it to every selected row as one previewed OpenRegister bulk job ([CnBulkEditDialog](./cn-bulk-edit-dialog.md)). Hidden when the instance's `/api/bulk-actions` lacks `openregister:set-properties` |
+| `bulkTransitions` | Boolean | `false` | Adds **Run a step** to the selection strip: the lifecycle actions the selected rows allow, each with how many rows allow it, run as one previewed bulk job. Hidden when the instance lacks `openregister:transition` |
 | `scan` | Object | `null` | Find a record by its code (`config.scan`): `{ enabled, field, onMatch?, formats? }`. A [scan field](./cn-scan-field.md) above the list reads a code from the camera or the keyboard and filters the list on `field` through the address. With `onMatch: "open"` a single match opens its record (as the View action does). No match says "No record has this code." |
 | `recordTemplates` | Boolean | `false` | Offer OpenRegister's record templates of this register and schema on the create form (`config.recordTemplates`): a "Start from a template" picker fills the form. See [CnFormDialog](./cn-form-dialog.md#starting-from-a-template). |
 | `deleteDialog` | Object | `null` | The words of the single-item delete dialog: `{ title?, message?, description? }`, each through the app's translate. `message` is the question (`{name}` is the item), `description` a muted line under it saying what else the delete removes. Unset keys keep the defaults. Manifest: `config.deleteDialog`. |
@@ -539,6 +541,7 @@ A manual order is stored against the person and the list, never onto the records
 
 | Event | Payload | Description |
 |-------|---------|-------------|
+| `bulk-edit-done` | the finished job | A built-in Change a field or Run a step job ran to its end; the list re-reads and the selection empties |
 | `add` | — | Add button clicked (backward compat) |
 | `create` | `formData` | Form dialog create confirmed. When store integration is active, payload is the saved object returned by the store. |
 | `edit` | `formData` | Form dialog edit confirmed. When store integration is active, payload is the saved object returned by the store. |
@@ -1668,3 +1671,23 @@ A `record-list` card after the list with `content.selects: true` makes each row 
 ## The side panel's title
 
 The side panel (inline or hoisted to CnAppRoot) is titled with the page title as the header shows it: a `{term}` in the title is filled, never drawn raw.
+
+
+## Bulk edits on the selection strip
+
+```json
+"config": {
+  "bulkEdit": { "fields": ["status", "theme"] },
+  "bulkTransitions": true
+}
+```
+
+`bulkEdit.fields` names the properties a user may change on many rows at once. The list is the page's to give: a field that is safe to set per row (an identifier, a date of birth) is rarely safe to set on forty. **Change a field** offers only these, with the same control the edit form uses for each.
+
+`bulkTransitions: true` offers **Run a step**. The steps are never declared on the page: they come from the selected rows (`available-actions`), each with how many rows allow it.
+
+Both run as one OpenRegister bulk job: previewed first ("38 will change, 2 are skipped, here is why"), then applied, with progress and a per-row outcome. Nothing is written until the user applies the preview. An action the instance does not list in `/api/bulk-actions` is not offered. `edit-field` and `run-step` are reserved strip ids; a `bulkActions` entry using either is dropped with a warning.
+
+### Select all matching
+
+On a self-fetched list with a bulk edit, once every row on the page is ticked and more rows match, the strip offers **Select all N matching**. The strip then reads "All N matching selected" with a way back to the page, and the job selects by the list's query (filters, search, quick filter and sort, without paging) instead of by ids. Changing a filter, the search or the quick filter empties the selection. A selection above the instance ceiling is refused with the ceiling and the count, and nothing is written.
