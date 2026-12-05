@@ -73,3 +73,30 @@ describe('a signature field stores an image', () => {
 		expect(r.props.typedFont).toBe('Caveat')
 	})
 })
+
+describe('a stored signature', () => {
+	it('shows the stored image with Sign again, then opens the pad', async () => {
+		const { mount } = await import('@vue/test-utils')
+		const CnSignatureCapture = (await import('../../src/components/CnSignatureCapture/CnSignatureCapture.vue')).default
+		const stored = 'data:image/png;base64,STORED'
+		const w = mount(CnSignatureCapture, { props: { value: stored, allowTyped: false } })
+		expect(w.find('.cn-signature-capture__stored-image').attributes('src')).toBe(stored)
+		expect(w.find('canvas').exists()).toBe(false)
+		await w.find('.cn-signature-capture__sign-again').trigger('click')
+		expect(w.find('.cn-signature-capture__stored-image').exists()).toBe(false)
+		expect(w.find('canvas').exists()).toBe(true)
+	})
+
+	it('keeps the pad when the value arrives after the field opened', async () => {
+		const { mount } = await import('@vue/test-utils')
+		const CnSignatureCapture = (await import('../../src/components/CnSignatureCapture/CnSignatureCapture.vue')).default
+		const w = mount(CnSignatureCapture, { props: { allowTyped: false } })
+		await w.setProps({ value: 'data:image/png;base64,JUSTDRAWN' })
+		expect(w.find('canvas').exists()).toBe(true)
+	})
+
+	it('hands the form value to the capture', () => {
+		const r = cnRenderFormField({ field: { key: 's', label: 'S', type: 'signature' }, value: 'data:image/png;base64,X', onInput: () => {} })
+		expect(r.props.value).toBe('data:image/png;base64,X')
+	})
+})

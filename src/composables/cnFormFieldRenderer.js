@@ -380,6 +380,7 @@ export function cnRenderFormField({ field, value, values, onInput, t, error, com
 				allowDrawn: field.allowDrawn !== false,
 				...(field.allowTyped === true && field.allowDrawn === false ? { initialMode: 'typed' } : {}),
 				...(typedFont ? { typedFont } : {}),
+				...(typeof value === 'string' && value !== '' ? { value } : {}),
 			},
 			listeners: {
 				change: (payload) => onInput(signatureValue(payload, typedFont)),
