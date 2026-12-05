@@ -90,6 +90,7 @@ export {
 	CnConditionGroupEditor,
 	CnConditionListEditor,
 	CnConfigurationCard,
+	CnConfigurationStore,
 	CnConflictResolveCard,
 	CnConnectionsPanel,
 	CnContactCasesWidget,
