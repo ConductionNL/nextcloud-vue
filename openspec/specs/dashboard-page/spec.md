@@ -567,6 +567,17 @@ A page filter with `control: "segmented"` SHALL render as a compact CnSegmentedC
 - **WHEN** the user presses Mediaan
 - **THEN** the matrix reads `phaseDays.median` from the same response, without a second request
 
+### Requirement: A dashboard card header action dispatches through the page
+
+A dashboard card's header action SHALL run through the page's provided action dispatcher when there is one, so an
+`open-modal` action opens the app's registry dialog, and SHALL dispatch with the page's router when there is none.
+
+#### Scenario: DqCatalogus
+
+- **GIVEN** the Marketplace card with `headerActions: [{ label: "Import", action: { type: "open-modal", target: "CaseTypeImportDialog" } }]`
+- **WHEN** the person clicks Importeren
+- **THEN** the case type import dialog opens
+
 ## Current Implementation Status
 
 **Fully implemented** in `src/components/CnDashboardPage/CnDashboardPage.vue` (390 lines).
