@@ -586,7 +586,7 @@ export default {
 		/**
 		 * The summary row, or null without one or before the record is known.
 		 *
-		 * @spec openspec/changes/action-dialog/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
 		 * @return {{title: string, meta: string, badge: string}|null}
 		 */
 		summary() {
@@ -623,7 +623,7 @@ export default {
 		/**
 		 * The checklist rows: label and detail from `labels` by id, else the item's own.
 		 *
-		 * @spec openspec/changes/action-dialog/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
 		 * @return {Array<{id: string, met: (boolean|null), label: string, detail: string}>}
 		 */
 		checklist() {
@@ -668,7 +668,7 @@ export default {
 		 * Whether the action may run: allowed, required items met, a reason
 		 * when one is needed, and nothing in flight.
 		 *
-		 * @spec openspec/changes/action-dialog/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
 		 * @return {boolean}
 		 */
 		canConfirm() {
@@ -1252,7 +1252,7 @@ export default {
 		 * Run the action once: post `confirm.request`, or dispatch
 		 * `confirm.action`, then show the done text and refresh the page.
 		 *
-		 * @spec openspec/changes/action-dialog/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
 		 * @return {Promise<void>}
 		 */
 		async confirm() {
