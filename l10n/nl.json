@@ -3955,7 +3955,17 @@
     "The signing key could not be loaded.": "De ondertekeningssleutel kon niet worden geladen.",
     "Without a credential you can search, but not publish.": "Zonder inloggegevens kun je zoeken, maar niet publiceren.",
     "You have no GitHub credential yet. Add one under Credentials to publish configuration.": "Je hebt nog geen GitHub-inloggegevens. Voeg ze toe onder Inloggegevens om configuratie te publiceren.",
-    "Your credentials could not be loaded.": "Je inloggegevens konden niet worden geladen."
+    "Your credentials could not be loaded.": "Je inloggegevens konden niet worden geladen.",
+    "Comments": "Reacties",
+    "Comments on {name}": "Reacties op {name}",
+    "Write a comment": "Schrijf een reactie",
+    "Post comment": "Reactie plaatsen",
+    "The comments could not be read": "De reacties konden niet worden gelezen",
+    "No comments yet": "Nog geen reacties",
+    "Delete comment": "Reactie verwijderen",
+    "The comment could not be saved": "De reactie kon niet worden opgeslagen",
+    "You cannot delete this comment": "Je kunt deze reactie niet verwijderen",
+    "The comment could not be deleted": "De reactie kon niet worden verwijderd"
   },
   "plurals": {
     "{count} member": [
@@ -4277,6 +4287,10 @@
     "%n job running": [
       "%n actie loopt",
       "%n acties lopen"
+    ],
+    "%n comment": [
+      "%n reactie",
+      "%n reacties"
     ]
   }
 }
