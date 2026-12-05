@@ -27,6 +27,13 @@ import { getCapabilities } from '@nextcloud/capabilities'
 import { trackedFetch } from './diagnostics.js'
 import { prefixUrl } from './headers.js'
 
+/**
+ * The longest a read waits for the frame its batch leaves in.
+ *
+ * @type {number}
+ */
+export const FRAME_WAIT_CAP_MS = 32
+
 let pending = null
 let served
 
@@ -131,6 +138,37 @@ function flush(batch) {
 }
 
 /**
+ * Run the flush once the reads of this frame are in.
+ *
+ * Widgets ask their schemas when their own earlier reads answer, and two
+ * answers that arrive together are still two tasks, so a same-task window
+ * catches one read each. The collection waits for the next animation frame
+ * (the reads would wait for the render anyway), and for a task when the page
+ * draws no frames (hidden, or no `requestAnimationFrame`); a timer bounds the
+ * wait when frames are throttled.
+ *
+ * @param {function(): void} run The flush.
+ * @return {void}
+ */
+function scheduleFlush(run) {
+	let ran = false
+	const once = () => {
+		if (!ran) {
+			ran = true
+			run()
+		}
+	}
+	const drawsFrames = typeof requestAnimationFrame === 'function'
+		&& !(typeof document !== 'undefined' && document.visibilityState === 'hidden')
+	if (!drawsFrames) {
+		setTimeout(once, 0)
+		return
+	}
+	requestAnimationFrame(once)
+	setTimeout(once, FRAME_WAIT_CAP_MS)
+}
+
+/**
  * Ask one schema read, sharing one request with the other schema reads asked in the same task.
  *
  * @param {{schema: string, register: (string|null), headers: object}} read The schema (id or slug), the register it is scoped to, and the headers its GET would send.
@@ -143,12 +181,30 @@ export function batchedSchemaRead(read) {
 	return new Promise((resolve) => {
 		if (pending === null) {
 			pending = []
-			setTimeout(() => {
+			scheduleFlush(() => {
 				const batch = pending
 				pending = null
 				flush(batch)
-			}, 0)
+			})
 		}
 		pending.push({ read: { schema: String(read.schema), register: read.register ? String(read.register) : null, headers: read.headers || {} }, resolve })
 	})
+}
+
+/**
+ * A schema from the batch when the batch answers it with a 2xx, else from the caller's own read.
+ *
+ * For a component that reads a schema with its own GET (CnObjectListWidget):
+ * every answer but a 2xx goes to that GET, so its errors stay the GET's errors.
+ *
+ * @param {{schema: string, register: (string|null), headers: object}} read The read, as for {@link batchedSchemaRead}.
+ * @param {function(): Promise<object|null>} ownRead The caller's own GET.
+ * @return {Promise<object|null>} The schema.
+ */
+export async function schemaFromBatchOr(read, ownRead) {
+	const batched = await batchedSchemaRead(read)
+	if (batched && batched.status >= 200 && batched.status < 300 && batched.data && typeof batched.data === 'object') {
+		return batched.data
+	}
+	return ownRead()
 }

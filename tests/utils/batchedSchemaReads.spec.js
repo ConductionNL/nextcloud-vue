@@ -14,7 +14,7 @@ jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + pa
 import { getCapabilities } from '@nextcloud/capabilities'
 import { createPinia, setActivePinia } from 'pinia'
 import { createObjectStore } from '../../src/store/useObjectStore.js'
-import { batchedSchemaRead, resetSchemaReadBatch, schemaReadBatchServed } from '../../src/utils/batchedSchemaReads.js'
+import { batchedSchemaRead, resetSchemaReadBatch, schemaFromBatchOr, schemaReadBatchServed } from '../../src/utils/batchedSchemaReads.js'
 
 const ok = (body) => ({ ok: true, status: 200, json: async () => body })
 const notFound = () => ({ ok: false, status: 404, statusText: 'Not Found', text: async () => '', json: async () => ({ error: 'Schema not found' }) })
@@ -173,5 +173,42 @@ describe('batchedSchemaReads', () => {
 		batchServed(true)
 		await expect(batchedSchemaRead({ schema: '', register: 'dossiq', headers: {} })).resolves.toBeUndefined()
 		expect(global.fetch).not.toHaveBeenCalled()
+	})
+	it('schemaFromBatchOr: two component reads share the batch, a non-2xx goes to the own read', async () => {
+		batchServed(true)
+		global.fetch.mockResolvedValue(ok({ results: [{ status: 200, data: caseSchema }, { status: 404, data: { error: 'Schema not found' } }] }))
+		const ownRead = jest.fn(async () => {
+			throw new Error('Request failed with status code 404')
+		})
+
+		const [a, b] = await Promise.allSettled([
+			schemaFromBatchOr({ schema: 'case', register: 'dossiq', headers: {} }, jest.fn()),
+			schemaFromBatchOr({ schema: 'ticket', register: 'pipelinq', headers: {} }, ownRead),
+		])
+
+		expect(a).toEqual({ status: 'fulfilled', value: caseSchema })
+		expect(b.status).toBe('rejected')
+		expect(ownRead).toHaveBeenCalledTimes(1)
+		expect(global.fetch).toHaveBeenCalledTimes(1)
+		expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ reads: [{ schema: 'case', register: 'dossiq' }, { schema: 'ticket', register: 'pipelinq' }] })
+	})
+
+	it('collects the reads of one frame, asked in different tasks', async () => {
+		batchServed(true)
+		const frames = []
+		global.requestAnimationFrame = (cb) => frames.push(cb)
+		global.fetch.mockResolvedValue(ok({ results: [{ status: 200, data: caseSchema }, { status: 200, data: taskSchema }] }))
+		try {
+			const first = batchedSchemaRead({ schema: 'case', register: 'dossiq', headers: {} })
+			await new Promise((resolve) => setTimeout(resolve, 0))
+			const second = batchedSchemaRead({ schema: 'task', register: 'dossiq', headers: {} })
+			frames.forEach((cb) => cb())
+
+			expect((await first).data).toEqual(caseSchema)
+			expect((await second).data).toEqual(taskSchema)
+			expect(global.fetch).toHaveBeenCalledTimes(1)
+		} finally {
+			delete global.requestAnimationFrame
+		}
 	})
 })

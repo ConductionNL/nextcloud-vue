@@ -449,11 +449,13 @@ import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/index.js'
 import { readSchemaShared } from '../../store/useObjectStore.js'
 import { actionLink, dispatchAction, hasActionTargetTokens } from '../../utils/actionsDispatcher.js'
+import { schemaFromBatchOr } from '../../utils/batchedSchemaReads.js'
 import { createConfirmationFor } from '../../utils/createConfirmation.js'
 import { dueStateForRow } from '../../utils/dueRule.js'
 import { fillCountLabel } from '../../utils/fillCountLabel.js'
 import { formatMoney } from '../../utils/formatMetric.js'
 import { headerFilterParams, nextHeaderFilters } from '../../utils/headerFilterState.js'
+import { buildHeaders } from '../../utils/headers.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
@@ -2868,8 +2870,13 @@ export default {
 			// Lists on one page that show the same schema share the read in flight
 			// (pipelinq's Sales dashboard read schemas/ticket three times at once),
 			// and so do the store's own schema reads (a form widget beside them).
-			return readSchemaShared(c.register || '', c.schema, () => axios.get(url, params ? { params } : undefined)
-				.then((res) => (res && res.data) || null))
+			// Schema reads of several lists asked in the same frame share one
+			// POST /api/schemas/reads when OpenRegister serves it; anything the
+			// batch does not answer with a 2xx goes out as this GET.
+			return readSchemaShared(c.register || '', c.schema, () => schemaFromBatchOr(
+				{ schema: c.schema, register: c.register || null, headers: buildHeaders() },
+				() => axios.get(url, params ? { params } : undefined).then((res) => (res && res.data) || null),
+			))
 		},
 
 		/**
