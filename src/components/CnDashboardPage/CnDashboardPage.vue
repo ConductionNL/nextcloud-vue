@@ -1541,7 +1541,7 @@ const withoutCreateByContent = new WeakMap()
  *
  * @param {object} content The widget content.
  * @return {object} The content without the Add footer.
- * @spec openspec/changes/widget-content-kept-between-renders/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
  */
 function withoutCreate(content) {
 	if (!content || typeof content !== 'object') {
@@ -5942,7 +5942,7 @@ export default {
 		 * object, so a widget keeps one content prop between renders.
 		 *
 		 * @spec openspec/changes/screens-dashboard-legacy-widgets/specs/dashboard-page/spec.md#requirement-a-board-dashboard-without-widget-actions-drops-the-add-footer
-		 * @spec openspec/changes/widget-content-kept-between-renders/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
 		 * @param {object} content The widget's stored content.
 		 * @return {object}
 		 */
@@ -6649,7 +6649,7 @@ export default {
 		 * kept object too); one that does not gets none, where an undeclared
 		 * listener would fall through as an attribute.
 		 *
-		 * @spec openspec/changes/widget-content-kept-between-renders/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
 		 * @param {object} item Layout placement entry.
 		 * @param {boolean} [reportsLoaded] Whether the renderer emits `loaded`.
 		 * @return {{header: function(object): void, loaded?: function(): void}} The listeners.

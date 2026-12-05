@@ -7,7 +7,7 @@
  * is kept per content object, so a page render does not hand the widget a
  * new `content` prop (and re-render it) when nothing in it changed.
  *
- * @spec openspec/changes/widget-content-kept-between-renders/tasks.md#task-1
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })
