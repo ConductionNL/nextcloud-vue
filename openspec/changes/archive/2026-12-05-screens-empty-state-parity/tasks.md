@@ -17,9 +17,9 @@
 ### Task 3: Only a drop zone is dashed
 - **spec_ref**: `openspec/changes/screens-empty-state-parity/specs/empty-state/spec.md#requirement-only-a-drop-zone-is-dashed`
 - **files**: `src/components/CnFileField/CnFileField.vue`, `src/components/CnFilesBrowser/CnFilesBrowser.vue`
-- [ ] Implement: drop zone values; no dashed empty state elsewhere
+- [x] Implement: drop zone values; no dashed empty state elsewhere
   - CnFilesBrowser done (5 Dec 2026): in the board look, an empty folder the user may change draws one dashed drop-zone button (`cn-files-browser__dropzone`: 2px dashed `--color-border-dark`, radius 12px, padding 22px, 28px Upload icon in `--color-primary-element`, `emptyLabel` 15px/700, `emptyHint` 14px grey) instead of the empty state; read-only folders and the Nextcloud look keep the empty state. No dashed empty state exists elsewhere.
-  - Open: CnFileField. It shows a dashed outline only while you drag over it, and has no resting zone with an icon, a line and a sentence. Its one hint ("Or drop files here.") covers only the sentence, and a heading line would be a new string in every l10n catalogue.
+  - CnFileField done (5 Dec 2026): in the board look a field that takes dropped files draws one dashed block (`cn-file-field__zone`, same values) around a 28px Upload icon, the line "Drop files here" (15px/700), the sentence "Or use the button below." (14px grey) and its buttons, in place of the "Or drop files here." hint. The label stays outside. Strings added to en and nl (the only catalogues that carry this field's strings). jest `CnFileFieldBoardDropZone.spec.js` 3 passed.
 - [x] Test: one block on an empty, writable files tab
   - jest `tests/components/CnFilesBrowserBoardDropZone.spec.js` (3 passed; removing the look guard turns one red), Playwright `e2e/screens-empty-state-drop-zone.e2e.js` on the files tab harness with `&look=board` (2 passed, 5 Dec 2026): computed 2px dashed, radius 12px, padding 22px, 28px icon, 15px/700 line, 14px hint, no second empty state; a read-only folder keeps the empty state.
 
