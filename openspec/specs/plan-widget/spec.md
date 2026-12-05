@@ -12,3 +12,13 @@ A plan row SHALL show its item's description under the name when it has one. In 
 
 #### Scenario: the case plan
 - **THEN** "Mijlpaal: verzoek compleet" reads at weight 500 over "bereikt op 4 okt", with a green "Bereikt" pill
+
+### Requirement: A plan card can carry a note beside its title
+
+The plan widget SHALL report `content.headerNote` (a string, translated through the app's translate) as the card
+header's note when it is set, and report no header otherwise.
+
+#### Scenario: the case plan's note
+- **GIVEN** a case plan card with `headerNote` "Milestones and parts of this case"
+- **THEN** the Zaakplan card's title row ends with "Mijlpalen en onderdelen van deze zaak"
+- **AND** no line is drawn under the title
