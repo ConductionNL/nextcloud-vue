@@ -1,6 +1,6 @@
 # active-filter-line-board-look Delta: screens-active-filter-line-parity
 
-**Status**: proposed
+**Status**: archived
 **Scope**: nextcloud-vue
 **OpenSpec changes**:
 
