@@ -6,7 +6,7 @@
  * columns, track height and radius, value weight. Each falls back to the
  * value the variant draws today.
  *
- * @spec openspec/changes/chart-bar-list-metrics-vars/specs/chart-bar-list-metrics-vars/spec.md
+ * @spec openspec/specs/chart-bar-list-metrics-vars/spec.md
  */
 import fs from 'fs'
 import path from 'path'

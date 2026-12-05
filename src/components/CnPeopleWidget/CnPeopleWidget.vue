@@ -528,7 +528,7 @@ export default {
 		 * (`content.highlightUsers`).
 		 *
 		 * @return {string[]}
-		 * @spec openspec/changes/people-widget-avatars/specs/people-widget/spec.md#requirement-the-people-widget-can-draw-a-row-of-initials
+		 * @spec openspec/specs/people-widget/spec.md#requirement-the-people-widget-can-draw-a-row-of-initials
 		 */
 		highlightUsers() {
 			const value = this.content && this.content.highlightUsers
@@ -831,7 +831,7 @@ export default {
 		 *
 		 * @param {object} user the user record.
 		 * @return {string}
-		 * @spec openspec/changes/people-widget-avatars/specs/people-widget/spec.md#requirement-the-people-widget-can-draw-a-row-of-initials
+		 * @spec openspec/specs/people-widget/spec.md#requirement-the-people-widget-can-draw-a-row-of-initials
 		 */
 		initialsOf(user) {
 			const words = String(user.displayName || user.uid || '').trim().split(/\s+/).filter(Boolean)
