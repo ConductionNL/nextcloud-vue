@@ -21,6 +21,13 @@
     "docsUrl": "openspec/specs/audit-trail/spec.md"
   },
   {
+    "slug": "board-side-lead-gaps",
+    "title": "Board side lead gaps",
+    "summary": "A board side card starts a stacked list or main contact as far under its title as the board draws it.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-side-lead-gaps/spec.md"
+  },
+  {
     "slug": "board-side-person-rows",
     "title": "Board side person rows",
     "summary": "A board side row with initials keeps them beside the text.",
