@@ -876,8 +876,9 @@ export default {
 				this.draft.config = parsed
 				this.jsonDrafts = {}
 				this.jsonErrors = {}
-			} catch {
-				this.advancedError = this.t('nextcloud-vue', 'Not valid JSON, so the configuration keeps its previous value.')
+			} catch (error) {
+				// Name the parse error, so the author can find the broken spot.
+				this.advancedError = this.t('nextcloud-vue', 'Not valid JSON ({error}), so the configuration keeps its previous value.', { error: error.message })
 			}
 		},
 

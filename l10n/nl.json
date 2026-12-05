@@ -2922,7 +2922,7 @@
     "Configuration (JSON)": "Instellingen (JSON)",
     "For example 0 9 * * 1 — 09:00 every Monday.": "Bijvoorbeeld 0 9 * * 1: elke maandag om 09:00.",
     "GET": "GET",
-    "Not valid JSON, so the configuration keeps its previous value.": "Geen geldige JSON, dus de instellingen houden hun vorige waarde.",
+    "Not valid JSON ({error}), so the configuration keeps its previous value.": "Geen geldige JSON ({error}), dus de instellingen houden hun vorige waarde.",
     "Not valid JSON, so this option keeps its previous value.": "Geen geldige JSON, dus deze optie houdt haar vorige waarde.",
     "Pick a user…": "Kies een gebruiker…",
     "Pick one…": "Kies er een…",
