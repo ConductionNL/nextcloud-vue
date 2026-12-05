@@ -21,6 +21,20 @@
     "docsUrl": "openspec/specs/audit-trail/spec.md"
   },
   {
+    "slug": "board-facts-columns-plain",
+    "title": "Board facts columns plain",
+    "summary": "Board two-column facts are plain label-over-value pairs.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-facts-columns-plain/spec.md"
+  },
+  {
+    "slug": "board-ruled-list-card-start",
+    "title": "Board ruled list card start",
+    "summary": "A board ruled list in a page card starts 12px under the title.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-ruled-list-card-start/spec.md"
+  },
+  {
     "slug": "board-side-lead-gaps",
     "title": "Board side lead gaps",
     "summary": "A board side card starts a stacked list or main contact as far under its title as the board draws it.",

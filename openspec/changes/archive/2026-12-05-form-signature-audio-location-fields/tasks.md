@@ -70,5 +70,5 @@
   - Docs show each field's manifest block and the map options
   - A harness form with granted geolocation and a fake microphone submits a signature, a clip and a position
   - Verify: `npm run check:a11y`; `npm run check:docs`, `npm run check:docs-fresh`; `npm run test:e2e -- form-device-fields`
-- [ ] Implement: docs for the new props and exports are in (cn-signature-capture, cn-geo-capture-field, audio-clip-bytes, audio-field-bits-per-second). Open: the a11y spec and `e2e/form-device-fields.e2e.js`
-- [ ] Test: `npm run check:docs` green. Open: `npm run check:a11y` and the e2e harness run (`npm run test:e2e -- form-device-fields`)
+- [x] Implement: docs for the new props and exports (cn-signature-capture, cn-geo-capture-field, audio-clip-bytes, audio-field-bits-per-second); tests/a11y/CnDeviceFields.a11y.spec.js; e2e/form-device-fields.e2e.js on the harness scene ?devicefields=1
+- [x] Test: `npm run check:docs` green; `npm run check:a11y -- CnDeviceFields` 5/5; `npm run test:e2e -- form-device-fields` 1/1 in Chromium (drawn signature, fake microphone clip, granted geolocation; payload holds the PNG, the clip, lat/lng/accuracy and no field key)
