@@ -27,3 +27,14 @@ In the board look `CnRegisterMapping` SHALL draw one group open: its name as a l
 - **GIVEN** 56 registers and a configuration mapping register 18
 - **WHEN** the mapping mounts
 - **THEN** it requests `registers` without `_extend` and `registers/18/schemas`, and no other register's schemas
+
+### Requirement: Register groups start closed with their count
+
+When `CnRegisterMapping` holds more than one group (or `collapseGroups` is true), each group's header SHALL be a button inside a level-4 heading with `aria-expanded` and `aria-controls`, showing the group name and its configured count. Every group SHALL start closed, and a click or Enter on the button SHALL open or close that group alone. A closed group SHALL keep its unsaved choices. With one group, or `collapseGroups` false, the groups SHALL render open without a button, as before.
+
+#### Scenario: Pipelinq's admin page
+
+- **GIVEN** a register mapping with the groups Pipelinq Objects (2 of 8 configured), Point of Sale, Appointment Booking and Marketing
+- **THEN** the card shows four closed headings reading "2/8 configured", "0/4 configured", "0/3 configured", "0/3 configured"
+- **WHEN** the administrator presses Enter on Point of Sale
+- **THEN** that group opens and the others stay closed
