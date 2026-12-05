@@ -7,7 +7,7 @@
  * without a name does not read as a dash. `firstOf` lists the fields a cell
  * tries in order. The object list passes it (and `secondaryLabels`) through.
  *
- * @spec openspec/changes/column-first-of/specs/data-table/spec.md#requirement-a-cell-shows-the-first-field-that-has-a-value
+ * @spec openspec/specs/data-table/spec.md#requirement-a-cell-shows-the-first-field-that-has-a-value
  */
 const { mount } = require('@vue/test-utils')
 const { readFileSync } = require('node:fs')

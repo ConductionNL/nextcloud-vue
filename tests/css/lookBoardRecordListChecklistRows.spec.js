@@ -9,7 +9,7 @@
  * under the title, rows 22.5 high). jsdom draws no layout, so the rules are
  * read from the stylesheet text.
  *
- * @spec openspec/changes/board-record-list-checklist-rows/specs/record-list/spec.md#requirement-a-board-checklist-row-is-drawn-as-the-board
+ * @spec openspec/specs/record-list/spec.md#requirement-a-board-checklist-row-is-drawn-as-the-board
  */
 const fs = require('fs')
 const path = require('path')

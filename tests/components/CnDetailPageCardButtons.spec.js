@@ -5,7 +5,7 @@
  * `cardButtons: "regular"` marks the page so its card header buttons take
  * the control height (DqZaakContact); the default stays compact.
  *
- * @spec openspec/changes/detail-card-buttons-regular/specs/detail-card-buttons/spec.md#requirement-a-detail-page-can-draw-its-card-header-buttons-at-the-control-height
+ * @spec openspec/specs/detail-card-buttons/spec.md#requirement-a-detail-page-can-draw-its-card-header-buttons-at-the-control-height
  */
 import { mount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

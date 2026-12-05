@@ -1893,7 +1893,7 @@ export const useFlowStore = defineStore('cnFlow', {
 		 * the draft, then publish it. Runs already started keep the version
 		 * they started on.
 		 *
-		 * @spec openspec/changes/flow-board-save-as-version/specs/flow-board/spec.md#requirement-a-flow-page-can-save-edits-as-the-next-version
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-save-edits-as-the-next-version
 		 * @return {Promise<object|null>} The saved flow, or null when a step
 		 *                                was refused.
 		 */
@@ -2267,7 +2267,7 @@ export const useFlowStore = defineStore('cnFlow', {
 		 *
 		 * @param {object} subject `{uuid, register, schema}` of the record, or `{payload}`.
 		 * @return {Promise<object|null>} The answer (`{status, steps, error?}`), or null.
-		 * @spec openspec/changes/flow-test-with-a-record/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
+		 * @spec openspec/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
 		 */
 		async dryRun(subject = {}) {
 			if (!this.flow.id) {
@@ -2301,7 +2301,7 @@ export const useFlowStore = defineStore('cnFlow', {
 		 * Put away the result of a test with a record.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/flow-test-with-a-record/specs/flow-test-with-a-record/spec.md#requirement-the-result-shows-each-step-beside-the-canvas
+		 * @spec openspec/specs/flow-test-with-a-record/spec.md#requirement-the-result-shows-each-step-beside-the-canvas
 		 */
 		clearDryRun() {
 			this.dryRunResult = null

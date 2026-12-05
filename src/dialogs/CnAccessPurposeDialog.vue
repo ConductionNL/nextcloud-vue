@@ -78,7 +78,7 @@ const OTHER = 'other'
  * "Other", which needs a written purpose. Emits the choice; the page records
  * it and decides whether to open.
  *
- * @spec openspec/changes/detail-access-purpose/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
+ * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
  */
 export default {
 	name: 'CnAccessPurposeDialog',

@@ -19,7 +19,7 @@
  * Call `reveal` when `event` is a Tab press: a keyboard user is moving
  * through the page and needs every cell's controls in the tab order.
  *
- * @spec openspec/changes/properties-table-by-keyboard/specs/properties-table-by-keyboard/spec.md#requirement-a-detail-page-s-widgets-are-in-the-tab-order
+ * @spec openspec/specs/properties-table-by-keyboard/spec.md#requirement-a-detail-page-s-widgets-are-in-the-tab-order
  * @param {KeyboardEvent} event The key event.
  * @param {() => void} reveal Mounts the cell's content.
  * @return {boolean} Whether the cell was revealed.

@@ -191,7 +191,7 @@ export default {
 		 * state key. A development build warns once when either is set.
 		 *
 		 * @deprecated since 2.66.0, publish the comparison on the app's docs site and link to it.
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-the-in-app-capability-comparison-is-deprecated
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-the-in-app-capability-comparison-is-deprecated
 		 * @type {object|null}
 		 */
 		capabilityComparison: {
@@ -292,7 +292,7 @@ export default {
 		 * The compare link for the reader's language, when it is a safe
 		 * http(s) or same-origin address; '' otherwise.
 		 *
-		 * @spec openspec/changes/pl4-roadmap-flow/specs/pl4-roadmap-flow/spec.md#requirement-the-roadmap-page-links-to-the-app-comparison
+		 * @spec openspec/specs/pl4-roadmap-flow/spec.md#requirement-the-roadmap-page-links-to-the-app-comparison
 		 * @return {string}
 		 */
 		compareHref() {

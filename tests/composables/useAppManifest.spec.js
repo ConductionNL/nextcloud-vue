@@ -370,7 +370,7 @@ describe('useAppManifest', () => {
 	// manifest-dynamic-menu — backend-populated `menu[]` contract
 	// -----------------------------------------------------------------
 	// Locks the lib-side contract documented in
-	// openspec/changes/manifest-dynamic-menu/specs/manifest-dynamic-menu/spec.md.
+	// openspec/specs/manifest-dynamic-menu/spec.md.
 	// Verifies the existing array-replace deep-merge semantic is the
 	// dynamic-per-tenant-menu mechanism (Option A from the design).
 	describe('dynamic per-tenant menu entries (manifest-dynamic-menu)', () => {

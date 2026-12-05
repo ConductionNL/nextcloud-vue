@@ -570,7 +570,7 @@ export default {
 		 * title and the rest form the sub line. The Nextcloud look ignores it.
 		 *
 		 * @type {{title?: string, sub?: string|Array<string>, pill?: string, due?: string, owner?: string, pillColors?: object}|null}
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-the-board-card-anatomy
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-board-card-anatomy
 		 */
 		cardRoles: {
 			type: Object,
@@ -584,7 +584,7 @@ export default {
 		 * takes its record's tone and icon from here.
 		 *
 		 * @type {object}
-		 * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-card-pill-takes-its-tone-and-icon-from-the-referenced-record
+		 * @spec openspec/specs/pill-color-field/spec.md#requirement-a-card-pill-takes-its-tone-and-icon-from-the-referenced-record
 		 */
 		pillLooks: {
 			type: Object,
@@ -596,7 +596,7 @@ export default {
 		 * `config.board.colorField`). Empty, the lifecycle state's declared
 		 * `color` is used, else the secondary text colour.
 		 *
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-the-board-column-header
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-board-column-header
 		 */
 		colorField: {
 			type: String,
@@ -607,7 +607,7 @@ export default {
 		 * A numeric field whose sum each column shows under its heading
 		 * (manifest `config.board.sumField`). Empty shows no sum line.
 		 *
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-the-board-column-header
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-board-column-header
 		 */
 		sumField: {
 			type: String,
@@ -630,7 +630,7 @@ export default {
 		 * (manifest `config.board.columnLimit`). 0 (the default) draws every
 		 * card.
 		 *
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-a-long-column-is-cut-with-a-show-more-button
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-long-column-is-cut-with-a-show-more-button
 		 */
 		columnLimit: {
 			type: Number,
@@ -641,7 +641,7 @@ export default {
 		 * The line under a full column's heading (manifest
 		 * `config.board.fullNote`), host-translated. Empty draws none.
 		 *
-		 * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
 		 */
 		fullNote: {
 			type: String,
@@ -653,7 +653,7 @@ export default {
 		 * (manifest `config.board.mergedNote`), host-translated, with `{count}`
 		 * for the rows. Empty draws none.
 		 *
-		 * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
 		 */
 		mergedNote: {
 			type: String,
@@ -667,7 +667,7 @@ export default {
 		 * value is the key.
 		 *
 		 * @type {((row: object) => string)|null}
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-columns-can-be-the-rows-a-field-references
+		 * @spec openspec/specs/board-view/spec.md#requirement-columns-can-be-the-rows-a-field-references
 		 */
 		columnKeyOf: {
 			type: Function,
@@ -679,7 +679,7 @@ export default {
 		 * instead of one row that scrolls sideways (manifest
 		 * `config.board.wrap`). For a board with more stages than fit.
 		 *
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-a-wide-board-can-wrap-its-columns
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-wide-board-can-wrap-its-columns
 		 */
 		wrapColumns: {
 			type: Boolean,
@@ -690,7 +690,7 @@ export default {
 		 * Offer a checkbox on every card, so cards can be selected for the
 		 * list's bulk actions (the same selection the table holds).
 		 *
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-cards-can-be-selected-for-bulk-actions
+		 * @spec openspec/specs/board-view/spec.md#requirement-cards-can-be-selected-for-bulk-actions
 		 */
 		selectable: {
 			type: Boolean,
@@ -721,8 +721,8 @@ export default {
 		 * drop there is refused with it.
 		 *
 		 * @type {((card: object) => Promise<Array<string|{key: string, allowed?: boolean, reason?: string}>|null>)|null}
-		 * @spec openspec/changes/board-move-block-reasons/specs/board-view/spec.md#requirement-a-move-target-can-be-blocked-with-a-reason
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-the-board-shows-where-a-card-can-go
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-move-target-can-be-blocked-with-a-reason
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-board-shows-where-a-card-can-go
 		 */
 		allowedMoves: {
 			type: Function,
@@ -884,7 +884,7 @@ export default {
 		 * A card action was picked: tell the host, as a row action does.
 		 *
 		 * @param {object} payload What CnRowActions reports.
-		 * @spec openspec/changes/pl4-board-card-actions/specs/pl4-board-card-actions/spec.md#requirement-a-card-carries-the-row-actions
+		 * @spec openspec/specs/pl4-board-card-actions/spec.md#requirement-a-card-carries-the-row-actions
 		 */
 		onCardAction(payload) {
 			/** @event card-action A card action was picked. Payload: what CnRowActions reports. */
@@ -896,7 +896,7 @@ export default {
 		 * look draws them as a line of cells under the pill.
 		 *
 		 * @return {Array<string>}
-		 * @spec openspec/changes/pl4-board-card-cells/specs/pl4-board-card-cells/spec.md#requirement-a-card-field-can-be-a-cell
+		 * @spec openspec/specs/pl4-board-card-cells/spec.md#requirement-a-card-field-can-be-a-cell
 		 */
 		cellFieldsOf() {
 			return (Array.isArray(this.cardFields) ? this.cardFields : []).filter((field) => this.cellOf(field) !== null)
@@ -907,7 +907,7 @@ export default {
 		 *
 		 * @param {string} field The card field.
 		 * @return {object|null}
-		 * @spec openspec/changes/pl4-board-card-cells/specs/pl4-board-card-cells/spec.md#requirement-a-card-field-can-be-a-cell
+		 * @spec openspec/specs/pl4-board-card-cells/spec.md#requirement-a-card-field-can-be-a-cell
 		 */
 		cellOf(field) {
 			const cell = this.cardCells && this.cardCells[field]
@@ -944,7 +944,7 @@ export default {
 		 *
 		 * @param {object} card The card.
 		 * @return {void}
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-cards-can-be-selected-for-bulk-actions
+		 * @spec openspec/specs/board-view/spec.md#requirement-cards-can-be-selected-for-bulk-actions
 		 */
 		toggleSelected(card) {
 			const key = this.cardKey(card)
@@ -962,7 +962,7 @@ export default {
 		 *
 		 * @param {object} card The card.
 		 * @return {Promise<{keys: Array<string>, reasons: object}|null>} Where it may go, or null for everywhere.
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-the-board-shows-where-a-card-can-go
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-board-shows-where-a-card-can-go
 		 */
 		async loadAllowed(card) {
 			if (typeof this.allowedMoves !== 'function') {
@@ -1001,7 +1001,7 @@ export default {
 		 * @param {object} card The card.
 		 * @param {object} target The column.
 		 * @return {string} The reason, '' when the move is allowed or no reason was given.
-		 * @spec openspec/changes/board-move-block-reasons/specs/board-view/spec.md#requirement-a-move-target-can-be-blocked-with-a-reason
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-move-target-can-be-blocked-with-a-reason
 		 */
 		blockReason(card, target) {
 			const allowed = this.allowedByCard[this.cardKey(card)]
@@ -1030,7 +1030,7 @@ export default {
 		 *
 		 * @param {object} column The column.
 		 * @return {string} The host's reason while a drag is on, else ''.
-		 * @spec openspec/changes/board-move-block-reasons/specs/board-view/spec.md#requirement-a-move-target-can-be-blocked-with-a-reason
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-move-target-can-be-blocked-with-a-reason
 		 */
 		dragReason(column) {
 			if (this.dragging === null || !this.dragAllowed || column.key === this.dragging.fromKey) {
@@ -1046,7 +1046,7 @@ export default {
 		 *
 		 * @param {object} column The column.
 		 * @return {string} The line, or ''.
-		 * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
 		 */
 		columnNote(column) {
 			if (this.isFull(column)) {
@@ -1060,7 +1060,7 @@ export default {
 		 *
 		 * @param {object} column The column.
 		 * @return {number|null} The limit, or null when it has none.
-		 * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
 		 */
 		capacityOf(column) {
 			const capacity = Number(column?.capacity)
@@ -1072,7 +1072,7 @@ export default {
 		 *
 		 * @param {object} column The column.
 		 * @return {boolean} True when full; false without a limit.
-		 * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-column-can-carry-a-capacity
 		 */
 		isFull(column) {
 			const capacity = this.capacityOf(column)
@@ -1099,7 +1099,7 @@ export default {
 		 * @param {object} card The card.
 		 * @param {object} target The column.
 		 * @return {boolean} True when the move may be asked for.
-		 * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md#requirement-a-drop-into-a-full-column-is-refused
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-into-a-full-column-is-refused
 		 */
 		canMoveTo(card, target) {
 			return this.isMoveAllowed(card, target) && !this.isFull(target)
@@ -1138,7 +1138,7 @@ export default {
 		 *
 		 * @param {object} card The card's row.
 		 * @return {'overdue'|'soon'|'ok'|null} The state, or null when no rule applies.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
 		 */
 		dueState(card) {
 			return dueStateForRow(card, this.dueRule, this.today)
@@ -1150,7 +1150,7 @@ export default {
 		 *
 		 * @param {object} card The card's row.
 		 * @return {'overdue'|'soon'|'ok'|null} The state.
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-the-board-card-anatomy
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-board-card-anatomy
 		 */
 		cardDueState(card) {
 			if (this.isBoardLook && this.roles.due !== '') {
@@ -1168,7 +1168,7 @@ export default {
 		 * @param {object} card The card's row.
 		 * @param {string|Array<string>} role The field or fields.
 		 * @return {string} The text, '' when every value is empty.
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-the-board-card-anatomy
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-board-card-anatomy
 		 */
 		roleText(card, role) {
 			const fields = Array.isArray(role) ? role : [role]
@@ -1186,7 +1186,7 @@ export default {
 		 * @param {object} card The card's row.
 		 * @param {string} field The dot-path.
 		 * @return {string} The text.
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-a-card-field-can-show-through-a-formatter
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-card-field-can-show-through-a-formatter
 		 */
 		fieldText(card, field) {
 			const raw = readPath(card, field)
@@ -1241,7 +1241,7 @@ export default {
 		 *
 		 * @param {object} card The card's row.
 		 * @return {string} An icon name, or ''.
-		 * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-card-pill-takes-its-tone-and-icon-from-the-referenced-record
+		 * @spec openspec/specs/pill-color-field/spec.md#requirement-a-card-pill-takes-its-tone-and-icon-from-the-referenced-record
 		 */
 		pillIcon(card) {
 			return this.pillLookOf(card).icon || ''
@@ -1322,7 +1322,7 @@ export default {
 		 *
 		 * @param {object} column The column.
 		 * @return {string} A CSS colour or variable.
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-the-board-column-header
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-board-column-header
 		 */
 		dotColor(column) {
 			return resolveStageColor(column.color)
@@ -1333,7 +1333,7 @@ export default {
 		 *
 		 * @param {object} column The column.
 		 * @return {string} The sum, '' when no `sumField` is set.
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-the-board-column-header
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-board-column-header
 		 */
 		columnSum(column) {
 			if (!this.sumField) {
@@ -1354,8 +1354,8 @@ export default {
 		 * @param {object} lane The lane.
 		 * @param {object} column The column.
 		 * @return {Array<object>} The cards.
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-a-long-column-is-cut-with-a-show-more-button
-		 * @spec openspec/changes/pl4-board-list-stages/specs/pl4-board-list-stages/spec.md#requirement-a-closed-stage-starts-collapsed
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-long-column-is-cut-with-a-show-more-button
+		 * @spec openspec/specs/pl4-board-list-stages/spec.md#requirement-a-closed-stage-starts-collapsed
 		 */
 		visibleCards(lane, column) {
 			if (this.expanded.includes(this.expandKey(lane, column))) {
@@ -1406,7 +1406,7 @@ export default {
 		 * @param {object} lane The lane.
 		 * @param {object} column The column.
 		 * @return {void}
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-a-long-column-is-cut-with-a-show-more-button
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-long-column-is-cut-with-a-show-more-button
 		 */
 		showMore(lane, column) {
 			if (this.paged) {
@@ -1535,7 +1535,7 @@ export default {
 		 * @param {object} lane Its lane.
 		 * @param {KeyboardEvent} event The key press.
 		 * @return {void}
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-the-card-shows-no-form-controls-at-rest
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-card-shows-no-form-controls-at-rest
 		 */
 		onCardKeydown(card, column, lane, event) {
 			if (!this.isBoardLook || !this.canMove) {
@@ -1581,7 +1581,7 @@ export default {
 		 *
 		 * @param {object} card The card's row.
 		 * @return {string} "Overdue", "Due soon", or '' for a card that is fine.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
 		 */
 		dueLabel(card) {
 			const state = this.dueState(card)

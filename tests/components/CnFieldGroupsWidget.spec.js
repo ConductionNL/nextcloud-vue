@@ -7,7 +7,7 @@
  * each a field list in the pairs look, with one "Add" menu in the card's
  * title row that opens the chosen list's form.
  *
- * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-several-list-fields-share-one-card-and-one-add-menu
+ * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-several-list-fields-share-one-card-and-one-add-menu
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

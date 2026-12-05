@@ -739,7 +739,7 @@ export default {
 		 * without that context, which keeps the unscoped list.
 		 *
 		 * @return {{type: string, id: string}|null} The page's entity, or null.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		contextLink() {
 			const context = this.context || {}
@@ -759,7 +759,7 @@ export default {
 		 * sessions".
 		 *
 		 * @return {boolean} True when the scoped list leads the menu.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		showScopedSessions() {
 			return this.contextLink !== null && this.scopedConversations.length > 0
@@ -769,7 +769,7 @@ export default {
 		 * The conversations the sessions menu offers directly.
 		 *
 		 * @return {Array<object>} Top N scoped sessions, or top N recent ones.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		menuConversations() {
 			return this.showScopedSessions
@@ -782,7 +782,7 @@ export default {
 		 * about, by its label, or the plain recent heading.
 		 *
 		 * @return {string} The caption.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		sessionsMenuCaption() {
 			if (!this.showScopedSessions) {
@@ -797,7 +797,7 @@ export default {
 		 * The links of the open session, from whichever list holds it.
 		 *
 		 * @return {Array<{type: string, id: string, label: string}>} Its links.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		activeConversationLinks() {
 			const uuid = this.activeConversationUuid
@@ -1059,7 +1059,7 @@ export default {
 		 *
 		 * @param {{type: string, id: string}|null} next The page's entity now.
 		 * @param {{type: string, id: string}|null} previous The page's entity before.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		contextLink(next, previous) {
 			const key = (link) => (link ? `${link.type}:${link.id}` : '')
@@ -1387,7 +1387,7 @@ export default {
 		 *
 		 * @param {object} approval The approval.
 		 * @return {string} The title.
-		 * @spec openspec/changes/ai-chat-approval-wording/specs/ai-chat-approval-wording/spec.md#requirement-an-app-can-word-the-approval-card
+		 * @spec openspec/specs/ai-chat-approval-wording/spec.md#requirement-an-app-can-word-the-approval-card
 		 */
 		approvalTitle(approval) {
 			const prefix = this.approvalWording.titlePrefix
@@ -1484,7 +1484,7 @@ export default {
 		 *
 		 * @param {{id: string, label?: string}} link The link.
 		 * @return {string} The text shown for it.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		linkLabel(link) {
 			return (link.label || '').trim() || String(link.id)
@@ -1496,7 +1496,7 @@ export default {
 		 *
 		 * @param {{type: string, id: string}} link The link to remove.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		async removeLink(link) {
 			const uuid = this.activeConversationUuid
@@ -1639,7 +1639,7 @@ export default {
 		 * leaves the scoped list empty, so the menu shows the unscoped one.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		async fetchScopedConversations() {
 			const scope = this.contextLink

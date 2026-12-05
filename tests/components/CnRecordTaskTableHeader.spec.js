@@ -7,8 +7,8 @@
  * board look draws the archiving card and the task row button as the boards
  * do. jsdom draws no layout, so the board rules are read from the stylesheet.
  *
- * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
- * @spec openspec/changes/board-retention-card/specs/board-retention-card/spec.md#requirement-the-archiving-card-is-drawn-as-the-board-draws-it
+ * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+ * @spec openspec/specs/board-retention-card/spec.md#requirement-the-archiving-card-is-drawn-as-the-board-draws-it
  */
 import { mount } from '@vue/test-utils'
 const fs = require('fs')

@@ -5,7 +5,7 @@
  * A people list can put chosen people first (`content.order`), and its
  * presence line counts everyone loaded, also those a `limit` keeps off the list.
  *
- * @spec openspec/changes/people-chosen-order/specs/people-chosen-order/spec.md
+ * @spec openspec/specs/people-chosen-order/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'

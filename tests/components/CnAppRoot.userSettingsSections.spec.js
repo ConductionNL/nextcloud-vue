@@ -14,7 +14,7 @@
  * integrations section included. These tests pin both sides: the new slot and
  * prop, and the old slot drawing exactly what it drew before.
  *
- * @spec openspec/changes/user-settings-sections/specs/user-settings-sections/spec.md#requirement-the-user-settings-dialog-keeps-its-default-sections-next-to-the-apps-own
+ * @spec openspec/specs/user-settings-sections/spec.md#requirement-the-user-settings-dialog-keeps-its-default-sections-next-to-the-apps-own
  */
 
 import { mount } from '@vue/test-utils'

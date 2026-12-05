@@ -10,8 +10,8 @@
 //  - a badge column on an enum property shows the x-enum-labels label and
 //    keeps the colour its map keys on the stored code.
 //
-// @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-boolean-check-mark-is-drawn-in-the-success-text-colour
-// @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-a-built-in-cell-widget-shows-an-enum-value-by-its-label
+// @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-boolean-check-mark-is-drawn-in-the-success-text-colour
+// @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-a-built-in-cell-widget-shows-an-enum-value-by-its-label
 
 import { expect, test } from '@playwright/test'
 

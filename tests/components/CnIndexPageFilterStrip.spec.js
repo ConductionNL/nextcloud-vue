@@ -6,8 +6,8 @@
  * counts within the active quick filter (board PqWachtrij: the kind in the
  * quick filters, the channel in this strip).
  *
- * @spec openspec/changes/screens-filter-strip/specs/index-filter-strip/spec.md#requirement-an-index-page-can-draw-a-second-filter-strip
- * @spec openspec/changes/filter-strip-option-values/specs/index-filter-strip/spec.md#requirement-a-filter-strip-pill-can-gather-several-values
+ * @spec openspec/specs/index-filter-strip/spec.md#requirement-an-index-page-can-draw-a-second-filter-strip
+ * @spec openspec/specs/index-filter-strip/spec.md#requirement-a-filter-strip-pill-can-gather-several-values
  */
 var mockCounts = jest.fn()
 

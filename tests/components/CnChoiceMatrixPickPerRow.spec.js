@@ -5,7 +5,7 @@
  * CnChoiceMatrix `pickPerRow`, as boards LqInleveringNakijken and LqLlInleveren
  * draw a rubric: one level per criterion, with points and a running score.
  *
- * @spec openspec/changes/choice-matrix-pick-per-row/specs/choice-matrix-pick-per-row/spec.md
+ * @spec openspec/specs/choice-matrix-pick-per-row/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnChoiceMatrix from '../../src/components/CnChoiceMatrix/CnChoiceMatrix.vue'

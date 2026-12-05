@@ -17,12 +17,12 @@
 // Each claim has a control that runs the same surface without the change's key,
 // or without the theme rule, so a passing assertion is about the change.
 //
-// @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-ground-greeting-lines-its-switch-up-with-the-heading
-// @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-strip-and-a-stacked-bar-can-take-the-board-inset
-// @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-the-stages-bar-labels-hold-their-line-under-a-button-theme
-// @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-long-title-keeps-the-header-actions-on-its-row
-// @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-the-next-step-kicker-stays-a-kicker-under-a-heading-theme
-// @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
+// @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-ground-greeting-lines-its-switch-up-with-the-heading
+// @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-strip-and-a-stacked-bar-can-take-the-board-inset
+// @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-the-stages-bar-labels-hold-their-line-under-a-button-theme
+// @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-long-title-keeps-the-header-actions-on-its-row
+// @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-the-next-step-kicker-stays-a-kicker-under-a-heading-theme
+// @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
 
 import { expect, test } from '@playwright/test'
 

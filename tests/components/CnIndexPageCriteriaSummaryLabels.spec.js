@@ -7,7 +7,7 @@
  * `hidden` (a working-list rule every view carries) is left out, and a
  * filter's `label` and `values` name it.
  *
- * @spec openspec/changes/criteria-summary-reads-filter-labels/specs/criteria-summary-reads-filter-labels/spec.md
+ * @spec openspec/specs/criteria-summary-reads-filter-labels/spec.md
  */
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
 

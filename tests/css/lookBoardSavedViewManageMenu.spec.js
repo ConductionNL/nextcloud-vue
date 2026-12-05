@@ -7,7 +7,7 @@
  * (DqFilterBeheren, DqFilterInMenu). jsdom draws no layout, so the rules are
  * read from the stylesheet text.
  *
- * @spec openspec/changes/board-saved-view-manage-menu/specs/board-saved-view-manage-menu/spec.md#requirement-a-saved-views-manage-menu-is-the-boards-menu
+ * @spec openspec/specs/board-saved-view-manage-menu/spec.md#requirement-a-saved-views-manage-menu-is-the-boards-menu
  */
 const fs = require('fs')
 const path = require('path')

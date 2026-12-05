@@ -244,7 +244,7 @@ export default {
 		 * The collapse button's name for the state it would change to.
 		 *
 		 * @return {string} "Expand" or "Collapse", translated.
-		 * @spec openspec/changes/detail-card-leading-chevron/specs/detail-card/spec.md#requirement-a-collapsible-card-can-lead-with-its-chevron
+		 * @spec openspec/specs/detail-card/spec.md#requirement-a-collapsible-card-can-lead-with-its-chevron
 		 */
 		collapseLabel() {
 			return this.isCollapsed ? t('nextcloud-vue', 'Expand') : t('nextcloud-vue', 'Collapse')
@@ -254,7 +254,7 @@ export default {
 		 * The provided header actions, unwrapped.
 		 *
 		 * @return {Array<object>} The buttons, or none.
-		 * @spec openspec/changes/widget-header-actions/specs/widget-header-actions/spec.md#requirement-the-card-that-titles-a-widget-draws-its-header-actions
+		 * @spec openspec/specs/widget-header-actions/spec.md#requirement-the-card-that-titles-a-widget-draws-its-header-actions
 		 */
 		declaredHeaderActions() {
 			const provided = this.cnWidgetHeaderActions

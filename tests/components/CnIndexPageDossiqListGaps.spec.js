@@ -6,7 +6,7 @@
  * (DqZakenKaart), a column can carry the row link instead of the first one
  * (DqTeamwachtrij), and a named source counts its quick filters (DqTaken).
  *
- * @spec openspec/changes/screens-index-board-gaps/specs/index-list-board-look/spec.md
+ * @spec openspec/specs/index-list-board-look/spec.md
  */
 var mockGet = jest.fn(() => Promise.resolve({ data: { results: [], total: 7 } }))
 

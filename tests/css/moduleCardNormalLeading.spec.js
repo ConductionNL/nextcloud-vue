@@ -6,7 +6,7 @@
  * the pages line and the page links on the normal line, and the Open button
  * is never underlined. Read as text.
  *
- * @spec openspec/changes/module-card-normal-leading/specs/link-cards-page/spec.md
+ * @spec openspec/specs/link-cards-page/spec.md
  */
 const fs = require('fs')
 const path = require('path')

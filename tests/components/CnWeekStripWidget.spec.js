@@ -5,7 +5,7 @@
  * CnWeekStripWidget: day columns, today, late items, empty days, links, and
  * the single request an OpenRegister source costs.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
  */
 
 import axios from '@nextcloud/axios'

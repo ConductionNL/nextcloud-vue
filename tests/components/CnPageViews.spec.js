@@ -8,7 +8,7 @@
  * greeting header widget with `options[].view` draws the switch instead of
  * the page. An empty view says so instead of leaving a blank area.
  *
- * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md
+ * @spec openspec/specs/view-switch-containers/spec.md
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })

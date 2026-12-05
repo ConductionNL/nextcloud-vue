@@ -6,7 +6,7 @@
  * the text colour for a primary fill (WCAG 1.4.3, pipelinq#4425: the related
  * objects link read #ededed on #ffffff, 1.17:1).
  *
- * @spec openspec/changes/links-readable-on-the-page/specs/link-contrast/spec.md#requirement-a-link-on-the-page-background-is-drawn-in-a-text-colour-for-that-background-req-lrp-001
+ * @spec openspec/specs/link-contrast/spec.md#requirement-a-link-on-the-page-background-is-drawn-in-a-text-colour-for-that-background-req-lrp-001
  */
 
 const { readFileSync } = require('fs')

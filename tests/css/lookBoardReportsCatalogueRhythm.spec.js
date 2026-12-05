@@ -8,7 +8,7 @@
  * main ink, also under a theme that forces every link into the link colour.
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/reports-catalogue-rhythm/specs/reports-catalogue-rhythm/spec.md#requirement-the-reports-catalogue-sets-its-text-as-the-board-does
+ * @spec openspec/specs/reports-catalogue-rhythm/spec.md#requirement-the-reports-catalogue-sets-its-text-as-the-board-does
  */
 const fs = require('fs')
 const path = require('path')

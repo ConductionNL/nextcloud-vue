@@ -15,7 +15,7 @@ import { normalizeLook } from '../composables/useLook.js'
  * `:subtitle`, plus its own `default-width`). `look` has no default of its
  * own: unset, the dialog uses the injected `cnLook`, else the Nextcloud look.
  *
- * @spec openspec/changes/screens-dialog-parity/specs/dialog-system/spec.md
+ * @spec openspec/specs/dialog-system/spec.md
  */
 export const dialogBoardProps = {
 	/**

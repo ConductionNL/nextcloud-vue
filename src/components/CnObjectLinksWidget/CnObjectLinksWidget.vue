@@ -88,7 +88,7 @@ import { objectsUrl } from './objectLinks.js'
  * goes to OpenRegister, which decides who may write; a refusal shows in the
  * server's words.
  *
- * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-records-links-to-other-records-are-listed-added-and-removed
+ * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-records-links-to-other-records-are-listed-added-and-removed
  */
 export default {
 	name: 'CnObjectLinksWidget',
@@ -313,7 +313,7 @@ export default {
 		 * Read this record's links, then the name of every record they point at.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-records-links-to-other-records-are-listed-added-and-removed
+		 * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-records-links-to-other-records-are-listed-added-and-removed
 		 */
 		async load() {
 			if (!this.configured) {
@@ -393,7 +393,7 @@ export default {
 		 *
 		 * @param {{target: {id: string, type?: string}, type: string, values?: object}} pick What the dialog chose.
 		 * @return {Promise<{ok: boolean, message?: string}>}
-		 * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-records-links-to-other-records-are-listed-added-and-removed
+		 * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-records-links-to-other-records-are-listed-added-and-removed
 		 */
 		async createLink(pick) {
 			const c = this.content
@@ -448,7 +448,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-records-links-to-other-records-are-listed-added-and-removed
+		 * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-records-links-to-other-records-are-listed-added-and-removed
 		 */
 		async removeLink(row) {
 			const c = this.content

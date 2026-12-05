@@ -7,8 +7,8 @@
  * rows that changed; a new row goes last; an order is unique among its
  * siblings when a form saves it.
  *
- * @spec openspec/changes/list-reorder-order-field/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
- * @spec openspec/changes/list-reorder-order-field/specs/object-list-widget/spec.md#requirement-an-order-is-unique-among-its-siblings
+ * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
+ * @spec openspec/specs/object-list-widget/spec.md#requirement-an-order-is-unique-among-its-siblings
  */
 import axios from '@nextcloud/axios'
 import { mount, shallowMount } from '@vue/test-utils'

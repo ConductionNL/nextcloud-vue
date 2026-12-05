@@ -5,7 +5,7 @@
  * A record list explains an unavailable personal lens in its empty line
  * (screens-record-list-lens-reason).
  *
- * @spec openspec/changes/screens-record-list-lens-reason/specs/record-list-lens-reason/spec.md
+ * @spec openspec/specs/record-list-lens-reason/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

@@ -8,9 +8,9 @@
  * CnRecordListWidget (the `{total}` / `{count:field=value}` grammar), and
  * `content.summaryInHeader` on CnChecklistWidget.
  *
- * @spec openspec/changes/widget-header-subtitle-counts/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
- * @spec openspec/changes/object-list-header-note/specs/object-list-header-note/spec.md
- * @spec openspec/changes/list-header-sum-token/specs/list-header-sum-token/spec.md#requirement-a-list-header-can-say-the-sum-of-a-field
+ * @spec openspec/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
+ * @spec openspec/specs/object-list-header-note/spec.md
+ * @spec openspec/specs/list-header-sum-token/spec.md#requirement-a-list-header-can-say-the-sum-of-a-field
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(() => new Promise(() => {})), post: jest.fn(), patch: jest.fn() } }))
 

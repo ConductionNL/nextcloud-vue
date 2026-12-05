@@ -7,7 +7,7 @@
  * and a facts card reads it as `_lastChange.*` ("Laatst gewijzigd op 3 oktober
  * door Pieter Jansen", DqContact and DqOrganisatie "Historie").
  *
- * @spec openspec/changes/record-last-change-in-widgets/specs/record-last-change-in-widgets/spec.md#requirement-a-widget-can-read-who-changed-the-record-last
+ * @spec openspec/specs/record-last-change-in-widgets/spec.md#requirement-a-widget-can-read-who-changed-the-record-last
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({

@@ -6,7 +6,7 @@
  * segments, "Oplopend" and "Aflopend" with an arrow each, under a "Richting"
  * heading. The Nextcloud look keeps its two radios.
  *
- * @spec openspec/changes/sidebar-sort-direction-segmented/specs/index-sidebar/spec.md#requirement-the-board-look-draws-the-sort-direction-as-two-segments
+ * @spec openspec/specs/index-sidebar/spec.md#requirement-the-board-look-draws-the-sort-direction-as-two-segments
  */
 
 import { mount } from '@vue/test-utils'

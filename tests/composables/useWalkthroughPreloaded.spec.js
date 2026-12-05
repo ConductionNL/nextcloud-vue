@@ -5,7 +5,7 @@
  * The walkthrough preferences a page carries in its initial state replace the
  * two preference GETs CnAppRoot makes on every load.
  *
- * @spec openspec/changes/setup-and-walkthrough-from-initial-state/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
+ * @spec openspec/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
  */
 
 import {

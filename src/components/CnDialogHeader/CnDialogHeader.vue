@@ -55,7 +55,7 @@ import Close from 'vue-material-design-icons/Close.vue'
  * The close button emits `close` and is disabled while `noClose` is set, so a
  * dialog that is loading cannot be dismissed (REQ-DG-015).
  *
- * @spec openspec/changes/screens-dialog-parity/specs/dialog-system/spec.md#requirement-a-dialog-can-carry-an-eyebrow-and-a-subtitle
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-dialog-can-carry-an-eyebrow-and-a-subtitle
  * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
  *
  * @event close Emitted when the close button is pressed.

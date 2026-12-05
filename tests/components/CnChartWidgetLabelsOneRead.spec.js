@@ -70,7 +70,7 @@ describe('CnChartWidget reference labels in one read', () => {
 	})
 
 	it('groupBy.reference with a keyField: one read filtered on that field, no single read for a key it lacks', async () => {
-		// @spec openspec/changes/chart-reference-labels-by-key/specs/chart-widget/spec.md#requirement-a-charts-reference-group-labels-come-from-one-read
+		// @spec openspec/specs/chart-widget/spec.md#requirement-a-charts-reference-group-labels-come-from-one-read
 		axios.get.mockImplementation((url, config) => (config && config.params && config.params.key
 			? Promise.resolve({ data: { results: [{ id: 'u1', key: 'vergunningen', name: 'Permits' }, { id: 'u2', key: 'sales', name: 'Sales' }] } })
 			: answer(url, config)))
@@ -82,7 +82,7 @@ describe('CnChartWidget reference labels in one read', () => {
 	})
 
 	it('groupBy.reference with a keyField reads one key at a time when the filtered read fails', async () => {
-		// @spec openspec/changes/chart-reference-labels-by-key/specs/chart-widget/spec.md#requirement-a-charts-reference-group-labels-come-from-one-read
+		// @spec openspec/specs/chart-widget/spec.md#requirement-a-charts-reference-group-labels-come-from-one-read
 		axios.get.mockImplementation((url, config) => (config && config.params && config.params.key ? Promise.reject(new Error('down')) : answer(url, config)))
 		const labels = await resolveGroupByLabels.call(ctx, 'pipelinq', { schema: 'ticketCategory', keyField: 'key', labelField: 'title' }, [{ key: 'a' }, { key: 'b' }])
 		expect(labels).toEqual(['Single a', 'Single b'])

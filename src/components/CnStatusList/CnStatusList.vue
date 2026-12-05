@@ -95,7 +95,7 @@ import { isBadgeVariant } from '../../utils/badgeVariants.js'
  * `due` is an ISO date; a due date before today on an item that is not
  * `done` reads as overdue. A count is `{ key, label, count, variant? }`.
  *
- * @spec openspec/changes/status-list/specs/status-list/spec.md
+ * @spec openspec/specs/status-list/spec.md
  */
 export default {
 	name: 'CnStatusList',

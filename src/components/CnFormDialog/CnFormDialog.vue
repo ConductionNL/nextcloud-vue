@@ -1561,7 +1561,7 @@ export default {
 		 * `x-openregister-extends-form` query answers, unchanged.
 		 *
 		 * @type {object}
-		 * @spec openspec/changes/preloaded-form-definitions/specs/preloaded-form-definitions/spec.md#requirement-a-form-takes-definitions-its-caller-already-read
+		 * @spec openspec/specs/preloaded-form-definitions/spec.md#requirement-a-form-takes-definitions-its-caller-already-read
 		 */
 		preloadedDefinitions: {
 			type: Object,
@@ -1684,7 +1684,7 @@ export default {
 		 * leaves the form as `fieldOverrides` built it, so a layout service
 		 * that is absent or down never blocks the form.
 		 *
-		 * @spec openspec/changes/served-form-layout/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
 		 */
 		layoutFrom: {
 			type: Object,
@@ -1700,7 +1700,7 @@ export default {
 		 * a draft this browser kept is offered first. Discard only hides it:
 		 * the draft stays where it is kept.
 		 *
-		 * @spec openspec/changes/served-form-draft/specs/form-dialog/spec.md#requirement-a-create-form-offers-a-draft-served-for-a-chosen-value
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-create-form-offers-a-draft-served-for-a-chosen-value
 		 */
 		draftFrom: {
 			type: Object,
@@ -1798,7 +1798,7 @@ export default {
 		 * status wijzig je hier niet: ..."). The host translates it. Empty
 		 * shows none.
 		 *
-		 * @spec openspec/changes/form-dialog-footnote/specs/form-dialog/spec.md#requirement-a-form-can-close-on-a-note
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-form-can-close-on-a-note
 		 */
 		footnote: {
 			type: String,
@@ -2002,7 +2002,7 @@ export default {
 		 * Who the draft belongs to: `draftUserId`, else the signed-in user.
 		 *
 		 * @return {string} The user id, or '' when nobody is signed in.
-		 * @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
+		 * @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
 		 */
 		draftUserOwner() {
 			return resolveDraftUserId(this.draftUserId)
@@ -2033,7 +2033,7 @@ export default {
 		 * server save that just failed.
 		 *
 		 * @return {string} The text.
-		 * @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
+		 * @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
 		 */
 		draftIndicatorLabel() {
 			const saveFailed = this.result !== null && typeof this.result === 'object'
@@ -2309,7 +2309,7 @@ export default {
 		 * what the layout says for a field wins, what it leaves out stays.
 		 *
 		 * @return {object} The per-field overrides the form is built with.
-		 * @spec openspec/changes/served-form-layout/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
 		 */
 		effectiveFieldOverrides() {
 			const served = this.servedOverrides || {}
@@ -2415,7 +2415,7 @@ export default {
 		 * of their fields (`true` opens them folded, `false` open).
 		 *
 		 * @return {Array<string>}
-		 * @spec openspec/changes/form-small-features/specs/form-dialog/spec.md#requirement-a-section-can-be-folded
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-section-can-be-folded
 		 */
 		foldableSections() {
 			return [...new Set(this.resolvedFields
@@ -2470,7 +2470,7 @@ export default {
 		 * A controlling field changed: clear what a dependent field holds
 		 * that its new table row does not allow (`x-openregister-dependent-values`).
 		 *
-		 * @spec openspec/changes/form-dependent-values/specs/form-dialog/spec.md#requirement-a-field-offers-only-the-values-its-controlling-field-allows
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-offers-only-the-values-its-controlling-field-allows
 		 */
 		dependentValuesToken() {
 			for (const field of this.resolvedFields) {
@@ -2554,7 +2554,7 @@ export default {
 			 * @param {object|null} newItem The record now bound.
 			 * @param {object|null} oldItem The record previously bound.
 			 * @return {void}
-			 * @spec openspec/changes/dynamic-answers-on-edit/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
+			 * @spec openspec/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
 			 */
 			handler(newItem, oldItem) {
 				// Scoped to the record the values were typed into. Swapping
@@ -2796,7 +2796,7 @@ export default {
 		 * The registered component a field shows under its control
 		 * (`hintWidget`), or null.
 		 *
-		 * @spec openspec/changes/pl4-form-field-create-modal/specs/form-dialog/spec.md
+		 * @spec openspec/specs/form-dialog/spec.md
 		 * @param {object} field A resolved field descriptor.
 		 * @return {object|null} Vue component, or null.
 		 */
@@ -2810,7 +2810,7 @@ export default {
 		 * (`pickerFilter`), each `@answer.<key>` replaced by that form value.
 		 * The picker drops empty entries, so an unanswered field scopes to nothing.
 		 *
-		 * @spec openspec/changes/pl4-form-field-create-modal/specs/form-dialog/spec.md
+		 * @spec openspec/specs/form-dialog/spec.md
 		 * @param {object} field A resolved field descriptor.
 		 * @return {object} The filters.
 		 */
@@ -2823,7 +2823,7 @@ export default {
 		 * The dialog a reference field creates its objects with: the component
 		 * of the `kind: 'modal'` registry entry its `createModal` names, or null.
 		 *
-		 * @spec openspec/changes/pl4-form-field-create-modal/specs/form-dialog/spec.md
+		 * @spec openspec/specs/form-dialog/spec.md
 		 * @param {object} field A resolved field descriptor.
 		 * @return {object|null} The dialog component, or null.
 		 */
@@ -2929,7 +2929,7 @@ export default {
 		 * any error (including a 404 when the route isn't present yet) —
 		 * never crashes the form.
 		 *
-		 * @spec openspec/changes/semantic-resolve-once-per-page/specs/semantic-resolve-once-per-page/spec.md#requirement-a-semantic-type-is-resolved-once-per-page
+		 * @spec openspec/specs/semantic-resolve-once-per-page/spec.md#requirement-a-semantic-type-is-resolved-once-per-page
 		 * @param {string} uri The canonical semantic-type URI.
 		 * @return {Promise<{resolved: boolean, registerSlug: string|null, schemaSlug: string|null, appId: string|null}>}
 		 */
@@ -3258,7 +3258,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {string} The hint.
-		 * @spec openspec/changes/options-from-requires-app/specs/form-dialog/spec.md#requirement-a-source-from-a-missing-app-falls-back-to-a-text-field
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-source-from-a-missing-app-falls-back-to-a-text-field
 		 */
 		codedFallbackHint(field) {
 			const from = field.optionsFrom
@@ -3276,7 +3276,7 @@ export default {
 		 * @param {object} field The field.
 		 * @param {string} query The search text.
 		 * @return {Promise<Array<{id: (string|number), label: string}>>} The options, in the source's order.
-		 * @spec openspec/changes/form-field-options-from/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
 		 */
 		async fetchSourcedOptions(field, query) {
 			// A source that reads another field (`@answer.<key>`) is read again
@@ -4035,7 +4035,7 @@ export default {
 		 *
 		 * @param {object} field The field definition.
 		 * @return {string} The placeholder, or '' when the help line says it.
-		 * @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-field-description-shows-once
+		 * @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-field-description-shows-once
 		 */
 		fieldPlaceholder(field) {
 			const description = field.description || ''
@@ -4056,7 +4056,7 @@ export default {
 		 *
 		 * @param {string} text The textarea's text.
 		 * @return {Array<string>}
-		 * @spec openspec/changes/form-small-features/specs/form-dialog/spec.md#requirement-a-list-of-strings-is-edited-one-per-line
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-list-of-strings-is-edited-one-per-line
 		 */
 		linesOf(text) {
 			return String(text || '').split('\n').map((line) => line.trim()).filter((line) => line !== '')
@@ -4068,7 +4068,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {Array<string>} The warning texts, translated.
-		 * @spec openspec/changes/form-small-features/specs/form-dialog/spec.md#requirement-a-field-can-warn-without-blocking-the-save
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-can-warn-without-blocking-the-save
 		 */
 		fieldWarnings(field) {
 			const list = Array.isArray(field.warnWhen) ? field.warnWhen : (field.warnWhen ? [field.warnWhen] : [])
@@ -4082,7 +4082,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {boolean}
-		 * @spec openspec/changes/form-small-features/specs/form-dialog/spec.md#requirement-a-section-can-be-folded
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-section-can-be-folded
 		 */
 		isInFoldedSection(field) {
 			return typeof field.section === 'string' && field.section !== '' && this.foldedSections.includes(field.section)
@@ -4165,7 +4165,7 @@ export default {
 		 * @param {object} field The field.
 		 * @param {object} option The option.
 		 * @return {string}
-		 * @spec openspec/changes/form-small-features/specs/form-dialog/spec.md#requirement-an-option-can-show-a-colour-or-an-icon
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-an-option-can-show-a-colour-or-an-icon
 		 */
 		optionSwatch(field, option) {
 			const map = field.optionSwatches && typeof field.optionSwatches === 'object' ? field.optionSwatches : null
@@ -4253,7 +4253,7 @@ export default {
 		 *
 		 * @param {object} field The field definition
 		 * @return {boolean}
-		 * @spec openspec/changes/form-field-options-from/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
 		 */
 		isSourcedField(field) {
 			return isOptionsFrom(field.optionsFrom) && field.type !== 'array'
@@ -4264,7 +4264,7 @@ export default {
 		 *
 		 * @param {object} field The field definition
 		 * @return {boolean}
-		 * @spec openspec/changes/form-field-options-from/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
 		 */
 		isSourcedArrayField(field) {
 			return isOptionsFrom(field.optionsFrom) && field.type === 'array'
@@ -4857,7 +4857,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {boolean}
-		 * @spec openspec/changes/sub-objects-editor/specs/form-dialog/spec.md#requirement-an-optional-object-has-a-switch
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-an-optional-object-has-a-switch
 		 */
 		isObjectOn(field) {
 			const value = this.formData[field.key]
@@ -4871,7 +4871,7 @@ export default {
 		 * @param {object} field The field, with optional `defaults`.
 		 * @param {boolean} on Whether the object is wanted.
 		 * @return {void}
-		 * @spec openspec/changes/sub-objects-editor/specs/form-dialog/spec.md#requirement-an-optional-object-has-a-switch
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-an-optional-object-has-a-switch
 		 */
 		setObjectOn(field, on) {
 			const defaults = field.defaults && typeof field.defaults === 'object' ? field.defaults : {}
@@ -4976,7 +4976,7 @@ export default {
 		 *
 		 * @param {string} key The driving field.
 		 * @return {Array<object>|null} The records, or null to read them.
-		 * @spec openspec/changes/preloaded-form-definitions/specs/preloaded-form-definitions/spec.md#requirement-a-form-takes-definitions-its-caller-already-read
+		 * @spec openspec/specs/preloaded-form-definitions/spec.md#requirement-a-form-takes-definitions-its-caller-already-read
 		 */
 		preloadedRecordsFor(key) {
 			const preloaded = this.preloadedDefinitions && this.preloadedDefinitions[key]
@@ -4998,7 +4998,7 @@ export default {
 		 *
 		 * @param {string} value The driving value.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/served-form-layout/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
 		 */
 		async loadServedLayout(value) {
 			this.servedLayoutToken = value
@@ -5031,7 +5031,7 @@ export default {
 		 *
 		 * @param {string} value The driving value.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/served-form-draft/specs/form-dialog/spec.md#requirement-a-create-form-offers-a-draft-served-for-a-chosen-value
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-create-form-offers-a-draft-served-for-a-chosen-value
 		 */
 		async loadServedDraft(value) {
 			this.servedDraftToken = value
@@ -5158,7 +5158,7 @@ export default {
 		 * so once it holds the edit lock) would otherwise leave them empty.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dynamic-answers-on-edit/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
+		 * @spec openspec/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
 		 */
 		reseedDynamicAnswers() {
 			if (this.dynamicLoading || this.dynamicToken !== this.dynamicDriverToken) {
@@ -5264,7 +5264,7 @@ export default {
 		 *
 		 * @param {object} field The field descriptor.
 		 * @return {object|null} The style binding.
-		 * @spec openspec/changes/form-textarea-follows-rows/specs/form-dialog/spec.md#requirement-a-board-text-area-is-as-many-lines-as-its-rows
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-board-text-area-is-as-many-lines-as-its-rows
 		 */
 		textareaRowsStyle(field) {
 			const rows = Number(field && field.rows)
@@ -5437,7 +5437,7 @@ export default {
 		 *
 		 * @param {object} field The field definition.
 		 * @param {string} uuid The stored UUID.
-		 * @spec openspec/changes/reference-label-from-the-store-cache/specs/reference-label-from-the-store-cache/spec.md#requirement-a-reference-label-comes-from-the-stores-cached-object-first
+		 * @spec openspec/specs/reference-label-from-the-store-cache/spec.md#requirement-a-reference-label-comes-from-the-stores-cached-object-first
 		 */
 		async resolveReferenceLabel(field, uuid) {
 			const register = this.referenceRegister(field)
@@ -5601,7 +5601,7 @@ export default {
 		 * `optionSecondary` template (filled from the option), `optionIcon` and
 		 * `optionAvatar`.
 		 *
-		 * @spec openspec/changes/search-select-look/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
+		 * @spec openspec/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
 		 * @param {object} field The field definition.
 		 * @return {Array<object>}
 		 */
@@ -5619,7 +5619,7 @@ export default {
 		 * Pick the option a CnSearchSelect field emitted by its id, and hand
 		 * it to the select change handler.
 		 *
-		 * @spec openspec/changes/search-select-look/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
+		 * @spec openspec/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
 		 * @param {object} field The field definition.
 		 * @param {string|number|null} id The chosen option's id.
 		 */
@@ -5647,7 +5647,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {{controlledBy: string, allowed: object}|null}
-		 * @spec openspec/changes/form-dependent-values/specs/form-dialog/spec.md#requirement-a-field-offers-only-the-values-its-controlling-field-allows
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-offers-only-the-values-its-controlling-field-allows
 		 */
 		dependentValuesOf(field) {
 			const prop = (this.schema && this.schema.properties && this.schema.properties[field.key]) || null
@@ -5665,7 +5665,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {Array<string>|null} The allowed values, or null for any.
-		 * @spec openspec/changes/form-dependent-values/specs/form-dialog/spec.md#requirement-a-field-offers-only-the-values-its-controlling-field-allows
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-offers-only-the-values-its-controlling-field-allows
 		 */
 		dependentAllowed(field) {
 			const decl = this.dependentValuesOf(field)
@@ -6052,7 +6052,7 @@ export default {
 		 *
 		 * @param {Array<object>} fields The fields to check.
 		 * @return {Promise<boolean>} Whether every value is free.
-		 * @spec openspec/changes/list-reorder-order-field/specs/object-list-widget/spec.md#requirement-an-order-is-unique-among-its-siblings
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-an-order-is-unique-among-its-siblings
 		 */
 		async checkUnique(fields) {
 			const register = this.register
@@ -6455,7 +6455,7 @@ export default {
 		 * create form only. A failed read offers none.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/form-start-from-template/specs/form-dialog/spec.md#requirement-a-create-form-can-start-from-a-saved-template
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-create-form-can-start-from-a-saved-template
 		 */
 		async loadRecordTemplates() {
 			const source = this.templateSource
@@ -6479,7 +6479,7 @@ export default {
 		 * they typed.
 		 *
 		 * @param {{name: string, values: object}|null} template The template.
-		 * @spec openspec/changes/form-start-from-template/specs/form-dialog/spec.md#requirement-a-create-form-can-start-from-a-saved-template
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-create-form-can-start-from-a-saved-template
 		 */
 		applyRecordTemplate(template) {
 			if (!template || !template.values) {

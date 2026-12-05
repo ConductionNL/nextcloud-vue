@@ -5,7 +5,7 @@
  * A page filter with `control: "none"` holds its value for the widgets and
  * the description, and draws nothing (DqDoorlooptijd's fixed period).
  *
- * @spec openspec/changes/page-filter-without-control/specs/page-filter-without-control/spec.md#requirement-a-page-filter-can-hold-a-value-without-drawing-a-control
+ * @spec openspec/specs/page-filter-without-control/spec.md#requirement-a-page-filter-can-hold-a-value-without-drawing-a-control
  */
 
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })

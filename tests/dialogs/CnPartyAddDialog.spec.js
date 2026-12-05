@@ -6,7 +6,7 @@
  * role, optionally the primary party. The dialog writes nothing; it emits the
  * choice and shows the host's refusal.
  *
- * @spec openspec/changes/object-parties-manage/specs/record-widgets/spec.md#requirement-the-parties-widget-can-add-and-remove-parties
+ * @spec openspec/specs/record-widgets/spec.md#requirement-the-parties-widget-can-add-and-remove-parties
  */
 import { mount } from '@vue/test-utils'
 import CnPartyAddDialog from '../../src/dialogs/CnPartyAddDialog.vue'

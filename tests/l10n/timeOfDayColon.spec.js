@@ -5,7 +5,7 @@
  * Every app writes a time of day with a colon ("10:00", "10:00 tot 11:00"),
  * in Dutch too. Runs the real @nextcloud/l10n and the library's catalogue.
  *
- * @spec openspec/changes/nl-time-of-day-colon/specs/relative-dates/spec.md#requirement-a-time-of-day-is-written-with-a-colon
+ * @spec openspec/specs/relative-dates/spec.md#requirement-a-time-of-day-is-written-with-a-colon
  */
 import { translate as t } from '@nextcloud/l10n'
 import { registerTranslations } from '../../src/l10n/index.js'

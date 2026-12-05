@@ -1126,7 +1126,7 @@ export default {
 			 * getter so a late prop update is still seen by a pane that
 			 * mounts after it.
 			 *
-			 * @spec openspec/changes/notification-rule-labels-and-runtime-version/specs/notification-preferences/spec.md
+			 * @spec openspec/specs/notification-preferences/spec.md
 			 */
 			get cnNotificationLabels() {
 				return self.notificationLabels || {}
@@ -1136,7 +1136,7 @@ export default {
 			 * Whether the notification pane shows the quiet-hours block
 			 * (OpenRegister's per-user delivery window). A getter, as above.
 			 *
-			 * @spec openspec/changes/notification-quiet-hours-block/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
+			 * @spec openspec/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
 			 */
 			get cnQuietHours() {
 				return self.quietHours === true
@@ -1385,7 +1385,7 @@ export default {
 		 * the main-background panel. For a dashboard app whose canvas is the
 		 * page; widgets keep their own surfaces. Off by default.
 		 *
-		 * @spec openspec/changes/app-root-page-ground/specs/app-root-page-ground/spec.md#requirement-an-app-root-can-draw-its-content-on-the-page-ground
+		 * @spec openspec/specs/app-root-page-ground/spec.md#requirement-an-app-root-can-draw-its-content-on-the-page-ground
 		 */
 		pageGround: {
 			type: Boolean,
@@ -1637,7 +1637,7 @@ export default {
 		 * as its key split into words, never as the raw key.
 		 *
 		 * @type {{[key: string]: (string|object)}}
-		 * @spec openspec/changes/notification-rule-labels-and-runtime-version/specs/notification-preferences/spec.md
+		 * @spec openspec/specs/notification-preferences/spec.md
 		 */
 		notificationLabels: {
 			type: Object,
@@ -1651,7 +1651,7 @@ export default {
 		 * on the instance. Off by default.
 		 *
 		 * @type {boolean}
-		 * @spec openspec/changes/notification-quiet-hours-block/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
+		 * @spec openspec/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
 		 */
 		quietHours: {
 			type: Boolean,
@@ -2309,7 +2309,7 @@ export default {
 		 * backend app is installed for this user. Without the backend the
 		 * companion renders nothing, so its chunk (~270 KB) is not loaded at all.
 		 *
-		 * @spec openspec/changes/no-calls-to-missing-apps-and-presence-beacon/specs/ai-companion/spec.md#requirement-the-companion-does-not-probe-a-backend-that-is-not-installed
+		 * @spec openspec/specs/ai-companion/spec.md#requirement-the-companion-does-not-probe-a-backend-that-is-not-installed
 		 * @return {boolean}
 		 */
 		mountsAiCompanion() {
@@ -3318,7 +3318,7 @@ export default {
 		 * credentials section; never for NcContent's `appName`, which also
 		 * keys the stored list-pane width (`pane-list-size-<appName>`).
 		 *
-		 * @spec openspec/changes/app-shown-name-in-chrome/specs/app-root/spec.md#requirement-the-app-chrome-shows-the-apps-localised-name
+		 * @spec openspec/specs/app-root/spec.md#requirement-the-app-chrome-shows-the-apps-localised-name
 		 * @return {string}
 		 */
 		shownAppName() {
@@ -3331,7 +3331,7 @@ export default {
 		 * under the board look CnUserSettingsDialog's (title, the app's name
 		 * for the note under the sections, and the Nextcloud links).
 		 *
-		 * @spec openspec/changes/user-settings-board-dialog/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
+		 * @spec openspec/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
 		 * @return {object}
 		 */
 		userSettingsDialogProps() {
@@ -3475,14 +3475,14 @@ export default {
 		 * entry or a link can offer "set up again". `?setup=<stepId>` opens it
 		 * at that step. Ignored for an app without setup steps.
 		 *
-		 * @spec openspec/changes/setup-wizard-opens-from-the-address/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard
-		 * @spec openspec/changes/setup-wizard-opens-at-a-step/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard-at-a-step
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard-at-a-step
 		 */
 		'$route.query.setup': {
 			immediate: true,
 			/**
 			 * @param {string|undefined} value The `setup` query value.
-			 * @spec openspec/changes/setup-wizard-opens-from-the-address/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard
+			 * @spec openspec/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard
 			 */
 			handler(value) {
 				const setup = this.manifest && this.manifest.setup
@@ -3681,7 +3681,7 @@ export default {
 		 * Read the saved views this user added to the menu.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-7
 		 */
 		async loadSavedViewMenu() {
 			const read = this.userPreferences && this.userPreferences.read
@@ -3702,7 +3702,7 @@ export default {
 		 *
 		 * @param {{id: string, page: string, name: string, badge?: object}} entry The view.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-7
 		 */
 		async toggleSavedViewMenu(entry) {
 			this.savedViewMenu.entries = toggleSavedViewMenuEntry(this.savedViewMenu.entries, entry)
@@ -3717,7 +3717,7 @@ export default {
 		 * @param {string} page The page's route name.
 		 * @param {Array<object>} views The views the page lists.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-7
 		 */
 		async syncSavedViewMenu(page, views) {
 			const next = syncSavedViewMenu(this.savedViewMenu.entries, page, views)
@@ -3734,7 +3734,7 @@ export default {
 		 *
 		 * @param {Array<object>} entries The new list, in menu order.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/saved-view-menu-settings/specs/saved-view-menu-settings/spec.md#requirement-a-user-orders-and-picks-the-views-in-their-menu
+		 * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-a-user-orders-and-picks-the-views-in-their-menu
 		 */
 		async setSavedViewMenu(entries) {
 			this.savedViewMenu.entries = normalizeSavedViewMenu(entries)
@@ -3922,7 +3922,7 @@ export default {
 		 * from `$slots`, which a computed does not track.
 		 *
 		 * @return {Array<string>} Keys out of `USER_SETTINGS_SECTIONS`.
-		 * @spec openspec/changes/user-settings-sections/specs/user-settings-sections/spec.md#requirement-the-user-settings-dialog-keeps-its-default-sections-next-to-the-apps-own
+		 * @spec openspec/specs/user-settings-sections/spec.md#requirement-the-user-settings-dialog-keeps-its-default-sections-next-to-the-apps-own
 		 */
 		userSettingsSectionOrder() {
 			const replaces = Boolean(this.$slots['user-settings'])
@@ -3953,7 +3953,7 @@ export default {
 		 *
 		 * @param {string} key The English source string.
 		 * @return {string} The translated copy.
-		 * @spec openspec/changes/dutch-user-settings-dialog/specs/dutch-user-settings-dialog/spec.md#requirement-the-user-settings-dialog-reads-dutch-for-a-dutch-reader
+		 * @spec openspec/specs/dutch-user-settings-dialog/spec.md#requirement-the-user-settings-dialog-reads-dutch-for-a-dutch-reader
 		 */
 		libraryCopy(key) {
 			const own = t('nextcloud-vue', key)
@@ -4084,7 +4084,7 @@ export default {
 		 * offline. One drain at a time: an `online` event during a drain
 		 * returns the running one.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
 		 * @return {Promise<object|null>} The drain tally, or null when nothing was sent.
 		 */
 		drainOfflineForms() {
@@ -4203,7 +4203,7 @@ export default {
 		 * outstanding steps itself when it records the close (OpenRegister's
 		 * `dismiss-setup`), which needs nothing here.
 		 *
-		 * @spec openspec/changes/setup-wizard-close-on-server/specs/cn-setup-wizard/spec.md
+		 * @spec openspec/specs/cn-setup-wizard/spec.md
 		 * @return {boolean} True when the server recorded the close for this version.
 		 */
 		isSetupWizardDismissedOnServer() {
@@ -4224,7 +4224,7 @@ export default {
 		 * The setup action that records a closed wizard on the server, from
 		 * `manifest.setup.dismissAction`, or '' when the app declares none.
 		 *
-		 * @spec openspec/changes/setup-wizard-close-on-server/specs/cn-setup-wizard/spec.md
+		 * @spec openspec/specs/cn-setup-wizard/spec.md
 		 * @return {string} The action id.
 		 */
 		setupDismissAction() {
@@ -4243,7 +4243,7 @@ export default {
 		 * records it, and the result screen's Close that follows does not
 		 * post again.
 		 *
-		 * @spec openspec/changes/setup-wizard-close-on-server/specs/cn-setup-wizard/spec.md
+		 * @spec openspec/specs/cn-setup-wizard/spec.md
 		 * @param {boolean} [finished] True when the user finished the wizard, false when they closed it.
 		 * @return {void}
 		 */
@@ -4287,7 +4287,7 @@ export default {
 		 * the localStorage mirror inside the loader.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/setup-and-walkthrough-from-initial-state/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
+		 * @spec openspec/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
 		 */
 		async resolveWalkthroughSeenVersion() {
 			if (!this.walkthroughEnabled || !this.walkthroughConfigKey) {
@@ -4342,8 +4342,8 @@ export default {
 		 * Remember where the user is in the tour, so a reload or a restart
 		 * entry continues there (local mirror + per-user preference).
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
-		 * @spec openspec/changes/walkthrough-autostart-and-countdown-dutch/specs/walkthrough-autostart-and-countdown-dutch/spec.md#requirement-a-tour-that-opens-on-its-own-opens-once
+		 * @spec openspec/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/walkthrough-autostart-and-countdown-dutch/spec.md#requirement-a-tour-that-opens-on-its-own-opens-once
 		 * @param {object} progress `{ tourId, stepId, index }` from CnWalkthrough.
 		 * @return {void}
 		 */
@@ -4422,7 +4422,7 @@ export default {
 		 * Continue an unfinished tour from the user-settings dialog: show a
 		 * paused tour again, or start the remembered tour at its step.
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		continueWalkthroughFromSettings() {
@@ -4674,7 +4674,7 @@ export default {
 		 * The "My views" menu entries whose view asks for a filtered count
 		 * (`overrides.badge`), as `{ id, count }` under the menu entry's id.
 		 *
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-in-the-menu-can-show-a-count
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-in-the-menu-can-show-a-count
 		 * @return {Array<{id: string, count: {register: string, schema: string, filter?: object}}>}
 		 * @private
 		 */
@@ -4687,7 +4687,7 @@ export default {
 		/**
 		 * Fetch the count of every "My views" entry that shows one.
 		 *
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-in-the-menu-can-show-a-count
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-in-the-menu-can-show-a-count
 		 * @return {void}
 		 * @private
 		 */
@@ -4704,7 +4704,7 @@ export default {
 		 * bulk action instead of keeping the number it had at mount. A signal
 		 * without a register or schema reads every filtered count again.
 		 *
-		 * @spec openspec/changes/menu-counts-follow-changed-objects/specs/layout-components/spec.md#requirement-a-filtered-menu-count-follows-changed-objects
+		 * @spec openspec/specs/layout-components/spec.md#requirement-a-filtered-menu-count-follows-changed-objects
 		 * @param {CustomEvent} event The signal, with `detail: { register, schema, id }`.
 		 * @return {void}
 		 */

@@ -165,7 +165,7 @@ function withPublicPath(config, options = {}) {
  *
  * @throws {TypeError} When `appId` is empty.
  *
- * @spec openspec/changes/notification-rule-labels-and-runtime-version/specs/notification-preferences/spec.md
+ * @spec openspec/specs/notification-preferences/spec.md
  */
 function appVersionDefine(appId, fallback = '', options = {}) {
 	const id = String(appId || '').trim()

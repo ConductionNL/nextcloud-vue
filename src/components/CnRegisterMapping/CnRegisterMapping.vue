@@ -537,7 +537,7 @@ export default {
 		 * with several registers is not one long card.
 		 *
 		 * @type {boolean|null}
-		 * @spec openspec/changes/register-mapping-collapsed-groups/specs/register-mapping/spec.md#requirement-register-groups-start-closed-with-their-count
+		 * @spec openspec/specs/register-mapping/spec.md#requirement-register-groups-start-closed-with-their-count
 		 */
 		collapseGroups: {
 			type: Boolean,
@@ -548,7 +548,7 @@ export default {
 		 * The look the mapping is drawn in: `board` or `nextcloud`. Empty
 		 * follows the provided `cnLook`.
 		 *
-		 * @spec openspec/changes/register-mapping-board-look/specs/register-mapping/spec.md#requirement-the-board-look-draws-one-open-group-and-compact-rows
+		 * @spec openspec/specs/register-mapping/spec.md#requirement-the-board-look-draws-one-open-group-and-compact-rows
 		 */
 		look: {
 			type: String,
@@ -561,7 +561,7 @@ export default {
 		 * (PqBeheer); `selects` is the register select and a schema select per
 		 * type in a grid of three for every group (DqBeheerinstellingen).
 		 *
-		 * @spec openspec/changes/register-mapping-select-grid/specs/register-mapping-select-grid/spec.md#requirement-the-board-look-can-draw-the-schemas-as-a-grid-of-selects
+		 * @spec openspec/specs/register-mapping-select-grid/spec.md#requirement-the-board-look-can-draw-the-schemas-as-a-grid-of-selects
 		 */
 		boardLayout: {
 			type: String,
@@ -573,7 +573,7 @@ export default {
 		 * Board look: how many types the open group lists before a "show all"
 		 * line. 0 lists every type.
 		 *
-		 * @spec openspec/changes/register-mapping-board-look/specs/register-mapping/spec.md#requirement-the-board-look-draws-one-open-group-and-compact-rows
+		 * @spec openspec/specs/register-mapping/spec.md#requirement-the-board-look-draws-one-open-group-and-compact-rows
 		 */
 		boardRowLimit: {
 			type: Number,
@@ -640,7 +640,7 @@ export default {
 		 * Whether the groups open and close.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/register-mapping-collapsed-groups/specs/register-mapping/spec.md#requirement-register-groups-start-closed-with-their-count
+		 * @spec openspec/specs/register-mapping/spec.md#requirement-register-groups-start-closed-with-their-count
 		 */
 		groupsCollapsible() {
 			return this.collapseGroups === null ? this.groups.length > 1 : this.collapseGroups
@@ -759,7 +759,7 @@ export default {
 		 * @param {number} groupIdx Group index
 		 * @param {boolean} open Whether the group is the open one, which says "All types set up"
 		 * @return {string}
-		 * @spec openspec/changes/register-mapping-board-look/specs/register-mapping/spec.md#requirement-the-board-look-draws-one-open-group-and-compact-rows
+		 * @spec openspec/specs/register-mapping/spec.md#requirement-the-board-look-draws-one-open-group-and-compact-rows
 		 */
 		groupStatusLabel(groupIdx, open) {
 			const configured = this.configuredCount(groupIdx)
@@ -792,7 +792,7 @@ export default {
 		 *
 		 * @param {number} groupIdx Group index
 		 * @return {void}
-		 * @spec openspec/changes/register-mapping-board-look/specs/register-mapping/spec.md#requirement-the-board-look-draws-one-open-group-and-compact-rows
+		 * @spec openspec/specs/register-mapping/spec.md#requirement-the-board-look-draws-one-open-group-and-compact-rows
 		 */
 		openBoardGroup(groupIdx) {
 			this.activeGroupIdx = groupIdx
@@ -826,7 +826,7 @@ export default {
 		 *
 		 * @param {number} groupIdx Group index
 		 * @return {void}
-		 * @spec openspec/changes/register-mapping-collapsed-groups/specs/register-mapping/spec.md#requirement-register-groups-start-closed-with-their-count
+		 * @spec openspec/specs/register-mapping/spec.md#requirement-register-groups-start-closed-with-their-count
 		 */
 		toggleGroup(groupIdx) {
 			this.openGroups = { ...this.openGroups, [groupIdx]: !this.isGroupOpen(groupIdx) }
@@ -1076,7 +1076,7 @@ export default {
 		 * schemas of the registers the configuration maps. Expanding the schemas
 		 * of every register costs megabytes on a busy instance.
 		 *
-		 * @spec openspec/changes/register-mapping-board-look/specs/register-mapping/spec.md#requirement-only-mapped-registers-have-their-schemas-fetched
+		 * @spec openspec/specs/register-mapping/spec.md#requirement-only-mapped-registers-have-their-schemas-fetched
 		 */
 		async loadRegisters() {
 			this.registersLoading = true
@@ -1117,7 +1117,7 @@ export default {
 		 * or the register with its schemas expanded where that route is missing.
 		 *
 		 * @param {string} registerId Register ID
-		 * @spec openspec/changes/register-mapping-board-look/specs/register-mapping/spec.md#requirement-only-mapped-registers-have-their-schemas-fetched
+		 * @spec openspec/specs/register-mapping/spec.md#requirement-only-mapped-registers-have-their-schemas-fetched
 		 */
 		async loadSchemasForRegister(registerId) {
 			const id = String(registerId)

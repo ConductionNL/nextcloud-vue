@@ -63,7 +63,7 @@ export function applyOpenRegisterApiVersioning(client = axios) {
  *
  * @param {object} [client] The axios client; defaults to `@nextcloud/axios`.
  * @return {boolean} True when the batching is installed.
- * @spec openspec/changes/object-list-reads-in-one-request/specs/object-list-reads/spec.md#requirement-object-list-reads-asked-together-go-out-as-one-request
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-object-list-reads-asked-together-go-out-as-one-request
  */
 export function applyOpenRegisterListReadBatching(client = axios) {
 	return applyOpenRegisterReadBatching(client)

@@ -141,7 +141,7 @@ export default {
 		 * `macrosFrom` names on the record.
 		 *
 		 * @return {Array<{key: string, name: string, description: string}>}
-		 * @spec openspec/changes/macros-per-record/specs/macros-widget/spec.md#requirement-a-record-can-choose-which-macros-it-shows
+		 * @spec openspec/specs/macros-widget/spec.md#requirement-a-record-can-choose-which-macros-it-shows
 		 */
 		macros() {
 			if (this.macrosEndpoint) {
@@ -171,7 +171,7 @@ export default {
 		 * the endpointSource block), or null when it is a path or unset.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/macros-per-record/specs/macros-widget/spec.md#requirement-a-record-can-choose-which-macros-it-shows
+		 * @spec openspec/specs/macros-widget/spec.md#requirement-a-record-can-choose-which-macros-it-shows
 		 */
 		macrosEndpoint() {
 			const from = this.content?.macrosFrom
@@ -269,7 +269,7 @@ export default {
 		 * A refused or unreadable answer offers none, never every macro.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/macros-per-record/specs/macros-widget/spec.md#requirement-a-record-can-choose-which-macros-it-shows
+		 * @spec openspec/specs/macros-widget/spec.md#requirement-a-record-can-choose-which-macros-it-shows
 		 */
 		async loadListed() {
 			try {

@@ -5,7 +5,7 @@
  * A head label leaves its filter funnel room in the cell, so the next head cell
  * does not cover it (axe target-size). Read from the stylesheet text.
  *
- * @spec openspec/changes/head-funnel-keeps-its-target/specs/data-table/spec.md#requirement-a-head-filter-funnel-stays-inside-its-own-cell
+ * @spec openspec/specs/data-table/spec.md#requirement-a-head-filter-funnel-stays-inside-its-own-cell
  */
 const fs = require('fs')
 const path = require('path')

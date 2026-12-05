@@ -5,7 +5,7 @@
  * `{count}` in a dashboard widget title is the total the widget reports
  * (DqMijnWerk "Mijn 14 zaken per stap"); such a card draws no count chip.
  *
- * @spec openspec/changes/widget-title-count/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
+ * @spec openspec/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })

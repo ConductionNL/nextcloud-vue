@@ -16,7 +16,7 @@ import { missingRequiredApps, readServerAppStatuses } from './useDependencyCheck
  *
  * @param {string} appId Nextcloud app id.
  * @return {{status: object|null, forbidden: boolean}|null} The carried answer, or null.
- * @spec openspec/changes/setup-and-walkthrough-from-initial-state/specs/cn-setup-wizard/spec.md#requirement-a-page-may-carry-the-setup-status
+ * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-page-may-carry-the-setup-status
  */
 export function readPreloadedSetupStatus(appId) {
 	let carried
@@ -83,7 +83,7 @@ const cache = new Map()
  *
  * @example
  * const { requiredUnmet, completed, loading } = useSetupStatus('procest', manifest)
- * @spec openspec/changes/optional-step-requires/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
+ * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
  */
 export function useSetupStatus(appId, manifest) {
 	const setup = (manifest && manifest.setup) || {}

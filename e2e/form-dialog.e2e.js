@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 // SPDX-License-Identifier: EUPL-1.2
 //
-// @spec openspec/changes/enrich-icon-picker-and-markdown-wysiwyg/specs/dialog-system/spec.md
+// @spec openspec/specs/dialog-system/spec.md
 //   REQ-DG-010 — schema-driven widget:'icon' renders CnIconPicker in CnFormDialog
 //   and the selected value flows into the confirm payload.
 

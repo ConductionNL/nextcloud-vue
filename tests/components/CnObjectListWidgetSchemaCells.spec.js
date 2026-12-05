@@ -7,7 +7,7 @@
  * as a date, an enum as its label. Measured on dossiq: a labelled contact
  * moment column printed the stored `phone` and `2026-09-10T08:05:00+00:00`.
  *
- * @spec openspec/changes/object-list-schema-cell-format/specs/object-list/spec.md#requirement-a-named-column-keeps-the-schema-s-format-and-enum-labels
+ * @spec openspec/specs/object-list/spec.md#requirement-a-named-column-keeps-the-schema-s-format-and-enum-labels
  */
 import { shallowMount } from '@vue/test-utils'
 import CnObjectListWidget from '../../src/components/CnObjectListWidget/CnObjectListWidget.vue'

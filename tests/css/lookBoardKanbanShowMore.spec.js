@@ -8,7 +8,7 @@
  * Nextcloud draws at 1.4:1. jsdom draws no layout, so the rule is read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-kanban-show-more/specs/board-kanban-show-more/spec.md#requirement-a-board-columns-show-more-button-is-drawn-as-the-board-draws-it
+ * @spec openspec/specs/board-kanban-show-more/spec.md#requirement-a-board-columns-show-more-button-is-drawn-as-the-board-draws-it
  */
 const fs = require('fs')
 const path = require('path')

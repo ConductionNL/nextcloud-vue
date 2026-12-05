@@ -6,7 +6,7 @@
  * rule loads later (DqVolgendeStap: the footer stood 6px low, r30).
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-dialog-actions-no-margin/specs/dialog/spec.md
+ * @spec openspec/specs/dialog/spec.md
  */
 const fs = require('fs')
 const path = require('path')

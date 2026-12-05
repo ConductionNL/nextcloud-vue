@@ -53,14 +53,14 @@ describe('look-board-detail.css: the side column notice', () => {
 	 * `background: transparent` left the note a second tinted box inside the
 	 * notice (COMPDIFF r22, DqZaak "Advies gevraagd" on 12 case boards).
 	 *
-	 * @spec openspec/changes/board-side-notice-flat-note/specs/board-side-notice-flat-note/spec.md#requirement-the-note-inside-a-side-notice-paints-no-ground
+	 * @spec openspec/specs/board-side-notice-flat-note/spec.md#requirement-the-note-inside-a-side-notice-paints-no-ground
 	 */
 	it('clears the note card\'s own ground, which NcNoteCard sets with !important', () => {
 		expect(rulesFor(`${item} .cn-banner-widget__card.notecard`)).toContain('background-color: transparent !important')
 	})
 
 	/**
-	 * @spec openspec/changes/board-notice-ink/specs/board-notice-ink/spec.md#requirement-the-side-notice-text-and-icon-take-the-notice-ink
+	 * @spec openspec/specs/board-notice-ink/spec.md#requirement-the-side-notice-text-and-icon-take-the-notice-ink
 	 */
 	it('sets the text and icon in the notice ink, with the board\'s 18px icon 10px before the text', () => {
 		const note = rulesFor(`${item} .cn-banner-widget__card.notecard.notecard:not(.cn-look-nextcloud *)`)

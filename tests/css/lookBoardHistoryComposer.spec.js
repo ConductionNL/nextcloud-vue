@@ -7,7 +7,7 @@
  * button 34 vs 40, title-row buttons 8 vs 12 apart, the requester pill grey
  * at 13px). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-history-composer/specs/timeline/spec.md
+ * @spec openspec/specs/timeline/spec.md
  */
 const fs = require('fs')
 const path = require('path')

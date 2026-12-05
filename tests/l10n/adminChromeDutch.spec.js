@@ -8,7 +8,7 @@
  * button, the shell's support footer and titles, and the register mapping's
  * column head and busy states. Runs the real @nextcloud/l10n.
  *
- * @spec openspec/changes/version-card-dutch-and-header/specs/settings-board-look/spec.md#requirement-the-admin-chrome-reads-in-the-readers-language
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-chrome-reads-in-the-readers-language
  */
 
 import { translate as t } from '@nextcloud/l10n'

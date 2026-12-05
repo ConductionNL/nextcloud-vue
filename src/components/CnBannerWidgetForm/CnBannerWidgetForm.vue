@@ -130,7 +130,7 @@ export default {
 		/**
 		 * Selectable layouts: the note card or the attention card.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
 		 */
 		layoutOptions() {
 			return ['banner', 'attention']
@@ -142,7 +142,7 @@ export default {
 		 * banner's stored content stays what it always was.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
 		 */
 		assembledContent() {
 			const content = {
@@ -182,7 +182,7 @@ export default {
 		 * Validate the form; an empty array means valid.
 		 *
 		 * @return {string[]} the validation errors.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
 		 */
 		validate() {
 			if (this.layout === 'attention') {

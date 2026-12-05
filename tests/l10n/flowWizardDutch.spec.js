@@ -6,7 +6,7 @@
  * (nl-flow-wizard-strings): DqFlow and DqInstellen showed them in English.
  * Runs the real @nextcloud/l10n.
  *
- * @spec openspec/changes/nl-flow-wizard-strings/specs/l10n/spec.md#requirement-a-new-library-string-has-dutch
+ * @spec openspec/specs/l10n/spec.md#requirement-a-new-library-string-has-dutch
  */
 
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'

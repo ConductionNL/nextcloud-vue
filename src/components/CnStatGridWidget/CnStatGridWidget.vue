@@ -75,7 +75,7 @@ export default {
 		 * The cells, each as the content its stat draws.
 		 *
 		 * @return {Array<{key: string, index: number, gated: boolean, content: object}>}
-		 * @spec openspec/changes/stat-grid-widget/specs/stat-grid-widget/spec.md#requirement-a-stat-grid-draws-figures-from-a-shared-or-their-own-source
+		 * @spec openspec/specs/stat-grid-widget/spec.md#requirement-a-stat-grid-draws-figures-from-a-shared-or-their-own-source
 		 */
 		cells() {
 			const list = Array.isArray(this.content?.cells) ? this.content.cells : []
@@ -104,7 +104,7 @@ export default {
 		 * condition held.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/stat-grid-widget/specs/stat-grid-widget/spec.md#requirement-a-cell-can-show-only-while-a-condition-holds
+		 * @spec openspec/specs/stat-grid-widget/spec.md#requirement-a-cell-can-show-only-while-a-condition-holds
 		 */
 		shownCells() {
 			return this.cells.filter((cell) => !cell.gated || this.allowed[cell.index] === true)
@@ -153,7 +153,7 @@ export default {
 /* `tiles: "box"`: each figure on a grey tile of its own, 10px apart, padded
    10px 12px with an 8px radius; its 13px label 2px over a 17px value and a
    13px caption, all at the normal line height (board DqTenant "Facturatie").
-   @spec openspec/changes/stat-grid-tiles-box/specs/stat-grid-widget/spec.md */
+   @spec openspec/specs/stat-grid-widget/spec.md */
 .cn-stat-grid--tiles-box {
 	gap: 10px;
 }

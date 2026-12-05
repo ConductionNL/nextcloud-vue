@@ -123,7 +123,7 @@ export default {
 		 * Ask for the microphone and start recording.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/form-device-fields/specs/form-device-fields/spec.md#requirement-a-form-can-ask-for-a-signature-a-spoken-note-and-a-position
+		 * @spec openspec/specs/form-device-fields/spec.md#requirement-a-form-can-ask-for-a-signature-a-spoken-note-and-a-position
 		 */
 		async start() {
 			this.reason = ''

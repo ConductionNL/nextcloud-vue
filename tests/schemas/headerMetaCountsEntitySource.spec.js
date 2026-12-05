@@ -7,7 +7,7 @@
  * { entitySource: "organisations" }`). CnDetailPage reads it; the schema
  * accepted only register + schema.
  *
- * @spec openspec/changes/header-meta-count-entity-source/specs/detail-page/spec.md
+ * @spec openspec/specs/detail-page/spec.md
  */
 const { validateManifestV2 } = require('../../src/utils/validateManifest.js')
 

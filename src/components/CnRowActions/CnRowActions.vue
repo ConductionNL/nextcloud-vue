@@ -214,7 +214,7 @@ export default {
 		 * action with `iconOnly: true` is its icon, named by its label. The
 		 * menu holds the rest and is left out when nothing is left.
 		 *
-		 * @spec openspec/changes/index-row-inline-actions/specs/index-row-inline-actions/spec.md#requirement-a-row-can-show-its-first-actions-as-buttons
+		 * @spec openspec/specs/index-row-inline-actions/spec.md#requirement-a-row-can-show-its-first-actions-as-buttons
 		 */
 		inline: {
 			type: Number,
@@ -262,7 +262,7 @@ export default {
 		 * The first `inline` visible actions, each with its link, drawn as buttons.
 		 *
 		 * @return {Array<{action: object, link: object|null}>}
-		 * @spec openspec/changes/index-row-inline-actions/specs/index-row-inline-actions/spec.md#requirement-a-row-can-show-its-first-actions-as-buttons
+		 * @spec openspec/specs/index-row-inline-actions/spec.md#requirement-a-row-can-show-its-first-actions-as-buttons
 		 */
 		inlineActions() {
 			const count = Number.isFinite(this.inline) ? Math.max(0, Math.floor(this.inline)) : 0
@@ -273,7 +273,7 @@ export default {
 		 * The visible actions the inline buttons leave for the menu.
 		 *
 		 * @return {Array} Actions for the menu.
-		 * @spec openspec/changes/index-row-inline-actions/specs/index-row-inline-actions/spec.md#requirement-a-row-can-show-its-first-actions-as-buttons
+		 * @spec openspec/specs/index-row-inline-actions/spec.md#requirement-a-row-can-show-its-first-actions-as-buttons
 		 */
 		menuActions() {
 			return this.visibleActions.slice(this.inlineActions.length)

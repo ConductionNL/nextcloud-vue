@@ -143,7 +143,7 @@ function monthsText(from, to, locale) {
  * @param {Date} [today] The reference day (default now).
  * @param {string} [locale] The locale for month names.
  * @return {string} The period, '' without an option.
- * @spec openspec/changes/description-period-from-filter/specs/description-period-from-filter/spec.md#requirement-a-dashboard-description-reads-the-active-period-of-a-page-filter
+ * @spec openspec/specs/description-period-from-filter/spec.md#requirement-a-dashboard-description-reads-the-active-period-of-a-page-filter
  */
 export function periodText(option, today = new Date(), locale = undefined) {
 	if (!option || typeof option !== 'object') {
@@ -177,7 +177,7 @@ export function periodText(option, today = new Date(), locale = undefined) {
  * @param {{period?: string, label?: string}|null} preset The range's preset, its label already translated.
  * @param {string} [locale] The locale for month names.
  * @return {string} The period, '' when there is nothing to name.
- * @spec openspec/changes/description-period-from-date-range/specs/description-period-from-date-range/spec.md#requirement-a-dashboard-description-reads-the-active-date-range-as-a-period
+ * @spec openspec/specs/description-period-from-date-range/spec.md#requirement-a-dashboard-description-reads-the-active-date-range-as-a-period
  */
 export function rangePeriodText(range, preset, locale = undefined) {
 	if (!range || typeof range !== 'object') {

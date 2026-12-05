@@ -9,7 +9,7 @@
  * strip's own 34px and drew it 40px (COMPDIFF r24, 22 items). The 40px rule
  * now leaves the strip's end alone. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-tab-strip-actions-34/specs/board-tab-strip-actions-34/spec.md
+ * @spec openspec/specs/board-tab-strip-actions-34/spec.md
  */
 const fs = require('fs')
 const path = require('path')

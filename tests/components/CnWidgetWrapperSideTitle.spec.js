@@ -7,7 +7,7 @@
  * column (DqDagAfsluiten "Uw dag" and "Hoe dit werkt", DqZaaktypeOverzicht
  * "Gegevens"). The Nextcloud look keeps its title.
  *
- * @spec openspec/changes/widget-side-title-tone/specs/widget-side-title-tone/spec.md#requirement-a-widget-can-be-titled-as-a-side-card
+ * @spec openspec/specs/widget-side-title-tone/spec.md#requirement-a-widget-can-be-titled-as-a-side-card
  */
 import { mount } from '@vue/test-utils'
 const fs = require('fs')

@@ -4,7 +4,7 @@
  *
  * CnDisplayScreen: a full page read from a distance, and an overlay over the app.
  *
- * @spec openspec/changes/display-screen/specs/display-screen/spec.md
+ * @spec openspec/specs/display-screen/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

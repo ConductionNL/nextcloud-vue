@@ -8,7 +8,7 @@
  * back without facets, and the side panel drew empty selects (DqZaken,
  * DqZakenSorteren on a slow schema endpoint).
  *
- * @spec openspec/changes/list-waits-for-its-schema/specs/list-waits-for-its-schema/spec.md
+ * @spec openspec/specs/list-waits-for-its-schema/spec.md
  */
 
 import { mount } from '@vue/test-utils'

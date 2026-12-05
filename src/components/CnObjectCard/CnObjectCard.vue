@@ -352,7 +352,7 @@ export default {
 		 * Without it the head row ends in the row menu, when there is one.
 		 *
 		 * @type {(string|{label: string, variant?: string})}
-		 * @spec openspec/changes/screens-card-parity/specs/card-board-look/spec.md#requirement-a-record-card-has-a-head-facts-and-one-action
+		 * @spec openspec/specs/card-board-look/spec.md#requirement-a-record-card-has-a-head-facts-and-one-action
 		 */
 		status: {
 			type: [String, Object],
@@ -433,7 +433,7 @@ export default {
 		 * its record's tone and icon from here.
 		 *
 		 * @type {object}
-		 * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-card-pill-takes-its-tone-and-icon-from-the-referenced-record
+		 * @spec openspec/specs/pill-color-field/spec.md#requirement-a-card-pill-takes-its-tone-and-icon-from-the-referenced-record
 		 */
 		pillLooks: {
 			type: Object,
@@ -588,7 +588,7 @@ export default {
 		 * its tone (`purple`, `teal`), or null while it is empty.
 		 *
 		 * @return {?{text: string, tone: string}}
-		 * @spec openspec/changes/card-layout-note/specs/card-layout-note/spec.md#requirement-a-record-card-can-draw-a-toned-note-under-its-meta-line
+		 * @spec openspec/specs/card-layout-note/spec.md#requirement-a-record-card-can-draw-a-toned-note-under-its-meta-line
 		 */
 		recordNote() {
 			const def = this.recordLayout ? this.recordLayout.note : null
@@ -604,7 +604,7 @@ export default {
 		 * Whether the record layout names a `footerCell`, so an empty one
 		 * keeps its place.
 		 *
-		 * @spec openspec/changes/card-empty-footer-cell-dash/specs/card-empty-footer-cell-dash/spec.md#requirement-an-empty-footer-cell-reads-as-a-dash
+		 * @spec openspec/specs/card-empty-footer-cell-dash/spec.md#requirement-an-empty-footer-cell-reads-as-a-dash
 		 * @return {boolean}
 		 */
 		recordFootCellDeclared() {
@@ -644,7 +644,7 @@ export default {
 		 * passed, else ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-board-card-can-draw-a-description-chips-and-an-overdue-date
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-board-card-can-draw-a-description-chips-and-an-overdue-date
 		 */
 		recordDateTone() {
 			const def = this.recordLayout ? this.recordLayout.footerDate : null
@@ -659,7 +659,7 @@ export default {
 		 * default) with an ellipsis, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-board-card-can-draw-a-description-chips-and-an-overdue-date
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-board-card-can-draw-a-description-chips-and-an-overdue-date
 		 */
 		recordDescription() {
 			const def = this.recordLayout ? this.recordLayout.description : null
@@ -674,7 +674,7 @@ export default {
 		 * text read through the entry's formatter (a status uuid as its name).
 		 *
 		 * @return {Array<{field: string, label: string, variant: string}>}
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-board-card-can-draw-a-description-chips-and-an-overdue-date
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-board-card-can-draw-a-description-chips-and-an-overdue-date
 		 */
 		recordChips() {
 			const chips = this.recordLayout && Array.isArray(this.recordLayout.chips) ? this.recordLayout.chips : []
@@ -806,7 +806,7 @@ export default {
 		 *
 		 * @param {string|{field: string, formatter?: string, formatterOptions?: object}} part The part.
 		 * @return {?{field: string, value: unknown, text: string, column: ?object}} The part, or null when it names no field.
-		 * @spec openspec/changes/card-layout-part-formatter/specs/card-layout-part-formatter/spec.md#requirement-a-card-meta-part-can-name-its-own-formatter
+		 * @spec openspec/specs/card-layout-part-formatter/spec.md#requirement-a-card-meta-part-can-name-its-own-formatter
 		 */
 		metaPart(part) {
 			if (part && typeof part === 'object' && typeof part.template === 'string' && part.template !== '') {
@@ -831,7 +831,7 @@ export default {
 		 *
 		 * @param {object} def The chip definition.
 		 * @return {Array<object>} The chips, marked `listChip`.
-		 * @spec openspec/changes/card-list-chips/specs/object-card/spec.md
+		 * @spec openspec/specs/object-card/spec.md
 		 */
 		listChips(def) {
 			const items = readPath(this.object, def.field)
@@ -989,7 +989,7 @@ export default {
 		 * @param {{label: string, variant: string}} pill The pill as declared.
 		 * @param {object} def The pill's definition.
 		 * @return {{label: string, variant: string, icon?: string}} The pill.
-		 * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-card-pill-takes-its-tone-and-icon-from-the-referenced-record
+		 * @spec openspec/specs/pill-color-field/spec.md#requirement-a-card-pill-takes-its-tone-and-icon-from-the-referenced-record
 		 */
 		withLook(pill, def) {
 			if (!def || !def.resolve || !this.pillLooks || typeof this.pillLooks !== 'object') {

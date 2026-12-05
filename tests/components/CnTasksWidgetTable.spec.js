@@ -7,7 +7,7 @@
  * and the verbs a person had on the case page: claim, complete, cancel and
  * adding a task.
  *
- * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+ * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
  */
 var mockRefetch = jest.fn(() => Promise.resolve())
 var mockState = { data: null, loading: false, error: '' }

@@ -6,7 +6,7 @@
  * card's own inset: its content starts 17px in, as the section's title
  * (DqDoorlooptijd "Naleving"). Read from the stylesheet.
  *
- * @spec openspec/changes/board-sections-chart-single-inset/specs/board-sections-chart-single-inset/spec.md#requirement-a-chart-inside-a-dashboard-sections-card-is-inset-once
+ * @spec openspec/specs/board-sections-chart-single-inset/spec.md#requirement-a-chart-inside-a-dashboard-sections-card-is-inset-once
  */
 const fs = require('fs')
 const path = require('path')

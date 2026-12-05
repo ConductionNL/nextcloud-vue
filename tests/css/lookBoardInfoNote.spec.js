@@ -67,7 +67,7 @@ describe('look-board.css: the info note', () => {
 	 * a 20px icon 12px before 14px text, also in a dialog (DqBesluit
 	 * "Publiceren doet u daarna", DqArchiveren "Daarna alleen lezen").
 	 *
-	 * @spec openspec/changes/board-headed-note/specs/board-headed-note/spec.md#requirement-a-board-note-with-a-heading-is-the-larger-box
+	 * @spec openspec/specs/board-headed-note/spec.md#requirement-a-board-note-with-a-heading-is-the-larger-box
 	 */
 	it('draws a note with a heading as the larger box, in a dialog too', () => {
 		const headed = `${note}:has(.notecard__heading)`

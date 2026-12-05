@@ -219,7 +219,7 @@ let instanceCount = 0
  * The object comes from the detail page's context, like `audit-trail`:
  * explicit props win, then the injects, then `content`.
  *
- * @spec openspec/changes/timeline-widget/specs/timeline-widget/spec.md#requirement-a-timeline-widget-shows-an-objects-dated-events-in-order
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-a-timeline-widget-shows-an-objects-dated-events-in-order
  */
 /** The reference resolver every timeline shares, so a label is read once. */
 let refLabels = null
@@ -368,7 +368,7 @@ export default {
 		 * The note box, translated, when configured and the record is known.
 		 *
 		 * @return {{placeholder: string, label: string, submitLabel: string}|null}
-		 * @spec openspec/changes/timeline-activity-card/specs/timeline-widget/spec.md#requirement-the-read-view-can-take-a-note
+		 * @spec openspec/specs/timeline-widget/spec.md#requirement-the-read-view-can-take-a-note
 		 */
 		composer() {
 			const raw = this.content.composer
@@ -421,7 +421,7 @@ export default {
 		 * rule; every entry when neither is set.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/timeline-worded-history/specs/timeline-widget/spec.md#requirement-a-timeline-says-what-an-audit-entry-changed-in-words
+		 * @spec openspec/specs/timeline-widget/spec.md#requirement-a-timeline-says-what-an-audit-entry-changed-in-words
 		 */
 		shownAuditEntries() {
 			const { excludeActions, excludeActors } = this.content
@@ -437,7 +437,7 @@ export default {
 		 * a change reads the labels again.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/timeline-label-reads-a-reference/specs/timeline-widget/spec.md#requirement-a-label-can-name-the-record-a-reference-points-at
+		 * @spec openspec/specs/timeline-widget/spec.md#requirement-a-label-can-name-the-record-a-reference-points-at
 		 */
 		referenceKey() {
 			const resolve = this.content.resolve && typeof this.content.resolve === 'object' ? this.content.resolve : {}
@@ -451,7 +451,7 @@ export default {
 		 * until its label is known.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/timeline-label-reads-a-reference/specs/timeline-widget/spec.md#requirement-a-label-can-name-the-record-a-reference-points-at
+		 * @spec openspec/specs/timeline-widget/spec.md#requirement-a-label-can-name-the-record-a-reference-points-at
 		 */
 		labelledObject() {
 			const object = this.resolvedObject || {}
@@ -464,7 +464,7 @@ export default {
 		 * `changeLabels`, `valueLabels`), their labels in the host's translation.
 		 *
 		 * @return {{actionLabels: object|null, changeLabels: Array<object>, valueLabels: object|null}}
-		 * @spec openspec/changes/timeline-worded-history/specs/timeline-widget/spec.md#requirement-a-timeline-says-what-an-audit-entry-changed-in-words
+		 * @spec openspec/specs/timeline-widget/spec.md#requirement-a-timeline-says-what-an-audit-entry-changed-in-words
 		 */
 		auditWords() {
 			const actions = this.content.actionLabels && typeof this.content.actionLabels === 'object' ? this.content.actionLabels : null
@@ -570,7 +570,7 @@ export default {
 		 * batched request per schema through the shared reference resolver.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/timeline-label-reads-a-reference/specs/timeline-widget/spec.md#requirement-a-label-can-name-the-record-a-reference-points-at
+		 * @spec openspec/specs/timeline-widget/spec.md#requirement-a-label-can-name-the-record-a-reference-points-at
 		 */
 		async loadReferenceLabels() {
 			const resolve = this.content.resolve && typeof this.content.resolve === 'object' ? this.content.resolve : {}
@@ -609,7 +609,7 @@ export default {
 		 * that is not saved keeps its text.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/timeline-activity-card/specs/timeline-widget/spec.md#requirement-the-read-view-can-take-a-note
+		 * @spec openspec/specs/timeline-widget/spec.md#requirement-the-read-view-can-take-a-note
 		 */
 		async addNote() {
 			const message = this.noteText.trim()
@@ -726,7 +726,7 @@ export default {
 		 * unreachable source never hides the others.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/timeline-widget/specs/timeline-widget/spec.md#requirement-a-timeline-widget-shows-an-objects-dated-events-in-order
+		 * @spec openspec/specs/timeline-widget/spec.md#requirement-a-timeline-widget-shows-an-objects-dated-events-in-order
 		 */
 		/**
 		 * The label of an endpoint item type, through `typeLabels`.
@@ -742,7 +742,7 @@ export default {
 		/**
 		 * Narrow the endpoint to a type ('' for all) and read from page 1.
 		 *
-		 * @spec openspec/changes/timeline-endpoint-source/specs/timeline-widget/spec.md#requirement-a-timeline-can-read-an-app-endpoint-with-type-chips
+		 * @spec openspec/specs/timeline-widget/spec.md#requirement-a-timeline-can-read-an-app-endpoint-with-type-chips
 		 * @param {string} type The type.
 		 * @return {Promise<void>}
 		 */
@@ -757,7 +757,7 @@ export default {
 		/**
 		 * Read one page of the endpoint; page 1 replaces, a later page appends.
 		 *
-		 * @spec openspec/changes/timeline-endpoint-source/specs/timeline-widget/spec.md#requirement-a-timeline-can-read-an-app-endpoint-with-type-chips
+		 * @spec openspec/specs/timeline-widget/spec.md#requirement-a-timeline-can-read-an-app-endpoint-with-type-chips
 		 * @param {number} page The page.
 		 * @return {Promise<void>}
 		 */

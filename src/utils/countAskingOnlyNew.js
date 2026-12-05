@@ -22,7 +22,7 @@
  * @param {string} [options.via] Passed on to the fetcher (see `fetchFilterCounts`).
  * @param {function(object): Promise<object>} fetcher The count fetcher (`fetchFilterCounts`), passed in by the caller.
  * @return {Promise<{[key: string]: number}>} The count per entry key; a failed count is left out and asked again next load.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
 export async function countAskingOnlyNew(holder, { register, schema, requestKey = '', entries = [], baseFilter, ctx, via = '' } = {}, fetcher) {
 	let total

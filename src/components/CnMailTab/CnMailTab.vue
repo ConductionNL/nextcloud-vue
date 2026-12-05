@@ -419,7 +419,7 @@ export default {
 		 * The known header actions the config asks for.
 		 *
 		 * @return {string[]} `compose` and or `link`.
-		 * @spec openspec/changes/mail-tab-compose-and-link/specs/mail-tab-compose-and-link/spec.md#requirement-the-mail-tab-can-carry-compose-mail-and-link-mail-in-its-header
+		 * @spec openspec/specs/mail-tab-compose-and-link/spec.md#requirement-the-mail-tab-can-carry-compose-mail-and-link-mail-in-its-header
 		 */
 		headerActions() {
 			const list = Array.isArray(this.content.headerActions) ? this.content.headerActions : []

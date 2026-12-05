@@ -7,7 +7,7 @@
  * "Klantcontactcentrum"). Without the key, on the ground or over an image the
  * header renders as before.
  *
- * @spec openspec/changes/header-gradient-band/specs/header-gradient-band/spec.md
+ * @spec openspec/specs/header-gradient-band/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnHeaderWidget from '../../src/components/CnHeaderWidget/CnHeaderWidget.vue'

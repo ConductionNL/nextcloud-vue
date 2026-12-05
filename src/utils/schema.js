@@ -440,7 +440,7 @@ function applyPickerOverride(field, override) {
  * of an object without the whole object. Keys that name no such property are
  * left out.
  *
- * @spec openspec/changes/forms-dotted-path-fields/specs/form-dialog/spec.md#requirement-a-field-can-edit-one-key-inside-an-object-property
+ * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-can-edit-one-key-inside-an-object-property
  * @param {object} schema The schema.
  * @param {Array<string>} keys Candidate keys (override and include keys).
  * @return {{entries: Array<[string, object]>, required: Array<string>}} The nested properties by dotted key, and those the parent requires.
@@ -481,7 +481,7 @@ function dottedPropertyEntries(schema, keys) {
  * Read a property's `x-options-from` declaration, on the property or on its
  * `items`.
  *
- * @spec openspec/changes/form-field-options-from/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
+ * @spec openspec/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
  * @param {object} prop The schema property definition.
  * @return {object|null} The declaration, or null when absent or unusable.
  */
@@ -493,7 +493,7 @@ function optionsFromOf(prop) {
 /**
  * Read a property's `x-openregister-property-source` declaration.
  *
- * @spec openspec/changes/form-field-property-source/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-form-field-property-source/tasks.md#task-1
  * @param {object} prop The schema property definition.
  * @return {{provider: string, mode: string, config: object}|null} The declaration, or null when absent or without a provider.
  */

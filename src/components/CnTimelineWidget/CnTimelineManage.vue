@@ -378,7 +378,7 @@ export default {
 		/**
 		 * The heading of a failed read, in the host's words.
 		 *
-		 * @spec openspec/changes/timeline-read-failure-retry/specs/timeline/spec.md#requirement-a-failed-timeline-read-can-be-tried-again
+		 * @spec openspec/specs/timeline/spec.md#requirement-a-failed-timeline-read-can-be-tried-again
 		 * @return {string} The words, or ''.
 		 */
 		errorTitle() {
@@ -388,7 +388,7 @@ export default {
 		/**
 		 * The sentence of a failed read, in the host's words.
 		 *
-		 * @spec openspec/changes/timeline-read-failure-retry/specs/timeline/spec.md#requirement-a-failed-timeline-read-can-be-tried-again
+		 * @spec openspec/specs/timeline/spec.md#requirement-a-failed-timeline-read-can-be-tried-again
 		 * @return {string} The words, or ''.
 		 */
 		errorText() {
@@ -420,7 +420,7 @@ export default {
 		/**
 		 * The audit trail link's words, or '' when it is not drawn.
 		 *
-		 * @spec openspec/changes/timeline-audit-trail-link/specs/timeline/spec.md#requirement-the-manage-timeline-can-point-at-the-audit-trail-in-the-sidebar
+		 * @spec openspec/specs/timeline/spec.md#requirement-the-manage-timeline-can-point-at-the-audit-trail-in-the-sidebar
 		 * @return {string}
 		 */
 		auditTrailLinkLabel() {
@@ -435,7 +435,7 @@ export default {
 		 * Whether this instance draws the note form: inline (`composer` true or
 		 * unset) or as the whole widget (`"only"`).
 		 *
-		 * @spec openspec/changes/timeline-composer-card/specs/timeline/spec.md#requirement-the-note-form-can-be-its-own-card
+		 * @spec openspec/specs/timeline/spec.md#requirement-the-note-form-can-be-its-own-card
 		 * @return {boolean}
 		 */
 		composerEnabled() {
@@ -446,7 +446,7 @@ export default {
 		 * The words of the "also who read it" switch, or '' when the widget
 		 * does not offer it (`readsToggle`: true or a label).
 		 *
-		 * @spec openspec/changes/timeline-reads-toggle/specs/timeline/spec.md#requirement-the-history-can-show-who-read-the-record
+		 * @spec openspec/specs/timeline/spec.md#requirement-the-history-can-show-who-read-the-record
 		 * @return {string}
 		 */
 		readsToggleLabel() {
@@ -513,7 +513,7 @@ export default {
 		/**
 		 * All, then every kind the object has entries of, each with its count.
 		 *
-		 * @spec openspec/changes/timeline-all-chip-host-label/specs/timeline/spec.md#requirement-the-timelines-all-chip-reads-the-hosts-word
+		 * @spec openspec/specs/timeline/spec.md#requirement-the-timelines-all-chip-reads-the-hosts-word
 		 * @return {Array<object>} The chips.
 		 */
 		kindChips() {
@@ -672,7 +672,7 @@ export default {
 		/**
 		 * Read the timeline with the visibility filter, if one is set.
 		 *
-		 * @spec openspec/changes/timeline-read-failure-retry/specs/timeline/spec.md#requirement-a-failed-timeline-read-can-be-tried-again
+		 * @spec openspec/specs/timeline/spec.md#requirement-a-failed-timeline-read-can-be-tried-again
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -712,7 +712,7 @@ export default {
 		 * switch is offered at all; a read it refuses or that fails leaves the
 		 * reads out and offers no switch.
 		 *
-		 * @spec openspec/changes/timeline-reads-toggle/specs/timeline/spec.md#requirement-the-history-can-show-who-read-the-record
+		 * @spec openspec/specs/timeline/spec.md#requirement-the-history-can-show-who-read-the-record
 		 * @return {Promise<Array<object>>} The read rows.
 		 */
 		async readEntries() {
@@ -810,7 +810,7 @@ export default {
 		/**
 		 * Open the object sidebar on its audit trail tab.
 		 *
-		 * @spec openspec/changes/timeline-audit-trail-link/specs/timeline/spec.md#requirement-the-manage-timeline-can-point-at-the-audit-trail-in-the-sidebar
+		 * @spec openspec/specs/timeline/spec.md#requirement-the-manage-timeline-can-point-at-the-audit-trail-in-the-sidebar
 		 */
 		openAuditTrail() {
 			this.objectSidebarState.open = true

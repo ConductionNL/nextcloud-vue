@@ -286,7 +286,7 @@ export default {
 		 * record, or null when there is none or its params do not resolve.
 		 *
 		 * @return {{to?: object, href?: string, label: string}|null}
-		 * @spec openspec/changes/notice-link/specs/notice-link/spec.md#requirement-a-notice-can-link-to-a-record
+		 * @spec openspec/specs/notice-link/spec.md#requirement-a-notice-can-link-to-a-record
 		 */
 		resolvedLink() {
 			const link = this.content && this.content.link

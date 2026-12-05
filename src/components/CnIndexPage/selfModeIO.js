@@ -7,7 +7,7 @@ import { buildHeaders, buildQueryString, prefixUrl } from '../../utils/headers.j
  *
  * @param {unknown} overrides The page's `copy.overrides`.
  * @return {object} The values.
- * @spec openspec/changes/index-copy-overrides/specs/index-copy-overrides/spec.md#requirement-a-copy-can-start-with-field-values-of-its-own
+ * @spec openspec/specs/index-copy-overrides/spec.md#requirement-a-copy-can-start-with-field-values-of-its-own
  */
 export function copyOverrideValues(overrides) {
 	return overrides && typeof overrides === 'object' && !Array.isArray(overrides) ? { ...overrides } : {}

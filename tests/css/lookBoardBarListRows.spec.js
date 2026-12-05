@@ -7,7 +7,7 @@
  * drill button, which took Nextcloud's 3px button margin and the page's 15px
  * at line height 1.5: 38px apart. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-bar-list-rows/specs/chart-widget/spec.md
+ * @spec openspec/specs/chart-widget/spec.md
  */
 const fs = require('fs')
 const path = require('path')

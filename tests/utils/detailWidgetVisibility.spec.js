@@ -5,7 +5,7 @@
  * detailWidgetVisibility: the records a detail page reads beside the loaded
  * one, and whether a widget's `visibleWhen` lets it show.
  *
- * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md
+ * @spec openspec/specs/detail-widgets-visible-when/spec.md
  */
 const mockFetchJson = jest.fn()
 jest.mock('../../src/utils/cnFetch.js', () => ({
