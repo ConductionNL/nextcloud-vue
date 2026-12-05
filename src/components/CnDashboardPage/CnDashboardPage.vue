@@ -561,6 +561,13 @@
 			placement="before-grid"
 			data-testid="cn-dashboard-body-sections-before-grid" />
 
+		<!-- The page's one loading announcement (widget-placeholder-shape D8):
+		     no widget announces its own loading. -->
+		<div
+			class="hidden-visually"
+			role="status"
+			data-testid="cn-dashboard-page-load-status">{{ loadAnnouncement }}</div>
+
 		<!-- Loading state -->
 		<NcLoadingIcon v-if="loading" />
 
@@ -772,14 +779,14 @@
 					:titleTone="getWidgetTitleTone(item)"
 					:subtitle="getWidgetSubtitle(item)"
 					:showTitle="widgetShowTitle(item)"
-					:showRefresh="false">
+					:showRefresh="false"
+					:loading="true"
+					:placeholder="widgetPlaceholder(item)">
+					<!-- The wrapper draws the widget's shape; the page's one
+					     status line speaks for it (widget-placeholder-shape D8). -->
 					<div
 						class="cn-dashboard-page__pending"
-						role="status"
-						aria-busy="true"
-						data-testid="cn-dashboard-widget-pending">
-						<NcLoadingIcon :size="24" :name="t('nextcloud-vue', 'Loading…')" />
-					</div>
+						data-testid="cn-dashboard-widget-pending" />
 				</CnWidgetWrapper>
 				<CnWidgetWrapper
 					v-else-if="missingRequiredApp(item)"
@@ -1096,12 +1103,15 @@
 						:showRefresh="getWidgetShowRefresh(item)"
 						:documentationUrl="getWidgetDocumentationUrl(item)"
 						:docsAnchor="getWidgetDocsAnchor(item)"
+						:loading="isWidgetLoading(item, true)"
+						:placeholder="widgetPlaceholder(item)"
 						@toggleCollapse="onWidgetToggleCollapse(item, $event)"
 						@refresh="onWidgetRefresh(item)"
 						@requestFeature="onWidgetRequestFeature(item)">
 						<CnWidgetRenderer
 							:widget="getWidgetDef(item.widgetId)"
-							:unavailableText="unavailableLabel" />
+							:unavailableText="unavailableLabel"
+							@loaded="onWidgetLoaded(item)" />
 					</CnWidgetWrapper>
 				</template>
 
@@ -1132,6 +1142,8 @@
 						:styleConfig="item.styleConfig || {}"
 						:documentationUrl="getWidgetDocumentationUrl(item)"
 						:docsAnchor="getWidgetDocsAnchor(item)"
+						:loading="isWidgetLoading(item, rendererReportsLoaded(registryRenderer(item)))"
+						:placeholder="widgetPlaceholder(item)"
 						@toggleCollapse="onWidgetToggleCollapse(item, $event)"
 						@refresh="onWidgetRefresh(item)"
 						@requestFeature="onWidgetRequestFeature(item)">
@@ -1212,7 +1224,8 @@
 							:widgetId="item.widgetId"
 							:content="registryWidgetBindings(item)"
 							v-bind="{ ...registryWidgetProps(item), ...containerBindings(item), ...cellChromeBindings(item) }"
-							@header="onWidgetHeader(item, $event)" />
+							@header="onWidgetHeader(item, $event)"
+							v-on="loadedListeners(item, rendererReportsLoaded(registryRenderer(item)))" />
 					</CnWidgetWrapper>
 				</template>
 
@@ -1343,10 +1356,14 @@ import { CnIcon } from '../CnIcon/index.js'
 import { CnLeafMountHost } from '../CnLeafMountHost/index.js'
 import { BUILT_IN_WIDGETS } from '../CnWidgetGrid/builtInWidgets.js'
 import { getWidgetTypeEntry } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
+import { resolveWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 
 // Registers the dashboard widget catalog (stat, delta, gauge, ...) whenever this
 // page's chunk loads, so a fresh dashboard does not depend on the app's main.js.
 import '../CnWidgetGrid/registerDashboardWidgets.js'
+
+/** The listeners of a renderer that reports no first load: one shared object, so nothing changes per render. */
+const NO_LISTENERS = Object.freeze({})
 
 /** Surfaces understood by the pluggable integration registry (AD-19). */
 // The layout panel loads when the user first opens it (`layoutPanel`).
@@ -2680,6 +2697,16 @@ export default {
 	data() {
 		return {
 			isEditing: false,
+			/** Layout item keys whose renderer reported its first load (`loaded`). */
+			widgetLoadedKeys: {},
+			/** The text of the page's one loading status line. */
+			loadAnnouncement: '',
+			/** Where the page's loading announcement is: idle, loading or done. */
+			loadAnnouncePhase: 'idle',
+			/** Announcement texts waiting for their turn (one change per 2 s). */
+			loadAnnounceQueue: [],
+			/** When the status line last changed, in ms. */
+			loadAnnouncedAt: 0,
 			/** The KPI row's remembered height in px, held while its widgets load; null once released. */
 			kpiRowHeldPx: null,
 			/** The CSV rows of `download`, or null until they are read. */
@@ -3742,6 +3769,17 @@ export default {
 		 * @return {Array<{key: string, view: boolean, layout: Array<object>, editable: boolean, attrs: object}>}
 		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-page-declares-views-that-each-hold-a-widget-grid
 		 */
+		/**
+		 * Whether any widget on the grid still waits for its first content:
+		 * a pending condition, or a renderer that has not reported `loaded`.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-one-status-line-announces-the-pages-loading
+		 */
+		widgetsBusy() {
+			return this.gridSections.some((section) => (section.layout || []).some((item) => this.isItemBusy(item)))
+		},
+
 		gridSections() {
 			if (!this.gridSectionsShown) {
 				return []
@@ -3914,6 +3952,13 @@ export default {
 	},
 
 	watch: {
+		widgetsBusy: {
+			immediate: true,
+			handler(busy) {
+				this.onWidgetsBusyChange(busy)
+			},
+		},
+
 		downloadPlanKey: {
 			immediate: true,
 			handler() {
@@ -3988,6 +4033,7 @@ export default {
 
 	beforeUnmount() {
 		clearTimeout(this.kpiRowTimer)
+		clearTimeout(this.loadAnnounceTimer)
 		this.stopAutoRefresh()
 		unsubscribe(DESCRIPTION_REFRESH_EVENT, this.refreshDescription)
 		if (this.viewportQuery && typeof this.viewportQuery.removeEventListener === 'function') {
@@ -5414,6 +5460,181 @@ export default {
 				return false
 			}
 			return !outcome || outcome.met !== true
+		},
+
+		/**
+		 * The placeholder shape a layout item waits in: manifest, registry,
+		 * Nextcloud descriptor, else rows.
+		 *
+		 * @param {object} item Layout item.
+		 * @return {{shape: string, count?: number}}
+		 * @spec openspec/changes/widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-each-widget-waits-in-its-declared-shape
+		 */
+		widgetPlaceholder(item) {
+			const def = this.getWidgetDef(item.widgetId) || null
+			const entry = def && def.type ? getWidgetTypeEntry(def.type) : null
+			const nc = def && Array.isArray(def.itemApiVersions) && def.itemApiVersions.length > 0 ? def : null
+			const resolved = resolveWidgetPlaceholder(def, entry, nc)
+			// Hand the wrapper the same object while the shape is unchanged: a
+			// new object per render re-renders the cell, and a widget that
+			// reports from `updated` would then loop.
+			this.placeholderCache = this.placeholderCache || new Map()
+			const key = this.widgetLoadKey(item)
+			const cached = this.placeholderCache.get(key)
+			if (cached && cached.shape === resolved.shape && cached.count === resolved.count) {
+				return cached
+			}
+			this.placeholderCache.set(key, resolved)
+			return resolved
+		},
+
+		/**
+		 * The key a layout item's first load is remembered under.
+		 *
+		 * @param {object} item Layout item.
+		 * @return {string}
+		 */
+		widgetLoadKey(item) {
+			return String(item.id ?? item.widgetId)
+		},
+
+		/**
+		 * Whether a renderer component reports its first load with `loaded`
+		 * (declared in its own `emits` or a mixin's). One that does not counts
+		 * as loaded with its first render.
+		 *
+		 * @param {object|null} component The renderer component.
+		 * @return {boolean}
+		 */
+		rendererReportsLoaded(component) {
+			if (!component || typeof component !== 'object') {
+				return false
+			}
+			const { emits } = component
+			if (Array.isArray(emits) ? emits.includes('loaded') : Boolean(emits && Object.prototype.hasOwnProperty.call(emits, 'loaded'))) {
+				return true
+			}
+			const parents = [...(component.mixins || []), ...(component.extends ? [component.extends] : [])]
+			return parents.some((parent) => this.rendererReportsLoaded(parent))
+		},
+
+		/**
+		 * Whether a layout item's wrapper waits in its placeholder: its
+		 * renderer reports `loaded` and has not yet. Edit mode waits for none.
+		 *
+		 * @param {object} item Layout item.
+		 * @param {boolean} reportsLoaded Whether the item's renderer emits `loaded`.
+		 * @return {boolean}
+		 * @spec openspec/changes/widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-each-widget-waits-in-its-declared-shape
+		 */
+		isWidgetLoading(item, reportsLoaded) {
+			if (!reportsLoaded || this.gridEditable) {
+				return false
+			}
+			return this.widgetLoadedKeys[this.widgetLoadKey(item)] !== true
+		},
+
+		/**
+		 * Whether a layout item still waits for its first content, for the
+		 * page's status line: a pending condition, or a Nextcloud or registry
+		 * renderer that has not reported `loaded`.
+		 *
+		 * @param {object} item Layout item.
+		 * @return {boolean}
+		 */
+		isItemBusy(item) {
+			if (this.isPendingWidget(item)) {
+				return true
+			}
+			if (this.hasWidgetSlot(item.widgetId) || this.missingRequiredApp(item)) {
+				return false
+			}
+			if (this.isNcWidget(item)) {
+				return this.isWidgetLoading(item, true)
+			}
+			const renderer = this.isTile(item) || this.isChart(item) || this.isStatsBlock(item) || this.isIntegration(item)
+				? null
+				: this.registryRenderer(item)
+			return this.isWidgetLoading(item, this.rendererReportsLoaded(renderer))
+		},
+
+		/**
+		 * The `loaded` listener for a renderer that declares it; none for one
+		 * that does not, where an undeclared listener would fall through as an
+		 * attribute and re-render the widget on every page render.
+		 *
+		 * @param {object} item Layout item.
+		 * @param {boolean} reportsLoaded Whether the renderer emits `loaded`.
+		 * @return {object}
+		 */
+		loadedListeners(item, reportsLoaded) {
+			return reportsLoaded ? { loaded: () => this.onWidgetLoaded(item) } : NO_LISTENERS
+		},
+
+		/**
+		 * A renderer's first load settled (items, empty or error): its wrapper
+		 * swaps the placeholder for the content.
+		 *
+		 * @param {object} item Layout item.
+		 * @return {void}
+		 */
+		onWidgetLoaded(item) {
+			this.widgetLoadedKeys = { ...this.widgetLoadedKeys, [this.widgetLoadKey(item)]: true }
+		},
+
+		/**
+		 * Drive the page's status line: "Widgets are loading" once when the
+		 * first widget waits, "All widgets loaded" once when the last is in,
+		 * then empty.
+		 *
+		 * @param {boolean} busy Whether any widget waits.
+		 * @return {void}
+		 * @spec openspec/changes/widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-one-status-line-announces-the-pages-loading
+		 */
+		onWidgetsBusyChange(busy) {
+			if (busy && this.loadAnnouncePhase === 'idle') {
+				this.loadAnnouncePhase = 'loading'
+				this.queueLoadAnnouncement(t('nextcloud-vue', 'Widgets are loading'))
+			} else if (!busy && this.loadAnnouncePhase === 'loading') {
+				this.loadAnnouncePhase = 'done'
+				this.queueLoadAnnouncement(t('nextcloud-vue', 'All widgets loaded'))
+				this.queueLoadAnnouncement('')
+			}
+		},
+
+		/**
+		 * Queue a status text; the line changes at most once every 2 seconds.
+		 *
+		 * @param {string} text The text to show next.
+		 * @return {void}
+		 */
+		queueLoadAnnouncement(text) {
+			this.loadAnnounceQueue.push(text)
+			if (!this.loadAnnounceTimer) {
+				this.pumpLoadAnnouncement()
+			}
+		},
+
+		/**
+		 * Show the next queued status text when its 2 seconds have passed.
+		 *
+		 * @return {void}
+		 */
+		pumpLoadAnnouncement() {
+			this.loadAnnounceTimer = null
+			if (this.loadAnnounceQueue.length === 0) {
+				return
+			}
+			const wait = this.loadAnnouncedAt + 2000 - Date.now()
+			if (this.loadAnnouncedAt > 0 && wait > 0) {
+				this.loadAnnounceTimer = setTimeout(() => this.pumpLoadAnnouncement(), wait)
+				return
+			}
+			this.loadAnnouncement = this.loadAnnounceQueue.shift()
+			this.loadAnnouncedAt = Date.now()
+			if (this.loadAnnounceQueue.length > 0) {
+				this.loadAnnounceTimer = setTimeout(() => this.pumpLoadAnnouncement(), 2000)
+			}
 		},
 
 		/**
