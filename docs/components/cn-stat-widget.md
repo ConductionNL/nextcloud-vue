@@ -8,7 +8,7 @@ Single-value KPI card (`Statistic / KPI`). Resolves one number from an OpenRegis
 {
   "label": "Open leads",
   "icon": "Cash",
-  "valueColor": "#0082c9",
+  "valueColor": "var(--color-primary-element)",
   "caption": "vs previous period",
   "format": { "style": "number", "currency": "EUR", "decimals": 0 },
   "source": { "register": "pipelinq", "schema": "lead", "metric": "count", "field": "", "filter": {} }

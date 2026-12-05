@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.230.0",
+	"version": "2.231.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -708,6 +708,11 @@
 		}
 	},
 	"$defs": {
+		"colourValue": {
+			"type": "string",
+			"not": { "pattern": "^\\s*#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\\s*$" },
+			"description": "A manifest colour (ADR-137 Decision 2): a semantic token (primary, success, warning, error, info, neutral), a Nextcloud CSS variable such as `var(--color-primary-element)`, or a named colour. A bare hex literal (`#rgb`, `#rrggbb`) pins one colour for every theme and is rejected; `var(--token, #fallback)` keeps the hex in the allowed fallback position."
+		},
 		"recordListFooterAction": {
 			"type": "object",
 			"additionalProperties": true,
@@ -1553,7 +1558,7 @@
 									"filter": { "type": "object", "description": "Equality filters on the referenced rows, e.g. `{ \"isFinal\": false }` to leave out end states.", "additionalProperties": { "type": ["string", "number", "boolean"] } },
 									"capacityField": { "type": "string", "minLength": 1, "description": "board-column-capacity (2.100.0): the referenced row's numeric field that holds the column's limit. The header reads \"count / capacity\" and turns full at the limit, and a move into a full row is refused before it is written (the server still guards). A column merged from several rows shows no limit, but each row's own limit still refuses a move into it. A row without a number above 0 has no limit." },
 									"neutralColor": { "type": "string", "minLength": 1, "description": "board-neutral-column-colour (2.101.0): the colour a referenced row holds when nobody chose one (the schema default, e.g. \"grey\"). A column merged from several rows (`mergeBy`) then takes the first row colour that is not this one, and this one only when every row has it. Compared as written: \"Grey\" is not \"grey\", and a hex value is not a name. Unset, a merged column takes its first row's colour." },
-									"colorMap": { "type": "object", "description": "board-column-colour-map (2.102.0): a stored row colour to the CSS colour its column is drawn in, e.g. `{ \"orange\": \"var(--nl-color-orange, #e17000)\" }`, so a palette name draws a theme token. Applied after the merge, so `neutralColor` still compares the stored values. A colour it does not map draws as before.", "additionalProperties": { "type": "string", "minLength": 1 } },
+									"colorMap": { "type": "object", "description": "board-column-colour-map (2.102.0): a stored row colour to the CSS colour its column is drawn in, e.g. `{ \"orange\": \"var(--nl-color-orange, #e17000)\" }`, so a palette name draws a theme token. Applied after the merge, so `neutralColor` still compares the stored values. A colour it does not map draws as before.", "additionalProperties": { "$ref": "#/$defs/colourValue", "minLength": 1 } },
 									"mergeBy": { "type": "string", "description": "Merge referenced rows with the same value of this field into one column (statuses of every case type by `name`). A drop then writes the row of the card's own parent (`narrowBy`), and is refused when that parent has none." },
 									"narrowBy": {
 										"type": "object",
@@ -1636,7 +1641,7 @@
 						"properties": {
 							"key": { "type": "string", "minLength": 1 },
 							"label": { "type": "string" },
-							"color": { "type": "string" },
+							"color": { "$ref": "#/$defs/colourValue" },
 							"hidden": { "type": "boolean" },
 							"closed": { "type": "boolean" }
 						}
@@ -2660,7 +2665,7 @@
 													{ "type": "array", "items": { "$ref": "#/$defs/recordListFooterAction" } }
 												]
 											},
-											"dot": { "description": "A colour dot before the title: a field name, or `{ field, colorMap? }` (2.129.0).", "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "object", "required": ["field"], "additionalProperties": false, "properties": { "field": { "type": "string", "minLength": 1 }, "colorMap": { "type": "object", "additionalProperties": { "type": "string" } } } }] },
+											"dot": { "description": "A colour dot before the title: a field name, or `{ field, colorMap? }` (2.129.0).", "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "object", "required": ["field"], "additionalProperties": false, "properties": { "field": { "type": "string", "minLength": 1 }, "colorMap": { "type": "object", "additionalProperties": { "$ref": "#/$defs/colourValue" } } } }] },
 											"flags": { "type": "array", "description": "The labels of the flags a row has, at its end (\"Start\", \"End\"): `[{ field, label, value? }]` (DqZaaktypeOverzicht, 2.129.0).", "items": { "type": "object", "required": ["field", "label"], "additionalProperties": false, "properties": { "field": { "type": "string", "minLength": 1 }, "label": { "type": "string", "minLength": 1 }, "value": {} } } }
 										}
 									}
@@ -2905,13 +2910,13 @@
 									},
 									"colorMap": {
 										"type": "object",
-										"additionalProperties": { "type": "string" },
+										"additionalProperties": { "$ref": "#/$defs/colourValue" },
 										"description": "Per-category colour map ({ categoryLabel: cssColor }) for pie/donut/radialBar slices and (distributed) bar categories."
 									},
 									"emptyLabel": { "type": "string", "description": "Empty-state message rendered instead of the chart when the resolved series contain no data points." },
 									"barMax": { "type": "number", "exclusiveMinimum": 0, "description": "chartKind 'bar-list': the value a full track stands for (100 for percentages). Omitted = the largest value." },
 									"footnote": { "type": "string", "description": "A line under the chart, through the host's translate: under the rows of a bar-list or matrix, and under the plot of a line, area or bar chart." },
-									"referenceLines": { "type": "array", "description": "line, area and bar charts: dashed horizontal reference lines on the value axis, such as a norm. Each `{ value, label?, color? }`; the label goes through the host's translate, the colour defaults to the theme's error colour.", "items": { "type": "object", "required": ["value"], "properties": { "value": { "type": "number" }, "label": { "type": "string" }, "color": { "type": "string" } } } },
+									"referenceLines": { "type": "array", "description": "line, area and bar charts: dashed horizontal reference lines on the value axis, such as a norm. Each `{ value, label?, color? }`; the label goes through the host's translate, the colour defaults to the theme's error colour.", "items": { "type": "object", "required": ["value"], "properties": { "value": { "type": "number" }, "label": { "type": "string" }, "color": { "$ref": "#/$defs/colourValue" } } } },
 									"categoryFormat": { "type": "string", "enum": ["", "month", "month-year", "week"], "description": "How date categories read on the x-axis: `month` (\"jan\") or `month-year` (\"jan 2026\"), in the user's language, or `week` for ISO week keys (\"2026-W40\" as \"w40\"). Categories that are not dates are left as is." },
 									"emptyCellLabel": { "type": "string", "description": "chartKind 'matrix': the text of a cell without a value (\"geen\"), through the host's translate. Empty leaves the cell blank. Passed through to CnChartWidget." },
 									"highlight": {
@@ -3036,6 +3041,8 @@
 										"type": "object",
 										"additionalProperties": true,
 										"properties": {
+											"valueColor": { "$ref": "#/$defs/colourValue", "description": "Colour of the KPI value." },
+											"iconColor": { "$ref": "#/$defs/colourValue", "description": "Colour of the KPI icon." },
 											"endpointSource": {
 												"$ref": "#/$defs/endpointSource",
 												"description": "Wave 2 (#91): endpoint-bound KPI value(s) — exactly one of source | endpointSource (post-schema check)."
@@ -4985,7 +4992,18 @@
 							"description": "Legacy dashboard widgets array in config (for type='dashboard'). In v2, prefer top-level pages[].widgets[] with the uniform widgetEntry shape. This legacy config.widgets key remains for back-compat.",
 							"items": {
 								"type": "object",
-								"additionalProperties": true
+								"additionalProperties": true,
+								"properties": {
+									"content": {
+										"type": "object",
+										"additionalProperties": true,
+										"properties": {
+											"valueColor": { "$ref": "#/$defs/colourValue" },
+											"iconColor": { "$ref": "#/$defs/colourValue" },
+											"referenceLines": { "type": "array", "items": { "type": "object", "properties": { "color": { "$ref": "#/$defs/colourValue" } } } }
+										}
+									}
+								}
 							}
 						},
 						"stageField": {
@@ -6630,7 +6648,7 @@
 									"description": "Colour each marker by a field of its row. Without `source` the value is looked up in `colorMap`; with `source` the field is a reference and the referenced row's `colorField` is the colour, or the key `colorMap` maps to one. A value nothing maps to gets `default`, else the map's own colour.",
 									"properties": {
 										"field": { "type": "string", "description": "The row field (dotted path, also under `@self`)." },
-										"colorMap": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Value (or source colour key) to CSS colour; `var(--x, #fallback)` is resolved for the SVG marker." },
+										"colorMap": { "type": "object", "additionalProperties": { "$ref": "#/$defs/colourValue" }, "description": "Value (or source colour key) to CSS colour; `var(--x, #fallback)` is resolved for the SVG marker." },
 										"source": {
 											"type": "object",
 											"required": ["colorField"],

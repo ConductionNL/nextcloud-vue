@@ -370,7 +370,7 @@ function calendarDay(value) {
  * content: {
  *   label: 'Revenue',
  *   icon: 'Cash',
- *   valueColor: '#0082c9',
+ *   valueColor: 'var(--color-primary-element)',
  *   format: { style: 'currency', currency: 'EUR', decimals: 0 },
  *   source: { register: 'pipelinq', schema: 'lead', metric: 'sum', field: 'value', filter: { status: 'won' } },
  * }

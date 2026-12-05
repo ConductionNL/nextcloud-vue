@@ -1504,7 +1504,47 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.228.0 lets an open-form action offer a draft served for a field's value (draftFrom; served-form-draft).
 		// 2.229.0 adds the optional top-level connectors[] block (REQ-DIC-002, data-infra-connector-manifest-entries).
 		// 2.230.0 adds the index page keys bulkEdit and bulkTransitions (index-bulk-edit-and-transitions).
-		expect(schema.version).toBe('2.230.0')
+		// 2.231.0 rejects a bare hex literal in a manifest colour field (colourValue; ADR-137 Decision 2).
+		expect(schema.version).toBe('2.231.0')
+	})
+
+	describe('a manifest colour field takes a token, not a hex literal (2.231.0, ADR-137 Decision 2)', () => {
+		const legacyDashboard = (content) => ({
+			...MINIMAL_V2,
+			pages: [{ id: 'sla', route: '/sla', type: 'dashboard', title: 'SLA', config: { widgets: [{ id: 'met', type: 'stat', title: 'Met', content }] } }],
+		})
+		const gridDashboard = (widgetKey, props) => ({
+			...MINIMAL_V2,
+			pages: [{ id: 'sla', route: '/sla', type: 'dashboard', title: 'SLA', widgets: [{ id: 'met', widgetKey, slot: 'body', gridX: 0, gridY: 0, gridWidth: 3, gridHeight: 2, props }] }],
+		})
+
+		it.each([
+			['#0082c9'],
+			['#fff'],
+			['#FFF'],
+			['#2d7d46cc'],
+		])('rejects %s as a stat value colour', (hex) => {
+			expect(validateManifestV2(legacyDashboard({ label: 'Met', valueColor: hex })).valid).toBe(false)
+			expect(validateManifestV2(gridDashboard('stat', { content: { label: 'Met', valueColor: hex } })).valid).toBe(false)
+		})
+
+		it('rejects a hex icon colour and a hex reference line', () => {
+			expect(validateManifestV2(legacyDashboard({ label: 'Met', iconColor: '#2d7d46' })).valid).toBe(false)
+			expect(validateManifestV2(legacyDashboard({ referenceLines: [{ value: 90, color: '#c0392b' }] })).valid).toBe(false)
+			expect(validateManifestV2(gridDashboard('chart', { referenceLines: [{ value: 90, color: '#c0392b' }] })).valid).toBe(false)
+			expect(validateManifestV2(gridDashboard('chart', { colorMap: { Open: '#0082c9' } })).valid).toBe(false)
+		})
+
+		it.each([
+			['success'],
+			['var(--color-success)'],
+			['var(--color-success, #2d7d46)'],
+			['grey'],
+		])('accepts %s', (colour) => {
+			expect(validateManifestV2(legacyDashboard({ label: 'Met', valueColor: colour })).valid).toBe(true)
+			expect(validateManifestV2(gridDashboard('stat', { content: { label: 'Met', valueColor: colour } })).valid).toBe(true)
+			expect(validateManifestV2(gridDashboard('chart', { colorMap: { Open: colour }, referenceLines: [{ value: 90, color: colour }] })).valid).toBe(true)
+		})
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
