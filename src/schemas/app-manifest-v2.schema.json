@@ -5452,6 +5452,13 @@
 							"additionalProperties": { "$ref": "#/$defs/fieldOverride" },
 							"description": "Per-field overrides merged over the schema-derived field descriptors in the page's built-in Add/Edit form dialog (e.g. `{ \"description\": { \"widget\": \"textarea\" } }`). Which widget a field renders as belongs to the surface, not to the schema. Maps to CnIndexPage / CnDetailPage `fieldOverrides`."
 						},
+						"requiredFields": {
+							"oneOf": [
+								{ "type": "array", "items": { "type": "string" } },
+								{ "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } }
+							],
+							"description": "Extra required property names for the page's built-in Add/Edit form dialog, merged with the schema's `required` for marking and checking: a list, or a map from schema slug (or id) to a list. The server stays the enforcement. Maps to CnIndexPage `requiredFields`."
+						},
 						"createDefaults": {
 							"type": "object",
 							"additionalProperties": true,

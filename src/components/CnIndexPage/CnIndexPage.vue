@@ -749,6 +749,7 @@
 				:excludeFields="rowFormTarget ? [] : excludeFields"
 				:includeFields="rowFormTarget ? null : includeFields"
 				:fieldOverrides="rowFormTarget ? {} : fieldOverrides"
+				:requiredFields="rowFormTarget ? [] : formRequiredFields"
 				:nameField="massActionNameField"
 				:size="formSize"
 				:columns="formColumns"
@@ -4504,6 +4505,18 @@ export default {
 			default: () => ({}),
 		},
 
+		/**
+		 * Extra required field keys for the built-in form dialog: a list, or a
+		 * map from schema slug (or id) to a list, for a host whose rules differ
+		 * per schema. Merged with the schema's `required`; the server stays the
+		 * enforcement. Maps to manifest `config.requiredFields`.
+		 * @type {string[]|Object<string, string[]>}
+		 */
+		requiredFields: {
+			type: [Array, Object],
+			default: null,
+		},
+
 		/** Whether to show the Cards/Table view toggle in the actions bar */
 		showViewToggle: {
 			type: Boolean,
@@ -5714,6 +5727,26 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The `requiredFields` for the form's schema: the list as given, or the
+		 * entry of a per-schema map under the schema's slug or id.
+		 *
+		 * @return {string[]} The extra required keys.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
+		 */
+		formRequiredFields() {
+			const given = this.requiredFields
+			if (Array.isArray(given)) {
+				return given
+			}
+			if (!given || typeof given !== 'object') {
+				return []
+			}
+			const schema = this.formSchema || {}
+			const entry = given[schema.slug] || given[schema.id]
+			return Array.isArray(entry) ? entry : []
+		},
+
 		/**
 		 * The segment switch's entries (`segmentFilters`) with their labels
 		 * in the host's translation; empty draws no switch.
