@@ -17,7 +17,7 @@ import { ensureTranslations } from '../l10n/index.js'
  * @param {string} text The English string.
  * @param {object} [vars] Placeholder values.
  * @return {string} The string in the user's language.
- * @spec openspec/changes/ai-companion-library-translate/specs/ai-companion-library-translate/spec.md
+ * @spec openspec/specs/ai-companion-library-translate/spec.md
  */
 export function libraryTranslate(text, vars) {
 	ensureTranslations()
