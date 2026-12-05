@@ -90,7 +90,7 @@ describe('viewFilterReferences', () => {
 })
 
 /**
- * @spec openspec/changes/saved-view-summary-match-field-labels/specs/saved-view-menu-settings/spec.md#requirement-a-filter-on-a-records-identifier-reads-as-the-records-name
+ * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-a-filter-on-a-records-identifier-reads-as-the-records-name
  */
 describe('viewFilterReferences from the page\'s filterLabels', () => {
 	it('lists a filter whose filterLabels entry names the record it identifies, with the field it matches on', () => {
