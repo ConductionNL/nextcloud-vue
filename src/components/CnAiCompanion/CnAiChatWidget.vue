@@ -92,7 +92,7 @@ export default {
 		 * required field, else `note`.
 		 *
 		 * @return {string} The line.
-		 * @spec openspec/changes/ai-chat-note-from/specs/ai-chat-note-from/spec.md#requirement-the-chat-note-can-read-its-facts-from-an-endpoint
+		 * @spec openspec/specs/ai-chat-note-from/spec.md#requirement-the-chat-note-can-read-its-facts-from-an-endpoint
 		 */
 		noteText() {
 			const from = this.content.noteFrom
@@ -131,7 +131,7 @@ export default {
 		 * Read the row `noteFrom` names; a failed read leaves `note` in place.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/ai-chat-note-from/specs/ai-chat-note-from/spec.md#requirement-the-chat-note-can-read-its-facts-from-an-endpoint
+		 * @spec openspec/specs/ai-chat-note-from/spec.md#requirement-the-chat-note-can-read-its-facts-from-an-endpoint
 		 */
 		async loadNoteRow() {
 			const from = this.content.noteFrom
