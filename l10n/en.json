@@ -3163,7 +3163,15 @@
     "Delete comment": "Delete comment",
     "The comment could not be saved": "The comment could not be saved",
     "You cannot delete this comment": "You cannot delete this comment",
-    "The comment could not be deleted": "The comment could not be deleted"
+    "The comment could not be deleted": "The comment could not be deleted",
+    "Show when": "Show when",
+    "Required when": "Required when",
+    "{condition}: property": "{condition}: property",
+    "{condition}: operator": "{condition}: operator",
+    "Clear {condition}": "Clear {condition}",
+    "Clear condition": "Clear condition",
+    "is empty": "is empty",
+    "is not empty": "is not empty"
   },
   "plurals": {
     "{count} member": [
