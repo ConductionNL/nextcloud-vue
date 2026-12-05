@@ -54,6 +54,18 @@ Forwarded `props` keys (everything else is ignored): `chartKind` (→ `type`), `
 
 An `integration` widget whose provider is registered with `renderMode: 'mount'` renders through a [CnLeafMountHost](./cn-leaf-mount-host.md) instead of the provider's SFC. The dashboard calls `mount(el, props)` with `{ register, schema, objectId, surface, integrationContext }` (surface `app-dashboard` or `user-dashboard`) when the widget enters the grid, and `unmount(el)` when it is removed or the page is torn down. A throwing `mount` shows an inline error in that widget only. See the [integration registry guide](../integrations/registry.md#two-render-modes).
 
+### While a widget loads
+
+Each widget waits in its own shape: the page passes the widget's placeholder (`rows`, `lines`, `block`, `tiles`, `counter` or `heading`) to its `CnWidgetWrapper` with `loading` on, until the widget's renderer emits `loaded`. A renderer that does not emit `loaded` shows its content with the first render. A conditional widget whose `visibleWhen` has no verdict yet waits in the same shape, not behind "Loading…". The shape comes from the manifest widget's `placeholder`, else its registry type, else `rows` (see `resolveWidgetPlaceholder`).
+
+For an app's own widget type, declare the shape once on the registration, not on every manifest widget:
+
+```js
+registerDashboardWidget('case-queue', { renderer: CaseQueue, placeholder: 'rows' })
+```
+
+A renderer that fetches emits `loaded` once, when its first load settles, also on an error (the `widgetLoaded` mixin does this from the renderer's own `loading` flag). The page has one visually hidden status line: "Widgets are loading" once, "All widgets loaded" once, then empty, at most one change every 2 seconds. No widget announces its own loading.
+
 ## Usage
 
 ```vue
@@ -128,6 +140,8 @@ const { widgets, layout, loading, onLayoutChange } = useDashboardView({
 | `downloadName` | String | `''` | File name of the download before `-<yyyy-mm-dd>.csv`; `dashboard` when empty |
 | `allowEdit` | Boolean | `false` | Show the Edit/Done toggle button |
 | `columns` | Number | `12` | Number of grid columns |
+| `columnOpts` | Object \| null | unset | GridStack `columnOpts` for the grid's responsive columns. Unset: one column in reading order below 640px of window width (the phone reflow). Pass your own bag to replace it, or `null` for fixed columns at every size. |
+| `responsive` | Boolean | `true` | Whether the grid reflows to one column at phone width. `false` keeps the fixed columns (manifest: `config.responsive: false`). Ignored when `columnOpts` is passed. |
 | `cellHeight` | Number | `80` | Grid cell height in pixels |
 | `gridMargin` | Number | `12` | Gap between grid items in pixels |
 | `editLabel` | String | `'Edit'` | Label for the edit button. A manifest label goes through the app's translate ("Edit layout" reads "Indeling aanpassen" where the app has it), as does `doneLabel`. |

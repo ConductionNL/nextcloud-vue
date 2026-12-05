@@ -5,7 +5,7 @@
  * DqTaken / DqContacten: in the board look a person is an initials chip, never
  * the Nextcloud avatar picture; the Nextcloud look keeps the picture.
  *
- * @spec openspec/changes/board-avatar-chip/specs/data-table/spec.md#requirement-a-board-avatar-cell-draws-the-initials-chip
+ * @spec openspec/changes/archive/2026-12-05-board-avatar-chip/specs/data-table/spec.md#requirement-a-board-avatar-cell-draws-the-initials-chip
  */
 const { mount } = require('@vue/test-utils')
 const CnCellRenderer = require('../../src/components/CnCellRenderer/CnCellRenderer.vue').default

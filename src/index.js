@@ -368,6 +368,7 @@ export {
 	CnSettingsPage,
 	CnSettingsSection,
 	CnSetupWizard,
+	CnSharedWithMeWidget,
 	CnShareList,
 	CnShippedConfigurationSection,
 	CnSignatureCapture,
@@ -688,6 +689,7 @@ export { registerTranslations } from './l10n/index.js'
 
 // Utilities
 export { buildHeaders, buildQueryString, genericError, networkError, parseAxiosError, parseResponseError } from './utils/index.js'
+export { evaluateVisibleWhenLocal, isLocallyDecidableVisibleWhen } from './utils/visibleWhen.js'
 export { applyOpenRegisterApiVersioning, openRegisterApiPath, openRegisterVersionedPrefix } from './utils/index.js'
 export { cnFetch, cnFetchJson, CnHttpError, configureCnFetch } from './utils/cnFetch.js'
 // The one reading of "is this record locked, and by whom" — shared by
@@ -782,3 +784,4 @@ export { useWidgetForm } from './composables/useWidgetForm.js'
 export { RegistryKindError } from './errors/RegistryKindError.js'
 
 // V2 widget components are exported via the components barrel (src/components/index.js)
+export { AUDIO_FIELD_BITS_PER_SECOND, audioClipBytes } from './composables/audioFieldRate.js'

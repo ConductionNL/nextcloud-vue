@@ -7,7 +7,7 @@
  * task titles and subjects). jsdom draws no layout, so the rules are read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-index-wrap-cell/specs/data-table/spec.md#requirement-a-board-index-column-can-wrap-its-value
+ * @spec openspec/specs/data-table/spec.md#requirement-a-board-index-column-can-wrap-its-value
  */
 const fs = require('fs')
 const path = require('path')

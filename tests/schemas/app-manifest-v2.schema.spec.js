@@ -1505,7 +1505,9 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.229.0 adds the optional top-level connectors[] block (REQ-DIC-002, data-infra-connector-manifest-entries).
 		// 2.230.0 adds the index page keys bulkEdit and bulkTransitions (index-bulk-edit-and-transitions).
 		// 2.231.0 lets a header link take placement "description" and a year page filter take ahead (supervision-plan-board-gaps, #2881's behaviour in the schema).
-		expect(schema.version).toBe('2.231.0')
+		// 2.232.0 declares config.slotColumns on the page config (manifest-delta-merge-and-flex-columns 4.5; the validator already checked its shape).
+		// 2.233.0 types the signature, audio and location options on form fields (form-signature-audio-location-fields).
+		expect(schema.version).toBe('2.233.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {

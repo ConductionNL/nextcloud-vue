@@ -31,6 +31,18 @@ With `layout: 'list'`, `listAvatar: 'initials'` starts each row with a filled in
 { "type": "people", "content": { "layout": "list", "listAvatar": "initials", "showFields": { "role": true, "status": true } } }
 ```
 
+`fieldsOnOneLine: true` (list layout only) puts the role, the organisation and the start label on one line under the name, joined by " · " ("Permits adviser · Permits team"), instead of one line each; email and phone are left out then. Default: one line per field.
+
+```json
+{ "type": "people", "content": { "layout": "list", "selectionMode": "new", "fieldsOnOneLine": true, "showFields": { "role": true, "organisation": true } } }
+```
+
+`birthdayDay: true` (list layout only) ends each row with the day of the person's next birthday, read from their `birthdate`: "Today", "Tomorrow", the weekday up to six days ahead, else day and month, in the user's language. Today's chip uses `--cn-people-day-today-bg` / `-fg` (primary element light), the others `--cn-people-day-bg` / `-fg`; `--cn-people-day-padding` (2px 10px) and `--cn-people-day-radius` (12px). Pair it with `sortBy: 'birthday'`:
+
+```json
+{ "type": "people", "content": { "layout": "list", "sortBy": "birthday", "birthdayDay": true, "limit": 3, "showFields": { "avatar": false, "organisation": true } } }
+```
+
 `profileLinks: false` draws each row as plain text instead of a link to the person's profile (default `true`), so a theme's link colour and underline do not reach the name, role and status. `limit` caps the rows shown while nobody searches (a positive whole number; no Load more then; default: no cap):
 
 ```json

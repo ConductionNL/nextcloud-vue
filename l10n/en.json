@@ -1,5 +1,7 @@
 {
   "translations": {
+    "Widgets are loading": "Widgets are loading",
+    "All widgets loaded": "All widgets loaded",
     "Export {format}": "Export {format}",
     "Export failed": "Export failed",
     "The export runs in the background. You get a notification when it is ready.": "The export runs in the background. You get a notification when it is ready.",
@@ -1569,6 +1571,7 @@
     "Schema {id}": "Schema {id}",
     "The registers could not be loaded: {reason}": "The registers could not be loaded: {reason}",
     "Address (by hand)": "Address (by hand)",
+    "Use my position": "Use my position",
     "Looking for your location…": "Looking for your location…",
     "No location found. You can carry on, or add the address by hand.": "No location found. You can carry on, or add the address by hand.",
     "Location is inaccurate (±{accuracy} m). Wait for a better signal or add the address by hand.": "Location is inaccurate (±{accuracy} m). Wait for a better signal or add the address by hand.",
@@ -3151,7 +3154,25 @@
     "Changed {date}": "Changed {date}",
     "Can edit": "Can edit",
     "Can view": "Can view",
-    "Text when nothing is shared": "Text when nothing is shared"
+    "Text when nothing is shared": "Text when nothing is shared",
+    "Comments": "Comments",
+    "Comments on {name}": "Comments on {name}",
+    "Write a comment": "Write a comment",
+    "Post comment": "Post comment",
+    "The comments could not be read": "The comments could not be read",
+    "No comments yet": "No comments yet",
+    "Delete comment": "Delete comment",
+    "The comment could not be saved": "The comment could not be saved",
+    "You cannot delete this comment": "You cannot delete this comment",
+    "The comment could not be deleted": "The comment could not be deleted",
+    "Show when": "Show when",
+    "Required when": "Required when",
+    "{condition}: property": "{condition}: property",
+    "{condition}: operator": "{condition}: operator",
+    "Clear {condition}": "Clear {condition}",
+    "Clear condition": "Clear condition",
+    "is empty": "is empty",
+    "is not empty": "is not empty"
   },
   "plurals": {
     "{count} member": [
@@ -3428,6 +3449,10 @@
     "%n more object": [
       "%n more object",
       "%n more objects"
+    ],
+    "%n comment": [
+      "%n comment",
+      "%n comments"
     ]
   }
 }

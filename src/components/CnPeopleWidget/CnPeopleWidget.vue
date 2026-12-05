@@ -97,7 +97,11 @@
 						class="cn-people-widget__avatar">
 					<div class="cn-people-widget__meta">
 						<strong class="cn-people-widget__name">{{ user.displayName || user.uid }}</strong>
-						<template v-if="layout !== 'grid'">
+						<span
+							v-if="fieldsOnOneLine && oneLineOf(user)"
+							class="cn-people-widget__sub cn-people-widget__sub--one-line"
+							data-testid="cn-people-one-line">{{ oneLineOf(user) }}</span>
+						<template v-else-if="layout !== 'grid'">
 							<span v-if="shows('role') && user.role" class="cn-people-widget__sub">{{ user.role }}</span>
 							<span v-if="startsLabel(user)" class="cn-people-widget__sub cn-people-widget__starts" data-testid="cn-people-starts">
 								{{ startsLabel(user) }}
@@ -115,6 +119,13 @@
 						:class="[`cn-people-widget__status--${statusOf(user).tone}`, { 'cn-people-widget__status--dot': statusMarker === 'dot' }]"
 						data-testid="cn-people-status">
 						{{ statusOf(user).label }}
+					</span>
+					<span
+						v-if="showBirthdayDay && birthdayDayOf(user)"
+						class="cn-people-widget__day"
+						:class="{ 'cn-people-widget__day--today': birthdayDayOf(user).days === 0 }"
+						data-testid="cn-people-birthday-day">
+						{{ birthdayDayOf(user).label }}
 					</span>
 				</component>
 				<div v-if="layout !== 'grid' && customFieldsOf(user).length > 0" class="cn-people-widget__fields">
@@ -250,7 +261,15 @@ function clampDays(value, fallback, min, max) {
  * lines on card and list layouts. When it is an object, only the keys set to
  * `true` show; the avatar and each custom profile field (`user.customFields`,
  * `[{key, label, type: 'text'|'tags', values}]`) show unless their key is
- * explicitly `false`. The grid layout shows avatar and name only.
+ * explicitly `false`. The grid layout shows avatar and name only. In the list
+ * layout `content.fieldsOnOneLine: true` puts the role, organisation and start
+ * label on one line joined by " · " ("Permits adviser · Permits team") instead
+ * of one line each; email and phone lines are then left out.
+ * `content.birthdayDay: true` (list layout) ends each row with the day of
+ * the person's next birthday from their `birthdate`: "Today" (drawn in
+ * `--cn-people-day-today-bg` / `-fg`), "Tomorrow", the weekday within a week,
+ * else day and month (`--cn-people-day-bg` / `-fg`, `--cn-people-day-padding`,
+ * `--cn-people-day-radius`). Pair it with a source sorted by birthday.
  *
  * Presence: `showFields.status: true` shows each person's Nextcloud user
  * status (their own status message, else Present, Away, Do not disturb or
@@ -528,6 +547,30 @@ export default {
 		},
 
 		/**
+		 * Whether a list row ends with the day of the person's next birthday
+		 * ("Today", "Tomorrow", the weekday within a week, else the date):
+		 * `content.birthdayDay: true`, list layout only.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/people-birthday-day/specs/people-widget/spec.md#requirement-a-people-list-can-end-each-row-with-the-day-of-the-next-birthday
+		 */
+		showBirthdayDay() {
+			return this.layout === 'list' && this.content?.birthdayDay === true
+		},
+
+		/**
+		 * Whether a list row puts its role, organisation and start label on
+		 * one line, joined by " · " (`content.fieldsOnOneLine: true`); by
+		 * default each shows on its own line. List layout only.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/people-fields-one-line/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
+		 */
+		fieldsOnOneLine() {
+			return this.layout === 'list' && this.content?.fieldsOnOneLine === true
+		},
+
+		/**
 		 * Whether each row links to the person's profile (`content.profileLinks`,
 		 * default true); false draws the row as plain text.
 		 *
@@ -799,6 +842,71 @@ export default {
 			const next = words.slice(1).find((word) => word.charAt(0) !== word.charAt(0).toLowerCase())
 				|| (words.length > 1 ? words[words.length - 1] : '')
 			return (first + next.charAt(0)).toUpperCase()
+		},
+
+		/**
+		 * A person's role, organisation and start label as one line, joined
+		 * by " · ", each only when it would show on its own line.
+		 *
+		 * @param {object} user the user record.
+		 * @return {string} the line, '' when there is nothing to show.
+		 * @spec openspec/changes/people-fields-one-line/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
+		 */
+		oneLineOf(user) {
+			const parts = []
+			if (this.shows('role') && user.role) {
+				parts.push(user.role)
+			}
+			if (this.shows('organisation') && (user.organisation || user.department)) {
+				parts.push(user.organisation || user.department)
+			}
+			const starts = this.startsLabel(user)
+			if (starts) {
+				parts.push(starts)
+			}
+			return parts.join(' · ')
+		},
+
+		/**
+		 * The day of a person's next birthday from their `birthdate`
+		 * (YYYY-MM-DD): days from today (0 is today) and its label, in the
+		 * user's language: "Today", "Tomorrow", the weekday up to six days
+		 * ahead, else day and month. A 29 February birthday falls on
+		 * 28 February in other years.
+		 *
+		 * @param {object} user the user record.
+		 * @param {Date} [now] today, for tests.
+		 * @return {{days: number, label: string}|null} null without a birthdate.
+		 * @spec openspec/changes/people-birthday-day/specs/people-widget/spec.md#requirement-a-people-list-can-end-each-row-with-the-day-of-the-next-birthday
+		 */
+		birthdayDayOf(user, now = new Date()) {
+			const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(user?.birthdate || ''))
+			if (match === null) {
+				return null
+			}
+			const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+			const on = (year) => {
+				const month = Number(match[2]) - 1
+				const day = Number(match[3])
+				const date = new Date(year, month, day)
+				return date.getMonth() === month ? date : new Date(year, month, day - 1)
+			}
+			let next = on(today.getFullYear())
+			if (next < today) {
+				next = on(today.getFullYear() + 1)
+			}
+			const days = Math.round((next - today) / 86400000)
+			const language = getLanguage()
+			const capitalise = (text) => text.charAt(0).toLocaleUpperCase(language) + text.slice(1)
+			let label
+			if (days <= 1) {
+				label = capitalise(new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(days, 'day'))
+			} else if (days < 7) {
+				label = capitalise(next.toLocaleDateString(language, { weekday: 'long' }))
+			} else {
+				label = next.toLocaleDateString(language, { day: 'numeric', month: 'short' })
+			}
+			return { days, label }
 		},
 
 		/**
@@ -1392,6 +1500,23 @@ export default {
 	font-weight: 500;
 	margin-inline-start: auto;
 	white-space: nowrap;
+}
+
+.cn-people-widget__day {
+	flex: 0 0 auto;
+	margin-inline-start: auto;
+	padding: var(--cn-people-day-padding, 2px 10px);
+	border-radius: var(--cn-people-day-radius, 12px);
+	background: var(--cn-people-day-bg, var(--color-background-dark));
+	color: var(--cn-people-day-fg, var(--color-main-text));
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.cn-people-widget__day--today {
+	background: var(--cn-people-day-today-bg, var(--color-primary-element-light));
+	color: var(--cn-people-day-today-fg, var(--color-primary-element-light-text));
 }
 
 .cn-people-widget__status--success {

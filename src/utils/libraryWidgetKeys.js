@@ -170,6 +170,7 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'slot-grid',
 	'settings-form',
 	'share-list',
+	'shared-with-me',
 	'task-form',
 	'spend-analytics',
 	'stacked-bar',

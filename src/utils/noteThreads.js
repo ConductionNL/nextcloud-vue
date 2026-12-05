@@ -6,7 +6,7 @@
  * note, oldest first. A reply to a reply attaches to the same top-level note.
  *
  * @module utils/noteThreads
- * @spec openspec/changes/notes-replies-group-mentions-and-images/tasks.md#task-2
+ * @spec openspec/specs/notes-mentions-autocomplete/spec.md#requirement-a-note-can-be-answered-and-the-answer-stays-with-it
  */
 
 /** A reply this many notes (or more) below its parent shows a one-line quote of it. */
