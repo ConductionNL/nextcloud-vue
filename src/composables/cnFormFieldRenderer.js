@@ -319,7 +319,9 @@ export function cnRenderFormField({ field, value, values, onInput, t, error, com
 			kind: 'json',
 			tag: map.json,
 			props: {
-				value: value ?? null,
+				// CnJsonViewer takes text: a structured answer (a list, an
+				// object) is shown as its JSON, not passed through raw.
+				value: value === null || value === undefined || typeof value === 'string' ? (value ?? null) : JSON.stringify(value, null, 2),
 				label,
 			},
 			listeners: {},

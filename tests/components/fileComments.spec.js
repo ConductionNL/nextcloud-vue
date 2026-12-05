@@ -5,7 +5,7 @@ import { commentIdFromLocation, commentsAvailable, commentsCountOf, commentsPath
  *
  * The comments DAV client: pure functions over an injected client.
  *
- * @spec openspec/changes/file-comments-in-the-files-browser/specs/files-browser/spec.md
+ * @spec openspec/specs/files-browser/spec.md
  */
 import { multistatus } from '../fixtures/commentsMultistatus.js'
 
