@@ -420,3 +420,13 @@ A breadcrumb crumb with `visibleWhen` SHALL show only when its condition holds f
 
 - **GIVEN** a contact moment in progress
 - **THEN** the card lists "De klant is bekend", "Gekoppeld aan het verzoek waar het over ging" and "De uitkomst is genoteerd"
+
+### Requirement: A side card can follow the open tab
+
+A `tabs` widget on a CnDetailPage SHALL report its open tab's id to the page, on mount and on every switch. A side column entry with a non-empty `tabs` list SHALL show only while one of those tab ids is open; an entry without `tabs` SHALL show beside every tab. Edit mode SHALL show every entry.
+
+#### Scenario: Velden
+
+- **GIVEN** a case type page whose side column holds "Keuzelijst" with `tabs: ["fields"]` and "Historie" without `tabs`
+- **WHEN** the reader opens the Velden tab, then the Statussen tab
+- **THEN** Keuzelijst and Historie show beside Velden, and only Historie beside Statussen
