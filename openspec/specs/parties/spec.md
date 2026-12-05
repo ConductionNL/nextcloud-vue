@@ -29,3 +29,10 @@ In the board look, a wrapping table column other than the title column SHALL dra
 #### Scenario: DqTaken Onderwerp
 
 - **THEN** "2026-4853" is 14px, 2px under "Melding geluidsoverlast terras Markt", and the row is 99px
+
+### Requirement: The accepted kinds strip reads as the board draws it
+
+In the board look the parties widget's accepted kinds SHALL stand in a sunken strip rounded at 8px with a 14px bold label and outlined 13px chips.
+
+#### Scenario: Rollen card
+- **THEN** "Dit zaaktype accepteert" is 14px bold on the sunken ground
