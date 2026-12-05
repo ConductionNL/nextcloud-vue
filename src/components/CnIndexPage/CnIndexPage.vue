@@ -3003,7 +3003,7 @@ export default {
 		 * within the segment. The pressed entry is kept in the route query
 		 * (`_segment`). Null, the default, draws nothing and adds nothing.
 		 *
-		 * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+		 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
 		 */
 		segmentFilters: {
 			type: Array,
@@ -5793,7 +5793,7 @@ export default {
 		 * in the host's translation; empty draws no switch.
 		 *
 		 * @return {Array<{label: string}>} The entries.
-		 * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+		 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
 		 */
 		segmentEntries() {
 			return segmentEntriesOf(this.segmentFilters).map((entry) => ({ label: this.cnTranslate(entry.label) }))
