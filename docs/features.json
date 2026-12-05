@@ -161,6 +161,13 @@
     "docsUrl": "openspec/specs/use-list-view/spec.md"
   },
   {
+    "slug": "widget-placeholder",
+    "title": "Widget placeholder",
+    "summary": "Every dashboard widget declares the shape of the placeholder it shows while its content loads, and every host draws that shape the same way: CnWidgetWrapper in the browser and a server template before any script runs.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/widget-placeholder/spec.md"
+  },
+  {
     "slug": "widget-renderer",
     "title": "CnWidgetRenderer",
     "summary": "CnWidgetRenderer renders Nextcloud Dashboard API widgets (v1 and v2) with auto-refresh.",
