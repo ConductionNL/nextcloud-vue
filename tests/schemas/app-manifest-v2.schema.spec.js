@@ -1511,7 +1511,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.235.0 adds expressionCondition (a form field's `visibleWhen.expression`) and a form field's `expressionDefault` (sandboxed-code-frame).
 		// 2.236.0 names the maker-code widget key `code-frame` in the codeBlock description (`code` is the QR / barcode widget).
 		// 2.237.0 lets a banner attention card carry up to four actions and `maxActions` (screens-banner-actions-parity).
-		expect(schema.version).toBe('2.237.0')
+		// 2.238.0 lets a detail page name a page-layout leaf it merges per record (layoutLeaf; runtime-detail-layout).
+		expect(schema.version).toBe('2.238.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
