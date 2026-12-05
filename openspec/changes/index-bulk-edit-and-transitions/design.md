@@ -93,7 +93,7 @@ all rows. An empty value is sent as `null` only when the user ticks
 
 ### D5. One outcome panel for every list
 
-`CnBulkJobOutcome` renders a job envelope: the counts (applied, skipped,
+`CnBulkJobProgress` renders a job envelope: the counts (applied, skipped,
 refused), progress while it runs, and the per-row list with the reason,
 each row linking to its record. The dialog embeds it for the preview and
 for the result; a page can also mount it to show a running job after a
@@ -125,7 +125,7 @@ preview and commit (REQ-BAJ-003), so the library does not re-count.
   props, the two reserved ids, the dialog mount.
 - `src/components/CnActionsBar/CnActionsBar.vue`: the two strip buttons.
 - `src/components/CnBulkEditDialog/`: new, the field and step dialog.
-- `src/components/CnBulkJobOutcome/`: new, the preview and result panel.
+- `src/components/CnBulkJobProgress/`: existing (dq-abstract-forms), the preview and result panel; gains `rowHref`.
 - `src/composables/useBulkJob.js`: new, create, commit, poll, cancel.
 - `src/schemas/app-manifest-v2.schema.json`: the two config keys;
   regenerate validators with `scripts/build-validators.js`.

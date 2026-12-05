@@ -66,7 +66,6 @@ export function resetBulkActionCache() {
  * A job creation OpenRegister refused (ceiling or guard), with its sentence.
  */
 export class BulkJobRefusal extends Error {
-
 	/**
 	 * @param {string} message The server's sentence.
 	 * @param {string|null} reason The refusal key, e.g. `ceiling`.
@@ -78,7 +77,6 @@ export class BulkJobRefusal extends Error {
 		this.reason = reason
 		this.details = details || {}
 	}
-
 }
 
 /**

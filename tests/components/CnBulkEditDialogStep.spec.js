@@ -9,8 +9,8 @@
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
-import { unionOfAvailableActions } from '../../src/components/CnBulkEditDialog/bulkEdit.js'
 import CnBulkEditDialog from '../../src/components/CnBulkEditDialog/CnBulkEditDialog.vue'
+import { unionOfAvailableActions } from '../../src/components/CnBulkEditDialog/bulkEdit.js'
 
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: (p, params) => `/nc${p.replace('{id}', params && params.id)}` }))
