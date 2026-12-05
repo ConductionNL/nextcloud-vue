@@ -566,7 +566,9 @@
 		<div
 			class="hidden-visually"
 			role="status"
-			data-testid="cn-dashboard-page-load-status">{{ loadAnnouncement }}</div>
+			data-testid="cn-dashboard-page-load-status">
+			{{ loadAnnouncement }}
+		</div>
 
 		<!-- Loading state -->
 		<NcLoadingIcon v-if="loading" />
@@ -1344,6 +1346,7 @@ import { fillTemplate } from '../../utils/fillTemplate.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { generatedPageFilterOptions, periodText, rangePeriodText } from '../../utils/periodOptions.js'
 import { isOptionalUnresolved, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
+import { resolveWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 import { userLocale } from '../../utils/userLocale.js'
 import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, readVisibleWhenValue } from '../../utils/visibleWhen.js'
 import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
@@ -1356,7 +1359,6 @@ import { CnIcon } from '../CnIcon/index.js'
 import { CnLeafMountHost } from '../CnLeafMountHost/index.js'
 import { BUILT_IN_WIDGETS } from '../CnWidgetGrid/builtInWidgets.js'
 import { getWidgetTypeEntry } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
-import { resolveWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 
 // Registers the dashboard widget catalog (stat, delta, gauge, ...) whenever this
 // page's chunk loads, so a fresh dashboard does not depend on the app's main.js.
@@ -5511,7 +5513,7 @@ export default {
 				return false
 			}
 			const { emits } = component
-			if (Array.isArray(emits) ? emits.includes('loaded') : Boolean(emits && Object.prototype.hasOwnProperty.call(emits, 'loaded'))) {
+			if (Array.isArray(emits) ? emits.includes('loaded') : Boolean(emits && Object.hasOwn(emits, 'loaded'))) {
 				return true
 			}
 			const parents = [...(component.mixins || []), ...(component.extends ? [component.extends] : [])]

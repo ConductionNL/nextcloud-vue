@@ -1,5 +1,7 @@
 {
   "translations": {
+    "Widgets are loading": "Widgets worden geladen",
+    "All widgets loaded": "Alle widgets geladen",
     "Export {format}": "{format} exporteren",
     "Export failed": "Exporteren is mislukt",
     "The export runs in the background. You get a notification when it is ready.": "De export loopt op de achtergrond. Je krijgt een melding als hij klaar is.",
