@@ -83,3 +83,17 @@ that is none of the listed objects SHALL stay selectable unchanged. The field SH
 
 - **WHEN** the person opens the form and saves without choosing
 - **THEN** the stored URL is still selected and nothing is sent
+
+### Requirement: A reference field can also take a typed value
+
+A `reference` field with `free: true` SHALL draw a labelled text input (`freeLabel`) under the picker. It SHALL show the
+value the form holds when that value is not one of the objects, and be empty otherwise. Typing SHALL set the field's
+value (trimmed), saved in the form's one Save. With `freePattern`, a typed value that does not match SHALL be refused
+with `freePatternMessage` before any write; a picked object SHALL NOT be checked against it. Without `free` the field
+SHALL render as before.
+
+#### Scenario: A logo URL
+
+- **GIVEN** a logo field with `free: true`
+- **WHEN** the person types `https://example.nl/logo.svg` and saves
+- **THEN** the form PATCHes `{ logo: "https://example.nl/logo.svg" }`
