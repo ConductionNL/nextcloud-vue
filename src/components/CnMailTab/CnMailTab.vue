@@ -546,7 +546,7 @@ export default {
 		 * Read the documents the draft can carry. A failed read leaves the draft usable without them.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/mail-tab-attaches-record-documents/specs/mail-tab-attaches-record-documents/spec.md#requirement-the-mail-tab-lets-the-writer-pick-the-records-documents-for-the-draft
+		 * @spec openspec/specs/mail-tab/spec.md
 		 */
 		async loadDocuments() {
 			if (!this.attachmentsSource) {
