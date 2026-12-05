@@ -7,6 +7,8 @@
 // manifest's pages. The index, the detail and the form page render in
 // English; a label without a translation stays as written and carries
 // lang="nl"; with `language="nl"` (the source) the manifest is skipped.
+//
+// @spec openspec/specs/manifest-i18n/spec.md
 
 import { expect, test } from '@playwright/test'
 

@@ -23,7 +23,7 @@
  * getter on every call, so an edit to the working copy shows at once.
  *
  * @module utils/manifestTranslate
- * @spec openspec/changes/manifest-i18n-labels/tasks.md#task-2
+ * @spec openspec/specs/manifest-i18n/spec.md
  */
 
 /**
@@ -75,7 +75,7 @@ function loadedCatalogs() {
  * @param {(text: string, vars?: object) => string} fn The translate function.
  * @param {() => string} getLanguage The language to show.
  * @return {(text: string, vars?: object) => string} The same lookup, remembered.
- * @spec openspec/changes/manifest-i18n-labels/tasks.md#task-2
+ * @spec openspec/specs/manifest-i18n/spec.md
  */
 export function memoTranslate(fn, getLanguage) {
 	const answers = new Map()
