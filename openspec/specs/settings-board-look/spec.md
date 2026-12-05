@@ -168,3 +168,10 @@ Under the board look an NcSettingsSection that is a card of CnAdminSettingsShell
 - **GIVEN** CnAdminSettingsShell told `look: "board"` holding an NcSettingsSection "Aanmelden op het portaal" with a description and a success note card
 - **WHEN** the card renders
 - **THEN** the description starts 4px under the title, the note card starts 14px under the description, and the card ends 20px under the note card
+
+### Requirement: A board settings card's subtitle runs the card's width
+
+In the board look a settings section's name and description SHALL have no max-width.
+
+#### Scenario: Eerste keer
+- THEN the subtitle wraps at the card's edge, not at 900px
