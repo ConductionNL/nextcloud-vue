@@ -323,3 +323,16 @@ holds no sections SHALL keep spanning the grid.
 - **GIVEN** a shell with `look: "board"` whose default slot is one element holding the sections Organisatie and Register
 - **WHEN** the page renders
 - **THEN** Organisatie and Register are cards with a border and the page background, side by side in the grid
+
+### Requirement: The version card can follow the app's sections
+
+CnAdminSettingsShell SHALL take `versionCardPosition`, `start` or `end`, default `start`. With `start` the version card
+and the organisation credential broker SHALL render above the app's sections, as before. With `end` the app's sections
+SHALL render first and the version card and the credential broker after them, in the markup, so the keyboard order
+follows. The app's sections SHALL render once.
+
+#### Scenario: Decidiq admin page
+
+- **GIVEN** a shell with `look: "board"`, `versionCardPosition: "end"` and an Organisatie section
+- **WHEN** the page renders
+- **THEN** the Organisatie card comes first in the grid, and the version card with Re-import and Run setup wizard follows it
