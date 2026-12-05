@@ -414,6 +414,7 @@ export function cnRenderFormField({ field, value, values, onInput, t, error, com
 				modelValue: locationValue(field, value, values || {}),
 				auto: field.auto === true,
 				coordinates: true,
+				mapPick: field.allowMapPick !== false,
 			},
 			listeners: {
 				'update:modelValue': (next) => onInput(next),
