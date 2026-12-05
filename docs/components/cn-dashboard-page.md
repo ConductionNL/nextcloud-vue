@@ -140,6 +140,8 @@ const { widgets, layout, loading, onLayoutChange } = useDashboardView({
 | `downloadName` | String | `''` | File name of the download before `-<yyyy-mm-dd>.csv`; `dashboard` when empty |
 | `allowEdit` | Boolean | `false` | Show the Edit/Done toggle button |
 | `columns` | Number | `12` | Number of grid columns |
+| `columnOpts` | Object \| null | unset | GridStack `columnOpts` for the grid's responsive columns. Unset: one column in reading order below 640px of window width (the phone reflow). Pass your own bag to replace it, or `null` for fixed columns at every size. |
+| `responsive` | Boolean | `true` | Whether the grid reflows to one column at phone width. `false` keeps the fixed columns (manifest: `config.responsive: false`). Ignored when `columnOpts` is passed. |
 | `cellHeight` | Number | `80` | Grid cell height in pixels |
 | `gridMargin` | Number | `12` | Gap between grid items in pixels |
 | `editLabel` | String | `'Edit'` | Label for the edit button. A manifest label goes through the app's translate ("Edit layout" reads "Indeling aanpassen" where the app has it), as does `doneLabel`. |
