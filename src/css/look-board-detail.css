@@ -2554,7 +2554,7 @@
    above each row. The theme paints every `th` through its table header
    tokens, so the cell hands them the board's ground. A ticked row keeps its
    ground while focus sits on its checkbox; the checkbox shows the focus.
-   @spec openspec/changes/board-files-table/specs/board-files-table/spec.md#requirement-a-board-file-list-is-the-boards-compact-table */
+   @spec openspec/specs/board-files-table/spec.md#requirement-a-board-file-list-is-the-boards-compact-table */
 .cn-look-board .cn-files-browser__table th:not(.cn-look-nextcloud *) {
 	--nldesign-component-table-header-background-color: var(--cn-board-table-head-bg, color-mix(in srgb, var(--color-background-hover) 40%, var(--color-main-background)));
 	--nldesign-component-table-header-color: var(--color-text-maxcontrast);
