@@ -12,8 +12,10 @@
   - Four pages at 360 by 740 assert no horizontal scroll and a visible first heading
   - Written first and shown red on development for the table and the dashboard, so the later tasks turn it green
   - Verify: `npm run test:e2e -- phone-width`
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  - opencatalogi lane, 5 Dec: `e2e/phone-width.e2e.js` checks four pages at 360 by 740: the board index page with its table (screensindex, box 312px inside the harness's 24px padding), the board dashboard (l4 phone-board), CnFormDialog (fd) and the detail page (relation, `&phone=1`). Each must show its first heading, keep every seen element inside its own box, have no sideways scroller and leave the window unscrolled. Written after tasks 2, 3 and 5 landed, so it was not seen red on development first. A measured gap it found and fixed: the narrow table's clipped header row is now `display: block`, so its clip holds. The harness's own plain tab strip in `l8=dialog-one-scroll` runs past the dialog, so the check uses the real CnFormDialog instead.
+- [x] Test
+  - `npx playwright test e2e/phone-width.e2e.js`: 4/4 in Chromium; the data-table, narrow-object-table, fit-parity and scroll-focusable e2e stay green; jest CnDataTable* 260/260.
 
 ### Task 2: Cards for a narrow table
 - **spec_ref**: `openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards`
