@@ -11,7 +11,7 @@
  * differently whether a form may be confirmed.
  *
  * @module utils/transitionInputs
- * @spec openspec/changes/dq-abstract-forms/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 
 import { formatDateForDisplay } from './dateDisplay.js'
@@ -562,7 +562,7 @@ export function applyTemplateText(values, target, option) {
  * @param {object} values The values, keyed by field.
  * @param {object} [options] `{ schema, register, context, now }`, as for `resolveInputFields`.
  * @return {{complete: boolean, data: object}}
- * @spec openspec/changes/dq-abstract-forms/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 export function readTransitionInputs(declared, values, options = {}) {
 	const current = values || {}

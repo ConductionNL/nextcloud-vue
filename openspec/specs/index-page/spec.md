@@ -59,7 +59,14 @@ CnIndexPage SHALL auto-generate table columns from the provided `schema` object 
 
 ### Requirement: Table and Card View Toggle
 
-CnIndexPage SHALL support two view modes (`table` and `cards`) controlled by the `viewMode` prop, with a toggle button rendered inside CnActionsBar when `showViewToggle` is true. Switching views MUST preserve selection state.
+CnIndexPage SHALL support three view modes (`table`, `cards`, and the opt-in `map`)
+controlled by the `viewMode` prop, with a toggle rendered inside CnActionsBar when
+`showViewToggle` is true. The `viewMode` validator MUST accept `'table' | 'cards' | 'map'`
+and MUST default to `'table'`. The `map` segment is offered only when the page opts in
+(see the `index-page-map-view` capability); when a page does not opt in, the toggle shows
+only the `table` and `cards` segments and behaves exactly as before. New optional props
+`mapLabel` and `mapIcon` (both defaulting to empty, falling back to a built-in label/icon)
+customise the map segment. Switching views MUST preserve selection state.
 
 #### Scenario: Default table view
 
@@ -67,6 +74,7 @@ CnIndexPage SHALL support two view modes (`table` and `cards`) controlled by the
 - **WHEN** CnIndexPage renders
 - **THEN** CnDataTable MUST render with rows from `objects` prop
 - **AND** CnCardGrid MUST NOT render
+- **AND** CnMapWidget MUST NOT render
 
 #### Scenario: Card view
 
@@ -79,26 +87,31 @@ CnIndexPage SHALL support two view modes (`table` and `cards`) controlled by the
 #### Scenario: Toggling view mode via UI
 
 - **GIVEN** `showViewToggle=true` (default)
-- **WHEN** the user clicks the view toggle button in CnActionsBar
-- **THEN** `currentViewMode` MUST switch between `table` and `cards`
-- **AND** `@view-mode-change(mode)` MUST emit with the new mode string
+- **WHEN** the user clicks a view toggle segment in CnActionsBar
+- **THEN** `currentViewMode` MUST switch to the selected mode
+- **AND** `@view-mode-change(mode)` MUST emit with the new mode string (`'table'`, `'cards'`, or `'map'`)
+
+#### Scenario: Map segment appears only when opted in
+
+- **GIVEN** `showViewToggle=true` and the page has NOT opted into map view
+- **WHEN** CnIndexPage renders the toggle
+- **THEN** only the `table` and `cards` segments MUST appear
+- **AND** the toggle MUST render and behave identically to the pre-map two-segment control
 
 #### Scenario: Selection preserved across view switch
 
 - **GIVEN** rows with IDs `['1', '3']` are selected in table view
-- **WHEN** the user switches to card view
+- **WHEN** the user switches to card view or map view
 - **THEN** `internalSelectedIds` MUST still contain `['1', '3']`
-- **AND** the corresponding cards MUST appear selected
+- **AND** the corresponding cards MUST appear selected when switched back
 
 #### Scenario: View toggle hidden
 
 - **GIVEN** `showViewToggle=false`
 - **WHEN** CnIndexPage renders
-- **THEN** the view toggle button MUST NOT appear in CnActionsBar
+- **THEN** no view toggle MUST appear in CnActionsBar
 
-**Cross-reference:** REQ-DD-001 (CnDataTable), REQ-DD-002 (CnCardGrid) in `data-display/spec.md`
-
----
+**Cross-reference:** REQ-DD-001 (CnDataTable), REQ-DD-002 (CnCardGrid) in `data-display/spec.md`; `index-page-map-view/spec.md` (map mode)
 
 ### Requirement: Pagination via CnPagination
 
@@ -1561,6 +1574,536 @@ into the component reference.
 - **THEN** every shortcut the list offers is listed
 
 @e2e include Move down three rows, open the row menu and run the primary action with the keyboard only; press the help key and assert every shortcut is listed.
+
+### Requirement: A column aggregate can list the related records
+
+`CnDataTable` SHALL render a column whose `aggregate` has `op: "list"` and a
+`field` as the `field` values of the related OpenRegister records, ordered by
+`aggregate.sort` (numeric values compared as numbers), empty values left out,
+joined by `aggregate.separator` (default `", "`). When `aggregate.where` holds
+exactly one `"@self.<path>"` value, the component SHALL read every visible row
+in one list request, with that key set to the list of the rows' values and
+`_limit` set to `aggregate.limit` (default 500), and SHALL split the answer
+per row on that key. Otherwise it SHALL read each row on its own. A row with no
+related record SHALL read as a `max` aggregate with no value does.
+
+#### Scenario: Steps of every case type in one request
+
+- **GIVEN** a column with `aggregate: { schema: "statusType", op: "list", field: "name", sort: "order", where: { caseType: "@self.id" } }`
+- **AND** the visible rows are case types t1, t2 and t3
+- **WHEN** the table loads its aggregates
+- **THEN** it sends one list request with `caseType` = [t1, t2, t3]
+- **AND** t1's cell reads its status names in `order`, joined by ", "
+- **AND** t3, which has no status types, reads "—"
+- @e2e exclude request shaping and value mapping, covered by `tests/utils/rowAggregateList.spec.js`
+
+#### Scenario: A filter without one row link
+
+- **GIVEN** a list aggregate whose `where` reads two row fields
+- **WHEN** the table loads its aggregates
+- **THEN** each row is read with its own list request
+- @e2e exclude request shaping, covered by `tests/utils/rowAggregateList.spec.js`
+
+### Requirement: The board actions bar's rows are a section apart
+
+In the board look the actions bar SHALL use the board section gap (20px) between its rows and 8px between items on a row.
+
+#### Scenario: Contracten
+- THEN the search row starts 20px under the quick filters
+
+### Requirement: A board card is a container, and its actions are controls
+
+A card on `CnBoardView` SHALL be a non-interactive container. It SHALL NOT
+carry `tabindex`, a click handler or a key handler, and it SHALL NOT be given
+`role="button"`.
+
+Each thing a person can do on a card SHALL be its own native control, and those
+controls SHALL be siblings rather than nested. Opening a card SHALL be a
+`<button>` whose accessible name is the card's label. Moving a card SHALL
+remain the existing `<select>`, and that `<select>` SHALL NOT be a descendant of
+the opening button.
+
+The cards in a column SHALL form a list, so that each card is a list item and
+the number of cards in the column is conveyed. The column itself SHALL remain a
+list item of the board's own list of columns.
+
+Dragging SHALL stay on the card container, which SHALL keep `draggable` and its
+`dragstart` handler. The `card-click` event and its payload SHALL NOT change.
+
+#### Scenario: A card announces what it is, not only what it is called
+
+- **GIVEN** a board with cards in a column
+- **WHEN** a screen-reader user moves through the column
+- **THEN** each card is announced as a list item, with the column's card count, and the control that opens it is announced as a button carrying the card's name
+
+@e2e exclude asserted with axe in tests/a11y/CnBoardView.a11y.spec.js; the announcement itself is not observable from Playwright.
+
+#### Scenario: Space opens a card, as Enter does
+
+- **GIVEN** a handler moving through a board from the keyboard
+- **WHEN** they focus a card's opening control and press Space
+- **THEN** the card opens, emitting the same `card-click` payload that Enter and a pointer click emit
+
+@e2e exclude a keyboard-only interaction on one component; asserted in tests/components/CnBoardView.spec.js as the element type, which is the guarantee. Measured while building this: dispatching keydown Enter, then keydown and keyup Space, on a native button in this jsdom fires the click handler ZERO times, because jsdom does not implement a button's activation behaviour. A test that simulated the key could only pass if the component hand-rolled key handling, which is the thing being removed, so the assertion is that the control is a native `button type="button"` and the activation is the browser's.
+
+#### Scenario: The move control is reachable from the keyboard
+
+- **GIVEN** a card whose board allows moves
+- **WHEN** a handler tabs past the card's opening control
+- **THEN** the Move to select is the next stop, operable on its own, and it is not inside the opening control
+
+@e2e exclude the keyboard move path is a component concern; asserted in tests/components/CnBoardView.spec.js.
+
+#### Scenario: A pointer affordance does not make the card focusable
+
+- **GIVEN** a board that lets a pointer click anywhere on a card to open it
+- **WHEN** a keyboard user tabs through the column
+- **THEN** each card offers exactly one tab stop per action it carries, and the card container is not one of them
+
+@e2e exclude a tab-order assertion over one component; asserted in tests/components/CnBoardView.spec.js.
+
+### Requirement: The board carries an accessibility spec of its own
+
+`CnBoardView` SHALL have a spec under `tests/a11y/`, run by
+`npm run check:a11y`, asserting the rendered board against axe.
+
+The library's main unit lane stubs `@nextcloud/vue` down to a permissive
+element, so an accessibility assertion made there passes against markup that
+has no ARIA in it. A component without a `tests/a11y/` spec is therefore not
+covered by anything, and its absence is indistinguishable from its success.
+
+#### Scenario: The board is judged by axe
+
+- **GIVEN** a board rendered with two columns and cards in each
+- **WHEN** `npm run check:a11y` runs
+- **THEN** the board is one of the suites it reports, and it passes with no axe violations
+
+@e2e exclude this is the a11y jest lane, not a browser journey.
+
+#### Scenario: The spec can fail
+
+- **GIVEN** the accessible name removed from a card's opening control
+- **WHEN** the a11y spec runs
+- **THEN** it fails and names that control
+
+@e2e exclude a mutation check on a unit spec.
+
+### Requirement: A board page can leave out its count line
+
+In the board look, when `showCount` is false and the page sets neither countText nor countSubtitle, the header description SHALL be the page description without the default count line.
+
+#### Scenario: Afdelingen
+- WHEN dossiq's departments page sets showCount false
+- THEN no "5 van 5" line shows under the title
+
+### Requirement: The board folder pane's Alle row keeps its icon
+
+In the board look the folder pane's "All" row SHALL show its 18px icon 8px before the label, and folder counts SHALL use the hairline ground with the secondary ink.
+
+#### Scenario: Afdelingen
+- THEN "Alle" reads with its icon, and "27" sits on the hairline grey
+
+### Requirement: The selected folder heads the list from outside its card
+
+In the board look, a CnIndexPage whose list is headed by the selected folder (scope heading) SHALL frame its table and footer as the card, with the heading above it. The Active line SHALL NOT draw a chip for the folder pane's `filterField`.
+
+#### Scenario: Vergunningen
+- GIVEN DqAfdelingen with Vergunningen picked in the folder pane
+- THEN "Vergunningen" and "Fysiek domein · 3 medewerkers" stand above the bordered table, and the Active line shows no "group: …" chip
+
+### Requirement: A list page's header note is 14px in the board look
+
+The header meta of a CnIndexPage in the board look SHALL be 14px.
+
+#### Scenario: Contracten
+- THEN "38 contracten bij 21 leveranciers" reads 14px
+
+### Requirement: The list and one record sit side by side
+
+An index page SHALL accept `splitView` with `enabled` and a
+`breakpoint`. On a page that declares it, opening a row SHALL render the
+record beside the list at `/<page>/split/:id`, and the list SHALL keep
+its scroll position, its selection and its loaded page. Below the
+breakpoint the same address SHALL render the full detail page. The pane
+SHALL mount the same detail component the full route mounts. A record
+saved in the pane SHALL replace its row in the list in place, without
+refetching the list. A page that does not declare `splitView` SHALL
+render as it does today.
+
+#### Scenario: Triage without losing your place
+
+- **GIVEN** a handler scrolled to row 180 of a 400-case list on a page declaring `splitView`
+- **WHEN** they open a case and close it again
+- **THEN** the list is still at row 180 with the same selection
+
+#### Scenario: The same link opens on a phone
+
+- **GIVEN** a split-view address sent from a laptop
+- **WHEN** it is opened on a screen narrower than the breakpoint
+- **THEN** the full detail page renders at that same address
+
+#### Scenario: An edit updates the row without a refetch
+
+- **GIVEN** a case open in the split pane
+- **WHEN** the handler changes its status and saves
+- **THEN** that row updates in the list, the scroll position is unchanged, and no new page request is made
+
+### Requirement: A record steps to the next one in the list it came from
+
+A detail page opened from a list SHALL offer next and previous, stepping
+through that list in its current filter and sort. The list context SHALL
+live in the route so a reload keeps it. A detail page opened without list
+context SHALL offer neither, rather than inferring an order. The first
+and the last record SHALL say so rather than wrapping.
+
+#### Scenario: A handler works a queue of forty
+
+- **GIVEN** a handler who opened the fourth case of a filtered list
+- **WHEN** they choose next
+- **THEN** the fifth case of that same filtered list opens
+
+#### Scenario: A reload keeps the queue
+
+- **GIVEN** a handler on a case reached from a list
+- **WHEN** they reload the page
+- **THEN** next and previous still step through the same list
+
+#### Scenario: A bare link offers no guess
+
+- **GIVEN** a link to a case with no list context
+- **WHEN** it is opened
+- **THEN** next and previous are absent
+
+### Requirement: The active tab is part of the address
+
+A detail page with tabs SHALL put the active tab in the address, and
+opening that address SHALL open that tab. An address naming a tab that
+does not exist, or that the user may not see, SHALL fall back to the
+first tab they may see and SHALL say so once. The tabless address SHALL
+redirect to the canonical one. Browser back and forward SHALL walk the
+tabs the user visited.
+
+#### Scenario: A colleague is pointed at the evidence
+
+- **GIVEN** a case with a Documents tab
+- **WHEN** a handler copies the address while on that tab and sends it
+- **THEN** the colleague opens on the Documents tab
+
+#### Scenario: A tab that is not theirs
+
+- **GIVEN** an address naming a tab the user may not see
+- **WHEN** it is opened
+- **THEN** the first tab they may see renders, with one message saying why
+
+### Requirement: A reference previews in place
+
+A reference to another record SHALL show a summary of that record on
+focus and on hover, without leaving the page. The preview SHALL close on
+escape and on blur and SHALL NOT trap focus. Each referenced record SHALL
+be fetched at most once per page. A reference to a record the user may
+not read SHALL render plainly, with no preview and no request.
+
+#### Scenario: The summary without the round trip
+
+- **GIVEN** a case note referencing another case
+- **WHEN** the handler focuses the reference
+- **THEN** a summary of that case appears in place and escape closes it
+
+#### Scenario: Forty references, not forty requests
+
+- **GIVEN** a list with forty references to the same twelve records
+- **WHEN** the user moves the pointer across all forty
+- **THEN** at most twelve requests are made
+
+#### Scenario: A reference to a record you may not read
+
+- **GIVEN** a reference to a case outside the user's access
+- **WHEN** they focus it
+- **THEN** no preview opens and no request is made
+
+### Requirement: A person orders their own lists and their own navigation
+
+A list SHALL accept a manual row order, dragged by the user and held per
+user and per list. The order SHALL NOT be written onto the records. The
+navigation entries of the shared lists SHALL be reorderable per user.
+Both orders SHALL be operable from the keyboard.
+
+#### Scenario: Two users, one shared list, two orders
+
+- **GIVEN** a shared list two users have each dragged into their own order
+- **WHEN** each opens the list
+- **THEN** each sees their own order and neither sees the other's
+
+#### Scenario: The order is not on the record
+
+- **GIVEN** a user who has ordered a list by hand
+- **WHEN** the records are exported
+- **THEN** the export carries no ordering field
+
+### Requirement: A person sets how the product opens for them
+
+A user SHALL be able to set their landing page, their pinned navigation
+entries, their date display and the view each record type opens on. These
+SHALL be stored in Nextcloud personal settings, not in a component store.
+An app default, an administered value and a personal value SHALL resolve
+in that order. An instance setting that turns personal customisation off
+SHALL collapse the personal layer and SHALL say so in the interface. A
+relative date SHALL always carry its absolute date in its accessible name
+and its tooltip.
+
+#### Scenario: A caseworker opens where they work
+
+- **GIVEN** a user who has set their landing page to the queue
+- **WHEN** they open the app
+- **THEN** the queue renders
+
+#### Scenario: The last used view comes back
+
+- **GIVEN** a user who last read cases as a board and tasks as a table
+- **WHEN** they return to each list
+- **THEN** each opens in the mode they last used
+
+#### Scenario: A relative date never hides the term
+
+- **GIVEN** a user who has chosen relative dates
+- **WHEN** a case shows "3 dagen geleden"
+- **THEN** the absolute date is in the accessible name and in the tooltip
+
+#### Scenario: Customisation switched off says so
+
+- **GIVEN** an instance with personal customisation switched off
+- **WHEN** a user opens their preferences
+- **THEN** the personal options are shown as unavailable with the reason, not silently ignored
+
+### Requirement: The detail page is reachable and readable from the keyboard
+
+A detail page SHALL render a skip link, visible on focus, that reaches
+the primary action the page declares. A widget SHALL be able to declare
+that it is high contrast, exposing the flag to the theme without choosing
+any colour itself.
+
+#### Scenario: One key to the primary action
+
+- **GIVEN** a case page whose primary action is "Zaak afhandelen"
+- **WHEN** a keyboard user tabs into the page and follows the skip link
+- **THEN** focus lands on that action
+
+#### Scenario: The widget declares, the theme decides
+
+- **GIVEN** a widget declaring high contrast
+- **WHEN** it renders
+- **THEN** the flag reaches the theme and the component sets no colour of its own
+
+@e2e exclude the flag is a declaration read by the theme; covered by the widget unit tests and the theme's own suite.
+
+### Requirement: A folder may declare its own schema
+
+A `folderSidebar` folder entry SHALL accept optional `schema` and `register`
+keys. `register` SHALL default to the page's own `register` prop when
+omitted. A folder that declares neither key SHALL filter the page's existing
+schema exactly as before.
+
+#### Scenario: Folder without schema is unaffected
+
+- **GIVEN** a `folderSidebar` folder with no `schema` key
+- **WHEN** the folder is selected
+- **THEN** the page keeps its own register and schema and filters by
+  `filterField`/`field` as it does today
+
+#### Scenario: Folder with schema validates with no manifest schema change
+
+- **GIVEN** a folder entry `{ "id": "kvkCompany", "schema": "kvkCompany" }`
+- **WHEN** the manifest is validated
+- **THEN** validation passes, because `config` already accepts arbitrary
+  keys
+
+@e2e exclude manifest shape only, no browser surface; covered by the
+component test in Task 1.
+
+### Requirement: Selecting a schema folder switches the loaded object type
+
+When the active `folderSidebar` folder declares `schema`, `CnIndexPage`
+SHALL load that register and schema in place of its own `register`/`schema`
+props: columns, fetch, pagination, facets and the live-update subscription
+SHALL all key off the folder's object type while it is active. Returning to
+"All", or to a folder that declares no `schema`, SHALL restore the page's own
+object type.
+
+#### Scenario: Switching to a schema folder reloads the list
+
+- **GIVEN** a Contacts index page over `brpPerson` with a folder "Organisations"
+  declaring `schema: kvkCompany`
+- **WHEN** the user selects "Organisations"
+- **THEN** the table shows `kvkCompany` rows and columns and the fetch
+  targets `dossiq-kvkCompany`
+
+#### Scenario: Returning to All restores the page's own schema
+
+- **GIVEN** the state above, with "Organisations" active
+- **WHEN** the user selects "All"
+- **THEN** the table shows `brpPerson` rows again
+
+#### Scenario: Live updates follow the active schema
+
+- **GIVEN** the state above, with "Organisations" active
+- **WHEN** a `kvkCompany` object changes on the server
+- **THEN** the table reflects the change, and a subsequent `brpPerson`
+  change made while still on "Organisations" does **not** appear until the
+  user switches back
+
+#### Scenario: A page with no schema-declaring folders is unchanged
+
+- **GIVEN** an existing `folderSidebar` page whose folders never declare
+  `schema` (`source: custom`, `field`, `register`, or `files`)
+- **WHEN** any folder is selected
+- **THEN** the fetch, pagination and subscription behave exactly as they do
+  without this change
+
+@e2e include Render an index page with a folder that declares `schema` and
+one that does not; switch between them and to "All"; assert the table's
+columns, the fetch target and that a live update for the inactive schema is
+not applied.
+
+### Requirement: Switching schema clears row selection
+
+When the active object type changes because a schema-declaring folder was
+selected or deselected, `CnIndexPage` SHALL clear any selected rows and
+SHALL close a form, delete or copy dialog left open from the previous
+schema.
+
+#### Scenario: Selection does not carry across schemas
+
+- **GIVEN** one or more `brpPerson` rows selected
+- **WHEN** the user switches to the "Organisations" folder
+- **THEN** the selection is empty and mass actions are disabled until new
+  rows are selected
+
+#### Scenario: An open dialog closes on switch
+
+- **GIVEN** an edit dialog open for a `brpPerson` row
+- **WHEN** the user switches to the "Organisations" folder
+- **THEN** the dialog closes rather than showing the `brpPerson` row against
+  `kvkCompany` fields
+
+@e2e include Open an edit dialog, switch the active schema folder, assert
+the dialog is closed and the selection is empty.
+
+### Requirement: The count line can name the reader's team
+
+An app SHALL be able to register a loader for the reader's team name (`registerMyTeamNameSource`). The board count line
+SHALL fill `{myTeam}` with that name, and SHALL leave out a part in square brackets holding `{myTeam}` while the reader
+has no team or the name is being read.
+
+#### Scenario: DqTeamwachtrij
+
+- GIVEN `countText` "{shown} of {total} open cases without a handler[ · team {myTeam}] · oldest first"
+- AND the reader's team is "Woo en informatie"
+- THEN the line reads "7 of 11 open cases without a handler · team Woo en informatie · oldest first"
+
+#### Scenario: A reader in no team
+
+- THEN the line reads "7 of 11 open cases without a handler · oldest first"
+
+### Requirement: The count line can differ per view
+
+CnIndexPage SHALL take `countTextByView`, an object keyed by view (`table`, `cards`, `list`, `board`, `map`) whose
+values are count line templates as `countText`. In the board look the count line SHALL use the open view's template when
+it names one, else `countText`. A scope's own `countText` SHALL be used before it. A query preset or a saved view that
+sets `countText` SHALL set the page's `countTextByView` aside.
+
+#### Scenario: DqWerkbord
+
+- GIVEN the cases page with `countText` "{shown} of {total} open cases in your teams, sorted by deadline" and
+  `countTextByView.board` "{shown} of {total} open cases in your teams · board view by status"
+- WHEN the board view is open
+- THEN the line reads "8 van 48 lopende zaken in uw teams · bordweergave per status"
+
+#### Scenario: DqZaken
+
+- GIVEN the same page with the table open
+- THEN the line reads "8 van 48 lopende zaken in uw teams · gesorteerd op termijn"
+
+#### Scenario: A saved view with its own line
+
+- GIVEN the team queue view, whose overrides set `countText`
+- WHEN its board view is open
+- THEN the line is the view's `countText`, not the page's board line
+
+### Requirement: A facet offers the objects that hold no value
+
+When OpenRegister reports a missing count above zero for a terms facet, the
+index sidebar SHALL offer one extra option labelled "No value (N)", and
+selecting it SHALL request the objects with `<property>_isnull=true`. The
+option SHALL be exclusive: selected together with values, only the
+`_isnull` filter is sent.
+
+#### Scenario: the missing option filters on empty values
+
+- **GIVEN** a facet `resultType` with one bucket and `missing: { results: 12 }`
+- **WHEN** the sidebar renders its options
+- **THEN** the last option reads "No value (12)"
+- **AND WHEN** a person selects it
+- **THEN** the list request carries `resultType_isnull=true` and no `resultType` value
+
+#### Scenario: nothing missing, no extra option
+
+- **GIVEN** a facet whose missing count is 0 or absent
+- **THEN** the sidebar offers only the bucket options
+
+### Requirement: A filter select can pick the quick filter or the order
+An index page's `filterSelects` entry with `kind: 'quickFilters'` SHALL draw a select over the page's quick filters
+that shows the quick filter in force and picks one; an entry with `kind: 'sort'` SHALL draw a select over its
+declared orders that shows the order in force and sorts by one. Neither SHALL offer All. Entries without `kind` SHALL
+behave as before.
+
+#### Scenario: Status select mirrors the state tabs
+- GIVEN quick filters Open (default) and Completed and `filterSelects: [{ kind: 'quickFilters', label: 'Status' }]`
+- WHEN the page renders
+- THEN the toolbar draws "Status:" with the options Open and Completed and Open chosen
+- WHEN the reader chooses Completed
+- THEN the Completed quick filter is in force and the list fetches with its filter
+
+#### Scenario: Sort select applies an order
+- GIVEN `filterSelects: [{ kind: 'sort', label: 'Sort', options: [{ value: 'deadline', label: 'Deadline' }, { value: 'newest', label: 'Newest', order: '-createdAt' }] }]` on a list sorted by deadline ascending
+- WHEN the page renders
+- THEN the toolbar draws "Sort:" with Deadline chosen and no All option
+- WHEN the reader chooses Newest
+- THEN the list sorts by createdAt descending and the select shows Newest
+
+#### Scenario: A page without kind entries is unchanged
+- GIVEN no `filterSelects` entry with a `kind`
+- THEN the toolbar draws exactly what it drew before
+
+### Requirement: A group heading can name what its record carries
+
+When a groups pane reads its tree from records, the heading of the selected group SHALL add one part per
+`folderSidebar.headingParts` entry whose field the group's record carries, after its parent and its count. A part with
+`format: "user"` SHALL name the user by display name. A field that is empty SHALL add nothing.
+
+#### Scenario: DqAfdelingen
+
+- **GIVEN** Team Vergunningen's record names its team lead `lars`
+- **THEN** the heading reads "Vergunningen" over "Fysiek domein · 18 medewerkers · teamleider Lars de Koning"
+
+### Requirement: A folder scope without a pane
+
+With `folderSidebar.pane: false` CnIndexPage SHALL NOT draw the folder pane, and SHALL still select the folder named by the deep-link filter on `filterField` and apply that folder's scope (title, count line, add label, columns and the other scope keys). Without the key the pane SHALL render as before.
+
+#### Scenario: Klachten from the Cases list
+
+- **GIVEN** a Cases index with `folderSidebar: { source: "register", filterField: "caseType", pane: false }` opened at `/cases?caseType=<klacht>`
+- **WHEN** it renders
+- **THEN** no folder pane shows, and the list carries the title "Klachten" and the count line of the Klachten case type
+
+### Requirement: A count value can ignore the user's filters and fill the footer note
+
+A `countValues` entry with `unfiltered: true` MUST be read under the page's own `filter` only, without the active filters. The board footer note MUST fill `countValues` tokens (`{name}` or `{name|format}`) as the count line does; a value not read yet leaves its token empty.
+
+#### Scenario: The footer names the whole list
+
+@e2e exclude a token filled from a mocked aggregate; asserted by tests/components/CnIndexPageCountValues.spec.js.
+- **WHEN** an event's registrations list filters on street Lindelaan, with `countValues: { allRegistrations: { metric: "count", unfiltered: true } }` and the footer note "{allRegistrations} registrations in total"
+- **THEN** the count is read under the event filter alone and the footer reads "73 registrations in total" after "5 of 11"
 
 ### Requirement: Generated quick filters count as the list
 

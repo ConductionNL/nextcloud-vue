@@ -1034,7 +1034,7 @@ export default {
 		 * The host's sections and the ones the widget read itself.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
 		 */
 		allExtraSections() {
 			return [...(this.extraSections || []), ...this.sourcedSections]
@@ -2429,7 +2429,7 @@ export default {
 		 * around it stays.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
 		 */
 		async loadSources() {
 			const sources = Array.isArray(this.extraSources) ? this.extraSources : []
@@ -2593,7 +2593,7 @@ export default {
 		 * @param {object} action The action.
 		 * @param {object} raw The row's section item.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
 		 */
 		async runSourceAction(action, raw) {
 			const row = raw && raw.row ? raw.row : raw

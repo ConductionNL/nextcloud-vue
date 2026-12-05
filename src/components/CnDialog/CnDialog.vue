@@ -442,7 +442,7 @@ export default {
 		 *
 		 * @param {string} place `top` or `bottom`.
 		 * @return {string[]} `[place]` or `[]`.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		noticeBlocks(place) {
 			const at = this.noticesPlacement === 'bottom' ? 'bottom' : 'top'

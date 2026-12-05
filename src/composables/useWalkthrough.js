@@ -252,7 +252,7 @@ export function walkthroughProgressKey(configKey) {
  * when the user paused the tour, or null.
  *
  * @spec openspec/specs/cn-walkthrough/spec.md
- * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+ * @spec openspec/specs/cn-walkthrough/spec.md
  * @param {unknown} value The stored value.
  * @return {{tourId: string, stepId: string, index: number, version: string, paused: (boolean|undefined)}|null} The progress.
  */

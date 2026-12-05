@@ -109,3 +109,24 @@ when an ancestor sets `white-space: nowrap`.
 - **GIVEN** a ticket whose messages have a long text and a `createdAt` timestamp, in a narrow value cell under a `nowrap` ancestor
 - **WHEN** the card renders
 - **THEN** the table ends inside its value cell and the card does not overflow
+
+### Requirement: A duration in hours or minutes reads in words
+
+A field shown with `format: "duration"` SHALL read a one-unit time of hours or minutes in words, in the reader's
+language. A period of more than one unit SHALL show as stored.
+
+#### Scenario: A six-minute call
+
+- **GIVEN** a contact moment whose duration is `PT6M`
+- **WHEN** a Dutch reader opens it
+- **THEN** Duur SHALL read "6 minuten"
+
+### Requirement: A tags field can read as pills to remove and add
+
+A field with `overrides[key].widget: "tags"` and `tagPills: true` SHALL read as one pill per tag. While the field is editable each pill SHALL carry a remove button (aria-label "Remove {label}") that saves the field without that tag at once, and an add button (`addTagLabel`, default "+ Label") SHALL open the tags editor. A read-only field SHALL show the pills only. The field's `hint` SHALL stay under the value. Without `tagPills` the field SHALL read as before.
+
+#### Scenario: remove a tag pill
+
+- **GIVEN** an editable field with `widget: "tags"` and `tagPills: true` holds two tags
+- **WHEN** the user presses the remove button of one pill
+- **THEN** the field is saved at once without that tag, and the add button still opens the tags editor

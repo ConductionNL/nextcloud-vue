@@ -888,7 +888,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    in, the icon 10px before 14px text on a 1.45 line. The 4px ink edge stays,
    as DqNieuweZaakDubbel draws its warning. NcNoteCard paints its ground, ink
    and text with `!important`. The duplicate warning below is bolder.
-   @spec openspec/changes/board-dialog-warning-note/specs/board-dialog-warning-note/spec.md#requirement-a-board-dialogs-warning-note-takes-the-status-warning-look */
+   @spec openspec/specs/board-dialog-warning-note/spec.md#requirement-a-board-dialogs-warning-note-takes-the-status-warning-look */
 .cn-dialog-board .dialog__content .notecard.notecard--warning {
 	--note-theme: var(--nldesign-component-status-badge-warning-color, var(--color-warning-text));
 	gap: 10px;

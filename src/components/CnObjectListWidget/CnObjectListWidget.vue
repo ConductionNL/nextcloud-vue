@@ -1696,7 +1696,7 @@ export default {
 		 *
 		 * `content.createDefaults` merges over it for values a filter cannot express.
 		 *
-		 * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @spec openspec/changes/archive/2026-12-05-object-list-create-with-initial-data/tasks.md#task-1
 		 * @return {object}
 		 */

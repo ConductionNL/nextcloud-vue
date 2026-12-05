@@ -7,7 +7,7 @@
  * read by the detail page; this only stamps the part a tab names, so a
  * document that arrived stays counted until the documents are looked at.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
+ * @spec openspec/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

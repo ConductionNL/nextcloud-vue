@@ -346,7 +346,7 @@ function defaultLabels() {
  *
  * A failed read says so and is never shown as "no parties".
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 /**
  * OpenRegister's built-in party kinds, named in the reader's language.

@@ -75,7 +75,7 @@ const ROUTE_QUERY = '$route.query.'
  * Values kept on the row itself, as `properties: [{ propertyDefinition, value }]`:
  * `"related": { "element": "properties" }` (OpenRegister `_element`).
  *
- * @spec openspec/changes/dq-abstract-forms/specs/related-field-filters/spec.md
+ * @spec openspec/specs/related-field-filters/spec.md
  */
 export default {
 	name: 'CnRelatedFieldFilters',

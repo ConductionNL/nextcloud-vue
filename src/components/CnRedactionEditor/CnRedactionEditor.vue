@@ -279,7 +279,7 @@ export default {
 		 * The breadcrumb trail, labels filled from the record.
 		 *
 		 * @return {Array<{label: string, to?: object}>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-the-redaction-editor-is-a-page-type
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-the-redaction-editor-is-a-page-type
 		 */
 		crumbs() {
 			const record = this.crumbRecord || {}

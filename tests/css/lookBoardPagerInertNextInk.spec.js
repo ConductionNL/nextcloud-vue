@@ -7,7 +7,7 @@
  * DqContracten, DqOrganisaties and DqZoekresultaten. It stays inert
  * (aria-disabled, default cursor). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-pager-inert-next-ink/specs/board-pager-inert-next-ink/spec.md
+ * @spec openspec/specs/index-list-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

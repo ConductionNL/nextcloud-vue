@@ -1391,7 +1391,7 @@ export default {
 		 * ticked, and turns the row checkboxes on as `bulkActions` does.
 		 *
 		 * @type {Array<{id: string, label: string, icon?: string, disabledReason?: string}>}
-		 * @spec openspec/changes/files-columns-by-flag-and-toolbar-selection/specs/files-browser/spec.md#requirement-a-selection-action-can-sit-in-the-toolbar
+		 * @spec openspec/specs/files-browser/spec.md#requirement-a-selection-action-can-sit-in-the-toolbar
 		 */
 		toolbarSelectionActions: {
 			type: Array,
@@ -1788,7 +1788,7 @@ export default {
 		 * The toolbar's selection buttons (`toolbarSelectionActions`), labels translated.
 		 *
 		 * @return {Array<{id: string, label: string, icon: string, reason: string, action: object}>}
-		 * @spec openspec/changes/files-columns-by-flag-and-toolbar-selection/specs/files-browser/spec.md#requirement-a-selection-action-can-sit-in-the-toolbar
+		 * @spec openspec/specs/files-browser/spec.md#requirement-a-selection-action-can-sit-in-the-toolbar
 		 */
 		toolbarSelectionList() {
 			return (Array.isArray(this.toolbarSelectionActions) ? this.toolbarSelectionActions : [])
@@ -3435,7 +3435,7 @@ export default {
 		 *
 		 * @param {{label: string, values: Array<{value: string, active: boolean}>}} facet The facet.
 		 * @return {string} The name.
-		 * @spec openspec/changes/files-browser-facet-menu/specs/files-browser-facet-menu/spec.md#requirement-a-files-facet-can-be-a-toolbar-menu
+		 * @spec openspec/specs/files-browser-facet-menu/spec.md#requirement-a-files-facet-can-be-a-toolbar-menu
 		 */
 		facetMenuName(facet) {
 			const chosen = facet.values.filter((option) => option.active).map((option) => option.value)
@@ -3447,7 +3447,7 @@ export default {
 		 *
 		 * @param {string} key The facet column.
 		 * @param {string|null} value The value, or null for all.
-		 * @spec openspec/changes/files-browser-facet-menu/specs/files-browser-facet-menu/spec.md#requirement-a-files-facet-can-be-a-toolbar-menu
+		 * @spec openspec/specs/files-browser-facet-menu/spec.md#requirement-a-files-facet-can-be-a-toolbar-menu
 		 */
 		chooseFacet(key, value) {
 			this.facetSelections = { ...this.facetSelections, [key]: value === null ? [] : [value] }

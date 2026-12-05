@@ -147,7 +147,7 @@ describe('rememberedNames', () => {
 	})
 
 	describe('a lookup the server answered', () => {
-		// @spec openspec/changes/answered-names-remembered/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
+		// @spec openspec/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
 		const okFetch = (data) => jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ ocs: { data } }) }))
 
 		it('keeps a label that is the id when the server gave it', () => {

@@ -6,7 +6,7 @@
  * the app's notification endpoint, and a note action calls its endpoint and
  * says what became of the note. Ported from dossiq's CaseNotesTab specs.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-notes-can-notify-and-act-without-a-wrapper
+ * @spec openspec/specs/record-widgets/spec.md#requirement-notes-can-notify-and-act-without-a-wrapper
  */
 var mockShowSuccess = jest.fn()
 var mockShowError = jest.fn()

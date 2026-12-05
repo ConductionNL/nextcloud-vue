@@ -210,7 +210,7 @@ describe('CnFilesBrowser as a documents list', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/files-browser-facet-menu/specs/files-browser-facet-menu/spec.md#requirement-a-files-facet-can-be-a-toolbar-menu
+	 * @spec openspec/specs/files-browser-facet-menu/spec.md#requirement-a-files-facet-can-be-a-toolbar-menu
 	 */
 	it('draws a facet as a toolbar menu "<column>: all" with one value at a time', async () => {
 		const wrapper = mountBrowser({ columns: COLUMNS, rowData: ROW_DATA, facets: ['keywords'], facetPresentation: 'menu' })

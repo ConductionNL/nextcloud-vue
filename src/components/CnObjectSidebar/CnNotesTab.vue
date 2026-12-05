@@ -549,7 +549,7 @@ export default {
 		 * @param {string} url The app URL (`/apps/...`), tokens filled.
 		 * @param {object} body The body.
 		 * @return {Promise<object>} The response body; rejects on a non-2xx status.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-notes-can-notify-and-act-without-a-wrapper
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-notes-can-notify-and-act-without-a-wrapper
 		 */
 		async postJson(url, body) {
 			const target = interpolateUrlTokens(url, { objectId: this.objectId }).replaceAll('{objectId}', encodeURIComponent(String(this.objectId)))
@@ -570,7 +570,7 @@ export default {
 		 * @param {object} action The action entry.
 		 * @param {object} note The note.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-notes-can-notify-and-act-without-a-wrapper
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-notes-can-notify-and-act-without-a-wrapper
 		 */
 		async onNoteAction(action, note) {
 			this.$emit('note-action', { action: action.id, note })
