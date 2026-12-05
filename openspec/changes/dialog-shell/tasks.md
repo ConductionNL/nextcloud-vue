@@ -19,18 +19,22 @@
 ### Task 1.3: One scroll area
 - **spec_ref**: `#requirement-req-dg-024-the-body-is-the-dialogs-one-scroll-area`
 - **files**: `src/css/dialog.css`, the library's dialog styles, `tests/css/dialogShellScroll.spec.js` (new)
-- [ ] Column layout, body `overflow-y: auto`, height capped at viewport minus 32 px; remove `max-height` and `overflow` from content inside dialog bodies, except fixed-height lists named in a comment
+- [x] Column layout, body `overflow-y: auto`, height capped at viewport minus 32 px; remove `max-height` and `overflow` from content inside dialog bodies, except fixed-height lists named in a comment
+  - 5 Dec (or-11): `src/css/dialog.css` shell rules (container capped at 100dvh - 32px in the Nextcloud look, the board look keeps its top-offset cap; container `overflow: hidden`; body `overflow-y: auto`; footer `flex: none`). CnPageConfigModal's section lost its 55vh scroll; the mass delete/copy lists and CnUserSettingsDialog carry `@dialog-shell fixed-height list`. `tests/css/dialogShellScroll.spec.js`.
 
 ### Task 1.4: Footer and danger variant
 - **spec_ref**: `#requirement-req-dg-025-the-footer-cancel-then-the-primary-action-right-aligned`, `#requirement-req-dg-026-the-danger-variant-for-destructive-confirms`
 - **files**: `src/components/CnDialog/CnDialog.vue`, `src/components/CnDialogActions/CnDialogActions.vue`, `src/dialogs/CnConfirmDialog.vue`, `src/components/CnDeleteDialog/CnDeleteDialog.vue`, `src/components/CnMassActionDialog/CnMassActionDialog.vue`, `src/dialogs/CnFilesWidgetDeleteDialog.vue`
-- [ ] `CnDialogActions` as the default footer; tertiary actions at the start
+- [x] `CnDialogActions` as the default footer; tertiary actions at the start
+  - 5 Dec (or-11): the built-in footer already draws CnDialogActions' order (Cancel, then the primary with its named loading icon); with built-in buttons the `actions` slot now goes into `.cn-dialog__tertiary` (`margin-inline-end: auto`), at the start of the footer.
 - [x] `variant` (`default`, `danger`, `error` read as `danger`); initial focus on Cancel for `danger`
-- [ ] Unit tests: order, loading, danger fill class, initial focus
+- [x] Unit tests: order, loading, danger fill class, initial focus
+  - 5 Dec (or-11): `tests/components/CnDialogShell.spec.js` (tertiary block, Cancel then primary, danger -> error fill + `cn-dialog--danger` + Cancel marked `data-cn-dialog-cancel`, restore keeps the default fill; loading case already there). 9 of the new assertions fail on development without this change.
 
 ## 2. Library dialogs onto the shell (design D4)
 
-- [ ] 2.1 CnConfirmDialog and CnWriteConfirmDialog
+- [x] 2.1 CnConfirmDialog and CnWriteConfirmDialog
+  - 5 Dec (or-11): CnConfirmDialog was already on CnDialog; CnWriteConfirmDialog moved from NcDialog onto CnDialog (confirm width, `error`/`danger` -> danger variant, focus on Cancel). `tests/components/CnWriteConfirmDialogShell.spec.js`.
 - [ ] 2.2 CnAddWidgetModal, CnWidgetStyleEditorModal, CnWidgetVisibilityRulesModal, CnPageConfigModal (the ones launchpad opens)
 - [ ] 2.3 The nine `CnEdit*Modal`
 - [ ] 2.4 The six flow dialogs and CnRunNodeDialog

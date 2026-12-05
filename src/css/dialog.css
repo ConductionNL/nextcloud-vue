@@ -355,6 +355,44 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	background-color: var(--color-main-background);
 }
 
+/* The dialog's one scroll area, in both looks (dialog-shell REQ-DG-024):
+   the container is a column capped at the viewport minus 32px and does not
+   scroll itself (NcModal gives it `overflow: auto`, a second scroll area);
+   the body scrolls and the footer keeps its height. The board look caps its
+   height from its top offset further down; a phone keeps NcModal's sheet.
+   @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-024-the-body-is-the-dialogs-one-scroll-area */
+@media (min-width: 513px) and (min-height: 401px) {
+	.modal-mask.cn-dialog--shell:not(.cn-dialog-board) .modal-wrapper:not(.modal-wrapper--full) > .modal-container {
+		max-height: calc(100vh - 32px);
+		max-height: calc(100dvh - 32px);
+	}
+}
+
+.modal-mask.cn-dialog--shell .modal-wrapper .modal-container {
+	overflow: hidden;
+}
+
+.cn-dialog--shell .dialog .dialog__content {
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+}
+
+.cn-dialog--shell .dialog .dialog__actions {
+	flex: none;
+}
+
+/* Footer order (REQ-DG-025): the `actions` slot's tertiary buttons stand at
+   the start, Cancel and the primary at the end.
+   @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-025-the-footer-cancel-then-the-primary-action-right-aligned */
+.cn-dialog__tertiary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-inline-end: auto;
+}
+
 /* On the board the body pads 22px on top; the head takes that padding into
    its own box, so it sticks with the title where it started. The body starts
    22px under the header, as most dialog boards draw it (DqBerichtVersturen,

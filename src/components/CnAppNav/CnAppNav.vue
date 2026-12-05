@@ -701,7 +701,7 @@ export default {
 		 * navigation takes the anatomy of the screens (264px, 42px entries,
 		 * attention counts, Help before Advanced).
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-the-navigation-takes-the-board-anatomy
+		 * @spec openspec/specs/layout-components/spec.md#requirement-the-navigation-takes-the-board-anatomy
 		 */
 		look: {
 			type: String,
@@ -1603,7 +1603,7 @@ export default {
 		 * "attention"`): the red pill under the board look, the counter
 		 * bubble's highlighted state without it.
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-a-navigation-count-can-ask-for-attention
+		 * @spec openspec/specs/layout-components/spec.md#requirement-a-navigation-count-can-ask-for-attention
 		 * @param {object} item Menu entry descriptor.
 		 * @return {boolean}
 		 */
