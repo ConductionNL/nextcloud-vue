@@ -13,7 +13,12 @@
 - [x] Test: `tests/components/CnFlowBoardCanvasLayout.spec.js`
 
 ### Task 3: Open (not in this change)
-- [ ] Header Meer menu (PqFlow, PqFlowRun 19)
-- [ ] Last run pill on the path line (PqFlow 11)
-- [ ] Outcome legend as a titled card with the zoom (PqFlowRun legend)
-- [ ] Board inspector form per step type (PqFlow 3, 4, 15-19: needs the spec to select a step, see TRIAGE)
+
+Built by the follow-up change `flow-board-canvas-chrome` (its tasks 1-3) and the main flow-board spec; verified on
+development 5 Dec 2026 (`CnFlowBoardCanvasChrome.spec.js` + `flowBoardInspectorFields.spec.js` 24/24,
+`CnFlowBoardCanvasLayout.spec.js` + `CnFlowDetailRunPicture.spec.js` green).
+
+- [x] Header Meer menu (PqFlow, PqFlowRun 19): `CnFlowBoard.vue` `flow-board-more` (play, back, runs, last run)
+- [x] Last run pill on the path line (PqFlow 11): `CnFlowBoard.vue` `lastRunPill`, `flow-board-last-run`
+- [x] Outcome legend as a titled card with the zoom (PqFlowRun legend): `#toolbar-start` legend in a run
+- [x] Board inspector form per step type (PqFlow 3, 4, 15-19): `CnFlowBoard.vue` `stepFields` from the catalogue's `configForm` (requirement "The flow board inspector edits the selected step's settings and names its outcomes"); the per-type `configForm` data stays with each step's owner (flow-board-canvas-chrome, open item)
