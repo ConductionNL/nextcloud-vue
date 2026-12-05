@@ -22,7 +22,7 @@
   - select (conversationUuid) — when the user picks a conversation
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="cnTranslate('History')"
 		:closeOnClickOutside="true"
@@ -34,7 +34,7 @@
 				data-testid="cn-modal"
 				data-testid-modal="cn-ai-history-dialog"
 				data-testid-phase="loading">
-				<NcLoadingIcon :size="32" />
+				<NcLoadingIcon :size="32" :name="cnTranslate('Loading conversations...')" />
 				<span>{{ cnTranslate('Loading conversations...') }}</span>
 			</div>
 
@@ -63,21 +63,22 @@
 					@renamed="onRenamed" />
 			</div>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import axios from '@nextcloud/axios'
-import { NcDialog, NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
+import { NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import CnAiHistoryList from '../components/CnAiCompanion/CnAiHistoryList.vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import { conversationsUrl, DEFAULT_CHAT_APP_ID, normalizeConversation } from '../composables/aiChatConfig.js'
 
 export default {
 	name: 'CnAiHistoryDialog',
 
 	components: {
-		NcDialog,
+		CnDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		AlertCircleOutline,
