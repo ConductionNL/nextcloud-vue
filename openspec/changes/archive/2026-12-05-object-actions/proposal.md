@@ -12,4 +12,5 @@ OpenRegister now lists and runs declared object actions (`object-actions-declare
   menu; CnActionButtons opens a dialog over an action's input schema and draws an unavailable action disabled with
   the server's reason.
 - Manifest schema: `object-action` in the action type enum, `action` and `inputs` on `$defs/actionFields`.
-- Not yet: the row menu and bulk bar (`actionsFrom` on index pages) and CnMacrosWidget as a view over the same list.
+- The row menu and bulk bar (`actionsFrom` on index pages), and CnMacrosWidget as a view over the same list
+  (`content.actionsFrom: "openregister"`).

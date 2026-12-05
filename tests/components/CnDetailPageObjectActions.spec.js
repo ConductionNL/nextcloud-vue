@@ -5,7 +5,7 @@
  * A detail page offers the actions OpenRegister lists for its record
  * (`actionsFrom: "openregister"`, object-actions-declared-and-run 5.2).
  *
- * @spec openspec/changes/object-actions/specs/object-actions/spec.md
+ * @spec openspec/specs/object-actions/spec.md
  */
 const mockFetch = jest.fn()
 jest.mock('../../src/composables/useObjectActions.js', () => {

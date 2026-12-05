@@ -1,4 +1,16 @@
-## ADDED Requirements
+# object-actions
+
+**Status**: implemented
+**Scope**: nextcloud-vue
+**Archived changes**: [object-actions](../../changes/archive/2026-12-05-object-actions/)
+
+## Purpose
+
+A page offers the actions OpenRegister lists for an object (OpenRegister `object-actions-declared-and-run`, D-5): the
+detail page's Actions menu, an index page's selection strip and row menu, and the macros widget all read and run the
+same list (`useObjectActions`).
+
+## Requirements
 
 ### Requirement: A page offers the actions OpenRegister lists for an object
 
@@ -34,3 +46,16 @@ picked on, against the page's register and schema, and read the list again when 
 - **GIVEN** a case list with a row action `{ type: "object-action", action: "close" }`
 - **WHEN** the reader picks Close in a row's menu
 - **THEN** the inputs are posted to `/api/objects/{register}/{schema}/{id}/actions/close` and the list reloads
+
+### Requirement: The macros widget reads the same list
+
+CnMacrosWidget with `content.actionsFrom: "openregister"` SHALL show the record's `flow` actions from the same list
+(`GET /api/objects/{register}/{schema}/{id}/actions`) instead of reading the schema's declarations, labelled in the
+reader's language. An action listed as not available SHALL be shown disabled with the server's reason; a run SHALL go
+through the same run route, and a refused run SHALL say so. `macrosFrom` SHALL still narrow and order the list.
+Without `actionsFrom` the widget SHALL keep reading the schema.
+
+#### Scenario: a case's macros from its action list
+- **GIVEN** a case whose list holds a `flow` action `woo-finish` and an unavailable `flow` action `suspend` with a reason
+- **WHEN** the macros widget with `actionsFrom: "openregister"` is drawn
+- **THEN** both are listed, Execute on `suspend` is disabled with its reason, and the schema is not read
