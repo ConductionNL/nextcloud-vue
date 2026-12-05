@@ -1,0 +1,8 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><!-- cn-frame-runtime --></head>
+<body><p>Fetch probe</p>
+<script>
+cn.onInputs(function () {
+	fetch('/code-frame/fetch.html').then(function () { cn.notice('fetch ok') }, function () { cn.notice('fetch failed') })
+})
+</script></body></html>

@@ -1,0 +1,14 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><!-- cn-frame-runtime --></head>
+<body><p>setField probe</p>
+<script>
+var asked = false
+cn.onInputs(function (inputs) {
+	if (asked || !inputs.object) { return }
+	asked = true
+	// status is readOnly in the schema: dropped without a write.
+	cn.setField('status', 'closed')
+	// title is writable, but the reader may only read this record: the save is refused.
+	setTimeout(function () { cn.setField('title', 'Changed by code') }, 200)
+})
+</script></body></html>

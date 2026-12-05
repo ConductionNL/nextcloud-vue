@@ -1,6 +1,6 @@
 # CnCodeFrame
 
-The one place maker code runs. A `type: custom` page with `config.code`, or a widget with `widgetKey: "code"`, mounts it. The host serves the document (CnAppRoot `codeFrameUrl`); the library never writes it.
+The one place maker code runs. A `type: custom` page with `config.code`, or a widget with `widgetKey: "code-frame"` (`CnCodeFrameWidget`), mounts it. The host serves the document (CnAppRoot `codeFrameUrl`); the library never writes it.
 
 ```vue
 <CnCodeFrame
@@ -35,7 +35,30 @@ Any other request is dropped.
 
 ## What a host serves
 
-The resolver's URL answers the maker's document with a strict content security policy, with the library's frame runtime inlined before the maker's code. The frame cannot fetch: everything it needs comes in as inputs.
+The resolver is called as `codeFrameUrl({ appId, pageId, widgetId, kind })`, with `kind` either `component` (a code page or widget) or `evaluator` (the page's expression evaluator). It must return a same-origin `http(s)` URL.
+
+That URL answers a document with a strict content security policy and no `connect-src`, with the library's runtime inlined in a `<script>` before the maker's code:
+
+- `kind: component`: `dist/code-frame/frame-runtime.js`, then the maker's `html`, `css` and `js`.
+- `kind: evaluator`: `dist/code-frame/evaluator-runtime.js` alone. Its policy also needs `'unsafe-eval'`, because it compiles the expressions it is sent.
+
+Both files import nothing. The frame cannot fetch: everything it needs comes in as inputs.
+
+## The frame side
+
+The frame runtime gives the maker's code a `cn` object:
+
+- `cn.inputs`: the declared inputs from the last `inputs` message.
+- `cn.onInputs(fn)`: called with the inputs on every `inputs` message.
+- `cn.navigate(page, params)`, `cn.notice(text)`, `cn.setField(field, value)`: the three requests above.
+
+It answers only messages from `window.parent` on the channel from `connect`, and sets the theme values from `connect` (`--color-main-text`, `--color-primary-element` and the like) on its own `:root`, so maker CSS can use `var(--color-primary-element)`.
+
+## Expressions
+
+`columns[].expression` (CnDataTable), `expressionDefault` and `visibleWhen.expression` (CnFormPage) run in one hidden evaluator frame per page, provided by CnPageRenderer and created on the first expression. A table sends one batch per row set over `row`, `user` and `route`; a form sends its expressions over `values`, `user` and `route`. A batch without an answer after one second removes the frame; the next batch gets a fresh one. A failed or timed-out cell is empty with a marker titled "Could not compute this value". A failed `visibleWhen.expression` hides the field. An `expressionDefault` is computed when the form opens and when an answer it reads changes, until the person types in that field. No expression runs in the page itself.
+
+In a browser that runs a sandboxed frame on the page's own thread, an endless loop in an expression freezes the tab until the browser stops the script.
 
 ## Props
 
