@@ -963,6 +963,13 @@ In the board look, when `showCount` is false and the page sets neither countText
 - WHEN dossiq's departments page sets showCount false
 - THEN no "5 van 5" line shows under the title
 
+### Requirement: The board folder pane's Alle row keeps its icon
+
+In the board look the folder pane's "All" row SHALL show its 18px icon 8px before the label, and folder counts SHALL use the hairline ground with the secondary ink.
+
+#### Scenario: Afdelingen
+- THEN "Alle" reads with its icon, and "27" sits on the hairline grey
+
 ## Complete Props Reference
 
 | Prop | Type | Default | Description |
