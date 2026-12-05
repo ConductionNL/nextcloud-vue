@@ -2543,7 +2543,7 @@
 /* ---- A file list's bar (CnFilesBrowser) -------------------------------- */
 /* The boards draw the bar's buttons 16px over the list (DqZaakDocumenten,
    DqZaakDocumentenSlepen); the browser stacks its parts 8px apart.
-   @spec openspec/changes/board-files-bar-16-above-list/specs/board-files-bar-16-above-list/spec.md#requirement-a-board-file-lists-bar-stands-16px-above-the-list */
+   @spec openspec/specs/board-files-bar-16-above-list/spec.md#requirement-a-board-file-lists-bar-stands-16px-above-the-list */
 .cn-look-board .cn-files-browser__bar:not(.cn-look-nextcloud *) {
 	margin-block-end: 8px;
 }
