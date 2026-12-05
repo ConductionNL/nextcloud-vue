@@ -8958,6 +8958,10 @@ export default {
 		 */
 		massExportScopeText() {
 			const selected = this.internalSelectedIds.length
+			// "Select all N matching" widened the selection to the whole filtered set.
+			if (this.allMatchingSelected && this.allMatchingOffer > 0) {
+				return t('nextcloud-vue', 'Export {count} rows matching the current filter', { count: this.allMatchingOffer })
+			}
 			if (selected > 0) {
 				return selected === 1
 					? t('nextcloud-vue', 'Export 1 selected row')
