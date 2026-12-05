@@ -3106,7 +3106,11 @@
     "No rules for this field: whoever may see or change the object may see or change it.": "No rules for this field: whoever may see or change the object may see or change it.",
     "Only the ticked groups see this field. Change has no rule, so whoever may change the object may change it.": "Only the ticked groups see this field. Change has no rule, so whoever may change the object may change it.",
     "Only the ticked groups may change this field. Everyone who may see the object sees it.": "Only the ticked groups may change this field. Everyone who may see the object sees it.",
-    "Only the ticked groups see or change this field.": "Only the ticked groups see or change this field."
+    "Only the ticked groups see or change this field.": "Only the ticked groups see or change this field.",
+    "Held in an outside vault": "Held in an outside vault",
+    "Path: {path}": "Path: {path}",
+    "Last read {time}": "Last read {time}",
+    "Not read yet": "Not read yet"
   },
   "plurals": {
     "{count} member": [

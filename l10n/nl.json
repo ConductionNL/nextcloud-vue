@@ -3877,7 +3877,11 @@
     "No rules for this field: whoever may see or change the object may see or change it.": "Geen regels voor dit veld: wie het object mag zien of wijzigen, mag dit veld zien of wijzigen.",
     "Only the ticked groups see this field. Change has no rule, so whoever may change the object may change it.": "Alleen de aangevinkte groepen zien dit veld. Wijzigen heeft geen regel, dus wie het object mag wijzigen, mag het wijzigen.",
     "Only the ticked groups may change this field. Everyone who may see the object sees it.": "Alleen de aangevinkte groepen mogen dit veld wijzigen. Iedereen die het object mag zien, ziet het.",
-    "Only the ticked groups see or change this field.": "Alleen de aangevinkte groepen zien of wijzigen dit veld."
+    "Only the ticked groups see or change this field.": "Alleen de aangevinkte groepen zien of wijzigen dit veld.",
+    "Held in an outside vault": "In een externe kluis bewaard",
+    "Path: {path}": "Pad: {path}",
+    "Last read {time}": "Laatst gelezen {time}",
+    "Not read yet": "Nog niet gelezen"
   },
   "plurals": {
     "{count} member": [
