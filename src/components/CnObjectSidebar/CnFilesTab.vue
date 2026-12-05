@@ -895,7 +895,7 @@ export default {
 				)
 				if (!response.ok) {
 					const data = await response.json().catch(() => ({}))
-					this.uploadError = data.error || `Upload failed (${response.status})`
+					this.uploadError = data.detail || data.message || data.error || `Upload failed (${response.status})`
 					return
 				}
 				await this.fetchFiles()

@@ -112,6 +112,29 @@ describe('parseResponseError', () => {
 		expect(error.isValidation).toBe(true)
 	})
 
+	it('takes a 422 sentence over its machine slug', async () => {
+		const response = {
+			status: 422,
+			json: () => Promise.resolve({ error: 'malware-found', file: 'eicar.txt', message: 'Upload refused: malware found in "eicar.txt" (Eicar-Test-Signature)' }),
+		}
+
+		const error = await parseResponseError(response, 'files')
+
+		expect(error.message).toBe('Upload refused: malware found in "eicar.txt" (Eicar-Test-Signature)')
+		expect(error.details).toBe('malware-found')
+	})
+
+	it('keeps a 422 slug when no sentence comes with it', async () => {
+		const response = {
+			status: 422,
+			json: () => Promise.resolve({ error: 'malware-found' }),
+		}
+
+		const error = await parseResponseError(response, 'files')
+
+		expect(error.message).toBe('malware-found')
+	})
+
 	it('handles 401 unauthorized', async () => {
 		const response = {
 			status: 401,
