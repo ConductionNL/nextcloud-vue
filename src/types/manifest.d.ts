@@ -397,6 +397,23 @@ export interface TManifestOffline {
 	forms?: string[]
 }
 
+/** One connector adapter an app ships (ADR-024, ADR-031). */
+export interface TManifestConnector {
+	id: string
+	category: string
+	subCategory: string
+	adapterClass: string
+	/** Translation key, not a literal. */
+	label: string
+	icon: string
+	authModes: Array<'apiKey' | 'basicAuth' | 'bearerToken' | 'serviceAccountJwt' | 'oauth2' | 'tls-client-cert' | 'aws-sigv4' | 'gcp-adc' | 'azure-msi' | 'none'>
+	capabilities: string[]
+	rateLimits: { requestsPerSecond: number | null, burst: number | null, dailyQuota: number | null }
+	pollingMode: 'pull' | 'push' | 'hybrid'
+	schemaDiscovery: 'introspection' | 'manifest' | 'none'
+	documentationUrl: string
+}
+
 export interface TManifest {
 	$schema?: string
 	version: string
@@ -424,6 +441,12 @@ export interface TManifest {
 	observability?: TManifestObservability
 	/** ADR-040 deep links. */
 	deepLinks?: TManifestDeepLink[]
+	/**
+	 * Connector adapters this app ships (ADR-024), one entry per adapter.
+	 * Read by the app's own backend, never by the Vue renderer. See the
+	 * `connectors` property in the v2 schema for the full shape.
+	 */
+	connectors?: TManifestConnector[]
 	/** External-provider credentials via the OpenRegister broker. */
 	credentials?: TManifestCredential[]
 	/** Declarative scheduled tasks (apphost-scheduling) reconciled into Integriq jobs. */
