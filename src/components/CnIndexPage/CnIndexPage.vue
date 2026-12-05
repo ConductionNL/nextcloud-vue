@@ -5310,6 +5310,18 @@ export default {
 		},
 
 		/**
+		 * The list request of a host-managed list (`objects` passed in), without paging: its filters,
+		 * search and sort. Lets such a page offer **Select all N matching** to its bulk edits; the
+		 * job then selects by this query. A self-fetched list builds it itself and ignores this.
+		 *
+		 * @type {object|null}
+		 */
+		listQuery: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Active organisation entity (multi-tenancy-context). When
 		 * bound from a tenant-switcher higher in the tree, CnIndexPage
 		 * watches it and calls `store.setActiveTenantOrganisation(uuid)`
@@ -10228,13 +10240,14 @@ export default {
 
 		/**
 		 * How many rows "Select all N matching" would take, or 0 when it is not offered: only on a
-		 * self-fetched list with a bulk edit, once every row on the page is ticked and more match.
+		 * list whose query is known (self-fetched, or a host's `listQuery`) with a bulk edit, once
+		 * every row on the page is ticked and more match.
 		 *
 		 * @spec openspec/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
 		 * @return {number}
 		 */
 		allMatchingOffer() {
-			if (!this.isSelfFetchMode || this.builtinBulkEntries.length === 0) {
+			if (this.allMatchingQuery === null || this.builtinBulkEntries.length === 0) {
 				return 0
 			}
 			const onPage = this.effectiveObjects.length
@@ -10249,10 +10262,13 @@ export default {
 		 * @return {object|null}
 		 */
 		allMatchingQuery() {
-			if (!this.isSelfFetchMode || typeof this.list.buildParams !== 'function') {
-				return null
+			if (this.isSelfFetchMode && typeof this.list.buildParams === 'function') {
+				return querySelectionOf(this.list.buildParams(1))
 			}
-			return querySelectionOf(this.list.buildParams(1))
+			if (!this.isSelfFetchMode && this.listQuery && typeof this.listQuery === 'object') {
+				return querySelectionOf(this.listQuery)
+			}
+			return null
 		},
 
 		/**
