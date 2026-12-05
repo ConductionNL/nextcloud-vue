@@ -162,6 +162,7 @@ export {
 	CnFeaturesAndRoadmapSidebar,
 	CnFeaturesAndRoadmapView,
 	CnFeaturesTab,
+	CnFeatureToggles,
 	CnFederationStatus,
 	CnFieldCatalogueDialog,
 	CnFieldGroupsWidget,

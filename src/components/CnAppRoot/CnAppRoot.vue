@@ -3424,6 +3424,11 @@ export default {
 	},
 
 	watch: {
+		// The manifest's runtime block can arrive after the first render (the backend merge).
+		'manifest.runtime.features': function() {
+			this.syncFeatureFlags()
+		},
+
 		/**
 		 * Switch the board-look rules on before the first render in the board look.
 		 *
@@ -3549,7 +3554,7 @@ export default {
 	created() {
 		this.syncDiagnostics()
 		// Feature toggles: the manifest's declarations and the server's merged map (initial state `features`).
-		setFeatureFlags({ declarations: this.manifest && this.manifest.features, values: readFeatureState(this.appId) })
+		this.syncFeatureFlags()
 	},
 
 	mounted() {
@@ -3634,6 +3639,19 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Feature toggles: the manifest's declarations and the server's merged
+		 * map, from initial state `features` or else the manifest's
+		 * `runtime.features` (OpenRegister's manifest endpoint adds it).
+		 */
+		syncFeatureFlags() {
+			const runtime = this.manifest && this.manifest.runtime && this.manifest.runtime.features
+			setFeatureFlags({
+				declarations: this.manifest && this.manifest.features,
+				values: readFeatureState(this.appId) ?? (runtime && typeof runtime === 'object' ? runtime : null),
+			})
+		},
+
 		/**
 		 * Enter edit mode when the URL asks for it (`cn_edit=1`) and Buildiq
 		 * is available, then drop the parameter so a reload stays out of it.
