@@ -13,10 +13,14 @@
 		@drop="onDrop">
 		<!-- The compact list the boards draw (LpWerkplek "Bestanden"): the
 		     folder named on one line instead of the toolbar. -->
-		<p v-if="compact" class="cn-files-widget__folder" data-testid="cn-files-widget-folder">
-			<FolderOutline :size="16" aria-hidden="true" />
-			{{ t('nextcloud-vue', 'Folder {name}', { name: folderName }) }}
-		</p>
+		<template v-if="compact">
+			<!-- `content.folderLine: false` leaves the line out, for a card
+			     that names the folder in its header note instead. -->
+			<p v-if="folderLine" class="cn-files-widget__folder" data-testid="cn-files-widget-folder">
+				<FolderOutline :size="16" aria-hidden="true" />
+				{{ t('nextcloud-vue', 'Folder {name}', { name: folderName }) }}
+			</p>
+		</template>
 		<div v-else class="cn-files-widget__toolbar">
 			<nav
 				v-if="!objectBound"
@@ -457,6 +461,18 @@ export default {
 		 */
 		compact() {
 			return Boolean(this.content && this.content.layout === 'compact')
+		},
+
+		/**
+		 * Whether the compact list names its folder on a line of its own
+		 * (`content.folderLine`, default true). False leaves the line out,
+		 * for a card whose header note already names the folder.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/files-compact-folder-line-option/specs/files-compact-folder-line-option/spec.md
+		 */
+		folderLine() {
+			return !(this.content && this.content.folderLine === false)
 		},
 
 		/**
@@ -1418,7 +1434,8 @@ export default {
 .cn-files-widget--compact .cn-files-widget__row {
 	grid-template-columns: minmax(0, 1fr) auto;
 	gap: 12px;
-	padding: 7px 0;
+	/* A host style sets the row height through this variable. */
+	padding: var(--cn-files-row-padding-block, 7px) 0;
 	border-bottom: none;
 	border-top: 1px solid var(--color-border);
 }
