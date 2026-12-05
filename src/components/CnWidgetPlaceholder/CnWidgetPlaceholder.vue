@@ -164,7 +164,7 @@ export function placeholderCapacity(shape, width, height, tileSize = TILE_SIZE) 
  * same pixels with `css/widget-placeholder.css`. Hidden from assistive
  * technology; the host announces loading once (design D8).
  *
- * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-3
  */
 export default {
 	name: 'CnWidgetPlaceholder',

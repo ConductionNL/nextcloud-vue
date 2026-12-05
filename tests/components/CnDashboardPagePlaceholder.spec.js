@@ -8,7 +8,7 @@
  * an error ends the wait; one status line announces the page, once each way,
  * at most one change per 2 seconds.
  *
- * @spec openspec/changes/widget-placeholder-shape/specs/dashboard-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/dashboard-page/spec.md
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })
