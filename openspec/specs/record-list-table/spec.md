@@ -53,3 +53,8 @@ an empty cell.
 
 A `table` column with a `tone` SHALL draw no coloured label in a cell whose
 text is empty.
+
+#### Scenario: An empty cell stays empty
+
+- **GIVEN** a `table` column with a `tone` and a row whose value is empty
+- **THEN** that cell draws no coloured label
