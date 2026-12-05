@@ -46,3 +46,12 @@ When the registers have loaded, CnRegisterMapping SHALL read the schemas of ever
 #### Scenario: dossiq admin
 - GIVEN the configuration arrives after mount, while the registers request is pending
 - THEN the mapped register's schemas are read and the schema selects offer them
+
+### Requirement: The register select has one label
+
+The register select of a register mapping group SHALL carry one visible label, NcSelect's `inputLabel`, which names the combobox for assistive technology.
+
+#### Scenario: One group
+
+- **GIVEN** a register mapping with one group
+- **THEN** "Register" shows once above the select and the combobox is named "Register"
