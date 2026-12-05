@@ -702,7 +702,7 @@ export default {
 		/**
 		 * Whether every required field has a value.
 		 *
-		 * @spec openspec/changes/action-dialog-fields-and-acts/specs/action-dialog/spec.md#requirement-an-action-dialog-asks-for-fields-and-reads-a-permission-from-a-list
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-an-action-dialog-asks-for-fields-and-reads-a-permission-from-a-list
 		 * @return {boolean}
 		 */
 		fieldsFilled() {
@@ -1066,7 +1066,7 @@ export default {
 		 * `required: true`; any other field has a value unless `required: false`
 		 * or a secret is stored.
 		 *
-		 * @spec openspec/changes/action-dialog-fields-and-acts/specs/action-dialog/spec.md#requirement-an-action-dialog-asks-for-fields-and-reads-a-permission-from-a-list
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-an-action-dialog-asks-for-fields-and-reads-a-permission-from-a-list
 		 * @param {object} field The field.
 		 * @return {boolean}
 		 */
