@@ -72,7 +72,8 @@
   - 5 Dec 2026 ~20:55Z (or-11), development after #3010: `npm run build` exit 0; full jest 3313/3315 suites, 24655/24657 tests. Two reds, neither in a dialog file: `tests/utils/validateManifest.workplacePrimitives.spec.js` (banner "rejects a third action": the schema accepts three actions) and `tests/l10n/catalogueCoversSource.spec.js` (baseline still lists "Drop files here", which now has Dutch: drop it from the baseline). Tick once both are fixed.
   - 5 Dec 2026 ~23:39Z (or-x8), development 69de2776 plus this PR (both reds fixed: the banner schema test now accepts a third action, since the attention card caps what it shows through `maxActions`; "Drop files here" left the nl baseline): full jest 3324/3324 suites, 24717/24717 tests; `npm run build` exit 0; `npm run check:a11y` 37/37 suites, 176/176 tests.
 - [ ] 5.2 Pixel check of CnConfirmDialog (default and danger) and CnAddWidgetModal against the boards, result in the PR
-- [ ] 5.3 e2e (`e2e/dialog-shell.e2e.js`): the scenarios tagged `@e2e` in the delta
+- [x] 5.3 e2e (`e2e/dialog-shell.e2e.js`): the scenarios tagged `@e2e` in the delta
+  - 5 Dec 2026 ~23:55Z (or-x8): `e2e/dialog-shell.e2e.js` on the harness scenario `?l8=dialog-shell-journeys`, six journeys in both looks (kicker above the title with close on its line; one scroll in the body; Cancel then Save at the footer end; danger confirm opens on Cancel with the error fill; accessible name is the title only; Tab stays inside and closing returns the focus to the trigger), 12/12 green, and 21/21 with the other dialog e2e specs. The last journey found a defect: a danger dialog left the focus on the page body when it closed (the trap returned it to Cancel, which `focusCancelOnOpen` had focused). Fixed in `CnDialog` (`returnFocusToTrigger`), unit-tested in `CnDialogDanger.spec.js` (fails without the fix).
 
 ## 6. Gate (hydra)
 
