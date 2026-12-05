@@ -476,7 +476,7 @@ export default {
 		 * The look the shell is drawn in: `board` or `nextcloud`. Empty follows
 		 * the `cnLook` that CnAppRoot provides.
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-the-admin-settings-shell-takes-the-board-header
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-settings-shell-takes-the-board-header
 		 */
 		look: {
 			type: String,

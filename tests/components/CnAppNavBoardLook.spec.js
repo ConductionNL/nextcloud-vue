@@ -6,8 +6,8 @@
  * Advanced whatever the manifest declares, no "More" group. Without the look
  * the counter is Nextcloud's bubble and the declared order is kept.
  *
- * @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-a-navigation-count-can-ask-for-attention
- * @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-the-navigation-footer-reads-help-then-advanced
+ * @spec openspec/specs/layout-components/spec.md#requirement-a-navigation-count-can-ask-for-attention
+ * @spec openspec/specs/layout-components/spec.md#requirement-the-navigation-footer-reads-help-then-advanced
  */
 import { mount } from '@vue/test-utils'
 import CnAppNav from '../../src/components/CnAppNav/CnAppNav.vue'
