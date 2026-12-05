@@ -1,10 +1,13 @@
 /**
  * Built-in `tasks` integration registration.
  *
- * Maps the always-available CalDAV-tasks integration (PHP-side:
- * `TasksProvider`, storage strategy `link-table`, composite entity
- * ids `{calendarId}/{taskUri}`) onto the existing `CnTasksTab` sidebar
- * tab and a thin adapter around `CnTasksCard`.
+ * Maps the always-available tasks integration onto `CnTasksTab` and a thin
+ * adapter around `CnTasksCard`, both reading OpenRegister's flow tasks by
+ * object (`GET /api/flow-tasks?objectUuid=`): the six CMMN states, the
+ * server's own `overdue`, the assignee as an identity, a pooled task without
+ * an assignee that offers claim, and only the verbs in a row's `can` list.
+ * The VTODO sub-resource stays available to a direct mounter through
+ * `source="vtodo"`; the registry no longer reads it.
  *
  * Adapter rationale: same as `notes` — `CnTasksCard` takes
  * `registerId` / `schemaId`; the adapter renames `register` /
@@ -24,6 +27,34 @@ const CnTasksCard = lazyComponent(() => import('../../components/CnTasksCard/CnT
  * Adapter component: forwards `register` → `registerId`,
  * `schema` → `schemaId` so `CnTasksCard` slots into the registry.
  */
+const CnTasksTabAdapter = {
+	name: 'CnTasksTabAdapter',
+	components: { CnTasksTab },
+	props: {
+		register: { type: String, default: '' },
+		schema: { type: String, default: '' },
+		objectId: { type: [String, Number], default: '' },
+		apiBase: { type: String, default: '/apps/openregister/api' },
+		objectType: { type: String, default: '' },
+	},
+	emits: ['count'],
+	render() {
+		return h(CnTasksTab, {
+			source: 'flow-tasks',
+			register: this.register,
+			schema: this.schema,
+			objectId: this.objectId ? String(this.objectId) : '',
+			apiBase: this.apiBase,
+			onCount: (n) => this.$emit('count', n),
+		})
+	},
+}
+
+/**
+ * Adapter component: forwards `register` → `registerId`,
+ * `schema` → `schemaId` so `CnTasksCard` slots into the registry, and reads
+ * the flow tasks of the object.
+ */
 const CnTasksCardAdapter = {
 	name: 'CnTasksCardAdapter',
 	components: { CnTasksCard },
@@ -37,6 +68,7 @@ const CnTasksCardAdapter = {
 	},
 	render() {
 		return h(CnTasksCard, {
+			source: 'flow-tasks',
 			registerId: this.register,
 			schemaId: this.schema,
 			objectId: this.objectId ? String(this.objectId) : '',
@@ -58,7 +90,7 @@ export const tasksIntegration = {
 	order: 4,
 	group: 'core',
 	referenceType: 'tasks',
-	tab: CnTasksTab,
+	tab: CnTasksTabAdapter,
 	widget: CnTasksCardAdapter,
 	defaultSize: { w: 4, h: 3 },
 }

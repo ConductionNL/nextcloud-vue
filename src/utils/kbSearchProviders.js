@@ -35,6 +35,7 @@
  * @module utils/kbSearchProviders
  */
 
+import { discardResponseBody } from './discardResponseBody.js'
 import { buildHeaders, prefixUrl } from './headers.js'
 
 /**
@@ -97,6 +98,7 @@ export const defaultKbProvider = {
 		const url = prefixUrl(`${endpoint}?${params.toString()}`)
 		const response = await fetch(url, { headers: buildHeaders() })
 		if (!response.ok) {
+			discardResponseBody(response)
 			throw new Error(`kb search returned ${response.status}`)
 		}
 		const data = await response.json()

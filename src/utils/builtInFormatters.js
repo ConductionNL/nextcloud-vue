@@ -1,6 +1,7 @@
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { formatRelativeDate } from './boardDate.js'
 import { formatMoney } from './formatMetric.js'
+import { dateTimeFormat, relativeTimeFormat } from './intlCache.js'
 import { parseDuration } from './isoDuration.js'
 import { userDisplayName } from './userDisplayName.js'
 
@@ -62,7 +63,7 @@ export function formatDate(value) {
 	if (!d) {
 		return String(value)
 	}
-	return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(d)
+	return dateTimeFormat(undefined, { dateStyle: 'medium' }).format(d)
 }
 
 /**
@@ -80,7 +81,7 @@ export function formatDateTime(value) {
 	if (!d) {
 		return String(value)
 	}
-	return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(d)
+	return dateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(d)
 }
 
 /**
@@ -100,7 +101,7 @@ export function formatRelativeTime(value) {
 		return String(value)
 	}
 	const diffMs = d.getTime() - Date.now()
-	const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
+	const rtf = relativeTimeFormat(undefined, { numeric: 'auto' })
 	const units = [
 		['year', 31536000000],
 		['month', 2592000000],

@@ -98,7 +98,7 @@ A record page can carry forty actions in one menu, and then nobody finds the one
 
 A header action may also carry `labelFrom`: a field path, read like a `visibleWhen` field (`@context.caseType.sessions.0.actionLabel`, `@object.kind`), whose value, a string or a language map read in the user's language, the action shows as its label. A path that answers nothing keeps the declared `label`, so a case type can name the act its own way ("Schedule hearing" for a complaint's session) without the page declaring one action per case type.
 
-| `transitionActionsFrom` | String | `''` | A field path, read like a `visibleWhen` field, whose list of `{ id, label, to \| transition, reason?, icon?, successMessage? }` entries joins this record's header actions as actions of type `transition` (manifest `config.transitionActionsFrom`, e.g. `@context.caseType.transitionActions`, so a case type declares its own lifecycle buttons). Only `transition` actions are ever built from record data; an id the page declares itself wins. `quickActionsFrom` and `primaryActionFrom` can name these ids. |
+| `transitionActionsFrom` | String | `''` | A field path, read like a `visibleWhen` field, whose list of `{ id, label, to \| transition, reason?, icon?, successMessage?, variant? }` entries joins this record's header actions as actions of type `transition` (manifest `config.transitionActionsFrom`, e.g. `@context.caseType.transitionActions`, so a case type declares its own lifecycle buttons; `variant` styles the button like any header action's, e.g. `error-outline` for a refusal). Only `transition` actions are ever built from record data; an id the page declares itself wins. `quickActionsFrom` and `primaryActionFrom` can name these ids. |
 | 3. The rest | The overflow menu, in named groups. | `group` on a header action |
 | 4. Admin actions | The last group of that menu, for admins only. | `adminOnly` on a header action |
 
@@ -335,6 +335,7 @@ The tabless address is corrected with `replace`, not `push`, so the back button 
 | `widget-config-change` | `object \| null` | A body-grid widget's config was saved via the cog editor (the widget def), or the widget was removed (`null`). |
 | `next-record` | `{ event, to }` \| none | The reader asked for the next record of the list this one was opened from. With `nextTo` set the link has navigated already and the payload is `{ event, to }`; without it there is no payload and the host steps. |
 | `previous-record` | `{ event, to }` \| none | The reader asked for the previous record of that same list. Payload as `next-record`, keyed on `previousTo`. |
+| `action-next` | `{ next, action, objectId }` | A macro run on this record (an `object-action` whose OpenRegister flow declares `next`) answered `next` or `list`. On `next` the page also steps to the next record of the list, as `next-record` does, when there is one; `list` and a `next` on the last record are left to the host. |
 | `primary-action` | `object` | The declared primary action was pressed. Payload is the declaration. |
 | `tab-change` | `string` | The active tab changed. Fires whether or not `tabInAddress` is set. |
 
@@ -687,6 +688,10 @@ See [`useObjectLock`](../utilities/composables/use-object-lock.md) for the lock 
 |---|---|---|---|
 | `surface` | String | `'detail-page'` | Rendering surface forwarded to integration widgets in the grid layout (widget defs with `type === 'integration'`). Drives the AD-19 surface fallback. |
 | `integrationContext` (`integration-context`) | Object \| null | `null` | Object context `{ register, schema, objectId }` forwarded to integration widgets. When omitted it is derived from `sidebarProps.register` / `sidebarProps.schema` (or `objectType`) and `objectId`. |
+
+### A widget from a leaf built on another Vue major
+
+An `integration` widget whose provider is registered with `renderMode: 'mount'` renders through a [CnLeafMountHost](./cn-leaf-mount-host.md) instead of the provider's SFC. The page calls `mount(el, props)` with `{ register, schema, objectId, surface, integrationContext }` when the widget is in the layout, `unmount(el)` when it leaves or the page is torn down, and unmounts and mounts again when the record changes. A throwing `mount` shows an inline error in that widget only; the rest of the page renders. See the [integration registry guide](../integrations/registry.md#two-render-modes).
 
 ## Built-in Actions menu
 

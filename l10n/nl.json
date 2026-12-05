@@ -1,5 +1,19 @@
 {
   "translations": {
+    "Lock note": "Notitie vergrendelen",
+    "Locked by {name}": "Vergrendeld door {name}",
+    "The note could not be locked": "De notitie kon niet worden vergrendeld",
+    "Turn parts of the app on or off for this installation": "Zet onderdelen per installatie aan of uit",
+    "Could not save the features": "De functies konden niet worden opgeslagen",
+    "Locked: needs the right {right}": "Vergrendeld: vraagt het recht {right}",
+    "Locked: you may not add this step": "Vergrendeld: je mag deze stap niet toevoegen",
+    "Some items are shown at the top because you cannot see their parent.": "Sommige items staan bovenaan omdat je het bovenliggende item niet kunt zien.",
+    "Parent not visible to you": "Bovenliggend item niet zichtbaar voor jou",
+    "Part of the tree could not be loaded.": "Een deel van de boom kon niet worden geladen.",
+    "Wait for all paths": "Wachten op alle paden",
+    "Waits for all paths": "Wacht op alle paden",
+    "This step runs once every incoming path has reached it.": "Deze stap gaat verder zodra elk binnenkomend pad hem heeft bereikt.",
+    "This step runs as soon as one incoming path reaches it.": "Deze stap gaat verder zodra één binnenkomend pad hem bereikt.",
     "Do not disturb": "Niet storen",
     "Offline": "Offline",
     "Language of the texts": "Taal van de teksten",
@@ -2922,7 +2936,7 @@
     "Configuration (JSON)": "Instellingen (JSON)",
     "For example 0 9 * * 1 — 09:00 every Monday.": "Bijvoorbeeld 0 9 * * 1: elke maandag om 09:00.",
     "GET": "GET",
-    "Not valid JSON, so the configuration keeps its previous value.": "Geen geldige JSON, dus de instellingen houden hun vorige waarde.",
+    "Not valid JSON ({error}), so the configuration keeps its previous value.": "Geen geldige JSON ({error}), dus de instellingen houden hun vorige waarde.",
     "Not valid JSON, so this option keeps its previous value.": "Geen geldige JSON, dus deze optie houdt haar vorige waarde.",
     "Pick a user…": "Kies een gebruiker…",
     "Pick one…": "Kies er een…",
@@ -3870,7 +3884,36 @@
     "Expires in less than a minute": "Verloopt binnen een minuut",
     "Expires in {min} min": "Verloopt over {min} min",
     "Unlock": "Ontgrendelen",
-    "This step is not available for this record right now.": "Deze stap is nu niet beschikbaar."
+    "This step is not available for this record right now.": "Deze stap is nu niet beschikbaar.",
+    "Also without signing in": "Ook zonder in te loggen",
+    "Signed-in users": "Ingelogde gebruikers",
+    "These rules depend on the object and are edited as JSON. They are kept as they are.": "Deze regels hangen af van het object en bewerk je als JSON. Ze blijven zoals ze zijn.",
+    "No rules for this field: whoever may see or change the object may see or change it.": "Geen regels voor dit veld: wie het object mag zien of wijzigen, mag dit veld zien of wijzigen.",
+    "Only the ticked groups see this field. Change has no rule, so whoever may change the object may change it.": "Alleen de aangevinkte groepen zien dit veld. Wijzigen heeft geen regel, dus wie het object mag wijzigen, mag het wijzigen.",
+    "Only the ticked groups may change this field. Everyone who may see the object sees it.": "Alleen de aangevinkte groepen mogen dit veld wijzigen. Iedereen die het object mag zien, ziet het.",
+    "Only the ticked groups see or change this field.": "Alleen de aangevinkte groepen zien of wijzigen dit veld.",
+    "Held in an outside vault": "In een externe kluis bewaard",
+    "Path: {path}": "Pad: {path}",
+    "Last read {time}": "Laatst gelezen {time}",
+    "Not read yet": "Nog niet gelezen",
+    "Save the key now. After you close this, it is not shown again; it is stored encrypted.": "Bewaar de sleutel nu. Na het sluiten wordt hij niet meer getoond; hij staat versleuteld opgeslagen.",
+    "Search contacts by name, e-mail or organisation": "Zoek contacten op naam, e-mail of organisatie",
+    "Back to the results": "Terug naar de resultaten",
+    "This contact is not linked to anything yet": "Deze contactpersoon is nog nergens aan gekoppeld",
+    "Only the first links are shown": "Alleen de eerste koppelingen worden getoond",
+    "The contacts could not be searched": "De contacten konden niet worden doorzocht",
+    "The linked items could not be loaded": "De gekoppelde items konden niet worden geladen",
+    "How a data catalogue describes this record type. The classification is descriptive only: it never changes who may read the schema or its objects.": "Hoe een datacatalogus dit soort gegevens beschrijft. De classificatie beschrijft alleen: ze verandert nooit wie het schema of de objecten mag lezen.",
+    "Classification": "Classificatie",
+    "Update frequency": "Bijwerkfrequentie",
+    "Maintaining organisation": "Beherende organisatie",
+    "Department": "Afdeling",
+    "Contact name": "Naam contactpersoon",
+    "Contact email": "E-mail contactpersoon",
+    "Source system": "Bronsysteem",
+    "Documentation link": "Link naar documentatie",
+    "Labels, separated by commas": "Labels, gescheiden door komma's",
+    "Catalogue": "Catalogus"
   },
   "plurals": {
     "{count} member": [
@@ -4156,6 +4199,14 @@
     "%n unread notification": [
       "%n ongelezen melding",
       "%n ongelezen meldingen"
+    ],
+    "{groups} may create objects but may not change this required field, so it cannot save a new object.": [
+      "{groups} mag objecten aanmaken maar dit verplichte veld niet wijzigen, en kan dus geen nieuw object opslaan.",
+      "{groups} mogen objecten aanmaken maar dit verplichte veld niet wijzigen, en kunnen dus geen nieuw object opslaan."
+    ],
+    "%n more item you may not see": [
+      "Nog %n item dat je niet mag zien",
+      "Nog %n items die je niet mag zien"
     ]
   }
 }

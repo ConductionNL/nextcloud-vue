@@ -843,6 +843,11 @@ function tasksSource() {
 		// stayed as it was (found live on a task list, 30 Nov 2026).
 		searchParam: '_search',
 
+		// The address query keys a link into the inbox may narrow it with:
+		// the flow progress report links a step's overdue count as
+		// `?scope=all&flow=&node=&overdue=true&isTerminal=false`.
+		queryParams: ['scope', 'flow', 'node', 'overdue', 'isTerminal', 'state', 'priority', 'kind', 'objectUuid'],
+
 		// The column headers filter through these same search fields: a column
 		// with a field behind it gets a funnel, the others none.
 		headerFilters: 'searchFields',

@@ -1131,6 +1131,7 @@ import {
 	usesArrayValues,
 } from '../../utils/dynamicProperties.js'
 import { conditionHolds, shouldShow } from '../../utils/fieldCondition.js'
+import { fieldErrorsFrom } from '../../utils/fieldErrors.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { computeAssignments } from '../../utils/formAssign.js'
 import { resolveNextcloudGroup, searchNextcloudGroups } from '../../utils/groupAutocomplete.js'
@@ -6430,14 +6431,15 @@ export default {
 		 * so the user can correct the data. Call this from the parent (instead
 		 * of `setResult`) when the API returns a validation error.
 		 *
-		 * @param {object} [fieldErrors] Object keyed by field key with per-field error messages
+		 * @param {object|Array} [fieldErrors] Object keyed by field key with per-field error messages,
+		 *   or OpenRegister's `errors` array (`[{ property, message }]`), each shown under its field
 		 * @param {string} [message] Form-level message shown in an error note above the fields
 		 * @public
 		 */
 		setValidationErrors(fieldErrors = {}, message = null) {
 			this.loading = false
 			this.result = null
-			this.errors = { ...this.errors, ...fieldErrors }
+			this.errors = { ...this.errors, ...fieldErrorsFrom(fieldErrors) }
 			this.formError = message
 			if (this.feedback && message) {
 				useWriteFeedback().error(message)

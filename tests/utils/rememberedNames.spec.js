@@ -145,4 +145,63 @@ describe('rememberedNames', () => {
 		reloadPage()
 		expect(groupDisplayName('nobody')).toBeNull()
 	})
+
+	describe('a lookup the server answered', () => {
+		// @spec openspec/changes/answered-names-remembered/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
+		const okFetch = (data) => jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ ocs: { data } }) }))
+
+		it('keeps a label that is the id when the server gave it', () => {
+			rememberName('user', 'piet', 'piet', true)
+			expect(recallName('user', 'piet')).toBe('piet')
+		})
+
+		it('remembers a group whose display name is its id', async () => {
+			axios.get = jest.fn(() => Promise.resolve({ data: { ocs: { data: [{ id: 'dossiq-sociaal-domein', label: 'dossiq-sociaal-domein', source: 'groups' }] } } }))
+			expect(await loadGroupDisplayName('dossiq-sociaal-domein')).toBe('dossiq-sociaal-domein')
+			reloadPage()
+			global.fetch = jest.fn(() => Promise.reject(new Error('no request expected')))
+			primeGroupDisplayName('dossiq-sociaal-domein')
+			expect(await loadGroupDisplayName('dossiq-sociaal-domein')).toBe('dossiq-sociaal-domein')
+			await flush()
+			expect(global.fetch).not.toHaveBeenCalled()
+			expect(axios.get).toHaveBeenCalledTimes(1)
+		})
+
+		it('remembers a primed group found with its id as name', async () => {
+			global.fetch = okFetch([{ id: 'team-a', label: 'team-a', source: 'groups' }])
+			axios.get = jest.fn(() => Promise.reject(new Error('no request expected')))
+			primeGroupDisplayName('team-a')
+			expect(await loadGroupDisplayName('team-a')).toBe('team-a')
+			reloadPage()
+			expect(groupDisplayName('team-a')).toBe('team-a')
+			expect(global.fetch).toHaveBeenCalledTimes(1)
+		})
+
+		it('remembers a primed user the autocomplete does not know', async () => {
+			global.fetch = okFetch([])
+			expect((await primeNextcloudUser('rbac-editor')).label).toBe('rbac-editor')
+			reloadPage()
+			expect(userDisplayName('rbac-editor')).toBe('rbac-editor')
+			expect((await primeNextcloudUser('rbac-editor')).label).toBe('rbac-editor')
+			expect(global.fetch).toHaveBeenCalledTimes(1)
+		})
+
+		it('asks again after a primed user lookup that failed', async () => {
+			global.fetch = jest.fn(() => Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) }))
+			expect((await primeNextcloudUser('rbac-editor')).label).toBe('rbac-editor')
+			reloadPage()
+			expect(recallName('user', 'rbac-editor')).toBeNull()
+			await primeNextcloudUser('rbac-editor')
+			expect(global.fetch).toHaveBeenCalledTimes(2)
+		})
+
+		it('asks again for a group whose lookups found nothing', async () => {
+			global.fetch = okFetch([])
+			axios.get = jest.fn(() => Promise.resolve({ data: { ocs: { data: { groups: [] } } } }))
+			primeGroupDisplayName('nobody')
+			expect(await loadGroupDisplayName('nobody')).toBe('nobody')
+			reloadPage()
+			expect(groupDisplayName('nobody')).toBeNull()
+		})
+	})
 })

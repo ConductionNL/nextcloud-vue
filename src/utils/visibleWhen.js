@@ -53,6 +53,7 @@
 
 import { rememberEndpointResponse } from '../composables/useEndpointSource.js'
 import { isAppInstalled } from './appInstalled.js'
+import { discardResponseBody } from './discardResponseBody.js'
 import { featureEnabled } from './featureFlags.js'
 import { buildHeaders, buildQueryString, prefixUrl } from './headers.js'
 import { interpolateUrlTokens } from './interpolateUrlTokens.js'
@@ -277,6 +278,7 @@ function inFlightRead(url, kind) {
 	}
 	const read = fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
 		if (!response.ok) {
+			discardResponseBody(response)
 			throw new Error(`${kind} returned ${response.status}`)
 		}
 		return response.json()

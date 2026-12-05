@@ -1500,7 +1500,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.224.0 lets a detail page draw its header fields as one plain line, a field by a text template, a steps field with its own text (headerFieldsPlain, headerFields[].text; detail-header-fields-plain).
 		// 2.225.0 adds a detail header's labelled facts under the name (headerFacts; detail-header-facts).
 		// 2.226.0 lets a detail page draw its body's tab strip at the foot of the header card (tabsInHeader; detail-tabs-in-header).
-		expect(schema.version).toBe('2.226.0')
+		// 2.227.0 adds filterSelects entries of kind quickFilters and sort (filter-select-quick-filters-and-sort).
+		expect(schema.version).toBe('2.227.0')
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {

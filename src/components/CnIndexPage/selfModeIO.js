@@ -1,3 +1,4 @@
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, buildQueryString, prefixUrl } from '../../utils/headers.js'
 
 /**
@@ -78,6 +79,7 @@ export async function runSelfExportRequest({ register, schema, format, ids, quer
 	const url = prefixUrl(base) + buildQueryString(params)
 	const response = await fetch(url, { method: 'GET', headers: buildHeaders() })
 	if (!response.ok) {
+		discardResponseBody(response)
 		throw new Error(`Export failed (${response.status})`)
 	}
 	const blob = await response.blob()
@@ -127,6 +129,7 @@ export async function runSelfImportRequest({ register, schema, file, dryRun = fa
 		body: formData,
 	})
 	if (!response.ok) {
+		discardResponseBody(response)
 		throw new Error(`Import failed (${response.status})`)
 	}
 	try {

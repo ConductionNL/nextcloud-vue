@@ -318,6 +318,7 @@ import TagOutline from 'vue-material-design-icons/TagOutline.vue'
 import Timeline from 'vue-material-design-icons/Timeline.vue'
 import CnVisibilityChip from '../../../components/CnVisibilityChip/CnVisibilityChip.vue'
 import { normalizeLook } from '../../../composables/useLook.js'
+import { discardResponseBody } from '../../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../../utils/index.js'
 import { userLocale } from '../../../utils/userLocale.js'
 import { ACTIVITY_FEED_KINDS, exportBody, feedPath, feedQuery, isReadRow, parseFeed } from './activityFeedWire.js'
@@ -902,6 +903,7 @@ export default {
 					body: JSON.stringify(exportBody(this.visibleEntries, this.feedFilters())),
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					throw new Error(`export failed (${response.status})`)
 				}
 				const blob = new Blob([await response.text()], { type: 'text/csv;charset=utf-8' })

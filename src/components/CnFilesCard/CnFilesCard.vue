@@ -88,6 +88,7 @@ import CnDetailCard from '../CnDetailCard/CnDetailCard.vue'
 import CnFilePreview from '../CnFilePreview/CnFilePreview.vue'
 import { useFileOpener } from '../../composables/useFileOpener.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { fileViewUrl } from '../../utils/fileViewUrl.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
@@ -315,6 +316,7 @@ export default {
 					{ headers: buildHeaders() },
 				)
 				if (!response.ok) {
+					discardResponseBody(response)
 					return null
 				}
 				const data = await response.json()

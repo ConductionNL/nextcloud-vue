@@ -657,6 +657,7 @@ import CalendarMonthOutline from 'vue-material-design-icons/CalendarMonthOutline
 import Close from 'vue-material-design-icons/Close.vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import Export from 'vue-material-design-icons/Export.vue'
+import FileTreeOutline from 'vue-material-design-icons/FileTreeOutline.vue'
 import FormatListBulleted from 'vue-material-design-icons/FormatListBulleted.vue'
 import FormatListBulletedSquare from 'vue-material-design-icons/FormatListBulletedSquare.vue'
 import Import from 'vue-material-design-icons/Import.vue'
@@ -717,6 +718,7 @@ export default {
 		ViewColumnOutline,
 		ViewGridOutline,
 		FormatListBulleted,
+		FileTreeOutline,
 		FormatListBulletedSquare,
 		CalendarMonthOutline,
 		MapMarkerOutline,
@@ -964,7 +966,7 @@ export default {
 		 * Which view-mode segments to render, in order. Defaults to the
 		 * historical two-segment control; add `'list'` to expose the list view.
 		 *
-		 * @type {Array<'cards' | 'table' | 'list' | 'calendar'>}
+		 * @type {Array<'cards' | 'table' | 'list' | 'calendar' | 'tree'>}
 		 */
 		availableViewModes: {
 			type: Array,
@@ -1421,6 +1423,7 @@ export default {
 				list: { label: this.listLabel || t('nextcloud-vue', 'List'), icon: this.listIcon, fallback: ViewListOutline },
 				map: { label: this.mapLabel || t('nextcloud-vue', 'Map'), icon: this.mapIcon, fallback: MapMarkerOutline },
 				calendar: { label: t('nextcloud-vue', 'Calendar'), icon: '', fallback: CalendarMonthOutline },
+				tree: { label: t('nextcloud-vue', 'Tree'), icon: '', fallback: FileTreeOutline },
 				...this.customSegmentDefs,
 			}
 			const modes = [...this.availableViewModes]
@@ -1504,6 +1507,7 @@ export default {
 				board: { label: t('nextcloud-vue', 'Board'), icon: '', fallback: ViewColumnOutline },
 				map: { label: this.mapLabel || t('nextcloud-vue', 'Map'), icon: this.mapIcon, fallback: MapMarkerOutline },
 				calendar: { label: t('nextcloud-vue', 'Calendar'), icon: '', fallback: CalendarMonthOutline },
+				tree: { label: t('nextcloud-vue', 'Tree'), icon: '', fallback: FileTreeOutline },
 				...this.customSegmentDefs,
 			}
 			return modes.filter((mode) => !named.includes(mode) && labels[mode]).map((mode) => ({ mode, ...labels[mode] }))
