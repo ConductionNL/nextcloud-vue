@@ -21,9 +21,16 @@
 			:placeholder="templateSource.placeholder || ''"
 			data-testid="cn-note-composer-template"
 			@apply="applyTemplate" />
+		<!-- The Text app's editor, when Text is on the page (`textEditor`). -->
+		<div v-if="textMode"
+			ref="textHost"
+			class="cn-note-composer__input cn-note-composer__text"
+			data-testid="cn-note-composer-text"
+			@keydown.enter.ctrl.prevent="$emit('submit')"
+			@keydown.enter.meta.prevent="$emit('submit')" />
 		<component
 			:is="richEditor"
-			v-if="richEditor"
+			v-else-if="richEditor"
 			class="cn-note-composer__input"
 			:modelValue="modelValue"
 			:autoComplete="fetchMentionSuggestions"
@@ -60,6 +67,7 @@ import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { imageMarkdown, isRecordFileUrl } from '../../utils/noteBody.js'
+import { fromTextMentions, textEditorFactory, toTextMentions } from '../../utils/noteTextEditor.js'
 import { searchNextcloudGroups, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
 
 // Loaded only when a template source is set, so a plain composer carries no select.
@@ -75,6 +83,11 @@ const CnTemplateSelect = lazyComponent(() => import('../CnTemplateSelect/CnTempl
  * added to the note. Without a record (no `register`, `schema` and `objectId`)
  * images are not taken and paste does nothing new. Used by `CnNotesTab` and
  * `CnNotesCard`.
+ *
+ * When the Text app is on the page (`OCA.Text`), the note is written in Text's
+ * own editor (headings, lists, emphasis, as Markdown), and the plain box is the
+ * fallback without it. `@` suggestions stay users and groups and are still
+ * stored as `@"<id>"`. Set `textEditor` to false to keep the plain box.
  *
  * With `templateSource` (`{ url, params?, label?, placeholder? }`) a template
  * select sits above the box: the app's templates for notes, read from `url`
@@ -145,6 +158,15 @@ export default {
 			type: Object,
 			default: null,
 		},
+
+		/**
+		 * Write in the Text app's editor when Text is on the page; the plain
+		 * box is used without it, or when this is false.
+		 */
+		textEditor: {
+			type: Boolean,
+			default: true,
+		},
 	},
 
 	emits: [
@@ -157,7 +179,7 @@ export default {
 	],
 
 	data() {
-		return { uploading: false, error: '', dragging: false, richEditor: null }
+		return { uploading: false, error: '', dragging: false, richEditor: null, textMode: false, textEmitted: null }
 	},
 
 	computed: {
@@ -185,10 +207,25 @@ export default {
 		label() {
 			this.nameInput()
 		},
+
+		modelValue(value) {
+			// A change from outside (cleared after submit, a template, an image) goes into Text's editor.
+			if (this.textInstance && value !== this.textEmitted) {
+				this.textEmitted = value
+				this.textInstance.setContent(toTextMentions(value))
+			}
+		},
 	},
 
 	mounted() {
 		this.loadEditor()
+	},
+
+	beforeUnmount() {
+		if (this.textInstance) {
+			this.textInstance.destroy()
+			this.textInstance = null
+		}
 	},
 
 	methods: {
@@ -219,10 +256,65 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async loadEditor() {
+			if (this.textEditor && await this.mountTextEditor()) {
+				return
+			}
 			const module = await import('@nextcloud/vue/components/NcRichContenteditable')
 			this.richEditor = markRaw(module.default)
 			await this.$nextTick()
 			this.nameInput()
+		},
+
+		/**
+		 * Mount the Text app's editor in the composer. Text's mentions are links
+		 * (`mention://user/<id>`); they are stored as `@"<id>"` like the plain box's.
+		 *
+		 * @return {Promise<boolean>} Whether Text's editor is mounted.
+		 */
+		async mountTextEditor() {
+			const create = textEditorFactory(typeof window !== 'undefined' ? window : null)
+			if (!create) {
+				return false
+			}
+			this.textMode = true
+			await this.$nextTick()
+			try {
+				this.textEmitted = this.modelValue
+				this.textInstance = await create({
+					el: this.$refs.textHost,
+					content: toTextMentions(this.modelValue),
+					autofocus: false,
+					onLoaded: () => this.nameInput(),
+					onUpdate: ({ markdown }) => {
+						const text = fromTextMentions(markdown)
+						if (text !== this.textEmitted) {
+							this.textEmitted = text
+							this.$emit('update:modelValue', text)
+						}
+					},
+					onMentionSearch: (query) => this.textMentionSuggestions(query),
+				})
+				return true
+			} catch {
+				// Text could not mount here; the plain box takes its place.
+				this.textMode = false
+				this.textInstance = null
+				return false
+			}
+		},
+
+		/**
+		 * `@` suggestions in Text's shape: a map of id to name, users then groups.
+		 *
+		 * @param {string} query The partial name typed after `@`.
+		 * @return {Promise<object>} Id to display name.
+		 */
+		textMentionSuggestions(query) {
+			return new Promise((resolve) => {
+				this.fetchMentionSuggestions(query, (suggestions) => {
+					resolve(Object.fromEntries(suggestions.map((s) => [s.id, s.label])))
+				})
+			})
 		},
 
 		/**
@@ -349,6 +441,14 @@ export default {
 
 .cn-note-composer__template {
 	margin-bottom: 8px;
+}
+
+/* The Text app's editor: framed like the plain box. */
+.cn-note-composer__text {
+	min-height: calc(var(--default-clickable-area, 34px) * 2);
+	border: 2px solid var(--color-border-maxcontrast);
+	border-radius: var(--border-radius-large);
+	overflow: hidden;
 }
 
 /* Holds the box's place while the rich text box loads, so nothing jumps. */
