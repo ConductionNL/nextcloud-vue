@@ -6395,7 +6395,7 @@ export default {
 		 *
 		 * @param {object} item Layout placement entry.
 		 * @return {boolean}
-		 * @spec openspec/changes/widget-title-count/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
+		 * @spec openspec/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
 		 * @spec openspec/changes/dashboard-placement-title/specs/dashboard-placement-title/spec.md#requirement-a-layout-placement-can-title-its-card
 		 */
 		titleHoldsCount(item) {
@@ -6411,7 +6411,7 @@ export default {
 		 * @param {object} item Layout placement entry.
 		 * @param {string} title The title, translated.
 		 * @return {string}
-		 * @spec openspec/changes/widget-title-count/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
+		 * @spec openspec/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
 		 */
 		fillTitleCount(item, title) {
 			const reported = this.widgetHeaders[item.widgetId]

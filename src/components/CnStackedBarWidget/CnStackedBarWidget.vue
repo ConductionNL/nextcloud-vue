@@ -430,7 +430,7 @@ export default {
 		 * while loading, after an error or without `headerCount`.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/widget-title-count/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
+		 * @spec openspec/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
 		 */
 		headerTotal() {
 			if (this.content.headerCount !== true || this.isLoading || this.loadError) {
@@ -497,7 +497,7 @@ export default {
 			this.fetchGroups()
 		},
 
-		/** @spec openspec/changes/widget-title-count/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports */
+		/** @spec openspec/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports */
 		headerTotal: {
 			immediate: true,
 			handler(total) {
