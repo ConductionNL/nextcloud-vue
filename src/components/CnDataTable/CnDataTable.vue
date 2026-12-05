@@ -579,6 +579,17 @@ import { CnUnreadMarker } from '../CnUnreadMarker/index.js'
 import '../../css/table.css'
 
 /**
+ * Whether a column is synthetic: added by a wrapping page (key `__…`, such as
+ * CnIndexPage's follow column) rather than declared by the page's own columns.
+ *
+ * @param {object|string} column The column
+ * @return {boolean} True for a `__`-keyed column object
+ */
+function isSyntheticColumn(column) {
+	return Boolean(column) && typeof column === 'object' && typeof column.key === 'string' && column.key.startsWith('__')
+}
+
+/**
  * CnDataTable — Generic sortable data table for list views.
  *
  * Replaces the copy-pasted `<table class="viewTable">` HTML pattern found in
@@ -1519,7 +1530,12 @@ export default {
 		 */
 		titleColumnIndex() {
 			const index = this.effectiveColumns.findIndex((c) => c && c.link === true)
-			return index === -1 ? 0 : index
+			if (index !== -1) {
+				return index
+			}
+			// A synthetic leading column (the follow toggle) never names the row.
+			const named = this.effectiveColumns.findIndex((c) => !isSyntheticColumn(c))
+			return named === -1 ? 0 : named
 		},
 
 		growColumnKey() {
@@ -1673,12 +1689,16 @@ export default {
 		 * @return {Array<object>} The columns.
 		 */
 		allColumns() {
-			const cols = (this.schema && this.columns.length === 0)
-				? columnsFromSchema(this.schema, {
+			// A synthetic column (key `__…`, such as the index page's follow
+			// column) is not a column of the page: the schema's columns still
+			// derive beside it.
+			const synthetic = this.columns.filter(isSyntheticColumn)
+			const cols = (this.schema && this.columns.length === synthetic.length)
+				? [...synthetic, ...columnsFromSchema(this.schema, {
 						exclude: this.excludeColumns,
 						include: this.includeColumns,
 						overrides: this.columnOverrides,
-					})
+					})]
 				: this.columns
 			// Every column backed by a schema property sorts unless it says
 			// `sortable: false`; object columns from a manifest used to need an
