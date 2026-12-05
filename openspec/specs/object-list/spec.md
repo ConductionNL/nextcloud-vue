@@ -106,3 +106,20 @@ tokens filled from the row.
 - **GIVEN** the row action `{ "type": "navigate", "route": "Cases", "query": { "_related[caseObject][case][objectUrl]": "{objectUrl}" } }`
 - **AND** a row whose `objectUrl` holds `?` and `&`
 - **THEN** the row links to `Cases` with that object URL as one query value
+
+### Requirement: A named column keeps the schema's format and enum labels
+
+A CnObjectListWidget column on a top-level key that does not state its own `format`, `enum`, `widget` or `formatter`
+SHALL take the schema property's `format` and its `enum` with `enumLabels` or `x-enum-labels`, also when the column
+states its own `label`.
+
+#### Scenario: Contact moments
+
+- **GIVEN** columns `{ key: "channel", label: "Kanaal" }` and `{ key: "receivedAt", label: "Ontvangen" }`
+- **AND** a schema where `channel` is an enum with `x-enum-labels` and `receivedAt` is `format: date-time`
+- **THEN** the channel cell shows the label and the received cell shows a date
+
+#### Scenario: The column says its own
+
+- **GIVEN** a column with its own `format`, `enum` or `widget`
+- **THEN** that column keeps it
