@@ -274,8 +274,9 @@ export function validateManifestV2(manifest, options = {}) {
 	}
 
 	// 2a. Maker code (sandboxed-code-frame D1): `config.code` only on a custom
-	//     page without `component`; a `code` block only on `widgetKey: "code"`,
-	//     which then carries the block and an `id` the host serves it by.
+	//     page without `component`; a `code` block only on `widgetKey:
+	//     "code-frame"`, which then carries the block and an `id` the host serves
+	//     it by. (`code` is the QR / barcode widget of scan-and-generate-codes.)
 	if (Array.isArray(clone.pages)) {
 		clone.pages.forEach((page, pIndex) => {
 			if (!page || typeof page !== 'object') {
@@ -308,10 +309,10 @@ export function validateManifestV2(manifest, options = {}) {
 						return
 					}
 					const here = `pages[${pIndex}]/${where}[${wIndex}]`
-					if (widget.code !== undefined && widget.widgetKey !== 'code') {
-						errors.push(`${here}/code: widget "${widget.id || widget.widgetKey}" on page "${page.id}" is widgetKey "${widget.widgetKey}"; a code block needs widgetKey "code"`)
+					if (widget.code !== undefined && widget.widgetKey !== 'code-frame') {
+						errors.push(`${here}/code: widget "${widget.id || widget.widgetKey}" on page "${page.id}" is widgetKey "${widget.widgetKey}"; a code block needs widgetKey "code-frame"`)
 					}
-					if (widget.widgetKey === 'code') {
+					if (widget.widgetKey === 'code-frame') {
 						if (typeof widget.id !== 'string' || widget.id === '') {
 							errors.push(`${here}/id: the code widget on page "${page.id}" needs an id, so the host can serve its document by name`)
 						}
