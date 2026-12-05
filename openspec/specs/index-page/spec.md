@@ -840,115 +840,6 @@ when the map does not name it.
 - **GIVEN** a column with formatter `valueMap` and map `{ "Besloten Vennootschap": "BV" }`
 - **THEN** "Besloten Vennootschap" reads "BV" and "Stichting" reads "Stichting"
 
----
-
-## Complete Props Reference
-
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `title` | String | *required* | Page title |
-| `description` | String | `''` | Description below title |
-| `showTitle` | Boolean | `false` | Show inline page header (vs sidebar) |
-| `icon` | String | `''` | MDI icon name override |
-| `schema` | Object | `null` | JSON Schema for column/field generation |
-| `columns` | Array | `[]` | Manual column definitions (overrides schema) |
-| `objects` | Array | `[]` | Row/card data array |
-| `pagination` | Object | `null` | `{ page, pages, total, limit }` |
-| `loading` | Boolean | `false` | Shows loading indicator |
-| `selectable` | Boolean | `true` | Enable row/card selection |
-| `selectedIds` | Array | `[]` | Externally controlled selection |
-| `viewMode` | String | `'table'` | `'table'` or `'cards'` |
-| `sortKey` | String | `null` | Active sort column key |
-| `sortOrder` | String | `'asc'` | `'asc'` or `'desc'` |
-| `rowKey` | String | `'id'` | Unique row identifier property |
-| `excludeColumns` | Array | `[]` | Column keys to exclude |
-| `includeColumns` | Array | `null` | Column keys to include (whitelist) |
-| `columnOverrides` | Object | `{}` | Per-column config overrides |
-| `actions` | Array | `[]` | App-provided row action definitions |
-| `emptyText` | String | `'No items found'` | Text for empty state |
-| `rowClass` | Function | `null` | `(row) => string` for row CSS classes |
-| `addLabel` | String | `''` | Override Add button label |
-| `inlineActionCount` | Number | `2` | Max inline row action buttons |
-| `showMassImport` | Boolean | `true` | Show mass Import button |
-| `showMassExport` | Boolean | `true` | Show mass Export button |
-| `showMassCopy` | Boolean | `true` | Show mass Copy button |
-| `showMassDelete` | Boolean | `true` | Show mass Delete button |
-| `massActionNameField` | String | `'title'` | Property for item name display in dialogs |
-| `exportFormats` | Array | `[{ id: 'excel', label: 'Excel (.xlsx)' }, { id: 'csv', label: 'CSV (.csv)' }]` | Export format options |
-| `importOptions` | Array | `[]` | Import option definitions |
-| `showFormDialog` | Boolean | `true` | Enable built-in form dialog |
-| `useAdvancedFormDialog` | Boolean | `false` | Use CnAdvancedFormDialog instead of CnFormDialog |
-| `showEditAction` | Boolean | `true` | Show Edit row action |
-| `showCopyAction` | Boolean | `true` | Show Copy row action |
-| `showDeleteAction` | Boolean | `true` | Show Delete row action |
-| `excludeFields` | Array | `[]` | Field keys to exclude from form dialog |
-| `includeFields` | Array | `null` | Field keys to include in form (whitelist) |
-| `fieldOverrides` | Object | `{}` | Per-field config overrides for form dialog |
-| `showViewToggle` | Boolean | `true` | Show table/card view toggle |
-| `store` | Object | `null` | Pinia store for automatic save integration |
-| `objectType` | String | `''` | Object type slug for store integration |
-
-## Complete Events Reference
-
-| Event | Payload | Description |
-|-------|---------|-------------|
-| `@add` | `void` | Add button clicked (backward compat, only if listener attached) |
-| `@create` | `object` (formData) | Form dialog create confirmed |
-| `@edit` | `object` (formData with id) | Form dialog edit confirmed |
-| `@delete` | `string` (item ID) | Single delete confirmed |
-| `@copy` | `{ id, newName }` | Single copy confirmed |
-| `@mass-delete` | `string[]` (IDs) | Mass delete confirmed |
-| `@mass-copy` | `object` ({ ids, pattern }) | Mass copy confirmed |
-| `@mass-export` | `object` ({ ids, format }) | Mass export confirmed |
-| `@mass-import` | `object` (import data) | Mass import confirmed |
-| `@refresh` | `void` | Refresh button clicked |
-| `@row-click` | `object` (row) | Table row or card clicked |
-| `@sort` | `{ key, order }` | Column sort changed |
-| `@page-changed` | `number` (page) | Pagination page changed |
-| `@page-size-changed` | `number` (size) | Pagination page size changed |
-| `@select` | `string[]` (IDs) | Selection changed |
-| `@action` | `{ action, row }` | Row action triggered |
-| `@view-mode-change` | `string` (mode) | View mode toggled |
-
-## Complete Slots Reference
-
-| Slot | Scope | Description |
-|------|-------|-------------|
-| `#form-dialog` | `{ item, schema, close }` | Replace entire form dialog |
-| `#delete-dialog` | `{ item, close }` | Replace entire delete dialog |
-| `#copy-dialog` | `{ item, close }` | Replace entire copy dialog |
-| `#form-fields` | `{ fields, formData, errors, updateField }` | Replace form content inside CnFormDialog |
-| `#import-fields` | `{ file }` | Extra fields in import dialog |
-| `#empty` | -- | Custom empty state content |
-| `#card` | `{ object, selected }` | Custom card template for card view |
-| `#row-actions` | `{ row }` | Custom row actions (replaces CnRowActions) |
-| `#column-{key}` | `{ row, value }` | Custom cell renderer for a specific column |
-| `#mass-actions` | `{ count, selectedIds }` | Extra mass action buttons |
-| `#action-items` | -- | Extra action bar overflow menu items |
-| `#header-actions` | -- | Extra header action buttons |
-
-## Sub-Components Used
-
-CnPageHeader, CnActionsBar, CnIcon, CnDataTable, CnCardGrid, CnPagination, CnRowActions, CnMassDeleteDialog, CnMassCopyDialog, CnMassExportDialog, CnMassImportDialog, CnDeleteDialog, CnCopyDialog, CnFormDialog, CnAdvancedFormDialog
-
-## Consumer App Usage Patterns
-
-**OpenRegister (RegistersIndex):** Uses `#form-fields` for custom form, `#action-items` for Import/View APIs/Warmup Cache, `#card` for RegisterSchemaCard, `#column-*` for 4 custom columns, `#row-actions` for 8 custom actions including Publish/Depublish/Download OAS. Disables all built-in row actions and mass actions. Uses `rowClass` for managed register borders. Calls `openFormDialog(row)` programmatically from custom Edit action.
-
-**Pipelinq (ContactList):** Minimal usage with `useListView` composable. Uses `@add` for navigation-based creation. Single `#column-client` slot for linked client name. Sort and pagination wired via composable.
-
-**Dossiq (CaseList):** Uses `@add` to open custom CaseCreateDialog. Multiple `#column-*` slots for case ID, case type name resolution, QuickStatusDropdown, and deadline countdown. Uses `rowClass` for overdue case red borders. Composable-driven with `defaultSort`.
-
-## Standards & References
-
-- **Vue 2 Options API** -- Component uses standard Options API pattern
-- **Nextcloud Vue** -- Leverages NcButton, NcLoadingIcon, NcEmptyContent from `@nextcloud/vue`
-- **Schema-driven** -- Uses `columnsFromSchema()`, `fieldsFromSchema()` from `src/utils/schema.js`
-- **CSS** -- `cn-index-page` prefix, Nextcloud CSS variables, styles in `src/css/index-page.css`
-- **Translation** -- All user-visible text configurable via props with English defaults
-- **WCAG AA** -- Table headers via CnDataTable, keyboard-accessible row actions via CnRowActions, dialog focus management inherited from Nextcloud Vue's NcDialog
-- **Two-phase dialog pattern** -- All dialogs follow confirm-then-result pattern per `dialog-system/spec.md`
-
 ### Requirement: The index page offers a calendar view mode
 
 `CnIndexPage` SHALL accept `calendar` as a `viewMode` value, offered only
@@ -1089,3 +980,692 @@ the active quick-filter tab. A page that does not declare `segmentFilters` MUST 
 
 - GIVEN a page that declares no `segmentFilters`
 - THEN no segmented group renders and the fetch carries no segment filter
+
+---
+
+### Requirement: A saved view's columns show while it is applied
+
+A self-fetching index page SHALL seed its visible-column set again from its declared columns when those change after it opened (a saved view's `overrides.columns` laid over the page, or the page's own columns back when the view is left), as long as the person has not changed the set in the Columns tab.
+
+#### Scenario: a view declares a column the page does not show
+- GIVEN an index page whose columns are title, caseType, status and assignedGroup
+- AND a saved view whose `overrides.columns` are title, two columns on `properties` and status
+- WHEN the view is applied
+- THEN the table shows exactly the view's four columns, in its order
+- AND caseType and assignedGroup are not appended
+
+#### Scenario: leaving the view
+- GIVEN the view's columns are shown
+- WHEN the page's own columns come back
+- THEN the visible-column set is the page's again
+
+#### Scenario: the person chose columns
+- GIVEN the person changed the visible columns in the Columns tab
+- WHEN a view lays other columns over the page
+- THEN the person's set stays
+
+### Requirement: A column marked hidden starts hidden
+
+An index page SHALL leave a declared column with `hidden: true` out of the table until its visible-column set names
+that column's key. On a self-fetching page the seeded visible set SHALL NOT name it, so the Columns tab shows it
+switched off. A page without `hidden` on any column SHALL render its columns as before.
+
+#### Scenario: No saved column set
+
+- **GIVEN** an index page with columns `title`, `{ key: "meetingType", hidden: true }` and `location`, and no saved column set
+- **WHEN** the table renders
+- **THEN** it shows Vergadering and Locatie and no Soort column
+
+#### Scenario: Turned on
+
+- **GIVEN** the same page
+- **WHEN** the visible-column set names `meetingType`
+- **THEN** the Soort column shows
+
+### Requirement: A lens with an operator in a key is counted through the list endpoint
+
+When a quick filter or saved view that shows a count has a filter key ending in an operator (`field[op]`), or the
+page's base filter has one, its count SHALL be the `total` of a list request with that filter, sent as the page's own
+list request sends it. It SHALL NOT be counted through an aggregation endpoint. Other entries SHALL keep their grouped
+or value request.
+
+#### Scenario: Upcoming meetings
+
+- **GIVEN** an index page with quick filters "Komende" `{ "scheduledDate[gte]": "@today" }` and "Afgerond" `{ lifecycle: "closed" }`, both with `showCount`
+- **WHEN** the counts load and five meetings are scheduled from today
+- **THEN** "Komende" shows 5, counted by a list request with `scheduledDate[gte]` set to today's resolved date and `_limit=1`
+- **AND** "Afgerond" is still counted by the aggregation endpoint
+
+### Requirement: A quick filter can set its own order
+
+A quick filter with `sort` SHALL order the list by it while that filter is active (single mode). Selecting a quick
+filter without `sort` after one with `sort` SHALL return the list to the page's order. A page whose quick filters have
+no `sort` SHALL sort as before.
+
+#### Scenario: Upcoming and past meetings
+
+- **GIVEN** a meetings index sorted `scheduledDate` desc, with lenses Komende (`sort: { key: "scheduledDate", order: "asc" }`, default) and Afgerond (no sort)
+- **WHEN** the page opens
+- **THEN** the list request orders `scheduledDate` asc
+- **WHEN** the person selects Afgerond
+- **THEN** the list request orders `scheduledDate` desc
+
+### Requirement: The search placeholder can differ per view
+
+CnIndexPage SHALL show `searchPlaceholderByView[<open view>]`, through the app's translate, as the search field's
+placeholder when it names the open view (`table`, `cards`, `board`, `map`), and the page's (or its preset's)
+`searchPlaceholder` otherwise.
+
+#### Scenario: DqWerkbord
+
+- **GIVEN** the cases list with `searchPlaceholderByView: { board: "Search by case or requester" }`
+- **WHEN** the reader switches to the board view
+- **THEN** the search field asks "Zoek op zaak of verzoeker"
+
+### Requirement: The search page keeps its term in the search box
+
+An index page on the `search` source SHALL start its search box with the source's term (`sourceConfig.term`, else the
+address's `?q=` or `termQuery`) and SHALL search again with what the box holds. Once the box has been used, an empty box
+SHALL search nothing. On the board look the Active line SHALL show the term as the first chip, "Search term: {term}";
+removing that chip, or "Clear all", SHALL empty the box.
+
+#### Scenario: Opened from the header search
+
+- **GIVEN** the search page opened at `/search?q=Lindelaan`
+- **WHEN** the page loads
+- **THEN** the search box holds "Lindelaan", the results are for "Lindelaan" and the Active line reads "Zoekterm: Lindelaan"
+
+#### Scenario: A new term
+
+- **GIVEN** the page showing results for "Lindelaan"
+- **WHEN** the reader types "Molenweg" in the search box
+- **THEN** the results and the chip are for "Molenweg"
+
+#### Scenario: The chip removed
+
+- **GIVEN** the chip "Zoekterm: Lindelaan"
+- **WHEN** the reader removes it
+- **THEN** the box is empty and no results are shown
+
+### Requirement: A column turned on in the sidebar gets the page's column overrides
+
+An index page SHALL apply its `columnOverrides` to a schema column the person turns on in the sidebar's Columns tab,
+the same way it applies them to a column the page declares. A column without an override for its key SHALL be
+built from the schema as before.
+
+#### Scenario: A date column turned on in the sidebar
+
+- **GIVEN** an index page with the columns `title`, a schema property `scheduledDate` with format `date`, and
+  `columnOverrides` `{ scheduledDate: { formatter: "numericDate" } }`
+- **WHEN** the person turns on `scheduledDate` in the Columns tab
+- **THEN** the table's `scheduledDate` column has the formatter `numericDate`
+
+#### Scenario: A column without an override
+
+- **GIVEN** the same page with `columnOverrides` `{ title: { label: "Name" } }`
+- **WHEN** the person turns on `scheduledDate` in the Columns tab
+- **THEN** the table's `scheduledDate` column has its schema label "Date" and no formatter
+
+### Requirement: Both column pickers show a column's override label
+
+The sidebar's Columns tab and the table header's column menu SHALL show the same label for a schema column. When
+`columnOverrides` sets a `label` for a key, both SHALL show that label; otherwise both SHALL show the schema label.
+
+#### Scenario: An override label
+
+- **GIVEN** an index page with `columnOverrides` `{ title: { label: "Name" } }`
+- **WHEN** the person opens the sidebar's Columns tab
+- **THEN** the `title` column is listed as "Name", as it is in the table header's column menu
+
+### Requirement: A sort option can take its rows from an endpoint
+
+A self-fetch index page SHALL offer a `sortSelectOptions` entry that names a `source` in the sidebar's Sort section. The entry SHALL be chosen by its value and SHALL have no direction. While it is chosen, the page SHALL list the endpoint's rows in the endpoint's order, with its search box, sidebar filters and pager applied to those rows in the browser.
+
+- An option with `default: true` SHALL be chosen when the page opens, unless the address carries an `_order`.
+- An order by sort keys SHALL leave it. That includes a column header click in the table view.
+- When the endpoint fails, the page SHALL order the self-fetched list by the option's `order` and show its `failedNote`.
+- `selectSortOption(value)` SHALL choose an option by its value.
+
+#### Scenario: The page opens on urgency
+
+- **GIVEN** an option `urgency` with `default: true` and a source whose entries carry the case at `case`
+- **WHEN** the page opens
+- **THEN** it lists the cases in the endpoint's order, and the Sort section shows "Current order: Urgency"
+
+#### Scenario: Search and filters narrow the ranked rows
+
+- **GIVEN** the urgency rows are listed
+- **WHEN** the reader types a term or picks a status in the sidebar
+- **THEN** only the matching rows remain, in their ranked order, from page 1
+
+#### Scenario: A column header leaves the ranked order
+
+- **GIVEN** the urgency rows are listed in the table view
+- **WHEN** the reader clicks the Title header
+- **THEN** the list is the self-fetched one ordered by title
+
+#### Scenario: The endpoint fails
+
+- **WHEN** the urgency endpoint answers an error
+- **THEN** the list is the self-fetched one ordered by the option's `order`, with the `failedNote` above it
+
+### Requirement: A row field the source supplies reaches every order
+
+A source's `carry` fields SHALL be copied onto each of its rows. With `annotate: true` they SHALL also be copied onto the rows of every other order that share the row's `idPath` identity, unless that row already holds the field. A `cardLayout.headPill` naming such a field SHALL draw it.
+
+#### Scenario: A tier pill under Newest
+
+- **GIVEN** a source with `carry: ['deadlineTier']` and `annotate: true`, and a card layout whose head pill reads `deadlineTier`
+- **WHEN** the reader chooses Newest
+- **THEN** each card of a ranked case still shows its tier pill
+
+#### Scenario: Read only for the carried fields while the option is not chosen
+
+- **GIVEN** an annotating source with `annotateParams: { rows: 'ids' }`, on a page that does not open on its option
+- **WHEN** the page reads the source to annotate the other orders
+- **THEN** the request carries `rows=ids` beside the source's `params`, so the endpoint can answer ids and carried fields instead of whole rows
+- **AND WHEN** the reader then chooses the option
+- **THEN** the page reads the source again without `annotateParams`, lists none of the slim rows meanwhile, and drops a slim answer that lands after it
+
+### Requirement: The index page offers a board bound to the status field
+
+`CnIndexPage` SHALL accept `board` as a `viewMode` value, offered only
+when `config.viewModes` lists it. The board SHALL take its columns from
+the field named by `config.board.statusField`, using that field's enum
+values or its declared lifecycle states, in the order the schema
+declares. A status the schema hides SHALL NOT be a column. A page whose
+`board.statusField` names a field carrying neither an enum nor a
+lifecycle SHALL fail manifest validation, naming the page. Each column
+SHALL page its cards and SHALL label a count it cannot confirm as the
+loaded count. The default `viewMode` SHALL remain `table`, and a page
+listing neither new mode SHALL behave exactly as before.
+
+#### Scenario: The board renders the stages the schema declares
+
+- **GIVEN** a case schema whose `status` field declares five lifecycle states in order
+- **WHEN** a user switches the case list to the board
+- **THEN** five columns render in that order, each holding the cases in that state
+
+#### Scenario: A hidden status is not a column
+
+- **GIVEN** a status the schema marks hidden
+- **WHEN** the board renders
+- **THEN** no column exists for it
+
+#### Scenario: A field that cannot carry a board is refused at build time
+
+- **GIVEN** a page declaring `board.statusField` pointing at a free-text field
+- **WHEN** the manifest is validated
+- **THEN** validation fails and the message names the page and the field
+
+@e2e exclude manifest validation is a build-time check; covered by the manifest unit tests.
+
+### Requirement: Moving a card runs a transition and a refusal is shown
+
+Dropping a card in another column SHALL ask the host to run the
+transition from the card's current status to that column's status.
+`CnBoardView` SHALL NOT write the status field directly. A refused
+transition SHALL return the card to its column and SHALL render the
+refusal message the host returned. A card whose status changed since the
+board loaded SHALL be re-read and the move SHALL NOT be forced. Every
+column SHALL be reachable from the card menu as Move to, running the same
+transition.
+
+#### Scenario: A drag advances a case
+
+- **GIVEN** a case in "in behandeling" on a board
+- **WHEN** a handler drags it to "afgehandeld" and the transition is allowed
+- **THEN** the card sits in "afgehandeld" and the case records the transition
+
+#### Scenario: A guard refuses, and says why
+
+- **GIVEN** a case whose case type refuses a decision before the advice is filed
+- **WHEN** a handler drags it to "besluit genomen"
+- **THEN** the card returns to its column and the guard's own message is shown
+
+#### Scenario: The keyboard does what the mouse does
+
+- **GIVEN** a handler operating the board from the keyboard
+- **WHEN** they open a card menu and choose Move to "afgehandeld"
+- **THEN** the same transition runs and the same refusal path applies
+
+#### Scenario: Somebody else moved it first
+
+- **GIVEN** a board loaded before a colleague advanced the same case
+- **WHEN** the handler drops the card in a third column
+- **THEN** the row is re-read, the move is not forced, and the board shows the case where it now is
+
+### Requirement: A board groups into rows by a second field
+
+`config.board.swimlaneField` SHALL group the cards into rows while the
+columns remain the stages. With no `swimlaneField` the board SHALL render
+one row and no row headers. A card with no value for the field SHALL land
+in one named row and SHALL NOT be dropped. A row SHALL collapse, and
+SHALL stay collapsed while the user remains on the view.
+
+#### Scenario: A board split by afdeling
+
+- **GIVEN** a board with `swimlaneField` set to `afdeling` and three afdelingen in the result
+- **WHEN** the board renders
+- **THEN** three rows render, each with the same stage columns
+
+#### Scenario: Work with no afdeling is still visible
+
+- **GIVEN** four cases with no afdeling
+- **WHEN** the board renders
+- **THEN** they appear in one named row rather than disappearing
+
+### Requirement: The date axis shows overlapping work and hides nothing
+
+`CnIndexPage` SHALL accept `dateAxis` as a `viewMode` value, offered only
+when `config.viewModes` lists it. Rows carrying both
+`config.dateAxis.startField` and `endField` SHALL render on a time scale,
+one lane per `laneField` value, so overlaps are visible. Rows missing
+either date SHALL render in a visible unplanned lane. The view SHALL NOT
+reschedule anything. Every bar SHALL carry an accessible name and the
+view SHALL be operable from the keyboard.
+
+#### Scenario: Two hearings in one week, on one handler
+
+- **GIVEN** two cases with overlapping start and end dates on the same handler
+- **WHEN** the date axis renders with `laneField` set to the handler
+- **THEN** both bars render in that handler's lane and the overlap is visible
+
+#### Scenario: An undated case is not lost
+
+- **GIVEN** a case with a start date and no end date
+- **WHEN** the date axis renders
+- **THEN** it appears in the unplanned lane, named
+
+#### Scenario: Nothing is rescheduled from the view
+
+- **GIVEN** a user on the date axis
+- **WHEN** they drag a bar
+- **THEN** nothing moves and no date is written
+
+### Requirement: Each view mode keeps its own filter
+
+A filter a user sets while on one view mode SHALL NOT follow them to
+another view mode of the same view. The view's own criteria SHALL apply
+to every mode. Switching modes SHALL keep the view route in the address
+bar.
+
+#### Scenario: The board filter stays on the board
+
+- **GIVEN** a user who filters the board to one afdeling
+- **WHEN** they switch to the table
+- **THEN** the table shows the view's rows unfiltered by the afdeling they picked
+
+#### Scenario: The view's criteria apply everywhere
+
+- **GIVEN** a view whose criteria are "open cases in my team"
+- **WHEN** the user switches between table, board and date axis
+- **THEN** every mode shows only open cases in their team
+
+### Requirement: A column can show row actions as buttons
+
+A column with `widget: "actions"` SHALL show, on each row, the page's row actions named in `widgetProps.actions` that are
+visible for the row, as buttons in that order. A click SHALL run the action as its row menu entry does and SHALL NOT open
+the row. The column SHALL NOT sort.
+
+#### Scenario: The postvak
+
+- **GIVEN** row actions `link-case` ("Aan zaak koppelen") and `new-case` ("Nieuwe zaak") and a column
+  `{ key: "do", widget: "actions", widgetProps: { actions: ["link-case", "new-case"] } }`
+- **THEN** each message shows both buttons
+- **AND** clicking "Aan zaak koppelen" runs that action for the message
+
+### Requirement: A table can show its rows in sections by a field
+
+`CnDataTable` SHALL, when `rowGroups.field` is set and `reorderable` is off,
+render the rows in sections by the value of that field, each section opened by
+a head row spanning all columns. The head SHALL show the `titleField` (default
+`title`) and `descriptionField` (default `description`) of the record whose
+`keyField` (default `id`) equals the group value, and a meta line filled from
+`metaTemplate` with that record plus `{count}`. The records SHALL come from
+`rowGroups.groups`, else from one GET of `rowGroups.source.url` read at
+`source.path` (default `results`). Sections SHALL follow the order of the
+records, then groups no record describes (titled by their value), and the rows
+without a value SHALL come last under `ungroupedTitle`. Within a section the
+rows SHALL keep their order. `CnIndexPage` SHALL forward `config.rowGroups`.
+
+#### Scenario: Case types per package
+
+- **GIVEN** `rowGroups: { field: "package", source: { url: "/apps/x/api/packages" }, descriptionField: "summary", metaTemplate: "{count} types", ungroupedTitle: "Own" }`
+- **AND** the endpoint returns packages a and b, in that order
+- **AND** the rows hold two rows of b, one of a and one with an empty package
+- **WHEN** the table renders
+- **THEN** it shows a head "a" with a's summary and "1 types", then a's row
+- **AND** then a head "b" with "2 types" and b's two rows
+- **AND** last a head "Own" with the row without a package
+- @e2e exclude section ordering and head text, covered by `tests/utils/rowGroupSections.spec.js`
+
+#### Scenario: The source cannot be read
+
+- **GIVEN** `source.url` answers with an error
+- **WHEN** the table renders
+- **THEN** each section is titled by its raw group value and the rows still show
+- @e2e exclude failure path, covered by `tests/utils/rowGroupSections.spec.js`
+
+### Requirement: A member's status message reads as information
+
+The users source SHALL tone a member's day line as success when present, warning when absent (with or without an end date) and information otherwise.
+
+#### Scenario: Jamal is out in the field
+- GIVEN his status message is "Buiten"
+- THEN his Today pill is the information tone
+
+### Requirement: The users source filters from its table heads
+
+The `users` index source SHALL declare `headerFilters: true` and `searchFields` for `displayname[like]` (`nameLike`, name or function), `roles[like]` (`rolesLike`), `email[like]` (`emailLike`) and `today` (`today`, the picked values). A load with any of them SHALL narrow the members already read for the group without a new request; the total SHALL count what matches.
+
+#### Scenario: Rollen contains "teamleider"
+- GIVEN the Vergunningen members are read
+- WHEN the Rollen head filters on "teamleider"
+- THEN only Lars de Koning is listed, and no member is read again
+
+### Requirement: The users source pages, searches and sorts its members
+
+The `users` index source SHALL declare `pages: true`, `searchParam: "search"` and a `sortParam` giving `sortKey` / `sortOrder`. It SHALL read a group's members once and answer a load for the same group with another page, term or order from them without a request. The search SHALL match the name, function, roles and e-mail; `total` SHALL count the members that match.
+
+#### Scenario: A department of three, two per page
+- GIVEN the group Vergunningen with three members
+- WHEN the page loads with limit 2, offset 0, then offset 2
+- THEN the first page lists two members, the second one, and the total is 3, with one read of the group
+
+### Requirement: A member's row menu opens their profile and mails them
+
+The `users` index source SHALL declare row actions "Open profile", a link to `/u/<uid>`, and "Send email", a `mailto:` link shown only for a member with an e-mail address.
+
+#### Scenario: Sanne Bakker
+- GIVEN Sanne Bakker with s.bakker@zuiddrecht.nl in the Vergunningen list
+- WHEN her row menu opens
+- THEN it offers "Profiel openen" and "E-mail verzenden", both links
+
+### Requirement: A members list sorts on every column
+
+The users index source SHALL mark its Employee, Roles, E-mail and Today columns sortable.
+
+#### Scenario: Afdelingen
+- THEN every head draws a sort chevron and a click orders the members by that column
+
+### Requirement: A row offers the actions the record offers
+
+An index page SHALL render a row action menu holding the actions the host
+returns as available on that record for the calling user. The menu SHALL
+NOT offer an action the caller may not run, and SHALL NOT add an action
+the page has not declared. The refusal reason for a refused action SHALL
+be available on request. Actions SHALL arrive with the list rows in one
+call, and only the row whose menu is opened SHALL re-ask.
+
+#### Scenario: Forty cases processed without opening one
+
+- **GIVEN** a case list where the handler may assign, reject and close
+- **WHEN** they open a row menu
+- **THEN** those three actions are offered and run against that case without opening it
+
+#### Scenario: An action a guard refuses is not offered
+
+- **GIVEN** a case whose case type refuses a decision before advice is filed
+- **WHEN** the handler opens the row menu
+- **THEN** the decision action is absent, and its refusal reason is available on request
+
+#### Scenario: Ninety rows, one request
+
+- **GIVEN** a list page of ninety rows
+- **WHEN** it loads
+- **THEN** the available actions arrive with the rows in one call
+
+@e2e include Load a case list whose rows carry their allowed actions; open a row menu; assert the offered actions and that a guarded one is absent.
+
+### Requirement: A field is edited from the row
+
+An index page SHALL be able to open a quick edit over the list for the
+fields it names, rendering the same form widgets the detail page renders.
+A field the caller may not write SHALL NOT be editable. Saving SHALL
+replace that row in place and SHALL keep the list's scroll position. A
+save against a row another user has changed SHALL show both values and
+SHALL overwrite nothing.
+
+#### Scenario: One field, no round trip
+
+- **GIVEN** a handler triaging ninety cases who needs to set the afdeling
+- **WHEN** they quick edit that field from the row and save
+- **THEN** the row updates in place and the list keeps its position
+
+#### Scenario: A field you may not write
+
+- **GIVEN** a field the caller has read access to only
+- **WHEN** the quick edit opens
+- **THEN** the field renders read-only
+
+#### Scenario: Two handlers, one row
+
+- **GIVEN** a row a colleague changed after the list loaded
+- **WHEN** the handler saves a quick edit on it
+- **THEN** both values are shown, nothing is overwritten, and the handler chooses
+
+@e2e include Open a quick edit from a row, save one field, assert the row updated and the scroll position held.
+
+### Requirement: A row shows the state indicators the page declares
+
+An index page SHALL accept `rowIndicators`, each declaring a field, a
+condition, an icon and a text. Each indicator SHALL render with a text
+alternative and a tooltip, and SHALL NOT rely on colour alone. Beyond the
+declared cap, the remaining indicators SHALL move into the row menu. A
+page declaring no indicators SHALL render its rows as today.
+
+#### Scenario: Suspension, extension, hierarchy and a decision, at a glance
+
+- **GIVEN** a case list declaring those four indicators
+- **WHEN** a suspended case with a decision renders
+- **THEN** two icons appear on the row, each with its text alternative
+
+#### Scenario: Colour is never the only signal
+
+- **GIVEN** a user who cannot distinguish the indicator colours
+- **WHEN** the row renders
+- **THEN** every indicator is identifiable from its icon and its text alternative
+
+@e2e include Render a case list declaring four indicators; assert two icons on a suspended decided case and read each text alternative.
+
+### Requirement: The list sorts and colours on a priority it reads
+
+An index page SHALL render the derived priority a record carries as a
+chip, and SHALL offer it as a sort. The list SHALL NOT compute a
+priority. A record with no priority SHALL sort last under a descending
+priority sort and SHALL stay visible. The chip's colour SHALL come from
+the schema's own enum colour.
+
+#### Scenario: The queue sorts by what matters
+
+- **GIVEN** cases carrying a priority derived from impact and urgency
+- **WHEN** a handler sorts the list by priority, descending
+- **THEN** the highest priority cases are first and the chip shows the value
+
+#### Scenario: A case with no priority is not hidden
+
+- **GIVEN** a case with no priority value
+- **WHEN** the list is sorted by priority descending
+- **THEN** it appears at the end of the list
+
+#### Scenario: The list does not invent a priority
+
+- **GIVEN** a record whose priority field is absent from the response
+- **WHEN** the row renders
+- **THEN** no chip renders and no value is computed in the component
+
+@e2e include Sort a seeded queue by priority descending; assert the order and that a case with no priority is last and still visible.
+
+### Requirement: The page renders its lenses as tabs
+
+An index page SHALL be able to name saved views that render as tabs
+instead of as entries in the views control. A view SHALL appear as a tab
+or in the control, never in both. A lens whose criteria read the user's
+claimed teams and subjects SHALL narrow every list it applies to, and the
+claimed teams SHALL be a personal preference stored with the others.
+
+#### Scenario: All, mine and unassigned on one page
+
+- **GIVEN** a case list naming three views as tabs
+- **WHEN** the page renders
+- **THEN** three tabs render over one list, each with its own view criteria
+
+#### Scenario: A caseworker in three teams sees three teams
+
+- **GIVEN** a user who has claimed three teams
+- **WHEN** they open the lens narrowed to their teams
+- **THEN** the list holds the cases of all three and nothing else
+
+@e2e include Render a case list naming three views as tabs; click each; assert the tab strip, the views control and the rows.
+
+### Requirement: A record type has its own list page and a count
+
+The host SHALL be able to declare a list page and a navigation entry per
+record type, each carrying a count. The count SHALL come from the list's
+own count query and SHALL refresh when the list does. A count the page
+cannot confirm SHALL be absent rather than stale. These entries SHALL
+count against the app's navigation budget.
+
+#### Scenario: Thirty case types, thirty lists
+
+- **GIVEN** an app declaring a list page per case type
+- **WHEN** the navigation renders
+- **THEN** each type has an entry with its own list and a count
+
+#### Scenario: An unconfirmed count says nothing
+
+- **GIVEN** a list whose count query failed
+- **WHEN** the navigation renders
+- **THEN** the entry renders with no count, not with the previous one
+
+@e2e include Declare a list page per case type; assert an entry with a count, and no count at all when the count query fails.
+
+### Requirement: The repeated actions run from the keyboard and are discoverable
+
+The list SHALL offer keyboard shortcuts for moving between rows, opening
+a record, running its primary action, quick editing, selecting and
+running a bulk action. Every shortcut SHALL be listed in the command
+palette and reachable from a help key on the list, and SHALL be written
+into the component reference.
+
+#### Scenario: Sixty cases a day, from the keyboard
+
+- **GIVEN** a handler on a case list
+- **WHEN** they move down three rows, open the row menu and run the primary action, using only the keyboard
+- **THEN** each step works and focus stays where the user can see it
+
+#### Scenario: A shortcut nobody can find does not count
+
+- **GIVEN** a handler who has never used the list
+- **WHEN** they press the help key
+- **THEN** every shortcut the list offers is listed
+
+@e2e include Move down three rows, open the row menu and run the primary action with the keyboard only; press the help key and assert every shortcut is listed.
+
+## Complete Props Reference
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `title` | String | *required* | Page title |
+| `description` | String | `''` | Description below title |
+| `showTitle` | Boolean | `false` | Show inline page header (vs sidebar) |
+| `icon` | String | `''` | MDI icon name override |
+| `schema` | Object | `null` | JSON Schema for column/field generation |
+| `columns` | Array | `[]` | Manual column definitions (overrides schema) |
+| `objects` | Array | `[]` | Row/card data array |
+| `pagination` | Object | `null` | `{ page, pages, total, limit }` |
+| `loading` | Boolean | `false` | Shows loading indicator |
+| `selectable` | Boolean | `true` | Enable row/card selection |
+| `selectedIds` | Array | `[]` | Externally controlled selection |
+| `viewMode` | String | `'table'` | `'table'` or `'cards'` |
+| `sortKey` | String | `null` | Active sort column key |
+| `sortOrder` | String | `'asc'` | `'asc'` or `'desc'` |
+| `rowKey` | String | `'id'` | Unique row identifier property |
+| `excludeColumns` | Array | `[]` | Column keys to exclude |
+| `includeColumns` | Array | `null` | Column keys to include (whitelist) |
+| `columnOverrides` | Object | `{}` | Per-column config overrides |
+| `actions` | Array | `[]` | App-provided row action definitions |
+| `emptyText` | String | `'No items found'` | Text for empty state |
+| `rowClass` | Function | `null` | `(row) => string` for row CSS classes |
+| `addLabel` | String | `''` | Override Add button label |
+| `inlineActionCount` | Number | `2` | Max inline row action buttons |
+| `showMassImport` | Boolean | `true` | Show mass Import button |
+| `showMassExport` | Boolean | `true` | Show mass Export button |
+| `showMassCopy` | Boolean | `true` | Show mass Copy button |
+| `showMassDelete` | Boolean | `true` | Show mass Delete button |
+| `massActionNameField` | String | `'title'` | Property for item name display in dialogs |
+| `exportFormats` | Array | `[{ id: 'excel', label: 'Excel (.xlsx)' }, { id: 'csv', label: 'CSV (.csv)' }]` | Export format options |
+| `importOptions` | Array | `[]` | Import option definitions |
+| `showFormDialog` | Boolean | `true` | Enable built-in form dialog |
+| `useAdvancedFormDialog` | Boolean | `false` | Use CnAdvancedFormDialog instead of CnFormDialog |
+| `showEditAction` | Boolean | `true` | Show Edit row action |
+| `showCopyAction` | Boolean | `true` | Show Copy row action |
+| `showDeleteAction` | Boolean | `true` | Show Delete row action |
+| `excludeFields` | Array | `[]` | Field keys to exclude from form dialog |
+| `includeFields` | Array | `null` | Field keys to include in form (whitelist) |
+| `fieldOverrides` | Object | `{}` | Per-field config overrides for form dialog |
+| `showViewToggle` | Boolean | `true` | Show table/card view toggle |
+| `store` | Object | `null` | Pinia store for automatic save integration |
+| `objectType` | String | `''` | Object type slug for store integration |
+
+## Complete Events Reference
+
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `@add` | `void` | Add button clicked (backward compat, only if listener attached) |
+| `@create` | `object` (formData) | Form dialog create confirmed |
+| `@edit` | `object` (formData with id) | Form dialog edit confirmed |
+| `@delete` | `string` (item ID) | Single delete confirmed |
+| `@copy` | `{ id, newName }` | Single copy confirmed |
+| `@mass-delete` | `string[]` (IDs) | Mass delete confirmed |
+| `@mass-copy` | `object` ({ ids, pattern }) | Mass copy confirmed |
+| `@mass-export` | `object` ({ ids, format }) | Mass export confirmed |
+| `@mass-import` | `object` (import data) | Mass import confirmed |
+| `@refresh` | `void` | Refresh button clicked |
+| `@row-click` | `object` (row) | Table row or card clicked |
+| `@sort` | `{ key, order }` | Column sort changed |
+| `@page-changed` | `number` (page) | Pagination page changed |
+| `@page-size-changed` | `number` (size) | Pagination page size changed |
+| `@select` | `string[]` (IDs) | Selection changed |
+| `@action` | `{ action, row }` | Row action triggered |
+| `@view-mode-change` | `string` (mode) | View mode toggled |
+
+## Complete Slots Reference
+
+| Slot | Scope | Description |
+|------|-------|-------------|
+| `#form-dialog` | `{ item, schema, close }` | Replace entire form dialog |
+| `#delete-dialog` | `{ item, close }` | Replace entire delete dialog |
+| `#copy-dialog` | `{ item, close }` | Replace entire copy dialog |
+| `#form-fields` | `{ fields, formData, errors, updateField }` | Replace form content inside CnFormDialog |
+| `#import-fields` | `{ file }` | Extra fields in import dialog |
+| `#empty` | -- | Custom empty state content |
+| `#card` | `{ object, selected }` | Custom card template for card view |
+| `#row-actions` | `{ row }` | Custom row actions (replaces CnRowActions) |
+| `#column-{key}` | `{ row, value }` | Custom cell renderer for a specific column |
+| `#mass-actions` | `{ count, selectedIds }` | Extra mass action buttons |
+| `#action-items` | -- | Extra action bar overflow menu items |
+| `#header-actions` | -- | Extra header action buttons |
+
+## Sub-Components Used
+
+CnPageHeader, CnActionsBar, CnIcon, CnDataTable, CnCardGrid, CnPagination, CnRowActions, CnMassDeleteDialog, CnMassCopyDialog, CnMassExportDialog, CnMassImportDialog, CnDeleteDialog, CnCopyDialog, CnFormDialog, CnAdvancedFormDialog
+
+## Consumer App Usage Patterns
+
+**OpenRegister (RegistersIndex):** Uses `#form-fields` for custom form, `#action-items` for Import/View APIs/Warmup Cache, `#card` for RegisterSchemaCard, `#column-*` for 4 custom columns, `#row-actions` for 8 custom actions including Publish/Depublish/Download OAS. Disables all built-in row actions and mass actions. Uses `rowClass` for managed register borders. Calls `openFormDialog(row)` programmatically from custom Edit action.
+
+**Pipelinq (ContactList):** Minimal usage with `useListView` composable. Uses `@add` for navigation-based creation. Single `#column-client` slot for linked client name. Sort and pagination wired via composable.
+
+**Dossiq (CaseList):** Uses `@add` to open custom CaseCreateDialog. Multiple `#column-*` slots for case ID, case type name resolution, QuickStatusDropdown, and deadline countdown. Uses `rowClass` for overdue case red borders. Composable-driven with `defaultSort`.
+
+## Standards & References
+
+- **Vue 2 Options API** -- Component uses standard Options API pattern
+- **Nextcloud Vue** -- Leverages NcButton, NcLoadingIcon, NcEmptyContent from `@nextcloud/vue`
+- **Schema-driven** -- Uses `columnsFromSchema()`, `fieldsFromSchema()` from `src/utils/schema.js`
+- **CSS** -- `cn-index-page` prefix, Nextcloud CSS variables, styles in `src/css/index-page.css`
+- **Translation** -- All user-visible text configurable via props with English defaults
+- **WCAG AA** -- Table headers via CnDataTable, keyboard-accessible row actions via CnRowActions, dialog focus management inherited from Nextcloud Vue's NcDialog
+- **Two-phase dialog pattern** -- All dialogs follow confirm-then-result pattern per `dialog-system/spec.md`

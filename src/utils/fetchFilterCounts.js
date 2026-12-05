@@ -80,7 +80,7 @@ const OPERATOR_KEY = /\[[A-Za-z_]+\]$/
  *
  * @param {object} filter A filter map.
  * @return {boolean} True when any key ends in `[op]`.
- * @spec openspec/changes/screens-operator-key-lens-counts/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-screens-operator-key-lens-counts/specs/index-page/spec.md
  */
 export function hasOperatorKey(filter) {
 	if (!filter || typeof filter !== 'object' || Array.isArray(filter)) {
@@ -96,7 +96,7 @@ export function hasOperatorKey(filter) {
  *
  * @param {object} filter A filter map.
  * @return {boolean} True when the filter needs the list endpoint.
- * @spec openspec/changes/screens-operator-key-lens-counts/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-screens-operator-key-lens-counts/specs/index-page/spec.md
  */
 export function needsListEndpoint(filter) {
 	return hasListValue(filter) || hasNullTest(filter) || hasOperatorKey(filter)

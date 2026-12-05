@@ -142,7 +142,7 @@ export default {
 		/**
 		 * @return {object} The row paths.
 		 *
-		 * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+		 * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
 		 */
 		fields() {
 			return { id: 'id', title: 'title', meta: 'meta', status: 'status', link: 'url', kind: 'kind', revocable: 'revocable', ...(this.content.fields || {}) }
@@ -151,7 +151,7 @@ export default {
 		/**
 		 * @return {string} The list endpoint, '' without one.
 		 *
-		* @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+		* @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
 		 */
 		listUrl() {
 			const url = this.content.url
@@ -161,7 +161,7 @@ export default {
 		/**
 		 * @return {string} The revoke endpoint template, '' without one.
 		 *
-		 * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+		 * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
 		 */
 		revokeUrl() {
 			const revoke = this.content.revoke
@@ -169,28 +169,28 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+		 * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
 		 */
 		copyText() {
 			return this.tr(this.content.copyLabel) || t('nextcloud-vue', 'Copy link')
 		},
 
 		/**
-		 * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+		 * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
 		 */
 		revokeText() {
 			return this.tr(this.content.revokeLabel) || t('nextcloud-vue', 'Revoke')
 		},
 
 		/**
-		 * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+		 * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
 		 */
 		emptyText() {
 			return this.tr(this.content.emptyText) || t('nextcloud-vue', 'Nothing is shared outside the organisation.')
 		},
 
 		/**
-		 * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+		 * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
 		 */
 		listLabel() {
 			return this.tr(this.content.listLabel) || t('nextcloud-vue', 'Shares')
@@ -200,7 +200,7 @@ export default {
 		 * The rows as drawn.
 		 *
 		 * @return {Array<object>} The rows.
-		 * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+		 * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
 		 */
 		rows() {
 			const f = this.fields
@@ -226,7 +226,7 @@ export default {
 
 	watch: {
 		/**
-		* @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+		* @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
 		 */
 		listUrl() {
 			this.load()
@@ -241,7 +241,7 @@ export default {
 		/**
 		 * @param {unknown} key A manifest text.
 		 * @return {string} Its translation.
-		 * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+		 * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
 		 */
 		tr(key) {
 			return typeof key === 'string' && key !== '' ? this.cnTranslate(key) : ''
@@ -251,7 +251,7 @@ export default {
 		 * Read the shares.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+		 * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
 		 */
 		async load() {
 			if (!this.listUrl) {
@@ -274,7 +274,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+		 * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
 		 */
 		async copy(row) {
 			try {
@@ -291,7 +291,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-revoking-a-share-says-a-refusal-in-the-card
+		 * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-revoking-a-share-says-a-refusal-in-the-card
 		 */
 		async revoke(row) {
 			const action = {

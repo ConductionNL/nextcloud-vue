@@ -934,7 +934,7 @@ export default {
 		/**
 		 * All available columns from schema, with the page's column overrides.
 		 *
-		 * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-both-column-pickers-show-a-columns-override-label
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-column-overrides/specs/index-page/spec.md#requirement-both-column-pickers-show-a-columns-override-label
 		 */
 		allColumns() {
 			if (!this.schema) {

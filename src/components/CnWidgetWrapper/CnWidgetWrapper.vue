@@ -970,7 +970,7 @@ export default {
 		 * that sizes to its content shows them instead of collapsing to nothing.
 		 *
 		 * @return {object|null} A `min-height` style, or null for the other shapes.
-		 * @spec openspec/changes/widget-placeholder-row-variants/tasks.md#task-6
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-row-variants/tasks.md#task-6
 		 */
 		loadingMinHeight() {
 			const { shape, count } = this.resolvedPlaceholder

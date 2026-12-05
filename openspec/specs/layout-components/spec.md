@@ -114,8 +114,9 @@ A menu entry whose `count` is `{ register, schema, filter }` MUST be read again 
 Under the board look, when a brand is declared (`CnAppRoot` prop `brand`, else
 `manifest.nav.brand`), its `placement` is not `"nav"` and Nextcloud's `#header`
 exists, `CnAppRoot` SHALL render a `CnBrandBar` that places a block at the
-start of `#header`, before Nextcloud's own content. The block SHALL be 237px
-wide including a 1px by 28px divider at its end. The brand link SHALL have
+start of `#header`, before Nextcloud's own content. The block SHALL be a 237px
+brand link followed, 12px on, by a 1px by 28px divider (250px in all), as
+`dossiq/DqKop` draws it. The brand link SHALL have
 padding 0 6px, radius 8px and 10px between the emblem and the text, and be at
 least 48px high. The emblem SHALL be 34px high. The organisation (`caption`)
 SHALL be 13px above the app name (`name`), which SHALL be 18px at weight 700.
@@ -130,7 +131,7 @@ brand, `CnAppRoot` SHALL render exactly as before.
 
 - **GIVEN** an app under the board look that declares `nav.brand` with an emblem, a caption and a name and replaces the navigation through the `menu` slot
 - **WHEN** it renders in a page with a Nextcloud header
-- **THEN** the start of the header shows the 237px block with the emblem, the organisation and the app name
+- **THEN** the start of the header shows the block with the emblem, the organisation and the app name
 
 #### Scenario: Nextcloud re-renders its header
 
@@ -150,7 +151,13 @@ brand, `CnAppRoot` SHALL render exactly as before.
 - **WHEN** it renders
 - **THEN** the header is untouched and `CnAppNav` draws the brand block as before
 
-@e2e include Measure the block width (237px) and emblem height (34px) in the header against dossiq/DqKop.
+#### Scenario: The block's width
+
+- **GIVEN** the brand block in the header
+- **WHEN** it renders
+- **THEN** the brand link is 237px wide and the divider starts 12px after it
+
+@e2e include Measure the brand link width (237px), the divider 12px after it and emblem height (34px) in the header against dossiq/DqKop.
 
 ### Requirement: The navigation does not draw a brand block the header already draws
 
@@ -197,6 +204,37 @@ With placement `"nav"`, `CnAppNav` SHALL draw the block as before.
 - **GIVEN** the same page without `--thematiq-light-layout: 1`
 - **WHEN** the shell renders
 - **THEN** `CnBrandBar` draws the block in the header as before
+
+### Requirement: The board look names what the header search finds
+
+Under the board look, when the manifest declares `nav.searchPlaceholder` and
+Nextcloud's `#header` exists, `CnAppRoot` SHALL show the translated line as
+the text of the resting search field's label (`.unified-search-input__label`).
+The library SHALL change only that text: it SHALL NOT add, move or remove an
+element Nextcloud drew, and SHALL keep Nextcloud's text node where there is
+one. When Nextcloud re-renders the field, the line SHALL be shown again. On
+unmount Nextcloud's own line SHALL be restored. Without the board look,
+without the key, or without `#header`, the field SHALL keep Nextcloud's line.
+
+#### Scenario: dossiq's line
+
+- **GIVEN** dossiq under the board look with `nav.searchPlaceholder: "Search cases, documents or contacts"` and a Dutch translation "Zoek zaken, documenten of contacten"
+- **WHEN** a dossiq page renders for a Dutch user
+- **THEN** the top bar's search field reads "Zoek zaken, documenten of contacten"
+
+#### Scenario: Nextcloud re-renders the field
+
+- **GIVEN** the app's line on the field
+- **WHEN** Nextcloud replaces the field
+- **THEN** the new field shows the app's line again
+
+#### Scenario: Leaving the app
+
+- **GIVEN** the app's line on the field
+- **WHEN** the app root unmounts
+- **THEN** the field shows Nextcloud's own line
+
+@e2e exclude Jest drives a Nextcloud 34 header fixture (tests/components/CnHeaderSearchLabel.spec.js); the live check is the DqZaken top-bar pixel diff.
 
 ### Requirement: The navigation takes the board anatomy
 
@@ -280,8 +318,6 @@ in its actions bar.
 - **THEN** its background is `#e2611a`
 
 @e2e include Assert the square's size, colour and DOM position on an index, a detail and a settings page.
-
-## Requirements
 
 ### REQ-LC-004: CnPageHeader — Icon Slot Override and Sizing
 
