@@ -2,6 +2,7 @@
   CnTasksCard — Inline tasks card for detail pages.
 
   Displays up to 5 tasks with status indicators, assignee, and due date.
+  `source="flow-tasks"` reads OpenRegister's flow tasks by object.
   Integrates CnUserActionMenu on assignee names. Highlights overdue tasks.
   Wraps CnDetailCard for consistent styling.
 -->
@@ -61,6 +62,15 @@
 							<span v-else class="cn-tasks-card__unassigned">
 								{{ unassignedLabel }}
 							</span>
+							<button
+								v-if="canClaim(task)"
+								type="button"
+								class="cn-tasks-card__claim"
+								:disabled="claiming === task.id"
+								:data-testid="`cn-tasks-card-claim-${task.id}`"
+								@click="claim(task)">
+								{{ t('nextcloud-vue', 'Claim') }}
+							</button>
 
 							<!-- Due date -->
 							<span
@@ -76,11 +86,11 @@
 		</div>
 
 		<!-- Footer: "Show all" link -->
-		<template v-if="allTasks.length > maxDisplay" #footer>
+		<template v-if="totalTasks > maxDisplay" #footer>
 			<button
 				class="cn-tasks-card__show-all"
 				@click="$emit('show-all')">
-				{{ showAllLabel }} ({{ allTasks.length }})
+				{{ showAllLabel }} ({{ totalTasks }})
 			</button>
 		</template>
 	</CnDetailCard>
@@ -96,6 +106,7 @@ import CloseCircleOutline from 'vue-material-design-icons/CloseCircleOutline.vue
 import ProgressClock from 'vue-material-design-icons/ProgressClock.vue'
 import CnDetailCard from '../CnDetailCard/CnDetailCard.vue'
 import CnUserActionMenu from '../CnUserActionMenu/CnUserActionMenu.vue'
+import { useTaskInboxStore } from '../../composables/useTaskInboxStore.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { userLocale } from '../../utils/userLocale.js'
 
@@ -136,6 +147,17 @@ export default {
 	},
 
 	props: {
+		/**
+		 * Where the tasks come from: `vtodo` (default, the record's linked
+		 * Nextcloud tasks) or `flow-tasks` (OpenRegister's flow tasks of the
+		 * object: CMMN states, the server's `overdue`, the assignee as a user
+		 * id, a pooled task offering Claim when its `can` list allows it, and
+		 * the count from the server's total). The registry's `tasks`
+		 * integration uses `flow-tasks`.
+		 *
+		 * @type {'vtodo'|'flow-tasks'}
+		 */
+		source: { type: String, default: 'vtodo', validator: (v) => ['vtodo', 'flow-tasks'].includes(v) },
 		/** OpenRegister register ID */
 		registerId: {
 			type: String,
@@ -189,11 +211,18 @@ export default {
 		return {
 			CheckboxMarkedOutline: markRaw(CheckboxMarkedOutline),
 			allTasks: [],
+			total: 0,
+			claiming: '',
 			loading: false,
 		}
 	},
 
 	computed: {
+		/** @return {number} The server's total on the flow source, the row count otherwise. */
+		totalTasks() {
+			return this.source === 'flow-tasks' ? Math.max(this.total, this.allTasks.length) : this.allTasks.length
+		},
+
 		displayedTasks() {
 			// Sort by due date (soonest first), then limit
 			const sorted = [...this.allTasks].sort((a, b) => {
@@ -209,7 +238,7 @@ export default {
 		objectId: {
 			immediate: true,
 			handler(newId) {
-				if (newId && this.registerId && this.schemaId) {
+				if (newId && (this.source === 'flow-tasks' || (this.registerId && this.schemaId))) {
 					this.fetchTasks()
 				}
 			},
@@ -217,6 +246,7 @@ export default {
 	},
 
 	methods: {
+		t,
 		hasAssignee(task) {
 			return task.assignee && task.assignee.trim() !== ''
 		},
@@ -227,6 +257,9 @@ export default {
 		},
 
 		isOverdue(task) {
+			if (this.source === 'flow-tasks') {
+				return task.overdue === true
+			}
 			if (!task.dueDate || task.status === 'completed') {
 				return false
 			}
@@ -237,7 +270,55 @@ export default {
 			}
 		},
 
+		/**
+		 * Whether a row offers Claim: a pooled task (no assignee) whose `can` list holds it.
+		 *
+		 * @param {object} task The row.
+		 * @return {boolean} True when Claim is offered.
+		 */
+		canClaim(task) {
+			return this.source === 'flow-tasks' && !this.hasAssignee(task) && Array.isArray(task.can) && task.can.includes('claim')
+		},
+
+		/**
+		 * One flow task row in the card's shape.
+		 *
+		 * @param {object} row A row of `/api/flow-tasks`.
+		 * @return {object} The card row.
+		 */
+		fromFlowTask(row) {
+			return {
+				...row,
+				id: String(row.uuid || row.id || ''),
+				title: row.title || row.name || '',
+				status: String(row.state || '').toLowerCase(),
+				assignee: row.assignee || '',
+				dueDate: row.dueAt || null,
+				overdue: row.overdue === true,
+				can: Array.isArray(row.can) ? row.can : [],
+			}
+		},
+
+		/**
+		 * Claim a pooled task, then read the list again.
+		 *
+		 * @param {object} task The row.
+		 * @return {Promise<void>}
+		 */
+		async claim(task) {
+			this.claiming = task.id
+			try {
+				await useTaskInboxStore().runVerb(task.id, 'claim')
+				await this.fetchTasks()
+			} finally {
+				this.claiming = ''
+			}
+		},
+
 		async fetchTasks() {
+			if (this.source === 'flow-tasks') {
+				return this.fetchFlowTasks()
+			}
 			if (!this.registerId || !this.schemaId || !this.objectId) {
 				return
 			}
@@ -252,6 +333,30 @@ export default {
 			} catch (err) {
 				// eslint-disable-next-line no-console -- the failure is already handled; the console is the only channel a host app can read the detail on
 				console.error('CnTasksCard: Failed to fetch tasks', err)
+			} finally {
+				this.loading = false
+			}
+		},
+
+		/**
+		 * Read the flow tasks of the object; the badge and Show all read the total.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async fetchFlowTasks() {
+			if (!this.objectId) {
+				return
+			}
+			this.loading = true
+			try {
+				const { results, total } = await useTaskInboxStore().fetchFor({ objectUuid: this.objectId, scope: 'all' })
+				this.allTasks = results.map((row) => this.fromFlowTask(row))
+				this.total = total
+			} catch (err) {
+				// eslint-disable-next-line no-console -- the failure is already handled; the console is the only channel a host app can read the detail on
+				console.error('CnTasksCard: Failed to fetch flow tasks', err)
+				this.allTasks = []
+				this.total = 0
 			} finally {
 				this.loading = false
 			}
@@ -366,6 +471,15 @@ export default {
 .cn-tasks-card__unassigned {
 	font-style: italic;
 	color: var(--color-text-maxcontrast);
+}
+
+.cn-tasks-card__claim {
+	border: none;
+	background: none;
+	padding: 0;
+	color: var(--color-primary-element);
+	cursor: pointer;
+	font-size: inherit;
 }
 
 .cn-tasks-card__due-date {
