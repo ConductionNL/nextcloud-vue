@@ -4269,6 +4269,10 @@
     "All %n matching selected": [
       "%n overeenkomend geselecteerd",
       "Alle %n overeenkomende geselecteerd"
+    ],
+    "%n job running": [
+      "%n actie loopt",
+      "%n acties lopen"
     ]
   }
 }

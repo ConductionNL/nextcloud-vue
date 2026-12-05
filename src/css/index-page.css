@@ -814,3 +814,15 @@
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
 }
+
+/* "1 job running": a bulk job that keeps writing after its dialog closed. */
+.cn-index-page__jobs-running {
+	margin: 0 0 8px;
+	color: var(--color-text-maxcontrast);
+	font-size: var(--default-font-size);
+}
+
+.cn-index-page__jobs-running a {
+	color: var(--color-primary-element);
+	text-decoration: underline;
+}

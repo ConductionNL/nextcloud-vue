@@ -124,6 +124,27 @@ describe('CnBulkEditDialog: Change a field', () => {
 		expect(axios.post.mock.calls.map((c) => c[0])).not.toContain('/nc/apps/openregister/api/bulk-jobs/9/commit')
 	})
 
+	it('hands a job that still writes to the page when it closes, and only such a job', async () => {
+		const w = await dialog()
+		w.vm.rendered.listeners['update:modelValue']({ value: 'wonen' })
+		await w.get('[data-testid="cn-bulk-edit-preview"]').trigger('click')
+		await flushPromises()
+		await w.get('[data-testid="cn-bulk-edit-cancel"]').trigger('click')
+		expect(w.emitted('running')).toBeUndefined()
+
+		const running = { ...PREVIEWED, state: 'running', processed: 1 }
+		w.findComponent({ name: 'CnBulkJobProgress' }).vm.$emit('update:job', running)
+		await w.vm.$nextTick()
+		await w.get('[data-testid="cn-bulk-edit-cancel"]').trigger('click')
+		expect(w.emitted('running')).toEqual([[running]])
+
+		w.findComponent({ name: 'CnBulkJobProgress' }).vm.$emit('update:job', { ...running, state: 'completed' })
+		await w.vm.$nextTick()
+		await w.get('[data-testid="cn-bulk-edit-cancel"]').trigger('click')
+		expect(w.emitted('running')).toHaveLength(1)
+		expect(w.emitted('close')).toHaveLength(3)
+	})
+
 	it('sends null when the user chose to clear the field', async () => {
 		const w = await dialog()
 		w.vm.clear = true

@@ -25,7 +25,8 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name    | Payload | Description                                        |
-| ------- | ------- | -------------------------------------------------- |
-| `close` | —       | The dialog was closed.                             |
-| `done`  | —       | The job ran to its end. Payload: the finished job. |
+| Name      | Payload | Description                                                                        |
+| --------- | ------- | ---------------------------------------------------------------------------------- |
+| `close`   | —       | The dialog was closed.                                                             |
+| `done`    | —       | The job ran to its end. Payload: the finished job.                                 |
+| `running` | —       | The dialog closed over a job that is still writing. Payload: the job as last read. |
