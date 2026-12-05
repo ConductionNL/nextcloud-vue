@@ -1648,7 +1648,7 @@ export default {
 		 * right of the label row (`content.iconPlacement: "end"`), as the
 		 * DqDashboard tiles. Off without the board look and without an icon.
 		 *
-		 * @spec openspec/changes/screens-stat-tile-parity/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile-can-carry-its-icon-at-the-end
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile-can-carry-its-icon-at-the-end
 		 * @return {boolean}
 		 */
 		hasEndBadge() {
@@ -1691,7 +1691,7 @@ export default {
 		 * value colour comes from (`success`, `warning`, `error`), else
 		 * `primary`. A custom `valueColor` has no tone and reads as primary.
 		 *
-		 * @spec openspec/changes/screens-stat-tile-parity/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile-can-carry-its-icon-at-the-end
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile-can-carry-its-icon-at-the-end
 		 * @return {'primary'|'success'|'warning'|'error'}
 		 */
 		stateTone() {

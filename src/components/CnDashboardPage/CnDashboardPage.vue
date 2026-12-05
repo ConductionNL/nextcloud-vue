@@ -1897,7 +1897,7 @@ export default {
 		 * translated label where the greeting would be ("Customer contact ·
 		 * Wednesday 7 October 2026 · ...").
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-greet-the-reader
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-greet-the-reader
 		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-lead-with-a-label-or-the-date
 		 * @type {boolean|string|object}
 		 */
@@ -1914,7 +1914,7 @@ export default {
 		 * location, `href` a plain URL; `label` goes through the host
 		 * translate function. An entry without a label or a target is skipped.
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-a-switch-row-carries-the-view-switch-and-link-pills
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-switch-row-carries-the-view-switch-and-link-pills
 		 * @type {Array<object>}
 		 */
 		viewLinks: {
@@ -1927,7 +1927,7 @@ export default {
 		 * `config.showActionsMenu`). `false` removes it, for a board page
 		 * whose header carries only the buildiq square and the primary.
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-the-header-can-drop-the-page-actions-menu
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-header-can-drop-the-page-actions-menu
 		 * @type {boolean}
 		 */
 		showActionsMenu: {
@@ -3093,7 +3093,7 @@ export default {
 		 * The greeting for the time of day, with the reader's first (or
 		 * full) name when known, or '' when `greeting` is off.
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-greet-the-reader
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-greet-the-reader
 		 * @return {string}
 		 */
 		greetingLine() {
@@ -3128,7 +3128,7 @@ export default {
 		 * middle dot; with `greeting: "date"` the date leads, capitalised;
 		 * else the description alone, as before.
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-greet-the-reader
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-greet-the-reader
 		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-lead-with-a-label-or-the-date
 		 * @return {string}
 		 */
@@ -3198,7 +3198,7 @@ export default {
 		 * Whether the page's view switch sits on the switch row under the
 		 * header (board look) rather than among the header actions.
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-a-switch-row-carries-the-view-switch-and-link-pills
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-switch-row-carries-the-view-switch-and-link-pills
 		 * @return {boolean}
 		 */
 		switchInRow() {
@@ -3210,7 +3210,7 @@ export default {
 		 * anchor for an href, the label translated. Entries without a label
 		 * or a target are dropped.
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-a-switch-row-carries-the-view-switch-and-link-pills
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-switch-row-carries-the-view-switch-and-link-pills
 		 * @return {Array<{key: string, tag: string, attrs: object, label: string, icon: string}>}
 		 */
 		resolvedViewLinks() {
