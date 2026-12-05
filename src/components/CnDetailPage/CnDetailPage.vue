@@ -3749,7 +3749,7 @@ export default {
 		 * is translated on its own, and `zero` (when given) is used for none.
 		 *
 		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
-		 * @spec openspec/changes/header-meta-plural/specs/detail-page/spec.md#requirement-a-header-line-can-name-a-count-in-the-singular-or-the-plural
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-header-line-can-name-a-count-in-the-singular-or-the-plural
 		 */
 		headerMeta: {
 			type: [String, Object],
@@ -4290,7 +4290,7 @@ export default {
 		 * while that count is missing.
 		 *
 		 * @return {string|null} The untranslated template, or null.
-		 * @spec openspec/changes/header-meta-plural/specs/detail-page/spec.md#requirement-a-header-line-can-name-a-count-in-the-singular-or-the-plural
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-header-line-can-name-a-count-in-the-singular-or-the-plural
 		 */
 		headerMetaForm() {
 			const record = this.resolvedObject || {}

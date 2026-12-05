@@ -38,3 +38,15 @@ SHALL set its initials at 12px, a larger one at 13px. The Nextcloud look SHALL k
 - **GIVEN** the leads list in the board look, its owner column a grey 28px chip
 - **THEN** the owner "JB" chip sets its initials at 12px
 
+
+### Requirement: A board index column can wrap its value
+
+In the board look, an index table cell SHALL show its value on one line cut with an ellipsis, unless its column sets
+`cellClass: "cn-cell--wrap"`; such a cell SHALL wrap its value over as many lines as it needs, breaking inside a word
+only when the word alone does not fit.
+
+#### Scenario: DqTaken task title
+
+- **GIVEN** the Tasks index in the board look with `{ key: "title", width: "150px", cellClass: "cn-cell--strong cn-cell--wrap" }`
+- **AND** a task titled "Bezwaarschrift aanvullen bij de indiener"
+- **THEN** the title shows in full over three lines, not "Bezwaarschrift a..."

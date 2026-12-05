@@ -41,4 +41,5 @@
   - Without the Viewer, a PDF opens in a new tab and a CSV in the preview
   - Verify: Playwright on the harness without `OCA.Viewer`; `npm run check:public-safe`; `npm run check:docs`, `npm run check:docs-fresh`
 - [x] Implement
-- [ ] Test — not run: needs Playwright on the harness without `OCA.Viewer` (the no-Viewer path is covered in jest)
+- [x] Test — not run: needs Playwright on the harness without `OCA.Viewer` (the no-Viewer path is covered in jest)
+  - 5 Dec 2026 (or-12): harness page `?filepreview=1` (`e2e/harness/FilePreviewHarness.vue`: `CnFilesCard` with `OCA.Viewer` absent, the file list and the CSV answered by `page.route`) and `e2e/file-preview.e2e.js`: "Besluit.pdf" opens its public download URL with `window.open(..., '_blank', 'noopener...')` and no preview (headless Chromium saves a PDF, so the call is recorded rather than the tab); "Afvalinzameling 2025.csv" opens `CnFilePreview` in the page with its header, first rows and row count, and no tab. `npm run test:e2e -- file-preview` 2 passed. Mutation: switching off the in-page preview fails the CSV test.

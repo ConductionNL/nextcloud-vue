@@ -368,6 +368,7 @@ export {
 	CnSettingsPage,
 	CnSettingsSection,
 	CnSetupWizard,
+	CnSharedWithMeWidget,
 	CnShareList,
 	CnShippedConfigurationSection,
 	CnSignatureCapture,

@@ -2127,7 +2127,7 @@ function boundsAsRanges(params) {
  *
  * @param {object} vm The index page.
  * @return {boolean}
- * @spec openspec/changes/tasks-source-sorts-on-server/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
+ * @spec openspec/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
  */
 function namedSourceSorts(vm) {
 	return Boolean(vm.isNamedSource && vm.namedSource
@@ -10126,7 +10126,7 @@ export default {
 		 * through the app's translate. A tab without one (an "All" tab) adds no
 		 * chip. The chip carries the tab's index so removing it can deselect it.
 		 *
-		 * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
 		 * @return {Array<{key: string, label: string, quickFilterIndex: number}>}
 		 */
 		quickFilterActiveChips() {
@@ -10147,7 +10147,7 @@ export default {
 		 * and that no reference column resolves already: one spec each, with the
 		 * referenced register and schema off the page schema's `$ref`.
 		 *
-		 * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
 		 * @return {Array<{key: string, labelField: string, register: string, schema: string}>}
 		 */
 		activeFilterRefSpecs() {
@@ -14190,7 +14190,7 @@ export default {
 		 *
 		 * @param {number} index The tab index the chip stands for.
 		 * @return {void}
-		 * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
 		 */
 		deselectQuickFilterChip(index) {
 			if (this.quickFilterMultiple) {
@@ -14218,7 +14218,7 @@ export default {
 		 * @param {string} key The filter key.
 		 * @param {unknown} value One value of that filter.
 		 * @return {string} The label.
-		 * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
 		 * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-page-names-its-filters
 		 */
 		/**
