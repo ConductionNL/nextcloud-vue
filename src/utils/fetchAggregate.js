@@ -11,6 +11,7 @@
  * @module utils/fetchAggregate
  */
 
+import { getAggregation } from './batchedAggregation.js'
 import { resolveFilterTokens } from './resolveFilterTokens.js'
 
 /**
@@ -111,7 +112,7 @@ export async function fetchAggregateValue(source, ctx) {
 		params.field = s.field
 	}
 	flattenAggFilter(params, s.filter || {}, ctx)
-	const res = await axios.get(url, { params })
+	const res = await getAggregation(axios, url, { kind: 'value', register: s.register, schema: s.schema }, params)
 	return (res && res.data && res.data.value !== undefined) ? res.data.value : null
 }
 
@@ -144,7 +145,7 @@ export async function fetchGroupedCounts(source, ctx) {
 	)
 	const params = { groupBy: s.groupBy, metric: 'count' }
 	flattenAggFilter(params, s.filter || {}, ctx)
-	const res = await axios.get(url, { params })
+	const res = await getAggregation(axios, url, { kind: 'grouped', register: s.register, schema: s.schema }, params)
 	const groups = (res && res.data && Array.isArray(res.data.groups)) ? res.data.groups : []
 	return groups
 		.filter((g) => g && g.key !== null && g.key !== undefined && g.key !== '')

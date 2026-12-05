@@ -219,6 +219,7 @@ import AccountSearch from 'vue-material-design-icons/AccountSearch.vue'
 import CnResourceSelect from '../CnResourceSelect/CnResourceSelect.vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
+import { getAggregation } from '../../utils/batchedAggregation.js'
 import { sharedListTotal } from '../../utils/batchedListCount.js'
 import { quarterKey } from '../../utils/periodOptions.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
@@ -977,7 +978,7 @@ export default {
 						params[`filter[${k}]`] = v
 					}
 				}
-				const res = await axios.get(url, { params })
+				const res = await getAggregation(axios, url, { kind: 'grouped', register: src.register, schema: src.schema }, params)
 				const groups = (res && res.data && res.data.groups) || []
 				this.fetchedOptions = groups
 					.filter((g) => g.key !== null && g.key !== undefined && g.key !== '')
