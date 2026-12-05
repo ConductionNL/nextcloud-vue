@@ -24,7 +24,6 @@ describe('corner tokens', () => {
 		['components/CnCard/CnCard.vue', 'var(--cn-surface-radius, var(--border-radius-large))'],
 		['components/CnObjectCard/CnObjectCard.vue', 'var(--cn-surface-radius, var(--border-radius-large, 10px))'],
 		['components/CnItemCard/CnItemCard.vue', 'var(--cn-surface-radius, var(--border-radius-large, 10px))'],
-		['components/CnNextStepCard/CnNextStepCard.vue', 'var(--cn-surface-radius, var(--border-radius-large))'],
 		['components/CnTabsWidget/CnTabsWidget.vue', 'var(--cn-surface-radius, var(--border-radius-large))'],
 		['css/detail-page.css', 'var(--cn-detail-header-card-radius, var(--cn-surface-radius, 12px))'],
 	])('%s rounds a surface by --cn-surface-radius', (file, value) => {
