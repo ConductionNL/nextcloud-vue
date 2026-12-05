@@ -7483,7 +7483,7 @@ export default {
 		 * Read the layout leaf once the record has loaded and again when the
 		 * record changes (runtime-detail-layout D1).
 		 *
-		 * @spec openspec/changes/runtime-detail-layout/specs/detail-page/spec.md#requirement-a-detail-page-asks-its-layout-leaf-and-merges-the-answer
+		 * @spec openspec/specs/detail-page-layout-provider/spec.md#requirement-a-detail-page-asks-its-layout-leaf-and-merges-the-answer
 		 */
 		layoutLeafReadKey: {
 			immediate: true,
