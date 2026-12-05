@@ -19,4 +19,5 @@ In the board look, a side card row's pill and the date after it SHALL stand 8px 
 
 #### Scenario: DqOrganisatie Lopende zaken
 
+- **GIVEN** the board look and an open case row in the side card Lopende zaken
 - **THEN** "Besluit" and "termijn 20 okt" are 8px apart
