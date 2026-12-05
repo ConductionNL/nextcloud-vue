@@ -160,3 +160,13 @@ Text without tokens SHALL be shown as configured.
 - **GIVEN** a ticket page with `editEyebrow: "Edit · {reference}"` and `editSubtitle: "{reference} · {ticketType}"`
 - **WHEN** the agent opens Bewerken on ticket PQ-2026-0417, a request
 - **THEN** the form reads "Bewerken · PQ-2026-0417" over its title and "PQ-2026-0417 · Verzoek" under it
+
+### Requirement: A detail page's edit form can carry a subtitle
+
+CnDetailPage SHALL hand its record edit form the configured `editSubtitle`, translated by the host, as the dialog's
+subtitle, and SHALL hand it no subtitle when none is configured.
+
+#### Scenario: DqZaakDialogen Zaak bewerken
+
+- **WHEN** a page configures `editSubtitle` and the user opens Edit
+- **THEN** the edit dialog shows that line, translated, under its title
