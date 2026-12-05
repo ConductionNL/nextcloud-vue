@@ -115,3 +115,12 @@ A table cell with `cellClass: "cn-cell--wrap"` that renders the avatar widget SH
 - **GIVEN** a Name column with `widget: "avatar"`, a `secondary` address and `cellClass: "cn-cell--wrap"`, 250px wide
 - **WHEN** the address is "Oosthavenweg 12, Zuiddrecht"
 - **THEN** the address SHALL read in full over two lines
+
+### Requirement: an empty cell can read a label of its own
+
+A table column with `emptyLabel` MUST show that label, translated, as plain text in a cell without a value, and MUST leave a cell with a value to its renderer.
+
+#### Scenario: Besluiten tot
+- GIVEN the Afdelingshoofd mandate without a ceiling, and the column `{ key: "terms.plafond", format: currency, emptyLabel: "Unlimited" }`
+- THEN its cell reads "Onbeperkt"
+- AND the Behandelaar row reads "€ 5.000"
