@@ -482,7 +482,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    own margin rules win over the field's, so the raised label rose over what
    stood above (DqZaakLocatie "Locatie toevoegen", DqZaakSamenwerken). The
    select makes the label's room instead.
-   @spec openspec/changes/board-dialog-select-label-room/specs/board-dialog-select-label-room/spec.md#requirement-a-board-dialog-select-makes-room-for-its-raised-label */
+   @spec openspec/specs/board-dialog-select-label-room/spec.md#requirement-a-board-dialog-select-makes-room-for-its-raised-label */
 .cn-dialog-board .dialog__content .v-select:has(.input-field__label) {
 	margin-block-start: 21px;
 }
