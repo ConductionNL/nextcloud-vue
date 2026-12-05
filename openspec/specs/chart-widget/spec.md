@@ -40,3 +40,13 @@ key missing from an `_ids` read, and every key of a failed list read, SHALL be r
 - WHEN the chart loads with three group keys
 - THEN one `GET objects/{register}/ticketCategory?key[]=...` request is sent and no `ticketCategory/<key>` read
 - AND each group shows the matching category's name, or its raw key when no category has it
+
+### Requirement: A chart canvas does not scroll
+
+The chart widget's canvas box SHALL NOT be a scroll region, and the drawn chart SHALL end inside the box.
+
+#### Scenario: Three report charts
+
+- **GIVEN** a bar, a line and a donut chart with a fixed height in a 518px card
+- **WHEN** they render
+- **THEN** no canvas box is a scroll region, none draws a scrollbar, and each drawn chart ends inside its box
