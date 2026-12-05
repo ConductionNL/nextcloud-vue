@@ -861,6 +861,7 @@
 								:forceMenu="true"
 								container="body"
 								:data-testid="`cn-dashboard-page-date-chip-${item.widgetId}`"
+								:ariaLabel="dateChipName(dashboardRangeChipLabel)"
 								class="cn-dashboard-page__date-chip-trigger">
 								<template #icon>
 									<span class="cn-dashboard-page__date-chip" :title="dateChipTitle">
@@ -934,6 +935,7 @@
 								:forceMenu="true"
 								container="body"
 								:data-testid="`cn-dashboard-page-date-chip-${item.widgetId}`"
+								:ariaLabel="dateChipName(formatChartDateRange(item) || dashboardRangeChipLabel)"
 								class="cn-dashboard-page__date-chip-trigger">
 								<template #icon>
 									<span class="cn-dashboard-page__date-chip" :title="dateChipTitle">
@@ -1142,6 +1144,7 @@
 								:forceMenu="true"
 								container="body"
 								:data-testid="`cn-dashboard-page-date-chip-${item.widgetId}`"
+								:ariaLabel="dateChipName(dashboardRangeChipLabel)"
 								class="cn-dashboard-page__date-chip-trigger">
 								<template #icon>
 									<span class="cn-dashboard-page__date-chip" :title="dateChipTitle">
@@ -4429,6 +4432,17 @@ export default {
 			 * layout item descriptor.
 			 */
 			this.$emit('widget-request-feature', item)
+		},
+
+		/**
+		 * The date chip's accessible name: what it does plus the range it
+		 * shows, so a speech user can say the visible text (WCAG 2.5.3).
+		 *
+		 * @param {string} shown The range text the chip shows.
+		 * @return {string} For example `"Change date range: All"`.
+		 */
+		dateChipName(shown) {
+			return shown ? `${this.dateChipTitle}: ${shown}` : this.dateChipTitle
 		},
 
 		/**
