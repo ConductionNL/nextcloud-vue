@@ -237,7 +237,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    A note under the checkbox lines up with its label through
    --cn-dialog-check-label-inset (the 20px box and the gap). A radio sits the
    same way (PqAanvraagOmzetten "Klant", 7px in on live).
-   @spec openspec/changes/board-dialog-radio-flush/specs/board-dialog-radio-flush/spec.md */
+   @spec openspec/specs/board-dialog-radio-flush/spec.md */
 .cn-dialog-board {
 	--cn-dialog-check-label-inset: 30px;
 }
