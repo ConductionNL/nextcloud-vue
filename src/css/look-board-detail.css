@@ -388,7 +388,7 @@
    label. Live it was Nextcloud's 34px tertiary button, 15px bold in the
    primary colour. The theme tokens carry the weight and radius past the
    nldesign theme's `!important`; the follower count takes the same pill.
-   @spec openspec/changes/board-follow-pill/specs/board-follow-pill/spec.md#requirement-the-board-follow-control-is-a-pill */
+   @spec openspec/specs/board-follow-pill/spec.md#requirement-the-board-follow-control-is-a-pill */
 /* The control is a tertiary NcButton; a theme may point --color-main-text at
    its button ink on a tertiary itself (thematiq draws the zuiddrecht primary),
    so the wrapper hands that ink the main text.
