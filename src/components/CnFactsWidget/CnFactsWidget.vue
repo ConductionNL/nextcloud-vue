@@ -1005,7 +1005,7 @@ export default {
 		 * page's object sidebar and is null without one.
 		 *
 		 * @return {{label: string, icon: string, to?: object, href?: string, sidebarTab?: string}|null}
-		 * @spec openspec/changes/facts-link-opens-sidebar-tab/specs/record-widgets/spec.md#requirement-a-facts-link-can-open-a-sidebar-tab
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-link-can-open-a-sidebar-tab
 		 * @spec openspec/changes/facts-route-link-icon/specs/facts-widget/spec.md#requirement-a-route-link-keeps-its-icon
 		 */
 		link() {
@@ -1282,7 +1282,7 @@ export default {
 		 *
 		 * @param {string} tab The sidebar tab id.
 		 * @return {void}
-		 * @spec openspec/changes/facts-link-opens-sidebar-tab/specs/record-widgets/spec.md#requirement-a-facts-link-can-open-a-sidebar-tab
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-link-can-open-a-sidebar-tab
 		 */
 		openSidebarTab(tab) {
 			this.objectSidebarState.open = true
