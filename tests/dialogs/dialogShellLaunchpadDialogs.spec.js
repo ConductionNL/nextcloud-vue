@@ -12,11 +12,11 @@
 const fs = require('fs')
 const path = require('path')
 
-const template = (file) => {
+function template(file) {
 	const text = fs.readFileSync(path.join(__dirname, '../../src/dialogs', file), 'utf8')
 	return text.slice(0, text.indexOf('<script')).replace(/<!--[\s\S]*?-->/g, '')
 }
-const footer = (file) => {
+function footer(file) {
 	const tpl = template(file)
 	return tpl.slice(tpl.indexOf('<template #actions>'))
 }

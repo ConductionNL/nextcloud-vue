@@ -183,8 +183,8 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcSelect, NcTextField } from '@nextcloud/vue'
-import CnDialog from '../components/CnDialog/CnDialog.vue'
 import Close from 'vue-material-design-icons/Close.vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 
 let titleIdCounter = 0
 let ruleIdCounter = 0
