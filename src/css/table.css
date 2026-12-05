@@ -230,7 +230,7 @@
 /* The avatar widget sets its own one line on its name and secondary line, so a
    wrapping column still cut an address under a name ("Oosthavenweg 12,
    Zuid...", DqContacten). In a wrapping cell they wrap with it.
-   @spec openspec/changes/avatar-cell-wraps/specs/data-table/spec.md#requirement-an-avatar-cell-in-a-wrapping-column-wraps-its-name-and-secondary-line */
+   @spec openspec/specs/data-table/spec.md#requirement-an-avatar-cell-in-a-wrapping-column-wraps-its-name-and-secondary-line */
 .cn-data-table td.cn-cell--wrap .cn-cell-renderer__avatar-name,
 .cn-data-table td.cn-cell--wrap .cn-cell-renderer__avatar-secondary {
 	overflow: visible;
