@@ -14,7 +14,7 @@ import { stubs } from '../support/formPageHarness.js'
 
 jest.mock('@nextcloud/auth', () => ({ getCurrentUser: jest.fn(() => ({ uid: 'koper', displayName: 'Kim Koper' })) }))
 
-const flush = async () => {
+async function flush() {
 	for (let i = 0; i < 4; i++) {
 		await new Promise((resolve) => setTimeout(resolve, 0))
 	}
