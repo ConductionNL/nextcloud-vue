@@ -5,7 +5,7 @@
  * Comments in the files browser: off unless the host asks, a row action and a
  * count when it does, and no action on an instance without comments.
  *
- * @spec openspec/changes/file-comments-in-the-files-browser/specs/files-browser/spec.md
+ * @spec openspec/specs/files-browser/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnFilesBrowser from '../../src/components/CnFilesBrowser/CnFilesBrowser.vue'
