@@ -89,6 +89,14 @@ function ajvErrorToString(err) {
 const LIBRARY_BUILT_IN_WIDGET_KEYS = new Set(LIBRARY_WIDGET_KEYS)
 
 /**
+ * Required fields of a `connectors[]` entry (REQ-DIC-002). Mirrors the schema's
+ * `required` list; tests/utils/validateManifest.connectors.spec.js holds the two equal.
+ *
+ * @type {string[]}
+ */
+export const CONNECTOR_REQUIRED_FIELDS = ['id', 'category', 'subCategory', 'adapterClass', 'label', 'icon', 'authModes', 'capabilities', 'rateLimits', 'pollingMode', 'schemaDiscovery', 'documentationUrl']
+
+/**
  * Closed enum of valid chart `valueAxisBaseline` values — mirrors
  * `CnChartWidget`'s own prop validator. Checked post-schema because the key
  * sits inside the free-form widget `props` / `content` bag.
@@ -171,6 +179,30 @@ export function validateManifestV2(manifest) {
 					errors.push(`pages[${index}]/id: "${page.id}" must be unique within pages[]`)
 				} else {
 					seenIds.add(page.id)
+				}
+			}
+		})
+	}
+
+	// 1a. connectors[] (REQ-DIC-002): name the entry by its id when a required field is missing; ids are unique.
+	if (Array.isArray(clone.connectors)) {
+		const required = CONNECTOR_REQUIRED_FIELDS
+		const seenConnectorIds = new Set()
+		clone.connectors.forEach((entry, index) => {
+			if (!entry || typeof entry !== 'object') {
+				return
+			}
+			const name = typeof entry.id === 'string' && entry.id !== '' ? entry.id : String(index)
+			for (const field of required) {
+				if (!(field in entry)) {
+					errors.push(`connectors[${name}]: missing required field "${field}"`)
+				}
+			}
+			if (typeof entry.id === 'string') {
+				if (seenConnectorIds.has(entry.id)) {
+					errors.push(`connectors[${index}]/id: "${entry.id}" must be unique within connectors[]`)
+				} else {
+					seenConnectorIds.add(entry.id)
 				}
 			}
 		})
