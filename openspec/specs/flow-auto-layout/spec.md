@@ -102,3 +102,22 @@ locked graph, undoable and marked dirty on an editable one.
 - **THEN** the graph is unchanged and a lifecycle refusal is raised
 - @e2e exclude covered by unit tests over the `pushUndo()` gate; no e2e
   harness in this package
+
+### Requirement: The flow layout helpers are exported from the package root
+
+`layoutFlowNodes`, `needsFullLayout`, `placeLooseNodes`, `readNodePoint`,
+`FLOW_LAYOUT_COLUMN_WIDTH`, `FLOW_LAYOUT_ROW_HEIGHT`, `FLOW_LAYOUT_MARGIN`
+and `FLOW_LAYOUT_TOP` SHALL be exported from `@conduction/nextcloud-vue`'s
+root entry and from its composables barrel.
+
+#### Scenario: stackiq lays out an assistant's draft
+
+- GIVEN stackiq's architecture view editor imports `layoutFlowNodes` and `needsFullLayout` from `@conduction/nextcloud-vue`
+- WHEN an assistant-drafted view without positions opens
+- THEN the nodes are placed in layers, and no import names a source path
+
+#### Scenario: A refactor that drops a helper fails here
+
+- GIVEN a change that stops re-exporting `layoutFlowNodes`
+- WHEN the test suite runs
+- THEN the packaging test fails naming the missing export
