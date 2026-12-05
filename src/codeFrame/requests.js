@@ -10,7 +10,7 @@
  * The frame asks, the page decides (sandboxed-code-frame, design D6): what a
  * checked `navigate`, `notice` or `setField` request from a code frame may do.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-frame-asks-the-page-decides
+ * @spec openspec/specs/code-frame/spec.md#requirement-the-frame-asks-the-page-decides
  */
 
 /** The longest notice a frame may show. */
@@ -69,7 +69,7 @@ function matchesType(value, property) {
  * @param {string} options.refusedText The sentence for a refused write.
  * @param {() => number} [options.now] The clock, for the notice rate.
  * @return {(message: object) => Promise<string>} Handles a request; resolves to what happened.
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-frame-asks-the-page-decides
+ * @spec openspec/specs/code-frame/spec.md#requirement-the-frame-asks-the-page-decides
  */
 export function createCodeFrameRequestHandler(options) {
 	const now = options.now || (() => Date.now())

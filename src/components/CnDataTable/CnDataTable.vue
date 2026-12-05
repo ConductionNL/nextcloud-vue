@@ -3014,7 +3014,7 @@ export default {
 		 * Whether an `expression` column's answer for this row is an error
 		 * (thrown, timed out, no evaluator): the cell shows the marker.
 		 *
-		 * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+		 * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
 		 * @param {object} row The row.
 		 * @param {object} col The column.
 		 * @return {boolean} True when the cell failed.
@@ -3033,7 +3033,7 @@ export default {
 		 * expression runs in the page; without an evaluator every cell shows
 		 * the marker. A table without expression columns sends nothing.
 		 *
-		 * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+		 * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
 		 * @return {Promise<void>}
 		 */
 		async loadExpressions() {

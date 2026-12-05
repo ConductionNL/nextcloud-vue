@@ -5,7 +5,7 @@
  * A custom page with `config.code` and a `code-frame` widget mount the frame
  * with the declared inputs.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-a-code-page-or-code-widget-renders-in-a-fixed-sandbox
+ * @spec openspec/specs/code-frame/spec.md#requirement-a-code-page-or-code-widget-renders-in-a-fixed-sandbox
  */
 import { mount } from '@vue/test-utils'
 import CnCodeFrame from '../../src/components/CnCodeFrame/CnCodeFrame.vue'

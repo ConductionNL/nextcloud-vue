@@ -5,7 +5,7 @@
  * A setField from the frame writes the record the page shows, through the
  * page's saveObject; a refused write shows "You cannot change this record.".
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-frame-asks-the-page-decides
+ * @spec openspec/specs/code-frame/spec.md#requirement-the-frame-asks-the-page-decides
  */
 import { mount } from '@vue/test-utils'
 import CnCodeFrame from '../../src/components/CnCodeFrame/CnCodeFrame.vue'

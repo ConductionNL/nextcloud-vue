@@ -16,7 +16,7 @@
  * check is dropped. A message from any origin other than `"null"` means the
  * frame is not sandboxed as expected, and the caller removes the frame.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
+ * @spec openspec/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
  */
 
 /** The protocol version the page announces in `connect`. */
@@ -110,7 +110,7 @@ function utf8Length(text) {
  * @param {string} expected.channel This mount's channel id.
  * @param {'code'|'evaluator'} [expected.kind] The frame kind; default `code`.
  * @return {{ok: true, message: object}|{ok: false, reason: string, removeFrame: boolean}} The verdict.
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
+ * @spec openspec/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
  */
 export function checkCodeFrameMessage(event, expected) {
 	const refuse = (reason, removeFrame = false) => ({ ok: false, reason, removeFrame })
@@ -160,7 +160,7 @@ function jsonCopy(value) {
  * @param {string} channel This mount's channel id.
  * @param {object} [theme] The theme values the frame may use (design D8).
  * @return {{type: 'connect', channel: string, protocol: number, theme: object}} The message.
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
+ * @spec openspec/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
  */
 export function codeFrameConnectMessage(channel, theme = {}) {
 	return { type: 'connect', channel, protocol: CODE_FRAME_PROTOCOL, theme: jsonCopy(theme) || {} }
@@ -175,7 +175,7 @@ export function codeFrameConnectMessage(channel, theme = {}) {
  * @param {string[]} declared The input names the manifest declares.
  * @param {object} available The values the page has, by input name.
  * @return {{type: 'inputs', channel: string, data: object}} The message.
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
+ * @spec openspec/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame
  */
 export function codeFrameInputsMessage(channel, declared, available) {
 	const data = {}

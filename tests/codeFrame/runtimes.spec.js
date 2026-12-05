@@ -5,7 +5,7 @@
  * The frame-side runtimes: the evaluator answers expressions in strict mode
  * as JSON or an error; both runtimes answer only their parent and channel.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+ * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
  */
 import { answerEvaluate, evaluateExpression, installEvaluatorRuntime } from '../../src/codeFrame/evaluatorRuntime.js'
 import { applyCodeFrameTheme, installFrameRuntime } from '../../src/codeFrame/frameRuntime.js'

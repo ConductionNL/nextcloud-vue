@@ -5,7 +5,7 @@
  * `expressionDefault` and `visibleWhen.expression` take their answers from
  * the page's evaluator; a failed visibility hides the field.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+ * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
  */
 import { mount } from '@vue/test-utils'
 import CnFormPage from '../../src/components/CnFormPage/CnFormPage.vue'

@@ -19,7 +19,7 @@
  *
  * This file imports nothing on purpose: the build emits it as one script.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+ * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
  */
 
 /** The names an expression can read. */

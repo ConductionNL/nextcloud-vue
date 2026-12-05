@@ -6,7 +6,7 @@
  * placeholder when it may not run, the stop on a second load, and only the
  * declared inputs posted.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-a-code-page-or-code-widget-renders-in-a-fixed-sandbox
+ * @spec openspec/specs/code-frame/spec.md#requirement-a-code-page-or-code-widget-renders-in-a-fixed-sandbox
  */
 import { mount } from '@vue/test-utils'
 import CnCodeFrame from '../../src/components/CnCodeFrame/CnCodeFrame.vue'

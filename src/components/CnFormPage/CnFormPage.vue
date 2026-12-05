@@ -1932,7 +1932,7 @@ export default {
 		 * failed default leaves the value alone. No expression runs in the
 		 * page, and a form without expressions sends nothing.
 		 *
-		 * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+		 * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
 		 * @return {Promise<void>}
 		 */
 		async runExpressions() {

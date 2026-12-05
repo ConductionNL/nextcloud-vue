@@ -5,7 +5,7 @@
  * One evaluator frame per page, created on the first expression, with a
  * one-second budget per batch.
  *
- * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+ * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
  */
 import { getCurrentUser } from '@nextcloud/auth'
 import { createExpressionEvaluator, evaluatorDocumentUrl } from '../../src/composables/useExpressionEvaluator.js'
