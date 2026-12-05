@@ -830,6 +830,16 @@ through the column's widget; other counts SHALL keep the widget.
 - **WHEN** one organisation has 1 open case and another none
 - **THEN** the first row shows a "1" pill and the second the muted text "None"
 
+### Requirement: A column can show stored values through a display map
+
+The `valueMap` formatter SHALL show the label `formatterOptions.map` gives a stored value, and the stored value
+when the map does not name it.
+
+#### Scenario: DqOrganisaties Rechtsvorm
+
+- **GIVEN** a column with formatter `valueMap` and map `{ "Besloten Vennootschap": "BV" }`
+- **THEN** "Besloten Vennootschap" reads "BV" and "Stichting" reads "Stichting"
+
 ---
 
 ## Complete Props Reference

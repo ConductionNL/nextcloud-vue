@@ -9,7 +9,7 @@
  * "Leges en betalingen, contract en projecten" where the finance leaf calls
  * itself "financial documents").
  *
- * @spec openspec/changes/linked-leaf-noun-from-host/specs/linked-integrations-card/spec.md#requirement-the-host-may-name-a-leaf-in-its-own-words
+ * @spec openspec/changes/archive/2026-12-05-linked-leaf-noun-from-host/specs/linked-integrations-card/spec.md#requirement-the-host-may-name-a-leaf-in-its-own-words
  */
 import { mount } from '@vue/test-utils'
 import CnLinkedWidget from '../../src/components/CnLinkedWidget/CnLinkedWidget.vue'
