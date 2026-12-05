@@ -28,3 +28,13 @@ field's filter is that list.
 - **WHEN** the queue declares the option Telefoon with values `phone` and `telefoon`
 - **THEN** the Telefoon pill counts the request on `phone` and the contact moment on `telefoon`
 - **AND** picking it lists both
+
+### Requirement: The filter strip pills stand 8px apart
+
+The filter strip's pills SHALL stand 8px apart, also where the server's plain button rule adds a margin, and the active
+pill SHALL draw no edge.
+
+#### Scenario: PqWachtrij channel strip
+
+- **GIVEN** the queue with `filterStrip` on `channel`
+- **THEN** "Alle", "Telefoon", "E-mail" and "Mijn Zuiddrecht" stand 8px apart and "Alle", the active one, has no edge
