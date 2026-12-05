@@ -8,8 +8,8 @@
  */
 
 const CnFieldHelper = require('../../src/components/CnFieldHelper/CnFieldHelper.vue').default
-const { fieldsFromSchema } = require('../../src/utils/schema.js')
 const { expectAccessible } = require('../../src/testing/a11y.js')
+const { fieldsFromSchema } = require('../../src/utils/schema.js')
 const { mountAttached } = require('./support/mountAttached.js')
 
 const schema = {
