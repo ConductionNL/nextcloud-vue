@@ -2811,7 +2811,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 /* A shell with `plainNotes` draws its cards' notes as the NcBeheerInstellingen
    boards do: no icon, and a warning on the peach ground with its own edge
    (DqBeheerGeavanceerd "KCC-werkplek-integratie", "Financiële integratie").
-   @spec openspec/changes/admin-settings-plain-notes/specs/admin-settings-plain-notes/spec.md */
+   @spec openspec/specs/admin-settings-plain-notes/spec.md */
 .cn-look-board .cn-admin-settings-shell--plain-notes .settings-section .notecard:not(.cn-look-nextcloud *) .notecard__icon,
 .cn-look-board.cn-admin-settings-shell--plain-notes .settings-section .notecard:not(.cn-look-nextcloud *) .notecard__icon {
 	display: none;
