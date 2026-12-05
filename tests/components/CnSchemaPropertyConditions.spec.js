@@ -5,7 +5,7 @@
  * A functional administrator sets Show when and Required when on a property
  * in the schema editor; the property carries the annotation the forms read.
  *
- * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code
+ * @spec openspec/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code
  */
 import { mount } from '@vue/test-utils'
 import CnSchemaPropertyActions from '../../src/components/CnSchemaFormDialog/CnSchemaPropertyActions.vue'

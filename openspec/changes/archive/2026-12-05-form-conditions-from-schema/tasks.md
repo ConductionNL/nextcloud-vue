@@ -31,13 +31,15 @@
 
 ### Task 3: Dependent values
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values`
-  > 5 Dec, hermiq: the CnFormDialog half already exists (change form-dependent-values, `dependentValuesOf`, tests/components/CnFormDialogDependentValues.spec.js green). Open: the CnFormPage half.
+  > 5 Dec, hermiq: the CnFormDialog half already exists (change form-dependent-values, `dependentValuesOf`, tests/components/CnFormDialogDependentValues.spec.js green). The CnFormPage half added this run.
 - **files**: `src/components/CnFormDialog/CnFormDialog.vue`, `src/components/CnFormPage/CnFormPage.vue`, `tests/components/CnFormDialogDependentValues.spec.js`
 - **acceptance_criteria**:
   - Options narrow to the `allowed` row; no row offers everything; a stale value is cleared
   - Verify: jest with the stackiq licence table as fixture
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq: CnFormPage reads `dependentValues` or `x-openregister-dependent-values` on a field, renders only the row for the controlling value (all values without a row, none for an empty row) and clears a value or list entries the new row does not allow (`dependentValuesToken` watcher).
+- [x] Test
+  tests/components/CnFormPageDependentValues.spec.js 3 green with the stackiq licence table; CnFormDialogDependentValues green. Mutation (dropping the clear) reddens the stale-value test (seen).
 
 ### Task 4: Runtime required fields
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime`
@@ -75,7 +77,6 @@
 
 ### Task 7: Root export and docs
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-the-local-predicate-is-exported-from-the-package-root`
-  > Test open (5 Dec, hermiq): `npm run check:docs` green (275/275 utilities); `check:public-safe` and `check:docs-fresh` not run yet; no rootExports test added yet.
 - **files**: `src/index.js`, `tests/packaging/rootExports.spec.js`, `docs/components/cn-form-dialog.md`, `docs/components/cn-form-page.md`
 - **acceptance_criteria**:
   - The root entry exports the two functions
@@ -83,7 +84,8 @@
   - Verify: jest; `npm run check:public-safe`; `npm run check:docs`, `npm run check:docs-fresh`
 - [x] Implement
   Root export of `evaluateVisibleWhenLocal` and `isLocallyDecidableVisibleWhen`; docs: cn-form-dialog "Conditions from the schema", cn-form-page requiredWhen, two utility pages.
-- [ ] Test
+- [x] Test
+  5 Dec, hermiq: tests/packaging/visible-when-root-exports.spec.js green; `npm run check:public-safe` OK; `npm run check:docs` green; `prebuild:docs` regenerated the CnFormDialog, CnFormPage and CnIndexPage partials for the new `requiredFields` props (committed; other partials it touched were already stale on development and left alone, so the full `check:docs-fresh` still reports those).
 
 ## Cross-project
 

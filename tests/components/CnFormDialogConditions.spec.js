@@ -5,7 +5,7 @@
  * A complaint asks for its category: the dialog follows the schema's
  * show-when and required-when annotations, and a hidden field is not sent.
  *
- * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
  */
 import { shallowMount } from '@vue/test-utils'
 import CnFormDialog from '../../src/components/CnFormDialog/CnFormDialog.vue'

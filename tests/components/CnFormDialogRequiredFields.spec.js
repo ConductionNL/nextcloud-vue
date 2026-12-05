@@ -5,7 +5,7 @@
  * One administration requires a cost centre: the host passes
  * `requiredFields` and both forms mark and check the field.
  *
- * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
  */
 import { shallowMount } from '@vue/test-utils'
 import CnFormDialog from '../../src/components/CnFormDialog/CnFormDialog.vue'
