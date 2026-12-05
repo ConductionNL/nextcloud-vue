@@ -161,6 +161,11 @@ export const useFlowStore = defineStore('cnFlow', {
 		// them by matching on message text is how a UI offers the wrong one.
 		lifecycleRefusal: null,
 
+		// The incoming-webhook triggers the last save gave a new secret, keyed
+		// by node id as `{address, secret}`. The server returns a secret once,
+		// in the save answer only, so this is the one moment to show it.
+		issuedWebhookSecrets: {},
+
 		// Whether a lifecycle transition is in flight.
 		transitioning: false,
 
@@ -1870,6 +1875,7 @@ export const useFlowStore = defineStore('cnFlow', {
 		 * @return {Promise<object|null>} The stored flow, or null on failure.
 		 */
 		async save() {
+			this.issuedWebhookSecrets = {}
 			if (this.viewingVersion !== null) {
 				return null
 			}
@@ -1911,6 +1917,17 @@ export const useFlowStore = defineStore('cnFlow', {
 		},
 
 		/**
+		 * Forget the webhook secrets the last save issued, once the reader has
+		 * copied them. They cannot be read back afterwards.
+		 *
+		 * @spec openspec/changes/flow-calendar-and-webhook-triggers/specs/flow-engine/spec.md#requirement-an-incoming-webhook-trigger-starts-a-flow-from-a-signed-call-by-another-system
+		 * @return {void}
+		 */
+		dismissWebhookSecrets() {
+			this.issuedWebhookSecrets = {}
+		},
+
+		/**
 		 * PUT the open flow (POST a new one) as it stands.
 		 *
 		 * @return {Promise<object|null>} The saved flow, or null.
@@ -1929,6 +1946,7 @@ export const useFlowStore = defineStore('cnFlow', {
 					: await axios.put(generateUrl(`/apps/openregister/api/flows/${payload.id}`), payload)
 
 				const saved = response.data || null
+				this.issuedWebhookSecrets = (saved?.webhookSecrets && typeof saved.webhookSecrets === 'object') ? saved.webhookSecrets : {}
 				if (saved?.id) {
 					this.flow = { ...this.flow, id: saved.id }
 				}

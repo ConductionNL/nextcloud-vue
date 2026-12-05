@@ -3890,7 +3890,8 @@
     "Held in an outside vault": "In een externe kluis bewaard",
     "Path: {path}": "Pad: {path}",
     "Last read {time}": "Laatst gelezen {time}",
-    "Not read yet": "Nog niet gelezen"
+    "Not read yet": "Nog niet gelezen",
+    "Save the key now. After you close this, it is not shown again; it is stored encrypted.": "Bewaar de sleutel nu. Na het sluiten wordt hij niet meer getoond; hij staat versleuteld opgeslagen."
   },
   "plurals": {
     "{count} member": [
