@@ -17,7 +17,12 @@ import { applyCodeFrameTheme, installFrameRuntime } from '../../src/codeFrame/fr
  */
 function fakeWindow() {
 	const handlers = []
-	const parent = { sent: [], postMessage(message, target) { this.sent.push({ message, target }) } }
+	const parent = {
+		sent: [],
+		postMessage(message, target) {
+			this.sent.push({ message, target })
+		},
+	}
 	return {
 		parent,
 		document,
@@ -123,7 +128,9 @@ describe('installFrameRuntime', () => {
 		const A = 'a'.repeat(32)
 		win.dispatch({ source: win.parent, data: { type: 'connect', channel: A } })
 		const seen = []
-		cn.onInputs(() => { throw new Error('maker bug') })
+		cn.onInputs(() => {
+			throw new Error('maker bug')
+		})
 		cn.onInputs((i) => seen.push(i))
 		win.dispatch({ source: win.parent, data: { type: 'inputs', channel: A, data: { route: { id: '2' } } } })
 		expect(seen).toEqual([{ route: { id: '2' } }])

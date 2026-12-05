@@ -38,22 +38,21 @@ export function evaluateExpression(expression, scope) {
 	}
 	let fn
 	try {
-		// eslint-disable-next-line no-new-func
 		fn = new Function(...SCOPE_NAMES, '"use strict";\nreturn (\n' + expression + '\n);')
-	} catch (e) {
+	} catch {
 		return { error: 'syntax' }
 	}
 	const input = scope && typeof scope === 'object' ? scope : {}
 	let result
 	try {
 		result = fn(...SCOPE_NAMES.map((name) => input[name]))
-	} catch (e) {
+	} catch {
 		return { error: 'thrown' }
 	}
 	let json
 	try {
 		json = JSON.stringify(result)
-	} catch (e) {
+	} catch {
 		return { error: 'not-json' }
 	}
 	if (json === undefined) {

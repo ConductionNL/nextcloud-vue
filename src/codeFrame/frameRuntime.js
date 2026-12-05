@@ -106,7 +106,7 @@ export function installFrameRuntime(win) {
 		for (const fn of listeners) {
 			try {
 				fn(cn.inputs)
-			} catch (e) {
+			} catch {
 				// A maker's listener that throws does not stop the others.
 			}
 		}

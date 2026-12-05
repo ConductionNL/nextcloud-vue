@@ -6,8 +6,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  */
 
-import { inject, provide } from 'vue'
 import { getCurrentUser } from '@nextcloud/auth'
+import { inject, provide } from 'vue'
 import { checkCodeFrameMessage, codeFrameConnectMessage, createCodeFrameChannel } from '../codeFrame/protocol.js'
 import { safeHref } from '../utils/safeHref.js'
 
