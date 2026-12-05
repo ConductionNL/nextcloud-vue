@@ -1,5 +1,8 @@
 {
   "translations": {
+    "Lock note": "Lock note",
+    "Locked by {name}": "Locked by {name}",
+    "The note could not be locked": "The note could not be locked",
     "Turn parts of the app on or off for this installation": "Turn parts of the app on or off for this installation",
     "Could not save the features": "Could not save the features",
     "Locked: needs the right {right}": "Locked: needs the right {right}",

@@ -106,6 +106,10 @@
 							<span v-if="row.quote" class="cn-notes-tab__quote" data-testid="cn-note-quote">{{ row.quote }}</span>
 							<span class="cn-notes-tab__meta">{{ authorOf(row.note) }} · {{ authoredTime(row.note) }}</span>
 							<span
+								v-if="row.note.locked === true"
+								class="cn-notes-tab__locked"
+								data-testid="cn-note-locked">{{ lockedLine(row.note) }}</span>
+							<span
 								v-if="wasEdited(row.note)"
 								class="cn-notes-tab__edited"
 								data-testid="cn-note-edited">{{ editedLine(row.note) }}</span>
@@ -121,6 +125,10 @@
 						</template>
 						<template v-if="!authoredRows" #details>
 							{{ formatDate(noteCreatedAt(row.note)) }}
+							<span
+								v-if="row.note.locked === true"
+								class="cn-notes-tab__locked"
+								data-testid="cn-note-locked">{{ lockedLine(row.note) }}</span>
 							<!-- An edited note says so where its time is, because that
 							     is where a reader already looks to date what they are
 							     reading. The line names the editor, so nobody has to
@@ -141,7 +149,7 @@
 								</template>
 								{{ replyLabel }}
 							</NcActionButton>
-							<NcActionButton v-if="canDelete(row.note)" @click="startEdit(row.note)">
+							<NcActionButton v-if="canDelete(row.note) && row.note.locked !== true" data-testid="cn-note-edit-action" @click="startEdit(row.note)">
 								<template #icon>
 									<Pencil :size="20" />
 								</template>
@@ -156,7 +164,16 @@
 								</template>
 								{{ historyLabel }}
 							</NcActionButton>
-							<NcActionButton v-if="canDelete(row.note)" @click="deleteNote(row.note)">
+							<NcActionButton
+								v-if="canDelete(row.note) && row.note.locked !== true"
+								data-testid="cn-note-lock-action"
+								@click="lockNote(row.note)">
+								<template #icon>
+									<LockOutline :size="20" />
+								</template>
+								{{ lockLabel }}
+							</NcActionButton>
+							<NcActionButton v-if="canDelete(row.note) && row.note.locked !== true" data-testid="cn-note-delete-action" @click="deleteNote(row.note)">
 								<template #icon>
 									<Delete :size="20" />
 								</template>
@@ -201,6 +218,7 @@ import { NcActionButton, NcButton, NcListItem, NcLoadingIcon } from '@nextcloud/
 import CommentTextOutline from 'vue-material-design-icons/CommentTextOutline.vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 import HistoryIcon from 'vue-material-design-icons/History.vue'
+import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import NotePlusOutline from 'vue-material-design-icons/NotePlusOutline.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Reply from 'vue-material-design-icons/Reply.vue'
@@ -221,7 +239,7 @@ import { userLocale } from '../../utils/userLocale.js'
 export default {
 	name: 'CnNotesTab',
 
-	components: { NcButton, NcListItem, NcActionButton, NcLoadingIcon, CnIcon, CnNoteBody, CnNoteComposer, CnNoteHistoryDialog, CommentTextOutline, NotePlusOutline, Send, Pencil, Delete, HistoryIcon, Reply },
+	components: { NcButton, NcListItem, NcActionButton, NcLoadingIcon, CnIcon, CnNoteBody, CnNoteComposer, CnNoteHistoryDialog, CommentTextOutline, NotePlusOutline, Send, Pencil, Delete, HistoryIcon, LockOutline, Reply },
 
 	inject: {
 		/** The host app's translate, for labels a manifest wrote (`noteActions`). */
@@ -249,6 +267,8 @@ export default {
 		cancelLabel: { type: String, default: () => t('nextcloud-vue', 'Cancel') },
 		/** Label for the delete action */
 		deleteLabel: { type: String, default: () => t('nextcloud-vue', 'Delete') },
+		/** Label of the per-note lock action (author only; a locked note cannot be edited or deleted, and there is no unlock). */
+		lockLabel: { type: String, default: () => t('nextcloud-vue', 'Lock note') },
 		/** Text shown when there are no notes */
 		noNotesLabel: { type: String, default: () => t('nextcloud-vue', 'No notes yet') },
 		/** Text shown while the notes are being fetched */
@@ -762,6 +782,45 @@ export default {
 			this.historyNoteId = note.id
 		},
 
+		/**
+		 * The lock line on a locked note: who locked it, when the backend names them.
+		 *
+		 * @param {object} note The note from the backend.
+		 * @return {string} The rendered line.
+		 */
+		lockedLine(note) {
+			const by = note.lockedByDisplayName || note.lockedBy
+			if (!by) {
+				return t('nextcloud-vue', 'Locked')
+			}
+			return t('nextcloud-vue', 'Locked by {name}', { name: by })
+		},
+
+		/**
+		 * Lock a note: from then on nobody can edit or delete it. There is no unlock.
+		 *
+		 * @param {object} note The note to lock.
+		 * @return {Promise<void>}
+		 */
+		async lockNote(note) {
+			try {
+				const response = await fetch(
+					prefixUrl(`${this.apiBase}/objects/${this.register}/${this.schema}/${this.objectId}/notes/${note.id}/lock`),
+					{ method: 'POST', headers: buildHeaders() },
+				)
+				if (!response.ok) {
+					showError(t('nextcloud-vue', 'The note could not be locked'))
+					return
+				}
+				const locked = await response.json()
+				this.notes = this.notes.map((n) => (n.id === note.id ? { ...n, ...locked } : n))
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error('CnNotesTab: Failed to lock note', err)
+				showError(t('nextcloud-vue', 'The note could not be locked'))
+			}
+		},
+
 		async deleteNote(note) {
 			try {
 				await fetch(
@@ -894,6 +953,16 @@ export default {
 .cn-notes-tab__meta {
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
+}
+
+.cn-notes-tab__locked {
+	display: inline-block;
+	margin-inline-start: 6px;
+	padding: 0 6px;
+	border-radius: var(--border-radius-pill);
+	background: var(--color-background-dark);
+	color: var(--color-text-maxcontrast);
+	font-size: 12px;
 }
 
 .cn-notes-tab__edited {
