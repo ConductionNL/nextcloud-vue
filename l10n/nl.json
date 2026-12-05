@@ -1,8 +1,6 @@
 {
   "translations": {
-    "Some items are shown at the top because you cannot see their parent.": "Sommige items staan bovenaan omdat je het bovenliggende item niet kunt zien.",
-    "Parent not visible to you": "Bovenliggend item niet zichtbaar voor jou",
-    "Part of the tree could not be loaded.": "Een deel van de boom kon niet worden geladen.",
+    "Save the key now. After you close this, it is not shown again; it is stored encrypted.": "Bewaar de sleutel nu. Na het sluiten wordt hij niet meer getoond; hij staat versleuteld opgeslagen.",
     "Wait for all paths": "Wachten op alle paden",
     "Waits for all paths": "Wacht op alle paden",
     "This step runs once every incoming path has reached it.": "Deze stap gaat verder zodra elk binnenkomend pad hem heeft bereikt.",
@@ -2929,7 +2927,6 @@
     "Configuration (JSON)": "Instellingen (JSON)",
     "For example 0 9 * * 1 — 09:00 every Monday.": "Bijvoorbeeld 0 9 * * 1: elke maandag om 09:00.",
     "GET": "GET",
-    "Not valid JSON ({error}), so the configuration keeps its previous value.": "Geen geldige JSON ({error}), dus de instellingen houden hun vorige waarde.",
     "Not valid JSON, so this option keeps its previous value.": "Geen geldige JSON, dus deze optie houdt haar vorige waarde.",
     "Pick a user…": "Kies een gebruiker…",
     "Pick one…": "Kies er een…",
@@ -3888,7 +3885,11 @@
     "Held in an outside vault": "In een externe kluis bewaard",
     "Path: {path}": "Pad: {path}",
     "Last read {time}": "Laatst gelezen {time}",
-    "Not read yet": "Nog niet gelezen"
+    "Not read yet": "Nog niet gelezen",
+    "Some items are shown at the top because you cannot see their parent.": "Sommige items staan bovenaan omdat je het bovenliggende item niet kunt zien.",
+    "Parent not visible to you": "Bovenliggend item niet zichtbaar voor jou",
+    "Part of the tree could not be loaded.": "Een deel van de boom kon niet worden geladen.",
+    "Not valid JSON ({error}), so the configuration keeps its previous value.": "Geen geldige JSON ({error}), dus de instellingen houden hun vorige waarde."
   },
   "plurals": {
     "{count} member": [
