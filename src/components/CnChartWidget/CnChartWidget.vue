@@ -2714,7 +2714,7 @@ export default {
 		 * where neither supplies a bound. Replaces the GraphQL bucket path.
 		 * Lazily imports axios/router.
 		 *
-		 * @spec openspec/changes/add-dashboard-date-range-and-chart-bucket/specs/chart-bucket-data-source/spec.md
+		 * @spec openspec/specs/chart-bucket-data-source/spec.md
 		 * @return {Promise<void>}
 		 */
 		async fetchTimeBucket() {
@@ -2840,7 +2840,7 @@ export default {
 		 * value array + labels; other types use one named series + categories).
 		 * No-op for the time-bucket (GraphQL) path. Lazily imports axios/router.
 		 *
-		 * @spec openspec/changes/add-dashboard-date-range-and-chart-bucket/specs/chart-bucket-data-source/spec.md
+		 * @spec openspec/specs/chart-bucket-data-source/spec.md
 		 * @return {Promise<void>}
 		 */
 		async fetchGroupBy() {

@@ -1904,7 +1904,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 /* The header's buttons keep their width (the board draws them `flex: none`),
    so a long path note wraps under the title instead of pushing the buildiq
    square onto a second row (DqBeheerGeavanceerd).
-   @spec openspec/changes/admin-header-buttons-keep-their-width/specs/admin-header-buttons-keep-their-width/spec.md#requirement-the-admin-header-buttons-stay-on-one-row */
+   @spec openspec/specs/admin-header-buttons-keep-their-width/spec.md#requirement-the-admin-header-buttons-stay-on-one-row */
 .cn-look-board .cn-admin-settings-shell__header-buttons:not(.cn-look-nextcloud *) {
 	flex: none;
 }
@@ -2811,7 +2811,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 /* A shell with `plainNotes` draws its cards' notes as the NcBeheerInstellingen
    boards do: no icon, and a warning on the peach ground with its own edge
    (DqBeheerGeavanceerd "KCC-werkplek-integratie", "Financiële integratie").
-   @spec openspec/changes/admin-settings-plain-notes/specs/admin-settings-plain-notes/spec.md */
+   @spec openspec/specs/admin-settings-plain-notes/spec.md */
 .cn-look-board .cn-admin-settings-shell--plain-notes .settings-section .notecard:not(.cn-look-nextcloud *) .notecard__icon,
 .cn-look-board.cn-admin-settings-shell--plain-notes .settings-section .notecard:not(.cn-look-nextcloud *) .notecard__icon {
 	display: none;

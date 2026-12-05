@@ -3660,7 +3660,7 @@ export default {
 		 *
 		 * @param {boolean} available Whether Buildiq editing is available.
 		 * @return {void}
-		 * @spec openspec/changes/admin-buildiq-square/specs/admin-buildiq-square/spec.md#requirement-the-app-opens-in-edit-mode-from-the-admin-square
+		 * @spec openspec/specs/admin-buildiq-square/spec.md#requirement-the-app-opens-in-edit-mode-from-the-admin-square
 		 */
 		enterEditFromUrl(available) {
 			if (!available || !this.manifestEditor || typeof window === 'undefined') {
