@@ -261,3 +261,19 @@ In the board look a switch SHALL draw a 38x22 pill with an 18px knob, the primar
 
 #### Scenario: AI-ondersteunde verwerking
 - THEN the switch is 38x22 with its knob at the end when on
+
+### Requirement: The board version card spans the settings grid
+
+Under the board look CnVersionInfoCard SHALL render as a wide settings section, spanning the whole settings grid, unless it is told `wide: false` (on the shell: `versionCardWide: false`). Without the board look it SHALL render as before.
+
+#### Scenario: larpinq's admin page
+
+- **GIVEN** CnAdminSettingsShell in the board look with its version card and two sections
+- **WHEN** the page renders
+- **THEN** the version card spans the whole width of the grid
+
+#### Scenario: An app that keeps the card in the grid
+
+- **GIVEN** CnAdminSettingsShell in the board look told `versionCardWide: false`
+- **WHEN** the page renders
+- **THEN** the version card takes one column of the grid, as before
