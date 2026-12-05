@@ -8,41 +8,45 @@
   Isolated NcDialog file per ADR-004 modal isolation.
 -->
 <template>
-	<NcDialog size="normal" :name="t('nextcloud-vue', 'Edit menu')" @closing="$emit('close')">
+	<CnDialog size="normal" :name="t('nextcloud-vue', 'Edit menu')" @closing="$emit('close')">
 		<CnMenuTreeNode :list="menu"
 			:maxDepth="1"
 			:pages="pageOptions" />
 
 		<template #actions>
-			<NcButton variant="secondary" @click="add">
-				<template #icon>
-					<Plus :size="20" />
-				</template>
-				{{ t('nextcloud-vue', 'Add menu item') }}
-			</NcButton>
+			<!-- Shell footer order (REQ-DG-025): the add action is tertiary, at the start. -->
+			<div class="cn-dialog__tertiary">
+				<NcButton variant="secondary" @click="add">
+					<template #icon>
+						<Plus :size="20" />
+					</template>
+					{{ t('nextcloud-vue', 'Add menu item') }}
+				</NcButton>
+			</div>
 			<NcButton variant="primary" :disabled="saving" @click="onDone">
 				<template #icon>
-					<NcLoadingIcon v-if="saving" :size="20" />
+					<NcLoadingIcon v-if="saving" :size="20" :name="t('nextcloud-vue', 'Loading …')" />
 					<ContentSaveOutline v-else :size="20" />
 				</template>
 				{{ saving ? t('nextcloud-vue', 'Saving…') : t('nextcloud-vue', 'Done') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcLoadingIcon } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
 import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnMenuTreeNode from '../components/CnMenuTreeNode/CnMenuTreeNode.vue'
 import manifestModalDoneMixin from '../mixins/manifestModalDoneMixin.js'
 
 export default {
 	name: 'CnEditMenuModal',
 
-	components: { NcDialog, NcButton, NcLoadingIcon, Plus, ContentSaveOutline, CnMenuTreeNode },
+	components: { CnDialog, NcButton, NcLoadingIcon, Plus, ContentSaveOutline, CnMenuTreeNode },
 
 	mixins: [manifestModalDoneMixin],
 
