@@ -38,5 +38,9 @@ Row 10.10. Owner nextcloud-vue.
 
 - [x] 4.1 `docs/components/dashboard-widget-catalog.md` gains the entry, and
       the generated component pages follow.
-- [ ] 4.2 `npm run check:docs`, `npm run check:smoke` and
+- [x] 4.2 `npm run check:docs`, `npm run check:smoke` and
       `npm run check:vue3-compile` clean.
+      (5 Dec 2026: check:docs 0, check:smoke 455/455, check:vue3-compile 627/627 clean;
+      the two development reds found on the way were fixed in the same PR:
+      CnFormDialog.md now documents `draftFrom`, and CnConfigurationStore joins
+      CnNotificationPreferences in the smoke baseline as a limit of the sweep.)
