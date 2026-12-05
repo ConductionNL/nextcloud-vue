@@ -1559,6 +1559,25 @@ export default {
 			this.typeNames = names
 		},
 
+		/**
+		 * Keep the type names the engine served beside the kinds, so a chip of
+		 * a type nobody has published yet reads its name, not its raw id.
+		 *
+		 * @param {object} kindNames Type id to display name.
+		 */
+		rememberKindNames(kindNames) {
+			if (kindNames === null || typeof kindNames !== 'object' || Array.isArray(kindNames)) {
+				return
+			}
+			const names = { ...this.typeNames }
+			for (const [id, name] of Object.entries(kindNames)) {
+				if (typeof name === 'string' && name !== '') {
+					names[id] = name
+				}
+			}
+			this.typeNames = names
+		},
+
 		cardKindLine(card) {
 			return [card.typeName || this.kindLabel(card.kind), card.publisher].filter((part) => typeof part === 'string' && part !== '').join(' · ')
 		},
@@ -1749,6 +1768,7 @@ export default {
 				// not_configured and store_unreachable, so the filters survive
 				// a registry that is down.
 				this.servedKinds = Array.isArray(body.kinds) ? body.kinds : null
+				this.rememberKindNames(body.kindNames)
 				this.rememberTypeNames(this.cards)
 				// Same contract as `kinds`: present on every arm the engine
 				// answers, so an app's own items survive a registry that is

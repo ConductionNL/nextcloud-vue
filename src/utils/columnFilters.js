@@ -210,7 +210,8 @@ export function isColumnSortable(column, schema) {
  */
 function enumOptions(column, prop) {
 	const p = prop || {}
-	const labels = p.enumLabels || p['x-enum-labels'] || (p.items && (p.items.enumLabels || p.items['x-enum-labels'])) || {}
+	// The property's labels first, then the column's own (a column that declares `enum` may label it too).
+	const labels = p.enumLabels || p['x-enum-labels'] || (p.items && (p.items.enumLabels || p.items['x-enum-labels'])) || column.enumLabels || {}
 	let values = null
 	if (Array.isArray(p.enum) && p.enum.length > 0) {
 		values = p.enum

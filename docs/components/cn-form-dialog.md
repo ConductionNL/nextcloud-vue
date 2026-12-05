@@ -35,6 +35,7 @@ Schema-driven create/edit form dialog. Auto-generates form fields from a schema,
 | `includeFields` | Array | `null` | Fields to show (whitelist) |
 | `fieldOverrides` | Object | `{}` | Per-field overrides (see [Field Overrides](#field-overrides)) |
 | `layoutFrom` | Object | `null` | `{ key, handler }`: a layout served for the value the `key` field holds, laid over `fieldOverrides` (see [A served layout](#a-served-layout-layoutfrom)) |
+| `draftFrom` | Object | `null` | `{ key, handler }`: on a create form, a draft kept elsewhere for the value the `key` field holds, offered with Restore and Discard (see [A served draft](#a-served-draft-draftfrom)) |
 | `preloadedDefinitions` | Object | `{}` | Definition records the caller already read, per driving field: `{ caseType: { value: '<uuid>', records: [...] } }`. While the field holds that `value` the form uses the records instead of reading them again; any other value is read as usual. See [Fields the data decides](#fields-the-data-decides). |
 | `nameField` | String | `'title'` | |
 | `size` | String | `'normal'` | Dialog size |
@@ -475,6 +476,12 @@ The `fieldOverrides` prop accepts an object keyed by field name. Each override i
 Some forms are arranged elsewhere, per value of one field: a form builder decides the order and the sections of a case type's create form. `layoutFrom: { key: 'caseType', handler: 'caseTypeLayout' }` calls the handler with `(value, formData)` whenever the `caseType` field changes, and lays its answer, a per-field overrides map such as `{ requester: { order: -1000, section: 'Applicant' } }`, over `fieldOverrides` key by key: what the answer says for a field wins, what it leaves out stays. `handler` is a function, or the name of a registry handler (a `kind: 'handler'` entry, a function-valued entry or a legacy customComponents function). On an `open-form` action it is the action's `layoutFrom`.
 
 Nothing chosen, a null answer, an unknown handler or a call that fails leaves the form as `fieldOverrides` built it, so a layout service that is absent or down never blocks the form. A slower answer for an earlier value never replaces a later one.
+
+### A served draft (`draftFrom`)
+
+Some drafts are kept elsewhere, per value of one field: a form builder keeps the answers a person left half-filled for a case type. `draftFrom: { key: 'caseType', handler: 'caseTypeDraft' }` calls the handler with `(value, formData)` whenever the `caseType` field changes on a create form, and offers its answer, `{ values, updated }`, in the same note as a draft from an earlier visit: Restore takes the values into the form, Discard only hides the offer (the draft stays where it is kept). It is never applied by itself. A draft this browser kept is offered first. `handler` resolves as for `layoutFrom`; on an `open-form` action it is the action's `draftFrom`.
+
+Nothing chosen, a null answer, an answer without values, an unknown handler or a call that fails offers nothing. A slower answer for an earlier value never replaces a later one. An edit form never asks.
 
 ### A key inside an object (`handling.teams`)
 

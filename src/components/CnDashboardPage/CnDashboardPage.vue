@@ -42,7 +42,7 @@
 				     group ends the description line, after its page filters
 				     ("Week 41 · alle teams · [Deze week | Dit kwartaal | Dit jaar]"). -->
 				<div
-					v-if="datePeriodInDescription || descriptionFilters.length > 0"
+					v-if="datePeriodInDescription || descriptionFilters.length > 0 || descriptionHeaderActions.length > 0"
 					class="cn-dashboard-page__description cn-dashboard-page__description--with-period"
 					data-testid="cn-dashboard-page-subtitle">
 					<CnStatusBadge
@@ -95,6 +95,15 @@
 						:ariaLabel="datePeriodLabel"
 						data-testid="cn-dashboard-page-date-segmented"
 						@update:modelValue="onSegmentPick" />
+					<!-- Header actions with `placement: "description"` end the
+					     line as links ("· Categorieën en capaciteit instellen"). -->
+					<template v-if="descriptionHeaderActions.length > 0">
+						<span v-if="subtitleText || descriptionFilters.length > 0 || datePeriodInDescription" aria-hidden="true">&middot;</span>
+						<CnActionButtons
+							class="cn-dashboard-page__description-actions"
+							:actions="descriptionHeaderActions"
+							data-testid="cn-dashboard-page-description-actions" />
+					</template>
 				</div>
 				<!-- `headerPills` open the line under the title (PqWerkplekKlant: "Telefoon, inkomend", "Geïdentificeerd"). -->
 				<p
@@ -2272,7 +2281,9 @@ export default {
 		 * with an optional `visibleWhen` predicate. An entry with `href` is a
 		 * link button, never dispatched: an absolute `http(s)`, `mailto:`,
 		 * `tel:` or `//host/...` URL as written, an instance path (leading `/`) through
-		 * `generateUrl()`, in a new tab with `target: '_blank'`. Empty (the
+		 * `generateUrl()`, in a new tab with `target: '_blank'`. An entry with
+		 * `placement: "description"` ends the description line as a link
+		 * instead of drawing as a header button. Empty (the
 		 * default) renders nothing; the `#header-actions` slot still works
 		 * alongside it for bespoke buttons.
 		 *
@@ -2323,13 +2334,15 @@ export default {
 		 * writes null and seeds nothing. `type: 'quarter'` generates its
 		 * options: the current quarter first, then `count - 1` (default 7)
 		 * before it, valued `YYYY-Qn` and seeded with the current one;
-		 * `type: 'year'` does the same for years (default 5, valued `YYYY`). Empty
+		 * `type: 'year'` does the same for years (default 5, valued `YYYY`;
+		 * `ahead: n` offers the n coming years above them and still starts on
+		 * the current one). Empty
 		 * (the default) renders no controls and leaves the context untouched.
 		 * `control: 'none'` seeds its value like any page filter but draws no
 		 * control: a fixed period the widgets read and the description names
 		 * (`{filter.<key>}`).
 		 *
-		 * @type {Array<{key: string, label?: string, type?: string, control?: ('select'|'segmented'), placement?: ('row'|'description'), options?: Array<{value: (string|number), label: string}>, optionsFrom?: object, clearable?: boolean, placeholder?: string, default?: (string|number)}>}
+		 * @type {Array<{key: string, label?: string, type?: string, count?: number, ahead?: number, control?: ('select'|'segmented'), placement?: ('row'|'description'), options?: Array<{value: (string|number), label: string}>, optionsFrom?: object, clearable?: boolean, placeholder?: string, default?: (string|number)}>}
 		 */
 		pageFilters: {
 			type: Array,
@@ -2934,7 +2947,23 @@ export default {
 			if (this.headerActionsOffViewport) {
 				return []
 			}
-			return this.resolvedHeaderActions
+			return this.resolvedHeaderActions.filter((entry) => entry?.placement !== 'description')
+		},
+
+		/**
+		 * The header actions with `placement: "description"`: drawn as links
+		 * at the end of the description line (DqSupervisionPlan "Categorieën
+		 * en capaciteit instellen"), not as header buttons. Off their
+		 * viewport they are Actions menu items like the others.
+		 *
+		 * @spec openspec/changes/supervision-plan-board-gaps/specs/supervision-plan-board-gaps/spec.md#requirement-a-header-action-can-end-the-description-line-as-a-link
+		 * @return {Array<object>}
+		 */
+		descriptionHeaderActions() {
+			if (this.headerActionsOffViewport) {
+				return []
+			}
+			return this.resolvedHeaderActions.filter((entry) => entry?.placement === 'description')
 		},
 
 		/**
@@ -7008,6 +7037,37 @@ export default {
 
 /* A select on the description line takes the width of its choice, not a
    form field's, and no margin of its own. */
+.cn-dashboard-page__description-actions {
+	display: inline-flex;
+	gap: 8px;
+}
+
+/* NcButton's variant rules outrank a parent selector, so the link look is forced. */
+.cn-dashboard-page__description-actions :deep(.button-vue) {
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	color: var(--color-primary-element) !important;
+	font-size: 14px;
+	font-weight: 600;
+	min-height: 0 !important;
+	padding: 0 !important;
+}
+
+.cn-dashboard-page__description-actions :deep(.button-vue__wrapper),
+.cn-dashboard-page__description-actions :deep(.button-vue__text) {
+	margin: 0;
+	padding: 0;
+}
+
+.cn-dashboard-page__description-actions :deep(.button-vue:hover) {
+	text-decoration: underline;
+}
+
+.cn-dashboard-page__description-actions :deep(.button-vue__icon) {
+	display: none;
+}
+
 .cn-dashboard-page__description-select {
 	min-width: 180px;
 	max-width: 280px;

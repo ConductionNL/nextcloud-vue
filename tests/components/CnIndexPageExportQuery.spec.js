@@ -162,4 +162,13 @@ describe('CnIndexPage mass export follows the selection or the filter', () => {
 		wrapper.vm.internalSelectedIds = []
 		expect(wrapper.vm.massExportScopeText).toContain('matching the current filter')
 	})
+
+	it('counts the whole filtered set once all matching rows are selected', async () => {
+		const wrapper = mountPage({})
+		await tick()
+		wrapper.vm.internalSelectedIds = ['a', 'b']
+		jest.spyOn(wrapper.vm, 'allMatchingOffer', 'get').mockReturnValue(36)
+		wrapper.vm.allMatchingSelected = true
+		expect(wrapper.vm.massExportScopeText).toBe('Export 36 rows matching the current filter')
+	})
 })

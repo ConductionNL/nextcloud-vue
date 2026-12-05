@@ -7,7 +7,7 @@
  * The wire names are assumed (activityFeedWire.js); these tests pin the tab to
  * that file, so the measured shape changes one place.
  *
- * @spec openspec/changes/the-activity-tab-reads-the-merged-feed/tasks.md#task-1
+ * @spec openspec/specs/activity-leaf-surface/spec.md
  */
 const { flushPromises, mount } = require('@vue/test-utils')
 const CnActivityTab = require('../CnActivityTab.vue').default

@@ -1501,7 +1501,21 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.225.0 adds a detail header's labelled facts under the name (headerFacts; detail-header-facts).
 		// 2.226.0 lets a detail page draw its body's tab strip at the foot of the header card (tabsInHeader; detail-tabs-in-header).
 		// 2.227.0 adds filterSelects entries of kind quickFilters and sort (filter-select-quick-filters-and-sort).
-		expect(schema.version).toBe('2.227.0')
+		// 2.228.0 lets an open-form action offer a draft served for a field's value (draftFrom; served-form-draft).
+		// 2.229.0 adds the optional top-level connectors[] block (REQ-DIC-002, data-infra-connector-manifest-entries).
+		// 2.230.0 adds the index page keys bulkEdit and bulkTransitions (index-bulk-edit-and-transitions).
+		// 2.231.0 lets a header link take placement "description" and a year page filter take ahead (supervision-plan-board-gaps, #2881's behaviour in the schema).
+		expect(schema.version).toBe('2.231.0')
+	})
+
+	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
+		const withAction = (draftFrom) => ({
+			...MINIMAL_V2,
+			pages: [{ id: 'cases', route: '/cases', type: 'index', title: 'Cases', config: { register: 'r', schema: 's', headerActions: [{ id: 'new', label: 'New', type: 'open-form', schema: 'case', draftFrom }] } }],
+		})
+		expect(validateManifestV2(withAction({ key: 'caseType', handler: 'servedDraft' })).valid).toBe(true)
+		expect(validateManifestV2(withAction({ key: 'caseType' })).valid).toBe(false)
+		expect(validateManifestV2(withAction({ key: 'caseType', handler: 'servedDraft', extra: 1 })).valid).toBe(false)
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {
@@ -1580,6 +1594,15 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(validateManifestV2(withAction({ href: 'HTTPS://example.org' })).valid).toBe(false)
 		// Without href, `target` keeps naming a destination.
 		expect(validateManifestV2(withAction({ type: 'open-modal', target: 'connections' })).valid).toBe(true)
+	})
+
+	it('accepts the 2.231.0 description-line header link and a year page filter with ahead', () => {
+		const dashboard = (config) => ({ ...MINIMAL_V2, pages: [{ id: 'Plan', route: '/plan', type: 'dashboard', title: 'Plan', config }] })
+		const link = { id: 'settings', label: 'Set categories and capacity', href: '/index.php/settings/admin/x', visibleWhen: { readerGroups: ['admin'] } }
+		expect(validateManifestV2(dashboard({ headerActions: [{ ...link, placement: 'description' }] })).valid).toBe(true)
+		expect(validateManifestV2(dashboard({ headerActions: [{ ...link, placement: 'title' }] })).valid).toBe(false)
+		expect(validateManifestV2(dashboard({ pageFilters: [{ key: 'year', type: 'year', count: 5, ahead: 1, placement: 'description' }] })).valid).toBe(true)
+		expect(validateManifestV2(dashboard({ pageFilters: [{ key: 'year', type: 'year', ahead: -1 }] })).valid).toBe(false)
 	})
 
 	it('takes href on header action children, quick actions and stage actions, but not on row, bulk or navigation actions', () => {
