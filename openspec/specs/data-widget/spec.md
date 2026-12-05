@@ -51,3 +51,15 @@ In the board look the data widget SHALL lay out one column when `columns` is 1, 
 #### Scenario: seats card
 - **GIVEN** a seats card with `columns: 1`
 - **THEN** its pairs stand one under the other
+
+### Requirement: an extended relation shows its name
+
+When a relation field's value is the referenced object inline (the page read
+its object with `_extend[]=<field>`), CnObjectDataWidget MUST show that
+object's display name, keyed by its `@self.id` or `id`, without reading it
+again, and MUST NOT render the object itself.
+
+#### Scenario: PqContactpersoon client field
+- GIVEN a contact read with `_extend[]=client`, its `client` the client object
+- WHEN the contact details render
+- THEN the Client field reads the client's name, e.g. "Sportclub Zuiddrecht 1958"
