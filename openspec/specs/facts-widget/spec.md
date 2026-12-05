@@ -359,3 +359,12 @@ shows a `source` object. Entries without it SHALL read the shown object, as befo
 - **GIVEN** a facts card with a `source` filtered on the page object, and an entry with `from: "object"`
 - **WHEN** the source finds no record
 - **THEN** the `from: "object"` entry still shows and the source's entries are left out (DqTenant's Status card for an organisation without a subscription)
+
+### Requirement: A from-object entry resolves its reference from the page object
+
+A facts entry with `from: "object"` and `resolve` SHALL show the label of the reference held by the page's own object, whether or not the card's source finds a record.
+
+#### Scenario: DqSociaalDomein De melding
+
+- **WHEN** the card's source is the family plan and the entry reads the case's `caseType`
+- **THEN** Zaaktype reads "Melding Jeugdwet"
