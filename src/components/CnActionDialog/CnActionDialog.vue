@@ -486,7 +486,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
 		 * @return {object|null} The request the chosen act posts.
 		 */
 		request() {
@@ -549,7 +549,7 @@ export default {
 		 * The fields that show: their `visibleWhen` holds, and a checks field
 		 * with `hideWhenEmpty` has items.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-field-shows-only-when-another-value-says-so
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-shows-only-when-another-value-says-so
 		 * @return {Array<object>}
 		 */
 		shownFields() {
@@ -572,7 +572,7 @@ export default {
 		 * checks field with `sendUnticked` as the items left unticked and one
 		 * with `columns` as a list per column.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-ticked-can-mean-left-out
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-ticked-can-mean-left-out
 		 * @return {object}
 		 */
 		sentValues() {
@@ -712,7 +712,7 @@ export default {
 		/**
 		 * Whether one of the fields `requireOneOf` names holds a value.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-checks-field-can-tick-in-columns-that-exclude-each-other
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-checks-field-can-tick-in-columns-that-exclude-each-other
 		 * @return {boolean}
 		 */
 		oneOfFilled() {
@@ -1006,7 +1006,7 @@ export default {
 		 * A select field's options read from its `optionsSource`: each entry's
 		 * `optionValue` (default `id`) and the first `optionLabel` that fills.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-field-reads-its-options-from-an-endpoint
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-reads-its-options-from-an-endpoint
 		 * @param {object} field The field.
 		 * @return {Array<{id: string, label: string}>}
 		 */
@@ -1022,7 +1022,7 @@ export default {
 		 * Whether a field's `visibleWhen` holds, and the field it reads (if any)
 		 * shows too, so hiding one field hides the fields that depend on it.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-field-shows-only-when-another-value-says-so
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-shows-only-when-another-value-says-so
 		 * @param {object} field The field.
 		 * @param {number} depth How many fields deep the check is, to stop a loop.
 		 * @return {boolean}
@@ -1123,7 +1123,7 @@ export default {
 		 * Read a field's `optionsSource`, keep the entries `match` allows, and
 		 * say so when the read fails rather than offer an empty list.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-field-reads-its-options-from-an-endpoint
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-reads-its-options-from-an-endpoint
 		 * @param {object} field The field.
 		 * @param {string} term What the reader typed, or ''.
 		 * @return {Promise<void>}
@@ -1169,7 +1169,7 @@ export default {
 		/**
 		 * The items of an `exclusive` checks field ticked in more than one column.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-checks-field-can-tick-in-columns-that-exclude-each-other
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-checks-field-can-tick-in-columns-that-exclude-each-other
 		 * @param {object} field The field.
 		 * @return {Array<string>}
 		 */
@@ -1180,7 +1180,7 @@ export default {
 		/**
 		 * What one shown field sends, by key.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-ticked-can-mean-left-out
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-ticked-can-mean-left-out
 		 * @param {object} field The field.
 		 * @return {object}
 		 */
@@ -1318,7 +1318,7 @@ export default {
 		/**
 		 * Post the chosen act's request, or dispatch `confirm.action`.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
 		 * @param {string} reason The reason given.
 		 * @return {Promise<void>}
 		 */
@@ -1354,7 +1354,7 @@ export default {
 		 * reason and `fields`, then the reason and the sent field values unless
 		 * `fieldsInBody` is false.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
 		 * @param {object} request The request.
 		 * @param {string} reason The reason given.
 		 * @return {object}
