@@ -19,3 +19,10 @@ A record list SHALL draw the first `avatar.letters` letters of a one-word avatar
 - **GIVEN** `avatar: { text: ["{caseTypeTitle}", "{plannedKind}"], letters: 2 }`
 - **WHEN** a row has no case type and its kind reads "Reeks"
 - **THEN** the avatar SHALL read "RE"
+
+### Requirement: A record list avatar can carry the primary tint
+
+A record list with `avatar.tone: "primary"` SHALL draw its avatars on the primary light colour with the primary light-text ink.
+
+#### Scenario: related cases
+- **THEN** "Aanleg fietspad Lindelaan" leads with its type's initials on the primary tint
