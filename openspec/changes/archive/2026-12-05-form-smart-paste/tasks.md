@@ -43,4 +43,5 @@
   - A harness form with a registered stub handler fills three fields as suggestions and submits only on Submit
   - Verify: `npm run check:docs`, `npm run check:docs-fresh`; `npm run test:e2e -- form-smart-paste`
 - [x] Implement
-- [ ] Test — not run: needs the harness and `npm run test:e2e`
+- [x] Test — not run: needs the harness and `npm run test:e2e`
+  - 5 Dec 2026 (or-12): harness page `?smartpaste=1` (`e2e/harness/SmartPasteHarness.vue`, "Nieuwe klant" with a stub `fillCustomer` handler proposing four values, one for the not-allowed `opmerking`) and `e2e/form-smart-paste.e2e.js`: Paste to fill fills `naam`, `adres`, `telefoon` with three "Suggested" tags, `opmerking` stays empty, the handler got the pasted text and the three allowed fields only, nothing is submitted until Submit (then the values are in the payload); a typed `telefoon` is kept (two suggestions); a public form shows no button. `npm run test:e2e -- form-smart-paste` 3 passed. Mutation: dropping the public-mode gate fails the public test.

@@ -1,11 +1,5 @@
 # manifest-form-logic Delta: form-smart-paste
 
-**Status**: proposed
-**Scope**: nextcloud-vue
-**OpenSpec changes**:
-
-- [form-smart-paste](../../)
-
 ## Purpose
 
 A signed-in user fills a form from pasted text: a registered fill
@@ -51,17 +45,27 @@ true. In every other case it SHALL render the form exactly as before.
 - THEN no "Paste to fill" button is shown
 - AND the form works as before
 
-### Requirement: Pasted text fills only allowed, empty, visible fields as suggestions
+### Requirement: The handler gets the pasted text and the allowed fields, never the form's values
 
 On Fill, `CnFormPage` SHALL call the handler with the pasted text and,
 for the allowed fields only, each field's key, label, type and allowed
-options, and SHALL NOT pass any value already in the form. It SHALL
-write a returned value only into an allowed, visible field that is
-empty, or into any allowed visible field when the user chose "Replace
-what I typed", and only when the value fits the field's type and passes
-the field's validation. Each written field SHALL be marked as a
-suggestion until the user edits it or accepts it. The form SHALL NOT
-submit on its own.
+options, and SHALL NOT pass any value already in the form.
+
+#### Scenario: The handler sees only what it may fill
+
+- GIVEN the form "Nieuwe klant" with smart paste on `naam`, `adres` and `telefoon`, and "06 1234 5678" typed in `telefoon`
+- WHEN the clerk pastes an email signature and clicks Fill
+- THEN the handler receives the pasted text and the fields `naam`, `adres` and `telefoon`
+- AND it receives no value from the form
+
+### Requirement: Pasted text fills only allowed, empty, visible fields as suggestions
+
+`CnFormPage` SHALL write a returned value only into an allowed, visible
+field that is empty, or into any allowed visible field when the user
+chose "Replace what I typed", and only when the value fits the field's
+type and passes the field's validation. Each written field SHALL be
+marked as a suggestion until the user edits it or accepts it. The form
+SHALL NOT submit on its own.
 
 #### Scenario: A clerk fills a form from an email
 
