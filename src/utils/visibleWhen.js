@@ -180,6 +180,18 @@ export function readerInGroups(listed, groups) {
 }
 
 /**
+ * Whether a condition carries an `expression`. Only the page's sandboxed
+ * evaluator answers one, so the shared predicate never runs it and hides.
+ *
+ * @param {object} cond The visibleWhen condition.
+ * @return {boolean} True with an expression.
+ * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+ */
+function hasExpression(cond) {
+	return typeof cond.expression === 'string' && cond.expression !== ''
+}
+
+/**
  * Whether a `readerGroups` condition has nothing else to decide: no mode and
  * no other precondition next to it.
  *
@@ -494,6 +506,9 @@ export async function evaluateVisibleWhen(cond, ctx) {
 	if (isComposition(cond)) {
 		return evaluateComposition(cond, ctx)
 	}
+	if (hasExpression(cond)) {
+		return false
+	}
 	if (!featureVerdict(cond)) {
 		return false
 	}
@@ -565,6 +580,11 @@ export function evaluateVisibleWhenLocal(cond, data) {
 		return evaluateCompositionLocal(cond, data)
 	}
 	if (cond.endpoint || cond.source) {
+		return false
+	}
+	// An `expression` is answered only by the page's sandboxed evaluator
+	// (CnFormPage); never in the page, so here it hides (sandboxed-code-frame D9).
+	if (hasExpression(cond)) {
 		return false
 	}
 	if (!featureVerdict(cond)) {
