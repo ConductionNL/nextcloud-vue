@@ -7,7 +7,7 @@
  * card reads OpenRegister's readable feed narrowed to register and schema.
  * Without it, a widget with no object still renders nothing.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
  */
 import { mount, shallowMount } from '@vue/test-utils'
 

@@ -63,7 +63,7 @@ describe('schemaRefSlug', () => {
 	 * slugs case-insensitively (statusType, statustype, StatusType all 200)
 	 * but `status-type` is another slug. Only a title is kebab-cased.
 	 *
-	 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-plain-schema-slug-is-left-as-written
+	 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-plain-schema-slug-is-left-as-written
 	 */
 	describe('a plain slug is left as written', () => {
 		it('keeps a camelCase slug', () => {

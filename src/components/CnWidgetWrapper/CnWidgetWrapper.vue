@@ -624,7 +624,7 @@ export default {
 		 * default) draws nothing. Manifest: `headerLink` on the widget
 		 * definition or its layout entry.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
 		 * @type {{label: string, route?: string, params?: object, query?: object, href?: string, lead?: string}|null}
 		 */
 		headerLink: {
@@ -1064,7 +1064,7 @@ export default {
 		 * The header link's tag: `router-link` for a route (when a router is
 		 * mounted), `a` for an href, '' when there is no usable link.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
 		 * @return {string}
 		 */
 		headerLinkTag() {
@@ -1074,7 +1074,7 @@ export default {
 		/**
 		 * The header link's attributes for its tag.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
 		 * @return {object}
 		 */
 		headerLinkAttrs() {
@@ -1084,7 +1084,7 @@ export default {
 		/**
 		 * The header link's text, through the host translate function.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
 		 * @return {string}
 		 */
 		headerLinkLabel() {

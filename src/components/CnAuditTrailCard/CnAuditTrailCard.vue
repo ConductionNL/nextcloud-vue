@@ -141,7 +141,7 @@ export default {
 		 * (OpenRegister's `/audit-trails/readable`), narrowed to `register`
 		 * and `schema` when those are set.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
 		 */
 		scope: {
 			type: String,
@@ -342,7 +342,7 @@ export default {
 		 * object's own trail, or the app-wide readable feed narrowed to the
 		 * register and schema when set.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
 		 * @return {string}
 		 */
 		fetchUrl() {
@@ -399,7 +399,7 @@ export default {
 		 * Read the entries from `fetchUrl`. The readable feed answers
 		 * `{ rows, nextCursor }`, the object trail `{ results }`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
 		 * @return {Promise<void>}
 		 */
 		async fetchEntries() {

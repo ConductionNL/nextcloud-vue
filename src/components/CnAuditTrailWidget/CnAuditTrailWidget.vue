@@ -96,7 +96,7 @@ export default {
 		 * `object` (the default) is one object's trail. Also read from
 		 * `content.scope`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
 		 */
 		scope: { type: String, default: '' },
 		/** Read the trail of something that is not an object (`{ kind: 'flow-task', id? }`); also read from `content.source`. */
@@ -155,7 +155,7 @@ export default {
 		/**
 		 * The feed scope: explicit prop → content → `object`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
 		 * @return {('object'|'app')}
 		 */
 		resolvedScope() {

@@ -7,7 +7,7 @@
  * why launchpad passed a hidden empty span. By default CnAppNav renders as
  * it always has.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-app-root-can-hide-its-menu
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-app-root-can-hide-its-menu
  */
 import { mount } from '@vue/test-utils'
 
