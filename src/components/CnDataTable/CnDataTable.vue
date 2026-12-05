@@ -2730,7 +2730,7 @@ export default {
 		 * it the cell shows `0` as before. Otherwise the row's value of the
 		 * column's `valueField` (else its key) via `getCellValue`.
 		 *
-		 * @spec openspec/changes/aggregate-zero-label/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
+		 * @spec openspec/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
 		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-column-can-show-one-field-and-sort-on-another
 		 * @param {object} row The row data.
 		 * @param {object} col The column definition.
