@@ -101,3 +101,13 @@ that tone with its icon; without it the footnote SHALL stay a muted line.
 #### Scenario: The opt-out note
 
 - **THEN** "Heeft iemand zich afgemeld voor berichten ..." reads in a blue info box with the information icon
+
+### Requirement: A record list can draw compact rows
+
+With `content.density: "compact"` CnRecordListWidget SHALL draw each row with 10px above and below, at least 56px tall,
+and the title at weight 500. Without it the rows SHALL keep their default spacing and weight.
+
+#### Scenario: DqProcesanalyse
+
+- **GIVEN** the "Waar zaken blijven hangen" card with `density: "compact"` on a board dashboard
+- **THEN** "Bezwaar, fase Advies" draws at 500 in a 56px row
