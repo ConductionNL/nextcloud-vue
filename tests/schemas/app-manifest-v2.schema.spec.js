@@ -1505,7 +1505,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.229.0 adds the optional top-level connectors[] block (REQ-DIC-002, data-infra-connector-manifest-entries).
 		// 2.230.0 adds the index page keys bulkEdit and bulkTransitions (index-bulk-edit-and-transitions).
 		// 2.231.0 lets a header link take placement "description" and a year page filter take ahead (supervision-plan-board-gaps, #2881's behaviour in the schema).
-		expect(schema.version).toBe('2.231.0')
+		// 2.232.0 lets a detail page name a page-layout leaf it merges per record (layoutLeaf; runtime-detail-layout).
+		expect(schema.version).toBe('2.232.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
@@ -1603,6 +1604,12 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(validateManifestV2(dashboard({ headerActions: [{ ...link, placement: 'title' }] })).valid).toBe(false)
 		expect(validateManifestV2(dashboard({ pageFilters: [{ key: 'year', type: 'year', count: 5, ahead: 1, placement: 'description' }] })).valid).toBe(true)
 		expect(validateManifestV2(dashboard({ pageFilters: [{ key: 'year', type: 'year', ahead: -1 }] })).valid).toBe(false)
+	})
+
+	it('accepts the 2.232.0 layoutLeaf on a detail page as a string only', () => {
+		const detail = (config) => ({ ...MINIMAL_V2, pages: [{ id: 'case', route: '/cases/:id', type: 'detail', title: 'Case', config: { register: 'r', schema: 's', ...config } }] })
+		expect(validateManifestV2(detail({ layoutLeaf: 'buildiq-page-layout' })).valid).toBe(true)
+		expect(validateManifestV2(detail({ layoutLeaf: { id: 'buildiq-page-layout' } })).valid).toBe(false)
 	})
 
 	it('takes href on header action children, quick actions and stage actions, but not on row, bulk or navigation actions', () => {

@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.231.0",
+	"version": "2.232.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -6532,6 +6532,10 @@
 									"state": { "type": "string", "pattern": "^[a-z0-9-]+$" }
 								}
 							}
+						},
+						"layoutLeaf": {
+							"type": "string",
+							"description": "type='detail': leaf id of a page-layout provider, for example buildiq-page-layout (runtime-detail-layout). Once the record loads the page reads that leaf for it and lets the first answered layout replace, part by part, headerFields (header.fields), the order and labels of sidebarTabs (tabs) and the body widgets (widgets); a part the answer does not carry keeps this config's. No answer or a failing read renders this config unchanged. Maps to CnDetailPage `layoutLeaf`."
 						},
 						"headerFieldsPlain": {
 							"type": "boolean",
