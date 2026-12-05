@@ -50,8 +50,8 @@
   - "Use my position", a map click and the number inputs each set `{ lat, lng, accuracy }`; nothing reads the position on mount
   - `effectivePayload` carries `latField`, `lngField`, `accuracyField` and not the field key; `edit` mode seeds from them
   - Verify: jest with a `navigator.geolocation` stub; mutation check: leaving the field key in the payload reddens the payload test
-- [ ] Implement: Use my position (asked only on press), typed latitude and longitude, and the write-out to `latField` / `lngField` / `accuracyField` without the field key are built (CnGeoCaptureField `coordinates`, `locationWrites`). Open: the map where a click places the pin (`allowMapPick`)
-- [x] Test (tests/components/CnGeoCaptureFieldForm.spec.js 5/5; payload write-out in tests/components/CnFormDeviceFields.spec.js)
+- [x] Implement: Use my position (asked only on press), a map where a click places the pin (`allowMapPick`, map loaded only when shown), typed latitude and longitude, and the write-out to `latField` / `lngField` / `accuracyField` without the field key (CnGeoCaptureField `coordinates` + `mapPick`, `locationWrites`)
+- [x] Test (tests/components/CnGeoCaptureFieldForm.spec.js 7/7; payload write-out in tests/components/CnFormDeviceFields.spec.js)
 
 ### Task 5: The user's position on the map page
 - **spec_ref**: `openspec/changes/form-signature-audio-location-fields/specs/manifest-map-widget/spec.md#requirement-a-map-page-can-show-the-users-position`
