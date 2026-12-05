@@ -171,6 +171,11 @@
 					:series="apexSeries" />
 			</Teleport>
 		</div>
+		<div
+			v-else-if="!apexFailed"
+			class="cn-chart-widget__fallback cn-chart-widget__loading"
+			aria-busy="true"
+			data-testid="cn-chart-widget-loading" />
 		<div v-else class="cn-chart-widget__fallback">
 			<!-- @slot Rendered when the ApexCharts peer dependency is not available (defaults to the unavailableLabel text). -->
 			<slot name="fallback">
@@ -1168,6 +1173,8 @@ export default {
 	data() {
 		return {
 			chartComponent: null,
+			// ApexCharts could not be loaded: the fallback shows instead of the loading box.
+			apexFailed: false,
 			// Series/categories resolved from a categorical `dataSource.groupBy`
 			// (REST /grouped) or a time `dataSource.bucket` (REST /timeseries),
 			// kept separate from the raw-GraphQL path (`dsData`). Null until the
@@ -2377,6 +2384,8 @@ export default {
 			loadApexCharts().then((component) => {
 				if (component) {
 					this.chartComponent = markRaw(component)
+				} else {
+					this.apexFailed = true
 				}
 			})
 		}
