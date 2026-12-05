@@ -11,7 +11,12 @@
  * - `reference`: `{ key, label, type: "reference", optionsFrom: { register,
  *   schema, labelKey, valueKey } }`; the chosen value is `<key>=<value>`;
  * - `dateRange`: `{ key, label, type: "dateRange", range: { defaultDays } }`;
- *   `<key>[gte]` and `<key>[lte]` (ISO 8601).
+ *   `<key>[gte]` and `<key>[lte]` (ISO 8601);
+ * - `text`: `{ key, label, type: "text" }`; free text, `<key>=<text>`.
+ *
+ * A page that reads a URL (`source`) sends the same entries to it as query
+ * parameters (sourceParams); a date range may name the parameters the URL
+ * reads (`range.fromParam`, `range.toParam`).
  *
  * `<key>=` and `<key>[gte|lte]=` query entries reach the fetch as filters on
  * their own (resolveQueryFilters); only a select needs its option resolved.
@@ -20,7 +25,7 @@
  * @spec openspec/changes/logs-page-filter-controls/specs/logs-page-filter-controls/spec.md
  */
 
-const TYPES = ['select', 'reference', 'dateRange']
+const TYPES = ['select', 'reference', 'dateRange', 'text']
 
 /**
  * The usable controls: a known type and a key.
@@ -96,7 +101,7 @@ export function queryWithControl(query, control, value) {
 		if (Number.isInteger(value) && value >= 0) {
 			next[selectQueryKey(control.key)] = String(value)
 		}
-	} else if (control.type === 'reference') {
+	} else if (control.type === 'reference' || control.type === 'text') {
 		delete next[control.key]
 		if (value !== null && value !== undefined && value !== '') {
 			next[control.key] = String(value)
@@ -138,4 +143,39 @@ export function queryWithDefaults(query, controls, now = new Date()) {
 		next = queryWithControl(next || query, control, { from: from.toISOString(), to: now.toISOString() })
 	}
 	return next
+}
+
+/**
+ * The query parameters a URL-backed logs page sends for its controls: a
+ * reference or text value as `<key>`, a date range as `range.fromParam` /
+ * `range.toParam` (default `<key>[gte]` / `<key>[lte]`), and the chosen
+ * select options' filter maps.
+ *
+ * @param {Array<object>} controls The controls.
+ * @param {object} query The route query.
+ * @return {object} The parameters, empty values left out.
+ * @spec openspec/changes/audit-log-page/specs/audit-trail-immutable/spec.md#requirement-an-instance-wide-audit-list-with-filters
+ */
+export function sourceParams(controls, query) {
+	const out = {}
+	const q = query || {}
+	const filled = (v) => v !== undefined && v !== null && v !== ''
+	for (const control of normaliseFilterControls(controls)) {
+		if (control.type === 'reference' || control.type === 'text') {
+			if (filled(q[control.key])) {
+				out[control.key] = String(q[control.key])
+			}
+		} else if (control.type === 'dateRange') {
+			const range = control.range || {}
+			const from = q[`${control.key}[gte]`]
+			const to = q[`${control.key}[lte]`]
+			if (filled(from)) {
+				out[range.fromParam || `${control.key}[gte]`] = String(from)
+			}
+			if (filled(to)) {
+				out[range.toParam || `${control.key}[lte]`] = String(to)
+			}
+		}
+	}
+	return { ...out, ...selectFilters(controls, q) }
 }

@@ -4,8 +4,8 @@
  *
  * @spec openspec/changes/intl-formatters-reused/tasks.md#task-1
  */
-import { clearIntlCache, dateTimeFormat, listFormat, relativeTimeFormat } from '../../src/utils/intlCache.js'
 import { formatBoardDate } from '../../src/utils/boardDate.js'
+import { clearIntlCache, dateTimeFormat, listFormat, relativeTimeFormat } from '../../src/utils/intlCache.js'
 
 beforeEach(() => clearIntlCache())
 

@@ -429,6 +429,57 @@ describe('createObjectStore with plugins', () => {
 		expect(store.getTagsError).toBeNull()
 	})
 
+	it('uploadFiles posts to files-multipart under a versioned base, the name OpenRegister aliases there', async () => {
+		const useStore = createObjectStore('test-upload-versioned', {
+			baseUrl: '/apps/openregister/api/v1/objects',
+			plugins: [filesPlugin()],
+		})
+		store = useStore()
+		store.registerObjectType('case', '28', '5')
+		global.fetch = jest.fn()
+			.mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve([{ id: 1 }]) })
+			.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ results: [], total: 0 }) })
+
+		await store.uploadFiles('case', 'obj-uuid', new FormData())
+
+		expect(global.fetch.mock.calls[0][0]).toMatch(/\/api\/v1\/objects\/5\/28\/obj-uuid\/files-multipart$/)
+	})
+
+	it('uploadFiles keeps the old name under an unversioned base', async () => {
+		const useStore = createObjectStore('test-upload-unversioned', {
+			baseUrl: '/apps/openregister/api/objects',
+			plugins: [filesPlugin()],
+		})
+		store = useStore()
+		store.registerObjectType('case', '28', '5')
+		global.fetch = jest.fn()
+			.mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve([{ id: 1 }]) })
+			.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ results: [], total: 0 }) })
+
+		await store.uploadFiles('case', 'obj-uuid', new FormData())
+
+		expect(global.fetch.mock.calls[0][0]).toMatch(/\/objects\/5\/28\/obj-uuid\/filesMultipart$/)
+	})
+
+	it('uploadFiles keeps the server sentence of a refused upload', async () => {
+		const useStore = createObjectStore('test-upload-refused', {
+			baseUrl: '/apps/openregister/api/v1/objects',
+			plugins: [filesPlugin()],
+		})
+		store = useStore()
+		store.registerObjectType('case', '28', '5')
+		global.fetch = jest.fn().mockResolvedValueOnce({
+			ok: false,
+			status: 422,
+			json: () => Promise.resolve({ error: 'malware-found', message: 'Upload refused: malware found in "eicar.txt" (Eicar-Test-Signature)' }),
+		})
+
+		const result = await store.uploadFiles('case', 'obj-uuid', new FormData())
+
+		expect(result).toBeNull()
+		expect(store.filesError.message).toBe('Upload refused: malware found in "eicar.txt" (Eicar-Test-Signature)')
+	})
+
 	it('batchFiles posts to /files/batch with one round-trip for many ids', async () => {
 		const useStore = createObjectStore('test-batch-files', {
 			plugins: [filesPlugin()],

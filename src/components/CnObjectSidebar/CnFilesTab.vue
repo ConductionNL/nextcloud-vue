@@ -19,6 +19,7 @@
 			:dropDetailValues="dropDetailValues"
 			:dropHint="dropHint"
 			:rowActions="rowActions"
+			:comments="comments"
 			:newActions="newActions"
 			:headerActions="headerActions"
 			:rowButton="rowButton"
@@ -392,6 +393,12 @@ export default {
 		 * @type {Array<{id: string, label: string, icon?: string, type?: string, target?: string, props?: object}>}
 		 */
 		rowActions: { type: Array, default: () => [] },
+		/**
+		 * Forwarded to CnFilesBrowser's `comments`: offer the comments
+		 * Nextcloud stores against each file (a row action, a count and a
+		 * panel). Default false, so an existing host is unchanged.
+		 */
+		comments: { type: Boolean, default: false },
 		/**
 		 * The host's own entries in the browser's New menu, forwarded to
 		 * CnFilesBrowser's `newActions`: declared like a row action and
@@ -895,7 +902,7 @@ export default {
 				)
 				if (!response.ok) {
 					const data = await response.json().catch(() => ({}))
-					this.uploadError = data.error || `Upload failed (${response.status})`
+					this.uploadError = data.detail || data.message || data.error || `Upload failed (${response.status})`
 					return
 				}
 				await this.fetchFiles()

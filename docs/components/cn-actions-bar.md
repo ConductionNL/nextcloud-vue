@@ -50,6 +50,8 @@ Custom action items can be injected into the overflow menu:
 | `objectCount` | Number | `0` | Number of currently visible items |
 | `selectable` | Boolean | `true` | Whether rows/cards can be selected |
 | `selectedIds` | Array | `[]` | Currently selected item IDs — controls disabled state of mass actions |
+| `allMatchingTotal` | Number | `0` | How many rows match the list, when the strip may offer **Select all N matching** (`CnIndexPage` sets it once the whole page is ticked and more rows match). `0` offers nothing |
+| `allMatchingSelected` | Boolean | `false` | The selection is widened to every matching row; the strip reads "All N matching selected" and offers the way back |
 | `addLabel` | String | `'Add'` | Label for the primary Add button |
 | `addIcon` | String | `''` | MDI icon name for the Add button (falls back to Plus) |
 | `showAdd` | Boolean | `true` | Whether to show the Add button |
@@ -93,6 +95,8 @@ Custom action items can be injected into the overflow menu:
 | `show-copy` | — | Copy selected action triggered |
 | `show-delete` | — | Delete selected action triggered |
 | `clear-selection` | — | Selection strip's Clear control clicked; the host should empty its selection (`CnIndexPage` does this and re-emits `select` with `[]`) |
+| `select-all-matching` | — | **Select all N matching** clicked; the host widens its selection to the list's query |
+| `select-page-only` | — | The way back clicked; the host narrows the selection to the ticked page |
 
 ### Slots
 

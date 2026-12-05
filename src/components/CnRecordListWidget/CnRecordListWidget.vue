@@ -404,7 +404,7 @@
 							data-testid="cn-record-list-icon-tile">
 							<CnIcon :name="item.icon" :size="iconTileSize && iconTileSize < 32 ? 14 : 18" />
 						</span>
-						<span class="cn-record-list__main">
+						<span class="cn-record-list__main" :class="{ 'cn-record-list__main--before-middle': barMiddle }">
 							<!-- `headLine`: pill, title and meta on one line, the text under it (DqDagAfsluiten "Vandaag vastgelegd"). -->
 							<span v-if="headLine" class="cn-record-list__headline" data-testid="cn-record-list-headline">
 								<CnStatusBadge
@@ -437,7 +437,7 @@
 									{{ item.title }}
 								</CnReferencePreview>
 								<span v-else-if="item.title" class="cn-record-list__title">{{ item.title }}</span>
-								<span v-if="item.meta" class="cn-record-list__meta">{{ item.meta }}</span>
+								<span v-if="item.meta && !barMiddle" class="cn-record-list__meta">{{ item.meta }}</span>
 							</template>
 							<span v-if="item.text"
 								:class="headLine ? 'cn-record-list__note' : 'cn-record-list__meta'"
@@ -455,6 +455,22 @@
 									<span v-else>{{ link.label }}</span><span v-if="linkIndex < item.links.length - 1">, </span>
 								</template>
 							</span>
+						</span>
+						<!-- `bar.placement: "middle"`: the bar and the meta line between the title and the figure (DqSupervisionPlan "Gepland en afgerond per categorie"). -->
+						<span v-if="barMiddle" class="cn-record-list__middle" data-testid="cn-record-list-middle">
+							<span
+								v-if="item.bar"
+								class="cn-record-list__bar cn-record-list__bar--middle"
+								:class="{ 'cn-record-list__bar--over': item.bar.over }"
+								role="meter"
+								:aria-label="item.title || null"
+								:aria-valuenow="item.bar.value"
+								aria-valuemin="0"
+								:aria-valuemax="item.bar.max"
+								data-testid="cn-record-list-bar">
+								<span class="cn-record-list__bar-fill" :style="{ width: `${item.bar.share}%` }" />
+							</span>
+							<span v-if="item.meta" class="cn-record-list__meta">{{ item.meta }}</span>
 						</span>
 						<span v-if="(item.pill && pillAside) || item.badges.length > 0 || (item.due && !dueBelow) || item.trailing || item.flag" class="cn-record-list__aside">
 							<span v-if="item.flag" class="cn-record-list__flag" data-testid="cn-record-list-flag">{{ item.flag }}</span>
@@ -611,7 +627,7 @@
 					<!-- `bar`: a thin track under the row, filled to the row's value
 					     against its own maximum or against the largest row. -->
 					<span
-						v-if="presentation === 'rows' && item.bar"
+						v-if="presentation === 'rows' && item.bar && !barMiddle"
 						class="cn-record-list__bar"
 						:class="{ 'cn-record-list__bar--over': item.bar.over }"
 						role="meter"
@@ -909,7 +925,9 @@ export default {
 		 * presentation?, variant?, lead?, leading?, secondLeading?, bandWhen?, title?, meta?, text?, label?, pill?, trailing?, icon?, aggregates?,
 		 * rowRoute?, rowIdField?, headerLink?, headerNote?, emptyText?, errorText?,
 		 * valueLabels?, endpointSource?, bar? }`. `bar` (`{ valueField, maxField?,
-		 * overVariant? }`) draws a thin track under each row: filled to
+		 * overVariant?, placement? }`) draws a thin track under each row
+		 * (`placement: "middle"`: between the title and the trailing figure,
+		 * the meta line under it, as DqSupervisionPlan draws its categories): filled to
 		 * `valueField` against `maxField` (drawn in the error colour past it
 		 * with `overVariant: "error"`), or without `maxField` against the
 		 * largest row. `endpointSource` (`{ url, method?,
@@ -1757,6 +1775,17 @@ export default {
 					}
 				}),
 			}))
+		},
+
+		/**
+		 * Whether a row draws its bar and meta line between its title and its
+		 * trailing figure (`bar.placement: "middle"`), not under the row.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/supervision-plan-board-gaps/specs/supervision-plan-board-gaps/spec.md#requirement-a-record-list-row-can-draw-its-bar-between-its-title-and-its-figure
+		 */
+		barMiddle() {
+			return this.presentation === 'rows' && this.content?.bar?.placement === 'middle'
 		},
 
 		/**
@@ -4171,6 +4200,30 @@ export default {
 	height: 6px;
 	margin: -6px 0 12px;
 	overflow: hidden;
+}
+
+.cn-record-list__row .cn-record-list__main.cn-record-list__main--before-middle {
+	flex: 0 0 var(--cn-record-list-middle-title-width, 110px) !important;
+	min-width: 0;
+}
+
+.cn-record-list__middle {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.cn-record-list__bar--middle {
+	border-radius: 4px;
+	height: 14px;
+	margin: 0;
+}
+
+.cn-record-list__row .cn-record-list__middle + .cn-record-list__aside {
+	flex: 0 0 var(--cn-record-list-middle-figure-width, 120px) !important;
+	justify-content: flex-end;
 }
 
 .cn-record-list__bar-fill {

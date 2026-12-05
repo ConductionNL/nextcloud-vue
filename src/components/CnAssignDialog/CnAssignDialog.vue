@@ -94,6 +94,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcCheckboxRadioSwitch, NcTextArea } from '@nextcloud/vue'
 import { fetchEndpointSource, interpolateUrlTokens } from '../../composables/useEndpointSource.js'
+import { resolveOpenRegisterId } from '../../utils/bulkJobApi.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { describedGroupIds, groupSublines } from '../../utils/groupSublines.js'
 import { readPath } from '../../utils/readPath.js'
@@ -108,24 +109,6 @@ const PAGE_REFRESH = 'cn:page:refresh'
 
 /** OpenRegister's bulk action that writes one property on every selected object. */
 const ASSIGN_ACTION = 'openregister:assign'
-
-/**
- * OpenRegister's numeric id of a register or schema, read by slug when the
- * manifest names one: a bulk job takes ids only.
- *
- * @param {string} kind `registers` or `schemas`.
- * @param {string|number} ref The id or slug.
- * @param {string} [scope] The register a schema slug belongs to.
- * @return {Promise<number>}
- */
-async function openRegisterId(kind, ref, scope = '') {
-	if (/^\d+$/.test(String(ref))) {
-		return Number(ref)
-	}
-	const query = scope ? `?register=${encodeURIComponent(scope)}` : ''
-	const { data } = await axios.get(generateUrl(`/apps/openregister/api/${kind}/${encodeURIComponent(ref)}`) + query)
-	return Number(data && data.id)
-}
 
 /** How long typing rests before a search runs, in ms. */
 const SEARCH_DELAY = 250
@@ -562,8 +545,8 @@ export default {
 			const { register, schema, property } = this.bulkJob
 			const field = this.assigneeConfig.field || 'assignee'
 			const [registerId, schemaId] = await Promise.all([
-				openRegisterId('registers', register),
-				openRegisterId('schemas', schema, /^\d+$/.test(String(register)) ? '' : String(register)),
+				resolveOpenRegisterId('registers', register),
+				resolveOpenRegisterId('schemas', schema, /^\d+$/.test(String(register)) ? '' : String(register)),
 			])
 			const { data } = await axios.post(generateUrl('/apps/openregister/api/bulk-jobs'), {
 				action: ASSIGN_ACTION,

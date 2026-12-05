@@ -3169,7 +3169,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 /* A stacked audit row (DqTaak "Historie", `content.layout: "stacked"`): 12px
    above and below, the action 15px weight 600, the moment and who under it
    13px muted, 2px apart.
-   @spec openspec/changes/audit-card-stacked-rows/specs/audit-trail/spec.md#requirement-an-audit-row-can-put-its-moment-under-the-action */
+   @spec openspec/changes/archive/2026-12-05-audit-card-stacked-rows/specs/audit-trail/spec.md#requirement-an-audit-row-can-put-its-moment-under-the-action */
 .cn-look-board .cn-audit-card__row--stacked:not(.cn-look-nextcloud *) {
 	padding: 12px 0;
 }

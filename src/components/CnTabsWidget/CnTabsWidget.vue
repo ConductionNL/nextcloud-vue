@@ -1541,7 +1541,7 @@ export default {
 		 * @param {string|object} tab   The tab entry.
 		 * @param {number}        index Its index in `content.tabs`.
 		 * @return {('visible'|'hidden'|'pending')} The state.
-		 * @spec openspec/changes/tabs-widget-visible-if/tasks.md#task-2
+		 * @spec openspec/specs/tabs-widget/spec.md#requirement-a-hidden-tab-is-absent-not-empty
 		 */
 		tabVisibility(tab, index) {
 			const cond = tab && typeof tab === 'object' ? tab.visibleWhen : null
@@ -1569,7 +1569,7 @@ export default {
 		 * not jump.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tabs-widget-visible-if/tasks.md#task-2
+		 * @spec openspec/specs/tabs-widget/spec.md#requirement-a-hidden-tab-is-absent-not-empty
 		 */
 		async refreshSourceVisibility() {
 			const tabs = Array.isArray(this.content?.tabs) ? this.content.tabs : []

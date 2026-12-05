@@ -89,6 +89,14 @@ function ajvErrorToString(err) {
 const LIBRARY_BUILT_IN_WIDGET_KEYS = new Set(LIBRARY_WIDGET_KEYS)
 
 /**
+ * Required fields of a `connectors[]` entry (REQ-DIC-002). Mirrors the schema's
+ * `required` list; tests/utils/validateManifest.connectors.spec.js holds the two equal.
+ *
+ * @type {string[]}
+ */
+export const CONNECTOR_REQUIRED_FIELDS = ['id', 'category', 'subCategory', 'adapterClass', 'label', 'icon', 'authModes', 'capabilities', 'rateLimits', 'pollingMode', 'schemaDiscovery', 'documentationUrl']
+
+/**
  * Closed enum of valid chart `valueAxisBaseline` values — mirrors
  * `CnChartWidget`'s own prop validator. Checked post-schema because the key
  * sits inside the free-form widget `props` / `content` bag.
@@ -130,10 +138,16 @@ const CHART_VALUE_AXIS_BASELINES = ['auto', 'zero', 'fit']
  *
  * @spec openspec/changes/manifest-v2-schema/specs/manifest-v2-schema/spec.md
  * @spec openspec/changes/row-action-builtin-placement/specs/index-page/spec.md
+ * With `options.schemas`, a local-mode `visibleWhen` on a `tabs` widget tab must name a
+ * property of the page's schema (tabs-widget-visible-if); without it that check is skipped,
+ * since the manifest itself does not carry the object schema.
+ *
  * @param {object} manifest The v2 manifest object to validate.
+ * @param {object} [options] Optional validation options.
+ * @param {object} [options.schemas] The object schemas, keyed by schema slug or `register/schema`.
  * @return {{ valid: boolean, errors: string[], warnings: string[] }}
  */
-export function validateManifestV2(manifest) {
+export function validateManifestV2(manifest, options = {}) {
 	// Clone so Ajv useDefaults mutations don't affect the caller's copy.
 	const clone = JSON.parse(JSON.stringify(manifest))
 
@@ -171,6 +185,30 @@ export function validateManifestV2(manifest) {
 					errors.push(`pages[${index}]/id: "${page.id}" must be unique within pages[]`)
 				} else {
 					seenIds.add(page.id)
+				}
+			}
+		})
+	}
+
+	// 1a. connectors[] (REQ-DIC-002): name the entry by its id when a required field is missing; ids are unique.
+	if (Array.isArray(clone.connectors)) {
+		const required = CONNECTOR_REQUIRED_FIELDS
+		const seenConnectorIds = new Set()
+		clone.connectors.forEach((entry, index) => {
+			if (!entry || typeof entry !== 'object') {
+				return
+			}
+			const name = typeof entry.id === 'string' && entry.id !== '' ? entry.id : String(index)
+			for (const field of required) {
+				if (!(field in entry)) {
+					errors.push(`connectors[${name}]: missing required field "${field}"`)
+				}
+			}
+			if (typeof entry.id === 'string') {
+				if (seenConnectorIds.has(entry.id)) {
+					errors.push(`connectors[${index}]/id: "${entry.id}" must be unique within connectors[]`)
+				} else {
+					seenConnectorIds.add(entry.id)
 				}
 			}
 		})
@@ -823,6 +861,13 @@ export function validateManifestV2(manifest) {
 		validateOfflineBlock(clone, errors)
 	}
 
+	// 9. A local tab condition names a property of the page schema, when the caller supplies the schemas.
+	if (isPlainObject(options.schemas) && Array.isArray(clone.pages)) {
+		clone.pages.forEach((page, pIndex) => {
+			validateTabConditionFields(page, pIndex, options.schemas, errors)
+		})
+	}
+
 	// --- Post-schema warnings (never affect `valid`) ---
 	const warnings = []
 
@@ -981,13 +1026,16 @@ function isSentinel(value) {
  *   `pageTypes` registry is known up-front. When omitted, any
  *   non-empty string is accepted; the runtime renderer logs a warning
  *   for unknown types.
+ * @param {object} [options.schemas] v2 only: the object schemas, keyed by
+ *   schema slug or `register/schema`; a local `visibleWhen` on a `tabs`
+ *   widget tab must then name a property of its page's schema.
  * @return {{ valid: boolean, errors: string[], warnings?: string[] }} A v2 manifest also gets `warnings`, which never affect `valid`.
  */
 export function validateManifest(manifest, options = {}) {
 	// Dispatch to v2 validator when the manifest declares a v2 $schema.
 	if (manifest && typeof manifest === 'object' && typeof manifest.$schema === 'string') {
 		if (manifest.$schema.endsWith(V2_SCHEMA_SUFFIX)) {
-			return validateManifestV2(manifest)
+			return validateManifestV2(manifest, options)
 		}
 		// $schema present but doesn't match any known schema URL —
 		// warn once and fall through to v1 validator.
@@ -1193,6 +1241,92 @@ export function validateManifest(manifest, options = {}) {
 	}
 
 	return { valid: errors.length === 0, errors }
+}
+
+/**
+ * The schema a page's records follow, from the caller's map: `register/schema` first, then the slug.
+ *
+ * @param {object} page The page.
+ * @param {object} schemas The caller's schemas.
+ * @return {object|null} The schema, or null when the caller did not supply it.
+ */
+function pageObjectSchema(page, schemas) {
+	const config = isPlainObject(page.config) ? page.config : {}
+	if (typeof config.schema !== 'string' || config.schema === '') {
+		return null
+	}
+	const keyed = typeof config.register === 'string' ? schemas[`${config.register}/${config.schema}`] : undefined
+	const schema = isPlainObject(keyed) ? keyed : schemas[config.schema]
+	return isPlainObject(schema) && isPlainObject(schema.properties) ? schema : null
+}
+
+/**
+ * The record fields a locally decided condition reads (`@`-prefixed names are not record fields).
+ *
+ * @param {object} cond A visibleWhen predicate.
+ * @param {string[]} fields Collected first path segments.
+ * @return {string[]} The same array.
+ */
+function localConditionFields(cond, fields = []) {
+	if (!isPlainObject(cond) || cond.source || cond.endpoint) {
+		return fields
+	}
+	const parts = Array.isArray(cond.all) ? cond.all : (Array.isArray(cond.any) ? cond.any : null)
+	if (parts) {
+		parts.forEach((part) => localConditionFields(part, fields))
+		return fields
+	}
+	if (typeof cond.field === 'string' && cond.field !== '' && !cond.field.startsWith('@')) {
+		fields.push(cond.field.split('.')[0])
+	}
+	return fields
+}
+
+/**
+ * Refuse a `tabs` widget tab whose local `visibleWhen` names a field the page schema lacks.
+ *
+ * @param {object} page The page.
+ * @param {number} pIndex Its index in `pages[]`.
+ * @param {object} schemas The caller's schemas.
+ * @param {string[]} errors Collected errors.
+ */
+function validateTabConditionFields(page, pIndex, schemas, errors) {
+	if (!isPlainObject(page)) {
+		return
+	}
+	const schema = pageObjectSchema(page, schemas)
+	if (!schema) {
+		return
+	}
+	const visit = (node, path) => {
+		if (Array.isArray(node)) {
+			node.forEach((child, i) => visit(child, `${path}/${i}`))
+			return
+		}
+		if (!isPlainObject(node)) {
+			return
+		}
+		const tabs = node.widgetKey === 'tabs' && isPlainObject(node.props) && isPlainObject(node.props.content) ? node.props.content.tabs : null
+		if (Array.isArray(tabs)) {
+			tabs.forEach((tab, tIndex) => {
+				if (!isPlainObject(tab)) {
+					return
+				}
+				for (const field of localConditionFields(tab.visibleWhen)) {
+					if (!Object.hasOwn(schema.properties, field)) {
+						const name = tab.id || tab.widgetId || String(tIndex)
+						errors.push(`${path}/props/content/tabs/${tIndex}/visibleWhen/field: tab "${name}" reads "${field}", which is not a property of schema "${page.config.schema}"`)
+					}
+				}
+			})
+		}
+		for (const [key, value] of Object.entries(node)) {
+			if (key !== 'props' || node.widgetKey !== 'tabs') {
+				visit(value, `${path}/${key}`)
+			}
+		}
+	}
+	visit(page, `/pages/${pIndex}`)
 }
 
 function isPlainObject(value) {

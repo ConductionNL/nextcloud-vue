@@ -1844,8 +1844,10 @@
 
 /* The board sets the card at the browser's normal line height: a step row is
    the 20px marker, 28px apart (DqZaak "Wat nu?"). */
+/* Square: the accent edge must not bend round a rounded corner (Ruben's
+   ban, 5 Dec 2026). */
 .cn-look-board .cn-next-step-card--board {
-	border-radius: 12px;
+	border-radius: 0;
 	gap: 16px 32px;
 	line-height: normal;
 	padding: 20px 24px 20px 28px;
@@ -3698,7 +3700,7 @@
 /* A side list row with initials stays one line: a 28px circle 8px before
    the regular-weight text (DqSociaalDomein "Wie"). The library stacks side
    rows into a column, which put the initials above the name.
-   @spec openspec/changes/board-side-person-rows/specs/board-side-person-rows/spec.md#requirement-a-board-side-row-with-initials-keeps-them-beside-the-text */
+   @spec openspec/changes/archive/2026-12-05-board-side-person-rows/specs/board-side-person-rows/spec.md#requirement-a-board-side-row-with-initials-keeps-them-beside-the-text */
 .cn-look-board .cn-detail-page__side .cn-record-list__row:has(> .cn-record-list__avatar):not(.cn-look-nextcloud *) {
 	flex-direction: row;
 	align-items: center;
@@ -4021,7 +4023,7 @@
 /* A joined paragraph in a side card (DqContact "Bereikbaar via": the last
    contact and the registration note) is 14px muted on a 1.45 line, and the
    value beside an icon reads in the regular weight, as the board draws them.
-   @spec openspec/changes/facts-line-joins-previous/specs/facts-widget/spec.md#requirement-a-line-can-join-the-line-before-it */
+   @spec openspec/changes/archive/2026-12-05-facts-line-joins-previous/specs/facts-widget/spec.md#requirement-a-line-can-join-the-line-before-it */
 .cn-look-board .cn-detail-page__side .cn-facts-widget__line--joined:not(.cn-look-nextcloud *) {
 	font-size: 14px;
 	line-height: 1.45;
@@ -4034,7 +4036,7 @@
 /* A list's empty sentence reads as the boards write it under a card title:
    14px muted on the font's own line (DqSociaalDomein "Andere zaken van dit
    huishouden": "Geen andere zaken in dit huishouden die u mag zien").
-   @spec openspec/changes/facts-line-joins-previous/specs/facts-widget/spec.md#requirement-a-board-lists-empty-sentence-is-14px-muted */
+   @spec openspec/changes/archive/2026-12-05-facts-line-joins-previous/specs/facts-widget/spec.md#requirement-a-board-lists-empty-sentence-is-14px-muted */
 .cn-look-board .cn-detail-page .cn-record-list__empty:not(.cn-look-nextcloud *) {
 	color: var(--color-text-maxcontrast);
 	font-size: 14px;

@@ -49,7 +49,7 @@
 			     that fills itself is indistinguishable from one the server
 			     prefilled, and somebody submits last week's answers. -->
 			<NcNoteCard
-				v-if="draftOffer !== null"
+				v-if="draftOffer !== null || servedDraftOffer !== null"
 				type="info"
 				data-testid="cn-form-dialog-draft-offer">
 				{{ t('nextcloud-vue', 'You have unsaved changes from an earlier visit.') }}
@@ -1681,6 +1681,22 @@ export default {
 		},
 
 		/**
+		 * A draft kept elsewhere for the value one field holds, offered like
+		 * a draft from an earlier visit. `{ key, handler }`: whenever the
+		 * form's `key` field changes on a create form, `handler(value,
+		 * formData)` is called and answers `{ values, updated }` or null. The
+		 * draft is offered with Restore and Discard, never applied by itself;
+		 * a draft this browser kept is offered first. Discard only hides it:
+		 * the draft stays where it is kept.
+		 *
+		 * @spec openspec/changes/served-form-draft/specs/form-dialog/spec.md#requirement-a-create-form-offers-a-draft-served-for-a-chosen-value
+		 */
+		draftFrom: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Object context forwarded to integration single-entity
 		 * widgets rendered for fields that declare a `referenceType`
 		 * (AD-18): `{ register, schema, objectId }`. Optional.
@@ -1930,6 +1946,10 @@ export default {
 			servedOverrides: {},
 			/** The driving value the last `layoutFrom` call was made for. */
 			servedLayoutToken: '',
+			/** The draft `draftFrom` answered for the current driving value, or null. */
+			servedDraftOffer: null,
+			/** The driving value the last `draftFrom` call was made for. */
+			servedDraftToken: '',
 			/**
 			 * The prefill signature the most recent prefill ran for. A slower
 			 * earlier fetch is discarded against this, the same way
@@ -2306,6 +2326,20 @@ export default {
 			return this.dynamicDriverValue(this.formData[key])
 		},
 
+		/**
+		 * The value of the field `draftFrom` follows, as a string ('' when
+		 * unset, when no draft is asked for, or when editing a record).
+		 *
+		 * @return {string} The driving value.
+		 */
+		servedDraftDriver() {
+			const key = this.draftFrom && typeof this.draftFrom.key === 'string' ? this.draftFrom.key : ''
+			if (key === '' || !this.isCreateMode) {
+				return ''
+			}
+			return this.dynamicDriverValue(this.formData[key])
+		},
+
 		resolvedFields() {
 			// Manual fields take priority
 			const base = this.fields
@@ -2545,6 +2579,18 @@ export default {
 			immediate: true,
 			handler(value) {
 				this.loadServedLayout(value)
+			},
+		},
+
+		/**
+		 * Ask `draftFrom` for a draft whenever its driving value changes.
+		 *
+		 * @param {string} value The new driving value.
+		 */
+		servedDraftDriver: {
+			immediate: true,
+			handler(value) {
+				this.loadServedDraft(value)
 			},
 		},
 
@@ -4994,6 +5040,45 @@ export default {
 		},
 
 		/**
+		 * Ask `draftFrom` for the draft kept for a driving value and offer it.
+		 * An empty value, a missing handler, an answer without values and a
+		 * failed call all withdraw the offer; a slower earlier answer never
+		 * replaces a later choice's.
+		 *
+		 * @param {string} value The driving value.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/served-form-draft/specs/form-dialog/spec.md#requirement-a-create-form-offers-a-draft-served-for-a-chosen-value
+		 */
+		async loadServedDraft(value) {
+			this.servedDraftToken = value
+			this.servedDraftOffer = null
+			const name = this.draftFrom ? this.draftFrom.handler : null
+			const handler = typeof name === 'function'
+				? name
+				: resolveRegisteredHandler(name, this.cnRegistry, this.cnCustomComponents)
+			if (value === '' || typeof handler !== 'function') {
+				return
+			}
+			let answer = null
+			try {
+				answer = await handler(value, { ...this.formData })
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error('CnFormDialog: could not read the draft for this selection:', err)
+			}
+			if (this.servedDraftToken !== value) {
+				return
+			}
+			const values = answer && typeof answer === 'object' && answer.values && typeof answer.values === 'object' && !Array.isArray(answer.values)
+				? answer.values
+				: null
+			if (values === null || Object.keys(values).length === 0) {
+				return
+			}
+			this.servedDraftOffer = { values: { ...values }, updated: typeof answer.updated === 'string' ? answer.updated : '' }
+		},
+
+		/**
 		 * Fetch and install the extra fields the current driving values ask
 		 * for. A driver that is unset clears them; a fetch that fails leaves
 		 * them cleared rather than half-populated, because a form missing a
@@ -6096,17 +6181,19 @@ export default {
 		 * @return {void}
 		 */
 		restoreDraft() {
-			if (this.draftOffer === null) {
+			const offer = this.draftOffer !== null ? this.draftOffer : this.servedDraftOffer
+			if (offer === null) {
 				return
 			}
 
-			this.formData = { ...this.formData, ...this.draftOffer.values }
+			this.formData = { ...this.formData, ...offer.values }
 			// What the person typed last time is their edit now: it counts for
 			// the next draft write and survives the record arriving late.
-			for (const key of Object.keys(this.draftOffer.values)) {
+			for (const key of Object.keys(offer.values)) {
 				this.touchedFields[key] = true
 			}
 			this.draftOffer = null
+			this.servedDraftOffer = null
 		},
 
 		/**
@@ -6115,6 +6202,11 @@ export default {
 		 * @return {void}
 		 */
 		discardDraft() {
+			if (this.draftOffer === null && this.servedDraftOffer !== null) {
+				// A served draft is kept elsewhere; declining it only hides it.
+				this.servedDraftOffer = null
+				return
+			}
 			this.forgetDraft(this.formDraftKey)
 		},
 

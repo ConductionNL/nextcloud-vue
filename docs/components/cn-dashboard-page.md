@@ -54,6 +54,18 @@ Forwarded `props` keys (everything else is ignored): `chartKind` (→ `type`), `
 
 An `integration` widget whose provider is registered with `renderMode: 'mount'` renders through a [CnLeafMountHost](./cn-leaf-mount-host.md) instead of the provider's SFC. The dashboard calls `mount(el, props)` with `{ register, schema, objectId, surface, integrationContext }` (surface `app-dashboard` or `user-dashboard`) when the widget enters the grid, and `unmount(el)` when it is removed or the page is torn down. A throwing `mount` shows an inline error in that widget only. See the [integration registry guide](../integrations/registry.md#two-render-modes).
 
+### While a widget loads
+
+Each widget waits in its own shape: the page passes the widget's placeholder (`rows`, `lines`, `block`, `tiles`, `counter` or `heading`) to its `CnWidgetWrapper` with `loading` on, until the widget's renderer emits `loaded`. A renderer that does not emit `loaded` shows its content with the first render. A conditional widget whose `visibleWhen` has no verdict yet waits in the same shape, not behind "Loading…". The shape comes from the manifest widget's `placeholder`, else its registry type, else `rows` (see `resolveWidgetPlaceholder`).
+
+For an app's own widget type, declare the shape once on the registration, not on every manifest widget:
+
+```js
+registerDashboardWidget('case-queue', { renderer: CaseQueue, placeholder: 'rows' })
+```
+
+A renderer that fetches emits `loaded` once, when its first load settles, also on an error (the `widgetLoaded` mixin does this from the renderer's own `loading` flag). The page has one visually hidden status line: "Widgets are loading" once, "All widgets loaded" once, then empty, at most one change every 2 seconds. No widget announces its own loading.
+
 ## Usage
 
 ```vue
@@ -134,7 +146,7 @@ const { widgets, layout, loading, onLayoutChange } = useDashboardView({
 | `doneLabel` | String | `'Done'` | Label for the done button |
 | `emptyLabel` | String | `'No widgets configured'` | Empty state message |
 | `unavailableLabel` | String | `'Widget not available'` | Fallback for unknown widget IDs |
-| `headerActions` | Array | `[]` | Declarative header actions (manifest `config.headerActions`) rendered as buttons through `CnActionButtons`. An entry with `href` is a link button, never dispatched: an absolute `http(s)`, `mailto:`, `tel:` or `//host/...` URL as written, an instance path through `generateUrl()`, in a new tab with `target: "_blank"`. On a dashboard the `href` may carry `@workspace.<key>` tokens, filled URL-encoded from the page filters, so a download asks for what the page shows (`/apps/dossiq/api/report?format=csv&from=@workspace.dateFrom`) — see [CnIndexPage](./cn-index-page.md#header-actions-that-are-links-href). |
+| `headerActions` | Array | `[]` | Declarative header actions (manifest `config.headerActions`) rendered as buttons through `CnActionButtons`. An entry with `href` is a link button, never dispatched: an absolute `http(s)`, `mailto:`, `tel:` or `//host/...` URL as written, an instance path through `generateUrl()`, in a new tab with `target: "_blank"`. On a dashboard the `href` may carry `@workspace.<key>` tokens, filled URL-encoded from the page filters, so a download asks for what the page shows (`/apps/dossiq/api/report?format=csv&from=@workspace.dateFrom`) — see [CnIndexPage](./cn-index-page.md#header-actions-that-are-links-href). An entry with `placement: "description"` ends the description line as a link, after a middle dot, instead of drawing as a header button (DqSupervisionPlan: "… · [Jaar \| Kwartaal] · Categorieën en capaciteit instellen"); its `visibleWhen` still applies. |
 | `headerActionsViewport` | String | `''` | `"wide"` keeps the header actions and the buildiq square off a phone (under 640px, the breakpoint a widget's `viewport` uses), `"narrow"` off a wider window. Empty draws them everywhere. Off their viewport the header actions, and Arrange page, are items of the page's Actions menu (when it draws one), and the auto-refresh button stays off when that menu has Refresh: PqMobiel's My work header holds the title and one Actions button. |
 | `dateRange` | Object | `null` | Optional date-range header descriptor — see [Date-range header](#date-range-header) |
 | `pageFilters` | Array | `[]` | Optional page-level filter controls rendered in the header — see [Page filters](#page-filters). Each entry `\{ key, label?, type?: 'select', options: [\{ value, label \}], default? \}`. The selection is written into the reactive workspace context, so widgets can read it via a `@page.<key>` / `@workspace.<key>` token. |
@@ -393,7 +405,7 @@ A filter can read its options instead of listing them, as the case-type filter o
 { "key": "quarter", "label": "Quarter", "type": "quarter", "count": 8 }
 ```
 
-The filter generates its own options: the current quarter first, then the `count - 1` quarters before it (default 8 in all). Each is valued `YYYY-Qn`, the form a quarterly report endpoint reads, and labelled "Q2 2026". The current quarter is seeded on mount, so a widget reading `@workspace.quarter` has a value on its first read. `type: "year"` does the same for years: the current year first, `count` years in all (default 5), valued `YYYY`.
+The filter generates its own options: the current quarter first, then the `count - 1` quarters before it (default 8 in all). Each is valued `YYYY-Qn`, the form a quarterly report endpoint reads, and labelled "Q2 2026". The current quarter is seeded on mount, so a widget reading `@workspace.quarter` has a value on its first read. `type: "year"` does the same for years: the current year first, `count` years in all (default 5), valued `YYYY`. `ahead: n` puts the n coming years above the current one (a supervision plan is drawn up for next year in the autumn); the filter still starts on the current year.
 
 ## Built-in page-level Actions menu
 

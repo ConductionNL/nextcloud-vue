@@ -252,7 +252,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 274,
+			"transitive": 278,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -358,6 +358,7 @@
 				"CnSearchPage",
 				"CnSettingsField",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -428,7 +429,7 @@
 			"page": "cn-app-tiles-widget-form"
 		},
 		"CnAssignDialog": {
-			"direct": 3,
+			"direct": 2,
 			"transitive": 11,
 			"tier": "heavy",
 			"via": [
@@ -579,6 +580,58 @@
 			],
 			"page": "cn-buildiq-edit-button"
 		},
+		"CnBulkEditDialog": {
+			"direct": 0,
+			"transitive": 134,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAnalyticsReportPicker",
+				"CnAssignDialog",
+				"CnAuditTrailCard",
+				"CnBookmarkPicker",
+				"CnBulkJobProgress",
+				"CnCalendarEventCreate",
+				"CnCalendarEventPicker",
+				"CnCellRenderer",
+				"CnChildRecordsField",
+				"CnCollectivePageCreate",
+				"CnCollectivePagePicker",
+				"CnContactPicker",
+				"CnCospendCreate",
+				"CnCospendPicker",
+				"CnDataTable",
+				"CnDeckCardCreate",
+				"CnDeckCardPicker",
+				"CnEmailPicker",
+				"CnFilesBrowser",
+				"CnFilesCard",
+				"CnFkResolveCell",
+				"CnFlowOperationPicker",
+				"CnFormDialog",
+				"CnIndexPage",
+				"CnMapPoiPicker",
+				"CnNoteComposer",
+				"CnNotesCard",
+				"CnObjectSidebar",
+				"CnOpenProjectCreate",
+				"CnOpenProjectPicker",
+				"CnPartyPicker",
+				"CnPhotoAlbumPicker",
+				"CnPollPicker",
+				"CnResourceSelect",
+				"CnTagsCard",
+				"CnTalkRoomPicker",
+				"CnTasksCard",
+				"CnTemplateSelect",
+				"CnTimeTrackerCreate",
+				"CnTimeTrackerPicker",
+				"CnVersionHistory",
+				"CnXwikiPageCreate",
+				"CnXwikiPagePicker"
+			],
+			"page": "cn-bulk-edit-dialog"
+		},
 		"CnBulkJobProgress": {
 			"direct": 2,
 			"transitive": 1,
@@ -676,7 +729,7 @@
 		},
 		"CnChartWidget": {
 			"direct": 8,
-			"transitive": 16,
+			"transitive": 17,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -723,7 +776,7 @@
 		},
 		"CnChildRecordsField": {
 			"direct": 1,
-			"transitive": 130,
+			"transitive": 131,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -763,6 +816,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -866,6 +920,13 @@
 			"tier": "none",
 			"via": [],
 			"page": "cn-configuration-card"
+		},
+		"CnConfigurationStore": {
+			"direct": 1,
+			"transitive": 0,
+			"tier": "light",
+			"via": [],
+			"page": "cn-configuration-store"
 		},
 		"CnConfirmValueField": {
 			"direct": 0,
@@ -1055,7 +1116,7 @@
 		},
 		"CnDashboardPage": {
 			"direct": 4,
-			"transitive": 249,
+			"transitive": 253,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1144,6 +1205,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -1284,7 +1346,7 @@
 		},
 		"CnDetailGrid": {
 			"direct": 0,
-			"transitive": 112,
+			"transitive": 113,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1320,6 +1382,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnTranslatedBadge",
@@ -1331,7 +1394,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 16,
-			"transitive": 248,
+			"transitive": 252,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1420,6 +1483,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -1453,7 +1517,7 @@
 		},
 		"CnDetailWidgetHost": {
 			"direct": 2,
-			"transitive": 154,
+			"transitive": 155,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1507,6 +1571,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnTimelineWidget",
@@ -1520,7 +1585,7 @@
 		},
 		"CnDeviceFramesWidget": {
 			"direct": 0,
-			"transitive": 156,
+			"transitive": 157,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1575,6 +1640,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnTimelineWidget",
@@ -2088,7 +2154,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 2,
-			"transitive": 246,
+			"transitive": 250,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2177,6 +2243,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -2231,7 +2298,7 @@
 		},
 		"CnFollowingWidgetHost": {
 			"direct": 0,
-			"transitive": 155,
+			"transitive": 156,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2286,6 +2353,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnTimelineWidget",
@@ -2306,7 +2374,7 @@
 		},
 		"CnFormDialog": {
 			"direct": 8,
-			"transitive": 130,
+			"transitive": 131,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2346,6 +2414,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -2370,7 +2439,7 @@
 		},
 		"CnFormPage": {
 			"direct": 1,
-			"transitive": 131,
+			"transitive": 132,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2411,6 +2480,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -2604,7 +2674,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 246,
+			"transitive": 250,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2693,6 +2763,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -2726,7 +2797,7 @@
 		},
 		"CnIndexPage": {
 			"direct": 16,
-			"transitive": 241,
+			"transitive": 245,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2814,6 +2885,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -2880,7 +2952,7 @@
 		},
 		"CnIntegrationWidget": {
 			"direct": 8,
-			"transitive": 112,
+			"transitive": 113,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2917,6 +2989,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -2927,7 +3000,7 @@
 		},
 		"CnIntegrationWidgetGrid": {
 			"direct": 1,
-			"transitive": 111,
+			"transitive": 112,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2963,6 +3036,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -2989,7 +3063,7 @@
 		},
 		"CnJourney": {
 			"direct": 1,
-			"transitive": 132,
+			"transitive": 133,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3031,6 +3105,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -3041,7 +3116,7 @@
 		},
 		"CnJourneyDialog": {
 			"direct": 1,
-			"transitive": 133,
+			"transitive": 134,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3084,6 +3159,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -3204,7 +3280,7 @@
 		},
 		"CnLinkedWidget": {
 			"direct": 0,
-			"transitive": 111,
+			"transitive": 112,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3240,6 +3316,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -3278,7 +3355,7 @@
 		},
 		"CnLogsPage": {
 			"direct": 4,
-			"transitive": 142,
+			"transitive": 144,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3319,6 +3396,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnTranslatedBadge",
@@ -3595,9 +3673,11 @@
 		},
 		"CnNoteComposer": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 10,
+			"tier": "heavy",
+			"via": [
+				"CnTemplateSelect"
+			],
 			"page": "cn-note-composer"
 		},
 		"CnNotepadWidget": {
@@ -3616,14 +3696,15 @@
 		},
 		"CnNotesCard": {
 			"direct": 1,
-			"transitive": 19,
+			"transitive": 20,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
 				"CnAssignDialog",
 				"CnBulkJobProgress",
 				"CnIndexPage",
-				"CnNoteComposer"
+				"CnNoteComposer",
+				"CnTemplateSelect"
 			],
 			"page": "cn-notes-card"
 		},
@@ -3692,7 +3773,7 @@
 		},
 		"CnObjectDataWidget": {
 			"direct": 9,
-			"transitive": 135,
+			"transitive": 136,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3735,6 +3816,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnTranslatedBadge",
@@ -3821,7 +3903,7 @@
 		},
 		"CnObjectListWidget": {
 			"direct": 11,
-			"transitive": 134,
+			"transitive": 135,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3863,6 +3945,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -3882,7 +3965,7 @@
 		},
 		"CnObjectMetadataModal": {
 			"direct": 0,
-			"transitive": 113,
+			"transitive": 114,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3919,6 +4002,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnTranslatedBadge",
@@ -3930,7 +4014,7 @@
 		},
 		"CnObjectMetadataWidget": {
 			"direct": 1,
-			"transitive": 112,
+			"transitive": 113,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3966,6 +4050,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnTranslatedBadge",
@@ -4018,7 +4103,7 @@
 		},
 		"CnObjectSidebar": {
 			"direct": 16,
-			"transitive": 134,
+			"transitive": 135,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4063,6 +4148,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnTranslatedBadge",
@@ -4117,7 +4203,7 @@
 		},
 		"CnPageRenderer": {
 			"direct": 7,
-			"transitive": 266,
+			"transitive": 270,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4216,6 +4302,7 @@
 				"CnSearchPage",
 				"CnSettingsField",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -4473,7 +4560,7 @@
 		},
 		"CnRecordListWidget": {
 			"direct": 4,
-			"transitive": 116,
+			"transitive": 117,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4510,6 +4597,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -4555,7 +4643,7 @@
 		},
 		"CnRelatedCollections": {
 			"direct": 0,
-			"transitive": 135,
+			"transitive": 136,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4598,6 +4686,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -4622,7 +4711,7 @@
 		},
 		"CnRelatedObjectsWidget": {
 			"direct": 8,
-			"transitive": 118,
+			"transitive": 119,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4659,6 +4748,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -4683,7 +4773,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 250,
+			"transitive": 254,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4773,6 +4863,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
@@ -4949,7 +5040,7 @@
 		},
 		"CnSavedViewWidget": {
 			"direct": 0,
-			"transitive": 136,
+			"transitive": 137,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4992,6 +5083,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -5097,7 +5189,7 @@
 		},
 		"CnSectionsWidget": {
 			"direct": 0,
-			"transitive": 156,
+			"transitive": 157,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5152,6 +5244,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnTimelineWidget",
@@ -5270,6 +5363,20 @@
 				"CnIndexPage"
 			],
 			"page": "cn-share-list"
+		},
+		"CnSharedWithMeWidget": {
+			"direct": 3,
+			"transitive": 4,
+			"tier": "medium",
+			"via": [],
+			"page": "cn-shared-with-me-widget"
+		},
+		"CnSharedWithMeWidgetForm": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": null
 		},
 		"CnShippedConfigurationSection": {
 			"direct": 0,
@@ -5541,7 +5648,7 @@
 		},
 		"CnSubObjectsField": {
 			"direct": 0,
-			"transitive": 131,
+			"transitive": 132,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5582,6 +5689,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -5652,7 +5760,7 @@
 		},
 		"CnTabsWidget": {
 			"direct": 1,
-			"transitive": 156,
+			"transitive": 157,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5707,6 +5815,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnTimelineWidget",
@@ -5753,7 +5862,7 @@
 		},
 		"CnTaskFormDialog": {
 			"direct": 1,
-			"transitive": 131,
+			"transitive": 132,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5794,6 +5903,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -5835,7 +5945,7 @@
 		},
 		"CnTasksWidget": {
 			"direct": 4,
-			"transitive": 132,
+			"transitive": 133,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5877,6 +5987,7 @@
 				"CnTalkRoomPicker",
 				"CnTaskFormDialog",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -5985,14 +6096,15 @@
 		},
 		"CnTimelineWidget": {
 			"direct": 5,
-			"transitive": 20,
+			"transitive": 21,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
 				"CnAssignDialog",
 				"CnBulkJobProgress",
 				"CnIndexPage",
-				"CnNoteComposer"
+				"CnNoteComposer",
+				"CnTemplateSelect"
 			],
 			"page": "cn-timeline-widget"
 		},
@@ -6182,7 +6294,7 @@
 		},
 		"CnWidgetFormRenderer": {
 			"direct": 0,
-			"transitive": 133,
+			"transitive": 134,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6225,6 +6337,7 @@
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
+				"CnTemplateSelect",
 				"CnTimeTrackerCreate",
 				"CnTimeTrackerPicker",
 				"CnVersionHistory",
@@ -6235,7 +6348,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 246,
+			"transitive": 250,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -6324,6 +6437,7 @@
 				"CnSchemaFormDialog",
 				"CnSchemaRulesWidget",
 				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
 				"CnSlotGrid",
 				"CnStackedBarWidgetForm",
 				"CnStagesWidget",
