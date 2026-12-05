@@ -56,7 +56,6 @@ describe('CnFormDialog conditions from the schema', () => {
 		w.vm.updateField('complaintCategory', 'Bejegening')
 		w.vm.updateField('requestType', 'Vraag')
 		await w.vm.$nextTick()
-		w.vm.pruneHiddenFields()
 		expect(Object.hasOwn(w.vm.formData, 'complaintCategory')).toBe(false)
 	})
 })
