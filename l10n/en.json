@@ -3131,7 +3131,18 @@
     "This contact is not linked to anything yet": "This contact is not linked to anything yet",
     "Only the first links are shown": "Only the first links are shown",
     "The contacts could not be searched": "The contacts could not be searched",
-    "The linked items could not be loaded": "The linked items could not be loaded"
+    "The linked items could not be loaded": "The linked items could not be loaded",
+    "How a data catalogue describes this record type. The classification is descriptive only: it never changes who may read the schema or its objects.": "How a data catalogue describes this record type. The classification is descriptive only: it never changes who may read the schema or its objects.",
+    "Classification": "Classification",
+    "Update frequency": "Update frequency",
+    "Maintaining organisation": "Maintaining organisation",
+    "Department": "Department",
+    "Contact name": "Contact name",
+    "Contact email": "Contact email",
+    "Source system": "Source system",
+    "Documentation link": "Documentation link",
+    "Labels, separated by commas": "Labels, separated by commas",
+    "Catalogue": "Catalogue"
   },
   "plurals": {
     "{count} member": [
