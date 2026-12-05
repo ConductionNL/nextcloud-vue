@@ -3776,7 +3776,7 @@ export default {
 		 * a pending condition, or a renderer that has not reported `loaded`.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-one-status-line-announces-the-pages-loading
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-one-status-line-announces-the-pages-loading
 		 */
 		widgetsBusy() {
 			return this.gridSections.some((section) => (section.layout || []).some((item) => this.isItemBusy(item)))
@@ -4016,6 +4016,8 @@ export default {
 	},
 
 	created() {
+		// The last placeholder handed to each cell (widgetPlaceholder); not reactive.
+		this.placeholderCache = new Map()
 		this.pushAiContext()
 		this.initDateRange()
 		this.initPageFilters()
@@ -5470,7 +5472,7 @@ export default {
 		 *
 		 * @param {object} item Layout item.
 		 * @return {{shape: string, count?: number}}
-		 * @spec openspec/changes/widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-each-widget-waits-in-its-declared-shape
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-each-widget-waits-in-its-declared-shape
 		 */
 		widgetPlaceholder(item) {
 			const def = this.getWidgetDef(item.widgetId) || null
@@ -5480,7 +5482,6 @@ export default {
 			// Hand the wrapper the same object while the shape is unchanged: a
 			// new object per render re-renders the cell, and a widget that
 			// reports from `updated` would then loop.
-			this.placeholderCache = this.placeholderCache || new Map()
 			const key = this.widgetLoadKey(item)
 			const cached = this.placeholderCache.get(key)
 			if (cached && cached.shape === resolved.shape && cached.count === resolved.count) {
@@ -5527,7 +5528,7 @@ export default {
 		 * @param {object} item Layout item.
 		 * @param {boolean} reportsLoaded Whether the item's renderer emits `loaded`.
 		 * @return {boolean}
-		 * @spec openspec/changes/widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-each-widget-waits-in-its-declared-shape
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-each-widget-waits-in-its-declared-shape
 		 */
 		isWidgetLoading(item, reportsLoaded) {
 			if (!reportsLoaded || this.gridEditable) {
@@ -5591,7 +5592,7 @@ export default {
 		 *
 		 * @param {boolean} busy Whether any widget waits.
 		 * @return {void}
-		 * @spec openspec/changes/widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-one-status-line-announces-the-pages-loading
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-one-status-line-announces-the-pages-loading
 		 */
 		onWidgetsBusyChange(busy) {
 			if (busy && this.loadAnnouncePhase === 'idle') {
