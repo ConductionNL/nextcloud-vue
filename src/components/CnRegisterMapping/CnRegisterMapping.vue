@@ -382,6 +382,7 @@ import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import ContentSave from 'vue-material-design-icons/ContentSave.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
 import { normalizeLook } from '../../composables/useLook.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/headers.js'
 import { CnSettingsSection } from '../CnSettingsSection/index.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
@@ -1091,6 +1092,7 @@ export default {
 				])
 
 				if (!response.ok) {
+					discardResponseBody(response)
 					this.registersError = t('nextcloud-vue', 'The registers could not be loaded: {reason}', { reason: response.statusText || response.status })
 					return
 				}
@@ -1150,6 +1152,7 @@ export default {
 					)
 				}
 				if (!response.ok) {
+					discardResponseBody(response)
 					return
 				}
 

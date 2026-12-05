@@ -153,3 +153,41 @@ describe('CnTasksWidget table', () => {
 		expect(header.action).toBeUndefined()
 	})
 })
+
+describe('CnTasksWidget table — a template on the create form', () => {
+	const TEMPLATE = { url: '/apps/dossiq/api/content-templates/task', params: { case: '@objectId' }, label: 'Taaksjabloon' }
+
+	function openCreate(content) {
+		const w = mount(CnTasksWidget, {
+			props: { content, objectId: 'case-1' },
+			global: { stubs: { NcAvatar: true, LazyCnTemplateSelect: { name: 'CnTemplateSelect', props: ['url', 'params', 'inputLabel', 'mapOption'], template: '<div />' }, NcActions: { template: '<div class="actions"><slot /></div>' }, NcActionButton: { template: '<button class="action" @click="$emit(\'click\')"><slot /></button>' } } },
+		})
+		w.emitted('header').at(-1)[0].action.run()
+		return w
+	}
+
+	it('offers no template without create.template', async () => {
+		const w = openCreate(CONTENT)
+		await flushPromises()
+		expect(w.find('[data-testid="cn-tasks-widget-create-template"]').exists()).toBe(false)
+	})
+
+	it('reads the templates for this record', async () => {
+		const w = openCreate({ ...CONTENT, create: { appId: 'dossiq', template: TEMPLATE } })
+		await flushPromises()
+		const select = w.findComponent('[data-testid="cn-tasks-widget-create-template"]')
+		expect(select.props('url')).toBe(TEMPLATE.url)
+		expect(select.props('params')).toEqual({ case: 'case-1' })
+		expect(select.props('inputLabel')).toBe('Taaksjabloon')
+	})
+
+	it('posts the title a picked template filled in', async () => {
+		const w = openCreate({ ...CONTENT, create: { appId: 'dossiq', template: TEMPLATE } })
+		await flushPromises()
+		w.findComponent('[data-testid="cn-tasks-widget-create-template"]').vm.$emit('apply', { id: 't', name: 'Stukken', body: '', presets: { title: 'Stukken opvragen' } })
+		await flushPromises()
+		await w.find('[data-testid="cn-tasks-widget-create"]').trigger('submit')
+		await flushPromises()
+		expect(mockPost).toHaveBeenCalledWith('/apps/openregister/api/flow-tasks', { title: 'Stukken opvragen', objectUuid: 'case-1', state: 'available', appId: 'dossiq' })
+	})
+})

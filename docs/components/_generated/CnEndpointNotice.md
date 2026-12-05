@@ -8,16 +8,17 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name              | Type      | Required | Default | Description                                                                                   |
-| ----------------- | --------- | -------- | ------- | --------------------------------------------------------------------------------------------- |
-| `error`           | `string`  |          | `''`    | The read's error message ('' when it succeeded). For a refusal this is the server's sentence. |
-| `refused`         | `boolean` |          | `false` | Whether the read was refused (401/403) rather than failing.                                   |
-| `truncated`       | `boolean` |          | `false` | Whether the answer declared itself truncated.                                                 |
-| `truncatedText`   | `string`  |          | `''`    | Overrides the default truncation sentence.                                                    |
-| `awaitingRequest` | `boolean` |          | `false` | Whether the source waits for the reader to ask (`loadOn: 'request'`).                         |
-| `requestLabel`    | `string`  |          | `''`    | The button that asks, already translated (default "Show").                                    |
-| `requestHint`     | `string`  |          | `''`    | A sentence above the button, already translated.                                              |
-| `requestDisabled` | `boolean` |          | `false` | Whether the button is disabled, such as while a required token is unset.                      |
+| Name              | Type      | Required | Default | Description                                                                                                                                                                              |
+| ----------------- | --------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `error`           | `string`  |          | `''`    | The read's error message ('' when it succeeded). For a refusal this is the server's sentence.                                                                                            |
+| `refused`         | `boolean` |          | `false` | Whether the read was refused (401/403) rather than failing.                                                                                                                              |
+| `refusedText`     | `string`  |          | `''`    | A sentence, already translated, that a refusal (401/403) shows as a quiet muted line instead of the server's own sentence in a warning card. Empty (the default) keeps the warning card. |
+| `truncated`       | `boolean` |          | `false` | Whether the answer declared itself truncated.                                                                                                                                            |
+| `truncatedText`   | `string`  |          | `''`    | Overrides the default truncation sentence.                                                                                                                                               |
+| `awaitingRequest` | `boolean` |          | `false` | Whether the source waits for the reader to ask (`loadOn: 'request'`).                                                                                                                    |
+| `requestLabel`    | `string`  |          | `''`    | The button that asks, already translated (default "Show").                                                                                                                               |
+| `requestHint`     | `string`  |          | `''`    | A sentence above the button, already translated.                                                                                                                                         |
+| `requestDisabled` | `boolean` |          | `false` | Whether the button is disabled, such as while a required token is unset.                                                                                                                 |
 
 ### Events
 

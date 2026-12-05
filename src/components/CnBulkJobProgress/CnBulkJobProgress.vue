@@ -35,7 +35,11 @@
 
 			<ul v-else class="cn-bulk-job__list">
 				<li v-for="row in pageRows" :key="row.id" class="cn-bulk-job__row">
-					<span class="cn-bulk-job__item">{{ rowName(row) }}</span>
+					<a v-if="rowLink(row)"
+						class="cn-bulk-job__item cn-bulk-job__item--link"
+						:href="rowLink(row)"
+						data-testid="bulk-job-row-link">{{ rowName(row) }}</a>
+					<span v-else class="cn-bulk-job__item">{{ rowName(row) }}</span>
 					<span class="cn-bulk-job__reason">{{ row.reason || label('noReason') }}</span>
 				</li>
 			</ul>
@@ -215,6 +219,15 @@ export default {
 
 		/** How many rows one page of an outcome list holds. */
 		pageSize: { type: Number, default: 25 },
+
+		/**
+		 * Where a row's record opens: `(row) => url`, given the row as the job
+		 * reports it (`objectUuid`, `outcome`, `reason`). A row without a url,
+		 * or every row when this is not set, shows its name as text.
+		 *
+		 * @type {Function|null}
+		 */
+		rowHref: { type: Function, default: null },
 	},
 
 	emits: ['update:job', 'finished', 'commit', 'cancel', 'retry'],
@@ -402,6 +415,18 @@ export default {
 			const own = this.labels && this.labels[key]
 			const template = typeof own === 'string' && own !== '' ? own : defaultLabels()[key]
 			return String(template || '').replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match))
+		},
+
+		/**
+		 * @param {object} row A row.
+		 * @return {string} Where the row's record opens, or ''.
+		 */
+		rowLink(row) {
+			if (typeof this.rowHref !== 'function') {
+				return ''
+			}
+			const href = this.rowHref(row)
+			return typeof href === 'string' ? href : ''
 		},
 
 		/**

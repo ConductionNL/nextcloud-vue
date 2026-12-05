@@ -44,7 +44,7 @@ function bodiesOf(css, selector) {
 describe('board tags', () => {
 	it('gives every badge, small ones too, the board tag', () => {
 		const body = bodiesOf(sheet('look-board.css'), '.cn-look-board .cn-status-badge:not(.cn-look-nextcloud *)')
-		for (const decl of ['padding: 3px 10px;', 'border-radius: 12px;', 'font-size: 13px;', 'font-weight: 600;', 'line-height: normal;']) {
+		for (const decl of ['padding: 3px 10px;', 'border-radius: 12px;', 'font-size: 13px;', 'font-weight: var(--cn-board-tag-font-weight, 600);', 'line-height: normal;']) {
 			expect(body).toContain(decl)
 		}
 		expect(sheet('look-board.css')).not.toContain('.cn-look-board .cn-status-badge:not(.cn-status-badge--small)')
@@ -54,5 +54,11 @@ describe('board tags', () => {
 		const body = bodiesOf(sheet('look-board-index.css'), '.cn-look-board .cn-table-container--board .cn-data-table .cn-status-badge')
 		expect(body).toContain('line-height: normal;')
 		expect(body).not.toContain('line-height: 1.4;')
+	})
+
+	it('lets a table cell tag take the board tag weight option, 600 by default', () => {
+		const body = bodiesOf(sheet('look-board-index.css'), '.cn-look-board .cn-table-container--board .cn-data-table .cn-status-badge')
+		expect(body).toContain('font-weight: var(--cn-board-tag-font-weight, 600);')
+		expect(body).not.toContain('font-weight: 600;')
 	})
 })

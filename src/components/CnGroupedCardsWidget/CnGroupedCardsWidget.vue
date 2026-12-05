@@ -28,7 +28,8 @@
 			</NcButton>
 		</p>
 		<div v-else-if="loading && groups.length === 0" class="cn-grouped-cards__loading">
-			<NcLoadingIcon :size="20" :name="loadingLabel" />
+			<CnWidgetPlaceholder shape="tiles" />
+			<span class="hidden-visually">{{ loadingLabel }}</span>
 		</div>
 		<p v-else-if="groups.length === 0 && !extra" class="cn-grouped-cards__state" data-testid="cn-grouped-cards-empty">
 			{{ emptyLabel }}
@@ -148,9 +149,10 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcLoadingIcon, NcProgressBar } from '@nextcloud/vue'
+import { NcButton, NcProgressBar } from '@nextcloud/vue'
 import { inject, ref } from 'vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { useEndpointSource } from '../../composables/useEndpointSource.js'
 import innerHeading from '../../mixins/innerHeading.js'
 import { fieldPill } from '../../utils/fieldPill.js'
@@ -226,7 +228,7 @@ function readable(row) {
 export default {
 	name: 'CnGroupedCardsWidget',
 
-	components: { CnActionButtons, CnStatusBadge, NcButton, NcLoadingIcon, NcProgressBar },
+	components: { CnWidgetPlaceholder, CnActionButtons, CnStatusBadge, NcButton, NcProgressBar },
 
 	mixins: [innerHeading],
 

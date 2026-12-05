@@ -1,0 +1,4 @@
+- [x] CnWidgetWrapper `--cn-widget-single-row-title-grow` hook (default 1)
+- [x] docs/components/cn-widget-wrapper.md
+- [x] CnWidgetWrapperSingleRow.spec.js
+- [ ] launchpad kvk registratie team strip sets the hook to 0 (launchpad change)

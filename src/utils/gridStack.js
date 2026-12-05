@@ -130,6 +130,47 @@ export function planClearRows(nodes) {
 }
 
 /**
+ * Where every card of a layout goes so the authored row order holds with the
+ * heights the cards have now: in row order (then column), each card starts on
+ * its layout row, or under the cards placed before it in its columns when
+ * those reach lower. A card's own height is kept. On a page whose cards stand
+ * where they belong this plans nothing; it repairs the order GridStack's
+ * collision pushes leave when cards grow, shrink, leave or come back in one
+ * go (dossiq's supervision plan on a year change drew its schedule above the
+ * forecast).
+ *
+ * @spec openspec/changes/dashboard-shown-card-under-grown-cells/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
+ * @param {Array<{x: number, y: number, w: number, h: number, row: number}>} nodes The grid's cards, each with its layout row in grid rows (`row`).
+ * @param {number} columns The grid's column count.
+ * @return {{down: Array<{node: object, y: number}>, up: Array<{node: object, y: number}>}} The moves: down bottom-most first, then up top-most first.
+ */
+export function planRowOrder(nodes, columns) {
+	const skyline = new Array(Math.max(1, columns)).fill(0)
+	const down = []
+	const up = []
+	const ordered = [...nodes].sort((a, b) => (a.row - b.row) || (a.x - b.x))
+	for (const n of ordered) {
+		const from = Math.max(0, n.x)
+		const to = Math.min(skyline.length, n.x + n.w)
+		let y = Math.max(0, n.row)
+		for (let c = from; c < to; c++) {
+			y = Math.max(y, skyline[c])
+		}
+		for (let c = from; c < to; c++) {
+			skyline[c] = y + n.h
+		}
+		if (y > n.y) {
+			down.push({ node: n, y })
+		} else if (y < n.y) {
+			up.push({ node: n, y })
+		}
+	}
+	down.sort((a, b) => b.y - a.y)
+	up.sort((a, b) => a.y - b.y)
+	return { down, up }
+}
+
+/**
  * The height each `sameHeight` card of a layout row stretches to: the
  * tallest card on its row, for every shorter card there. A card alone on its
  * row, and the tallest card itself, keep their own height (null), so the

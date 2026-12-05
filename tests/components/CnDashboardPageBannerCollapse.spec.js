@@ -191,7 +191,7 @@ describe('CnDashboardPage — hidden banners collapse their grid cell', () => {
 		evaluateVisibleWhen.mockResolvedValue(true)
 		const shown = mountWith({ banner: { content: { text: 'T' }, visibleWhen: composed } })
 		await flushPromises()
-		expect(evaluateVisibleWhen).toHaveBeenCalledWith(composed)
+		expect(evaluateVisibleWhen).toHaveBeenCalledWith(composed, expect.objectContaining({ workspace: expect.any(Object) }))
 		expect(readVisibleWhenValue).not.toHaveBeenCalled()
 		expect(cells(shown)).toEqual([{ wid: 'b', y: '0' }, { wid: 'w', y: '1' }])
 		evaluateVisibleWhen.mockResolvedValue(false)
@@ -248,7 +248,7 @@ describe('CnDashboardPage — hidden banners collapse their grid cell', () => {
 		readVisibleWhenValue.mockResolvedValue('none')
 		const wrapper = mountWith({ banner: { props: { text: 'T', visibleWhen: CONDITION } } })
 		await flushPromises()
-		expect(readVisibleWhenValue).toHaveBeenCalledWith(CONDITION, undefined, expect.any(Object))
+		expect(readVisibleWhenValue).toHaveBeenCalledWith(CONDITION, expect.objectContaining({ workspace: expect.any(Object) }), expect.any(Object))
 		expect(cells(wrapper)).toEqual([{ wid: 'w', y: '0' }])
 	})
 

@@ -50,6 +50,7 @@ Pass pre-translated labels when your app handles i18n:
 | `registerId` | String | ✓ | — | OpenRegister register UUID |
 | `schemaId` | String | ✓ | — | OpenRegister schema UUID |
 | `objectId` | String | ✓ | — | Object UUID |
+| `source` | String | | `'vtodo'` | `vtodo` reads the record's linked Nextcloud tasks; `flow-tasks` reads OpenRegister's flow tasks of the object (CMMN states, the server's `overdue`, a pooled task offering Claim when its `can` list allows it, Show all counting the server total). The registry's `tasks` integration uses `flow-tasks`. |
 | `apiBase` | String | | `'/apps/openregister/api'` | Base URL for OpenRegister API calls |
 | `maxDisplay` | Number | | `5` | Maximum number of tasks to show before the "Show all" footer appears |
 | `collapsible` | Boolean | | `false` | Whether the card supports collapse/expand |

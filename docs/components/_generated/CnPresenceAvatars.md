@@ -8,8 +8,9 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name      | Type     | Required | Default | Description                                                                                                      |
-| --------- | -------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `present` | `array`  |          | `[]`    | The other readers, as the presence endpoint answers them: `{ user, arrivedAt }`. The viewer is already left out. |
-| `max`     | `number` |          | `5`     | How many faces before the rest become a count.                                                                   |
-| `size`    | `number` |          | `24`    | Avatar size in pixels.                                                                                           |
+| Name        | Type      | Required | Default | Description                                                                                                                                                                                    |
+| ----------- | --------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `present`   | `array`   |          | `[]`    | The other readers, as the presence endpoint answers them: `{ user, arrivedAt }`. The viewer is already left out.                                                                               |
+| `max`       | `number`  |          | `5`     | How many faces before the rest become a count.                                                                                                                                                 |
+| `size`      | `number`  |          | `24`    | Avatar size in pixels.                                                                                                                                                                         |
+| `showLabel` | `boolean` |          | `true`  | Whether the row writes its own sentence after the faces. Turn it off where the surrounding text already says who is there (the detail page's follow row), so the reader does not get it twice. |

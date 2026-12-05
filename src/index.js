@@ -63,6 +63,7 @@ export {
 	CnBodySections,
 	CnBreadcrumbs,
 	CnBuildiqEditButton,
+	CnBulkEditDialog,
 	CnBulkJobProgress,
 	CnCalendarWidget,
 	CnCalendarWidgetForm,
@@ -91,6 +92,7 @@ export {
 	CnConfigurationCard,
 	CnConflictResolveCard,
 	CnConnectionsPanel,
+	CnContactCasesWidget,
 	CnContactCreate,
 	CnContactPicker,
 	CnContactsCard,
@@ -147,10 +149,12 @@ export {
 	CnEditSupportModal,
 	CnEditWalkthroughModal,
 	CnEmailCard,
+	CnEmailLinkDialog,
 	CnEmailTab,
 	CnEnvironmentBanner,
 	CnEventsCard,
 	CnExpandableRow,
+	CnExportsWidget,
 	CnExportWizard,
 	CnFacetSidebar,
 	CnFactsWidget,
@@ -160,6 +164,7 @@ export {
 	CnFeaturesAndRoadmapSidebar,
 	CnFeaturesAndRoadmapView,
 	CnFeaturesTab,
+	CnFeatureToggles,
 	CnFederationStatus,
 	CnFieldCatalogueDialog,
 	CnFieldGroupsWidget,
@@ -224,6 +229,7 @@ export {
 	CnKpiGrid,
 	CnLabelWidget,
 	CnLabelWidgetForm,
+	CnLanguageSwitch,
 	CnLeafDependencySettings,
 	CnLeafMountHost,
 	CnLifecycleActions,
@@ -302,6 +308,7 @@ export {
 	CnProcessSteps,
 	CnProgressBar,
 	CnPropertiesTab,
+	CnPropertyAccessEditor,
 	CnPropertySourceField,
 	CnPropertyValueCell,
 	CnQrCode,
@@ -332,6 +339,7 @@ export {
 	CnRoadmapTab,
 	CnRowActions,
 	CnRowMarkList,
+	CnSavedViewAlertWidget,
 	CnSavedViewEditDialog,
 	CnSavedViewMenuSettings,
 	CnSavedViewPresentationDialog,
@@ -612,6 +620,7 @@ export { registerOfflineWorker, unregisterOfflineWorker } from './offline/regist
 
 // Composables — Features & roadmap menu (add-features-roadmap-menu)
 export { useSpecRef } from './composables/useSpecRef.js'
+export { useBulkJob } from './composables/useBulkJob.js'
 export { useFlowStore } from './composables/useFlowStore.js'
 export {
 	FLOW_LAYOUT_COLUMN_WIDTH,
@@ -723,6 +732,7 @@ export { resolveDateVariant } from './utils/index.js'
 export { actionLink, dispatchAction } from './utils/actionsDispatcher.js'
 export { candidateWithoutBlanks, duplicateAffordances } from './utils/duplicateWarning.js'
 export { openDuplicateWarning } from './utils/openDuplicateWarning.js'
+export { openActionForm } from './utils/openActionForm.js'
 export { registerNcDashboardWidgets } from './utils/registerNcDashboardWidgets.js'
 // Nested-modal stacking. `CnAppRoot` installs this itself; apps that do not
 // mount `CnAppRoot` should call `installModalStack()` once from `main.js`, or

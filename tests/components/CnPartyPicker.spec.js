@@ -168,6 +168,23 @@ describe('CnPartyPicker', () => {
 		expect(w.findComponent(SearchSelect).props('options').map((o) => o.label)).toEqual(['Sanne de Vries'])
 	})
 
+	it('shows the notice an exact lookup answers under the field, such as no registry connected', async () => {
+		const sources = [{ ...SOURCES[0], lookup: { url: '/apps/dossiq/api/companies/lookup', when: '^[0-9]{8}$' } }]
+		axios.post.mockResolvedValue({ data: { results: [], notice: 'No company registry is connected.' } })
+		const w = mountPicker({ sources })
+		w.findComponent(SearchSelect).vm.$emit('search', '12345678')
+		jest.advanceTimersByTime(300)
+		await flushPromises()
+		const notes = w.findAll('[data-testid="cn-party-picker-notice"]')
+		expect(notes).toHaveLength(1)
+		expect(notes.at(0).text()).toBe('No company registry is connected.')
+		axios.post.mockResolvedValue({ data: { results: [] } })
+		w.findComponent(SearchSelect).vm.$emit('search', '87654321')
+		jest.advanceTimersByTime(300)
+		await flushPromises()
+		expect(w.findAll('[data-testid="cn-party-picker-notice"]')).toHaveLength(0)
+	})
+
 	it('searches a term the lookup does not match as free text', async () => {
 		const sources = [{ ...SOURCES[0], lookup: { url: '/apps/dossiq/api/people/lookup', when: '^[0-9]{9}$' } }]
 		const w = mountPicker({ sources })

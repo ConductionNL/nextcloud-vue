@@ -90,6 +90,11 @@ describe('applySavedViewOverrides, one key at a time', () => {
 		expect(out).toMatchObject({ sidebar: { enabled: true }, rowClickToView: true, showViewAction: false, includeFields: ['title'], defaultSort: [{ field: 'deadline', order: 'asc' }], addLabel: 'New', searchPlaceholder: 'Search' })
 	})
 
+	it('the built-in row action toggles and the header filters pass', () => {
+		const out = apply({ showEditAction: false, showCopyAction: false, showDeleteAction: false, headerFilters: false })
+		expect(out).toMatchObject({ showEditAction: false, showCopyAction: false, showDeleteAction: false, headerFilters: false })
+	})
+
 	it('quickFilters', () => {
 		const chips = [{ label: 'Late', filter: { 'deadline[lt]': '@today' } }]
 		expect(apply({ quickFilters: chips }).quickFilters).toBe(chips)

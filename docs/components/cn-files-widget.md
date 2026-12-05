@@ -37,3 +37,12 @@ Setting `objectId` + `register` + `schema` together switches the widget from the
 ## Opening a file
 
 A file row opens a file through [`useFileOpener`](../utilities/composables/use-file-opener.md): the Nextcloud Viewer when it handles the type, otherwise an in-page [`CnFilePreview`](./cn-file-preview.md) for CSV, TSV, JSON, XML and text, otherwise the browser for PDF and images, otherwise the Files app. The preview carries Download and Open in Files.
+
+## Compact layout
+
+`content.layout: 'compact'` draws the list the boards draw: the folder named on one line, then each file with its glyph, name and when it changed; no toolbar, thumbnail or size.
+
+| Key or variable | Default | Effect |
+|---|---|---|
+| `content.folderLine` | `true` | `false` leaves the folder line out, for a card whose header note already names the folder. |
+| `--cn-files-row-padding-block` | `7px` | Space above and below each compact row; a host style sets the row height with it. |

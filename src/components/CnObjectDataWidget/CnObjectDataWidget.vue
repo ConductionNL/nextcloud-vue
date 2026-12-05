@@ -364,6 +364,7 @@
 							<span
 								v-else-if="isRelationPending(field)"
 								class="cn-object-data-widget__skeleton"
+								role="img"
 								:aria-label="t('nextcloud-vue', 'Loading')" />
 							<!-- Array of OBJECTS → compact inline table (union of the
 						     first rows' keys, capped at 5 columns / 5 rows) so a

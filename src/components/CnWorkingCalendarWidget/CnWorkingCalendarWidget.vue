@@ -11,7 +11,8 @@
 			{{ error }}
 		</p>
 		<div v-else-if="loading && !calendar" class="cn-working-calendar__loading">
-			<NcLoadingIcon :size="20" :name="loadingLabel" />
+			<CnWidgetPlaceholder shape="tiles" />
+			<span class="hidden-visually">{{ loadingLabel }}</span>
 		</div>
 		<template v-else-if="calendar">
 			<div class="cn-working-calendar__head">
@@ -149,9 +150,10 @@ import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 import ChevronLeft from 'vue-material-design-icons/ChevronLeft.vue'
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
 import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { userLocale } from '../../utils/userLocale.js'
@@ -215,7 +217,7 @@ function todayIso() {
 export default {
 	name: 'CnWorkingCalendarWidget',
 
-	components: { ChevronLeft, ChevronRight, NcButton, NcLoadingIcon },
+	components: { CnWidgetPlaceholder, ChevronLeft, ChevronRight, NcButton },
 
 	inject: {
 		/** The page's workspace values, for `@workspace.<key>` tokens in the filter. */

@@ -19,6 +19,8 @@
  * @module utils/dateDisplay
  */
 
+import { dateTimeFormat, relativeTimeFormat } from './intlCache.js'
+
 /** Seconds in each unit, largest first, so the first match is the one to use. */
 const UNITS = [
 	['year', 31536000],
@@ -95,7 +97,7 @@ function toDate(value) {
  */
 function formatAbsolute(date, locale, dateOptions) {
 	try {
-		return new Intl.DateTimeFormat(locale, dateOptions || { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+		return dateTimeFormat(locale, dateOptions || { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 	} catch {
 		// An unknown locale or an environment without full ICU. An ISO date is
 		// unambiguous and readable, which is what matters against a term.
@@ -134,7 +136,7 @@ function formatRelative(date, locale, now) {
  */
 function relativeFormat(amount, unit, locale) {
 	try {
-		return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(amount, unit)
+		return relativeTimeFormat(locale, { numeric: 'auto' }).format(amount, unit)
 	} catch {
 		if (amount === 0) {
 			return 'now'

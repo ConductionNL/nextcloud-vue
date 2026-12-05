@@ -166,6 +166,7 @@ import Plus from 'vue-material-design-icons/Plus.vue'
 import CnStatusBadge from '../../../components/CnStatusBadge/CnStatusBadge.vue'
 import CnFormCreate from './CnFormCreate.vue'
 import CnFormPicker from './CnFormPicker.vue'
+import { discardResponseBody } from '../../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl, safeHref } from '../../../utils/index.js'
 
 /**
@@ -484,6 +485,7 @@ export default {
 					body: JSON.stringify(payload),
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					// eslint-disable-next-line no-console -- the failure is already handled; the console is the only channel a host app can read the detail on
 					console.error('[CnFormsTab] link failed', response.status, response.statusText)
 					return
@@ -539,6 +541,7 @@ export default {
 					headers: buildHeaders(),
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					// eslint-disable-next-line no-console -- the failure is already handled; the console is the only channel a host app can read the detail on
 					console.error('[CnFormsTab] unlink failed', response.status, response.statusText)
 					return

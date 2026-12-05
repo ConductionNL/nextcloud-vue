@@ -46,6 +46,7 @@ A run the host drives (keepiq's bulk dialogs):
 | `downloadUrl` | String | `''` | Where the report downloads from; defaults to the OpenRegister report of an `openregister` job, none for `local` |
 | `pollInterval` | Number | `2000` | How often a running job is re-read, in ms |
 | `pageSize` | Number | `25` | How many rows one page of an outcome list holds |
+| `rowHref` | Function | `null` | `(row) => url`: where a row's record opens. Each row of an outcome list then links its name to that record; without it the name is plain text |
 
 ## Labels
 

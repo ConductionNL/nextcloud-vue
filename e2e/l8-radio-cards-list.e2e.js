@@ -12,7 +12,8 @@ test.describe.configure({ mode: 'serial', timeout: 120_000 })
 
 test('the list variant draws options without cards and saves a choice', async ({ page }) => {
 	const posted = []
-	await page.route('**/apps/**', (route) => {
+	// Not Vite's own /@fs/ module URLs: the checkout path can contain /apps/.
+	await page.route((url) => url.pathname.includes('/apps/') && !url.pathname.startsWith('/@'), (route) => {
 		if (route.request().method() === 'POST') {
 			posted.push(route.request().postDataJSON())
 		}

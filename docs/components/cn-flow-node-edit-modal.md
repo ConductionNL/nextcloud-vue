@@ -28,6 +28,8 @@ useFlowStore().editingNodeId = node.id
 
 Edits land on a draft. **Done** commits it to the store (`setNodeConfigById`
 + `setNodeName`), **Cancel** discards it, **Remove step** deletes the node.
+A step two or more connections lead into also gets a **Wait for all paths**
+switch, committed through `setNodeJoin` (`join: true` on the node).
 A field holding unparseable JSON disables Done and says so next to the field
 — the step never receives a broken configuration.
 

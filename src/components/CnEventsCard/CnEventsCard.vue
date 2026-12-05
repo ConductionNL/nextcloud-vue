@@ -77,6 +77,7 @@ import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import { linkCalendarEvent } from '../../integrations/builtin/calendar/calendarEventLink.js'
 import { eventAttendeeNames, eventStatusLabel, eventStatusVariant } from '../../integrations/builtin/calendar/eventStatus.js'
 import { formatBoardDate, formatTimeOfDay } from '../../utils/boardDate.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { leafSourceUrl } from '../../utils/leafSourceUrl.js'
 import { userLocale } from '../../utils/userLocale.js'
@@ -270,6 +271,7 @@ export default {
 			try {
 				const response = await fetch(prefixUrl(url), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					this.events = []
 					this.failed = true
 					return

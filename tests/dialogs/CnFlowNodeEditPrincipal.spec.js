@@ -212,3 +212,54 @@ describe('the principal picker', () => {
 		expect(wrapper.vm.draft.config.assignee).toEqual({ type: 'group', id: 'bezwaar' })
 	})
 })
+
+describe('the principal types the server declares (flow-typed-principals 5.3)', () => {
+	beforeEach(() => {
+		mockRows = [
+			{ id: 'alice', label: 'Alice', source: 'users' },
+			{ id: 'bezwaar', label: 'Bezwaarcommissie', source: 'groups' },
+		]
+		jest.clearAllMocks()
+	})
+
+	it('keeps people and groups when the field declares no types', async () => {
+		const wrapper = await mountEditor({ assignee: '' })
+		await wrapper.vm.searchPrincipals('be')
+
+		expect(wrapper.vm.principalTypesFor('assignee')).toEqual(['user', 'group'])
+		expect(wrapper.vm.principalChoicesFor('assignee').map((o) => o.type)).toEqual(['user', 'group'])
+	})
+
+	it('offers a declared app type for what the author typed', async () => {
+		const wrapper = await mountEditor({ candidates: [] }, [
+			{ key: 'candidates', type: 'principal', principalTypes: ['group', 'position', 'user'] },
+		])
+		await wrapper.vm.searchPrincipals('voorzitter')
+
+		const offered = wrapper.vm.principalChoicesFor('candidates')
+		expect(offered.map((o) => o.type)).toEqual(['user', 'group', 'position'])
+		expect(offered[2]).toEqual({ id: 'position:voorzitter', type: 'position', value: 'voorzitter', label: 'voorzitter (position)' })
+
+		wrapper.vm.setPrincipals('candidates', [offered[2]])
+		expect(wrapper.vm.draft.config.candidates).toEqual([{ type: 'position', id: 'voorzitter' }])
+	})
+
+	it('leaves out a looked-up type the field does not declare', async () => {
+		const wrapper = await mountEditor({ candidates: [] }, [
+			{ key: 'candidates', type: 'principal', principalTypes: ['user', 'role'] },
+		])
+		await wrapper.vm.searchPrincipals('be')
+
+		const types = wrapper.vm.principalChoicesFor('candidates').map((o) => o.type)
+		expect(types).not.toContain('group')
+		expect(types).toEqual(['user', 'role'])
+	})
+
+	it('offers no typed reference before anything is typed', async () => {
+		const wrapper = await mountEditor({ candidates: [] }, [
+			{ key: 'candidates', type: 'principal', principalTypes: ['position'] },
+		])
+
+		expect(wrapper.vm.principalChoicesFor('candidates')).toEqual([])
+	})
+})

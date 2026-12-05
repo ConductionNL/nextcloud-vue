@@ -133,3 +133,47 @@ describe('steps header chip', () => {
 		expect(chip.find('.hidden-visually').exists()).toBe(false)
 	})
 })
+
+describe('header fields as one plain line (KVK case boards)', () => {
+	const KVK_FIELDS = [
+		'identifier',
+		{ key: 'step', format: 'steps', widgetProps: { stepsSource: SOURCE, missedWhenSkipped: true, dots: false, text: 'stap {current} van {total}' } },
+		{ key: 'assignee', text: 'behandelaar {assignee}' },
+	]
+
+	it('reads "HR-2026-0349 · stap 4 van 5 · behandelaar ..." as kvk/DqCaseAnnualAccounts draws it', async () => {
+		const w = mount(CnDetailHeaderChips, {
+			props: { fields: KVK_FIELDS, object: { ...ROW, identifier: 'HR-2026-0349', assignee: 'Lotte de Graaf' }, schema: { properties: {} }, register: 'dossiq', plain: true },
+		})
+		await flush()
+		expect(w.find('[data-testid="cn-detail-header-chips"]').classes()).toContain('cn-detail-header-chips--plain')
+		// The step text replaces the label, the missed count included: the board reads "stap 4 van 5".
+		expect(w.find('[data-testid="cn-detail-header-chip-step"] .cn-step-progress__label').text()).toBe('stap 4 van 5')
+		expect(w.find('[data-testid="cn-detail-header-chip-step"] .cn-step-progress__sr-only').text()).toBe('Step 4 of 5, current step: Signaal aan het OM, missed: Deponering')
+		expect(w.find('[data-testid="cn-detail-header-chip-assignee"]').text()).toBe('behandelaar Lotte de Graaf')
+		expect(w.find('[data-testid="cn-detail-header-chip-assignee"] .hidden-visually').exists()).toBe(false)
+		const css = require('fs').readFileSync(require('path').join(__dirname, '../../src/components/CnDetailPage/CnDetailHeaderChips.vue'), 'utf8')
+		expect(css).toMatch(/\.cn-detail-header-chips--plain \.cn-detail-header-chips__chip:not\(:last-child\)::after \{\s*content: '·';/)
+	})
+
+	it('translates the templates with the page translate function and drops an empty one', async () => {
+		const translate = jest.fn((text) => text.replace('behandelaar', 'handler'))
+		const w = mount(CnDetailHeaderChips, {
+			props: { fields: KVK_FIELDS, object: { ...ROW, identifier: 'HR-1', assignee: 'sanne' }, schema: { properties: {} }, register: 'dossiq', translate },
+		})
+		await flush()
+		expect(translate).toHaveBeenCalledWith('stap {current} van {total}')
+		expect(w.find('[data-testid="cn-detail-header-chip-assignee"]').text()).toBe('handler sanne')
+		expect(w.find('[data-testid="cn-detail-header-chips"]').classes()).not.toContain('cn-detail-header-chips--plain')
+		const empty = mount(CnDetailHeaderChips, {
+			props: { fields: [{ key: 'assignee', text: 'behandelaar {assignee}' }], object: { ...ROW }, schema: { properties: {} }, register: 'dossiq' },
+		})
+		expect(empty.find('[data-testid="cn-detail-header-chip-assignee"]').exists()).toBe(false)
+	})
+
+	it('accepts headerFieldsPlain and a text field in a v2 manifest', () => {
+		const { validateManifestV2 } = require('../../src/utils/validateManifest.js')
+		const page = { id: 'CaseDetail', route: '/cases/:id', type: 'detail', title: 'Case', config: { register: 'dossiq', schema: 'case', headerFieldsPlain: true, headerFields: KVK_FIELDS } }
+		expect(validateManifestV2({ $schema: 'https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json', version: '2.0.0', menu: [], pages: [page] }).valid).toBe(true)
+	})
+})

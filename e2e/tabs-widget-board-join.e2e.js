@@ -97,27 +97,31 @@ test.describe('CnTabsWidget in the board look', () => {
 })
 
 test.describe('CnTabsWidget in the board look, narrow', () => {
-	// Ruben: no inner scrollbars. A strip wider than its box used to scroll
-	// sideways (client, contact and lead pages); the board strip wraps instead.
-	test('tabs that exceed the width wrap onto a second row: the strip does not scroll', async ({ page }) => {
+	// Ruben: no inner scrollbars and, since his KVK review (3 Dec), no second
+	// row either (board Tabs, "Tabs that do not fit go under More"): a strip
+	// wider than its box keeps one row and hides the rest under a last tab.
+	test('tabs that exceed the width keep one row: the strip neither scrolls nor wraps', async ({ page }) => {
 		await openHarness(page)
 		await page.evaluate(() => {
 			document.querySelector('.tabs-board').style.width = '300px'
 		})
+		await page.waitForTimeout(200)
 		const strip = await page.evaluate(() => {
 			const nav = document.querySelector('.tabs-board .cn-tabs__nav')
-			const tops = [...nav.querySelectorAll('.cn-tabs__nav-item')].map((el) => Math.round(el.getBoundingClientRect().top))
+			const box = document.querySelector('.tabs-board .cn-tabs__strip').getBoundingClientRect()
+			const tabs = [...nav.querySelectorAll('[role="tab"]')].map((el) => el.getBoundingClientRect())
 			return {
 				overflowX: getComputedStyle(nav).overflowX,
 				scrollable: nav.scrollWidth > nav.clientWidth + 1,
-				rows: new Set(tops).size,
-				tabs: tops.length,
+				rows: new Set(tabs.map((r) => Math.round(r.top))).size,
+				inside: tabs.every((r) => r.right <= box.right + 0.5),
+				more: nav.querySelector('[data-testid="cn-tabs-fit-more"]') !== null,
 			}
 		})
-		expect(strip.tabs).toBe(2)
-		expect(strip.overflowX).toBe('visible')
-		expect(strip.scrollable).toBe(false)
-		expect(strip.rows).toBe(2)
+		expect(strip, JSON.stringify(strip)).toMatchObject({ overflowX: 'visible', scrollable: false })
+		expect(strip.rows).toBe(1)
+		expect(strip.inside).toBe(true)
+		expect(strip.more).toBe(true)
 	})
 })
 

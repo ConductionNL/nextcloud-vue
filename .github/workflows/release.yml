@@ -77,7 +77,7 @@ name: Release
 # This comment used to describe `feat/vue-3` as a live Vue-3 line mapped to a
 # `vue3` dist-tag. Both halves are now false: the branch was folded into main
 # (see the `chore/fold-vue3-branches*` branches) and `.releaserc.json` lists
-# only `main` and `beta`. What survived is the npm dist-tag itself, still
+# only `main`, `beta` and `development`. What survived is the npm dist-tag itself, still
 # pointing at **2.3.0** while `latest` moved to 2.8.x.
 #
 # A stale dist-tag is worse than no dist-tag: it reads as a deliberate
@@ -87,7 +87,7 @@ name: Release
 # Vue-3 boundary to hold. See `retag.yml` for the one-shot repair.
 on:
   push:
-    branches: [main, beta]
+    branches: [main, beta, development]
   workflow_dispatch:
     inputs:
       dry_run:

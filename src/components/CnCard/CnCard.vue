@@ -320,7 +320,7 @@ export default {
 .cn-card {
 	padding: 16px;
 	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-large);
+	border-radius: var(--cn-surface-radius, var(--border-radius-large));
 	background: var(--color-main-background);
 	height: 100%;
 	display: flex;

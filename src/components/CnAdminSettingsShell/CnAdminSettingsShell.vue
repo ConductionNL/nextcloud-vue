@@ -221,6 +221,9 @@
 		<!-- @slot default The app's own settings sections, rendered below the version card, or above it with `versionCardPosition: "end"`. With `tabs`, only while the first tab is open. -->
 		<slot v-if="!versionCardAtEnd && onFirstTab" />
 
+		<!-- The app's feature toggles (board OrAdminSettings "Functies"); nothing for an app that declares none. -->
+		<CnFeatureToggles v-if="showFeatures && onFirstTab && appId" :appId="appId" />
+
 		<!-- `supportPosition: "end"`: the support lines as their own wide card,
 		     last on the page (board PqBeheer), not in the version card. -->
 		<CnSettingsSection
@@ -264,6 +267,7 @@ import HelpCircleOutline from 'vue-material-design-icons/HelpCircleOutline.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
 import CnCredentials from '../CnCredentials/CnCredentials.vue'
 import CnEnvironmentBanner from '../CnEnvironmentBanner/CnEnvironmentBanner.vue'
+import CnFeatureToggles from '../CnFeatureToggles/CnFeatureToggles.vue'
 import CnSetupWizard from '../CnSetupWizard/CnSetupWizard.vue'
 import { useEnvironment } from '../../composables/useEnvironment.js'
 import { normalizeLook, useLook } from '../../composables/useLook.js'
@@ -411,6 +415,7 @@ export default {
 	name: 'CnAdminSettingsShell',
 
 	components: {
+		CnFeatureToggles,
 		CnEnvironmentBanner,
 		BookOpenVariant,
 		NcSettingsSection,
@@ -788,6 +793,16 @@ export default {
 		reimportUrl: {
 			type: String,
 			default: '',
+		},
+
+		/**
+		 * Show the Features section: one switch per feature toggle the app
+		 * declares (read from `/apps/<appId>/api/settings`). It renders nothing
+		 * for an app that declares none.
+		 */
+		showFeatures: {
+			type: Boolean,
+			default: true,
 		},
 
 		/** Whether to render the default support footer. */

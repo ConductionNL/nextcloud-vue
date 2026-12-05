@@ -14,13 +14,66 @@
  *            counts: { subscribers: { register: 'pipelinq', schema: 'subscription',
  *                                     where: { listId: '@self.id' } } } } }`
  *
+ * An alias with `self: true` names the row itself, so its `counts` count what
+ * points at the row, in one batched request for all rows and with no read of
+ * the row (DqCaseTypes: "Meegeleverd · Omgevingsvergunning · 19 lopende zaken"):
+ *
+ * `{ own: { self: true, counts: { openCases: { register: 'dossiq', schema: 'case',
+ *                                             where: { caseType: '@self.id', isFinalStatus: false } } } } }`
+ *
  * @spec openspec/changes/secondary-line-from-references/specs/data-table/spec.md
  */
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { readPath } from './readPath.js'
-import { fetchRowAggregate } from './rowAggregate.js'
+import { fetchRowAggregate, fetchRowAggregates } from './rowAggregate.js'
+
+/**
+ * The row's own id, for an alias with `self: true`: `id`, else `@self.id`.
+ *
+ * @param {object} row The row.
+ * @param {Function} [readValue] How a path is read off the row.
+ * @return {string} The id, or '' when the row has none.
+ */
+function ownIdOf(row, readValue = readPath) {
+	for (const path of ['id', '@self.id']) {
+		const value = row ? readValue(row, path) : undefined
+		if (value !== null && value !== undefined && value !== '' && typeof value !== 'object') {
+			return String(value)
+		}
+	}
+	return ''
+}
+
+/**
+ * The counts of an alias with `self: true`, one batch per count over all rows.
+ *
+ * @param {object} spec The alias's declaration.
+ * @param {Array<object>} rows The rows.
+ * @param {Function} readValue How a path is read off a row.
+ * @return {Promise<object>} `{ [rowId]: { [as]: count } }`; a count that cannot be read is left out.
+ */
+async function countOnTheRows(spec, rows, readValue) {
+	const out = {}
+	const list = (rows || []).filter((row) => ownIdOf(row, readValue) !== '')
+	for (const row of list) {
+		out[ownIdOf(row, readValue)] = {}
+	}
+	const counts = spec.counts && typeof spec.counts === 'object' ? Object.entries(spec.counts) : []
+	await Promise.all(counts.map(async ([as, agg]) => {
+		if (!agg || !agg.register || !agg.schema) {
+			return
+		}
+		const outcomes = await fetchRowAggregates({ op: 'count', ...agg }, list, readValue)
+		outcomes.forEach((outcome, index) => {
+			if (outcome && 'value' in outcome) {
+				out[ownIdOf(list[index], readValue)][as] = outcome.value
+			}
+		})
+	}))
+	return out
+}
 
 /**
  * The reference a row holds for one alias, as a string; '' when it holds none.
@@ -78,6 +131,12 @@ export async function loadSecondaryRefs(refs, rows, readValue = readPath) {
 	const jobs = []
 	for (const [alias, spec] of Object.entries(refs || {})) {
 		out[alias] = {}
+		if (spec && spec.self === true) {
+			jobs.push(countOnTheRows(spec, rows, readValue).then((counted) => {
+				out[alias] = counted
+			}))
+			continue
+		}
 		if (!spec || !spec.register || !spec.schema || !spec.field) {
 			continue
 		}
@@ -107,7 +166,7 @@ export async function loadSecondaryRefs(refs, rows, readValue = readPath) {
 export function rowWithRefs(row, refs, loaded, readValue = readPath) {
 	const out = { ...row }
 	for (const [alias, spec] of Object.entries(refs || {})) {
-		const id = refIdOf(row, spec, readValue)
+		const id = spec && spec.self === true ? ownIdOf(row, readValue) : refIdOf(row, spec, readValue)
 		out[alias] = id !== '' && loaded && loaded[alias] ? loaded[alias][id] : undefined
 	}
 	return out

@@ -242,50 +242,59 @@
 						`cn-flow-detail__node--role-${store.roleOfNodeType(node.data.stepType)}`,
 						{ 'cn-flow-detail__node--unknown': isUnknown(node.data.stepType) },
 						runStateOf(node.id) ? `cn-flow-detail__node--run-${runStateOf(node.id)}` : null,
+						{ 'cn-flow-detail__node--joined': node.data.joined },
 					]"
 					@dblclick.stop="store.editingNodeId = node.id">
+					<!-- ONE SPACE BETWEEN THE LINES, ON THE SAME LINE AS THE TAGS
+					     (`</span> <span`). The template drops whitespace that
+					     holds a line break, so the node's text would read "Edit
+					     fieldsLonely" and not match its accessible name (WCAG
+					     2.5.3). The column layout renders none of these spaces.
+
+					     The run state is IN WORDS at the end, next to the colour.
+					     A state told by colour alone is invisible to anyone who
+					     cannot tell the colours apart (WCAG 1.4.1), so every
+					     coloured node also says what it is. -->
 					<template v-if="node.data.badge">
-						<span class="cn-flow-detail__node-label">{{ node.data.label }}</span>
-						<CnStatusBadge class="cn-flow-detail__node-badge"
+						<span class="cn-flow-detail__node-label">{{ node.data.label }}</span> <CnStatusBadge
+							class="cn-flow-detail__node-badge"
 							:label="node.data.badge.label"
 							:variant="node.data.badge.variant || 'default'"
 							size="small" />
 					</template>
 					<template v-else-if="node.data.named">
-						<span class="cn-flow-detail__node-kind">{{ typeLabel(node.data.stepType) }}</span>
-						<span class="cn-flow-detail__node-type">{{ node.data.label }}</span>
-						<span v-if="node.data.summary" class="cn-flow-detail__node-label">{{ node.data.summary }}</span>
+						<span class="cn-flow-detail__node-kind">{{ typeLabel(node.data.stepType) }}</span> <span
+							class="cn-flow-detail__node-type">{{ node.data.label }}</span> <span
+							v-if="node.data.summary"
+							class="cn-flow-detail__node-label">{{ node.data.summary }}</span>
 					</template>
 					<template v-else>
-						<span class="cn-flow-detail__node-type">{{ typeLabel(node.data.stepType) }}</span>
-						<span class="cn-flow-detail__node-label">{{ node.data.label }}</span>
-					</template>
-					<span
+						<span class="cn-flow-detail__node-type">{{ typeLabel(node.data.stepType) }}</span> <span
+							class="cn-flow-detail__node-label">{{ node.data.label }}</span>
+					</template> <span
+						v-if="node.data.joined"
+						class="cn-flow-detail__node-join"
+						data-testid="flow-node-join">
+						{{ t('nextcloud-vue', 'Waits for all paths') }}
+					</span> <span
 						v-if="node.data.formDrift && node.data.formDrift.length"
 						class="cn-flow-detail__node-warning"
 						data-testid="flow-node-form-drift"
 						:title="t('nextcloud-vue', 'A field this step asks for is no longer available in the schema.')">
 						{{ t('nextcloud-vue', 'Form out of date') }}
-					</span>
-					<span
+					</span> <span
 						v-if="isUnknown(node.data.stepType)"
 						class="cn-flow-detail__node-warning"
 						:title="t('nextcloud-vue', 'The engine does not know this node type, so this step will fail when the flow runs.')">
 						{{ t('nextcloud-vue', 'Unknown step') }}
-					</span>
-					<!-- The run state IN WORDS, next to the colour. A state told
-					     by colour alone is invisible to anyone who cannot tell
-					     the colours apart (WCAG 1.4.1), so every coloured node
-					     also says what it is. -->
-					<span
+					</span> <span
 						v-if="runLinesOf(node.id)"
 						class="cn-flow-detail__node-count"
 						:class="`cn-flow-detail__node-count--${runStateOf(node.id)}`"
 						:aria-label="runLinesLabel(node.id)"
 						data-testid="flow-node-log-count">
 						{{ runLinesOf(node.id) }}
-					</span>
-					<span
+					</span> <span
 						v-if="runStateOf(node.id)"
 						class="cn-flow-detail__node-run"
 						:class="`cn-flow-detail__node-run--${runStateOf(node.id)}`">
@@ -1021,9 +1030,14 @@ export default {
 				data: {
 					stepType: node.type,
 					label: this.nodeLabel(node),
+					ariaLabel: () => this.nodeAccessibleName(node),
 					named: Boolean(this.nodeName(node)),
 					summary: this.nodeSummary(node),
 					badge: this.nodeBadge ? this.nodeBadge(node) : null,
+					// A JOINED node waits for every incoming path; a merging one
+					// continues on the first. Same shape, different meaning, so
+					// the canvas says which.
+					joined: node.join === true,
 					ports: this.store.portsOfNode ? this.store.portsOfNode(node) : undefined,
 
 					// A PORT THAT CANNOT BE CONNECTED IS NOT DRAWN.
@@ -1728,6 +1742,8 @@ export default {
 	 * @return {void}
 	 */
 	created() {
+		// The last drag frame per node, committed when the drag ends; not reactive on purpose.
+		this.draggedPositions = {}
 		this.store.layoutDirection = this.layoutDirection
 		this.store.beginBootstrap(this.run)
 	},
@@ -1901,24 +1917,36 @@ export default {
 		 *
 		 * Vue Flow emits ONE change stream for drags, keyboard moves and
 		 * programmatic updates alike, so this replaces the old `@node-move`.
-		 * Only `position` changes with a settled position are persisted:
-		 * intermediate drag frames arrive with `dragging: true` and writing
-		 * those would put a store commit on every animation frame.
+		 * Drag frames arrive with `dragging: true` and a position; they are
+		 * remembered, not written, so a drag is not a store commit per frame.
+		 * The drag's end arrives with `dragging: false` and NO position
+		 * (Vue Flow 1.48), so it commits the last remembered frame. A settled
+		 * change that carries its own position is written as it comes.
 		 *
 		 * @param {Array<object>} changes Vue Flow's node changes.
 		 * @return {void}
 		 */
 		onNodesChange(changes) {
 			for (const change of (changes || [])) {
-				if (change.type !== 'position' || change.dragging === true) {
+				if (change.type !== 'position') {
 					continue
 				}
 
-				if (change.position === undefined || change.position === null) {
+				const hasPosition = change.position !== undefined && change.position !== null
+				if (change.dragging === true) {
+					if (hasPosition) {
+						this.draggedPositions[change.id] = change.position
+					}
 					continue
 				}
 
-				this.store.moveNode({ id: change.id, x: change.position.x, y: change.position.y })
+				const position = hasPosition ? change.position : this.draggedPositions[change.id]
+				delete this.draggedPositions[change.id]
+				if (position === undefined) {
+					continue
+				}
+
+				this.store.moveNode({ id: change.id, x: position.x, y: position.y })
 			}
 		},
 
@@ -2558,6 +2586,48 @@ export default {
 		nodeLabel(node) {
 			return this.nodeName(node) || this.nodeSummary(node) || this.t('nextcloud-vue', 'not configured')
 		},
+
+		/**
+		 * What a step's node shows, in the order the `#node` body draws it, so
+		 * its accessible name holds its visible text (WCAG 2.5.3).
+		 *
+		 * @param {object} node The node.
+		 * @return {string} The accessible name.
+		 */
+		nodeAccessibleName(node) {
+			const badge = this.nodeBadge ? this.nodeBadge(node) : null
+			const parts = [this.nodeLabel(node)]
+			if (badge) {
+				parts.push(badge.label)
+			} else {
+				parts.unshift(this.typeLabel(node.type))
+				if (this.nodeName(node)) {
+					parts.push(this.nodeSummary(node))
+				}
+			}
+			if (node.join === true) {
+				parts.push(this.t('nextcloud-vue', 'Waits for all paths'))
+			}
+			if (this.formDriftOf(node).length) {
+				parts.push(this.t('nextcloud-vue', 'Form out of date'))
+			}
+			if (this.isUnknown(node.type)) {
+				parts.push(this.t('nextcloud-vue', 'Unknown step'))
+			}
+			const lines = this.runLinesOf(node.id)
+			const state = this.runStateOf(node.id)
+			if (lines) {
+				parts.push(String(lines))
+			}
+			if (state) {
+				parts.push(this.runStateLabel(state))
+			}
+			// The count says what it counts after the visible text.
+			if (lines) {
+				parts.push(this.runLinesLabel(node.id))
+			}
+			return parts.filter(Boolean).join(', ')
+		},
 	},
 }
 </script>
@@ -2599,8 +2669,13 @@ export default {
 	inset-inline-end: 12px;
 	z-index: 10;
 	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
 	gap: 4px;
 	align-items: center;
+	/* Anchored right; without a cap a narrow canvas pushed the first button past its left edge. */
+	max-inline-size: calc(100% - 24px);
+	box-sizing: border-box;
 	padding: 4px;
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large);
@@ -2759,6 +2834,18 @@ export default {
 
 .cn-flow-detail__node-warning {
 	color: var(--color-error-text);
+}
+
+.cn-flow-detail__node-join {
+	font-size: 0.85em;
+	font-weight: 600;
+	color: var(--color-primary-element-text-dark, var(--color-main-text));
+	white-space: nowrap;
+}
+
+/* A joined node reads differently from a merging one: a double edge. */
+.cn-flow-detail__node--joined {
+	box-shadow: 0 0 0 2px var(--color-main-background), 0 0 0 4px var(--color-primary-element);
 }
 
 /* ---- The card look (board DqFlow) ------------------------------------ */

@@ -71,6 +71,7 @@ export function normalizeHeaderFields(fields) {
 			colorField: typeof raw.colorField === 'string' ? raw.colorField : '',
 			warnWhenPast: raw.warnWhenPast === true,
 			widgetProps: raw.widgetProps && typeof raw.widgetProps === 'object' ? raw.widgetProps : {},
+			text: typeof raw.text === 'string' ? raw.text : '',
 			visibleWhen: raw.visibleWhen && typeof raw.visibleWhen === 'object' ? raw.visibleWhen : null,
 		})
 	}

@@ -27,10 +27,10 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name      | Payload | Description                                     |
-| --------- | ------- | ----------------------------------------------- |
-| `confirm` | —       |                                                 |
-| `loaded`  | —       | The source answered. Payload: the whole answer. |
+| Name      | Payload | Description                                                                |
+| --------- | ------- | -------------------------------------------------------------------------- |
+| `confirm` | —       | The confirm button was pressed; it is enabled only once every item is met. |
+| `loaded`  | —       | The source answered. Payload: the whole answer.                            |
 
 ### Slots
 

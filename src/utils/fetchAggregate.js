@@ -11,6 +11,7 @@
  * @module utils/fetchAggregate
  */
 
+import { getAggregation } from './batchedAggregation.js'
 import { resolveFilterTokens } from './resolveFilterTokens.js'
 
 /**
@@ -80,6 +81,47 @@ export function aggFilterParam(key) {
 }
 
 /**
+ * A stats-block count's filter as the shared count batch takes it
+ * (`batchedListCount`), or null when the figure has to come from the
+ * aggregation endpoint: a metric other than count, a numeric field, a
+ * metadata key (`@self…`), a list value, or an operator map holding an empty
+ * or nested operand. Empty and null plain values are left out, as the
+ * aggregation request leaves them out.
+ *
+ * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @param {object} source The entry (`metric`, `field`).
+ * @param {object} filter The resolved filter map.
+ * @return {object|null} The filter for the batch, or null.
+ */
+export function countBatchFilter(source, filter) {
+	const s = source || {}
+	if ((s.metric && s.metric !== 'count') || s.field) {
+		return null
+	}
+	const out = {}
+	for (const [key, value] of Object.entries(filter || {})) {
+		if (key.charAt(0) === '@' || Array.isArray(value)) {
+			return null
+		}
+		if (value === '' || value === null || value === undefined) {
+			continue
+		}
+		if (typeof value === 'object') {
+			const operands = Object.values(value)
+			if (operands.some((operand) => operand === '' || operand === null || operand === undefined || typeof operand === 'object')) {
+				return null
+			}
+			if (operands.length > 0) {
+				out[key] = { ...value }
+			}
+			continue
+		}
+		out[key] = value
+	}
+	return out
+}
+
+/**
  * Fetch one aggregated scalar from OpenRegister.
  *
  * @param {object} source The aggregate descriptor.
@@ -111,7 +153,7 @@ export async function fetchAggregateValue(source, ctx) {
 		params.field = s.field
 	}
 	flattenAggFilter(params, s.filter || {}, ctx)
-	const res = await axios.get(url, { params })
+	const res = await getAggregation(axios, url, { kind: 'value', register: s.register, schema: s.schema }, params)
 	return (res && res.data && res.data.value !== undefined) ? res.data.value : null
 }
 
@@ -144,7 +186,7 @@ export async function fetchGroupedCounts(source, ctx) {
 	)
 	const params = { groupBy: s.groupBy, metric: 'count' }
 	flattenAggFilter(params, s.filter || {}, ctx)
-	const res = await axios.get(url, { params })
+	const res = await getAggregation(axios, url, { kind: 'grouped', register: s.register, schema: s.schema }, params)
 	const groups = (res && res.data && Array.isArray(res.data.groups)) ? res.data.groups : []
 	return groups
 		.filter((g) => g && g.key !== null && g.key !== undefined && g.key !== '')

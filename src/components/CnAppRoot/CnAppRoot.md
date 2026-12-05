@@ -82,6 +82,7 @@ With loading state, custom components, translate, permissions, and custom page t
 | `language` | String | No | user's language | The language labels are shown in. Defaults to the user's Nextcloud language; a preview can pass another. The label lookup tries `manifest.i18n.labels[language]` (then its base), then the host `translate`, then the text as written |
 | `diagnostics` | Function | No | `null` | Listener for diagnostics: called with one report per request, render error, unknown component and binding problem (`{ kind, at, pageId, ... }`), and provided as `cnDiagnostics`. Without it no report is built and no timing is taken. See `docs/utilities/diagnostics.md` |
 | `notificationLabels` | Object | No | `{}` | Labels for the app's notification rules in the user-settings notification pane, keyed `<schema>.<key>` or `<key>`; values are translated strings or `{ nl, en }` maps. A rule without a label reads as its key split into words ("Case assigned"), never as the raw key. Provided to descendants as `cnNotificationLabels` |
+| `quietHours` | Boolean | No | `false` | Show the quiet-hours block in the user settings' notification pane. It reads and saves OpenRegister's per-user delivery window (`/api/notification-delivery-window`), which applies to every app on the instance. |
 | `permissions` | Array | No | `[]` | Permission strings for the current user; forwarded to `CnAppNav` for menu filtering |
 | `pageTypes` | Object | No | `null` | Page-type registry map (`type → component`). Falls back to the library's `defaultPageTypes`. Extend with `{ ...defaultPageTypes, report: MyReportPage }` |
 | `userSettingsTitle` | String | No | `''` | Title shown at the top of the hosted `NcAppSettingsDialog`. Empty (the default) resolves to "User settings" from the library catalogue ("Persoonlijke instellingen" in Dutch), then the app's `translate`. Override per app to brand the modal (e.g. `'Decidiq preferences'`). |
@@ -204,6 +205,7 @@ Static-manifest apps use `useAppManifest('myapp', bundledManifest)`, which fetch
 |------|------|---------|-------------|
 | `supportDialog` | Boolean \| Object | `true` | Auto-mount the built-in support/feedback dialog. Pass `false` to disable, or an options object to configure it. |
 | `aiCompanion` | Boolean | `false` | Opt-in floating AI-chat companion (`CnAiCompanion`). Off by default; pass `true` to mount it (it still self-gates on its own backend health probe and hides on chat pages). The companion is an AI capability provided by the Hermiq app — apps opt in explicitly rather than every app auto-mounting it whenever a chat backend is reachable. |
+| `aiDefaultAgent` | String | `''` | The agent the companion starts on, by its uuid or its name. The app may change it per route; an agent the user picked stays. Empty keeps the page-relevance default. |
 | `commandPalette` | Boolean \| Object | `false` | Opt-in Ctrl/Cmd+K command palette (`CnCommandPalette`). Off by default; pass `true` for zero-config navigation + registered actions, or an object to override any `CnCommandPalette` prop (e.g. `{ objectSearch: createObjectSearchSource({...}) }`). |
 
 ## Deprecated: in-app soft-dependency banners

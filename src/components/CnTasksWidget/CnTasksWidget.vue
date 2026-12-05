@@ -10,7 +10,7 @@
 			{{ tr('Could not load the tasks') }}
 		</p>
 		<div v-else-if="loading && rows.length === 0" class="cn-tasks-widget__loading">
-			<NcLoadingIcon :size="24" />
+			<CnWidgetPlaceholder shape="rows" :count="3" />
 		</div>
 		<!-- An empty inbox is the GOOD state, not an error and not a void:
 		     one muted line, no illustration. -->
@@ -22,6 +22,15 @@
 				class="cn-tasks-widget__create"
 				data-testid="cn-tasks-widget-create"
 				@submit.prevent="createTask">
+				<!-- `create.template`: a template fills an empty title and deadline. -->
+				<CnTemplateSelect
+					v-if="createTemplate"
+					:url="createTemplate.url"
+					:params="createTemplateParams"
+					:mapOption="contentTemplateOption"
+					:inputLabel="createTemplateLabel"
+					data-testid="cn-tasks-widget-create-template"
+					@apply="applyCreateTemplate" />
 				<NcTextField
 					:modelValue="newTitle"
 					:label="tr('Task')"
@@ -436,7 +445,7 @@ import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcActionButton, NcActionCheckbox, NcActions, NcAvatar, NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
+import { NcActionButton, NcActionCheckbox, NcActions, NcAvatar, NcButton, NcTextField } from '@nextcloud/vue'
 import { computed, inject, ref } from 'vue'
 import CheckCircle from 'vue-material-design-icons/CheckCircle.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
@@ -445,6 +454,7 @@ import CircleOutline from 'vue-material-design-icons/CircleOutline.vue'
 import FilterOutline from 'vue-material-design-icons/FilterOutline.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnTaskFormDialog from '../CnTaskFormDialog/CnTaskFormDialog.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import CnTaskDelegateDialog from './CnTaskDelegateDialog.vue'
 import CnTaskWorkCard from './CnTaskWorkCard.vue'
 import { taskDeepLink, taskDueLabel } from '../../composables/indexSources.js'
@@ -452,12 +462,17 @@ import { useEndpointSource } from '../../composables/useEndpointSource.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
 import { contentHeaderLink } from '../../utils/contentHeaderLink.js'
+import { contentTemplateOption, taskAfterTemplate, templateSourceParams } from '../../utils/contentTemplate.js'
 import { missingRequiredTaskField, taskForm } from '../../utils/flowTask.js'
+import { lazyComponent } from '../../utils/lazyComponent.js'
 import { openRowTarget } from '../../utils/linkNavigation.js'
 import { isRowMiddleClick, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
 import { samplePayload } from '../../utils/samplePayload.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
 import { userLocale } from '../../utils/userLocale.js'
+
+// Loaded only when the create form offers templates.
+const CnTemplateSelect = lazyComponent(() => import('../CnTemplateSelect/CnTemplateSelect.vue'), 'CnTemplateSelect')
 
 /**
  * The OpenRegister inbox read (openregister flow-task-entity). One endpoint
@@ -524,6 +539,7 @@ export default {
 	name: 'CnTasksWidget',
 
 	components: {
+		CnWidgetPlaceholder,
 		CheckCircle,
 		ChevronDown,
 		ChevronUp,
@@ -532,13 +548,13 @@ export default {
 		CnTaskDelegateDialog,
 		CnTaskFormDialog,
 		CnTaskWorkCard,
+		CnTemplateSelect,
 		FilterOutline,
 		NcActions,
 		NcActionButton,
 		NcActionCheckbox,
 		NcAvatar,
 		NcButton,
-		NcLoadingIcon,
 		NcTextField,
 	},
 
@@ -579,8 +595,11 @@ export default {
 		 *   task, handler, deadline, status and the row's verbs, with the
 		 *   summary ("1 open, 3 done · sorted by deadline") and a "New task"
 		 *   action in the card header.
-		 * - `create` — offer "New task": `true`, or `{ appId?, label? }`; the
-		 *   task is posted as an open task on `objectUuid`.
+		 * - `create` — offer "New task": `true`, or `{ appId?, label?, template? }`;
+		 *   the task is posted as an open task on `objectUuid`. `template`
+		 *   (`{ url, params?, label? }`, `@objectId` in `params` is the record)
+		 *   offers templates above the form: a picked one fills an empty title
+		 *   (preset `title`, else its name) and deadline (today + preset `leadDays`).
 		 * - `completeAny` — offer Complete on every open row, not only the
 		 *   viewer's own (the server still decides); `cancel` — offer Cancel.
 		 * - `cancelInline` — in the table, Cancel is a secondary button beside
@@ -942,6 +961,28 @@ export default {
 				header.action = { label, icon: 'Plus', variant: 'primary', run: this.toggleCreate }
 			}
 			return header
+		},
+
+		/**
+		 * The create form's template source (`create.template`), or null.
+		 *
+		 * @return {{url: string, params?: object, label?: string}|null}
+		 */
+		createTemplate() {
+			const create = this.content.create
+			const template = create && typeof create === 'object' ? create.template : null
+			return template && typeof template === 'object' && typeof template.url === 'string' && template.url !== '' ? template : null
+		},
+
+		/** @return {string} The template select's label: the declared one, else "Start from a template". */
+		createTemplateLabel() {
+			const label = this.createTemplate && this.createTemplate.label
+			return typeof label === 'string' && label !== '' ? this.tr(label) : t('nextcloud-vue', 'Start from a template')
+		},
+
+		/** @return {object} The template list's query, `@objectId` resolved to the record. */
+		createTemplateParams() {
+			return templateSourceParams(this.createTemplate, this.recordUuid)
 		},
 
 		/**
@@ -1446,6 +1487,19 @@ export default {
 		 */
 		toggleCreate() {
 			this.createOpen = !this.createOpen
+		},
+
+		contentTemplateOption,
+
+		/**
+		 * Fill the create form's empty title and deadline from a picked template.
+		 *
+		 * @param {object|null} option The picked template.
+		 */
+		applyCreateTemplate(option) {
+			const next = taskAfterTemplate({ title: this.newTitle, due: this.newDue }, option)
+			this.newTitle = next.title
+			this.newDue = next.due
 		},
 
 		/**

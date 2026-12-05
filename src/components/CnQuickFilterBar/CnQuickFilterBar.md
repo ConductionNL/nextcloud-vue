@@ -54,6 +54,7 @@ In `manifest.json` (the usual entry-point — CnIndexPage mounts the bar for you
 - `activeIndex` (Number) — zero-based active tab; usable as `v-model:active-index` (single-select).
 - `inline` (Boolean, default `false`) — render bare (no padding / border / background) for embedding inside another bar, e.g. the `#filters` slot of `CnActionsBar`.
 - `mode` (String, default `'chips'`) — `'chips'` (pill strip) or `'dropdown'` (a single `NcSelect`; the empty-filter "All" tab is dropped — an empty selection means all).
+- `variant` (String, default `'chips'`) — how the chip strip is drawn: `'chips'` (pills) or `'tabs'` (underlined tabs on a hairline, each count in a pill), a `tablist` in every look. Restyle the tabs through the `--cn-quick-filter-tab-*` CSS variables. Manifest: `config.quickFilterStyle`.
 - `multiple` (Boolean, default `false`) — allow several tabs active at once. Selection is exposed via the `selectedIndices` array prop + `update:selected-indices` event; the host ORs the selected tabs' filters together.
 - `selectedIndices` (Array, default `[]`) — active tab indices when `multiple` is set (the array v-model).
 - `selectLabel` (String, default `'Filter'`) — accessible label / placeholder for the dropdown control.

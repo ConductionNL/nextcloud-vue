@@ -182,7 +182,25 @@ export default {
 		 */
 		onDismiss(entry) {
 			this.dismissedKeys = [...this.dismissedKeys, entry.key]
+			/**
+			 * @event notice-dismiss A notice was closed; the payload is the notice.
+			 * @type {object}
+			 */
 			this.$emit('notice-dismiss', entry.notice)
+		},
+
+		/**
+		 * Emit declarations for the template `$emit(...)` sites, so
+		 * vue-docgen-api picks up the events for the generated docs.
+		 *
+		 * @private
+		 */
+		_emitDocs() {
+			/**
+			 * @event notice-action A notice button was pressed: `(entry, notice)`, the button and its notice.
+			 * @type {object}
+			 */
+			this.$emit('notice-action')
 		},
 	},
 }

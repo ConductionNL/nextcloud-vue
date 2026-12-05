@@ -4,6 +4,8 @@ The `stat-grid` widget: several figures in a grid inside one card. Board DqDagAf
 
 - Each cell is a [`stat`](./cn-stat-widget.md) drawn flat and stacked: `label`, `valueField`, `caption`, `format` and the other stat keys.
 - The cells read the grid's `endpointSource`. A cell that names its own `endpointSource` reads that instead, so one figure can come from another app (the hours from humaniq beside dossiq's own counts).
+- On a detail page the grid takes the host's titled card (its `title` and `subtitle`), as a content-only widget: it draws no card of its own.
+- With `tiles: "box"` each figure sits on a small grey tile of its own, 10px apart: a 13px label over a 17px value and a 13px caption (board DqTenant "Facturatie"). Without it the figures are parts of the card, as in "Uw dag".
 - A cell with `visibleWhen` (the shared condition, `appInstalled` included) shows only once the condition holds. A condition that fails, or cannot be read, hides the cell; the other cells stay.
 
 ## Usage
@@ -37,6 +39,7 @@ The `stat-grid` widget: several figures in a grid inside one card. Board DqDagAf
 | Key | Type | Description |
 |-----|------|-------------|
 | `columns` | Number | Cells to a row, 1 to 4; 2 by default. |
+| `tiles` | String | `box` draws each figure on a grey tile of its own; empty (default) keeps them flat in the card. |
 | `endpointSource` | Object | The endpoint the cells read unless they name their own (`url`, `params?`, `responsePath?`). |
 | `cells` | Array | The figures, in order. Each is a stat's content plus `endpointSource?` and `visibleWhen?`. |
 
