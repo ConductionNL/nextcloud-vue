@@ -44,3 +44,12 @@ SHALL stand under a hairline, and the note form SHALL label its template picker 
 #### Scenario: case history
 - **WHEN** the Historie tab opens in the board look
 - **THEN** "Wat er gebeurde, ..." is 14px muted, the count line has a hairline above it, and "Sjabloon" stands above its picker
+
+### Requirement: The timeline's All chip reads the host's word
+
+The timeline's "All" chip SHALL show the host app's translation of "All" when it has one, and the library's otherwise.
+
+#### Scenario: DqZaakHistorie
+
+- **GIVEN** dossiq, which translates "All" as "Alles"
+- **THEN** the case history's first chip reads "Alles"
