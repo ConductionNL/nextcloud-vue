@@ -8,7 +8,7 @@
  * Woo-termijnen", "Zaken met risico", "Prestaties per zaaktype" gapBelowTitle
  * 19.8 vs 22; probed: header padding-bottom 9.75px). Read from the stylesheet.
  *
- * @spec openspec/changes/board-card-title-above-table/specs/board-card-title-above-table/spec.md
+ * @spec openspec/specs/board-card-title-above-table/spec.md
  */
 const fs = require('fs')
 const path = require('path')
