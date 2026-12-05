@@ -379,7 +379,7 @@ export default {
 		 * through the host translate function). Empty without a router, so
 		 * the switch cannot offer routes it cannot follow.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
 		 * @return {Array<{value: string, label: string}>}
 		 */
 		/**
@@ -445,7 +445,7 @@ export default {
 		 * The checked view: the option whose route is the current route, else
 		 * the first option (a switch always has one checked option).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
 		 * @return {string|null}
 		 */
 		activeView() {
@@ -467,7 +467,7 @@ export default {
 		 * Accessible name of the view switch: `content.views.ariaLabel`
 		 * through the host translate function, else "View".
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
 		 * @return {string}
 		 */
 		viewsLabel() {
@@ -1037,7 +1037,7 @@ export default {
 		 * Follow the chosen view: push its route (with the option's `params`
 		 * when declared). Nothing happens for the route already shown.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
 		 * @param {string} route The chosen option's route name.
 		 * @return {void}
 		 */

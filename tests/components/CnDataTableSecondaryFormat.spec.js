@@ -6,7 +6,7 @@
  * filled by `fillTemplate` as a widget row template is, so an agenda column
  * reads "ma 7 okt 2024" under its time instead of the raw ISO string.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-table-column-carries-a-secondary-line
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-table-column-carries-a-secondary-line
  */
 jest.mock('@nextcloud/l10n', () => {
 	const actual = jest.requireActual('@nextcloud/l10n')

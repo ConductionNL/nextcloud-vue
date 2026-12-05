@@ -2570,7 +2570,7 @@ export default {
 		 * reads "wo 7 okt"); any other string is a field key. Returns '' when
 		 * there is nothing to draw.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-table-column-carries-a-secondary-line
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-table-column-carries-a-secondary-line
 		 * @param {object} row The row.
 		 * @param {object} col The column definition.
 		 * @return {string} The secondary text, or ''.

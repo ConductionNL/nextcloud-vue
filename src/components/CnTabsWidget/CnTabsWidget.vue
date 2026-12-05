@@ -943,7 +943,7 @@ export default {
 		 * The strip's look: `segmented` when the content asks for it, else
 		 * CnTabs' default `line`. An unknown value falls back to `line`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-tabs-widget-renders-a-segmented-strip
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-tabs-widget-renders-a-segmented-strip
 		 * @return {('line'|'segmented')} The CnTabs variant.
 		 */
 		stripVariant() {

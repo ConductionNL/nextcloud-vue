@@ -8,10 +8,10 @@
  * emblem in the brand block. The first test of each group pins today's
  * rendering for a manifest that declares none of them.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-brand-block-takes-an-emblem
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-brand-block-takes-an-emblem
  */
 import { mount } from '@vue/test-utils'
 import CnAppNav from '../../src/components/CnAppNav/CnAppNav.vue'

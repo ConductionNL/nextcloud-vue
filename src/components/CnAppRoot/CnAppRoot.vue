@@ -1388,7 +1388,7 @@ export default {
 		 * page without a menu). Off by default; the navigation renders as it
 		 * always has.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-app-root-can-hide-its-menu
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-app-root-can-hide-its-menu
 		 */
 		hideMenu: {
 			type: Boolean,
@@ -4658,7 +4658,7 @@ export default {
 		 * Failures leave the badge unrendered. Given a changed register and
 		 * schema, only the entries counting that list are read again.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
 		 * @param {{register?: string|null, schema?: string|null}|null} [changed] The list that changed; null reads every count.
 		 * @return {void}
 		 * @private
@@ -4732,7 +4732,7 @@ export default {
 		 * One filtered-count request for a menu entry; see
 		 * `_hydrateMenuItemCounts`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
 		 * @param {{ id: string, count: { register: string, schema: string, filter?: object } }} item The menu entry.
 		 * @return {Promise<void>}
 		 * @private

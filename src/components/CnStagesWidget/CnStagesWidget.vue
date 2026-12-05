@@ -959,7 +959,7 @@ export default {
 		 * Whether the bars variant is on (`content.variant: "bars"`). Off by
 		 * default: the dot strip renders as it always has.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
 		 * @return {boolean}
 		 */
 		isBars() {
@@ -983,7 +983,7 @@ export default {
 		 * button (the strip is interactive and the stage is not the current
 		 * one).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
 		 * @return {Array<object>}
 		 */
 		barStages() {
@@ -1301,7 +1301,7 @@ export default {
 		 * CnTimelineStages does through `stage-blocked`), any other goes
 		 * through the shared move path.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
 		 * @param {object} stage The bar step.
 		 * @return {void}
 		 */

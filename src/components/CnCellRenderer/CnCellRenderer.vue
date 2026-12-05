@@ -1356,7 +1356,7 @@ export default {
 		 *
 		 * @return {string}
 		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-small-opt-ins-from-the-decidiq-and-learniq-lanes
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-small-opt-ins-from-the-decidiq-and-learniq-lanes
 		 */
 		/**
 		 * `date` widget with `widgetProps.layout: "block"`: the parts of the
@@ -2026,7 +2026,7 @@ export default {
 		 * nothing resolves it: a resolving widget or formatter, or a value
 		 * that is not a uuid, renders in the normal text style.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-resolved-reference-is-not-drawn-as-a-uuid
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-resolved-reference-is-not-drawn-as-a-uuid
 		 * @return {boolean}
 		 */
 		showsUuid() {

@@ -909,7 +909,7 @@ export default {
 		 * `href`, and a button emitting `card-action` with the `action` id
 		 * otherwise. Null without a title.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
 		 * @return {object|null}
 		 */
 		resolvedCard() {
@@ -941,7 +941,7 @@ export default {
 		 * The help entry (`nav.help`): `{ label, route?, href? }` rendered as
 		 * a footer entry with a help icon. Null without a label or a target.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
 		 * @return {{label: string, to?: object, href?: string}|null}
 		 */
 		resolvedHelp() {
@@ -980,7 +980,7 @@ export default {
 		 * action declaring `permission` or `visibleIf` is gated like a menu
 		 * entry.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
 		 * @return {object|null}
 		 */
 		activePrimaryAction() {
@@ -1020,7 +1020,7 @@ export default {
 		 * folded in and `variant: "primary"`. Null for a plain primary
 		 * action, which keeps its link or button.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
 		 * @return {object|null}
 		 */
 		primaryDispatchEntry() {
@@ -2559,7 +2559,7 @@ export default {
 		 * Re-emit the object an `open-form` primary action created, so the
 		 * host can refresh a list or open the record.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
 		 * @param {object} created The created object.
 		 * @return {void}
 		 */
@@ -2575,7 +2575,7 @@ export default {
 		 * with that id for the host to run; links and anchors navigate on
 		 * their own.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
 		 * @return {void}
 		 */
 		onCardLinkClick() {

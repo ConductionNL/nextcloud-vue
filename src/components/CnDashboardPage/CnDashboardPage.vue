@@ -1852,7 +1852,7 @@ export default {
 		 * drops it for a page whose first widget is its heading; the title
 		 * then renders visually hidden so the page keeps an accessible name.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-dashboard-page-can-hide-its-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-dashboard-page-can-hide-its-header
 		 */
 		showHeader: {
 			type: Boolean,
@@ -6601,7 +6601,7 @@ export default {
 		 * The widget's header text link (`headerLink` on the layout entry,
 		 * else on the widget definition), forwarded to CnWidgetWrapper.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
 		 * @param {object} item Layout placement entry.
 		 * @return {object|null}
 		 */

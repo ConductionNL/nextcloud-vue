@@ -2511,7 +2511,7 @@ export default {
 		 * (`translatePlural` with the app id CnAppRoot provides), so a
 		 * language with other plural rules gets its own forms.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-index-page-title-is-a-manifest-key
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-index-page-title-is-a-manifest-key
 		 * @spec openspec/specs/index-header/spec.md#requirement-the-count-line-takes-a-singular-and-a-plural-form
 		 * @type {string|{singular: string, plural: string}}
 		 */
@@ -10572,7 +10572,7 @@ export default {
 		 * The header's description line: `countSubtitle` with the total
 		 * filled in when one is known, else `description`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-index-page-title-is-a-manifest-key
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-index-page-title-is-a-manifest-key
 		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-count-reads-in-the-users-language
 		 * @return {string}
 		 */
