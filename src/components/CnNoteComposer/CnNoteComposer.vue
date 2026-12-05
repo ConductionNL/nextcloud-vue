@@ -44,6 +44,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { markRaw } from 'vue'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { imageMarkdown, isRecordFileUrl } from '../../utils/noteBody.js'
 import { searchNextcloudGroups, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
@@ -263,6 +264,7 @@ export default {
 			delete headers['Content-Type']
 			const response = await fetch(prefixUrl(`${base}Multipart`), { method: 'POST', headers, body })
 			if (!response.ok) {
+				discardResponseBody(response)
 				throw new Error(`upload failed (${response.status})`)
 			}
 			const data = await response.json()

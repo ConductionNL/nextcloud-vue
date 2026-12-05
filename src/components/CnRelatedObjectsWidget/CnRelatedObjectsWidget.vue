@@ -446,6 +446,7 @@ import innerHeading from '../../mixins/innerHeading.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/index.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { fillTemplate, firstFilled } from '../../utils/fillTemplate.js'
 import { buildHeaders } from '../../utils/headers.js'
 import { readPath } from '../../utils/readPath.js'
@@ -1485,6 +1486,7 @@ export default {
 				// buildHeaders(null): let the browser set the multipart boundary.
 				const response = await fetch(url, { method: 'POST', headers: buildHeaders(null), body: formData })
 				if (!response.ok) {
+					discardResponseBody(response)
 					throw new Error(`${response.status}`)
 				}
 				/**
@@ -1527,6 +1529,7 @@ export default {
 					body: JSON.stringify({ message }),
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					throw new Error(`${response.status}`)
 				}
 				this.noteDraft = ''
@@ -1862,6 +1865,7 @@ export default {
 				// cached empty response would wrongly show the empty state on load.
 				const response = await fetch(this.relatedUrl(suffix), { method: 'GET', headers: buildHeaders(), cache: 'no-store' })
 				if (!response.ok) {
+					discardResponseBody(response)
 					return { ok: false, data: null }
 				}
 				return { ok: true, data: await response.json() }
@@ -1977,6 +1981,7 @@ export default {
 			try {
 				const response = await fetch(generateUrl('/apps/openregister/api/schemas/{id}', { id }), { method: 'GET', headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					return ''
 				}
 				const schema = await response.json()

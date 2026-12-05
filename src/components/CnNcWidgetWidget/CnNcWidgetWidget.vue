@@ -236,6 +236,19 @@ export default {
 		},
 
 		/**
+		 * The items API versions the widget declares (`itemApiVersions` in
+		 * Nextcloud's widget list, when the host put it on `OCA.Dashboard`),
+		 * or null when unknown.
+		 *
+		 * @spec openspec/changes/nc-widget-declared-item-api/specs/nc-widget-v1-items/spec.md
+		 * @return {number[]|null}
+		 */
+		declaredItemApiVersions() {
+			const versions = this.widgetMeta && this.widgetMeta.itemApiVersions
+			return Array.isArray(versions) ? versions.map(Number) : null
+		},
+
+		/**
 		 * Whether the widget draws its own header: not with
 		 * `content.showHeader: false`, nor inside a card that draws a title.
 		 *
@@ -677,14 +690,22 @@ export default {
 		/**
 		 * Fetch the API fallback list directly from the OCS Dashboard
 		 * endpoint. Malformed or failed responses collapse to an empty list
-		 * (the empty state) instead of throwing. Asks v2 first, then v1 for a
-		 * widget that only v1 serves.
+		 * (the empty state) instead of throwing. A widget that declares its
+		 * items API versions is asked on the one it serves (v2, else v1), and
+		 * one that declares none is not asked; otherwise v2 first, then v1 for
+		 * a widget that only v1 serves.
 		 *
 		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
+		 * @spec openspec/changes/nc-widget-declared-item-api/specs/nc-widget-v1-items/spec.md
 		 * @return {Promise<void>}
 		 */
 		async loadApiItems() {
 			this.loading = true
+			const declared = this.declaredItemApiVersions
+			if (declared !== null && !declared.includes(2)) {
+				await this.loadDeclaredItems(declared.includes(1))
+				return
+			}
 			try {
 				// The v2 widget-items API only returns an entry for widgets
 				// whose server-side provider implements `IAPIWidgetV2` — plenty
@@ -724,6 +745,39 @@ export default {
 			// a widget that actually has content. Fall back to native
 			// rendering rather than lying about there being nothing to show.
 			// The late-callback poll may already have switched to native.
+			if (this.items.length === 0 && this.mode !== 'native') {
+				const callback = this.resolveNativeCallback()
+				if (typeof callback === 'function') {
+					this.mountNative(callback)
+				}
+			}
+		},
+
+		/**
+		 * The API list of a widget that declares no v2 items API: v1 when it
+		 * declares that, else no request (it serves no items API at all).
+		 *
+		 * @spec openspec/changes/nc-widget-declared-item-api/specs/nc-widget-v1-items/spec.md
+		 * @param {boolean} servesV1 Whether the widget declares the v1 items API.
+		 * @return {Promise<void>}
+		 */
+		async loadDeclaredItems(servesV1) {
+			let widgetData = null
+			let answered = !servesV1
+			try {
+				if (servesV1) {
+					const data = await this.fetchWidgetItems(1)
+					answered = data !== null
+					widgetData = data ? data[this.widgetId] : null
+				}
+				this.items = this.extractItems(widgetData)
+				this.unsupported = answered && (widgetData === null || widgetData === undefined)
+			} catch {
+				this.items = []
+				this.unsupported = false
+			} finally {
+				this.loading = false
+			}
 			if (this.items.length === 0 && this.mode !== 'native') {
 				const callback = this.resolveNativeCallback()
 				if (typeof callback === 'function') {

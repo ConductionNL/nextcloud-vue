@@ -88,6 +88,7 @@ import { auditExclusionParams, keepAuditEntries } from '../../utils/auditEntries
 import { actionLabelFor, changedValue, changeLabelFor, changeNote, changeRuleFor, fillAuditLabel } from '../../utils/auditLabels.js'
 import { auditValueName } from '../../utils/auditValueName.js'
 import { formatBoardDate, formatTimeOfDay } from '../../utils/boardDate.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { leafSourceUrl } from '../../utils/leafSourceUrl.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
@@ -459,6 +460,7 @@ export default {
 				next.searchParams.set('offset', String(entries.length))
 				const response = await fetch(prefixUrl(next.pathname + next.search), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					break
 				}
 				const data = await response.json()
@@ -485,6 +487,7 @@ export default {
 			const read = async (url) => {
 				const response = await fetch(prefixUrl(url), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					throw new Error(String(response.status))
 				}
 				const data = await response.json()

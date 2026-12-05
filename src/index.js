@@ -91,6 +91,7 @@ export {
 	CnConfigurationCard,
 	CnConflictResolveCard,
 	CnConnectionsPanel,
+	CnContactCasesWidget,
 	CnContactCreate,
 	CnContactPicker,
 	CnContactsCard,

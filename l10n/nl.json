@@ -3893,7 +3893,13 @@
     "Path: {path}": "Pad: {path}",
     "Last read {time}": "Laatst gelezen {time}",
     "Not read yet": "Nog niet gelezen",
-    "Save the key now. After you close this, it is not shown again; it is stored encrypted.": "Bewaar de sleutel nu. Na het sluiten wordt hij niet meer getoond; hij staat versleuteld opgeslagen."
+    "Save the key now. After you close this, it is not shown again; it is stored encrypted.": "Bewaar de sleutel nu. Na het sluiten wordt hij niet meer getoond; hij staat versleuteld opgeslagen.",
+    "Search contacts by name, e-mail or organisation": "Zoek contacten op naam, e-mail of organisatie",
+    "Back to the results": "Terug naar de resultaten",
+    "This contact is not linked to anything yet": "Deze contactpersoon is nog nergens aan gekoppeld",
+    "Only the first links are shown": "Alleen de eerste koppelingen worden getoond",
+    "The contacts could not be searched": "De contacten konden niet worden doorzocht",
+    "The linked items could not be loaded": "De gekoppelde items konden niet worden geladen"
   },
   "plurals": {
     "{count} member": [
@@ -4183,6 +4189,10 @@
     "{groups} may create objects but may not change this required field, so it cannot save a new object.": [
       "{groups} mag objecten aanmaken maar dit verplichte veld niet wijzigen, en kan dus geen nieuw object opslaan.",
       "{groups} mogen objecten aanmaken maar dit verplichte veld niet wijzigen, en kunnen dus geen nieuw object opslaan."
+    ],
+    "%n more item you may not see": [
+      "Nog %n item dat je niet mag zien",
+      "Nog %n items die je niet mag zien"
     ]
   }
 }

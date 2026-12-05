@@ -1,4 +1,5 @@
 import { trackedFetch } from '../../utils/diagnostics.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { normalizeFacets } from '../../utils/facets.js'
 import { buildQueryString, prefixUrl } from '../../utils/headers.js'
 // `buildHeaders` is reached via `this._buildHeaders()` so cross-schema
@@ -303,6 +304,7 @@ export function searchPlugin() {
 					}
 
 					if (!response.ok) {
+						discardResponseBody(response)
 						// eslint-disable-next-line no-console -- the failure is already handled; the console is the only channel a host app can read the detail on
 						console.error('[searchPlugin] Failed to fetch search collection:', response.status)
 						return []

@@ -15,9 +15,11 @@
  * workspace and writes nothing.
  *
  * A filter seeds when its value is a plain choice (`chips`, `radio`, `select`
- * and alike; not an input, a switch or a multiple choice) with a scalar
- * `default`, or an address value under its `urlKey` that names one of its
- * configured options. With an address value it cannot check (options read
+ * and alike; not an input or a multiple choice) with a scalar `default`, or an
+ * address value under its `urlKey` that names one of its configured options.
+ * A switch (`style: "toggle"`) seeds what it writes when it is created: the
+ * address value when it is its on or off value, else its `default`, else its
+ * off value. With an address value it cannot check (options read
  * from a source) it does not seed: the filter decides, as before. A filter gated by
  * `visibleWhen` seeds only with `seedDefault: true`: while it is hidden its
  * key otherwise stays empty, and only the app knows whether its default is
@@ -40,6 +42,33 @@ function keyOf(writes) {
 }
 
 /**
+ * The value a switch starts with, as CnWorkspaceFilterWidget's `created()`
+ * writes it: the address value when it is the on or off value, else the
+ * scalar `default`, else the off value (`false` unless `offValue` says).
+ *
+ * @param {object} control The switch control.
+ * @param {object} query The address query.
+ * @return {string|number|boolean|undefined} The value.
+ * @spec openspec/changes/workspace-toggle-seeds-before-widgets/specs/dashboard-page/spec.md#requirement-a-pages-workspace-switch-holds-its-value-before-its-widgets-read
+ */
+function toggleSeedOf(control, query) {
+	const scalar = (value) => typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+	const onValue = control.onValue !== undefined ? control.onValue : true
+	const offValue = control.offValue !== undefined ? control.offValue : false
+	const fromAddress = typeof control.urlKey === 'string' && control.urlKey !== '' ? query[control.urlKey] : undefined
+	if (fromAddress !== undefined) {
+		const named = [onValue, offValue].find((value) => String(value) === String(fromAddress))
+		if (named !== undefined) {
+			return scalar(named) ? named : undefined
+		}
+	}
+	if (control.default !== undefined) {
+		return scalar(control.default) ? control.default : undefined
+	}
+	return scalar(offValue) ? offValue : undefined
+}
+
+/**
  * The value one filter control starts with, or undefined when it does not seed.
  *
  * @param {object} control The control (a filter widget's content, or one control of its bar).
@@ -50,7 +79,10 @@ function seedOf(control, query) {
 	if (!control || typeof control !== 'object' || !keyOf(control.writes)) {
 		return undefined
 	}
-	if (control.style === 'input' || control.style === 'toggle' || control.multiple === true) {
+	if (control.style === 'toggle') {
+		return toggleSeedOf(control, query)
+	}
+	if (control.style === 'input' || control.multiple === true) {
 		return undefined
 	}
 	const fromAddress = typeof control.urlKey === 'string' && control.urlKey !== '' ? query[control.urlKey] : undefined
