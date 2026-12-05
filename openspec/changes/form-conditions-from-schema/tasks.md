@@ -77,7 +77,6 @@
 
 ### Task 7: Root export and docs
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-the-local-predicate-is-exported-from-the-package-root`
-  > Test open (5 Dec, hermiq): `npm run check:docs` green (275/275 utilities); `check:public-safe` and `check:docs-fresh` not run yet; no rootExports test added yet.
 - **files**: `src/index.js`, `tests/packaging/rootExports.spec.js`, `docs/components/cn-form-dialog.md`, `docs/components/cn-form-page.md`
 - **acceptance_criteria**:
   - The root entry exports the two functions
@@ -85,7 +84,8 @@
   - Verify: jest; `npm run check:public-safe`; `npm run check:docs`, `npm run check:docs-fresh`
 - [x] Implement
   Root export of `evaluateVisibleWhenLocal` and `isLocallyDecidableVisibleWhen`; docs: cn-form-dialog "Conditions from the schema", cn-form-page requiredWhen, two utility pages.
-- [ ] Test
+- [x] Test
+  5 Dec, hermiq: tests/packaging/visible-when-root-exports.spec.js green; `npm run check:public-safe` OK; `npm run check:docs` green; `prebuild:docs` regenerated the CnFormDialog, CnFormPage and CnIndexPage partials for the new `requiredFields` props (committed; other partials it touched were already stale on development and left alone, so the full `check:docs-fresh` still reports those).
 
 ## Cross-project
 
