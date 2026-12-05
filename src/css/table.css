@@ -1084,6 +1084,7 @@
    inset stripe stays straight. */
 .cn-data-table--narrow thead {
 	position: absolute;
+	display: block;
 	width: 1px;
 	height: 1px;
 	overflow: hidden;
