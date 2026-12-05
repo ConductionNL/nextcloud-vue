@@ -1064,7 +1064,7 @@
 }
 
 /* 12px from the title's glyphs to the first line's glyphs, as drawn.
-   @spec openspec/changes/board-card-title-gap/specs/board-card-title-gap/spec.md#requirement-a-board-cards-body-starts-the-boards-gap-below-its-title */
+   @spec openspec/specs/board-card-title-gap/spec.md#requirement-a-board-cards-body-starts-the-boards-gap-below-its-title */
 .cn-look-board .cn-detail-page .cn-widget-wrapper__content {
 	padding: calc(12px - var(--cn-board-first-line-leading)) var(--cn-board-card-inline-padding) 20px;
 }
@@ -1218,7 +1218,7 @@
    (`.cn-object-data-widget__cell[data-v-...]`), which loads after this sheet:
    at equal specificity the cell kept its 8px top padding and the grid its 8px
    gap, so the first label sat 8px further below the card's title.
-   @spec openspec/changes/board-card-title-gap/specs/board-card-title-gap/spec.md#requirement-the-data-cards-grid-keeps-the-boards-gap-and-cell-padding */
+   @spec openspec/specs/board-card-title-gap/spec.md#requirement-the-data-cards-grid-keeps-the-boards-gap-and-cell-padding */
 .cn-look-board .cn-object-data-widget__grid-wrap .cn-object-data-widget__grid {
 	font-size: 15px;
 	gap: 12px 24px;
