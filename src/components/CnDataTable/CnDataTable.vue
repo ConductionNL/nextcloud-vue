@@ -1471,7 +1471,7 @@ export default {
 		 * The leading icon tile's tone, one the board look draws.
 		 *
 		 * @return {string} `primary`, `teal`, `neutral` or `warning`.
-		 * @spec openspec/changes/board-row-icon-tile/specs/data-table/spec.md#requirement-a-board-tables-leading-icon-sits-on-a-tile
+		 * @spec openspec/changes/archive/2026-12-05-board-row-icon-tile/specs/data-table/spec.md#requirement-a-board-tables-leading-icon-sits-on-a-tile
 		 */
 		iconTone() {
 			return ROW_ICON_TONES.includes(this.rowIconTone) ? this.rowIconTone : 'primary'
@@ -2551,7 +2551,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {object} col The column definition.
 		 * @return {Array<{label: string, variant: string}>} The pills, in declared order.
-		 * @spec openspec/changes/column-cell-pills/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value
+		 * @spec openspec/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value
 		 */
 		cellPills(row, col) {
 			if (!col || !Array.isArray(col.pills) || col.pills.length === 0) {
@@ -2831,7 +2831,7 @@ export default {
 		 * @param {object} row The row data.
 		 * @param {object} col The column definition.
 		 * @return {boolean}
-		 * @spec openspec/changes/aggregate-zero-as-text/specs/index-page/spec.md#requirement-a-count-column-can-show-its-zero-label-as-text
+		 * @spec openspec/changes/archive/2026-12-05-aggregate-zero-as-text/specs/index-page/spec.md#requirement-a-count-column-can-show-its-zero-label-as-text
 		 */
 		isTextZero(row, col) {
 			const aggregate = col && col.aggregate

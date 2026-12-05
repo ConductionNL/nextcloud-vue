@@ -2,8 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/form-options-from-concept-scheme/tasks.md#task-2
- * @spec openspec/changes/form-options-from-concept-scheme/tasks.md#task-3
+ * @spec openspec/specs/dialog-system/spec.md
  */
 import axios from '@nextcloud/axios'
 import { shallowMount } from '@vue/test-utils'

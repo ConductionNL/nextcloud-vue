@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  */
 
+import { loadState } from '@nextcloud/initial-state'
 import { generateOcsUrl } from '@nextcloud/router'
 
 /**
@@ -17,13 +18,43 @@ let pending = null
 let pendingCounts = null
 
 /**
- * The entries of Nextcloud's navigation, read once per page load.
+ * The navigation the page already carries: on a signed-in page Nextcloud puts
+ * the same list the OCS endpoint answers in the initial state `core/apps`.
+ * Null on a public or guest page (there it holds only the current app) or
+ * when the page has none.
  *
+ * @spec openspec/changes/navigation-apps-from-the-page/specs/lpvandaag-start-page/spec.md
+ * @return {object[]|null} The entries, or null.
+ */
+export function pageNavigationEntries() {
+	if (typeof document === 'undefined' || !document.body || document.body.id !== 'body-user') {
+		return null
+	}
+	let entries
+	try {
+		entries = loadState('core', 'apps', null)
+	} catch {
+		return null
+	}
+	const list = Array.isArray(entries) ? entries : (entries && typeof entries === 'object' ? Object.values(entries) : [])
+	return list.length > 0 ? list : null
+}
+
+/**
+ * The entries of Nextcloud's navigation, read once per page load: from the
+ * page when it carries them, else from the OCS endpoint.
+ *
+ * @spec openspec/changes/navigation-apps-from-the-page/specs/lpvandaag-start-page/spec.md
  * @param {object} axios The axios instance.
  * @return {Promise<object[]>} The raw entries; empty when the read fails.
  */
 function navigationEntries(axios) {
 	if (!pending) {
+		const carried = pageNavigationEntries()
+		if (carried) {
+			pending = Promise.resolve(carried)
+			return pending
+		}
 		pending = axios.get(generateOcsUrl('core/navigation/apps'), { params: { format: 'json' }, headers: { 'OCS-APIRequest': 'true' } })
 			.then((res) => {
 				const entries = (res && res.data && res.data.ocs && res.data.ocs.data) || []

@@ -482,7 +482,7 @@ export function formatMasked(value, _row, _property, options) {
  * @param {object} [_property] The schema property (unused).
  * @param {{map?: Object<string, string>}} [options] The column's `formatterOptions`.
  * @return {string} The label, or the value.
- * @spec openspec/changes/value-map-formatter/specs/index-page/spec.md#requirement-a-column-can-show-stored-values-through-a-display-map
+ * @spec openspec/changes/archive/2026-12-05-value-map-formatter/specs/index-page/spec.md#requirement-a-column-can-show-stored-values-through-a-display-map
  */
 export function formatValueMap(value, _row, _property, options) {
 	if (value === null || value === undefined || value === '') {

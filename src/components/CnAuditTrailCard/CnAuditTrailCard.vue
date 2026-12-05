@@ -609,7 +609,7 @@ export default {
 		 *
 		 * @param {object} entry The entry.
 		 * @return {string} The line.
-		 * @spec openspec/changes/audit-card-stacked-rows/specs/audit-trail/spec.md#requirement-an-audit-row-can-put-its-moment-under-the-action
+		 * @spec openspec/changes/archive/2026-12-05-audit-card-stacked-rows/specs/audit-trail/spec.md#requirement-an-audit-row-can-put-its-moment-under-the-action
 		 */
 		stackedLine(entry) {
 			const raw = entry.creationDateTime || entry.created || entry.timestamp

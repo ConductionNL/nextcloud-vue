@@ -846,7 +846,7 @@ export default {
 		 * refresh after the first load is not a load: use `refreshing`.
 		 *
 		 * @type {boolean}
-		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-5
 		 */
 		loading: {
 			type: Boolean,
@@ -860,7 +860,7 @@ export default {
 		 * rows.
 		 *
 		 * @type {string|object}
-		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-5
 		 */
 		placeholder: {
 			type: [String, Object],
@@ -957,7 +957,7 @@ export default {
 		 * The `placeholder` prop as `{ shape, count }`; an invalid value is rows.
 		 *
 		 * @return {{shape: string, count: (number|null)}}
-		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-5
 		 */
 		resolvedPlaceholder() {
 			const declared = normalizeWidgetPlaceholder(this.placeholder) ?? { shape: 'rows' }

@@ -15,7 +15,7 @@
  * text and a link only ever gets a safe href.
  *
  * @module utils/noteBody
- * @spec openspec/changes/notes-replies-group-mentions-and-images/tasks.md#task-4
+ * @spec openspec/specs/notes-mentions-autocomplete/spec.md#requirement-a-pasted-image-becomes-part-of-the-note
  * @spec openspec/changes/notes-leaf-rich-text-lock-export/specs/object-interactions/spec.md
  */
 import { parseMentions } from './mentions.js'

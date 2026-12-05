@@ -90,7 +90,7 @@ import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
  * A toggle saves at once with ONE PATCH of that field; a refused PATCH puts the
  * switch back and shows the server's words.
  *
- * @spec openspec/changes/abstract-toggle-table/specs/toggle-table/spec.md
+ * @spec openspec/specs/toggle-table/spec.md
  */
 export default {
 	name: 'CnToggleTableWidget',
@@ -410,7 +410,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {boolean} on The new switch state.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-toggle-table/specs/toggle-table/spec.md#requirement-a-toggle-saves-one-field
+		 * @spec openspec/specs/toggle-table/spec.md#requirement-a-toggle-saves-one-field
 		 */
 		async toggle(row, on) {
 			if (this.bind.mode === 'each' || this.bind.mode === 'map') {

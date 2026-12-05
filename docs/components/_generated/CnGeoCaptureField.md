@@ -8,12 +8,13 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name           | Type      | Required | Default | Description                                                               |
-| -------------- | --------- | -------- | ------- | ------------------------------------------------------------------------- |
-| `modelValue`   | `object`  |          | `null`  | The captured place: `{ lat, lng, accuracy, at, low, address? }`, or null. |
-| `auto`         | `boolean` |          | `false` | Capture on mount when no value is held yet.                               |
-| `busy`         | `boolean` |          | `false` | A host is capturing; the field says it is looking.                        |
-| `goodAccuracy` | `number`  |          | `50`    | The accuracy in metres above which a fix counts as low.                   |
+| Name           | Type      | Required | Default | Description                                                                                                                                                                                 |
+| -------------- | --------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`   | `object`  |          | `null`  | The captured place: `{ lat, lng, accuracy, at, low, address? }`, or null.                                                                                                                   |
+| `auto`         | `boolean` |          | `false` | Capture on mount when no value is held yet.                                                                                                                                                 |
+| `busy`         | `boolean` |          | `false` | A host is capturing; the field says it is looking.                                                                                                                                          |
+| `goodAccuracy` | `number`  |          | `50`    | The accuracy in metres above which a fix counts as low.                                                                                                                                     |
+| `coordinates`  | `boolean` |          | `false` | Form mode: offer a "Use my position" button and latitude and longitude inputs the user can type into, instead of the address fallback. The device is asked only when the button is pressed. |
 
 ### Events
 

@@ -1,5 +1,0 @@
-- [x] CnMailTab `templates.preselect` (first, only, field match), keeps a pick still in the list
-- [x] jest CnMailTab (red first)
-- [x] docs/components/cn-mail-tab.md
-- [x] dossiq manifest: `"preselect": "first"` on the case E-mail tab's templates
-  - 5 Dec 2026 (dossiq-3, overflow): on dossiq development 7010dfae: both case E-mail tabs set `templates.preselect: "first"` (`src/manifest.json` line 4854, `src/menu-layout.simple.json` line 3643).

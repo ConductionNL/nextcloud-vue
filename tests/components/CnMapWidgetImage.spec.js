@@ -2,8 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/map-image-layer/tasks.md#task-2
- * @spec openspec/changes/map-image-layer/tasks.md#task-3
+ * @spec openspec/specs/manifest-map-widget/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnMapWidget from '@/components/CnMapWidget/CnMapWidget.vue'

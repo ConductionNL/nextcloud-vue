@@ -150,7 +150,7 @@ describe('CnWalkthrough — a centered first step does not gate on a route', () 
  * they came for. A centered first step is not route-gated (see above), so the
  * app needs a way to say where its tour starts.
  *
- * @spec openspec/changes/a-tour-starts-on-the-pages-it-names/specs/walkthrough/spec.md
+ * @spec openspec/specs/walkthrough/spec.md
  */
 function startOnManifest(startOn) {
 	return { version: '1.0.0', walkthrough: { enabled: true, version: 1, tours: [{ id: 'getting-started', trigger: 'first-visit', startOn, steps: centeredSteps }] } }

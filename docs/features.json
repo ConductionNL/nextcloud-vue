@@ -1,10 +1,45 @@
 [
   {
+    "slug": "action-dialog",
+    "title": "Action dialog",
+    "summary": "An action dialog shows what the action will do before the user confirms it.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/action-dialog/spec.md"
+  },
+  {
     "slug": "architecture-guide",
     "title": "Architecture Guide",
     "summary": "Explains the design philosophy and layered architecture of @conduction/nextcloud-vue.",
     "status": "stable",
     "docsUrl": "openspec/specs/architecture-guide/spec.md"
+  },
+  {
+    "slug": "audit-trail",
+    "title": "Audit trail",
+    "summary": "CnAuditTrailWidget lists what happened to an object or a task, newest first.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/audit-trail/spec.md"
+  },
+  {
+    "slug": "board-side-lead-gaps",
+    "title": "Board side lead gaps",
+    "summary": "A board side card starts a stacked list or main contact as far under its title as the board draws it.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-side-lead-gaps/spec.md"
+  },
+  {
+    "slug": "board-side-person-rows",
+    "title": "Board side person rows",
+    "summary": "A board side row with initials keeps them beside the text.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-side-person-rows/spec.md"
+  },
+  {
+    "slug": "checklist-run-resumes-at-last-answer",
+    "title": "Checklist run resumes at last answer",
+    "summary": "A run can open where the inspector last answered.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/checklist-run-resumes-at-last-answer/spec.md"
   },
   {
     "slug": "component-library",
@@ -49,11 +84,39 @@
     "docsUrl": "openspec/specs/data-display/spec.md"
   },
   {
+    "slug": "data-table",
+    "title": "Data table",
+    "summary": "CnDataTable draws the rows of an index page: columns, row marks, row icons and empty cells.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/data-table/spec.md"
+  },
+  {
+    "slug": "detail-page",
+    "title": "Detail page",
+    "summary": "A header line can name a count in the singular or the plural.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/detail-page/spec.md"
+  },
+  {
     "slug": "dialog-system",
     "title": "Dialog System",
     "summary": "Specifies the two-phase dialog pattern used by all 8 dialog components: CnDeleteDialog, CnCopyDialog, CnFormDialog, CnAdvancedFormDialog, CnMassDeleteDialog, CnMassCopyDialog, CnMassExportDialog, CnMassImportDialog.",
     "status": "beta",
     "docsUrl": "openspec/specs/dialog-system/spec.md"
+  },
+  {
+    "slug": "due-text",
+    "title": "Due text",
+    "summary": "A due date can read today as overdue, near days by name, and a finished deadline as done.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/due-text/spec.md"
+  },
+  {
+    "slug": "facts-widget",
+    "title": "Facts widget",
+    "summary": "CnFactsWidget draws a card of labelled facts read from an object, one entry per row, in the board look.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/facts-widget/spec.md"
   },
   {
     "slug": "getting-started-guide",
@@ -70,6 +133,20 @@
     "docsUrl": "openspec/specs/index-page/spec.md"
   },
   {
+    "slug": "index-sources",
+    "title": "Index sources",
+    "summary": "A named source can sort on the server.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/index-sources/spec.md"
+  },
+  {
+    "slug": "integration-cards",
+    "title": "Integration cards",
+    "summary": "An integration card shows the widget's subtitle.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/integration-cards/spec.md"
+  },
+  {
     "slug": "integration-guides",
     "title": "Integration Guides",
     "summary": "Documents how @conduction/nextcloud-vue connects to external systems, specifically OpenRegister (the backend schema/object engine), the NL Design System (theming layer), and the consumer app ecosystem.",
@@ -84,11 +161,32 @@
     "docsUrl": "openspec/specs/layout-components/spec.md"
   },
   {
+    "slug": "linked-integrations-card",
+    "title": "Linked integrations card",
+    "summary": "The linked-integrations card shows, in one card, what other apps hold for a record.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/linked-integrations-card/spec.md"
+  },
+  {
+    "slug": "mail-tab-template-preselect",
+    "title": "Mail tab template preselect",
+    "summary": "The mail tab can preselect a template.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/mail-tab-template-preselect/spec.md"
+  },
+  {
     "slug": "pages-editor-data-sources",
     "title": "Pages Editor Data Sources",
     "summary": "How the in-app pages editor discovers and refreshes the registers and schemas that feed its Register / Schema / Columns pickers.",
     "status": "stable",
     "docsUrl": "openspec/specs/pages-editor-data-sources/spec.md"
+  },
+  {
+    "slug": "record-widgets",
+    "title": "Record widgets",
+    "summary": "A facts link can open a sidebar tab.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/record-widgets/spec.md"
   },
   {
     "slug": "schema-utilities",
@@ -159,6 +257,13 @@
     "summary": "UseListView(objectType, options?) is a composable exported by @conduction/nextcloud-vue that provides everything a CnIndexPage-based list view needs: schema, reactive collection data, loading and pagination state, sidebar wiring, and event handlers for search, sort, filter, and pagination.",
     "status": "stable",
     "docsUrl": "openspec/specs/use-list-view/spec.md"
+  },
+  {
+    "slug": "widget-placeholder",
+    "title": "Widget placeholder",
+    "summary": "Every dashboard widget declares the shape of the placeholder it shows while its content loads, and every host draws that shape the same way: CnWidgetWrapper in the browser and a server template before any script runs.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/widget-placeholder/spec.md"
   },
   {
     "slug": "widget-renderer",

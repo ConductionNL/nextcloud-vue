@@ -42,6 +42,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton } from '@nextcloud/vue'
+import { AUDIO_FIELD_BITS_PER_SECOND } from '../../composables/audioFieldRate.js'
 
 /**
  * CnAudioCapture — record a short spoken note from the device microphone.
@@ -133,7 +134,7 @@ export default {
 				return
 			}
 			this.chunks = []
-			this.recorder = new window.MediaRecorder(this.stream)
+			this.recorder = new window.MediaRecorder(this.stream, { audioBitsPerSecond: AUDIO_FIELD_BITS_PER_SECOND })
 			this.recorder.ondataavailable = (event) => {
 				if (event.data && event.data.size > 0) {
 					this.chunks.push(event.data)

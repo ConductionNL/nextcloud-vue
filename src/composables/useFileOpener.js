@@ -9,7 +9,7 @@
  * browser in a new tab (PDF and images, through `safeHref`), then the Files
  * app permalink.
  *
- * @spec openspec/changes/files-preview-in-place/tasks.md#task-1
+ * @spec openspec/specs/files-preview/spec.md
  */
 import { generateUrl } from '@nextcloud/router'
 import { safeHref } from '../utils/safeHref.js'

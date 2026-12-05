@@ -13,7 +13,7 @@
  * `rows`. A declaration is a shape name or `{ shape, count }` with `count` an
  * integer from 1 to 24.
  *
- * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-1
  */
 
 /**
