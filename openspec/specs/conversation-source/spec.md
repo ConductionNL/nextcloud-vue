@@ -69,3 +69,15 @@ way `source.url` does. When an `@object.` token in the endpoint has no value, th
 #### Scenario: An endpoint with only the record id is unchanged
 - GIVEN `endpoint` `/api/tickets/@objectId/reply` on record `ticket-1`
 - THEN the widget posts to `/api/tickets/ticket-1/reply`
+
+### Requirement: A reply can carry a hint and an option
+
+A conversation with `replyHint` SHALL show it beside the reply label. With `replyOption` (`{ label, key, value? }`) it
+SHALL draw a switch under the reply box, on unless `value` is false, and send `{ [key]: state }` with the reply: as the
+second argument of `send`, in an endpoint post's body, and in a `replyAction`'s `args[0]` and `props`.
+
+#### Scenario: DqZaakContact
+
+- **GIVEN** the reply option "Vastleggen als contactmoment op deze zaak" with key `logContactMoment`
+- **WHEN** the handler answers with the switch on
+- **THEN** the portal message dialog opens with `logContactMoment: true` beside the text
