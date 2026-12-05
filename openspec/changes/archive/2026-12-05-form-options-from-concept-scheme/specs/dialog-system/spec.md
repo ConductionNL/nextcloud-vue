@@ -1,11 +1,5 @@
 # dialog-system Delta: form-options-from-concept-scheme
 
-**Status**: proposed
-**Scope**: nextcloud-vue
-**OpenSpec changes**:
-
-- [form-options-from-concept-scheme](../../)
-
 ## Purpose
 
 `fieldsFromSchema` recognises a property bound to an OpenRegister
