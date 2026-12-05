@@ -858,7 +858,7 @@ export default {
 		 *
 		 * @param {object} entry The action entry.
 		 * @return {string} The variant.
-		 * @spec openspec/changes/action-error-outline/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
+		 * @spec openspec/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
 		 */
 		buttonVariant(entry) {
 			if (!entry.variant || entry.variant === 'error-outline' || entry.variant === 'outline') {
@@ -877,7 +877,7 @@ export default {
 		 *
 		 * @param {object} entry The action entry.
 		 * @return {object} The class map.
-		 * @spec openspec/changes/action-error-outline/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
+		 * @spec openspec/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
 		 */
 		buttonClass(entry) {
 			return {
@@ -964,7 +964,7 @@ export default {
 		 *
 		 * @param {object} entry The action.
 		 * @return {boolean}
-		 * @spec openspec/changes/action-disabled-when/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
+		 * @spec openspec/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
 		 */
 		isDisabled(entry) {
 			return Boolean(this.actionPending[entry.id]) || this.disabledByCondition[entry.id] === true
@@ -978,7 +978,7 @@ export default {
 		 *
 		 * @param {object} entry The action.
 		 * @return {string}
-		 * @spec openspec/changes/action-disabled-when/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
+		 * @spec openspec/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
 		 */
 		disabledReason(entry) {
 			if (this.denied[entry.id]) {

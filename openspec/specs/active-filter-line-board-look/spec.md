@@ -2,7 +2,7 @@
 
 **Status**: implemented
 **Scope**: nextcloud-vue
-**Archived changes**: [screens-active-filter-line-parity](../../changes/archive/2026-12-05-screens-active-filter-line-parity/)
+**Archived changes**: [screens-active-filter-line-parity](../../changes/archive/2026-12-05-screens-active-filter-line-parity/), [active-chip-group-name-over-bare-facet](../../changes/archive/2026-12-05-active-chip-group-name-over-bare-facet/)
 
 ## Purpose
 
@@ -69,3 +69,13 @@ in the manifest schema's filter token pattern.
 - **GIVEN** `filter: { expectedCloseDate: { gte: "@monthStart", lte: "@monthEnd" } }` on 9 October 2026
 - **WHEN** the list fetches
 - **THEN** it asks for dates from 2026-10-01 up to and including 2026-10-31
+
+### Requirement: A facet label that repeats the value does not name the chip
+
+An Active-line chip SHALL use a facet bucket's label only when it differs from the value. When the bucket's label repeats
+the value, the chip SHALL be named as without a facet: a group's display name, an option title or a declared label.
+
+#### Scenario: DqTeamwachtrij
+
+- GIVEN the team queue filtered on group zuiddrecht-vergunningen (display name "Vergunningen") and a facet bucket labelled with the id
+- THEN the Active line reads "Team: Vergunningen"

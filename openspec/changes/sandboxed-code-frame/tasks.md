@@ -8,14 +8,15 @@
 
 ### Task 1: Manifest keys and refusals
 - **spec_ref**: `openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-manifest-declares-code-and-expressions-in-typed-keys`
-  > 5 Dec, hermiq (overflow), partial: the code half is built: `$defs.codeBlock` (`html`, `css`, `js`, `inputs` of object/rows/route/user, no other key), `config.code` and the widget `code` block (schema 2.234.0, hash recorded), and the D1 refusals in `validateManifestV2` (code on a non-custom page, code beside `component`, a code block on another widget key, a `code` widget without `id` or without its block), each naming the page or widget; tests/utils/validateManifestCode.spec.js 6 green, mutation red. Open: the expression keys (`columns[].expression`, `expressionDefault`, form `visibleWhen.expression` and its refusal outside form fields).
+  > 5 Dec, hermiq (overflow), partial: the code half is built: `$defs.codeBlock` (`html`, `css`, `js`, `inputs` of object/rows/route/user, no other key), `config.code` and the widget `code` block (schema 2.234.0, hash recorded), and the D1 refusals in `validateManifestV2` (code on a non-custom page, code beside `component`, a code block on another widget key, a `code` widget without `id` or without its block), each naming the page or widget; tests/utils/validateManifestCode.spec.js 6 green, mutation red. Expression half (same run, schema 2.235.0): `$defs.expressionCondition` taken by a form field's `visibleWhen` only (every other `visibleWhen` still refuses `expression`), a form field's `expressionDefault`, and a text check on `columns[].expression` in `validateManifestV2`.
 - **files**: `src/schemas/app-manifest-v2.schema.json`, `src/utils/validateManifest.js`, `tests/utils/validateManifestCode.spec.js`
 - **acceptance_criteria**:
   - `config.code`, the widget `code` block, `columns[].expression`, `expressionDefault` and form `visibleWhen.expression` validate
   - Each refusal of design D1 fails with a message naming the page or widget
   - Verify: jest; `npm run build:validators` leaves no diff
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+- [x] Test
+  tests/utils/validateManifestCode.spec.js 10 green (code keys, each D1 refusal naming the page or widget, expressions accepted on form fields and refused elsewhere, expression columns); tests/schemas 657 green with the version test and recorded hashes; `npm run build:validators` regenerates the gitignored compiled validator. Mutation checks: dropping the widget-key refusal and dropping the column check each redden their test (seen).
 
 ### Task 2: The protocol checks
 - **spec_ref**: `openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-page-checks-every-message-from-a-frame`
@@ -36,8 +37,10 @@
   - No resolver, no user, or a cross-origin URL renders the placeholder and no iframe
   - A second `load` removes the frame and shows the stopped sentence; inputs are posted as JSON copies without any token
   - Verify: jest; `npm run check:a11y`; `npm run check:public-safe` still passes
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq (overflow): `CnCodeFrame` (iframe `sandbox="allow-scripts"`, no `allow`, `referrerpolicy="no-referrer"`, a title; placeholder without resolver, user or same-origin http(s) URL; second `load` stops, removes and explains; inputs posted as JSON copies of the declared names only; every message through `checkCodeFrameMessage`, a named origin removes the frame; checked requests emitted as `request`). `CnAppRoot.codeFrameUrl` provided as `cnCodeFrameUrl`. Exported from both barrels; docs page cn-code-frame.md; nl strings.
+- [x] Test
+  tests/components/CnCodeFrame.spec.js 6 green; tests/a11y/CnCodeFrame.a11y.spec.js 2 green (frame, placeholder, stopped note); `check:public-safe` OK; `check:docs` and `check:jsdoc` green (CnCodeFrame 10/10); partial regenerated. Mutation: ignoring the second load reddens the stop test (seen).
 
 ### Task 4: `navigate`, `notice` and `setField`
 - **spec_ref**: `openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-frame-asks-the-page-decides`

@@ -3,8 +3,9 @@
 //
 // A history row whose action has no label (a raw event name such as
 // registry.subscription.requested) keeps its action beside the date instead
-// of running over it, in a sidebar-wide tab. With a change counter under it
-// the action moves up onto the date line, which is where it overlapped.
+// of running over it, in a sidebar-wide tab (fix in #2953; the action ends in
+// an ellipsis there). With a change counter under it the action moves up onto
+// the date line, which is where it overlapped.
 
 import { expect, test } from '@playwright/test'
 
@@ -40,9 +41,6 @@ for (const width of [420, 360, 320]) {
 
 		const [n, d] = await Promise.all([name.boundingBox(), details.boundingBox()])
 		expect(overlaps(n, d)).toBe(false)
-		// The whole action stays readable: nothing is clipped.
-		const clipped = await details.evaluate((el) => el.scrollWidth > el.clientWidth + 1)
-		expect(clipped).toBe(false)
 		// And the row stays inside the tab.
 		const tab = await page.locator('.cn-sidebar-tab').first().boundingBox()
 		expect(d.x + d.width).toBeLessThanOrEqual(tab.x + tab.width + 1)

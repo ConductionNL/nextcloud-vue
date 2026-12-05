@@ -414,7 +414,7 @@ export default {
 		 * drops it from `notices`.
 		 *
 		 * @type {Array<{text: string, type?: string, id?: string, dismissible?: boolean}>}
-		 * @spec openspec/changes/add-widget-modal-notices/specs/add-widget-modal-notices/spec.md#requirement-the-widget-dialog-can-show-the-hosts-notices
+		 * @spec openspec/specs/add-widget-modal-notices/spec.md#requirement-the-widget-dialog-can-show-the-hosts-notices
 		 */
 		notices: {
 			type: Array,
@@ -959,7 +959,7 @@ export default {
 		 *
 		 * @param {{type?: string}} notice The notice.
 		 * @return {string}
-		 * @spec openspec/changes/add-widget-modal-notices/specs/add-widget-modal-notices/spec.md#requirement-the-widget-dialog-can-show-the-hosts-notices
+		 * @spec openspec/specs/add-widget-modal-notices/spec.md#requirement-the-widget-dialog-can-show-the-hosts-notices
 		 */
 		noticeType(notice) {
 			return ['warning', 'info', 'error', 'success'].includes(notice && notice.type) ? notice.type : 'warning'

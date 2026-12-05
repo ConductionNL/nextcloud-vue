@@ -867,6 +867,13 @@
 			"via": [],
 			"page": "cn-choice-picker-widget"
 		},
+		"CnCodeFrame": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-code-frame"
+		},
 		"CnCodeWidget": {
 			"direct": 0,
 			"transitive": 2,

@@ -504,19 +504,17 @@ export default {
 
 .cn-audit-entry { cursor: pointer; }
 
-/* NcListItem keeps its details column at full nowrap width, so a raw event
-   name (registry.subscription.requested) ran under the date. Cap it at half
-   the row and let it wrap instead. */
+/* A long action name stays on its side of the row: the details column of
+   NcListItem has no width limit, so it pushed the date line underneath it. */
 .cn-audit-entry :deep(.list-item-content__details) {
 	flex: 0 1 auto;
 	min-width: 0;
-	max-width: 50%;
+	max-width: 55%;
 }
 
 .cn-audit-entry :deep(.list-item-details__details) {
-	max-width: calc(100% - 18px);
-	white-space: normal;
-	overflow-wrap: anywhere;
+	align-self: stretch;
+	min-width: 0;
 	text-align: end;
 }
 

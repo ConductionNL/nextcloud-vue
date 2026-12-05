@@ -1560,7 +1560,7 @@ export default {
 		 * the user's language in the legend and the tooltip. Views still
 		 * filter on the name as written (`displayedSeries`).
 		 *
-		 * @spec openspec/changes/screens-dashboard-i18n/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
 		 * @return {Array} The series handed to ApexCharts.
 		 */
 		plottedSeries() {
@@ -2543,7 +2543,7 @@ export default {
 		/**
 		 * A manifest-authored label through the host translate function.
 		 *
-		 * @spec openspec/changes/screens-dashboard-i18n/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
 		 * @param {string} key The label.
 		 * @return {string} The translated label.
 		 */
@@ -2714,7 +2714,7 @@ export default {
 		 * where neither supplies a bound. Replaces the GraphQL bucket path.
 		 * Lazily imports axios/router.
 		 *
-		 * @spec openspec/changes/add-dashboard-date-range-and-chart-bucket/specs/chart-bucket-data-source/spec.md
+		 * @spec openspec/specs/chart-bucket-data-source/spec.md
 		 * @return {Promise<void>}
 		 */
 		async fetchTimeBucket() {
@@ -2840,7 +2840,7 @@ export default {
 		 * value array + labels; other types use one named series + categories).
 		 * No-op for the time-bucket (GraphQL) path. Lazily imports axios/router.
 		 *
-		 * @spec openspec/changes/add-dashboard-date-range-and-chart-bucket/specs/chart-bucket-data-source/spec.md
+		 * @spec openspec/specs/chart-bucket-data-source/spec.md
 		 * @return {Promise<void>}
 		 */
 		async fetchGroupBy() {
