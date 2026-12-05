@@ -111,3 +111,13 @@ and the title at weight 500. Without it the rows SHALL keep their default spacin
 
 - **GIVEN** the "Waar zaken blijven hangen" card with `density: "compact"` on a board dashboard
 - **THEN** "Bezwaar, fase Advies" draws at 500 in a 56px row
+
+### Requirement: A record-list row can carry a colour dot and flag text
+
+A `rows` record-list SHALL draw a colour dot before a row's title from `content.dot` (a field, or `{ field, colorMap }`) when the colour is a hex, `rgb()`/`hsl()` or `var(--…)` value, and SHALL draw at the row's end the labels (through the host translate, joined with " · ") of the `content.flags` entries whose field is true or equals their `value`. Without the keys rows SHALL render as before.
+
+#### Scenario: Statuses
+
+- **GIVEN** a statuses list with `dot: "color"` and flags Start (`isStart`) and End (`isEnd`)
+- **WHEN** "Ontvangen" has colour `#234a78` and `isStart: true`
+- **THEN** its row shows a dark blue dot before the name and "Start" at its end
