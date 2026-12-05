@@ -19,7 +19,7 @@
   - @spec openspec/changes/integration-forms/specs/integrations/forms/spec.md
   -->
 <template>
-	<NcDialog
+	<CnDialog defaultWidth="confirm"
 		:name="dialogTitle"
 		size="small"
 		:noClose="submitting"
@@ -65,17 +65,18 @@
 				:disabled="!canSubmit || submitting"
 				@click="submit">
 				<template v-if="submitting" #icon>
-					<NcLoadingIcon :size="20" />
+					<NcLoadingIcon :size="20" :name="t('nextcloud-vue', 'Loading …')" />
 				</template>
 				{{ submitting ? creatingLabel : createLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcLoadingIcon, NcTextArea, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcTextArea, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../../../components/CnDialog/CnDialog.vue'
 
 /**
  * CnFormCreate — modal that creates+links an NC Forms form in one POST.
@@ -97,7 +98,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcTextArea,
 		NcTextField,

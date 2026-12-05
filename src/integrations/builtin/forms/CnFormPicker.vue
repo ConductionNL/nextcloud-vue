@@ -24,7 +24,7 @@
   - @spec openspec/changes/integration-forms/specs/integrations/forms/spec.md
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		:noClose="submitting"
@@ -40,7 +40,7 @@
 				class="cn-form-picker__search"
 				@update:modelValue="search = $event" />
 
-			<NcLoadingIcon v-if="loading" />
+			<NcLoadingIcon v-if="loading" :name="t('nextcloud-vue', 'Loading …')" />
 
 			<NcEmptyContent
 				v-else-if="error"
@@ -125,14 +125,15 @@
 				{{ linkLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ClipboardText from 'vue-material-design-icons/ClipboardText.vue'
+import CnDialog from '../../../components/CnDialog/CnDialog.vue'
 import { discardResponseBody } from '../../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../../utils/index.js'
 
@@ -159,7 +160,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		NcTextField,
