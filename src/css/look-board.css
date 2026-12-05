@@ -3597,7 +3597,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
    padding, Dag afsluiten 16px in with an 18px icon, 24px from the card edge
    (r33 DqDagAfsluiten: Annuleren 4px wider, Dag afsluiten 6px narrower, the
    gap between them 517 against 512.8; by injection 513.1).
-   @spec openspec/changes/board-close-day-pair-as-drawn/specs/board-close-day-pair-as-drawn/spec.md#requirement-the-board-closing-pair-is-drawn-as-the-board */
+   @spec openspec/specs/board-close-day-pair-as-drawn/spec.md#requirement-the-board-closing-pair-is-drawn-as-the-board */
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-record-notes__all-actions .button-vue.button-vue {
 	--button-padding: 14px;
 }
