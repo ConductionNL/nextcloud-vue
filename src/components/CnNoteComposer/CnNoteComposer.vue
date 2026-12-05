@@ -10,6 +10,17 @@
 		@dragover.prevent="dragging = canUpload"
 		@dragleave="dragging = false"
 		@drop.prevent="onDrop">
+		<!-- A template offered by `templateSource`; it fills an empty note only. -->
+		<CnTemplateSelect
+			v-if="templateUrl"
+			class="cn-note-composer__template"
+			:url="templateUrl"
+			:params="templateParams"
+			:mapOption="contentTemplateOption"
+			:inputLabel="templateSource.label || t('nextcloud-vue', 'Start from a template')"
+			:placeholder="templateSource.placeholder || ''"
+			data-testid="cn-note-composer-template"
+			@apply="applyTemplate" />
 		<component
 			:is="richEditor"
 			v-if="richEditor"
@@ -44,10 +55,15 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { markRaw } from 'vue'
+import { contentTemplateOption, noteAfterTemplate, templateSourceParams } from '../../utils/contentTemplate.js'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
+import { lazyComponent } from '../../utils/lazyComponent.js'
 import { imageMarkdown, isRecordFileUrl } from '../../utils/noteBody.js'
 import { searchNextcloudGroups, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
+
+// Loaded only when a template source is set, so a plain composer carries no select.
+const CnTemplateSelect = lazyComponent(() => import('../CnTemplateSelect/CnTemplateSelect.vue'), 'CnTemplateSelect')
 
 /**
  * CnNoteComposer — the shared input for writing a note: `@` suggestions for
@@ -60,6 +76,11 @@ import { searchNextcloudGroups, searchNextcloudUsers } from '../../utils/userAut
  * images are not taken and paste does nothing new. Used by `CnNotesTab` and
  * `CnNotesCard`.
  *
+ * With `templateSource` (`{ url, params?, label?, placeholder? }`) a template
+ * select sits above the box: the app's templates for notes, read from `url`
+ * with `params` (`@objectId` is the record's id). A picked template fills the
+ * note only while it is empty; the select hides itself when there are none.
+ *
  * Example:
  * ```vue
  * <CnNoteComposer v-model="text" register="crm" schema="lead" objectId="L1" @submit="save" />
@@ -67,6 +88,8 @@ import { searchNextcloudGroups, searchNextcloudUsers } from '../../utils/userAut
  */
 export default {
 	name: 'CnNoteComposer',
+
+	components: { CnTemplateSelect },
 
 	props: {
 		/** The note text (v-model). */
@@ -110,6 +133,18 @@ export default {
 			type: String,
 			default: '/apps/openregister/api',
 		},
+
+		/**
+		 * Where note templates come from: `{ url, params?, label?, placeholder? }`.
+		 * `url` answers a list of `{ id, name, body }` (`results`, `items` or a bare
+		 * array); `@objectId` in `params` is the record's id. Null offers none.
+		 *
+		 * @type {{url: string, params?: object, label?: string, placeholder?: string}|null}
+		 */
+		templateSource: {
+			type: Object,
+			default: null,
+		},
 	},
 
 	emits: [
@@ -134,6 +169,16 @@ export default {
 		record() {
 			return { apiBase: this.apiBase, register: this.register, schema: this.schema, objectId: this.objectId }
 		},
+
+		/** @return {string} The template list's url, '' when none is offered. */
+		templateUrl() {
+			return this.templateSource && typeof this.templateSource.url === 'string' ? this.templateSource.url : ''
+		},
+
+		/** @return {object} The template list's query, `@objectId` resolved. */
+		templateParams() {
+			return templateSourceParams(this.templateSource, this.objectId)
+		},
 	},
 
 	watch: {
@@ -148,6 +193,20 @@ export default {
 
 	methods: {
 		t,
+		contentTemplateOption,
+
+		/**
+		 * Fill an empty note with the picked template's text.
+		 *
+		 * @param {object|null} option The picked template.
+		 */
+		applyTemplate(option) {
+			const next = noteAfterTemplate(this.modelValue, option)
+			if (next !== this.modelValue) {
+				this.$emit('update:modelValue', next)
+			}
+		},
+
 		/**
 		 * Load the rich text box on demand. NcRichContenteditable brings
 		 * tributejs and the whole emoji-mart data set (~850 kB minified), and
@@ -286,6 +345,10 @@ export default {
 .cn-note-composer--dragging {
 	outline: 2px dashed var(--color-primary-element);
 	outline-offset: 2px;
+}
+
+.cn-note-composer__template {
+	margin-bottom: 8px;
 }
 
 /* Holds the box's place while the rich text box loads, so nothing jumps. */

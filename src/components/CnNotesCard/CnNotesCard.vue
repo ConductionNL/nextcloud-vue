@@ -44,6 +44,7 @@
 					:schema="isFileSource || isSourceMode ? '' : schemaId"
 					:objectId="isFileSource || isSourceMode ? '' : objectId"
 					:apiBase="apiBase"
+					:templateSource="templateSource"
 					@update:modelValue="newNoteText = $event"
 					@submit="submitNote" />
 				<!-- Internal or public, chosen before the note is written (only when the host says the caller may set it). -->
@@ -349,6 +350,18 @@ export default {
 			type: String,
 			default: 'inline',
 			validator: (v) => ['inline', 'button'].includes(v),
+		},
+
+		/**
+		 * Where note templates come from, handed to the composer:
+		 * `{ url, params?, label?, placeholder? }` (`@objectId` in `params` is
+		 * the record's id). A picked template fills an empty note. Null offers none.
+		 *
+		 * @type {{url: string, params?: object, label?: string, placeholder?: string}|null}
+		 */
+		templateSource: {
+			type: Object,
+			default: null,
 		},
 
 		/**
