@@ -82,7 +82,7 @@ test('a scanned code opens its record and the detail draws its code', async ({ p
 test('a typed code takes the same path', async ({ page }) => {
 	await detectorShowing(page, 'unused')
 	await page.goto('/?indexscan=1')
-	await page.getByTestId('cn-scan-field-input').locator('input').fill('SN-0043')
+	await page.getByLabel('Scan or type a code').fill('SN-0043')
 	await page.getByTestId('cn-index-page-scan-find').click()
 	await expect(page.getByTestId('scan-opened')).toHaveText('Printer kantoor')
 	const scan = await page.evaluate(() => window.__scan)

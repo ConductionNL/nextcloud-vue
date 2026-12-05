@@ -32,8 +32,8 @@
 </template>
 
 <script>
-import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
 import CnCodeWidget from '../../src/components/CnCodeWidget/CnCodeWidget.vue'
+import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
 
 import '../../src/css/index.css'
 

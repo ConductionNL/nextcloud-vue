@@ -16,6 +16,8 @@
 > separate `CnCodeScannerDialog`. The index page filters the list on the code
 > through the address (`index-scan`) instead of a separate `_limit=2` lookup.
 > Before archiving, the delta specs here must be amended to that design.
+> Done on archive (5 Dec 2026, or-06): each delta now points at the main spec
+> that holds its requirement (index-scan, scan-field, code-widget); nothing synced.
 
 ## Implementation tasks
 
@@ -83,5 +85,5 @@
 - **acceptance_criteria**:
   - A harness index page with a fake camera stream showing a QR code opens the record; a detail page renders the code widget
   - Verify: `npm run check:docs`, `npm run check:docs-fresh`; `npm run test:e2e -- scan-and-codes`
-- [ ] Implement: docs exist for CnScanField, CnCodeWidget and the index page `scan` (shipped). Open: `e2e/scan-and-codes.e2e.js` with a fake camera showing a code (Chromium's fake device shows a test pattern, not a chosen code; needs a y4m clip of a QR)
-- [ ] Test: open with the e2e run
+- [x] Implement: docs exist for CnScanField, CnCodeWidget and the index page `scan` (shipped). `e2e/scan-and-codes.e2e.js` on the harness (`?indexscan=1`, real router): Scan opens Chromium's fake camera, the playing frames reach the detector with the page's formats, the code lands in the address, the one match opens, the camera is let go, and the detail draws the record's Code 128 widget; a typed code takes the same path. Chromium on Linux ships no `BarcodeDetector`, so the run installs one that answers only for a playing video frame (decoding itself is the browser's, per the DECISION); no y4m clip needed
+- [x] Test: `e2e/scan-and-codes.e2e.js` 2/2 on the Vite harness (5 Dec 2026); mutation: dropping the camera release after a read in CnScanField reddens it
