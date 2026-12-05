@@ -131,3 +131,14 @@ CnActionDialog SHALL render each entry of `fields` as a text, date, datetime or 
 
 - **GIVEN** an acts endpoint answering `{ acts: [{ act: "archive", allowed: false, reason: "Only an archivist may archive." }] }`
 - **THEN** the dialog shows that reason and does not confirm
+
+### Requirement: An optional field says so beside its label
+
+A CnActionDialog select or text field with `required: false` SHALL draw its label above the control followed by
+"(optional)" in grey, the label's `for` naming the control. A select SHALL show its `placeholder`, filled from the
+record. A required field SHALL keep its control's own label.
+
+#### Scenario: DqUwWachtrij
+
+- **GIVEN** the "Plan an item" dialog with an optional Template select
+- **THEN** it reads "Sjabloon (niet verplicht)" over "Kies een sjabloon (optioneel)"

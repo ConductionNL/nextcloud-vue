@@ -745,7 +745,7 @@ export default {
 		 * Whether a field's label sits above its control with "(optional)" after
 		 * it: a select or a text field the action does not require.
 		 *
-		 * @spec openspec/changes/action-dialog-optional-fields/specs/action-dialog/spec.md#requirement-an-optional-field-says-so-beside-its-label
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-an-optional-field-says-so-beside-its-label
 		 * @param {object} field The field.
 		 * @return {boolean}
 		 */
