@@ -199,7 +199,7 @@ let ruleIdCounter = 0
  * edits a working copy of the passed `rules`; nothing leaves the modal until
  * Save, which emits the rebuilt array.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnWidgetVisibilityRulesModal',

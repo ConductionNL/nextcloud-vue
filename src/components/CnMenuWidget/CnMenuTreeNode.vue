@@ -74,7 +74,7 @@ import { menuItemLinkAttrs } from './menuActive.js'
  * parent's navigation handler. Active-state classes come from the dotted-key
  * path map computed once in the parent.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnMenuTreeNode',

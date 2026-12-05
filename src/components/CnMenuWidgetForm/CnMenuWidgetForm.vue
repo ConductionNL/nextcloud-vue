@@ -253,7 +253,7 @@ function blankItem() {
  * Show icons / Show headings open switches. The stored `orientation` is kept
  * but no longer offered. `validate()` mirrors the depth check.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnMenuWidgetForm',

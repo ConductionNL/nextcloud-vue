@@ -271,7 +271,7 @@ function validateUrl(url) {
  * any link URL is empty or unsafe. Uses up/down arrow buttons for reorder
  * (keyboard-accessible by default).
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnLinksWidgetForm',

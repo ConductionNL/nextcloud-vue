@@ -5,7 +5,7 @@
  * CnPeopleWidgetForm: an out-of-range birthday window keeps the form invalid,
  * and a stored unknown sort key falls back to Display name with a message.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnPeopleWidgetForm from '@/components/CnPeopleWidgetForm/CnPeopleWidgetForm.vue'

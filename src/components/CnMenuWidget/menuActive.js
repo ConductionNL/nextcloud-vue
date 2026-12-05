@@ -15,7 +15,7 @@
  *
  * `menuLinkAttrs` builds an item's anchor attributes.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 
 import { routeHref } from '../../utils/actionLink.js'

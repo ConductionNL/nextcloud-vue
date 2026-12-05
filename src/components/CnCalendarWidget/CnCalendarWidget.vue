@@ -226,7 +226,7 @@ const SLOW_AFTER_MS = 30000
  * No event field is ever rendered via `v-html` — all values flow through Vue
  * interpolation, so a malicious ICS feed cannot inject markup.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnCalendarWidget',

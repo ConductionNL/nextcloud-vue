@@ -66,7 +66,7 @@ const NESTED_GRID_OPTIONS = Object.freeze({
  * mode the inner grid is interactive. Inner-grid moves/resizes emit
  * `update:content` so the parent can persist the updated `placements[]`.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnContainerWidget',

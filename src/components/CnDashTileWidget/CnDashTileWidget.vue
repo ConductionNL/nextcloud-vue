@@ -66,7 +66,7 @@ import { generateUrl } from '@nextcloud/router'
  * (Named `CnDashTileWidget` to avoid clobbering the library's existing
  * quick-access `CnTileWidget`; registered under widget type `tile`.)
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnDashTileWidget',

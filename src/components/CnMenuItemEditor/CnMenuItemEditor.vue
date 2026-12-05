@@ -78,7 +78,7 @@ import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
  * (an index list) so the parent form can mutate the canonical `items` array in
  * one place.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnMenuItemEditor',

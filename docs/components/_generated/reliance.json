@@ -169,16 +169,26 @@
 		},
 		"CnAnalyticsReportCreate": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 12,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnAnalyticsReportPicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnApiReference": {
@@ -529,16 +539,26 @@
 		},
 		"CnBookmarkCreate": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 12,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnBookmarkPicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnBrandBar": {
@@ -642,16 +662,26 @@
 		},
 		"CnCalendarEventCreate": {
 			"direct": 3,
-			"transitive": 9,
+			"transitive": 17,
 			"tier": "heavy",
-			"via": [],
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnCalendarEventPicker": {
 			"direct": 2,
-			"transitive": 9,
+			"transitive": 17,
 			"tier": "heavy",
-			"via": [],
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnCalendarWidget": {
@@ -890,16 +920,26 @@
 		},
 		"CnCollectivePageCreate": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnCollectivePagePicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnColorPicker": {
@@ -981,16 +1021,26 @@
 		},
 		"CnContactCreate": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 12,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": "cn-contact-create"
 		},
 		"CnContactPicker": {
 			"direct": 2,
-			"transitive": 9,
+			"transitive": 17,
 			"tier": "heavy",
-			"via": [],
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": "cn-contact-picker"
 		},
 		"CnContainerWidget": {
@@ -1041,16 +1091,26 @@
 		},
 		"CnCospendCreate": {
 			"direct": 1,
-			"transitive": 0,
-			"tier": "light",
-			"via": [],
+			"transitive": 12,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnCospendPicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnCountTablesReport": {
@@ -1298,16 +1358,26 @@
 		},
 		"CnDeckCardCreate": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": "cn-deck-card-create"
 		},
 		"CnDeckCardPicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": "cn-deck-card-picker"
 		},
 		"CnDeleteDialog": {
@@ -1743,18 +1813,27 @@
 		},
 		"CnEmailLinkDialog": {
 			"direct": 1,
-			"transitive": 10,
+			"transitive": 18,
 			"tier": "heavy",
 			"via": [
-				"CnEmailPicker"
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnEmailPicker",
+				"CnIndexPage"
 			],
 			"page": "cn-email-link-dialog"
 		},
 		"CnEmailPicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnEmptyContent": {
@@ -1780,11 +1859,15 @@
 		},
 		"CnEventsCard": {
 			"direct": 2,
-			"transitive": 12,
+			"transitive": 20,
 			"tier": "heavy",
 			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
 				"CnCalendarEventCreate",
-				"CnCalendarEventPicker"
+				"CnCalendarEventPicker",
+				"CnIndexPage"
 			],
 			"page": "cn-events-card"
 		},
@@ -2127,18 +2210,27 @@
 		},
 		"CnFlowDetail": {
 			"direct": 8,
-			"transitive": 7,
+			"transitive": 15,
 			"tier": "heavy",
 			"via": [
-				"CnGraphCanvas"
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnGraphCanvas",
+				"CnIndexPage"
 			],
 			"page": "cn-flow-detail"
 		},
 		"CnFlowOperationPicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnFlowRunsWidget": {
@@ -3437,10 +3529,14 @@
 		},
 		"CnMailTab": {
 			"direct": 0,
-			"transitive": 11,
+			"transitive": 19,
 			"tier": "heavy",
 			"via": [
-				"CnEmailPicker"
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnEmailPicker",
+				"CnIndexPage"
 			],
 			"page": "cn-mail-tab"
 		},
@@ -3455,16 +3551,26 @@
 		},
 		"CnMapPoiCreate": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 12,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnMapPoiPicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnMapWidget": {
@@ -4197,16 +4303,26 @@
 		},
 		"CnOpenProjectCreate": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnOpenProjectPicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnOrderedListField": {
@@ -4456,16 +4572,26 @@
 		},
 		"CnPhotoAlbumCreate": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 12,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnPhotoAlbumPicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnPlanWidget": {
@@ -4477,16 +4603,26 @@
 		},
 		"CnPollCreate": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 12,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnPollPicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnPresenceAvatars": {
@@ -5369,9 +5505,14 @@
 		},
 		"CnShareCreate": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 12,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnShareList": {
@@ -5870,16 +6011,26 @@
 		},
 		"CnTalkRoomCreate": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 12,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnTalkRoomPicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnTaskFormDialog": {
@@ -6090,16 +6241,26 @@
 		},
 		"CnTimeTrackerCreate": {
 			"direct": 1,
-			"transitive": 0,
-			"tier": "light",
-			"via": [],
+			"transitive": 12,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnTimeTrackerPicker": {
 			"direct": 1,
-			"transitive": 9,
-			"tier": "medium",
-			"via": [],
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnTimelineStages": {
@@ -6602,16 +6763,26 @@
 		},
 		"CnXwikiPageCreate": {
 			"direct": 1,
-			"transitive": 0,
-			"tier": "light",
-			"via": [],
+			"transitive": 12,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		},
 		"CnXwikiPagePicker": {
 			"direct": 2,
-			"transitive": 9,
+			"transitive": 17,
 			"tier": "heavy",
-			"via": [],
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": null
 		}
 	}

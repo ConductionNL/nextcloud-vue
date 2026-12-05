@@ -158,7 +158,7 @@ const DEBOUNCE_MS = 200
  * `{ available, empty }` envelopes so a partial fleet still renders
  * ("financeq is not installed" / "procest is not installed").
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnSpendAnalyticsWidget',
