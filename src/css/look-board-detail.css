@@ -392,7 +392,7 @@
 /* The control is a tertiary NcButton; a theme may point --color-main-text at
    its button ink on a tertiary itself (thematiq draws the zuiddrecht primary),
    so the wrapper hands that ink the main text.
-   @spec openspec/changes/board-follow-pill-ink/specs/board-follow-pill-ink/spec.md#requirement-the-follow-pill-label-is-the-main-text-under-a-theme */
+   @spec openspec/specs/board-follow-pill-ink/spec.md#requirement-the-follow-pill-label-is-the-main-text-under-a-theme */
 .cn-look-board .cn-detail-page .cn-follow-toggle {
 	--nldesign-component-button-color: var(--color-main-text);
 }
