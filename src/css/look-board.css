@@ -3185,7 +3185,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 
 /* A compact stacked row (DqZaaktype "Historie", `content.density:
    "compact"`): 10px above and below, a two-line row 56px.
-   @spec openspec/changes/audit-card-compact-stacked-rows/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows */
+   @spec openspec/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows */
 .cn-look-board .cn-audit-card__row--stacked.cn-audit-card__row--compact:not(.cn-look-nextcloud *) {
 	padding: 10px 0;
 }

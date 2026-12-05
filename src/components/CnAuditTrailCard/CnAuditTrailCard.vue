@@ -194,7 +194,7 @@ export default {
 		 * stacked row 10px above and below (DqZaaktype "Historie") instead of
 		 * 12px (DqTaak). Default: the layout's own spacing.
 		 *
-		 * @spec openspec/changes/audit-card-compact-stacked-rows/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows
 		 */
 		density: { type: String, default: '' },
 		/**
