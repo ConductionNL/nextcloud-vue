@@ -480,26 +480,18 @@
 			<span class="cn-actions-bar__selection-count" aria-hidden="true">
 				{{ selectionCountText }}
 			</span>
-			<!--
-				@event select-all-matching
-				@description User widened the selection from the ticked page to every row matching the list (`allMatchingTotal`).
-			-->
 			<NcButton
 				v-if="allMatchingTotal > 0 && !allMatchingSelected"
 				variant="tertiary"
 				data-testid="cn-select-all-matching"
-				@click="$emit('select-all-matching')">
+				@click="onSelectAllMatching">
 				{{ n('nextcloud-vue', 'Select all %n matching', 'Select all %n matching', allMatchingTotal) }}
 			</NcButton>
-			<!--
-				@event select-page-only
-				@description User narrowed a widened selection back to the rows ticked on this page.
-			-->
 			<NcButton
 				v-if="allMatchingSelected"
 				variant="tertiary"
 				data-testid="cn-select-page-only"
-				@click="$emit('select-page-only')">
+				@click="onSelectPageOnly">
 				{{ n('nextcloud-vue', 'Select only the %n on this page', 'Select only the %n on this page', selectedIds.length) }}
 			</NcButton>
 			<NcButton
@@ -1675,6 +1667,23 @@ export default {
 
 		n,
 		t,
+
+		/** Widen the selection to every row matching the list. */
+		onSelectAllMatching() {
+			/**
+			 * @event select-all-matching User widened the selection from the ticked page to every row matching the list (`allMatchingTotal`).
+			 */
+			this.$emit('select-all-matching')
+		},
+
+		/** Narrow a widened selection back to the rows ticked on this page. */
+		onSelectPageOnly() {
+			/**
+			 * @event select-page-only User narrowed a widened selection back to the rows ticked on this page.
+			 */
+			this.$emit('select-page-only')
+		},
+
 		/**
 		 * Forward the inline search field's input to the host.
 		 *
