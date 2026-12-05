@@ -213,8 +213,8 @@ describe('$defs.formField', () => {
 		expect(r.valid).toBe(false)
 		expect(r.errors.some((e) => e.includes('type: must be one of'))).toBe(true)
 	})
-	it('declares type as a closed enum of the ten allowed values', () => {
-		expect(schema.$defs.formField.properties.type.enum).toEqual(['boolean', 'number', 'string', 'enum', 'password', 'json', 'file', 'signature', 'audio', 'location'])
+	it('declares type as a closed enum of the eleven allowed values', () => {
+		expect(schema.$defs.formField.properties.type.enum).toEqual(['boolean', 'number', 'string', 'enum', 'password', 'json', 'file', 'signature', 'audio', 'location', 'scan'])
 	})
 	it('accepts a file field with its accept and maxSize options', () => {
 		const r = structuralValidate(schema.$defs.formField, {
