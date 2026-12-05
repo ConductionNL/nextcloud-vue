@@ -126,7 +126,7 @@ export function sessionsUrl(appId) {
  * @param {string} [appId] Backend app id.
  * @param {string} sessionUuid Session UUID.
  * @return {string}
- * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+ * @spec openspec/specs/ai-companion/spec.md
  */
 export function sessionLinksUrl(appId, sessionUuid) {
 	return `${chatApiBase(appId)}/sessions/${encodeURIComponent(sessionUuid)}/links`
