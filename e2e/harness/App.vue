@@ -313,6 +313,10 @@
 			<PixelGapsHarness />
 		</template>
 
+		<!-- CnCodeFrame on a read-only record (?codeframe=<fixture>). See CodeFrameHarness.vue. -->
+		<template v-else-if="showCodeFrame">
+			<CodeFrameHarness />
+		</template>
 		<!-- A narrow object-table tile (?narrowtable=1). See NarrowTableHarness.vue. -->
 		<template v-else-if="showNarrowTable">
 			<NarrowTableHarness />
@@ -858,6 +862,7 @@ import ApiReferenceHarness from './ApiReferenceHarness.vue'
 import AuditRestoreHarness from './AuditRestoreHarness.vue'
 import BrandBarHarness from './BrandBarHarness.vue'
 import CellLabelsHarness from './CellLabelsHarness.vue'
+import CodeFrameHarness from './CodeFrameHarness.vue'
 import ConceptOptionsHarness from './ConceptOptionsHarness.vue'
 import DeviceFieldsHarness from './DeviceFieldsHarness.vue'
 import DeviceFramesHarness from './DeviceFramesHarness.vue'
@@ -918,7 +923,7 @@ const ogSample = fromOpenGemeenten([
 
 export default {
 	name: 'App',
-	components: { CnCronField, CnFlowDetail, CnFlowSidebar, CnFlowViewSwitch, CnGraphCanvas, CnIconPicker, CnIconBrowser, CnMarkdownEditor, CnWalkthrough, CnFormDialog, CnFormPage, CnEditDataModal, CnSchemaFormDialog, CnDataTable, CnTabsWidget, CnActionButtons, CnDashboardPage, CnNavCardGrid, CnLinkCardsPage, CnInteractionFormWidget, CnTasksWidget, CnFlowRunsWidget, CnIndexPage, CnNcWidgetWidget, ApiReferenceHarness, CellLabelsHarness, DeviceFieldsHarness, FactsHarness, FieldHintHarness, FilesTabOrHarness, NarrowTableHarness, PixelGaps3Harness, PixelGapsHarness, PtAccountsHarness, PtDashboardHarness, RelationPagesHarness, ScreensChromeHarness, ScreensDetailHarness, ScreensFormHarness, ScreensIndexHarness, ScreensNavHarness, PageControlsHarness, PageLensesHarness, ScreensParityHarness, SectionsHarness, StagesHarness, StartCardHarness, DeviceFramesHarness, StartHereHarness, TabsBoardHarness, TabsFitHarness, NcDialog, NcSelect, ProgressCellHarness, FieldListHarness, SettingsWidgetsHarness, L4Harness, L6Harness, L7Harness, L8Harness, MapImageHarness, SmartPasteHarness, FilePreviewHarness, AiWindowHarness, BrandBarHarness, ConceptOptionsHarness, AuditRestoreHarness, FlowRunsSubjectHarness },
+	components: { CodeFrameHarness, CnCronField, CnFlowDetail, CnFlowSidebar, CnFlowViewSwitch, CnGraphCanvas, CnIconPicker, CnIconBrowser, CnMarkdownEditor, CnWalkthrough, CnFormDialog, CnFormPage, CnEditDataModal, CnSchemaFormDialog, CnDataTable, CnTabsWidget, CnActionButtons, CnDashboardPage, CnNavCardGrid, CnLinkCardsPage, CnInteractionFormWidget, CnTasksWidget, CnFlowRunsWidget, CnIndexPage, CnNcWidgetWidget, ApiReferenceHarness, CellLabelsHarness, DeviceFieldsHarness, FactsHarness, FieldHintHarness, FilesTabOrHarness, NarrowTableHarness, PixelGaps3Harness, PixelGapsHarness, PtAccountsHarness, PtDashboardHarness, RelationPagesHarness, ScreensChromeHarness, ScreensDetailHarness, ScreensFormHarness, ScreensIndexHarness, ScreensNavHarness, PageControlsHarness, PageLensesHarness, ScreensParityHarness, SectionsHarness, StagesHarness, StartCardHarness, DeviceFramesHarness, StartHereHarness, TabsBoardHarness, TabsFitHarness, NcDialog, NcSelect, ProgressCellHarness, FieldListHarness, SettingsWidgetsHarness, L4Harness, L6Harness, L7Harness, L8Harness, MapImageHarness, SmartPasteHarness, FilePreviewHarness, AiWindowHarness, BrandBarHarness, ConceptOptionsHarness, AuditRestoreHarness, FlowRunsSubjectHarness },
 	data() {
 		return {
 			// Dashboard layout harness (?dash=1) — see the template comment.
@@ -1037,6 +1042,7 @@ export default {
 			showPixelGaps2: (typeof window !== 'undefined' && /[?&]pixgaps2=/.test(window.location.search)),
 			// Zuiddrecht pixel gaps, round 3 (?pixgaps3=…).
 			showNarrowTable: (typeof window !== 'undefined' && /[?&]narrowtable=/.test(window.location.search)),
+			showCodeFrame: (typeof window !== 'undefined' && /[?&]codeframe=/.test(window.location.search)),
 			showPixelGaps3: (typeof window !== 'undefined' && /[?&]pixgaps3=/.test(window.location.search)),
 			// The navigation against board AppZijbalk (?screensnav=1).
 			showScreensNav: (typeof window !== 'undefined' && /[?&]screensnav=/.test(window.location.search)),

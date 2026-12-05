@@ -85,5 +85,7 @@
   - Docs state the sandbox value, the inputs, the three requests, and what a host must serve
   - A harness page serves a fixture document with a strict policy: a fetch from the frame fails, a `setField` on a read-only record shows the refusal, a self-navigation stops the frame
   - Verify: `npm run check:docs`, `npm run check:docs-fresh`, `npm run test:e2e -- code-frame`
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, dossiq-3 (overflow): `docs/components/cn-code-frame.md` states the sandbox value, the inputs, the three requests, the resolver's two kinds, what a host must serve (strict policy, no `connect-src`, the runtime inlined first, `'unsafe-eval'` for the evaluator only), the `cn` API and the expressions; the stale `widgetKey: "code"` corrected to `code-frame`. Harness `e2e/harness/CodeFrameHarness.vue` (`?codeframe=<fixture>`), fixtures `e2e/fixtures/code-frame/` served by the spec with the built frame runtime inlined and `default-src 'none'; script-src 'unsafe-inline'`.
+- [x] Test
+  `e2e/code-frame.e2e.js` 3/3 in Chromium (sandbox `allow-scripts` and no `allow`, the frame's fetch fails; a `setField` on a readOnly property never writes and one on a record the reader may only read shows "You cannot change this record." with the record unchanged; a self-navigating frame is stopped and removed). `npm run check:docs` green. Side finding while building the harness: an inline `:input-values="{ object }"` re-posts the inputs on every render, and a frame that answers inputs with a notice then loops; the harness passes a computed, as CnCodeFrameWidget does.
