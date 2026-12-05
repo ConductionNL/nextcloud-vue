@@ -712,3 +712,13 @@ that label, a string or a language map read in the user's language. A plain id e
 - **GIVEN** a case type whose `tabs` are `overview`, `{ id: case-files, label: { nl: Documenten, en: Documents } }` and `{ id: case-grant-decisions, label: { nl: Besluiten, en: Decisions } }`
 - **WHEN** an English reader opens a case of that type
 - **THEN** its tabs SHALL read Overview, Documents, Decisions
+
+### Requirement: A widget card can carry a subtitle
+
+A widget card on a detail page SHALL draw the widget's `subtitle` (or its content's) as a muted line under its title,
+through the host's translate. Without one it SHALL draw none.
+
+#### Scenario: DqZaakAssistent
+
+- **GIVEN** the case's activity list declares a subtitle
+- **THEN** "Elke suggestie wordt vastgelegd, ook als niemand hem gebruikt" stands under its title
