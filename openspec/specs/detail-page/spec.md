@@ -102,3 +102,14 @@ and radius 10, padded 12px 14px, its 13px label 2px over a 20px value at the nor
 - GIVEN the client page in the board look with the contact strip and six stats in a compact band
 - THEN the six figures stand in one row across a 1120px page, 12px apart, each 67px high
 - AND the row stands 20px under the contact strip
+
+### Requirement: A record page breadcrumb can name more than one level
+
+When `breadcrumb` is a list, CnDetailPage SHALL draw each crumb with a label, in order, before the record's current
+crumb. `currentField` and `separator` SHALL be read from the last crumb that sets them. One crumb SHALL work as before,
+and an empty list SHALL draw no trail.
+
+#### Scenario: DqZaaktype
+
+- **GIVEN** `breadcrumb: [{ label: "Settings", href: "/index.php/settings/admin/dossiq" }, { label: "Case types", route: "CaseTypes" }]`
+- **THEN** the trail reads "Settings / Case types / Omgevingsvergunning regulier"
