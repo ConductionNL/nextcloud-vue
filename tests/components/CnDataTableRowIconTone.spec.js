@@ -4,7 +4,7 @@
  *
  * DqOrganisaties: the leading icon cell carries the page's tile tone.
  *
- * @spec openspec/changes/board-row-icon-tile/specs/data-table/spec.md#requirement-a-board-tables-leading-icon-sits-on-a-tile
+ * @spec openspec/changes/archive/2026-12-05-board-row-icon-tile/specs/data-table/spec.md#requirement-a-board-tables-leading-icon-sits-on-a-tile
  */
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))

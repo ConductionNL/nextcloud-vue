@@ -3172,7 +3172,7 @@
 /* A table's leading icon on a 32px tile, radius 8, an 18px glyph, 12px
    before the title (DqOrganisaties, PqOrganisaties: teal; most boards: the
    light primary). The tile's tone is the page's `rowIconTone`.
-   @spec openspec/changes/board-row-icon-tile/specs/data-table/spec.md#requirement-a-board-tables-leading-icon-sits-on-a-tile */
+   @spec openspec/changes/archive/2026-12-05-board-row-icon-tile/specs/data-table/spec.md#requirement-a-board-tables-leading-icon-sits-on-a-tile */
 .cn-look-board .cn-data-table td.cn-table-col--icon,
 .cn-look-board .cn-data-table th.cn-table-col--icon {
 	width: 48px;
