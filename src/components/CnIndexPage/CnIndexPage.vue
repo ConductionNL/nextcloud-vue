@@ -9909,7 +9909,7 @@ export default {
 		 * stable key and a variant.
 		 *
 		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
-		 * @spec openspec/changes/screens-index-header-buttons-parity/specs/index-list-board-look/spec.md#requirement-the-add-header-button-carries-a-plus
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-add-header-button-carries-a-plus
 		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
 		 * @spec openspec/changes/archive/2026-12-05-index-export-menu/specs/index-header/spec.md#requirement-header-buttons-can-differ-per-view
 		 * @return {Array<{key: string, label: string, action: string, variant: string, icon: string, format: string, link: ({href: string, target: (string|undefined)}|null)}>}
