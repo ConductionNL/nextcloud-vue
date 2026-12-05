@@ -129,3 +129,14 @@ CnObjectListWidget MUST render neither the pager nor the "+N more" line when `co
 - GIVEN an object list with `content.limit` 4, `content.pager` false and 5 matching objects
 - WHEN it renders
 - THEN it shows 4 rows, no pager and no "+1 more" line
+
+### Requirement: A list can add read-only rows from an endpoint
+
+An object list with `content.readOnlyRows` SHALL show, after its own rows, the rows the named endpoint answers that
+match `where`, each marked read only: without row actions and opening nothing when clicked. The list's own rows SHALL
+keep their actions and editing.
+
+#### Scenario: A case type's inherited fields
+
+- **GIVEN** the Velden list with `readOnlyRows` on the blueprint's propertyDefinitions where origin is inherited
+- **THEN** the type's own fields are listed with their actions, followed by the inherited fields without any
