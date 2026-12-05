@@ -69,3 +69,13 @@ When a stat tile's numeric value is wider than its value row, the value's font S
 - **GIVEN** a stacked board stat tile in a 162px cell whose value is € 1,012,400
 - **THEN** the whole value shows inside the tile at less than 28px
 - **AND** a tile beside it whose value is 12 shows it at 28px
+
+### Requirement: A stat tile can name a missing earlier period
+
+When a stat tile's content sets `previousField` and `noPreviousText` and does not set `deltaField`, and the loaded payload's previous value is missing, not numeric or `0`, the tile SHALL show `noPreviousText`, translated, where the trend sublabel stands. When the previous value is a non-zero number the trend SHALL show as before, and without `noPreviousText` no sublabel SHALL show.
+
+#### Scenario: First month
+
+- **GIVEN** a stat tile with `previousField: "previous"` and `noPreviousText: "No earlier period to compare with"`
+- **WHEN** the endpoint answers `{ "value": 12, "previous": 0 }`
+- **THEN** the tile shows 12 with "No earlier period to compare with" beneath it and no trend arrow
