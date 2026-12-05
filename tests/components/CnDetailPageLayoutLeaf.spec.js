@@ -7,7 +7,7 @@
  * header fields, tabs and widgets part by part, a failing read or no item
  * keeps the manifest, and the whole answer is handed on.
  *
- * @spec openspec/changes/runtime-detail-layout/specs/detail-page/spec.md#requirement-a-detail-page-asks-its-layout-leaf-and-merges-the-answer
+ * @spec openspec/specs/detail-page-layout-provider/spec.md#requirement-a-detail-page-asks-its-layout-leaf-and-merges-the-answer
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(() => Promise.resolve({ data: {} })), post: jest.fn(() => Promise.resolve({ data: {} })) } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: (p) => `/index.php${p}`, generateOcsUrl: (p) => p }))
