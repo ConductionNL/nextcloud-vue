@@ -181,3 +181,20 @@ A record list with `footnoteVariant` and `footnoteCompact: true` SHALL draw the 
 - GIVEN the "Wat hierna komt" card with an info footnote and `footnoteCompact: true`
 - WHEN the card has rows
 - THEN the note shows in a toned box with no icon
+
+### Requirement: A record-list footnote can read its own source
+
+A CnRecordListWidget `footnote` given as `{ text, source }`, with `source` an endpoint source (`{ url, params?,
+responsePath? }`, page tokens such as `@objectId` filled in), SHALL read its value from that request and SHALL show
+`text` with `{value}` replaced by it. It SHALL show when the list has no rows, and SHALL NOT show when the value is
+empty, zero or missing. A footnote `{ path, text }` SHALL keep reading the list's own answer.
+
+#### Scenario: DqTenant "Historie"
+
+- **GIVEN** the organisation's history card with `footnote: { text: "Reference {value}", source: { url: ".../tenantSubscription?tenantRef=@objectId", responsePath: "results.0.reference" } }`
+- **THEN** the card ends with "Reference TEN-0014" under its events
+
+#### Scenario: No subscription
+
+- **GIVEN** the same card for an organisation without a subscription
+- **THEN** the card shows no footnote
