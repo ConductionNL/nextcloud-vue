@@ -54,5 +54,5 @@
   - Docs show the block, the lookup order and the `language` prop
   - A harness manifest in Dutch with English labels renders an index, a detail and a form page in English with `language: "en"`
   - Verify: `npm run check:docs`, `npm run check:docs-fresh`, `npm run test:e2e -- manifest-i18n`
-- [x] Implement — docs written; `e2e/manifest-i18n.e2e.js` is not written: needs a browser harness
-- [ ] Test — `npm run check:docs` run; `check:docs-fresh` is not run (the orchestrator regenerates docs/components/_generated); the Playwright run is not run: needs a browser
+- [x] Implement — docs written; `e2e/manifest-i18n.e2e.js` with harness `?manifesti18n=1` (the real `CnAppRoot`, routes from `buildManifestRoutes` mounting `CnPageRenderer`)
+- [x] Test — `npx playwright test manifest-i18n` 4 passed, twice (index: menu, title, columns, row actions in English, untranslated "Intrekken" with `lang="nl"`; detail: page title and field labels; form: label, help, enum options, submit, success, posted value stays `Kapvergunning`; `lang=nl`: manifest skipped). Mutations caught: manifest step off (3 red), row action `lang` off (1 red). `npm run check:docs` green; `check:docs-fresh` left no diff (its `vue-docgen` step needs the docusaurus install)

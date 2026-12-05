@@ -39,8 +39,10 @@
 - **files**: `e2e/screens-brand-block-top-bar.e2e.js`
 - **acceptance_criteria**:
   - 237px block and 34px emblem measured in a header
-- [ ] Implement
-- [ ] Test — not run: needs a running Nextcloud instance (the real #header); the stylesheet contract is pinned by a unit test
+- [x] Implement
+  - `e2e/screens-brand-block-top-bar.e2e.js` on `e2e/harness/BrandBarHarness.vue` (`?brandbar=1`): a 50px flex `#header` with Nextcloud's app menu and user menu nodes.
+- [x] Test
+  - 3 passed in Chromium (5 Dec 2026): brand link 237px and emblem 34px (URL and theme emblem), the block first in `#header` with Nextcloud's nodes after it in order, divider 12px on, and a re-rendered header gets one block back. Mutation (220px width, no re-insert): 3 red. A harness header, not a live Nextcloud `#header`; the layout rules the block depends on (a flex header, height 50px) are the same.
 
 ### Task 5: Leave the top bar brand to thematiq's light layout
 - **spec_ref**: `openspec/changes/screens-brand-block-top-bar/specs/layout-components/spec.md#requirement-under-thematiqs-light-layout-the-top-bar-brand-is-thematiqs`
