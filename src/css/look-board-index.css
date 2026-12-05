@@ -86,7 +86,7 @@
 
 /* With the side panel open the buttons take the row under the title, the
    breadcrumb and the count line follow (DqZakenSorteren).
-   @spec openspec/changes/board-header-buttons-under-title-beside-side-panel/specs/board-header-buttons-under-title-beside-side-panel/spec.md#requirement-the-header-buttons-sit-under-the-title-while-the-side-panel-is-open */
+   @spec openspec/specs/board-header-buttons-under-title-beside-side-panel/spec.md#requirement-the-header-buttons-sit-under-the-title-while-the-side-panel-is-open */
 .cn-look-board.cn-index-page--sidebar-open .cn-page-header .cn-index-page__header-buttons,
 .cn-look-board .cn-index-page--sidebar-open .cn-page-header .cn-index-page__header-buttons {
 	grid-column: 1 / -1;

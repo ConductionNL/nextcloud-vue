@@ -10807,7 +10807,7 @@ export default {
 		 * Whether the page's side panel is open now; the board look then lays
 		 * the header out narrower (DqZakenSorteren).
 		 *
-		 * @spec openspec/changes/board-header-buttons-under-title-beside-side-panel/specs/board-header-buttons-under-title-beside-side-panel/spec.md#requirement-the-header-buttons-sit-under-the-title-while-the-side-panel-is-open
+		 * @spec openspec/specs/board-header-buttons-under-title-beside-side-panel/spec.md#requirement-the-header-buttons-sit-under-the-title-while-the-side-panel-is-open
 		 * @return {boolean}
 		 */
 		sidebarPanelOpen() {
