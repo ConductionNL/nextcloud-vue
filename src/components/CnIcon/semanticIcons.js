@@ -88,6 +88,7 @@ const ClockAlertOutlineIcon = mdiIcon('ClockAlertOutline')
 const ClockCheckOutlineIcon = mdiIcon('ClockCheckOutline')
 const ClockOutlineIcon = mdiIcon('ClockOutline')
 const CloseCircleOutlineIcon = mdiIcon('CloseCircleOutline')
+const CloudSyncOutlineIcon = mdiIcon('CloudSyncOutline')
 const CloudUploadOutlineIcon = mdiIcon('CloudUploadOutline')
 const CogOutlineIcon = mdiIcon('CogOutline')
 const CommentOutlineIcon = mdiIcon('CommentOutline')
@@ -457,6 +458,7 @@ export const SEMANTIC_ICON_COMPONENTS = Object.freeze({
 	ClockCheckOutline: ClockCheckOutlineIcon,
 	ClockOutline: ClockOutlineIcon,
 	CloseCircleOutline: CloseCircleOutlineIcon,
+	CloudSyncOutline: CloudSyncOutlineIcon,
 	CloudUploadOutline: CloudUploadOutlineIcon,
 	CogOutline: CogOutlineIcon,
 	CommentOutline: CommentOutlineIcon,
