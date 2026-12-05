@@ -173,3 +173,17 @@ A column's `valueWhen` (`[{ when, value }]`, `when` a condition or a list of con
 - GIVEN a status column with a rule `published` and `startsAt <= @now` and `endsAt >= @now` giving `visible`, and one `published` and `endsAt < @now` giving `expired`
 - WHEN a running, an ended, an upcoming and a draft notice are listed
 - THEN their cells hold `visible`, `expired`, `published` and `draft`
+
+### Requirement: An avatar cell can show a referenced object
+
+An `avatar` cell whose `widgetProps.resolve` names a register and schema SHALL read its value as the id of an object
+in that schema, and SHALL show that object's `labelField` (falling back to `title`, then `@self.name`) as the name,
+with the name's initials in the circle. While the name is not resolved it SHALL show the id with an empty circle. An
+empty cell SHALL show a dash. An avatar cell without `resolve` SHALL render as before.
+
+#### Scenario: Chair of a meeting
+
+- **GIVEN** a column `{ key: "chair", widget: "avatar", widgetProps: { size: 28, resolve: { register: "decidiq", schema: "participant", labelField: "fullName" } } }`
+- **AND** a row whose `chair` is the uuid of participant "Anna de Vries"
+- **WHEN** the table renders
+- **THEN** the cell shows a 28px circle with "AV" and the name "Anna de Vries", and not the uuid
