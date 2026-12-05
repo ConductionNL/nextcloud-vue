@@ -55,10 +55,11 @@
 					v-for="(item, idx) in shownItems"
 					:key="item.sinceId || item.id || idx"
 					class="cn-nc-widget-widget__item"
-					:class="[itemClass, toneClass(item)]"
+					:class="[itemClass, toneClass(item), { 'cn-nc-widget-widget__item--marked': isMarked }]"
 					:href="item.link || '#'"
-					:title="item.title">
-					<span class="cn-nc-widget-widget__item-icon-wrap">
+					:title="itemTitleOf(item)">
+					<span v-if="isMarked" class="cn-nc-widget-widget__item-mark" data-testid="nc-widget-item-mark" />
+					<span v-else class="cn-nc-widget-widget__item-icon-wrap">
 						<img
 							v-if="item.iconUrl"
 							class="cn-nc-widget-widget__item-icon"
@@ -71,8 +72,8 @@
 							alt="">
 					</span>
 					<span class="cn-nc-widget-widget__item-text">
-						<span class="cn-nc-widget-widget__item-title">{{ item.title }}</span>
-						<span v-if="item.subtitle" class="cn-nc-widget-widget__item-subtitle">{{ item.subtitle }}</span>
+						<span class="cn-nc-widget-widget__item-title">{{ itemTitleOf(item) }}</span>
+						<span v-if="itemMetaOf(item)" class="cn-nc-widget-widget__item-subtitle">{{ itemMetaOf(item) }}</span>
 					</span>
 				</a>
 				<!-- With a `limit`, the rest is one link away (`showAllUrl`, else the widget's own page). -->
@@ -93,6 +94,7 @@ import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateOcsUrl } from '@nextcloud/router'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
+import { firstFilled } from '../../utils/fillTemplate.js'
 
 /** The tones `content.itemTones` may give an item. */
 const ITEM_TONES = ['success', 'info', 'neutral', 'warning', 'error']
@@ -147,7 +149,7 @@ export default {
 
 	props: {
 		/**
-		 * Persisted widget content `{widgetId, displayMode, limit?, showAllUrl?, showAllLabel?, showHeader?, excludeApps?, excludeTypes?, itemTones?}`.
+		 * Persisted widget content `{widgetId, displayMode, limit?, showAll?, showAllUrl?, showAllLabel?, showHeader?, excludeApps?, excludeTypes?, itemTones?, itemLayout?}`.
 		 * `excludeApps` (`["systemtags"]`) and `excludeTypes` leave out the
 		 * items of those apps or types (an item's own `app` / `type`, else the
 		 * app in its link or icon URL); the list then comes from the items API.
@@ -155,7 +157,13 @@ export default {
 		 * it is dropped too when the hosting card draws a title row.
 		 * `limit` is the most items shown (the list then comes from the items
 		 * API, so it fits its cell); `showAllUrl` / `showAllLabel` the link to
-		 * the rest (default the widget's own page and "Show all").
+		 * the rest (default the widget's own page and "Show all"); `showAll: false`
+		 * keeps the limit but draws no such link.
+		 * `itemTitle` / `itemMeta` (a template or a list of fallbacks, e.g.
+		 * `"{title}: {subtitle}"` and `"{since|relative:time-today}"`) write an
+		 * item's title and grey line from its fields; `{since}` is the moment in
+		 * its numeric `sinceId` (seconds). Default: the item's title and subtitle.
+		 * `itemSort: 'newest'` lists the items newest `since` first.
 		 *
 		 * @type {object}
 		 */
@@ -228,6 +236,19 @@ export default {
 		},
 
 		/**
+		 * The items API versions the widget declares (`itemApiVersions` in
+		 * Nextcloud's widget list, when the host put it on `OCA.Dashboard`),
+		 * or null when unknown.
+		 *
+		 * @spec openspec/changes/nc-widget-declared-item-api/specs/nc-widget-v1-items/spec.md
+		 * @return {number[]|null}
+		 */
+		declaredItemApiVersions() {
+			const versions = this.widgetMeta && this.widgetMeta.itemApiVersions
+			return Array.isArray(versions) ? versions.map(Number) : null
+		},
+
+		/**
 		 * Whether the widget draws its own header: not with
 		 * `content.showHeader: false`, nor inside a card that draws a title.
 		 *
@@ -278,7 +299,14 @@ export default {
 		 * @return {object[]} the items.
 		 */
 		shownItems() {
-			const kept = this.hasExclusions ? this.items.filter((item) => !this.isExcluded(item)) : this.items
+			let kept = this.hasExclusions ? this.items.filter((item) => !this.isExcluded(item)) : this.items
+			// `content.itemSort: 'newest'`: newest `since` first, items without one last.
+			if (this.sortsNewest) {
+				kept = kept
+					.map((item, index) => ({ item, index, since: this.itemFields(item).since }))
+					.sort((a, b) => ((b.since ?? -Infinity) - (a.since ?? -Infinity)) || (a.index - b.index))
+					.map((entry) => entry.item)
+			}
 			return this.itemLimit > 0 ? kept.slice(0, this.itemLimit) : kept
 		},
 
@@ -313,14 +341,50 @@ export default {
 		},
 
 		/**
+		 * `content.itemLayout: 'marked'`: each row is a coloured bar, a title and
+		 * a grey meta line, without the item's icon or thumbnail.
+		 *
+		 * @spec openspec/changes/nc-widget-marked-rows/specs/nc-widget-marked-rows/spec.md#requirement-a-nextcloud-widget-can-draw-its-items-as-marked-rows
+		 * @return {boolean}
+		 */
+		isMarked() {
+			return Boolean(this.content && this.content.itemLayout === 'marked')
+		},
+
+		/**
+		 * `content.itemSort: 'newest'`: the items newest first by the moment of
+		 * their numeric `sinceId`, whatever order the providing app sent.
+		 *
+		 * @spec openspec/changes/nc-widget-item-sort/specs/nc-widget-item-sort/spec.md#requirement-a-nextcloud-widget-can-list-its-items-newest-first
+		 * @return {boolean}
+		 */
+		sortsNewest() {
+			return Boolean(this.content && this.content.itemSort === 'newest')
+		},
+
+		/**
+		 * Whether `content.itemTitle` or `content.itemMeta` is set.
+		 *
+		 * @return {boolean}
+		 */
+		hasItemTemplates() {
+			const set = (value) => (typeof value === 'string' && value !== '') || (Array.isArray(value) && value.length > 0)
+			return Boolean(this.content && (set(this.content.itemTitle) || set(this.content.itemMeta)))
+		},
+
+		/**
 		 * Where "Show all" goes: `content.showAllUrl`, else the page the widget
-		 * names itself (its `url`). Only with a limit; '' for no link.
+		 * names itself (its `url`). Only with a limit and without
+		 * `content.showAll: false`; '' for no link.
 		 *
 		 * @spec openspec/changes/screens-nc-widget-limit/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-shows-at-most-its-limit
+		 * @spec openspec/changes/nc-widget-show-all-off/specs/nc-widget/spec.md#requirement-a-limited-nextcloud-widget-can-leave-out-its-show-all-link
 		 * @return {string} the URL.
 		 */
 		showAllHref() {
-			if (this.itemLimit === 0) {
+			// `content.showAll: false` keeps the list to its limit without the link,
+			// for a card whose header already links to the rest.
+			if (this.itemLimit === 0 || (this.content && this.content.showAll === false)) {
 				return ''
 			}
 			const own = this.content && typeof this.content.showAllUrl === 'string' ? this.content.showAllUrl : ''
@@ -432,6 +496,61 @@ export default {
 		t,
 
 		/**
+		 * The fields an item template reads: the item's own, plus `since`, the
+		 * moment (milliseconds) its numeric `sinceId` (Unix seconds) names, when it is one.
+		 *
+		 * @spec openspec/changes/nc-widget-item-templates/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
+		 * @param {object} item A widget item.
+		 * @return {object} The template fields.
+		 */
+		itemFields(item) {
+			const raw = item && item.sinceId
+			const seconds = (typeof raw === 'number' || (typeof raw === 'string' && /^\d{9,11}$/.test(raw))) ? Number(raw) : NaN
+			const since = Number.isFinite(seconds) && seconds >= 1e8 && seconds < 1e11 ? seconds * 1000 : null
+			return { ...item, since }
+		},
+
+		/**
+		 * Fill `content[key]` (a template or a list of fallbacks) for an item;
+		 * `null` when the option is not set.
+		 *
+		 * @param {object} item A widget item.
+		 * @param {string} key `itemTitle` or `itemMeta`.
+		 * @return {string|null} The text, or null without the option.
+		 */
+		fillItemTemplate(item, key) {
+			const templates = this.content && this.content[key]
+			const usable = typeof templates === 'string' ? templates !== '' : Array.isArray(templates) && templates.length > 0
+			return usable ? firstFilled(templates, this.itemFields(item)) : null
+		},
+
+		/**
+		 * The item's title line: `content.itemTitle` filled, falling back to the
+		 * item's own title when the template does not fill.
+		 *
+		 * @spec openspec/changes/nc-widget-item-templates/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
+		 * @param {object} item A widget item.
+		 * @return {string} The title.
+		 */
+		itemTitleOf(item) {
+			const filled = this.fillItemTemplate(item, 'itemTitle')
+			return filled || (item && item.title) || ''
+		},
+
+		/**
+		 * The item's grey line: `content.itemMeta` filled ('' when it does not
+		 * fill), else the item's subtitle.
+		 *
+		 * @spec openspec/changes/nc-widget-item-templates/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
+		 * @param {object} item A widget item.
+		 * @return {string} The meta line.
+		 */
+		itemMetaOf(item) {
+			const filled = this.fillItemTemplate(item, 'itemMeta')
+			return filled === null ? ((item && item.subtitle) || '') : filled
+		},
+
+		/**
 		 * Resolve the mounting mode. Prefers the native `OCA.Dashboard`
 		 * callback fast-path; otherwise falls back to the OCS item list.
 		 *
@@ -452,7 +571,9 @@ export default {
 			// A `limit` also takes the API list first: the native callback paints
 			// as many items as it likes. Its fallback to native stays.
 			// Leaving items out works on the API list only, so it skips native too.
-			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions) {
+			// So does the marked row layout: the native markup cannot take it.
+			// Item templates write the API list's rows, so they skip native too.
+			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked && !this.hasItemTemplates && !this.sortsNewest) {
 				const callback = this.resolveNativeCallback()
 				if (typeof callback === 'function') {
 					this.mountNative(callback)
@@ -461,7 +582,7 @@ export default {
 			}
 			this.mode = 'api'
 			this.loadApiItems()
-			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions) {
+			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked) {
 				this.startCallbackPoll()
 			}
 		},
@@ -569,12 +690,22 @@ export default {
 		/**
 		 * Fetch the API fallback list directly from the OCS Dashboard
 		 * endpoint. Malformed or failed responses collapse to an empty list
-		 * (the empty state) instead of throwing.
+		 * (the empty state) instead of throwing. A widget that declares its
+		 * items API versions is asked on the one it serves (v2, else v1), and
+		 * one that declares none is not asked; otherwise v2 first, then v1 for
+		 * a widget that only v1 serves.
 		 *
+		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
+		 * @spec openspec/changes/nc-widget-declared-item-api/specs/nc-widget-v1-items/spec.md
 		 * @return {Promise<void>}
 		 */
 		async loadApiItems() {
 			this.loading = true
+			const declared = this.declaredItemApiVersions
+			if (declared !== null && !declared.includes(2)) {
+				await this.loadDeclaredItems(declared.includes(1))
+				return
+			}
 			try {
 				// The v2 widget-items API only returns an entry for widgets
 				// whose server-side provider implements `IAPIWidgetV2` — plenty
@@ -582,12 +713,19 @@ export default {
 				// and never appear in this response at all, which looks
 				// identical to "0 items" from here. extractItems() tolerates
 				// both the flat-array (older providers) and `{items}` (v2) shapes.
-				const url = generateOcsUrl('/apps/dashboard/api/v2/widget-items')
-				const response = await axios.get(url, {
-					params: { widgets: [this.widgetId], limit: this.requestLimit },
-				})
-				const data = response && response.data && response.data.ocs ? response.data.ocs.data : null
-				const widgetData = data ? data[this.widgetId] : null
+				const data = await this.fetchWidgetItems(2)
+				let widgetData = data ? data[this.widgetId] : null
+				// A widget whose provider implements only `IAPIWidget` (v1),
+				// such as the Recommendations app's "Recommended files", is
+				// absent from the v2 response but answers on v1. Ask v1 before
+				// saying the widget cannot be shown here.
+				if (data !== null && (widgetData === null || widgetData === undefined)) {
+					const legacy = await this.fetchWidgetItems(1).catch(() => null)
+					const legacyData = legacy ? legacy[this.widgetId] : null
+					if (legacyData !== null && legacyData !== undefined) {
+						widgetData = legacyData
+					}
+				}
 				this.items = this.extractItems(widgetData)
 				// Only a SUCCESSFUL response can say the widget is absent. A
 				// failed request says nothing about the widget, so it keeps
@@ -613,6 +751,55 @@ export default {
 					this.mountNative(callback)
 				}
 			}
+		},
+
+		/**
+		 * The API list of a widget that declares no v2 items API: v1 when it
+		 * declares that, else no request (it serves no items API at all).
+		 *
+		 * @spec openspec/changes/nc-widget-declared-item-api/specs/nc-widget-v1-items/spec.md
+		 * @param {boolean} servesV1 Whether the widget declares the v1 items API.
+		 * @return {Promise<void>}
+		 */
+		async loadDeclaredItems(servesV1) {
+			let widgetData = null
+			let answered = !servesV1
+			try {
+				if (servesV1) {
+					const data = await this.fetchWidgetItems(1)
+					answered = data !== null
+					widgetData = data ? data[this.widgetId] : null
+				}
+				this.items = this.extractItems(widgetData)
+				this.unsupported = answered && (widgetData === null || widgetData === undefined)
+			} catch {
+				this.items = []
+				this.unsupported = false
+			} finally {
+				this.loading = false
+			}
+			if (this.items.length === 0 && this.mode !== 'native') {
+				const callback = this.resolveNativeCallback()
+				if (typeof callback === 'function') {
+					this.mountNative(callback)
+				}
+			}
+		},
+
+		/**
+		 * Fetch one version of the OCS Dashboard widget-items endpoint for
+		 * this widget.
+		 *
+		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
+		 * @param {1|2} version the widget-items API version.
+		 * @return {Promise<object|Array|null>} the OCS `data` payload, or null when the response is malformed.
+		 */
+		async fetchWidgetItems(version) {
+			const url = generateOcsUrl(`/apps/dashboard/api/v${version}/widget-items`)
+			const response = await axios.get(url, {
+				params: { widgets: [this.widgetId], limit: this.requestLimit },
+			})
+			return response && response.data && response.data.ocs ? response.data.ocs.data : null
 		},
 
 		/**
@@ -882,6 +1069,41 @@ export default {
 }
 
 .cn-look-board .cn-nc-widget-widget__item--vertical:not(.cn-look-nextcloud *) .cn-nc-widget-widget__item-subtitle {
+	font-size: 13px;
+}
+/* Marked rows (`itemLayout: 'marked'`): a straight 4px bar, a title and a
+   grey meta line, ruled apart; no icon or thumbnail. The bar takes
+   --cn-nc-widget-item-mark-color, else the primary colour. */
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked.cn-nc-widget-widget__item--vertical {
+	gap: 12px;
+	padding: 12px 0;
+	border-radius: 0;
+	border-top: 1px solid var(--color-border);
+}
+
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked.cn-nc-widget-widget__item--vertical:first-child {
+	border-top: none;
+}
+
+.cn-nc-widget-widget__item-mark {
+	flex: none;
+	width: 4px;
+	align-self: stretch;
+	min-height: 36px;
+	border-radius: 0;
+	background: var(--cn-nc-widget-item-mark-color, var(--color-primary-element));
+}
+
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked .cn-nc-widget-widget__item-text {
+	gap: 2px;
+}
+
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked .cn-nc-widget-widget__item-title {
+	font-size: 15px;
+	font-weight: 500;
+}
+
+.cn-nc-widget-widget .cn-nc-widget-widget__item--marked .cn-nc-widget-widget__item-subtitle {
 	font-size: 13px;
 }
 </style>

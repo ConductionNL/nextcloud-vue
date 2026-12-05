@@ -44,6 +44,7 @@
 					:schema="isFileSource || isSourceMode ? '' : schemaId"
 					:objectId="isFileSource || isSourceMode ? '' : objectId"
 					:apiBase="apiBase"
+					:templateSource="templateSource"
 					@update:modelValue="newNoteText = $event"
 					@submit="submitNote" />
 				<!-- Internal or public, chosen before the note is written (only when the host says the caller may set it). -->
@@ -124,7 +125,7 @@
 							{{ row.quote }}
 						</p>
 						<p class="cn-notes-card__body">
-							<CnNoteBody :message="row.note.message || row.note.content || ''" :record="isFileSource || isSourceMode ? null : record" />
+							<CnNoteBody markdown :message="row.note.message || row.note.content || ''" :record="isFileSource || isSourceMode ? null : record" />
 						</p>
 						<NcButton
 							v-if="canReply"
@@ -352,6 +353,18 @@ export default {
 		},
 
 		/**
+		 * Where note templates come from, handed to the composer:
+		 * `{ url, params?, label?, placeholder? }` (`@objectId` in `params` is
+		 * the record's id). A picked template fills an empty note. Null offers none.
+		 *
+		 * @type {{url: string, params?: object, label?: string, placeholder?: string}|null}
+		 */
+		templateSource: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Show a chip on every note reading internal or public. A note without a
 		 * value reads as internal. Off by default, so a host that passes nothing
 		 * renders the card as before. Not used for a file source (file comments
@@ -364,9 +377,10 @@ export default {
 
 		/**
 		 * Whether the caller may set visibility on this object: the answer the
-		 * server gives for `update` on it. The host passes it; the card never
-		 * infers it from the current user. When true the card offers the
-		 * public switch in the add-note form and a toggle on each note.
+		 * server gives for `update` on it. The host passes it, or the notes list
+		 * answers it as `canSetVisibility`; the card never infers it from the
+		 * current user. When true the card offers the public switch in the
+		 * add-note form and a toggle on each note.
 		 */
 		canSetVisibility: {
 			type: Boolean,
@@ -412,6 +426,8 @@ export default {
 			composerOpen: false,
 			/** Visibility the next note is written with (only sent when the caller may set it). */
 			newNoteVisibility: 'internal',
+			/** The notes list said the caller may set visibility (OpenRegister answers `canSetVisibility`). */
+			serverCanSetVisibility: false,
 			noteSaving: false,
 			deleteConfirmId: null,
 			/** The file source answered 403 or 404: no notes and no add field. */
@@ -436,12 +452,23 @@ export default {
 
 		/** Chips are shown: the host asked for them (or lets the caller set visibility) and the notes are object notes. */
 		visibilityShown() {
-			return (this.showVisibility || this.canSetVisibility) && !this.isFileSource
+			return (this.showVisibility || this.maySetVisibility) && !this.isFileSource
 		},
 
-		/** The switch and the per-note toggle are offered: only when the host says the caller may set it. */
+		/** The switch and the per-note toggle are offered: only when the host or the server says the caller may set it. */
 		visibilityToggleShown() {
-			return this.canSetVisibility && !this.isFileSource
+			return this.maySetVisibility && !this.isFileSource
+		},
+
+		/**
+		 * The caller may set visibility: the host's `canSetVisibility`, else the
+		 * `canSetVisibility` the notes list answered with.
+		 *
+		 * @spec openspec/changes/timeline-entry-visibility/specs/object-interactions/spec.md
+		 * @return {boolean}
+		 */
+		maySetVisibility() {
+			return this.canSetVisibility || this.serverCanSetVisibility
 		},
 
 		/**
@@ -703,6 +730,7 @@ export default {
 				if (response.ok) {
 					const data = await response.json()
 					this.allNotes = data.results || data || []
+					this.serverCanSetVisibility = Boolean(data && data.canSetVisibility === true)
 				} else if (this.isSourceMode) {
 					this.allNotes = []
 					this.failed = true

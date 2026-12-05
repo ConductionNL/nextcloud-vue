@@ -67,7 +67,7 @@
 .cn-detail-page__header--card {
 	padding: var(--cn-detail-header-card-padding, 22px 24px);
 	border: 1px solid var(--color-border);
-	border-radius: var(--cn-detail-header-card-radius, 12px);
+	border-radius: var(--cn-detail-header-card-radius, var(--cn-surface-radius, 12px));
 	background: var(--color-main-background);
 }
 
@@ -134,6 +134,76 @@
 	margin: 4px 0 0;
 	font-size: var(--default-font-size);
 	color: var(--color-text-maxcontrast);
+}
+
+/* The line under the name (`headerLine`), as the KVK case boards draw it:
+   the body face at 15px, light, in the main ink. */
+.cn-detail-page__header-line {
+	margin: 8px 0 0;
+	font-size: 15px;
+	font-weight: 300;
+	line-height: 1.4;
+	color: var(--color-main-text);
+}
+
+/* Labelled facts under the name (`headerFacts`): a muted label and a
+   bold value per fact, the facts side by side and wrapping (kvk/DqCompany).
+   Core's server.css gives every dl padding and every dt a 130px
+   right-aligned column; a header fact is neither. */
+.cn-detail-page__header-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 22px;
+	margin: 8px 0 0;
+	padding: 0;
+	font-size: 15px;
+}
+
+.cn-detail-page__header-fact {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 6px;
+	min-width: 0;
+}
+
+.cn-detail-page__header-fact dt,
+.cn-detail-page__header-fact dd {
+	display: inline;
+	width: auto;
+	margin: 0;
+	padding: 0;
+	text-align: start;
+}
+
+.cn-detail-page__header-fact dt {
+	color: var(--color-text-maxcontrast);
+	font-weight: 400;
+	white-space: nowrap;
+}
+
+.cn-detail-page__header-fact dd {
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+
+/* The tile beside the name (`headerTile`), 64px with 8px corners, as
+   kvk/DqCompany draws the company's building. */
+.cn-detail-page__header-tile {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 64px;
+	height: 64px;
+	border-radius: 8px;
+	background: var(--cn-detail-header-tile-background, var(--color-primary-element-light));
+	color: var(--cn-detail-header-tile-color, var(--color-primary-element));
+}
+
+/* The name block starts 18px after the tile, level with its top. */
+.cn-detail-page__header--with-tile .cn-detail-page__header-left {
+	align-items: flex-start;
+	gap: 18px;
 }
 
 .cn-detail-page__header-actions {
@@ -596,4 +666,74 @@ li[data-cn-admin-tag] > .action-link::after {
 	font-size: 12px;
 	font-weight: 400;
 	white-space: nowrap;
+}
+
+/* The body's tab strip at the foot of the header (`tabsInHeader`,
+   kvk/DqCompany): a row across the header under a hairline, text tabs with a
+   line under the open one. In a card the strip reaches the card's sides and
+   its foot, so the card drops its bottom padding.
+   @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header */
+.cn-detail-page__header--with-tabs {
+	flex-wrap: wrap;
+}
+
+.cn-detail-page__header--card.cn-detail-page__header--with-tabs {
+	--cn-detail-header-tabs-inset: 24px;
+	padding-bottom: 0;
+}
+
+.cn-detail-page__header-tabs {
+	flex: 1 0 100%;
+	min-width: 0;
+	margin-inline: calc(-1 * var(--cn-detail-header-tabs-inset, 0px));
+	padding-inline: var(--cn-detail-header-tabs-inset, 0px);
+	border-top: 1px solid var(--cn-detail-header-tabs-rule, var(--color-border));
+}
+
+.cn-detail-page__header-tablist {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.cn-detail-page .cn-detail-page__header-tablist .cn-detail-page__header-tab {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+	margin: 0;
+	padding: 0 14px;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	color: var(--color-main-text);
+	font-size: 15px;
+	font-weight: 400;
+	cursor: pointer;
+}
+
+.cn-detail-page .cn-detail-page__header-tablist .cn-detail-page__header-tab:hover {
+	background: var(--color-background-hover);
+}
+
+.cn-detail-page .cn-detail-page__header-tablist .cn-detail-page__header-tab--active {
+	border-bottom-color: var(--cn-detail-header-tab-line, var(--color-primary-element));
+	color: var(--cn-detail-header-tab-active-color, var(--color-main-text));
+	font-weight: 500;
+}
+
+.cn-detail-page .cn-detail-page__header-tablist .cn-detail-page__header-tab:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: -2px;
+}
+
+.cn-detail-page .cn-detail-page__header-tablist .cn-detail-page__header-tab[disabled] {
+	cursor: default;
+	opacity: 0.5;
+}
+
+.cn-detail-page__header-tab-count {
+	margin-inline-start: 6px;
+	color: var(--color-text-maxcontrast);
+	font-weight: 400;
 }

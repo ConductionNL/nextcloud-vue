@@ -1,0 +1,3 @@
+- [x] CnNextStepCard: border-radius 0
+- [x] look-board-detail.css: the board card's 12px corner to 0
+- [x] Tests: board look rule and corner-token list updated

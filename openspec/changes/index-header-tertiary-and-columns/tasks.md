@@ -1,0 +1,4 @@
+- [x] `variant: "tertiary"` resolved and passed to NcButton / the menu
+- [x] `action: "columns"`: labelled NcActions with the governed columns as checkboxes; defaults label and icon; dropped without columns
+- [x] Prop documentation
+- [x] Jest: CnIndexPageHeaderTertiaryColumns.spec.js

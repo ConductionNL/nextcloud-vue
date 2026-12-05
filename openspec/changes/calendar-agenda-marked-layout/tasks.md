@@ -1,0 +1,4 @@
+- [x] CnCalendarWidget: `agendaLayout: 'marked'`
+- [x] vitest: title with start time, place, bars, no time column or day headings
+- [x] docs/components/cn-calendar-widget.md
+- [ ] launchpad kvk KCC Agenda `agendaLayout: 'marked'` after the release

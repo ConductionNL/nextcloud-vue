@@ -42,7 +42,7 @@
 				     group ends the description line, after its page filters
 				     ("Week 41 · alle teams · [Deze week | Dit kwartaal | Dit jaar]"). -->
 				<div
-					v-if="datePeriodInDescription || descriptionFilters.length > 0"
+					v-if="datePeriodInDescription || descriptionFilters.length > 0 || descriptionHeaderActions.length > 0"
 					class="cn-dashboard-page__description cn-dashboard-page__description--with-period"
 					data-testid="cn-dashboard-page-subtitle">
 					<CnStatusBadge
@@ -95,6 +95,15 @@
 						:ariaLabel="datePeriodLabel"
 						data-testid="cn-dashboard-page-date-segmented"
 						@update:modelValue="onSegmentPick" />
+					<!-- Header actions with `placement: "description"` end the
+					     line as links ("· Categorieën en capaciteit instellen"). -->
+					<template v-if="descriptionHeaderActions.length > 0">
+						<span v-if="subtitleText || descriptionFilters.length > 0 || datePeriodInDescription" aria-hidden="true">&middot;</span>
+						<CnActionButtons
+							class="cn-dashboard-page__description-actions"
+							:actions="descriptionHeaderActions"
+							data-testid="cn-dashboard-page-description-actions" />
+					</template>
 				</div>
 				<!-- `headerPills` open the line under the title (PqWerkplekKlant: "Telefoon, inkomend", "Geïdentificeerd"). -->
 				<p
@@ -861,6 +870,7 @@
 								:forceMenu="true"
 								container="body"
 								:data-testid="`cn-dashboard-page-date-chip-${item.widgetId}`"
+								:ariaLabel="dateChipName(dashboardRangeChipLabel)"
 								class="cn-dashboard-page__date-chip-trigger">
 								<template #icon>
 									<span class="cn-dashboard-page__date-chip" :title="dateChipTitle">
@@ -934,6 +944,7 @@
 								:forceMenu="true"
 								container="body"
 								:data-testid="`cn-dashboard-page-date-chip-${item.widgetId}`"
+								:ariaLabel="dateChipName(formatChartDateRange(item) || dashboardRangeChipLabel)"
 								class="cn-dashboard-page__date-chip-trigger">
 								<template #icon>
 									<span class="cn-dashboard-page__date-chip" :title="dateChipTitle">
@@ -1142,6 +1153,7 @@
 								:forceMenu="true"
 								container="body"
 								:data-testid="`cn-dashboard-page-date-chip-${item.widgetId}`"
+								:ariaLabel="dateChipName(dashboardRangeChipLabel)"
 								class="cn-dashboard-page__date-chip-trigger">
 								<template #icon>
 									<span class="cn-dashboard-page__date-chip" :title="dateChipTitle">
@@ -1390,6 +1402,7 @@ const CHART_PROP_KEYS = [
 	'barMax',
 	'barValueAtEnd',
 	'barListWide',
+	'barListAvatars',
 	'barListFilter',
 	'barListTotal',
 	'barNorm',
@@ -2268,7 +2281,9 @@ export default {
 		 * with an optional `visibleWhen` predicate. An entry with `href` is a
 		 * link button, never dispatched: an absolute `http(s)`, `mailto:`,
 		 * `tel:` or `//host/...` URL as written, an instance path (leading `/`) through
-		 * `generateUrl()`, in a new tab with `target: '_blank'`. Empty (the
+		 * `generateUrl()`, in a new tab with `target: '_blank'`. An entry with
+		 * `placement: "description"` ends the description line as a link
+		 * instead of drawing as a header button. Empty (the
 		 * default) renders nothing; the `#header-actions` slot still works
 		 * alongside it for bespoke buttons.
 		 *
@@ -2319,13 +2334,15 @@ export default {
 		 * writes null and seeds nothing. `type: 'quarter'` generates its
 		 * options: the current quarter first, then `count - 1` (default 7)
 		 * before it, valued `YYYY-Qn` and seeded with the current one;
-		 * `type: 'year'` does the same for years (default 5, valued `YYYY`). Empty
+		 * `type: 'year'` does the same for years (default 5, valued `YYYY`;
+		 * `ahead: n` offers the n coming years above them and still starts on
+		 * the current one). Empty
 		 * (the default) renders no controls and leaves the context untouched.
 		 * `control: 'none'` seeds its value like any page filter but draws no
 		 * control: a fixed period the widgets read and the description names
 		 * (`{filter.<key>}`).
 		 *
-		 * @type {Array<{key: string, label?: string, type?: string, control?: ('select'|'segmented'), placement?: ('row'|'description'), options?: Array<{value: (string|number), label: string}>, optionsFrom?: object, clearable?: boolean, placeholder?: string, default?: (string|number)}>}
+		 * @type {Array<{key: string, label?: string, type?: string, count?: number, ahead?: number, control?: ('select'|'segmented'), placement?: ('row'|'description'), options?: Array<{value: (string|number), label: string}>, optionsFrom?: object, clearable?: boolean, placeholder?: string, default?: (string|number)}>}
 		 */
 		pageFilters: {
 			type: Array,
@@ -2676,6 +2693,10 @@ export default {
 			fetchedDescription: '',
 			/** The `descriptionSource` read in flight or answered (a Promise of the body); null until asked. */
 			descriptionRead: null,
+			/** The filled url `descriptionRead` was asked with; '' until asked. */
+			descriptionReadUrl: '',
+			/** The filled url the shown `fetchedDescription` came from; '' until one arrived. */
+			descriptionShownUrl: '',
 			/**
 			 * This user's arranged layout, when `userLayout` is on.
 			 *
@@ -2926,7 +2947,23 @@ export default {
 			if (this.headerActionsOffViewport) {
 				return []
 			}
-			return this.resolvedHeaderActions
+			return this.resolvedHeaderActions.filter((entry) => entry?.placement !== 'description')
+		},
+
+		/**
+		 * The header actions with `placement: "description"`: drawn as links
+		 * at the end of the description line (DqSupervisionPlan "Categorieën
+		 * en capaciteit instellen"), not as header buttons. Off their
+		 * viewport they are Actions menu items like the others.
+		 *
+		 * @spec openspec/changes/supervision-plan-board-gaps/specs/supervision-plan-board-gaps/spec.md#requirement-a-header-action-can-end-the-description-line-as-a-link
+		 * @return {Array<object>}
+		 */
+		descriptionHeaderActions() {
+			if (this.headerActionsOffViewport) {
+				return []
+			}
+			return this.resolvedHeaderActions.filter((entry) => entry?.placement === 'description')
 		},
 
 		/**
@@ -3850,6 +3887,30 @@ export default {
 				config: this.appConfigRef,
 			}
 		},
+
+		/**
+		 * The `descriptionSource` url with the page's tokens filled
+		 * (`@workspace.<key>` from a page control, `@config.<key>`,
+		 * `@objectId`); '' when the page has no source, or while a workspace
+		 * value the url names is still empty (a page control that sets its
+		 * value after the page is created), so no half-built url is read.
+		 *
+		 * @spec openspec/changes/dashboard-description-follows-the-workspace/specs/dashboard-description-source/spec.md#requirement-a-description-source-follows-the-pages-workspace
+		 * @return {string} The url to read.
+		 */
+		descriptionSourceUrl() {
+			const source = this.descriptionSource
+			if (!source || typeof source.url !== 'string' || source.url === '') {
+				return ''
+			}
+			const workspace = this.workspaceContext || {}
+			const waiting = [...source.url.matchAll(/@(?:workspace|page)\.([A-Za-z0-9_]+)(\?)?/g)]
+				.some(([, key, optional]) => optional !== '?' && (workspace[key] === undefined || workspace[key] === null || workspace[key] === ''))
+			if (waiting) {
+				return ''
+			}
+			return interpolateUrlTokens(source.url, this.sectionContext)
+		},
 	},
 
 	watch: {
@@ -3879,6 +3940,31 @@ export default {
 			handler() {
 				this.evaluateWidgetConditions()
 			},
+		},
+
+		/**
+		 * A widget's `visibleWhen` endpoint may name the page's workspace
+		 * (`@workspace.<key>`), so a page control's choice re-asks it.
+		 */
+		workspaceContext: {
+			deep: true,
+			handler() {
+				this.evaluateWidgetConditions()
+			},
+		},
+
+		/**
+		 * A page control changed what the description's url names: read it
+		 * again for the new value.
+		 *
+		 * @spec openspec/changes/dashboard-description-follows-the-workspace/specs/dashboard-description-source/spec.md#requirement-a-description-source-follows-the-pages-workspace
+		 * @param {string} url The newly filled url.
+		 * @param {string} previous The url before.
+		 */
+		descriptionSourceUrl(url, previous) {
+			if (url !== previous && url !== '') {
+				this.refreshDescription()
+			}
 		},
 	},
 
@@ -4119,13 +4205,14 @@ export default {
 		 * @return {Promise<object>} The endpoint's answer body.
 		 */
 		readDescriptionSource() {
-			if (this.descriptionRead === null) {
+			const sourceUrl = this.descriptionSourceUrl
+			if (this.descriptionRead === null || this.descriptionReadUrl !== sourceUrl) {
+				this.descriptionReadUrl = sourceUrl
 				this.descriptionRead = (async () => {
 					const [{ default: axios }, { generateUrl }] = await Promise.all([
 						import('@nextcloud/axios'),
 						import('@nextcloud/router'),
 					])
-					const sourceUrl = this.descriptionSource.url
 					const url = /^https?:/.test(sourceUrl) ? sourceUrl : generateUrl(sourceUrl.replace(/^\/index\.php/, ''))
 					const { data } = await axios.get(url)
 					return data
@@ -4149,7 +4236,7 @@ export default {
 				return null
 			}
 			const bare = (path) => path.replace(/^\/index\.php/, '')
-			if (bare(source.url) !== bare(url)) {
+			if (bare(source.url) !== bare(url) && bare(this.descriptionSourceUrl) !== bare(url)) {
 				return null
 			}
 			return this.readDescriptionSource()
@@ -4178,14 +4265,23 @@ export default {
 			if (!source || typeof source.url !== 'string' || source.url === '') {
 				return
 			}
+			const url = this.descriptionSourceUrl
+			if (url === '') {
+				return
+			}
 			try {
 				const data = await this.readDescriptionSource()
 				const text = String(source.path || 'text').split('.').reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), data)
-				if (typeof text === 'string') {
+				if (typeof text === 'string' && url === this.descriptionSourceUrl) {
 					this.fetchedDescription = text
+					this.descriptionShownUrl = url
 				}
 			} catch {
-				// An unreadable answer keeps the manifest description.
+				// An unreadable answer keeps the manifest description, also
+				// in place of a description read for another workspace value.
+				if (this.descriptionShownUrl !== this.descriptionSourceUrl) {
+					this.fetchedDescription = ''
+				}
 			}
 		},
 
@@ -4365,6 +4461,17 @@ export default {
 			 * layout item descriptor.
 			 */
 			this.$emit('widget-request-feature', item)
+		},
+
+		/**
+		 * The date chip's accessible name: what it does plus the range it
+		 * shows, so a speech user can say the visible text (WCAG 2.5.3).
+		 *
+		 * @param {string} shown The range text the chip shows.
+		 * @return {string} For example `"Change date range: All"`.
+		 */
+		dateChipName(shown) {
+			return shown ? `${this.dateChipTitle}: ${shown}` : this.dateChipTitle
 		},
 
 		/**
@@ -5382,9 +5489,12 @@ export default {
 				&& !isWorkspaceCondition(this.widgetDisplayConfig(def).visibleWhen))
 			// Skip when the CONDITIONAL SET is unchanged: the deep `widgets`
 			// watch fires on any def edit, but only an added/removed/edited
-			// predicate warrants refetching every conditional endpoint.
+			// predicate warrants refetching every conditional endpoint. The
+			// predicate is signed with its page tokens filled, so a workspace
+			// change re-asks only the conditions whose url it changes.
+			const ctx = this.sectionContext
 			const signature = JSON.stringify(conditional
-				.map((def) => [def.id, this.widgetDisplayConfig(def).visibleWhen])
+				.map((def) => [def.id, interpolateUrlTokens(JSON.stringify(this.widgetDisplayConfig(def).visibleWhen), ctx)])
 				.sort((a, b) => String(a[0]).localeCompare(String(b[0]))))
 			if (signature === this.widgetEvalSignature && this.widgetConditionsSettled) {
 				return
@@ -5406,13 +5516,15 @@ export default {
 					// like a composition; next to a query it gates that query.
 					const needsApp = typeof cond.appInstalled === 'string' && cond.appInstalled !== ''
 					if (isComposition(cond) || (needsApp && !cond.endpoint && !cond.source && !cond.field)) {
-						outcome = { met: await evaluateVisibleWhen(cond), value: null }
+						outcome = { met: await evaluateVisibleWhen(cond, ctx), value: null }
 					} else if (needsApp && !isAppInstalled(cond.appInstalled)) {
 						outcome = { met: false, value: null }
 					} else {
 						const sink = {}
-						const value = await readVisibleWhenValue(cond, undefined, sink)
-						outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value), value }
+						// The page context fills `@workspace.<key>` / `@config.<key>` in the url,
+						// as the widget's own endpointSource does.
+						const value = await readVisibleWhenValue(cond, ctx, sink)
+						outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value, ctx), value }
 						if (sink.row) {
 							outcome.row = sink.row
 						}
@@ -6925,6 +7037,37 @@ export default {
 
 /* A select on the description line takes the width of its choice, not a
    form field's, and no margin of its own. */
+.cn-dashboard-page__description-actions {
+	display: inline-flex;
+	gap: 8px;
+}
+
+/* NcButton's variant rules outrank a parent selector, so the link look is forced. */
+.cn-dashboard-page__description-actions :deep(.button-vue) {
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	color: var(--color-primary-element) !important;
+	font-size: 14px;
+	font-weight: 600;
+	min-height: 0 !important;
+	padding: 0 !important;
+}
+
+.cn-dashboard-page__description-actions :deep(.button-vue__wrapper),
+.cn-dashboard-page__description-actions :deep(.button-vue__text) {
+	margin: 0;
+	padding: 0;
+}
+
+.cn-dashboard-page__description-actions :deep(.button-vue:hover) {
+	text-decoration: underline;
+}
+
+.cn-dashboard-page__description-actions :deep(.button-vue__icon) {
+	display: none;
+}
+
 .cn-dashboard-page__description-select {
 	min-width: 180px;
 	max-width: 280px;
@@ -7243,14 +7386,16 @@ export default {
 
 /* What a registry widget reports for its card header (`header` event): the
    note beside the link ("3 in total") and one action, as on a detail page. */
+/* The --cn-widget-count-* variables (a placement's styleConfig.cssVars) draw
+   the total as plain text instead of a chip; unset, the chip is unchanged. */
 .cn-dashboard-page__widget-count {
-	align-self: center;
-	padding: 1px 8px;
-	border-radius: 10px;
-	background: var(--color-background-dark);
-	color: var(--color-main-text);
-	font-size: 13px;
-	font-weight: 600;
+	align-self: var(--cn-widget-count-align, center);
+	padding: var(--cn-widget-count-padding, 1px 8px);
+	border-radius: var(--cn-widget-count-radius, 10px);
+	background: var(--cn-widget-count-background, var(--color-background-dark));
+	color: var(--cn-widget-count-color, var(--color-main-text));
+	font-size: var(--cn-widget-count-font-size, 13px);
+	font-weight: var(--cn-widget-count-font-weight, 600);
 }
 
 .cn-dashboard-page__widget-note {

@@ -39,6 +39,7 @@ Where a record stands in its ordered steps: "Step 4 of 5" and a row of small str
 | `currentField` | The record field holding the current step's id (default `status`). A reference object reads its `id`. |
 | `missedWhenSkipped` | A step before the current one that has no `dateField` value was skipped and reads as missed. `true` for every record, or a dot path into the steps response whose value turns it on (`caseType.stepProgress`), so the record's own type decides. |
 | `label` | `position` (default, "Step 4 of 5"), `name` (the current step's name), `both`, or `none`. Missed steps add "· 1 missed" to a visible label. |
+| `text` | A template with `{current}`, `{total}` and `{name}` that replaces the visible label, missed count included: `"stap {current} van {total}"` for the KVK case header line. On a detail page it goes through the page's translate function. The screen reader sentence is unchanged. |
 | `dots` | `false` drops the dots (a header line that only says the position). |
 
 A side status (`offPathField`) is left out unless the record is on it, as in the stages widget. A record on none of the steps shows a dash.

@@ -8,6 +8,8 @@
  * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-range-is-one-chip
  */
 
+import { dateTimeFormat, listFormat } from './intlCache.js'
+
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}(?:$|T)/
 
 /**
@@ -58,7 +60,7 @@ function asDate(value) {
  */
 function formatEnd(date, locale, options) {
 	try {
-		return new Intl.DateTimeFormat(locale, options).format(date)
+		return dateTimeFormat(locale, options).format(date)
 	} catch {
 		return date.toISOString().slice(0, 10)
 	}
@@ -120,7 +122,7 @@ export function listText(names, locale) {
 		return names.join(', ')
 	}
 	try {
-		return new Intl.ListFormat(locale, { type: 'conjunction' }).format(names)
+		return listFormat(locale, { type: 'conjunction' }).format(names)
 	} catch {
 		return names.join(', ')
 	}

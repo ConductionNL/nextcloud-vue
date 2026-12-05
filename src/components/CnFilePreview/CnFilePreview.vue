@@ -70,6 +70,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { fileContentUrl, previewKindOf } from '../../composables/useFileOpener.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { parseDelimited } from '../../utils/parseDelimited.js'
 import { userLocale } from '../../utils/userLocale.js'
@@ -237,6 +238,7 @@ export default {
 					credentials: 'same-origin',
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					throw new Error(`HTTP ${response.status}`)
 				}
 				const full = await response.text()

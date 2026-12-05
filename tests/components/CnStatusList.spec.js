@@ -79,4 +79,16 @@ describe('CnStatusList', () => {
 		expect(failed.get('[data-testid="cn-status-list-error"]').text()).toBe('Could not load')
 		expect(failed.find('[data-testid="cn-status-list-item"]').exists()).toBe(false)
 	})
+
+	it('waits in bones the shape of its items, not a spinner', async () => {
+		const wrapper = mountList({ items: [], loading: true })
+		const loading = wrapper.get('[data-testid="cn-status-list-loading"]')
+		expect(loading.findAll('.cn-status-list__item--bone')).toHaveLength(3)
+		expect(loading.findAll('.cn-status-list__bone--pill')).toHaveLength(3)
+		expect(loading.get('ul').attributes('aria-hidden')).toBe('true')
+		expect(loading.get('.hidden-visually').text()).toBe('Loading…')
+		expect(wrapper.html()).not.toMatch(/loading-icon/i)
+		await wrapper.setProps({ items: ITEMS, loading: false })
+		expect(wrapper.find('[data-testid="cn-status-list-loading"]').exists()).toBe(false)
+	})
 })

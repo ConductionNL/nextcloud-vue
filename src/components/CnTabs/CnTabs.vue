@@ -1,7 +1,8 @@
 <template>
-	<div class="cn-tabs" :class="[{ 'cn-tabs--card': card, 'cn-tabs--segmented': variant === 'segmented', 'cn-tabs--underline': variant === 'underline', 'cn-tabs--board': boardStrip }, boardClass]">
+	<div class="cn-tabs" :class="[{ 'cn-tabs--card': card, 'cn-tabs--segmented': variant === 'segmented', 'cn-tabs--underline': variant === 'underline', 'cn-tabs--board': boardStrip, 'cn-tabs--fit': fitting }, boardClass]">
 		<div class="cn-tabs__bar">
 			<div
+				ref="strip"
 				class="cn-tabs__strip"
 				:class="{ 'cn-tabs__strip--more-start': moreStart, 'cn-tabs__strip--more-end': moreEnd }">
 				<div
@@ -14,7 +15,7 @@
 					@wheel="onNavWheel"
 					@scroll="measureOverflow">
 					<button
-						v-for="tab in visibleTabs"
+						v-for="tab in stripTabs"
 						:id="tab.tabId"
 						:key="tab.uid"
 						ref="navButtons"
@@ -40,6 +41,38 @@
 								class="hidden-visually"
 								data-testid="cn-tabs-count-label">{{ tab.countLabel }}</span>
 					</button>
+					<!-- The last tab when not every tab fits: "More", or the hidden
+					     section it was given. A real tab, so the arrow keys reach
+					     it; its chevron (and Enter on "More") opens the menu. -->
+					<button
+						v-if="fitMenuShown"
+						:id="moreCarried ? moreCarried.tabId : moreTabId"
+						ref="moreTab"
+						type="button"
+						role="tab"
+						class="cn-tabs__nav-item cn-tabs__nav-item--more"
+						:class="{ 'cn-tabs__nav-item--active': moreIsOpen }"
+						:aria-selected="moreIsOpen ? 'true' : 'false'"
+						:aria-controls="moreCarried ? moreCarried.panelId : null"
+						aria-haspopup="menu"
+						:aria-expanded="fitMenuOpen ? 'true' : 'false'"
+						:tabindex="moreIsOpen ? 0 : -1"
+						data-testid="cn-tabs-fit-more"
+						@click="onMoreClick">
+						<template v-if="moreCarried">
+							<component :is="moreCarried.titleRender" /> <span
+								v-if="hasCount(moreCarried)"
+								class="cn-tabs__count"
+								data-testid="cn-tabs-count">{{ moreCarried.count }}</span>
+						</template>
+						<template v-else>
+							{{ moreLabel }}
+						</template>
+						<span
+							class="cn-tabs__more-chevron"
+							data-testid="cn-tabs-fit-more-chevron"
+							@click.stop="toggleFitMenu"><ChevronDown :size="16" /></span>
+					</button>
 				</div>
 				<!-- Mouse-only affordances: keyboard users already have the arrow
 				     keys, and the tabs themselves stay in the accessibility tree. -->
@@ -61,6 +94,31 @@
 					@click="scrollStrip(1)">
 					<ChevronRight :size="20" />
 				</button>
+				<!-- The hidden sections' menu, under the "More" tab. Fixed, so a
+				     card that clips its overflow does not cut it off. -->
+				<ul
+					v-if="fitMenuOpen && fitMenuTabs.length > 0"
+					ref="fitMenu"
+					role="menu"
+					class="cn-tabs__fit-menu"
+					:aria-labelledby="moreCarried ? moreCarried.tabId : moreTabId"
+					:style="fitMenuStyle"
+					data-testid="cn-tabs-fit-menu"
+					@keydown="onFitMenuKeydown">
+					<li v-for="tab in fitMenuTabs" :key="tab.uid" role="none">
+						<button
+							type="button"
+							role="menuitem"
+							class="cn-tabs__fit-menu-item"
+							:disabled="tab.disabled || null"
+							tabindex="-1"
+							data-testid="cn-tabs-fit-more-item"
+							@click="onFitPick(tab)">
+							<span class="cn-tabs__fit-menu-label">{{ tab.label }}</span>
+							<span v-if="hasCount(tab)" class="cn-tabs__count">{{ tab.count }}</span>
+						</button>
+					</li>
+				</ul>
 			</div>
 			<!-- The tabs that did not make the strip. OUTSIDE the tablist, like
 			     `#nav-end`: a menu button nested in it would be announced as
@@ -282,6 +340,20 @@ export default defineComponent({
 			default: false,
 		},
 
+		/**
+		 * In the board look, keep a `line` strip on one row: the tabs that do
+		 * not fit its width are hidden under a last tab, "More", that opens a
+		 * menu of them. A section picked there opens and the last tab takes its
+		 * name and count; it keeps that name, closed, when another tab opens.
+		 * The visible tabs never move. `false` lets the strip wrap as before.
+		 *
+		 * @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
+		 */
+		fitWidth: {
+			type: Boolean,
+			default: true,
+		},
+
 		/** Name of the menu that lists the `overflow` tabs. */
 		moreLabel: {
 			type: String,
@@ -473,6 +545,313 @@ export default defineComponent({
 
 		const moreAriaLabel = computed(() => t('nextcloud-vue', 'More tabs'))
 
+		// Fit to the width (board look). Tab widths are measured while every
+		// tab is drawn and kept per tab, so a resize or a pick only re-lays out.
+		const fitting = computed(() => boardStrip.value && props.fitWidth)
+		const strip = ref(null)
+		const moreTab = ref(null)
+		const fitMenu = ref(null)
+		const measureAll = ref(false)
+		const availWidth = ref(0)
+		const widthsVersion = ref(0)
+		const moreWidth = ref(80)
+		const chevronWidth = ref(24)
+		const fitMenuOpen = ref(false)
+		const fitMenuStyle = ref({})
+		// The hidden section the last tab was given; it keeps it, closed, when
+		// another tab is opened, and reads "More" again only on a fresh page.
+		const carriedUid = ref(null)
+		const tabWidths = new Map()
+		const moreTabId = `cn-tabs-more-${Math.random().toString(36).slice(2, 10)}`
+		let navGap = 4
+		const BOLD_ALLOWANCE = 1.08
+
+		/**
+		 * Which tabs stay in the strip and which are hidden under the last
+		 * tab. The last tab is given room for its widest possible label, so
+		 * the visible tabs do not move when a hidden section is picked. Null
+		 * while every tab fits or the tabs are being measured.
+		 *
+		 * @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
+		 */
+		const fitLayout = computed(() => {
+			if (!fitting.value || measureAll.value || widthsVersion.value === 0) {
+				return null
+			}
+			const list = visibleTabs.value
+			const avail = availWidth.value
+			if (avail <= 0 || list.some((tab) => !tabWidths.has(tab.uid))) {
+				return null
+			}
+			const total = list.reduce((sum, tab) => sum + tabWidths.get(tab.uid), 0) + navGap * Math.max(0, list.length - 1)
+			if (total <= avail + 0.5) {
+				return null
+			}
+			// Widths are measured with most tabs closed; the open tab is bold
+			// and wider, so each is budgeted at its bold width.
+			const width = (tab) => tabWidths.get(tab.uid) * BOLD_ALLOWANCE
+			let used = 0
+			const prefix = [0]
+			for (const tab of list) {
+				used += width(tab) + navGap
+				prefix.push(used)
+			}
+			for (let kept = list.length - 1; kept >= 0; kept--) {
+				const hidden = list.slice(kept)
+				const reserve = Math.max(moreWidth.value, ...hidden.map((tab) => width(tab) + chevronWidth.value))
+				if (prefix[kept] + reserve <= avail + 0.5) {
+					return { strip: list.slice(0, kept), hidden }
+				}
+			}
+			return { strip: [], hidden: list }
+		})
+
+		/** The tabs drawn in the strip before the last tab. */
+		const stripTabs = computed(() => (fitLayout.value ? fitLayout.value.strip : visibleTabs.value))
+		/** Whether the last ("More") tab is drawn. */
+		const fitMenuShown = computed(() => fitLayout.value !== null)
+		/** The hidden section the last tab carries, or null for "More". */
+		const moreCarried = computed(() => (fitLayout.value ? fitLayout.value.hidden.find((tab) => tab.uid === carriedUid.value) || null : null))
+		/** Whether the last tab is the open one. */
+		const moreIsOpen = computed(() => moreCarried.value !== null && moreCarried.value.uid === activeUid.value)
+		/** The hidden sections listed in the menu: all but the one the last tab carries. */
+		const fitMenuTabs = computed(() => (fitLayout.value ? fitLayout.value.hidden.filter((tab) => tab !== moreCarried.value) : []))
+
+		// A hidden section that is opened (a default, `active`, or picked) is
+		// the one the last tab carries.
+		watch(
+			() => [fitLayout.value ? fitLayout.value.hidden.map((tab) => tab.uid).join(',') : '', activeUid.value],
+			() => {
+				if (fitLayout.value && fitLayout.value.hidden.some((tab) => tab.uid === activeUid.value)) {
+					carriedUid.value = activeUid.value
+				}
+			},
+			{ immediate: true },
+		)
+
+		/**
+		 * Read the strip's width and, while every tab is drawn, each tab's.
+		 *
+		 * @return {void}
+		 */
+		function measureFit() {
+			if (!fitting.value || !strip.value || !nav.value) {
+				return
+			}
+			availWidth.value = strip.value.clientWidth
+			const gap = parseFloat(getComputedStyle(nav.value).columnGap)
+			navGap = Number.isFinite(gap) ? gap : 4
+			if (fitLayout.value === null) {
+				const buttons = nav.value.querySelectorAll('[role="tab"]')
+				stripTabs.value.forEach((tab, index) => {
+					if (buttons[index]) {
+						tabWidths.set(tab.uid, buttons[index].getBoundingClientRect().width)
+					}
+				})
+				widthsVersion.value++
+			}
+			measureMoreTab()
+		}
+
+		/**
+		 * Read the last tab once drawn: its width as "More", and what its
+		 * chevron adds to a carried section's label.
+		 *
+		 * @return {void}
+		 */
+		function measureMoreTab() {
+			const element = moreTab.value
+			if (!element) {
+				return
+			}
+			const chevron = element.querySelector('.cn-tabs__more-chevron')
+			if (chevron) {
+				const margin = parseFloat(getComputedStyle(chevron).marginInlineStart) || 0
+				const extra = chevron.getBoundingClientRect().width + margin
+				if (extra > 0 && Math.abs(extra - chevronWidth.value) > 1) {
+					chevronWidth.value = extra
+				}
+			}
+			const width = element.getBoundingClientRect().width
+			if (moreCarried.value === null && width > 0 && Math.abs(width - moreWidth.value) > 1) {
+				moreWidth.value = width
+			}
+		}
+
+		/**
+		 * Draw every tab once and measure them again, after a tab was added or
+		 * removed or its title or count changed.
+		 *
+		 * @return {void}
+		 */
+		function remeasureFit() {
+			if (!fitting.value) {
+				return
+			}
+			fitMenuOpen.value = false
+			measureAll.value = true
+			nextTick(() => {
+				measureFit()
+				measureAll.value = false
+			})
+		}
+
+		watch(
+			() => visibleTabs.value.map((tab) => `${tab.uid}:${tab.label}:${tab.count}:${tab.disabled}`).join('|'),
+			remeasureFit,
+			{ flush: 'post' },
+		)
+		watch(fitting, remeasureFit, { flush: 'post' })
+
+		/**
+		 * Focus the last tab.
+		 *
+		 * @return {void}
+		 */
+		function focusMoreTab() {
+			if (moreTab.value && typeof moreTab.value.focus === 'function') {
+				moreTab.value.focus()
+			}
+		}
+
+		/**
+		 * Open the hidden sections' menu under the last tab, left-aligned with
+		 * it, and focus its first item.
+		 *
+		 * @return {void}
+		 */
+		function openFitMenu() {
+			if (!moreTab.value || fitMenuTabs.value.length === 0) {
+				return
+			}
+			const rect = moreTab.value.getBoundingClientRect()
+			fitMenuStyle.value = { top: `${Math.round(rect.bottom + 4)}px`, left: `${Math.round(rect.left)}px` }
+			fitMenuOpen.value = true
+			nextTick(() => moveFitMenuFocus(0))
+		}
+
+		/**
+		 * Close the menu, optionally handing focus back to the last tab.
+		 *
+		 * @param {boolean} refocus Whether to focus the last tab.
+		 *
+		 * @return {void}
+		 */
+		function closeFitMenu(refocus) {
+			fitMenuOpen.value = false
+			if (refocus) {
+				focusMoreTab()
+			}
+		}
+
+		/**
+		 * Open or close the menu from the chevron.
+		 *
+		 * @return {void}
+		 */
+		function toggleFitMenu() {
+			if (fitMenuOpen.value) {
+				closeFitMenu(true)
+			} else {
+				openFitMenu()
+			}
+		}
+
+		/**
+		 * The last tab activated: a carried section that is closed opens, so
+		 * it stays one click away; "More", or the open section, opens the menu.
+		 *
+		 * @return {void}
+		 */
+		function onMoreClick() {
+			if (moreCarried.value && !moreIsOpen.value) {
+				moreCarried.value.onActivate()
+				return
+			}
+			toggleFitMenu()
+		}
+
+		/**
+		 * Pick a hidden section: it opens, and the last tab carries it.
+		 *
+		 * @param {object} tab Child descriptor.
+		 *
+		 * @return {void}
+		 */
+		function onFitPick(tab) {
+			if (tab.disabled) {
+				return
+			}
+			carriedUid.value = tab.uid
+			tab.onActivate()
+			closeFitMenu(true)
+		}
+
+		/**
+		 * Move focus to a menu item by index, wrapping.
+		 *
+		 * @param {number} index Target index.
+		 *
+		 * @return {void}
+		 */
+		function moveFitMenuFocus(index) {
+			const items = fitMenu.value ? [...fitMenu.value.querySelectorAll('[role="menuitem"]:not([disabled])')] : []
+			if (items.length === 0) {
+				return
+			}
+			items[((index % items.length) + items.length) % items.length].focus()
+		}
+
+		/**
+		 * Up/Down/Home/End inside the menu; Escape closes it onto the last tab;
+		 * Tab closes it.
+		 *
+		 * @param {KeyboardEvent} event The keydown event.
+		 *
+		 * @return {void}
+		 */
+		function onFitMenuKeydown(event) {
+			const items = [...fitMenu.value.querySelectorAll('[role="menuitem"]:not([disabled])')]
+			const current = items.indexOf(event.target)
+			if (event.key === 'ArrowDown') {
+				event.preventDefault()
+				moveFitMenuFocus(current + 1)
+			} else if (event.key === 'ArrowUp') {
+				event.preventDefault()
+				moveFitMenuFocus(current - 1)
+			} else if (event.key === 'Home') {
+				event.preventDefault()
+				moveFitMenuFocus(0)
+			} else if (event.key === 'End') {
+				event.preventDefault()
+				moveFitMenuFocus(items.length - 1)
+			} else if (event.key === 'Escape') {
+				event.preventDefault()
+				event.stopPropagation()
+				closeFitMenu(true)
+			} else if (event.key === 'Tab') {
+				closeFitMenu(false)
+			}
+		}
+
+		/**
+		 * Close the menu on a press outside it and the last tab.
+		 *
+		 * @param {Event} event The pointer event.
+		 *
+		 * @return {void}
+		 */
+		function onDocumentPointer(event) {
+			if (!fitMenuOpen.value) {
+				return
+			}
+			const target = event.target
+			if (fitMenu.value?.contains(target) || moreTab.value?.contains(target)) {
+				return
+			}
+			closeFitMenu(false)
+		}
+
 		/**
 		 * Move the selection and DOM focus to a tab by index, skipping disabled
 		 * ones. Focus has to move with the selection: in the WAI-ARIA tabs
@@ -486,13 +865,13 @@ export default defineComponent({
 		function focusTab(index) {
 			// The strip's own tabs only: the arrow keys walk what is drawn, and
 			// the "More" menu has its own keyboard handling.
-			const enabled = visibleTabs.value.filter((tab) => !tab.disabled)
+			const enabled = stripTabs.value.filter((tab) => !tab.disabled)
 			if (enabled.length === 0) {
 				return
 			}
 			const wrapped = ((index % enabled.length) + enabled.length) % enabled.length
 			const target = enabled[wrapped]
-			const position = visibleTabs.value.indexOf(target)
+			const position = stripTabs.value.indexOf(target)
 			select(target.uid)
 			const button = navButtons.value?.[position]
 			if (button && typeof button.focus === 'function') {
@@ -508,8 +887,16 @@ export default defineComponent({
 		 * @return {void}
 		 */
 		function onNavKeydown(event) {
-			const enabled = visibleTabs.value.filter((tab) => !tab.disabled)
-			const current = enabled.findIndex((tab) => tab.uid === activeUid.value)
+			const onMore = moreTab.value !== null && event.target === moreTab.value
+			if (onMore && event.key === 'ArrowDown') {
+				event.preventDefault()
+				openFitMenu()
+				return
+			}
+			const enabled = stripTabs.value.filter((tab) => !tab.disabled)
+			// The last ("More") tab is the walk's final stop.
+			const count = enabled.length + (fitMenuShown.value ? 1 : 0)
+			const current = onMore ? enabled.length : enabled.findIndex((tab) => tab.uid === activeUid.value)
 			let next = null
 
 			if (event.key === 'ArrowRight') {
@@ -519,14 +906,22 @@ export default defineComponent({
 			} else if (event.key === 'Home') {
 				next = 0
 			} else if (event.key === 'End') {
-				next = enabled.length - 1
+				next = count - 1
 			}
 
-			if (next === null) {
+			if (next === null || count === 0) {
 				return
 			}
 			event.preventDefault()
-			focusTab(next)
+			const wrapped = ((next % count) + count) % count
+			if (fitMenuShown.value && wrapped === enabled.length) {
+				if (moreCarried.value) {
+					select(moreCarried.value.uid)
+				}
+				focusMoreTab()
+				return
+			}
+			focusTab(wrapped)
 		}
 
 		/**
@@ -570,22 +965,48 @@ export default defineComponent({
 		}
 
 		let resizeObserver = null
+		let fitObserver = null
 
 		onMounted(() => {
 			measureOverflow()
+			measureFit()
+			if (typeof document !== 'undefined') {
+				document.addEventListener('mousedown', onDocumentPointer, true)
+			}
+			if (typeof document !== 'undefined' && document.fonts?.ready) {
+				// Widths taken before the web font loaded are too narrow.
+				document.fonts.ready.then(remeasureFit).catch(() => {})
+			}
 			if (typeof ResizeObserver === 'undefined' || !nav.value) {
 				return
 			}
 			resizeObserver = new ResizeObserver(measureOverflow)
 			resizeObserver.observe(nav.value)
+			if (strip.value) {
+				fitObserver = new ResizeObserver(() => {
+					if (fitting.value && strip.value) {
+						availWidth.value = strip.value.clientWidth
+						fitMenuOpen.value = false
+					}
+				})
+				fitObserver.observe(strip.value)
+			}
 		})
 
 		// A title change or a tab added can tip the strip into overflowing without resizing it.
-		onUpdated(measureOverflow)
+		onUpdated(() => {
+			measureOverflow()
+			measureMoreTab()
+		})
 
 		onBeforeUnmount(() => {
 			resizeObserver?.disconnect()
 			resizeObserver = null
+			fitObserver?.disconnect()
+			fitObserver = null
+			if (typeof document !== 'undefined') {
+				document.removeEventListener('mousedown', onDocumentPointer, true)
+			}
 		})
 
 		/**
@@ -627,6 +1048,22 @@ export default defineComponent({
 			tabs,
 			visibleTabs,
 			overflowTabs,
+			fitting,
+			strip,
+			moreTab,
+			fitMenu,
+			moreTabId,
+			stripTabs,
+			fitMenuShown,
+			fitMenuTabs,
+			fitMenuOpen,
+			fitMenuStyle,
+			moreCarried,
+			moreIsOpen,
+			onMoreClick,
+			toggleFitMenu,
+			onFitPick,
+			onFitMenuKeydown,
 			hasCount,
 			overflowLabel,
 			onOverflowPick,
@@ -820,7 +1257,7 @@ export default defineComponent({
 	   drawn with it has no visible edge against its own fill. */
 	border: 1px solid var(--color-border-dark);
 	border-bottom: none;
-	border-radius: var(--border-radius-large, 8px) var(--border-radius-large, 8px) 0 0;
+	border-radius: var(--cn-tab-radius, var(--border-radius-large, 8px)) var(--cn-tab-radius, var(--border-radius-large, 8px)) 0 0;
 	/* Full-contrast label, not `--color-text-maxcontrast`. On the old
 	   transparent strip maxcontrast sat on white at 5.3:1; on this darker
 	   surface the same pair measures 4.55:1, which clears WCAG AA by 0.05 and
@@ -917,13 +1354,13 @@ export default defineComponent({
 	gap: 4px;
 	margin-bottom: 0;
 	padding: 4px;
-	border-radius: var(--border-radius-container, var(--border-radius-large, 10px));
+	border-radius: var(--cn-tab-radius, var(--border-radius-container, var(--border-radius-large, 10px)));
 	background-color: var(--color-background-dark);
 }
 
 .cn-tabs--segmented .cn-tabs__nav-item {
 	border: 1px solid transparent;
-	border-radius: var(--border-radius-element, var(--border-radius-large, 8px));
+	border-radius: var(--cn-tab-radius, var(--border-radius-element, var(--border-radius-large, 8px)));
 	background-color: transparent;
 	font-weight: 600;
 	padding: 6px 16px;

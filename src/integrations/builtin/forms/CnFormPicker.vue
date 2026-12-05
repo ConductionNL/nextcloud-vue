@@ -133,6 +133,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ClipboardText from 'vue-material-design-icons/ClipboardText.vue'
+import { discardResponseBody } from '../../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../../utils/index.js'
 
 /**
@@ -315,6 +316,7 @@ export default {
 				const url = `${this.apiBase}/integrations/forms/available?objectUuid=${encodeURIComponent(this.objectId)}`
 				const response = await fetch(prefixUrl(url), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					this.error = `${response.status} ${response.statusText}`
 					this.forms = []
 					return

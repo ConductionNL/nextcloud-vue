@@ -49,7 +49,7 @@ function mountPage(props = {}) {
 			...props,
 		},
 		global: {
-			stubs: { CnFollowToggle: { props: ['watcherCount'], template: '<i class="follow" :data-count="watcherCount" />' }, CnPresenceAvatars: { props: ['present'], template: '<b class="avatars" :data-n="present.length" />' } },
+			stubs: { CnFollowToggle: { props: ['watcherCount'], template: '<i class="follow" :data-count="watcherCount" />' }, CnPresenceAvatars: { props: ['present', 'showLabel'], template: '<b class="avatars" :data-n="present.length" :data-label="String(showLabel)" />' } },
 			mocks: { $route: { params: {}, query: {} }, $router: { push: jest.fn() } },
 		},
 	})
@@ -68,6 +68,8 @@ describe('CnDetailPage follow row: who else is looking', () => {
 		const row = w.find('[data-testid="cn-detail-page-header-row3"]')
 		expect(row.find('[data-testid="cn-detail-page-presence"]').text()).toContain('Anouk Bakker is also looking at this record now')
 		expect(row.find('.avatars').attributes('data-n')).toBe('1')
+		// The sentence beside the faces says who it is; the faces add no second, English one.
+		expect(row.find('.avatars').attributes('data-label')).toBe('false')
 		expect(row.html().indexOf('cn-detail-page-presence')).toBeLessThan(row.html().indexOf('class="follow"'))
 	})
 

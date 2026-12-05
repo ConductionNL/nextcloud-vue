@@ -17,6 +17,20 @@ SPDX-License-Identifier: EUPL-1.2
 				<span class="cn-widget-placeholder__line cn-widget-placeholder__line--short" />
 			</div>
 		</template>
+		<!-- The row variants mirror a list's lead column: a date, a coloured mark or a time. -->
+		<template v-else-if="normalizedShape === 'dated' || normalizedShape === 'marked'">
+			<div v-for="n in items" :key="n" class="cn-widget-placeholder__row">
+				<span :class="normalizedShape === 'dated' ? 'cn-widget-placeholder__date' : 'cn-widget-placeholder__mark'" />
+				<span class="cn-widget-placeholder__line" />
+				<span class="cn-widget-placeholder__line cn-widget-placeholder__line--short" />
+			</div>
+		</template>
+		<template v-else-if="normalizedShape === 'timed'">
+			<div v-for="n in items" :key="n" class="cn-widget-placeholder__row">
+				<span class="cn-widget-placeholder__time" />
+				<span class="cn-widget-placeholder__line" />
+			</div>
+		</template>
 		<template v-else-if="normalizedShape === 'lines'">
 			<span
 				v-for="n in items"
@@ -126,6 +140,9 @@ export function placeholderCapacity(shape, width, height, tileSize = TILE_SIZE) 
 	const fit = (space, size) => Math.max(1, Math.floor((space + GAP) / (size + GAP)))
 	switch (shape) {
 		case 'rows':
+		case 'dated':
+		case 'marked':
+		case 'timed':
 			return Math.max(1, Math.floor((height + GAP) / ROW_PITCH))
 		case 'lines':
 			return Math.max(1, Math.floor((height + GAP) / LINE_PITCH))
@@ -153,7 +170,7 @@ export default {
 	name: 'CnWidgetPlaceholder',
 
 	props: {
-		/** The shape: `rows`, `lines`, `block`, `tiles`, `counter` or `heading` (renders nothing). */
+		/** The shape: `rows`, `dated`, `marked`, `timed` (rows led by a date, a coloured mark or a time), `lines`, `block`, `tiles`, `counter` or `heading` (renders nothing). */
 		shape: {
 			type: String,
 			default: 'rows',

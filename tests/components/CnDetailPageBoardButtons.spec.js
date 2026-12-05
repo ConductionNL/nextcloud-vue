@@ -100,6 +100,12 @@ describe('CnDetailPage: the board header buttons', () => {
 		expect(wrapper.vm.menuHeaderActions.map((entry) => entry.id)).not.toContain('cn-detail-page-edit')
 	})
 
+	it('moves Edit into the menu in the board look when editInMenu is set', async () => {
+		const wrapper = await mountPage({ editInMenu: true })
+		expect(wrapper.find('[data-testid="cn-detail-page-edit"]').exists()).toBe(false)
+		expect(wrapper.vm.menuHeaderActions.map((entry) => entry.id)).toContain('cn-detail-page-edit')
+	})
+
 	it('renders no primary button when the next-step card shows, and the card holds it', async () => {
 		const wrapper = await mountPage({
 			primaryAction: { label: 'Continue' },
@@ -115,5 +121,41 @@ describe('CnDetailPage: the board header buttons', () => {
 		expect(menu.props('actionsMenuLabel')).toBe('Actions')
 		expect(menu.props('variant')).toBe('')
 		expect(menu.props('trailingChevron')).toBe(false)
+	})
+})
+
+describe('CnDetailPage: a quick action button takes its action\'s variant', () => {
+	it('draws primary, outline and plain quick actions as their actions ask', async () => {
+		const wrapper = await mountPage({
+			showEditAction: false,
+			headerActions: [
+				{ id: 'extract', type: 'open-modal', label: 'Extract', target: 'X' },
+				{ id: 'change', type: 'open-modal', label: 'Report a change', target: 'X', variant: 'outline' },
+				{ id: 'new-case', type: 'open-modal', label: 'New case', target: 'X', variant: 'primary' },
+			],
+			quickActions: ['extract', 'change', 'new-case'],
+		})
+		const button = (id) => wrapper.find(`[data-testid="cn-detail-page-quick-${id}"]`)
+		expect(button('extract').attributes('variant')).toBe('secondary')
+		expect(button('extract').classes()).not.toContain('cn-button--outline')
+		expect(button('change').attributes('variant')).toBe('secondary')
+		expect(button('change').classes()).toContain('cn-button--outline')
+		expect(button('new-case').attributes('variant')).toBe('primary')
+		// The declared order stays: the primary closes the row, as kvk/DqCompany draws it.
+		expect(order(wrapper)).toEqual([
+			'cn-detail-page-quick-extract',
+			'cn-detail-page-quick-change',
+			'cn-detail-page-quick-new-case',
+			'buildiq',
+			'cn-detail-page-actions',
+		])
+	})
+
+	it('falls back to secondary for an unknown variant', async () => {
+		const wrapper = await mountPage({
+			headerActions: [{ id: 'odd', type: 'open-modal', label: 'Odd', target: 'X', variant: 'sparkly' }],
+			quickActions: ['odd'],
+		})
+		expect(wrapper.find('[data-testid="cn-detail-page-quick-odd"]').attributes('variant')).toBe('secondary')
 	})
 })

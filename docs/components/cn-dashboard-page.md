@@ -50,6 +50,10 @@ const WIDGETS = [{
 
 Forwarded `props` keys (everything else is ignored): `chartKind` (→ `type`), `series`, `categories`, `labels`, `options`, `colors`, `toolbar`, `legend`, `height`, `width`, `unavailableLabel`.
 
+### An integration from a leaf built on another Vue major
+
+An `integration` widget whose provider is registered with `renderMode: 'mount'` renders through a [CnLeafMountHost](./cn-leaf-mount-host.md) instead of the provider's SFC. The dashboard calls `mount(el, props)` with `{ register, schema, objectId, surface, integrationContext }` (surface `app-dashboard` or `user-dashboard`) when the widget enters the grid, and `unmount(el)` when it is removed or the page is torn down. A throwing `mount` shows an inline error in that widget only. See the [integration registry guide](../integrations/registry.md#two-render-modes).
+
 ## Usage
 
 ```vue
@@ -130,7 +134,7 @@ const { widgets, layout, loading, onLayoutChange } = useDashboardView({
 | `doneLabel` | String | `'Done'` | Label for the done button |
 | `emptyLabel` | String | `'No widgets configured'` | Empty state message |
 | `unavailableLabel` | String | `'Widget not available'` | Fallback for unknown widget IDs |
-| `headerActions` | Array | `[]` | Declarative header actions (manifest `config.headerActions`) rendered as buttons through `CnActionButtons`. An entry with `href` is a link button, never dispatched: an absolute `http(s)`, `mailto:`, `tel:` or `//host/...` URL as written, an instance path through `generateUrl()`, in a new tab with `target: "_blank"`. On a dashboard the `href` may carry `@workspace.<key>` tokens, filled URL-encoded from the page filters, so a download asks for what the page shows (`/apps/dossiq/api/report?format=csv&from=@workspace.dateFrom`) — see [CnIndexPage](./cn-index-page.md#header-actions-that-are-links-href). |
+| `headerActions` | Array | `[]` | Declarative header actions (manifest `config.headerActions`) rendered as buttons through `CnActionButtons`. An entry with `href` is a link button, never dispatched: an absolute `http(s)`, `mailto:`, `tel:` or `//host/...` URL as written, an instance path through `generateUrl()`, in a new tab with `target: "_blank"`. On a dashboard the `href` may carry `@workspace.<key>` tokens, filled URL-encoded from the page filters, so a download asks for what the page shows (`/apps/dossiq/api/report?format=csv&from=@workspace.dateFrom`) — see [CnIndexPage](./cn-index-page.md#header-actions-that-are-links-href). An entry with `placement: "description"` ends the description line as a link, after a middle dot, instead of drawing as a header button (DqSupervisionPlan: "… · [Jaar \| Kwartaal] · Categorieën en capaciteit instellen"); its `visibleWhen` still applies. |
 | `headerActionsViewport` | String | `''` | `"wide"` keeps the header actions and the buildiq square off a phone (under 640px, the breakpoint a widget's `viewport` uses), `"narrow"` off a wider window. Empty draws them everywhere. Off their viewport the header actions, and Arrange page, are items of the page's Actions menu (when it draws one), and the auto-refresh button stays off when that menu has Refresh: PqMobiel's My work header holds the title and one Actions button. |
 | `dateRange` | Object | `null` | Optional date-range header descriptor — see [Date-range header](#date-range-header) |
 | `pageFilters` | Array | `[]` | Optional page-level filter controls rendered in the header — see [Page filters](#page-filters). Each entry `\{ key, label?, type?: 'select', options: [\{ value, label \}], default? \}`. The selection is written into the reactive workspace context, so widgets can read it via a `@page.<key>` / `@workspace.<key>` token. |
@@ -389,7 +393,7 @@ A filter can read its options instead of listing them, as the case-type filter o
 { "key": "quarter", "label": "Quarter", "type": "quarter", "count": 8 }
 ```
 
-The filter generates its own options: the current quarter first, then the `count - 1` quarters before it (default 8 in all). Each is valued `YYYY-Qn`, the form a quarterly report endpoint reads, and labelled "Q2 2026". The current quarter is seeded on mount, so a widget reading `@workspace.quarter` has a value on its first read. `type: "year"` does the same for years: the current year first, `count` years in all (default 5), valued `YYYY`.
+The filter generates its own options: the current quarter first, then the `count - 1` quarters before it (default 8 in all). Each is valued `YYYY-Qn`, the form a quarterly report endpoint reads, and labelled "Q2 2026". The current quarter is seeded on mount, so a widget reading `@workspace.quarter` has a value on its first read. `type: "year"` does the same for years: the current year first, `count` years in all (default 5), valued `YYYY`. `ahead: n` puts the n coming years above the current one (a supervision plan is drawn up for next year in the autumn); the filter still starts on the current year.
 
 ## Built-in page-level Actions menu
 
@@ -511,6 +515,17 @@ The `appConfig` prop is a page-level config map exposed to declarative widget / 
 ```
 
 A manifest renderer typically seeds `appConfig` from `loadState(appId, 'config', {})`. `@config.<key>` also interpolates into an endpoint source's URL / params and into OpenRegister filter values. It is **backwards-compatible**: a literal `"EUR"` still works, and a required `@config.<key>` that is unset falls back to the format's default (`EUR` for currency, empty for prefix/suffix) rather than rendering the raw token. A trailing `?` marks the token optional (dropped from filters when unset). The page merges its own `appConfig` over a config an ancestor provides on `cnAppConfig` (an app root's settings), key by key, so an app can provide its settings once. A registry widget's `content` takes the token too, at any depth: `{ "type": "kb-search", "content": { "space": "@config.xwiki_default_space?" } }` searches the admin's default space, and an unset optional token becomes empty.
+
+## A description read from an endpoint (`descriptionSource`)
+
+`descriptionSource: { url, path? }` replaces `description` with the text at `path` (default `text`) of the url's answer; an unreadable answer keeps `description`. The url may name the page's tokens, `@workspace.<key>` (a page filter's value), `@config.<key>` and `@objectId`, filled as a widget's `endpointSource` is. It does not read while a workspace value the url names (without `?`) is still empty, so a filter that sets its value after the page opens causes no half-built request. When a page filter changes the filled url, the page reads the description again; when that read fails it shows `description`, not the line of the previous value. A url without tokens is read once per load.
+
+```json
+"descriptionSource": {
+  "url": "/apps/dossiq/api/supervision-plans/year/@workspace.year/progress",
+  "path": "description"
+}
+```
 
 ## Reference (auto-generated)
 
@@ -698,7 +713,7 @@ leave a single view, the page draws no switch, and an address naming a hidden vi
 |---|---|---|---|
 | `layoutPanel` | `Boolean` | `false` | Manifest `config.layoutPanel: true` (schema 2.189.0). Adds an "Arrange page" button to the header that opens a side panel, "Arrange this page", listing the grid's sections in reading order. Each has a checkbox to show or hide it and a handle to drag it into another place (or move it with the arrow keys). "Save layout" stores the result per user and "Back to default" returns to the manifest layout. Turns `userLayout` on. |
 | `layoutPanelLocked` | `Array<string>` | `[]` | Manifest `config.layoutPanelLocked` (schema 2.201.0). Widget ids the layout panel lists but does not let the user hide, such as the page's main work list. They can still be moved; their checkbox stays checked and disabled and reads "Always shown". Saving never stores them hidden, and a stored layout that hid one draws it anyway. |
-| `autoRefresh` | `boolean \| object` | `null` | Manifest `config.autoRefresh`. Reads the widgets again every `intervalSeconds` (default 300) by firing `cn:page:refresh`, in place (no reload, the scroll position stays), and draws a refresh button in the header (`button`, default true) that spins while the reads land. When the reads keep failing and the last good one is older than `staleAfterSeconds` (default 600), a warning reads "Data may be outdated. Last updated: <time>" with Retry. A widget's read counts as failed when the promise it hands to `waitUntil` answers `false` (useEndpointSource does). The timer is cleared when the page goes. |
+| `autoRefresh` | `boolean \| object` | `null` | Manifest `config.autoRefresh`. Reads the widgets again every `intervalSeconds` (default 300) by firing `cn:page:refresh`, in place (no reload, the scroll position stays), and draws a refresh button in the header (`button`, default true) that spins while the reads land. When the reads keep failing and the last good one is older than `staleAfterSeconds` (default 600), a warning reads "Data may be outdated. Last updated: \<time>" with Retry. A widget's read counts as failed when the promise it hands to `waitUntil` answers `false` (useEndpointSource does). The timer is cleared when the page goes. |
 | `notificationsBadge` | `boolean \| string` | `false` | Manifest `config.notificationsBadge` (schema 2.203.0). A header badge with the signed-in user's unread Nextcloud notifications of an app (`true`: this page's `appId`; a string: that app id). It opens their list (icon, summary, relative time, link); opening one marks it read and lowers the count. Nothing shows at 0 or without the notifications app. See CnNotificationsBadge. |
 | widget `collapsible` | `boolean` | `false` | On a widget definition (or layout entry): the card draws a chevron that folds it to its header. With `userLayout` / `layoutPanel` the fold is stored with the user's layout and survives a reload; Back to default opens it again. See CnWidgetWrapper `collapsible`. |
 

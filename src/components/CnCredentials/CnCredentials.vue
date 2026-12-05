@@ -119,6 +119,15 @@
 							</div>
 						</div>
 
+						<!-- A secret an outside vault holds: where, and when the broker last read it. -->
+						<p v-if="cred.custody === 'outside'"
+							class="cn-credentials__custody"
+							data-testid="credential-custody">
+							<span class="cn-credentials__custody-label">{{ t('nextcloud-vue', 'Held in an outside vault') }}</span>
+							<span v-if="cred.vaultPath" class="cn-credentials__custody-path">{{ t('nextcloud-vue', 'Path: {path}', { path: cred.vaultPath }) }}</span>
+							<span class="cn-credentials__custody-read">{{ lastReadText(cred) }}</span>
+						</p>
+
 						<!-- Personal: only toggle THIS app in/out of the credential. -->
 						<div v-if="scope === 'personal'" class="cn-credentials__item-toggle">
 							<NcCheckboxRadioSwitch :modelValue="appAllowed(cred)"
@@ -608,9 +617,26 @@ export default {
 				name: c.name || '',
 				provider: c.provider || '',
 				allowedApps: Array.isArray(c.allowedApps) ? c.allowedApps.slice() : [],
+				custody: typeof c.custody === 'string' ? c.custody : '',
+				vaultPath: typeof c.vaultRef?.path === 'string' ? c.vaultRef.path : '',
+				lastReadAt: typeof c.lastReadAt === 'string' ? c.lastReadAt : '',
 				saving: false,
 				confirmingDelete: false,
 			}))
+		},
+
+		/**
+		 * When the broker last read an outside credential from its vault.
+		 *
+		 * @param {object} cred A display row.
+		 * @return {string} The sentence.
+		 */
+		lastReadText(cred) {
+			const when = cred.lastReadAt ? new Date(cred.lastReadAt) : null
+			if (when === null || Number.isNaN(when.getTime())) {
+				return t('nextcloud-vue', 'Not read yet')
+			}
+			return t('nextcloud-vue', 'Last read {time}', { time: when.toLocaleString() })
 		},
 
 		/**
@@ -985,6 +1011,19 @@ export default {
 .cn-credentials__item-provider {
 	color: var(--color-text-maxcontrast);
 	font-size: 0.9em;
+}
+
+.cn-credentials__custody {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	margin: 4px 0 0;
+	color: var(--color-text-maxcontrast);
+	font-size: 0.9em;
+}
+
+.cn-credentials__custody-label {
+	color: var(--color-main-text);
 }
 
 .cn-credentials__item-actions {

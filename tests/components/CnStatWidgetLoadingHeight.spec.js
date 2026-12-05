@@ -36,19 +36,33 @@ function mountTile(content, url) {
 describe('CnStatWidget: as tall loading as loaded', () => {
 	beforeEach(() => jest.clearAllMocks())
 
-	it('shows the spinner in a box of the number\'s line height while loading', async () => {
+	it('shows a bone the shape of the number, not a spinner, in a box of the number\'s line height while loading', async () => {
 		const { wrapper, answer } = mountTile({}, '/apps/dossiq/api/kpi-loading-a')
 		await flush()
 		const box = wrapper.find('.cn-kpi-card__value-row .cn-stat-widget__loading')
 		expect(box.exists()).toBe(true)
 		expect(box.classes()).toContain('cn-kpi-card__value')
-		expect(box.find('.loading').exists()).toBe(true)
+		expect(box.find('.cn-stat-widget__bone--value').exists()).toBe(true)
+		expect(box.find('.loading').exists()).toBe(false)
 		expect(wrapper.find('.cn-stat-widget__value').exists()).toBe(false)
 		answer()
 		await flush()
 		await flush()
 		expect(wrapper.find('.cn-stat-widget__loading').exists()).toBe(false)
 		expect(wrapper.find('.cn-stat-widget__value').text()).toBe('14')
+	})
+
+	it('draws a caption bone beside the number while loading, then the caption', async () => {
+		const { wrapper, answer } = mountTile({ caption: 'zaken op mijn naam' }, '/apps/dossiq/api/kpi-loading-c')
+		await flush()
+		const bone = wrapper.find('.cn-kpi-card__value-row .cn-stat-widget__bone--caption')
+		expect(bone.exists()).toBe(true)
+		expect(bone.attributes('aria-hidden')).toBe('true')
+		answer()
+		await flush()
+		await flush()
+		expect(wrapper.find('.cn-stat-widget__bone').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-stat-widget-caption"]').text()).toBe('zaken op mijn naam')
 	})
 
 	it('holds the place of a stacked caption and of the note while loading, then shows them', async () => {
@@ -60,6 +74,7 @@ describe('CnStatWidget: as tall loading as loaded', () => {
 			expect(line.classes()).toContain('cn-kpi-card__caption-line')
 			expect(line.attributes('aria-hidden')).toBe('true')
 		}
+		expect(held[0].find('.cn-stat-widget__bone--caption').exists()).toBe(true)
 		expect(wrapper.find('[data-testid="cn-stat-widget-caption"]').exists()).toBe(false)
 		answer()
 		await flush()

@@ -54,6 +54,28 @@ describe('CnPeopleWidget presence', () => {
 		expect(wrapper.find('[data-testid="cn-people-presence"]').text()).toBe('2 of 3 present')
 	})
 
+	it('hands the count to the card header when asked, and does not draw it', async () => {
+		const { wrapper } = await widget({ presenceSummary: true, presenceSummaryPlacement: 'header' })
+		expect(wrapper.find('[data-testid="cn-people-presence"]').exists()).toBe(false)
+		const notes = wrapper.emitted('header').map(([h]) => h.note)
+		expect(notes[notes.length - 1]).toBe('2 of 3 present')
+	})
+
+	it('words the count as the placement says, in the list and in the header', async () => {
+		const own = await widget({ presenceSummary: true, presenceSummaryText: "{total} collega's, {present} aanwezig" })
+		expect(own.wrapper.find('[data-testid="cn-people-presence"]').text()).toBe("3 collega's, 2 aanwezig")
+		const head = await widget({ presenceSummary: true, presenceSummaryPlacement: 'header', presenceSummaryText: "{total} collega's, {present} aanwezig" })
+		const notes = head.wrapper.emitted('header').map(([h]) => h.note)
+		expect(notes[notes.length - 1]).toBe("3 collega's, 2 aanwezig")
+		const blank = await widget({ presenceSummary: true, presenceSummaryText: '  ' })
+		expect(blank.wrapper.find('[data-testid="cn-people-presence"]').text()).toBe('2 of 3 present')
+	})
+
+	it('emits no header note by default', async () => {
+		const { wrapper } = await widget({ presenceSummary: true })
+		expect(wrapper.emitted('header')).toBeUndefined()
+	})
+
 	it('asks nothing and shows nothing without presence', async () => {
 		const { wrapper, dataSource } = await widget({})
 		expect(dataSource.fetchStatuses).not.toHaveBeenCalled()

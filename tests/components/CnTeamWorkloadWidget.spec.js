@@ -12,7 +12,7 @@ const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))
 jest.mock('@nextcloud/router', () => ({
 	generateUrl: (url) => `/index.php${url}`,
-	generateOcsUrl: (url) => `/ocs/v2.php/${url}`,
+	generateOcsUrl: (url, params = {}) => `/ocs/v2.php/${url.replace('{uid}', params.uid)}`,
 }))
 jest.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'pieter' }) }))
 
@@ -101,6 +101,31 @@ describe('CnTeamWorkloadWidget', () => {
 	it('measures the bar against the highest count without a capacity', async () => {
 		const w = await mountWidget({ ...CONTENT, capacity: undefined })
 		expect(rows(w)[1].find('.cn-team-workload__bar-fill').attributes('style')).toContain('width: 100%')
+	})
+
+	it('reads each person one by one when the status list answers nothing (enumeration limited)', async () => {
+		mockGet.mockImplementation(async (url) => {
+			if (url.endsWith('apps/user_status/api/v1/statuses')) {
+				return { data: { ocs: { data: [] } } }
+			}
+			if (url.includes('apps/user_status/api/v1/statuses/')) {
+				const entry = STATUSES.find((s) => url.endsWith(`/${s.userId}`))
+				if (entry) {
+					return { data: { ocs: { data: entry } } }
+				}
+				throw new Error('404')
+			}
+			if (url.includes('/apps/dossiq/api/work-queue/workload')) {
+				return { data: WORKLOAD }
+			}
+			throw new Error('unexpected ' + url)
+		})
+		const w = await mountWidget()
+		const lines = Object.fromEntries(rows(w).map((r) => [r.find('.cn-team-workload__name').text(), r.find('.cn-team-workload__state').text()]))
+		expect(lines['Pieter Jansen (you)']).toBe('Available')
+		expect(lines['Fatma Yildiz']).toBe('Away')
+		expect(lines['Tim Mulder']).toBe('Absent today')
+		expect(w.emitted('header').at(-1)[0]).toMatchObject({ note: '3 of 4 present' })
 	})
 
 	it('has no buttons without a rowRoute', async () => {

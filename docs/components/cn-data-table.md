@@ -76,6 +76,8 @@ Sortable data table with row selection, loading states, and schema-driven column
 | `rows` | Array | `[]` | Array of row data objects to display |
 | `loading` | Boolean | `false` | Shows a loading spinner overlay while `true` |
 | `loadingText` | String | `'Loading...'` | Accessible label for the loading spinner |
+| `loadingPlaceholder` | String | `''` | Draw the loading state as `CnWidgetPlaceholder` rows of this shape (`rows`, `dated`, `marked`, `timed`, ...) instead of the spinner, so a list in a dashboard widget waits in the layout it loads into; `loadingText` stays for assistive technology. `CnObjectListWidget` passes `marked` when it has a `rowMark`, else `rows`. |
+| `loadingRows` | Number | `null` | How many placeholder rows `loadingPlaceholder` draws; `null` fills the space. |
 | `sortKey` | String | `null` | Currently sorted column key; controls the direction chevron. `null` means no column is actively sorted. |
 | `sortOrder` | String | `'asc'` | Current sort direction — `'asc'`, `'desc'`, or `null` (no sort) |
 | `sortKeys` | Array | `[]` | Ordered multi-column ("shift+click") sort key list, `[{ key, order }, …]` (0–3 entries). When non-empty it takes precedence over `sortKey`/`sortOrder`; a single-key list is single-sort's behavior unchanged. Shift+click a sortable header to append/cycle a secondary or tertiary key. A numbered priority badge marks each sorted column only when two or more rendered, sortable columns are sorted; a key whose column is not rendered or not sortable (such as a `_uuid` tie-break) still sorts, but is not counted or numbered, and `aria-sort` goes to the first sort key whose column is rendered and sortable. |
@@ -92,6 +94,7 @@ Sortable data table with row selection, loading states, and schema-driven column
 | `selectRowLabel` | String \| Function | `'Select row'` | Accessible name (`aria-label`) for each per-row select checkbox, so screen readers announce a named control (WCAG 4.1.2). A function `(row) => string` names each row by its content, such as `(row) => t('myapp', 'Select {name}', { name: row.name })` |
 | `showUnread` | Boolean | `true` | Draw an unread record (`@self.unread`) in bold with the unread dot. Off, every row reads alike. CnIndexPage turns it off under the board look unless the page offers the Unread lens. |
 | `rowTitle` | String | `'link'` | Board look only. `link` underlines the title column's title; `plain` draws it as 15px bold text without an underline over a 13px muted secondary line (the PqTickets board); `text` draws it as an ordinary 14px cell, weight 400, no underline (a log table such as DqZaakContact's contact moments). The row stays clickable. |
+| `rowMark` | Function | `null` | `(row) => 'overdue'\|'soon'\|'ok'\|'muted'\|null`. A named row draws a 4px bar at the start of its first cell in that state's colour (`--cn-row-mark-overdue` error, `--cn-row-mark-soon` warning, `--cn-row-mark-ok` primary, `--cn-row-mark-muted` max-contrast text grey; `--cn-row-mark-width`, `--cn-row-mark-gap`, `--cn-row-mark-inset` size it). Decorative: write the state in the row's cells too. |
 | `reorderable` | Boolean | `false` | Lets the reader drag rows into another order. A drop emits `row-move`; the host stores the order. |
 | `rowGroups` | Object | `null` | Rows in sections by one field (manifest `config.rowGroups` on an index page): `{ field, source?: { url, path? }, groups?, keyField?, titleField?, descriptionField?, metaTemplate?, ungroupedTitle? }`. Each section opens with a head row that names the group from the record that describes it: from `groups`, or one GET of `source.url` (a Nextcloud path, read at `source.path`, default `results`), matched on `keyField` (default `id`). The head shows `titleField` (default `title`), `descriptionField` (default `description`) and a `metaTemplate` line filled from the record plus `{count}`, e.g. `"{count} zaaktypen · versie {version}"`. Sections follow the records' order, then groups no record describes (titled by their raw value), and rows without a value come last under `ungroupedTitle`. One `<tbody>`, so column widths stay aligned across sections. Off while `reorderable` is on. |
 | `hideHeader` | Boolean | `false` | Hide the column-header row (`<thead>`). Useful for compact dashboard list widgets that want a plain bordered-row list without column labels. |
@@ -259,6 +262,16 @@ The first column names the row: it carries the row link, the title look and the 
 
 ```json
 { "key": "title", "label": "Case type", "secondary": "{@self.owner} · {subject}", "secondaryLabels": { "@self.owner": { "__system__": "Shipped", "*": "Own case type" } } }
+```
+
+A label may hold `{n}`, the value itself, so a count reads in words: `{ "0": "No open cases", "1": "One open case", "*": "{n} open cases" }`.
+
+`secondaryRefs` lets the line read records the row points at (`{ alias: { field, register, schema, counts } }`, read once per id, `{alias.name}`). An alias with `self: true` is the row itself: its `counts` count what points at the row, in one batched request over the visible rows, and a single template over references keeps `secondaryLabels`. Board DqCaseTypes reads "Meegeleverd · Omgevingsvergunning · 19 lopende zaken":
+
+```json
+{ "key": "title", "label": "Case type", "secondary": "{@self.owner} · {subject} · {own.openCases}",
+  "secondaryLabels": { "@self.owner": { "__system__": "Shipped", "*": "Own case type" }, "own.openCases": { "0": "No open cases", "1": "One open case", "*": "{n} open cases" } },
+  "secondaryRefs": { "own": { "self": true, "counts": { "openCases": { "register": "dossiq", "schema": "case", "where": { "caseType": "@self.id", "isFinalStatus": false } } } } } }
 ```
 
 A placeholder can carry a format, the same ones a widget row template takes: `{startAt|date}` reads "5 okt", `{startAt|weekday}` reads "ma 5 okt", `{startAt|weekday:today}` reads "Vandaag, ma 5 okt" on today's date, `{startAt|time}` reads "08:45", and `{amount|currency:EUR}` writes an amount. An agenda column reads "Intake" over "Vandaag, ma 5 okt, 08:45":

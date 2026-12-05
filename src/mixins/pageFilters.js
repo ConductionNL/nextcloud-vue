@@ -4,7 +4,7 @@
  */
 
 import { isOptionsFrom, loadOptionsFrom } from '../utils/optionsFrom.js'
-import { generatedPageFilterOptions } from '../utils/periodOptions.js'
+import { generatedPageFilterDefault, generatedPageFilterOptions } from '../utils/periodOptions.js'
 
 /**
  * Page-level filters (manifest `config.pageFilters`), shared by CnDashboardPage
@@ -46,7 +46,8 @@ export const pageFilters = {
 					continue
 				}
 				const listed = Array.isArray(pf.options) ? pf.options : generatedPageFilterOptions(pf)
-				const fallback = (listed && listed.length && pf.clearable !== true) ? listed[0].value : undefined
+				const generated = Array.isArray(pf.options) ? null : generatedPageFilterDefault(pf)
+				const fallback = (listed && listed.length && pf.clearable !== true) ? (generated ?? listed[0].value) : undefined
 				const value = pf.default !== undefined ? pf.default : fallback
 				if (value !== undefined) {
 					this.workspaceContext[pf.key] = value

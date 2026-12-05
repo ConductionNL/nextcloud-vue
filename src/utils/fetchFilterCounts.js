@@ -18,6 +18,8 @@
  * @module utils/fetchFilterCounts
  */
 
+import { countAnswers, countKey, settledFigure, trackCounts } from './countsInFlight.js'
+import { discardResponseBody } from './discardResponseBody.js'
 import { fetchAggregateValue, fetchGroupedCounts } from './fetchAggregate.js'
 import { buildHeaders, buildQueryString, prefixUrl } from './headers.js'
 import { resolveFilterTokens } from './resolveFilterTokens.js'
@@ -118,10 +120,40 @@ export async function fetchListTotal(register, schema, filter, ctx) {
 	const url = prefixUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}${qs}`)
 	const response = await fetch(url, { headers: buildHeaders() })
 	if (!response.ok) {
+		discardResponseBody(response)
 		throw new Error(`list returned ${response.status}`)
 	}
 	const data = await response.json()
 	return typeof data.total === 'number' ? data.total : null
+}
+
+/**
+ * The first record of a filtered list, in the order asked (`sort: { field, dir }`,
+ * newest first by default): the latest breach of a supplier, read for one of its
+ * fields. Null when the list is empty.
+ *
+ * @param {string} register The register slug.
+ * @param {string} schema The schema slug.
+ * @param {object} filter The filter map (tokens resolved against `ctx`).
+ * @param {{field: string, dir?: string}|undefined} sort The order to take the first of.
+ * @param {object} [ctx] Token-resolution context for the filter.
+ * @return {Promise<object|null>} The record, or null.
+ * @spec openspec/changes/facts-part-first-record/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
+ */
+export async function fetchFirstRecord(register, schema, filter, sort, ctx) {
+	let qs = listCountQuery(filter, ctx)
+	if (sort && typeof sort.field === 'string' && sort.field !== '') {
+		qs += `&${encodeURIComponent(`_order[${sort.field}]`)}=${sort.dir === 'asc' ? 'asc' : 'desc'}`
+	}
+	const url = prefixUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}${qs}`)
+	const response = await fetch(url, { headers: buildHeaders() })
+	if (!response.ok) {
+		discardResponseBody(response)
+		throw new Error(`list returned ${response.status}`)
+	}
+	const data = await response.json()
+	const results = Array.isArray(data.results) ? data.results : []
+	return results[0] && typeof results[0] === 'object' ? results[0] : null
 }
 
 /**
@@ -218,22 +250,28 @@ export async function fetchListTotals(lists, ctx) {
 	if (lists.length === 1) {
 		return eachOnItsOwn()
 	}
+	const { answers, settle } = countAnswers()
 	try {
 		const counts = lists.map(({ register, schema, filter }) => ({ register, schema, filter: countFilterParams(filter, ctx) }))
+		// While the batch is out, a count asked for one of these lists waits for its answer (countsInFlight).
+		trackCounts(counts.map(({ register, schema, filter }) => countKey(register, schema, filter)), answers, settledFigure)
 		const response = await fetch(prefixUrl('/apps/openregister/api/objects/counts'), {
 			method: 'POST',
 			headers: buildHeaders(),
 			body: JSON.stringify({ counts }),
 		})
 		if (!response.ok) {
+			discardResponseBody(response)
 			throw new Error(`counts returned ${response.status}`)
 		}
 		const data = await response.json()
 		if (!Array.isArray(data.results) || data.results.length !== lists.length) {
 			throw new Error('counts answered a different number of results')
 		}
+		settle(data.results.map((result) => result?.count))
 		return data.results.map((result) => (typeof result?.count === 'number' ? result.count : null))
 	} catch {
+		settle([])
 		return eachOnItsOwn()
 	}
 }

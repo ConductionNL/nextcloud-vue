@@ -30,6 +30,12 @@ describe('fillTemplate', () => {
 		expect(formatBoardDateTime('nope', NOW)).toBe('')
 	})
 
+	it('writes a day without a time as the day alone, not as midnight', () => {
+		expect(fillTemplate('{d|datetime}', { d: '2026-11-27' }, NOW)).toBe('27 nov')
+		expect(fillTemplate('{d|datetime}', { d: '2025-11-27' }, NOW)).toBe('27 nov 2025')
+		expect(fillTemplate('{d|datetime}', { d: '2026-11-27T10:00:00' }, NOW)).toBe('27 nov, 10:00')
+	})
+
 	it('writes a date with its short weekday', () => {
 		expect(fillTemplate('{d|weekday}', { d: '2026-10-05T08:45:00' }, NOW)).toBe('ma 5 okt')
 		expect(fillTemplate('{d|weekday}', { d: '2024-10-07T08:45:00' }, NOW)).toBe('ma 7 okt 2024')

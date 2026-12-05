@@ -26,6 +26,7 @@ multi-compiler array form.
 | `@nextcloud/vue`'s `dist/index.mjs` | has side effects (the package declares none) | `sideEffects: false` (rule appended to `module.rules`) |
 | `@nextcloud/vue`'s `NcSelect`, `NcSelectUsers`, `NcProgressBar` chunks | read the body's style tokens per component | read once per page (loader rule appended to `module.rules`) |
 | the app's `import … from '@nextcloud/l10n'` | `translate()` / `t()` / `n()` run DOMPurify on every answer | resolve to the library's lean module (`LeanL10nPlugin` appended to `plugins`; skipped when the library dist is not built) |
+| Vue's compile-time flags `__VUE_OPTIONS_API__`, `__VUE_PROD_DEVTOOLS__`, `__VUE_PROD_HYDRATION_MISMATCH_DETAILS__` | undefined when the app replaced `config.plugins` | defined (`true`, `false`, `false`; env overrides as in `@nextcloud/webpack-vue-config`) by `VueFeatureFlagsPlugin`, only those no DefinePlugin of the config defines |
 
 A `chunks` **function** (top level or per group, e.g. "every entry but `leaves`") keeps its own filter and additionally requires an initial chunk (`chunk.canBeInitial()`). Cache groups with `chunks: 'async'` or `false` are left alone.
 The JavaScript `devtool` is not touched: JS source maps stay.
@@ -125,6 +126,23 @@ or is empty, so every answer is the one `@nextcloud/l10n` gives. The module's
 own import of the package and the `@nextcloud/l10n/gettext` subpath are left
 alone. Add the plugin by hand (`new LeanL10nPlugin()`) to a config that does
 not use `withLeanBundles`.
+
+## Vue's feature flags stay defined: `VueFeatureFlagsPlugin`
+
+`@nextcloud/webpack-vue-config` defines Vue's compile-time flags in its
+DefinePlugin. Many app configs replace `webpackConfig.plugins` wholesale (to
+avoid a second `VueLoaderPlugin`) and drop that DefinePlugin with it. Vue,
+pinia and vue-router guard their devtools code with `__VUE_PROD_DEVTOOLS__`;
+an undefined global cannot be tree-shaken, so that code, `@vue/devtools-kit`
+included, ships in production and its setup runs on every page.
+
+`withLeanBundles` appends `VueFeatureFlagsPlugin` with the flags no
+DefinePlugin of the config defines (`__VUE_OPTIONS_API__: true`,
+`__VUE_PROD_DEVTOOLS__: false`, `__VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false`,
+each overridable through the environment variable of the same name). A config
+that defines them keeps its own values. Measured on dossiq (2 Dec 2026, prod
+build): `dossiq-main.js` 1,748,068 -> 1,670,911 B, `dossiq-shared-vendor.js`
+454,169 -> 444,250 B.
 
 ## Link the library stylesheet: `LibraryStylesheetCopy`
 

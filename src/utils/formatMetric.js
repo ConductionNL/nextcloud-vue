@@ -140,7 +140,8 @@ export function resolveFormatCurrency(format, configCtx, object = null) {
 }
 
 /**
- * A money amount in a currency, written for the reader's language ("€ 1.234,50").
+ * A money amount in a currency, written for the reader's language ("€ 1.234,50"; a
+ * negative amount "−€ 1,20", with U+2212 ahead of the currency).
  * The currency is the literal `currency` or the code in the row's
  * `currencyField` (a dot path); when neither is a three-letter code it is the
  * app's reporting currency (`currency` in the app config), then EUR. Empty and non-numeric values answer ''.
@@ -168,11 +169,14 @@ export function formatMoney(value, format = {}, row = null, configCtx = null) {
 		minimumFractionDigits: decimals,
 		maximumFractionDigits: decimals,
 	}
+	let text
 	try {
-		return new Intl.NumberFormat(boardDateLocale(), options).format(num)
+		text = new Intl.NumberFormat(boardDateLocale(), options).format(Math.abs(num))
 	} catch {
-		return new Intl.NumberFormat(undefined, options).format(num)
+		text = new Intl.NumberFormat(undefined, options).format(Math.abs(num))
 	}
+	// A negative amount leads with a true minus before the currency ("−€ 1,20"), as the boards write it.
+	return num < 0 && Number(text.replace(/[^0-9]/g, '')) !== 0 ? '\u2212' + text : text
 }
 
 /**

@@ -35,9 +35,10 @@ const HEADER_ACTIONS = [
 
 /**
  * @param {string} caseType The case type id on the record.
+ * @param {Array<object>} headerActions The page's header actions.
  * @return {object} The page.
  */
-function mountPage(caseType) {
+function mountPage(caseType, headerActions = HEADER_ACTIONS) {
 	return shallowMount(CnDetailPage, {
 		props: {
 			title: 'Case',
@@ -52,7 +53,7 @@ function mountPage(caseType) {
 				fetchObject: jest.fn(async () => null),
 				fetchSchema: jest.fn(async () => null),
 			},
-			headerActions: HEADER_ACTIONS,
+			headerActions,
 			quickActions: ['message', 'document', 'contact'],
 			quickActionsFrom: '@context.caseType.quickActions',
 			visibilityContext: { caseType: { field: 'caseType', register: 'dossiq', schema: 'caseType' } },
@@ -96,12 +97,24 @@ describe('CnDetailPage: a record picks its quick actions', () => {
 		expect(pinned(w)).toEqual(['message', 'document', 'contact'])
 	})
 
+	it('🔴 a header action takes its label from the record\'s context, in the user\'s language', async () => {
+		CASE_TYPES['ct-hearing'] = { id: 'ct-hearing', headerActions: ['plan-session'], sessions: [{ key: 'hoorgesprek', actionLabel: { nl: 'Hoorgesprek plannen', en: 'Schedule hearing' } }] }
+		const w = mountPage('ct-hearing', [
+			{ id: 'plan-session', type: 'open-modal', label: 'Plan a session', labelFrom: '@context.caseType.sessions.0.actionLabel', target: 'SessionDialog' },
+			{ id: 'plan-other', type: 'open-modal', label: 'Plan a meeting', labelFrom: '@context.caseType.nothingHere', target: 'MeetingDialog' },
+		])
+		await flushPromises()
+		const labels = Object.fromEntries(w.vm.effectiveHeaderActions.map((action) => [action.id, action.label]))
+		expect(['Hoorgesprek plannen', 'Schedule hearing']).toContain(labels['plan-session'])
+		expect(labels['plan-other']).toBe('Plan a meeting')
+	})
+
 	it('is accepted by the manifest schema', () => {
 		const result = validateManifestV2({
 			$schema: 'https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json',
 			version: '2.0.0',
 			menu: [],
-			pages: [{ id: 'Case', route: '/cases/:id', type: 'detail', title: 'Case', config: { register: 'r', schema: 's', quickActionsFrom: '@context.caseType.quickActions' } }],
+			pages: [{ id: 'Case', route: '/cases/:id', type: 'detail', title: 'Case', config: { register: 'r', schema: 's', quickActionsFrom: '@context.caseType.quickActions', headerActions: [{ id: 'plan-session', type: 'open-modal', label: 'Plan a session', labelFrom: '@context.caseType.sessions.0.actionLabel', target: 'SessionDialog' }] } }],
 		})
 		expect(result.errors).toEqual([])
 	})

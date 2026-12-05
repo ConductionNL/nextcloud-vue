@@ -51,7 +51,7 @@
 					<CnIcon v-if="isMdiIconName(entry.icon)" :name="entry.icon" :size="20" />
 					<span v-else :class="entry.icon" />
 				</template>
-				{{ tr(entry.label) }}
+				{{ labelOf(entry) }}
 			</NcButton>
 			<!-- Everything else: a plain action button routed through the shared
 			     dispatcher (api-call / open-form / navigate / open-modal / refresh),
@@ -75,7 +75,7 @@
 					<CnIcon v-if="isMdiIconName(entry.icon)" :name="entry.icon" :size="20" />
 					<span v-else :class="entry.icon" />
 				</template>
-				{{ tr(entry.label) }}
+				{{ labelOf(entry) }}
 			</NcButton>
 			<!-- Sub-actions. Its OWN chevron rather than entries folded into the
 			     overflow below, because NcActions cannot nest — and a grouped
@@ -101,7 +101,7 @@
 							<CnIcon v-if="isMdiIconName(child.icon)" :name="child.icon" :size="20" />
 							<span v-else :class="child.icon" />
 						</template>
-						{{ tr(child.label) }}
+						{{ labelOf(child) }}
 					</NcActionLink>
 					<NcActionButton
 						v-else
@@ -114,7 +114,7 @@
 							<CnIcon v-if="isMdiIconName(child.icon)" :name="child.icon" :size="20" />
 							<span v-else :class="child.icon" />
 						</template>
-						{{ tr(child.label) }}
+						{{ labelOf(child) }}
 					</NcActionButton>
 				</template>
 			</NcActions>
@@ -140,7 +140,7 @@
 						<CnIcon v-if="isMdiIconName(entry.icon)" :name="entry.icon" :size="20" />
 						<span v-else :class="entry.icon" />
 					</template>
-					{{ tr(entry.label) }}
+					{{ labelOf(entry) }}
 				</NcActionLink>
 				<NcActionButton
 					v-else
@@ -153,7 +153,7 @@
 						<CnIcon v-if="isMdiIconName(entry.icon)" :name="entry.icon" :size="20" />
 						<span v-else :class="entry.icon" />
 					</template>
-					{{ tr(entry.label) }}
+					{{ labelOf(entry) }}
 				</NcActionButton>
 			</template>
 		</NcActions>
@@ -188,6 +188,8 @@
 			:includeFields="formEntry.includeFields || null"
 			:excludeFields="formEntry.excludeFields || []"
 			:fieldOverrides="formEntry.fieldOverrides || {}"
+			:layoutFrom="formEntry.layoutFrom || null"
+			:draftFrom="formEntry.draftFrom || null"
 			:preloadedDefinitions="formEntry.preloadedDefinitions || {}"
 			:size="formEntry.size || 'normal'"
 			:columns="formEntry.columns || 1"
@@ -253,7 +255,8 @@ import { defineAsyncComponent, inject } from 'vue'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
 import { actionNote, isBlockedAction, performTransition, pickTransitionMove, readAvailableActions, transitionActionInputs, transitionError, transitionFieldErrors } from '../../composables/useLifecycleTransitions.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
-import { actionNeedsResolve, resolveActionRecord } from '../../utils/actionResolve.js'
+import { actionRequirement, checkActionPermission } from '../../utils/actionPermission.js'
+import { actionNeedsResolve, fillResolvedLabel, resolveActionRecord } from '../../utils/actionResolve.js'
 import { actionLink, buildOnSuccessRoute, dispatchAction, interpolateActionTarget, isExternalActionTarget, postRunNode, resolveCreateOverrideHandler, resolveObjectOpType } from '../../utils/actionsDispatcher.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { answersByArrayKey, mergeValueArray, usesArrayValues, valueRecordsFor } from '../../utils/dynamicProperties.js'
@@ -536,6 +539,8 @@ export default {
 			unresolved: {},
 			// Action id to the record its `resolve` block found, for its link.
 			resolvedRecords: {},
+			// Why an action is refused by its `requires` check, by id.
+			denied: {},
 			/** Current boolean state per toggle action id. */
 			toggleState: {},
 			/** In-flight flag per toggle action id (disables the button). */
@@ -612,7 +617,8 @@ export default {
 			// `{ "domainObjectRef": "@objectId" }`. Without this the literal
 			// string "@objectId" is saved, and a foreign key pointing at nothing
 			// is a defect that only shows up in whatever reads it later.
-			return resolveFilterTokens(props, this.tokenCtx)
+			const resolved = this.resolvedRecords[this.formEntry.id]
+			return resolveFilterTokens(props, resolved ? { ...this.tokenCtx, resolved } : this.tokenCtx)
 		},
 
 		/**
@@ -727,7 +733,7 @@ export default {
 					: entry.label
 				return {
 					id: entry.id,
-					label: this.tr(label),
+					label: isToggle ? this.tr(label) : this.labelOf(entry),
 					// An mdi name goes to CnIcon; a legacy `icon-*` class goes
 					// on a bare span. Deciding it here keeps isMdiIconName from
 					// having to be duplicated into every host.
@@ -855,7 +861,7 @@ export default {
 		 * @spec openspec/changes/action-error-outline/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
 		 */
 		buttonVariant(entry) {
-			if (!entry.variant || entry.variant === 'error-outline') {
+			if (!entry.variant || entry.variant === 'error-outline' || entry.variant === 'outline') {
 				return 'secondary'
 			}
 			if (entry.variant === 'tonal') {
@@ -866,7 +872,8 @@ export default {
 
 		/**
 		 * The extra class of an entry's button: the red outline for
-		 * `variant: "error-outline"`, the tonal pill for `variant: "tonal"`.
+		 * `variant: "error-outline"`, the tonal pill for `variant: "tonal"`,
+		 * the primary-coloured outline for `variant: "outline"`.
 		 *
 		 * @param {object} entry The action entry.
 		 * @return {object} The class map.
@@ -876,6 +883,7 @@ export default {
 			return {
 				'cn-action-buttons__button--error-outline': entry.variant === 'error-outline',
 				'cn-button--tonal': entry.variant === 'tonal',
+				'cn-button--outline': entry.variant === 'outline',
 			}
 		},
 
@@ -946,7 +954,7 @@ export default {
 					continue
 				}
 				const ok = action.visibleWhen ? await evaluateVisibleWhen(action.visibleWhen, ctx) : true
-				this.visibility[action.id] = ok && await this.resolveFor(action)
+				this.visibility[action.id] = ok && await this.resolveFor(action) && await this.permitFor(action)
 			}
 		},
 
@@ -960,7 +968,7 @@ export default {
 		 */
 		isDisabled(entry) {
 			return Boolean(this.actionPending[entry.id]) || this.disabledByCondition[entry.id] === true
-				|| Boolean(this.unresolved[entry.id])
+				|| Boolean(this.unresolved[entry.id]) || Boolean(this.denied[entry.id])
 		},
 
 		/**
@@ -973,6 +981,9 @@ export default {
 		 * @spec openspec/changes/action-disabled-when/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
 		 */
 		disabledReason(entry) {
+			if (this.denied[entry.id]) {
+				return this.denied[entry.id]
+			}
 			if (this.disabledByCondition[entry.id] === true && typeof entry.disabledReason === 'string' && entry.disabledReason !== '') {
 				return this.tr(entry.disabledReason)
 			}
@@ -1026,6 +1037,15 @@ export default {
 		async startTransition(entry) {
 			const move = this.transitionMoves[entry.id]
 			if (!move || isBlockedAction(move)) {
+				// Say why rather than do nothing: a press that silently returns
+				// reads as a broken button.
+				const reason = move
+					? (actionNote(move) || t('nextcloud-vue', 'This step cannot be taken right now.'))
+					: t('nextcloud-vue', 'This step is not available for this record right now.')
+				const { showError } = await import('@nextcloud/dialogs')
+				if (typeof showError === 'function') {
+					showError(reason)
+				}
 				return { ok: false }
 			}
 			const inputs = transitionActionInputs(move, entry.reason, t('nextcloud-vue', 'Reason'))
@@ -1307,8 +1327,13 @@ export default {
 		 * @param {object} entry The action.
 		 * @return {void}
 		 */
-		onActionClick(entry) {
+		async onActionClick(entry) {
 			if (this.disabledByCondition[entry.id] === true) {
+				return
+			}
+			// Asked again, uncached: a right withdrawn since the page drew
+			// refuses here rather than after the form is filled in.
+			if (!(await this.permitFor(entry, { force: true, onPress: true }))) {
 				return
 			}
 			// An action may change what the conditions read (a request for
@@ -1403,6 +1428,63 @@ export default {
 		 * @return {Promise<boolean>} False when the action should be hidden.
 		 * @spec openspec/changes/screens-action-resolve/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
 		 */
+		/**
+		 * Check an action's `requires` block. Refused, the action is hidden
+		 * (`whenDenied: "hide"`) or disabled with the reason; on a press the
+		 * reason shows as an error and nothing runs.
+		 *
+		 * @param {object} action The action.
+		 * @param {{force?: boolean, onPress?: boolean}} [options] `force` skips the cache; `onPress` reports a refusal.
+		 * @return {Promise<boolean>} False when the action should be hidden, or, on a press, must not run.
+		 * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
+		 */
+		async permitFor(action, { force = false, onPress = false } = {}) {
+			const declared = actionRequirement(action)
+			if (!declared) {
+				return true
+			}
+			// `@config.<key>` / `@object.<field>` name a register the app only
+			// knows at runtime (where its cases live); unresolved, nothing is held.
+			const requirement = {
+				...declared,
+				register: interpolateActionTarget(declared.register, this.tokenCtx),
+				schema: interpolateActionTarget(declared.schema, this.tokenCtx),
+			}
+			const held = requirement.register !== '' && requirement.schema !== ''
+				&& await checkActionPermission(requirement, { force })
+			if (held) {
+				delete this.denied[action.id]
+				return true
+			}
+			const reason = this.tr(action.requiresReason) || t('nextcloud-vue', 'You do not have permission to do this.')
+			if (onPress) {
+				this.denied[action.id] = reason
+				const { showError } = await import('@nextcloud/dialogs')
+				if (typeof showError === 'function') {
+					showError(reason)
+				}
+				return false
+			}
+			if (requirement.whenDenied === 'hide') {
+				return false
+			}
+			this.denied[action.id] = reason
+			return true
+		},
+
+		/**
+		 * The label an entry shows: translated, then `{resolved.<path>}` filled
+		 * from the record its `resolve` block looked up.
+		 *
+		 * @param {object} entry The action.
+		 * @return {string} The label.
+		 * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-label-can-name-the-looked-up-record
+		 */
+		labelOf(entry) {
+			const label = this.tr(entry.label)
+			return actionNeedsResolve(entry) ? fillResolvedLabel(label, this.resolvedRecords[entry.id] || null) : label
+		},
+
 		async resolveFor(action) {
 			if (!actionNeedsResolve(action)) {
 				return true
@@ -1457,6 +1539,20 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async openForm(entry) {
+			// A form seeded from a looked-up record looks it up again now, so
+			// it never seeds from a record that closed since the page drew.
+			if (actionNeedsResolve(entry)) {
+				const record = await resolveActionRecord(entry.resolve, this.tokenCtx)
+				if (!record) {
+					delete this.resolvedRecords[entry.id]
+					const { showError } = await import('@nextcloud/dialogs')
+					if (typeof showError === 'function') {
+						showError(this.tr(entry.resolve.reason) || t('nextcloud-vue', 'Nothing to act on.'))
+					}
+					return
+				}
+				this.resolvedRecords[entry.id] = record
+			}
 			this.formEntry = entry
 			this.formSchema = null
 			this.formItem = null

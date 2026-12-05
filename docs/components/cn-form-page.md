@@ -175,7 +175,7 @@ Rules (enforced by `validateManifestV2()` post-schema, since JSON Schema can't e
 - Every `steps[].fields[]` entry must reference a declared `fields[].key`.
 - When `steps` is present, **every** declared field key must appear in **exactly one** step — a field in zero steps would silently never render; a field in two steps would double-render.
 
-Rendering: an accessible step indicator (`<nav aria-label="Form steps">` wrapping an `<ol>`, the current step's `<li>` carrying `aria-current="step"`), only the current step's fields, and a Back / Next / Submit footer. Back never validates; Next validates the current step's *visible* fields and blocks on failure; Submit (last step) validates every visible field across every step and, on failure, jumps to the earliest invalid step. A step whose fields are **all** hidden by `visibleWhen` conditions is skipped by Next/Back in both directions.
+Rendering: an accessible step indicator (`<nav aria-label="Form steps">` wrapping an `<ol>`, the current step's `<li>` carrying `aria-current="step"`), only the current step's fields, and a Back / Next / Submit footer. Back never validates; Next validates the current step's *visible* fields and blocks on failure; Submit (last step) validates every visible field across every step and, on failure, jumps to the earliest invalid step. A step whose fields are **all** hidden by `visibleWhen` conditions is skipped by Next/Back in both directions. The step indicator draws such a step muted, without the completed check, with a hidden "Skipped" for screen readers.
 
 Absent `steps`, `CnFormPage` renders exactly as it did before this capability existed — one field column, one submit button.
 

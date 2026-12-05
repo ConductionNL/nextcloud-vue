@@ -304,6 +304,23 @@
 	width: 1%;
 }
 
+/* A head beside the growing column keeps its label whole: the label of a
+   sortable head may shrink to fit its cell, and under `width: 1%` the cell
+   was only as wide as its values, so a list fitted to the page (decidiq's
+   Besluiten, CnIndexPage `fitWidth`) cut "Fase" to "F". */
+.cn-data-table--fit th:not(.cn-table-col--grow) {
+	white-space: nowrap;
+}
+
+.cn-data-table--fit th:not(.cn-table-col--grow) .cn-table-header__sort {
+	max-width: none;
+}
+
+.cn-data-table--fit th:not(.cn-table-col--grow) .cn-table-header__sort > span:first-child {
+	flex-shrink: 0;
+	overflow: visible;
+}
+
 .cn-data-table--fit th.cn-table-col--grow,
 .cn-data-table--fit td.cn-table-col--grow {
 	width: auto;
@@ -507,6 +524,20 @@
 	cursor: help;
 }
 
+/* A head label leaves its funnel 26px of the cell (24px target + 2px margin),
+   so a narrow column does not push the funnel under the next head cell
+   (axe target-size). The fit layout sizes such columns to content instead.
+   @spec openspec/changes/head-funnel-keeps-its-target/specs/data-table/spec.md#requirement-a-head-filter-funnel-stays-inside-its-own-cell */
+.cn-data-table:not(.cn-data-table--fit) th .cn-table-header__sort:has(~ .cn-table-header__filter),
+.cn-data-table:not(.cn-data-table--fit) th > span:first-child:has(~ .cn-table-header__filter) {
+	max-width: calc(100% - 26px);
+}
+
+.cn-data-table:not(.cn-data-table--fit) th > span:first-child:has(~ .cn-table-header__filter) {
+	display: inline-block;
+	vertical-align: middle;
+}
+
 /* Header filter button (CnDataTable `filterable`): a 14px funnel directly
    after the sort chevron, in a 24px hit area. Muted with no filter set; with
    a filter set it takes the dark primary and a dot, so the state never rests
@@ -639,6 +670,33 @@
 /* The handle before a reorderable row's name: a muted 16px grip 10px before
    it. It floats, so a name that wraps in a narrow cell wraps beside the grip
    instead of dropping under it. */
+/* A row mark (CnDataTable `rowMark`): a 4px bar at the row's start in the
+   colour of its state; the first cell's text starts 12px after it. */
+.cn-data-table td.cn-table-col--marked {
+	position: relative;
+	padding-inline-start: calc(var(--cn-row-mark-width, 4px) + var(--cn-row-mark-gap, 12px));
+}
+
+.cn-table-row__mark {
+	position: absolute;
+	inset-block: var(--cn-row-mark-inset, 8px);
+	inset-inline-start: 0;
+	width: var(--cn-row-mark-width, 4px);
+	background-color: var(--cn-row-mark-ok, var(--color-primary-element));
+}
+
+.cn-table-row__mark--overdue {
+	background-color: var(--cn-row-mark-overdue, var(--color-error));
+}
+
+.cn-table-row__mark--soon {
+	background-color: var(--cn-row-mark-soon, var(--color-warning));
+}
+
+.cn-table-row__mark--muted {
+	background-color: var(--cn-row-mark-muted, var(--color-text-maxcontrast));
+}
+
 .cn-table-row__handle {
 	display: inline-flex;
 	float: inline-start;
@@ -664,7 +722,9 @@
 
 .cn-table-row--selected {
 	background-color: var(--color-primary-light);
-	box-shadow: inset 3px 0 0 0 var(--color-primary);
+	/* The rail: 3px in the primary colour unless a token set says otherwise
+	   (`--cn-table-row-selected-rail-width`, -color; board frankendesk/DqCases 2px). */
+	box-shadow: inset var(--cn-table-row-selected-rail-width, 3px) 0 0 0 var(--cn-table-row-selected-rail-color, var(--color-primary));
 }
 
 .cn-table-row--selected:hover {
@@ -747,6 +807,11 @@
 .cn-table-loading {
 	text-align: center;
 	padding: calc(12 * var(--default-grid-baseline));
+}
+
+.cn-table-loading--placeholder {
+	padding: 0;
+	text-align: start;
 }
 
 .cn-table-loading p {

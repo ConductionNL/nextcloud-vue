@@ -167,6 +167,7 @@ import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue
 import Close from 'vue-material-design-icons/Close.vue'
 import Email from 'vue-material-design-icons/Email.vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 // prefixUrl lives in headers.js and is NOT re-exported by the utils barrel;
 // src/utils/visibleWhen.js imports it the same way.
 import { prefixUrl } from '../../utils/headers.js'
@@ -442,6 +443,7 @@ export default {
 				})
 
 				if (!res.ok) {
+					discardResponseBody(res)
 					throw new Error(String(res.status))
 				}
 
@@ -543,6 +545,7 @@ export default {
 				)
 
 				if (!res.ok) {
+					discardResponseBody(res)
 					throw new Error(String(res.status))
 				}
 

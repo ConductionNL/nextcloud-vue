@@ -56,6 +56,11 @@ subject. When a subject token has no value, the whole line is empty, so `fallbac
 A `visibleWhen.source` may carry `extend` (OpenRegister `_extend[]` names), so a card that names the first row of a query
 can also name what that row points at (`{subject.caseType.title}`).
 
+A list on the subject reads as one line with `{subject.field|values}` ("health · religion"). `{subject.field|values:name}`
+writes each entry through the app's named formatter `name` (CnAppRoot `formatters`), so a list of codes reads as their
+labels ("gezondheid · religie"); an entry the formatter leaves empty is left out, and an unknown formatter name writes the
+entries as they are.
+
 ## A declared action on the record
 
 An action with `declaredAction` runs that OpenRegister declared action on the page's record

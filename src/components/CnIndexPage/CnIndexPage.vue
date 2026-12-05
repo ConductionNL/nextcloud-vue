@@ -45,6 +45,26 @@
 								v-else-if="button.action === 'export' && button.exportMenu"
 								:button="button"
 								:entries="exportMenuEntries(button)" />
+							<!-- `columns`: the column chooser as a labelled menu beside the title, one checkbox per governed column. -->
+							<NcActions
+								v-else-if="button.action === 'columns'"
+								:forceMenu="true"
+								:forceName="true"
+								:menuName="button.label"
+								:aria-label="button.label"
+								:variant="button.variant"
+								:data-testid="`cn-index-header-button-${button.key}`">
+								<template #icon>
+									<CnIcon :name="button.icon" :size="20" />
+								</template>
+								<NcActionCheckbox
+									v-for="col in governedColumns"
+									:key="`header-col-${col.key}`"
+									:modelValue="isColumnVisible(col.key)"
+									@update:modelValue="toggleColumn(col.key)">
+									{{ cnTranslate(col.label || col.key) }}
+								</NcActionCheckbox>
+							</NcActions>
 							<NcButton
 								v-else
 								:variant="button.variant"
@@ -126,6 +146,7 @@
 				inline
 				:tabs="tabStripEntries"
 				:mode="quickFilterMode"
+				:variant="quickFilterStyle"
 				:maxVisible="quickFilterMaxVisible"
 				:fit="false"
 				:multiple="quickFilterMultiple"
@@ -186,7 +207,9 @@
 			:showSidebarToggle="hasSidebar"
 			:sidebarOpen="sidebarOpen"
 			:headerActions="mergedHeaderActions"
-			:bulkActions="viewBulkActions"
+			:bulkActions="stripBulkActions"
+			:allMatchingTotal="allMatchingOffer"
+			:allMatchingSelected="allMatchingSelected"
 			:documentationUrl="documentationUrl"
 			:documentationLabel="documentationLabel || undefined"
 			@add="onAddClick"
@@ -197,6 +220,8 @@
 			@refresh="onRefreshEvent"
 			@headerAction="onHeaderAction"
 			@bulkAction="onBulkAction"
+			@selectAllMatching="allMatchingSelected = true"
+			@selectPageOnly="allMatchingSelected = false"
 			@showImport="showImportDialog = true"
 			@showExport="showExportDialog = true"
 			@showCopy="showMassCopyDialog = true"
@@ -208,6 +233,35 @@
 			</template>
 			<template v-if="$slots['action-items']" #action-items>
 				<slot name="action-items" />
+			</template>
+			<!-- `segmentFilters`: the segment switch before the search field (board frankendesk/DqCases). -->
+			<!-- `filterSelects`: "Case type: All" pickers after it, each a page filter on one field. -->
+			<template v-if="segmentEntries.length > 0 || filterSelectControls.length > 0" #before-search>
+				<CnIndexSegmentSwitch
+					v-if="segmentEntries.length > 0"
+					:segments="segmentEntries"
+					:activeIndex="activeSegmentIndex ?? 0"
+					:label="segmentFiltersLabel ? cnTranslate(segmentFiltersLabel) : ''"
+					@change="onSegmentChange" />
+				<label
+					v-for="control in filterSelectControls"
+					:key="`filter-select-${control.id}`"
+					class="cn-index-page__filter-select"
+					:data-testid="`cn-filter-select-${control.id}`">
+					<span class="cn-index-page__filter-select-label">{{ control.label }}</span>
+					<select
+						class="cn-index-page__filter-select-input"
+						:value="control.value"
+						@change="onFilterSelectControlChange(control, $event.target.value)">
+						<option v-if="control.allLabel !== null" value="">{{ control.allLabel }}</option>
+						<option
+							v-for="option in control.options"
+							:key="`filter-select-${control.id}-${option.value}`"
+							:value="option.value">
+							{{ option.label }}
+						</option>
+					</select>
+				</label>
 			</template>
 			<template v-if="$slots['after-search'] || searchInFiles || boardControlsShown || relatedFieldFilters || sourceFacetControls.length > 0" #after-search>
 				<!-- The values an endpoint source counts in its answer
@@ -376,6 +430,7 @@
 					inline
 					:tabs="tabStripEntries"
 					:mode="quickFilterMode"
+					:variant="quickFilterStyle"
 					:maxVisible="quickFilterMaxVisible"
 					:fit="effectiveQuickFilterPlacement === 'toolbar'"
 					:multiple="quickFilterMultiple"
@@ -480,6 +535,21 @@
 				</template>
 			</dl>
 		</CnConfirmDialog>
+
+		<!-- Built-in Change a field / Run a step (bulkEdit, bulkTransitions) -->
+		<CnBulkEditDialog
+			v-if="bulkEditMode"
+			:mode="bulkEditMode"
+			:fields="bulkEditFields"
+			:schema="effectiveSchema"
+			:register="bulkRegisterRef"
+			:schemaRef="bulkSchemaRef"
+			:selectedIds="internalSelectedIds"
+			:query="allMatchingSelected ? allMatchingQuery : null"
+			:total="allMatchingSelected ? allMatchingOffer : 0"
+			:translate="cnTranslate"
+			@done="onBulkEditDone"
+			@close="bulkEditMode = ''" />
 
 		<!-- Mass delete dialog -->
 		<CnMassDeleteDialog
@@ -644,7 +714,7 @@
 		<!-- @binding {boolean} show Whether the form dialog is currently visible. -->
 		<!-- @binding {?object} item The item being edited, or null in create mode. -->
 		<!-- @binding {object} schema The effective JSON schema driving the form. -->
-		<!-- @binding {Function} confirm Persists the form data through the page's own save path (store / self-store / createOverride) and emits `create`/`edit`. Call this instead of saving in the replacement dialog, so a create or edit made there behaves exactly like one made in the built-in dialog. Takes the complete object to save. List refresh is automatic on the self-fetch and `createOverride` paths; with the `store` prop, refresh is driven by the consumer's `create`/`edit` handler as usual. -->
+		<!-- @binding {Function} confirm Persists the form data through the page's own save path (store / self-store / createOverride / saveEndpoint) and emits `create`/`edit`. Call this instead of saving in the replacement dialog, so a create or edit made there behaves exactly like one made in the built-in dialog. Takes the complete object to save. List refresh is automatic on the self-fetch and `createOverride` paths; with the `store` prop, refresh is driven by the consumer's `create`/`edit` handler as usual. -->
 		<!-- @binding {Function} close Closes the form dialog. -->
 		<!-- @binding {Function} refresh Re-reads the list. For a replacement dialog that saves through its own endpoint rather than `confirm`, so the list still shows what it saved. -->
 		<!--
@@ -677,6 +747,8 @@
 				:columns="formColumns"
 				:eyebrow="formHeaderText(formEyebrow)"
 				:subtitle="formHeaderText(formSubtitle)"
+				:dialogTitle="formHeaderText(formTitle)"
+				:confirmLabel="formHeaderText(formConfirmLabel)"
 				:initialData="resolvedCreateDefaults"
 				:draftAppId="draftAppId"
 				:allowDraft="allowDraft && !rowFormTarget && (!editItem || editItem[draftField] === true)"
@@ -892,7 +964,7 @@
 				</div>
 
 				<!-- Empty state -->
-				<div v-else-if="effectiveObjects.length === 0" class="cn-index-page__empty">
+				<div v-else-if="effectiveObjects.length === 0 && !(currentViewMode === 'tree' && treeAvailable)" class="cn-index-page__empty">
 					<slot name="empty">
 						<CnEmptyContent :name="lensReasonText || resolvedEmptyText"
 							:data-lens-unavailable="lensReasonText ? 'true' : null">
@@ -903,6 +975,14 @@
 						</CnEmptyContent>
 					</slot>
 				</div>
+
+				<!-- Tree view: a schema with a hierarchy, one level at a time -->
+				<CnIndexTree
+					v-else-if="currentViewMode === 'tree' && treeAvailable"
+					:register="register"
+					:schema="effectiveSchema"
+					:labelField="treeLabelField"
+					@open="onTreeOpen" />
 
 				<!-- Table view -->
 				<CnDataTable
@@ -922,6 +1002,7 @@
 					:sortKeys="effectiveSortKeys"
 					:selectable="selectable && !takeAlongActive"
 					:hideHeader="hideTableHeader"
+					:fitWidth="fitWidth"
 					:rowClickToView="rowClickOpens"
 					:rowClickRoute="rowLinkRoute"
 					:selectedIds="internalSelectedIds"
@@ -1394,6 +1475,7 @@
 					v-if="presentedAfterList.length > 0"
 					class="cn-index-page__after-list"
 					variant="after-list"
+					:section="afterListSection"
 					:widgets="presentedAfterList" />
 			</div>
 
@@ -1525,7 +1607,10 @@ import CnStatsBlock from '../CnStatsBlock/CnStatsBlock.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnIndexHeaderMenu from './CnIndexHeaderMenu.vue'
 import CnIndexPageWidgets from './CnIndexPageWidgets.vue'
+import CnIndexSegmentSwitch from './CnIndexSegmentSwitch.vue'
+import CnIndexTree from './CnIndexTree.vue'
 import { useContextMenu } from '../../composables/index.js'
+import { BULK_ACTION_IDS, querySelectionOf, useBulkJob } from '../../composables/useBulkJob.js'
 import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useLook } from '../../composables/useLook.js'
 import { actionLabelText, fetchSelectionActions, runSelectionAction } from '../../composables/useObjectActions.js'
@@ -1556,6 +1641,7 @@ import { isColumnSortable } from '../../utils/columnFilters.js'
 import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
+import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
@@ -1623,11 +1709,14 @@ import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { buildDefaultActions } from './defaultActions.js'
+import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf } from './filterSelects.js'
+import { hierarchyParentField } from './indexTree.js'
 import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
 import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
 import { rowsToCsv } from './rowsToCsv.js'
+import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
 import { createSelfModeActions, resolveRowTarget } from './selfModeActions.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
@@ -1643,6 +1732,7 @@ const CnDeleteDialog = lazyComponent(() => import('../CnDeleteDialog/CnDeleteDia
 const CnFormDialog = lazyComponent(() => import('../CnFormDialog/CnFormDialog.vue'), 'CnFormDialog')
 const CnMapWidget = lazyComponent(() => import('../CnMapWidget/CnMapWidget.vue'), 'CnMapWidget')
 const CnMassCopyDialog = lazyComponent(() => import('../CnMassCopyDialog/CnMassCopyDialog.vue'), 'CnMassCopyDialog')
+const CnBulkEditDialog = lazyComponent(() => import('../CnBulkEditDialog/CnBulkEditDialog.vue'), 'CnBulkEditDialog')
 const CnMassDeleteDialog = lazyComponent(() => import('../CnMassDeleteDialog/CnMassDeleteDialog.vue'), 'CnMassDeleteDialog')
 const CnMassExportDialog = lazyComponent(() => import('../CnMassExportDialog/CnMassExportDialog.vue'), 'CnMassExportDialog')
 const CnMassImportDialog = lazyComponent(() => import('../CnMassImportDialog/CnMassImportDialog.vue'), 'CnMassImportDialog')
@@ -1666,6 +1756,22 @@ const CALENDAR_PAGE_SIZE = 200
  * @type {string}
  */
 const RANGE_SEPARATOR = '..'
+
+/**
+ * The schema's fields for the given keys only, with read-only ones: the
+ * reference look-ups need a few keys, and building every field of a large
+ * schema cost ~9 ms per call (236 properties). Dotted keys are left out, as
+ * the full list never held them.
+ *
+ * @param {object} schema The page schema.
+ * @param {Array<string>} keys The keys looked up.
+ * @return {Array<object>} The fields, as fieldsFromSchema gives them.
+ * @spec openspec/changes/reference-specs-read-named-fields/specs/index-page/spec.md#requirement-a-reference-look-up-builds-only-the-fields-it-reads
+ */
+function fieldsNamed(schema, keys) {
+	const include = [...new Set(keys.filter((key) => typeof key === 'string' && key !== '' && !key.includes('.')))]
+	return include.length > 0 ? fieldsFromSchema(schema, { includeReadOnly: true, include }) : []
+}
 
 /**
  * Whether a filter map names the `@myTeam` token anywhere.
@@ -2042,6 +2148,7 @@ export default {
 	name: 'CnIndexPage',
 
 	components: {
+		CnIndexSegmentSwitch,
 		CnCardNotices,
 		CnRealtimeToast,
 		CnIndexHeaderMenu,
@@ -2077,6 +2184,7 @@ export default {
 		CnActionsBar,
 		CnIcon,
 		CnDataTable,
+		CnIndexTree,
 		CnCardGrid,
 		CnExpandableRow,
 		CnBoardView,
@@ -2087,6 +2195,7 @@ export default {
 		CnFolderSidebar,
 		CnPagination,
 		CnRowActions,
+		CnBulkEditDialog,
 		CnMassDeleteDialog,
 		CnMassCopyDialog,
 		CnMassExportDialog,
@@ -2731,9 +2840,12 @@ export default {
 		 * `run` and without a `@mass-export` listener it is not drawn),
 		 * `import`,
 		 * `refresh`, `save-view` (the save-current-view dialog: the board's
-		 * "Zoekopdracht opslaan", label "Save view" by default), or the id of a
-		 * `headerActions` entry; `variant` is
-		 * `primary` or `secondary` (the default). Shown only with
+		 * "Zoekopdracht opslaan", label "Save view" by default), `columns`
+		 * (the column chooser as a labelled menu, one checkbox per governed
+		 * column, label "Columns" and the column icon by default; not drawn
+		 * without columns), or the id of a `headerActions` entry; `variant` is
+		 * `primary`, `secondary` (the default) or `tertiary` (no fill or
+		 * border, as the board's text buttons). Shown only with
 		 * `showTitle`. When they show, the actions bar drops its Views and
 		 * Actions menus, and the Add button and Export menu when a button
 		 * takes their action. Empty (the default) changes nothing.
@@ -2749,7 +2861,7 @@ export default {
 		 *
 		 * @spec openspec/changes/index-actions-menu-beside-tabs/specs/index-header/spec.md#requirement-the-header-actions-menu-can-stand-beside-the-page-tabs
 		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
-		 * @type {Array<{label?: string, action: string, variant?: ('primary'|'secondary'), icon?: string, format?: ('csv'|'excel'), id?: string, items?: Array<(string|{heading: string})>, placement?: ('header'|'tabs')}>}
+		 * @type {Array<{label?: string, action: string, variant?: ('primary'|'secondary'|'tertiary'), icon?: string, format?: ('csv'|'excel'), id?: string, items?: Array<(string|{heading: string})>, placement?: ('header'|'tabs')}>}
 		 */
 		headerButtons: {
 			type: Array,
@@ -2850,6 +2962,61 @@ export default {
 		 * until the next tab switch.
 		 */
 		quickFilters: {
+			type: Array,
+			default: null,
+		},
+
+		/**
+		 * A second narrowing beside the quick filters (manifest
+		 * `config.segmentFilters`): `[{ label, filter, default? }]`, drawn as a
+		 * segmented switch before the search field (board frankendesk/DqCases:
+		 * Mijn zaken, Team werkplekken, Alles). The pressed entry's `filter` is
+		 * merged into every fetch after `filter` and before the quick-filter
+		 * tab, so a tab and a segment narrow together, and the tab counts count
+		 * within the segment. The pressed entry is kept in the route query
+		 * (`_segment`). Null, the default, draws nothing and adds nothing.
+		 *
+		 * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+		 */
+		segmentFilters: {
+			type: Array,
+			default: null,
+		},
+
+		/**
+		 * The accessible name of the segment switch (manifest
+		 * `config.segmentFiltersLabel`), in the host's translation.
+		 */
+		segmentFiltersLabel: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * Filter selects before the search field (manifest
+		 * `config.filterSelects`), after the segment switch: `[{ field, label?,
+		 * allLabel?, options?: [{ value, label }], source?: { register?, schema,
+		 * labelField?, filter? } }]`. Each draws "<label>: <All>" as a select;
+		 * a choice sets the page filter on its field (it shows among the active
+		 * filters and clears with them), All takes it off. The options are the
+		 * declared ones, else the field's schema enum, else the records the field
+		 * references (`source`, else the property's `$ref`) by `labelField`
+		 * (default `title`). Absent (the default) draws nothing (board
+		 * frankendesk/DqCases: "Zaaktype: Alle").
+		 *
+		 * Two kinds of entry set no field. `{ kind: 'quickFilters', label? }`
+		 * offers the page's quick filters by label and shows the one in force;
+		 * a choice picks that quick filter, as clicking its tab does ("Status:
+		 * Open" beside the state tabs). `{ kind: 'sort', label?, options: [{
+		 * value, label, order? }] }` offers the declared orders (`order` an
+		 * `orderToSortKeys` form, else `value` read as one) and shows the one in
+		 * force; a choice sorts the list by it ("Sortering: Termijn"). Neither
+		 * offers All.
+		 *
+		 * @type {Array<{field?: string, kind?: string, label?: string, allLabel?: string, options?: Array<{value: string, label?: string, order?: (string|object|Array)}>, source?: object}>|null}
+		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 */
+		filterSelects: {
 			type: Array,
 			default: null,
 		},
@@ -3051,6 +3218,22 @@ export default {
 			type: String,
 			default: 'chips',
 			validator: (v) => ['chips', 'dropdown'].includes(v),
+		},
+
+		/**
+		 * How the quick-filter chips are drawn (manifest
+		 * `config.quickFilterStyle`, a saved view may carry its own):
+		 * `'chips'` (pills, the default) or `'tabs'`, underlined tabs on a
+		 * hairline with each count in a pill (board frankendesk/DqCases).
+		 * Chips mode only.
+		 *
+		 * @spec openspec/changes/quick-filter-tabs-style/specs/index-page/spec.md#requirement-quick-filters-can-draw-as-underlined-tabs
+		 * @type {'chips'|'tabs'}
+		 */
+		quickFilterStyle: {
+			type: String,
+			default: 'chips',
+			validator: (v) => ['chips', 'tabs'].includes(v),
 		},
 
 		/**
@@ -3257,6 +3440,18 @@ export default {
 		},
 
 		/**
+		 * Fit the table to the page (manifest `config.fitWidth`): the title
+		 * column takes the width the other columns leave and cuts a long title
+		 * with an ellipsis at its end, the other columns keep their content on
+		 * one line. Without it the board-look list fixes the title at 18%, so
+		 * a page with many columns cut a long title to a few letters.
+		 */
+		fitWidth: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * When true, a row/card click emits `row-click` (to open/navigate) even
 		 * while `selectable` — selection then happens via the checkbox only.
 		 * Manifest-driven index pages set this when a matching detail page
@@ -3373,7 +3568,7 @@ export default {
 		},
 
 		/**
-		 * View mode: 'table', 'cards', 'list', 'map', 'board', 'dateAxis' or 'calendar'.
+		 * View mode: 'table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar' or 'tree'.
 		 * Default 'table'. List is opted in via `availableViewModes`; map via
 		 * `mapConfig` / `config.viewModes`; board and dateAxis via
 		 * `config.viewModes` and their own config blocks.
@@ -3435,8 +3630,9 @@ export default {
 		 * `pages[].config.viewModes`. When set it takes precedence over the
 		 * inferred availability (map otherwise appears iff `mapConfig` is
 		 * non-empty). Cards/table always render regardless of this list.
+		 * `'tree'` needs a schema with a hierarchy and a `register`.
 		 *
-		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar'>}
+		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
 		 */
 		viewModes: {
 			type: Array,
@@ -3551,12 +3747,15 @@ export default {
 		 * list view. Fed from the manifest as `pages[].config.availableViewModes`.
 		 * Map is added separately via `mapConfig` / `viewModes`.
 		 *
-		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar'>}
+		 * `'tree'` is offered only when the schema declares a hierarchy
+		 * (`configuration['x-openregister-hierarchy'].parent`) and `register` is set.
+		 *
+		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
 		 */
 		availableViewModes: {
 			type: Array,
 			default: () => ['cards', 'table'],
-			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'calendar'].includes(m)),
+			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree'].includes(m)),
 		},
 
 		/** Current sort key */
@@ -4069,6 +4268,24 @@ export default {
 		},
 
 		/**
+		 * The built-in Add/Edit form's title instead of "Create {schema}" /
+		 * "Edit {schema}" ("New segment"). Same shape as `formEyebrow`.
+		 */
+		formTitle: {
+			type: [String, Object],
+			default: '',
+		},
+
+		/**
+		 * The built-in form's confirm button instead of "Create" / "Save"
+		 * ("Create segment"). Same shape as `formEyebrow`.
+		 */
+		formConfirmLabel: {
+			type: [String, Object],
+			default: '',
+		},
+
+		/**
 		 * The app a form draft belongs to, forwarded to every form this page
 		 * opens as CnFormDialog's `draftAppId`, so what a user typed and did not
 		 * save is kept and offered back under this app's key.
@@ -4153,6 +4370,23 @@ export default {
 		 */
 		createOverride: {
 			type: Function,
+			default: null,
+		},
+
+		/**
+		 * Save the built-in form through the app's own endpoint instead of the
+		 * object store, for a record whose endpoint validates or checks more
+		 * than the object API (manifest `config.saveEndpoint`). `create` is
+		 * POSTed; `update` (with `{id}` or `:id` for the edited object's id) is
+		 * sent with `updateMethod` (default PATCH). `fields` limits the body to
+		 * those keys. A 400/422 keeps the form open: an `{errors: {field: msg}}`
+		 * body marks those fields, an `{error}` body lands on `errorField` when
+		 * set. A `createOverride` still wins for a create. Absent: unchanged.
+		 *
+		 * @type {{create?: string, update?: string, updateMethod?: ('PATCH'|'PUT'|'POST'), fields?: Array<string>, errorField?: string}|null}
+		 */
+		saveEndpoint: {
+			type: Object,
 			default: null,
 		},
 
@@ -4532,6 +4766,21 @@ export default {
 		afterList: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * The section the cards after the list form (manifest `config.afterListSection`):
+		 * `{ title?, subtitle?, columns? }`. A title draws a heading with the subtitle under it;
+		 * `columns: 'auto'` sets the cards side by side (at least 300px each) instead of stacked.
+		 * Pair it with a record list carrying `content.selects` and cards carrying
+		 * `selectionFrom` for a list that chooses what the cards beside it show (board DqContracts).
+		 *
+		 * @spec openspec/changes/list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-the-cards-after-the-list-can-form-a-headed-section-of-columns
+		 * @type {{title?: string, subtitle?: string, columns?: 'auto'}|null}
+		 */
+		afterListSection: {
+			type: Object,
+			default: null,
 		},
 
 		/**
@@ -5038,6 +5287,41 @@ export default {
 		},
 
 		/**
+		 * Built-in **Change a field** on the selection strip: `{ fields: ['status', 'theme'] }`
+		 * names the properties a user may set on every selected row at once, as one previewed
+		 * OpenRegister bulk job (`CnBulkEditDialog`). Not offered when absent, when `fields` is
+		 * empty, or when the instance's `/api/bulk-actions` lacks `openregister:set-properties`.
+		 *
+		 * @type {{fields: Array<string>}|null}
+		 */
+		bulkEdit: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Built-in **Run a step** on the selection strip: runs one lifecycle action, picked from
+		 * the actions the selected rows allow, as one previewed bulk job. Off by default; hidden
+		 * when the instance's `/api/bulk-actions` lacks `openregister:transition`.
+		 */
+		bulkTransitions: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * The list request of a host-managed list (`objects` passed in), without paging: its filters,
+		 * search and sort. Lets such a page offer **Select all N matching** to its bulk edits; the
+		 * job then selects by this query. A self-fetched list builds it itself and ignores this.
+		 *
+		 * @type {object|null}
+		 */
+		listQuery: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Active organisation entity (multi-tenancy-context). When
 		 * bound from a tenant-switcher higher in the tree, CnIndexPage
 		 * watches it and calls `store.setActiveTenantOrganisation(uuid)`
@@ -5075,6 +5359,7 @@ export default {
 		'board-move',
 		'board-column-field-change',
 		'bulk-action',
+		'bulk-edit-done',
 		'clear-filters',
 		'columns-change',
 		'quick-edit-save',
@@ -5096,6 +5381,7 @@ export default {
 		'page-changed',
 		'page-size-changed',
 		'quick-filter-change',
+		'segment-change',
 		'refresh',
 		'reorder',
 		'row-click',
@@ -5211,6 +5497,8 @@ export default {
 
 	data() {
 		return {
+			/** The pressed entry of `segmentFilters`: the route's `_segment`, else the default entry. */
+			activeSegmentIndex: resolveSegmentIndex(this.segmentFilters, this.$route && this.$route.query && this.$route.query[SEGMENT_QUERY_KEY]),
 			/** Notices this page's actions answered, or that were raised on the page channel. */
 			runtimeNotices: [],
 			/** The bulk-surface actions OpenRegister offers for this schema (`actionsFrom`). */
@@ -5243,6 +5531,8 @@ export default {
 			liveUnwatch: null,
 			/** The options of the board's narrowing select (`board.narrow`). */
 			boardNarrowOptions: [],
+			// The options of `filterSelects` entries over a referenced field, by field.
+			filterSelectRefOptions: {},
 			/** The menu entries CnActionButtons reports for the dialog header actions, each with its `run()`. */
 			dialogHeaderRuns: [],
 			/** The visible calendar window `{ rangeStart, rangeEnd }` (ISO dates), or null outside calendar mode. */
@@ -5258,6 +5548,8 @@ export default {
 			refLooks: {},
 			/** Whether the list's first load is over, so a change of its total is a real one (onlyFirstTotalArrived). */
 			countsFirstLoadDone: false,
+			/** The count key a load still in flight now answers, when only the first total moved: `{ from, to }`. */
+			countKeyCarried: null,
 			/** Count per tab-strip index, for the entries that asked for one; null = none. */
 			tabCounts: null,
 			countValueResults: {},
@@ -5297,6 +5589,12 @@ export default {
 			 */
 			persistedFilterKeys: [...(this.initialQueryFilterKeys || [])],
 			internalSelectedIds: [...this.selectedIds],
+			// The bulk actions this instance runs (`/api/bulk-actions`), read once when the page asks for one.
+			bulkCatalogueIds: null,
+			// 'field' or 'step' while CnBulkEditDialog is open.
+			bulkEditMode: '',
+			// The user widened the selection to every row matching the list's query.
+			allMatchingSelected: false,
 			// Rows seen in a collectionUrl list, so a selection kept across pages still resolves its own pair.
 			collectionRowsById: markRaw(new Map()),
 			// Folder-sidebar state: selected folder id + the register-fetched list.
@@ -5390,6 +5688,89 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The segment switch's entries (`segmentFilters`) with their labels
+		 * in the host's translation; empty draws no switch.
+		 *
+		 * @return {Array<{label: string}>} The entries.
+		 * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+		 */
+		segmentEntries() {
+			return segmentEntriesOf(this.segmentFilters).map((entry) => ({ label: this.cnTranslate(entry.label) }))
+		},
+
+		/**
+		 * The `filterSelects` as pickers: per entry its label with a colon, the
+		 * All choice, the options and the value chosen now. A chosen value the
+		 * options do not name stays offered, so the select still shows it.
+		 *
+		 * @return {Array<{field: string, label: string, allLabel: string, value: string, options: Array<{value: string, label: string}>}>}
+		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 */
+		filterSelectControls() {
+			const entries = filterSelectControlEntriesOf(this.filterSelects)
+			if (entries.length === 0) {
+				return []
+			}
+			const properties = this.effectiveSchema?.properties || {}
+			const active = this.effectiveActiveFilters || {}
+			return entries.map((entry, index) => {
+				if (entry.kind === 'quickFilters') {
+					return this.quickFilterSelectControl(entry, index)
+				}
+				if (entry.kind === 'sort') {
+					return this.sortSelectControl(entry, index)
+				}
+				const property = properties[entry.field] || null
+				const declared = declaredFilterSelectOptions(entry, property)
+				const options = (declared || this.filterSelectRefOptions[entry.field] || [])
+					.map((option) => ({ value: option.value, label: declared ? this.cnTranslate(option.label) : option.label }))
+				const value = chosenFilterSelectValue(active[entry.field])
+				if (value !== '' && !options.some((option) => option.value === value)) {
+					options.push({ value, label: value })
+				}
+				const label = this.cnTranslate(entry.label || propertyTitle(property || {}, entry.field))
+				return {
+					id: entry.field,
+					kind: 'field',
+					field: entry.field,
+					label: t('nextcloud-vue', '{label}:', { label }),
+					allLabel: entry.allLabel ? this.cnTranslate(entry.allLabel) : t('nextcloud-vue', 'All'),
+					value,
+					options,
+				}
+			})
+		},
+
+		/** @return {string} What the referenced options of `filterSelects` depend on. */
+		filterSelectSourcesKey() {
+			const entries = filterSelectEntriesOf(this.filterSelects)
+			if (entries.length === 0) {
+				return ''
+			}
+			return JSON.stringify([this.register, this.effectiveSchema ? 1 : 0, entries.map((entry) => [entry.field, entry.source || null, Array.isArray(entry.options)])])
+		},
+
+		/**
+		 * What the segment entries are, as one key.
+		 *
+		 * @return {string} The signature.
+		 */
+		segmentFiltersSignature() {
+			return JSON.stringify(this.segmentFilters ?? null)
+		},
+
+		/**
+		 * The pressed segment's filter, unresolved; null without a switch.
+		 *
+		 * @return {object|null} The filter map.
+		 */
+		activeSegmentFilter() {
+			const entries = segmentEntriesOf(this.segmentFilters)
+			const entry = this.activeSegmentIndex === null ? null : entries[this.activeSegmentIndex]
+			return entry && entry.filter && typeof entry.filter === 'object' ? entry.filter : null
+		},
+
 		/**
 		 * The bulk actions `actionsFrom: "openregister"` offers, as selection
 		 * strip entries of type `object-action`.
@@ -5729,7 +6110,7 @@ export default {
 		 * @return {Array<object>}
 		 */
 		mergedBulkActions() {
-			const reserved = new Set(['copy', 'delete'])
+			const reserved = new Set(['copy', 'delete', 'edit-field', 'run-step'])
 			const merged = []
 			for (const entry of [...(this.bulkActions || []), ...this.objectBulkEntries]) {
 				if (!entry || typeof entry !== 'object' || !entry.id || !entry.label) {
@@ -6331,8 +6712,32 @@ export default {
 				if (mode === 'calendar') {
 					return Boolean(this.calendar?.dateField)
 				}
+				if (mode === 'tree') {
+					return this.treeAvailable
+				}
 				return true
 			})
+		},
+
+		/**
+		 * Whether the tree view can open: the schema declares a hierarchy and
+		 * the page knows its register.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/records-tree-view/specs/saved-search-views/spec.md#requirement-a-saved-view-can-present-hierarchical-records-as-a-tree
+		 */
+		treeAvailable() {
+			return Boolean(hierarchyParentField(this.effectiveSchema)) && Boolean(this.register)
+		},
+
+		/**
+		 * The tree's node label: the schema's `objectNameField`, else the record's name.
+		 *
+		 * @return {string}
+		 */
+		treeLabelField() {
+			const field = this.effectiveSchema?.configuration?.objectNameField
+			return typeof field === 'string' ? field : ''
 		},
 
 		/**
@@ -6343,7 +6748,7 @@ export default {
 		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customViewEntries() {
-			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar']
+			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree']
 			const views = Array.isArray(this.customViews) ? this.customViews : []
 			return views.flatMap((view) => {
 				const id = typeof view?.id === 'string' ? view.id : ''
@@ -7285,6 +7690,7 @@ export default {
 				r: this.register,
 				s: this.exportSchemaSlug,
 				f: this.filter || null,
+				g: this.activeSegmentFilter,
 				q: this.filterStripTabFilter,
 				v: this.filterStripValues.map((option) => option.value),
 				t: Number((this.isSelfFetchMode ? this.list.pagination.value : this.effectivePagination)?.total ?? 0),
@@ -7335,6 +7741,7 @@ export default {
 				r: this.register,
 				s: this.exportSchemaSlug,
 				f: this.filter || null,
+				g: this.activeSegmentFilter,
 				a: this.effectiveActiveFilters || null,
 				e: this.countEntries,
 				// The store's total, not the error override in effectivePagination,
@@ -7612,7 +8019,7 @@ export default {
 			if (cols.length === 0 || !this.effectiveSchema) {
 				return []
 			}
-			const fields = fieldsFromSchema(this.effectiveSchema, { includeReadOnly: true })
+			const fields = fieldsNamed(this.effectiveSchema, cols.map((col) => col.key))
 			const specs = []
 			for (const col of cols) {
 				const field = fields.find((f) => f.key === col.key)
@@ -7842,7 +8249,7 @@ export default {
 			if (cols.length === 0) {
 				return []
 			}
-			const fields = this.effectiveSchema ? fieldsFromSchema(this.effectiveSchema, { includeReadOnly: true }) : []
+			const fields = this.effectiveSchema ? fieldsNamed(this.effectiveSchema, cols.map((col) => col.key)) : []
 			const specs = []
 			for (const col of cols) {
 				const resolve = col.resolve
@@ -8358,6 +8765,22 @@ export default {
 				return null
 			}
 			return (this.savedViews || []).find((view) => view && (String(view.id) === id || String(view.slug) === id || String(view.uuid) === id)) || null
+		},
+
+		/**
+		 * The page's own default view (`config.defaultSavedViews`) the page
+		 * has applied, or null. Kept apart from `appliedSavedView`, which
+		 * only knows the stored views.
+		 *
+		 * @return {object|null}
+		 * @spec openspec/changes/default-view-no-own-chip/specs/saved-views/spec.md
+		 */
+		appliedDefaultView() {
+			const id = this.appliedSavedViewId
+			if (!id) {
+				return null
+			}
+			return (this.defaultFilterViews || []).find((view) => view && (String(view.id) === id || String(view.slug) === id)) || null
 		},
 
 		/**
@@ -9381,7 +9804,7 @@ export default {
 				: undefined
 			const headerButtons = Array.isArray(ownForView) ? ownForView : this.presented('headerButtons')
 			const declared = Array.isArray(headerButtons) ? headerButtons : []
-			const builtInActions = new Set(['add', 'export', 'import', 'refresh', 'save-view', 'actions-menu'])
+			const builtInActions = new Set(['add', 'export', 'import', 'refresh', 'save-view', 'actions-menu', 'columns'])
 			return declared
 				.filter((button) => button && typeof button === 'object' && typeof button.action === 'string' && button.action !== '')
 				// A button that runs an `adminOnly` header action is drawn for an
@@ -9415,6 +9838,12 @@ export default {
 					if (label === '' && button.action === 'save-view') {
 						label = t('nextcloud-vue', 'Save view')
 					}
+					// The column chooser reads "Columns" with the column icon
+					// unless the manifest names its own.
+					if (button.action === 'columns') {
+						label = label || t('nextcloud-vue', 'Columns')
+						icon = icon || 'ViewColumnOutline'
+					}
 					const run = typeof button.run === 'string' ? button.run : ''
 					// A button that runs a manifest `href` header action is that link;
 					// a `type: "navigate"` or function-handler entry keeps dispatching.
@@ -9426,7 +9855,7 @@ export default {
 						key: String(button.id || button.action || index),
 						label,
 						action: button.action,
-						variant: button.variant === 'primary' ? 'primary' : 'secondary',
+						variant: button.variant === 'primary' || button.variant === 'tertiary' ? button.variant : 'secondary',
 						icon,
 						format: button.format === 'excel' ? 'excel' : 'csv',
 						run,
@@ -9451,12 +9880,14 @@ export default {
 				// entries its `items` name), so a menu with nothing to list
 				// is not drawn.
 				.filter((button) => button.action !== 'actions-menu' || this.headerMenuEntries(button).length > 0)
+				// The column chooser with no columns to choose is not drawn.
+				.filter((button) => button.action !== 'columns' || this.governedColumns.length > 0)
 		},
 
 		/**
 		 * The header buttons in the order they render. Under the board look
-		 * the order is fixed whatever the manifest declares: export (Download),
-		 * the Actions menu, any other secondary button, the buildiq square,
+		 * the order is fixed whatever the manifest declares: the column
+		 * chooser (`columns`), export (Download), the Actions menu, any other secondary button, the buildiq square,
 		 * then the primary button. Without the look it is the declared order.
 		 *
 		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-index-header-reads-title-count-and-the-board-buttons
@@ -9470,6 +9901,10 @@ export default {
 			const rank = (button) => {
 				if (button.variant === 'primary') {
 					return 4
+				}
+				// The column chooser leads, before Export (board frankendesk/DqCases: Kolommen, Exporteren).
+				if (button.action === 'columns') {
+					return -1
 				}
 				if (button.action === 'export') {
 					return 0
@@ -9590,8 +10025,12 @@ export default {
 			}
 			// An applied saved view names itself; its own filters are not chips
 			// (DqFilterBeheren draws "Wacht op inwoner" with no chip for it).
-			const view = this.appliedSavedView
-			const viewFilters = view && view.query && view.query.filters && typeof view.query.filters === 'object' ? view.query.filters : {}
+			// That holds for a view the page ships (`default:<slug>`) too, and
+			// for the filters it locks (DqKamervragen: no "Concept: false").
+			const view = this.appliedSavedView || this.appliedDefaultView
+			const query = view && view.query && typeof view.query === 'object' ? view.query : {}
+			const locked = query.overrides && query.overrides.lockedFilters && typeof query.overrides.lockedFilters === 'object' ? query.overrides.lockedFilters : {}
+			const viewFilters = { ...locked, ...(query.filters && typeof query.filters === 'object' ? query.filters : {}) }
 			const ownToView = (key, value) => Object.hasOwn(viewFilters, key)
 				&& (Array.isArray(viewFilters[key]) ? viewFilters[key].map(String) : [String(viewFilters[key])]).includes(String(value))
 			return [
@@ -9657,7 +10096,7 @@ export default {
 				return []
 			}
 			const covered = new Set(this.refLabelSpecs.map((spec) => spec.key))
-			const fields = fieldsFromSchema(this.effectiveSchema, { includeReadOnly: true })
+			const fields = fieldsNamed(this.effectiveSchema, keys.filter((key) => !covered.has(key)))
 			const specs = []
 			for (const key of keys) {
 				if (covered.has(key)) {
@@ -9730,6 +10169,130 @@ export default {
 					return pick && typeof pick === 'object' && typeof pick.label === 'string' && pick.label !== '' ? { ...action, label: pick.label } : action
 				})
 				.filter(Boolean)
+		},
+
+		/**
+		 * The `bulkEdit.fields` the page declared.
+		 *
+		 * @return {Array<string>}
+		 */
+		bulkEditFields() {
+			const fields = this.bulkEdit && Array.isArray(this.bulkEdit.fields) ? this.bulkEdit.fields : []
+			return fields.filter((key) => typeof key === 'string' && key !== '')
+		},
+
+		/**
+		 * Whether the page asks for a built-in bulk edit.
+		 *
+		 * @return {boolean}
+		 */
+		bulkEditWanted() {
+			return this.bulkEditFields.length > 0 || this.bulkTransitions === true
+		},
+
+		/**
+		 * The built-in Change a field and Run a step entries, each only when the page asked for it
+		 * and the instance runs its bulk action.
+		 *
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
+		 * @return {Array<object>}
+		 */
+		builtinBulkEntries() {
+			const runs = this.bulkCatalogueIds
+			if (!runs) {
+				return []
+			}
+			const entries = []
+			if (this.bulkEditFields.length > 0 && runs.has(BULK_ACTION_IDS.setField)) {
+				entries.push({ id: 'edit-field', label: t('nextcloud-vue', 'Change a field'), icon: 'PencilOutline' })
+			}
+			if (this.bulkTransitions === true && runs.has(BULK_ACTION_IDS.transition)) {
+				entries.push({ id: 'run-step', label: t('nextcloud-vue', 'Run a step'), icon: 'ArrowRightBoldCircleOutline' })
+			}
+			return entries
+		},
+
+		/**
+		 * What the selection strip offers: the built-in bulk edits, then the page's own actions.
+		 *
+		 * @return {Array<object>}
+		 */
+		stripBulkActions() {
+			return this.builtinBulkEntries.length > 0 ? [...this.builtinBulkEntries, ...this.viewBulkActions] : this.viewBulkActions
+		},
+
+		/**
+		 * The register a bulk job runs on: the page's, else the selected rows' own `@self.register`
+		 * (a host-managed list that passes rows but no register).
+		 *
+		 * @return {string|number}
+		 */
+		bulkRegisterRef() {
+			if (this.register) {
+				return this.register
+			}
+			const row = (this.selectedObjects || []).find((r) => r && r['@self'] && r['@self'].register)
+			return row ? row['@self'].register : ''
+		},
+
+		/**
+		 * The schema a bulk job runs on, as the page names it (slug) or its loaded id.
+		 *
+		 * @return {string|number}
+		 */
+		bulkSchemaRef() {
+			if (typeof this.schema === 'string' && this.schema !== '') {
+				return this.schema
+			}
+			return (this.effectiveSchema && this.effectiveSchema.id) || ''
+		},
+
+		/**
+		 * How many rows "Select all N matching" would take, or 0 when it is not offered: only on a
+		 * list whose query is known (self-fetched, or a host's `listQuery`) with a bulk edit, once
+		 * every row on the page is ticked and more match.
+		 *
+		 * @spec openspec/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
+		 * @return {number}
+		 */
+		allMatchingOffer() {
+			if (this.allMatchingQuery === null || this.builtinBulkEntries.length === 0) {
+				return 0
+			}
+			const onPage = this.effectiveObjects.length
+			const total = Number((this.effectivePagination && this.effectivePagination.total) || 0)
+			const ticked = this.internalSelectedIds.length
+			return onPage > 0 && ticked >= onPage && total > onPage ? total : 0
+		},
+
+		/**
+		 * The list's query without paging: what a "Select all N matching" job selects.
+		 *
+		 * @return {object|null}
+		 */
+		allMatchingQuery() {
+			if (this.isSelfFetchMode && typeof this.list.buildParams === 'function') {
+				return querySelectionOf(this.list.buildParams(1))
+			}
+			if (!this.isSelfFetchMode && this.listQuery && typeof this.listQuery === 'object') {
+				return querySelectionOf(this.listQuery)
+			}
+			return null
+		},
+
+		/**
+		 * The list's filters, search and quick filter, as one key: when it changes, a widened
+		 * selection no longer names what the user saw counted.
+		 *
+		 * @return {string}
+		 */
+		allMatchingKey() {
+			const query = this.allMatchingQuery
+			if (!query) {
+				return ''
+			}
+			const { _order, ...rest } = query
+			return JSON.stringify(rest)
 		},
 
 		/**
@@ -10359,6 +10922,47 @@ export default {
 
 	watch: {
 		/**
+		 * Another segment pressed: keep it in the route and fetch again, the
+		 * quick-filter tab staying as it is.
+		 *
+		 * @param {number|null} index The pressed entry.
+		 * @return {void}
+		 */
+		activeSegmentIndex(index) {
+			this.$emit('segment-change', index)
+			const route = this.$route
+			if (route && this.$router && typeof this.$router.replace === 'function') {
+				const query = { ...(route.query || {}) }
+				const current = query[SEGMENT_QUERY_KEY]
+				if (index === null) {
+					delete query[SEGMENT_QUERY_KEY]
+				} else {
+					query[SEGMENT_QUERY_KEY] = String(index)
+				}
+				if (String(current ?? '') !== String(query[SEGMENT_QUERY_KEY] ?? '')) {
+					const done = this.$router.replace({ query })
+					if (done && typeof done.catch === 'function') {
+						done.catch(() => {})
+					}
+				}
+			}
+			if (this.isSelfFetchMode && this.list && typeof this.list.refresh === 'function') {
+				this.list.refresh(1)
+			}
+		},
+
+		/**
+		 * Another set of segments (a saved view's own): press its default.
+		 * Keyed on the content, so a re-render that hands the same entries
+		 * keeps the pressed one.
+		 *
+		 * @return {void}
+		 */
+		segmentFiltersSignature() {
+			this.activeSegmentIndex = resolveSegmentIndex(this.segmentFilters, null)
+		},
+
+		/**
 		 * A list request that failed without any answer counts as offline
 		 * (manifest-offline-block D4): show the downloaded rows instead.
 		 *
@@ -10532,6 +11136,16 @@ export default {
 			},
 		},
 
+		// Load the options of filter selects over a referenced field.
+		filterSelectSourcesKey: {
+			immediate: true,
+			handler(key) {
+				if (key !== '') {
+					this.loadFilterSelectSources()
+				}
+			},
+		},
+
 		// A column or form field bound to a property the schema lacks is told to the host once.
 		effectiveSchema: {
 			immediate: true,
@@ -10621,6 +11235,9 @@ export default {
 			 */
 			handler(now, before) {
 				if (this.onlyFirstTotalArrived(now, before)) {
+					// The load asked under `before` still answers: it must not
+					// drop its counts because the key moved on.
+					this.countKeyCarried = { from: before, to: now }
 					return
 				}
 				this.loadFilterCounts()
@@ -10684,6 +11301,44 @@ export default {
 
 		selectedIds(val) {
 			this.internalSelectedIds = [...val]
+		},
+
+		/**
+		 * A page that asks for a bulk edit after mounting (its schema arrived later, as on
+		 * OpenRegister's Tables page) reads the bulk catalogue then.
+		 *
+		 * @param {boolean} wanted Whether a built-in bulk edit is asked for.
+		 */
+		bulkEditWanted(wanted) {
+			if (wanted && this.bulkCatalogueIds === null) {
+				this.loadBulkCatalogue()
+			}
+		},
+
+		/**
+		 * Unticking a row narrows a widened selection back to the page.
+		 *
+		 * @param {Array} val The ticked ids.
+		 */
+		internalSelectedIds(val) {
+			if (this.allMatchingSelected && val.length < this.effectiveObjects.length) {
+				this.allMatchingSelected = false
+			}
+		},
+
+		/**
+		 * A filter, search or quick filter change drops a widened selection: it would select
+		 * rows the user never saw counted.
+		 *
+		 * @spec openspec/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
+		 * @param {string} next The new key.
+		 * @param {string} prev The old key.
+		 */
+		allMatchingKey(next, prev) {
+			if (this.allMatchingSelected && next !== prev) {
+				this.allMatchingSelected = false
+				this.onSelect([])
+			}
 		},
 
 		/**
@@ -10819,6 +11474,7 @@ export default {
 			window.addEventListener(OBJECTS_CHANGED_EVENT, this.onObjectsChanged)
 		}
 		this.loadManualOrder()
+		this.loadBulkCatalogue()
 		this.startLive()
 		this.loadPersonalColumns()
 		this.startScrollMemory()
@@ -10895,6 +11551,16 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The segment switch pressed another entry.
+		 *
+		 * @param {number} index The entry.
+		 * @return {void}
+		 */
+		onSegmentChange(index) {
+			this.activeSegmentIndex = index
+		},
+
 		/**
 		 * Read the bulk-surface actions OpenRegister offers for this schema.
 		 *
@@ -11453,7 +12119,8 @@ export default {
 			const field = this.filterStrip.field
 			const params = (this.$route && this.$route.params) || {}
 			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
-			const base = { ...resolveFilterMap(this.filter, params, ctx), ...resolveFilterMap(this.filterStripTabFilter, params, ctx) }
+			const segment = this.activeSegmentFilter ? resolveFilterMap(this.activeSegmentFilter, params, ctx) : {}
+			const base = { ...resolveFilterMap(this.filter, params, ctx), ...segment, ...resolveFilterMap(this.filterStripTabFilter, params, ctx) }
 			const entries = [
 				{ key: 'all', filter: {} },
 				...this.filterStripValues.map((option, index) => ({ key: `v${index}`, filter: { [field]: option.values.length === 1 ? option.values[0] : option.values } })),
@@ -11584,6 +12251,22 @@ export default {
 			return JSON.stringify({ ...next, t: 0 }) === JSON.stringify({ ...prev, t: 0 })
 		},
 
+		/**
+		 * Whether counts asked under `requestKey` still belong on the page: the
+		 * key is current, or only the list's first total moved it since.
+		 *
+		 * @param {string} requestKey The count key the load was asked under.
+		 * @return {boolean} True when the counts may be shown.
+		 */
+		countAnswersCurrentKey(requestKey) {
+			const current = this.countRequestKey
+			if (requestKey === current) {
+				return true
+			}
+			const carried = this.countKeyCarried
+			return carried !== null && carried.from === requestKey && carried.to === current
+		},
+
 		async loadFilterCounts() {
 			const requestKey = this.countRequestKey
 			if (this.isNamedSource) {
@@ -11610,7 +12293,9 @@ export default {
 							: resolveFilterMap(entry.filter, params, ctx),
 					})),
 
-					baseFilter: resolveFilterMap(this.filter, params, ctx),
+					// The pressed segment counts with the page's filter: a tab
+					// counts within the segment the list shows.
+					baseFilter: { ...resolveFilterMap(this.filter, params, ctx), ...(this.activeSegmentFilter ? resolveFilterMap(this.activeSegmentFilter, params, ctx) : {}) },
 					ctx,
 				}
 			}
@@ -11620,7 +12305,7 @@ export default {
 			// and that newer load counts instead).
 			if (usesMyTeam(request.entries) || usesMyTeam(request.baseFilter)) {
 				await loadMyTeam().catch(() => null)
-				if (requestKey !== this.countRequestKey) {
+				if (!this.countAnswersCurrentKey(requestKey)) {
 					return
 				}
 				request = build()
@@ -11633,7 +12318,7 @@ export default {
 				// The chips count what the list shows: the list's own request.
 				via: 'list',
 			}, fetchFilterCounts)
-			if (requestKey !== this.countRequestKey) {
+			if (!this.countAnswersCurrentKey(requestKey)) {
 				return
 			}
 			const tabCounts = {}
@@ -12069,6 +12754,10 @@ export default {
 		 */
 		onBulkAction(payload) {
 			const id = payload && (payload.id ?? payload.action)
+			if (id === 'edit-field' || id === 'run-step') {
+				this.bulkEditMode = id === 'edit-field' ? 'field' : 'step'
+				return
+			}
 			const selectedIds = (payload && Array.isArray(payload.selectedIds)) ? payload.selectedIds : []
 			const count = selectedIds.length
 			const entry = this.mergedBulkActions.find((e) => e.id === id)
@@ -13020,6 +13709,131 @@ export default {
 		onBoardNarrowChange(value) {
 			this.viewChanged = true
 			this.onFilterEvent({ key: this.boardNarrow.field, values: value === '' ? [] : [value] })
+		},
+
+		/**
+		 * Read the options of the `filterSelects` that declare none and whose
+		 * field has no enum: the records the field references, by `labelField`.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 */
+		async loadFilterSelectSources() {
+			const properties = this.effectiveSchema?.properties || {}
+			for (const entry of filterSelectEntriesOf(this.filterSelects)) {
+				const property = properties[entry.field] || null
+				if (declaredFilterSelectOptions(entry, property) !== null) {
+					continue
+				}
+				const target = referenceTargetOf(entry.source || {}, { register: this.register, property })
+				if (!target.register || !target.schema) {
+					continue
+				}
+				let rows
+				try {
+					rows = await fetchReferenceObjects({ ...target, filter: entry.source?.filter || {} })
+				} catch {
+					rows = []
+				}
+				const labelField = entry.source?.labelField || 'title'
+				const options = rows
+					.map((row) => ({ value: refIdOf(row), label: String(row?.[labelField] ?? row?.name ?? row?.title ?? refIdOf(row)) }))
+					.filter((option) => option.value !== '')
+					.sort((a, b) => a.label.localeCompare(b.label))
+				this.filterSelectRefOptions = { ...this.filterSelectRefOptions, [entry.field]: options }
+			}
+		},
+
+		/**
+		 * A filter select changed: it sets the page filter on its field, All
+		 * ('') takes it off.
+		 *
+		 * @param {string} field The select's field.
+		 * @param {string} value The value chosen, '' for All.
+		 * @return {void}
+		 */
+		/**
+		 * A `filterSelects` entry of kind `quickFilters`: the quick filters by
+		 * label, showing the one in force.
+		 *
+		 * @param {object} entry The entry.
+		 * @param {number} index Its position, for its id.
+		 * @return {object} The control.
+		 * @spec openspec/changes/filter-select-quick-filters-and-sort/specs/index-page/spec.md#requirement-a-filter-select-can-pick-the-quick-filter-or-the-order
+		 */
+		quickFilterSelectControl(entry, index) {
+			const tabs = this.tabStripEntries || []
+			const label = entry.label ? this.cnTranslate(entry.label) : t('nextcloud-vue', 'Status')
+			const shown = this.shownQuickFilterIndex
+			return {
+				id: `quick-filters-${index}`,
+				kind: 'quickFilters',
+				label: t('nextcloud-vue', '{label}:', { label }),
+				allLabel: null,
+				value: shown === null || shown === undefined ? '' : String(shown),
+				options: tabs.map((tab, i) => ({ value: String(i), label: this.cnTranslate(tab.label || '') })),
+			}
+		},
+
+		/**
+		 * A `filterSelects` entry of kind `sort`: its declared orders, showing
+		 * the one in force.
+		 *
+		 * @param {object} entry The entry.
+		 * @param {number} index Its position, for its id.
+		 * @return {object} The control.
+		 * @spec openspec/changes/filter-select-quick-filters-and-sort/specs/index-page/spec.md#requirement-a-filter-select-can-pick-the-quick-filter-or-the-order
+		 */
+		sortSelectControl(entry, index) {
+			const options = (Array.isArray(entry.options) ? entry.options : [])
+				.filter((o) => o && o.value !== undefined && o.value !== null && o.value !== '')
+				.map((o) => ({
+					value: String(o.value),
+					label: this.cnTranslate(o.label || String(o.value)),
+					keys: orderToSortKeys(o.order !== undefined ? o.order : o.value),
+				}))
+				.filter((o) => o.keys.length > 0)
+			const label = entry.label ? this.cnTranslate(entry.label) : t('nextcloud-vue', 'Sort')
+			return {
+				id: `sort-${index}`,
+				kind: 'sort',
+				label: t('nextcloud-vue', '{label}:', { label }),
+				allLabel: null,
+				value: chosenSortSelectValue(options, this.currentSortKeys),
+				options,
+			}
+		},
+
+		/**
+		 * A filter select changed: a field entry filters, a `quickFilters`
+		 * entry picks the quick filter, a `sort` entry sorts.
+		 *
+		 * @param {object} control The control.
+		 * @param {string} value The value chosen.
+		 * @return {void}
+		 */
+		onFilterSelectControlChange(control, value) {
+			if (control.kind === 'quickFilters') {
+				const index = Number(value)
+				if (value !== '' && Number.isInteger(index) && index !== this.shownQuickFilterIndex) {
+					this.onQuickFilterChange(index)
+				}
+				return
+			}
+			if (control.kind === 'sort') {
+				const option = control.options.find((o) => o.value === value)
+				if (option && option.keys.length > 0) {
+					this.viewChanged = true
+					this.onSortEvent({ key: option.keys[0].key, order: option.keys[0].order, keys: option.keys })
+				}
+				return
+			}
+			this.onFilterSelectChange(control.field, value)
+		},
+
+		onFilterSelectChange(field, value) {
+			this.viewChanged = true
+			this.onFilterEvent({ key: field, values: value === '' ? [] : [value] })
 		},
 
 		/**
@@ -14515,6 +15329,22 @@ export default {
 		},
 
 		/**
+		 * A record chosen in the tree opens, as a row click. The tree has no
+		 * selection checkboxes, so choosing never toggles a selection.
+		 *
+		 * @param {object} row The chosen record.
+		 * @return {void}
+		 * @spec openspec/changes/records-tree-view/specs/saved-search-views/spec.md#requirement-a-saved-view-can-present-hierarchical-records-as-a-tree
+		 */
+		onTreeOpen(row) {
+			if (this.selectable && !this.rowClickOpens) {
+				this.$emit('row-click', row)
+				return
+			}
+			this.onRowClick(row)
+		},
+
+		/**
 		 * Row/card click: toggles selection when `selectable` (covers the custom
 		 * `cardComponent` path), otherwise emits `row-click` for navigation. A
 		 * ctrl/cmd/shift click opens a named source's row in a new tab.
@@ -15062,6 +15892,34 @@ export default {
 		onSelect(ids) {
 			this.internalSelectedIds = ids
 			this.$emit('select', ids)
+		},
+
+		/**
+		 * Read which bulk actions the instance runs, once, when the page offers a built-in bulk edit.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadBulkCatalogue() {
+			if (!this.bulkEditWanted) {
+				return
+			}
+			this.bulkCatalogueIds = await useBulkJob().actionIds()
+		},
+
+		/**
+		 * A built-in bulk edit ran: re-read the list and drop the selection.
+		 *
+		 * @param {object} job The finished job.
+		 */
+		onBulkEditDone(job) {
+			this.allMatchingSelected = false
+			this.onSelect([])
+			this.onRefreshEvent()
+			/**
+			 * @event bulk-edit-done A built-in Change a field or Run a step job ran to its end.
+			 * @type {object}
+			 */
+			this.$emit('bulk-edit-done', job)
 		},
 
 		// --- Mass action handlers ---
@@ -15855,6 +16713,42 @@ export default {
 			}
 		},
 
+		/**
+		 * Save the form through `saveEndpoint`.
+		 *
+		 * @param {object} formData The form's values.
+		 * @return {Promise<boolean>} False when the endpoint config has no url for this save, so the normal path runs.
+		 */
+		async saveThroughEndpoint(formData) {
+			const wasCreate = !this.editItem
+			const request = endpointSaveRequest(this.saveEndpoint, formData, this.editItem)
+			if (!request) {
+				return false
+			}
+			try {
+				const answer = await cnFetchJson(request.url, { method: request.method, body: JSON.stringify(request.body) })
+				const saved = answer && typeof answer === 'object' ? answer : { ...(this.editItem || {}), ...request.body }
+				this.setFormResult({ success: true })
+				this.$emit(wasCreate ? 'create' : 'edit', saved)
+				if (wasCreate) {
+					this.notifyWalkthroughObjectCreated(saved)
+					this.afterCreateSuccess(saved)
+				}
+				if (this.list && typeof this.list.refresh === 'function') {
+					this.list.refresh()
+				}
+			} catch (err) {
+				if (err && (err.status === 400 || err.status === 422)) {
+					const { fields, message } = endpointSaveErrors(err, this.saveEndpoint)
+					this.setFormValidationErrors(fields, message || null)
+				} else {
+					// Not a validation refusal: the whole save failed, so no field is marked.
+					this.setFormResult({ error: endpointSaveErrors(err).message })
+				}
+			}
+			return true
+		},
+
 		async onFormConfirm(formData) {
 			// Opt-in create-override hook: an app supplies a custom async create
 			// handler (e.g. a contact-aware endpoint that fills a required FK)
@@ -15886,6 +16780,9 @@ export default {
 				} catch (err) {
 					this.setFormResult({ error: (err && err.message) || 'Save failed' })
 				}
+				return
+			}
+			if (this.saveEndpoint && await this.saveThroughEndpoint(formData)) {
 				return
 			}
 			if (this.store) {

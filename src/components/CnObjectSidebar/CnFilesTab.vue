@@ -269,6 +269,7 @@ import Upload from 'vue-material-design-icons/Upload.vue'
 import CnFilePreview from '../CnFilePreview/CnFilePreview.vue'
 import CnFilesBrowser from '../CnFilesBrowser/CnFilesBrowser.vue'
 import { useFileOpener } from '../../composables/useFileOpener.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { fileViewUrl } from '../../utils/fileViewUrl.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { indexRowData, objectDisplayName, resolveObjectFolderInfo } from '../CnFilesBrowser/filesBrowser.js'
@@ -813,6 +814,7 @@ export default {
 					{ headers: buildHeaders() },
 				)
 				if (!response.ok) {
+					discardResponseBody(response)
 					return
 				}
 				const data = await response.json().catch(() => null)
@@ -893,7 +895,7 @@ export default {
 				)
 				if (!response.ok) {
 					const data = await response.json().catch(() => ({}))
-					this.uploadError = data.error || `Upload failed (${response.status})`
+					this.uploadError = data.detail || data.message || data.error || `Upload failed (${response.status})`
 					return
 				}
 				await this.fetchFiles()

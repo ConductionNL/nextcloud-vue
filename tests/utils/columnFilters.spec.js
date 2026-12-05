@@ -66,6 +66,12 @@ describe('columnFilterDef', () => {
 		expect(columnFilterDef({ key: 'client' }, schema)).toMatchObject({ kind: 'reference', reference: { schema: 'client' } })
 	})
 
+	it('labels a column enum with the column\'s own enumLabels', () => {
+		const column = { key: 'classification', enum: ['open', 'internal'], enumLabels: { open: 'Public', internal: 'Internal' } }
+		expect(columnFilterDef(column, { properties: {} })).toMatchObject({ kind: 'enum', options: [{ value: 'open', label: 'Public' }, { value: 'internal', label: 'Internal' }] })
+		expect(columnFilterDef({ key: 'classification', enum: ['open'] }, { properties: {} }).options).toEqual([{ value: 'open', label: 'open' }])
+	})
+
 	it('reads an fkResolve column as a reference to its widget target', () => {
 		const def = columnFilterDef({ key: 'category', widget: 'fkResolve', widgetProps: { register: 'pipelinq', schema: 'category', labelField: 'name' } }, { properties: { category: { type: 'string' } } })
 		expect(def).toMatchObject({ kind: 'reference', reference: { register: 'pipelinq', schema: 'category', labelField: 'name' } })

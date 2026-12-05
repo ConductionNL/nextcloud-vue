@@ -1484,7 +1484,37 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.208.0 adds headerFields format steps, widgetProps and visibleWhen (step-progress).
 		// 2.209.0 lets an index page show its rows in sections by a field (config.rowGroups; table-row-groups).
 		// 2.210.0 lets a walkthrough step carry a keyboard line (steps[].keys) and an anchor the card is placed beside (steps[].anchor).
-		expect(schema.version).toBe('2.210.0')
+		// 2.211.0 lets an action require a permission before it writes, and an open-form act on a looked-up record (requires, requiresReason; cross-app-quick-actions).
+		// 2.212.0 lets a query preset name the page its rows open (queryPresets[].rowRoute; query-preset-row-route).
+		// 2.213.0 lets a saved view bring the values its count line names (defaultSavedViews[].overrides.countValues; saved-view-count-values).
+		// 2.214.0 lets an index page draw a segment switch beside its quick filters (segmentFilters, segmentFiltersLabel; index-page-segment-switch).
+		// 2.215.0 lets an index page filter on a field with a select before the search (filterSelects; index-page-filter-selects).
+		// 2.216.0 lets an index page draw its quick filters as underlined tabs (quickFilterStyle; quick-filter-tabs-style).
+		// 2.217.0 lets an open-form action lay a layout served for a field's value over its form (layoutFrom; served-form-layout).
+		// 2.218.0 lets a header action take its label from the record (labelFrom; header-action-label-from), and a stagesFrom value's stages name the field they key on (detail-next-step-from-record).
+		// 2.219.0 keeps a pinned tab on a detail page whose record picks its tabs (tabsFrom; tabs-from-keeps-pinned-tabs).
+		// 2.220.0 lets a what-now checklist item name record fields and a stage endpoint's answer (label/hint tokens, stage source; next-step-checklist-tokens).
+		// 2.221.0 adds a detail header's line under the name, tile beside it and record states (headerLine, headerTile, headerStateWhen; detail-header-line-tile-state).
+		// 2.222.0 lets the cards after an index list form a headed section of columns and show the record a list beside them chose (afterListSection, afterList[].selectionFrom; list-chooses-the-record-beside-it).
+		// 2.223.0 lets a detail page put its header actions below the title per record (headerActionsBelowWhen; detail-header-line-tile-state).
+		// 2.224.0 lets a detail page draw its header fields as one plain line, a field by a text template, a steps field with its own text (headerFieldsPlain, headerFields[].text; detail-header-fields-plain).
+		// 2.225.0 adds a detail header's labelled facts under the name (headerFacts; detail-header-facts).
+		// 2.226.0 lets a detail page draw its body's tab strip at the foot of the header card (tabsInHeader; detail-tabs-in-header).
+		// 2.227.0 adds filterSelects entries of kind quickFilters and sort (filter-select-quick-filters-and-sort).
+		// 2.228.0 lets an open-form action offer a draft served for a field's value (draftFrom; served-form-draft).
+		// 2.229.0 adds the optional top-level connectors[] block (REQ-DIC-002, data-infra-connector-manifest-entries).
+		// 2.230.0 adds the index page keys bulkEdit and bulkTransitions (index-bulk-edit-and-transitions).
+		expect(schema.version).toBe('2.230.0')
+	})
+
+	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
+		const withAction = (draftFrom) => ({
+			...MINIMAL_V2,
+			pages: [{ id: 'cases', route: '/cases', type: 'index', title: 'Cases', config: { register: 'r', schema: 's', headerActions: [{ id: 'new', label: 'New', type: 'open-form', schema: 'case', draftFrom }] } }],
+		})
+		expect(validateManifestV2(withAction({ key: 'caseType', handler: 'servedDraft' })).valid).toBe(true)
+		expect(validateManifestV2(withAction({ key: 'caseType' })).valid).toBe(false)
+		expect(validateManifestV2(withAction({ key: 'caseType', handler: 'servedDraft', extra: 1 })).valid).toBe(false)
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {
@@ -3014,5 +3044,33 @@ describe('app-manifest-v2: the dashboard layout panel (dashboard-layout-panel, 2
 		const schema = require('../../src/schemas/app-manifest-v2.schema.json')
 		expect(schema.$defs.page.properties.config.properties.layoutPanel.type).toBe('boolean')
 		expect(validateManifestV2(page({ layoutPanel: true, userLayout: true })).valid).toBe(true)
+	})
+})
+
+describe('app-manifest-v2: an action that requires a permission (cross-app-quick-actions, 2.205.0)', () => {
+	const withAction = (action) => ({
+		...MINIMAL_V2,
+		pages: [{ id: 'Ticket', route: '/tickets/:id', type: 'detail', title: 'Ticket', config: { register: 'r', schema: 's' }, actions: [action] }],
+	})
+
+	it('accepts requires: true and a requires block on an open-form with resolve', () => {
+		const action = {
+			id: 'note',
+			label: 'Note on case {resolved.reference}',
+			type: 'open-form',
+			register: 'cases',
+			schema: 'note',
+			resolve: { register: 'cases', schema: 'case', filter: { client: '@object.client' }, unresolved: 'hide' },
+			props: { case: '@resolved.id' },
+			requires: true,
+			requiresReason: 'You may not add notes.',
+		}
+		expect(validateManifestV2(withAction(action)).valid).toBe(true)
+		expect(validateManifestV2(withAction({ ...action, requires: { register: 'cases', schema: 'note', action: 'create', whenDenied: 'hide' } })).valid).toBe(true)
+	})
+
+	it('refuses an unknown permission action', () => {
+		const action = { id: 'note', label: 'Note', type: 'open-form', schema: 'note', requires: { action: 'publish' } }
+		expect(validateManifestV2(withAction(action)).valid).toBe(false)
 	})
 })
