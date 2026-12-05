@@ -2475,7 +2475,7 @@
    muted heading at 600, the facts 8px 16px apart with the values at 500
    (DqDocumentenBeheer "Wie mag dit zien", "Controlegetal"). The title's tone
    carries `!important` against a theme that colours every h3.
-   @spec openspec/changes/board-files-side-card/specs/board-files-side-card/spec.md#requirement-a-board-file-side-card-is-the-boards-side-card */
+   @spec openspec/specs/board-files-side-card/spec.md#requirement-a-board-file-side-card-is-the-boards-side-card */
 .cn-look-board .cn-files-browser__side-card:not(.cn-look-nextcloud *) {
 	gap: 10px;
 	padding: var(--cn-board-card-padding);
