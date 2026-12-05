@@ -2980,7 +2980,7 @@ export default {
 		 *
 		 * @param {object} col The column.
 		 * @return {boolean} True when the column is not drawn.
-		 * @spec openspec/changes/aggregate-from-endpoint/specs/cn-data-table/spec.md
+		 * @spec openspec/specs/cn-data-table/spec.md
 		 */
 		isAggregateHidden(col) {
 			const agg = col && typeof col === 'object' ? col.aggregate : null
@@ -3004,7 +3004,7 @@ export default {
 		 * @param {Map<string, object>} next The values being built, by row then column.
 		 * @param {number} id The batch id, to drop a stale answer.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/aggregate-from-endpoint/specs/cn-data-table/spec.md
+		 * @spec openspec/specs/cn-data-table/spec.md
 		 */
 		async loadEndpointAggregate(col, next, id) {
 			const agg = col.aggregate
