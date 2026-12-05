@@ -157,7 +157,7 @@ export default {
 		 * the board look draws a grid; elsewhere the section is full width
 		 * anyway.
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-settings-sections-are-cards-in-a-grid
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-settings-sections-are-cards-in-a-grid
 		 */
 		wide: {
 			type: Boolean,

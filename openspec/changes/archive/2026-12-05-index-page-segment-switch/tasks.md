@@ -6,4 +6,5 @@
 - [x] 1.4 `_segment` in the route query
 - [x] 2.1 Unit tests: no prop renders and fetches as before; pressing an entry refetches with its filter; counts follow
 - [x] 2.2 Docs: CnIndexPage.md prop table
-- [ ] 3.1 dossiq: frankendesk set `segmentFilters` Mijn zaken (`assignee: @me`), Team werkplekken (`assignedGroup: @myTeam`), Alles
+- [x] 3.1 dossiq: frankendesk set `segmentFilters` Mijn zaken (`assignee: @me`), Team werkplekken (`assignedGroup: @myTeam`), Alles
+  - found shipped (or-12, 5 Dec): dossiq development `lib/Settings/example-sets/frankendesk.json`, saved view `my-caseload`: `segmentFilters` My cases (`assignee: @me`, default), Team workplaces (`assignedGroup: @myTeam`), All, `segmentFiltersLabel` "Whose cases" (English sources Dossiq translates)

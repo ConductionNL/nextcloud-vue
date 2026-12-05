@@ -375,7 +375,7 @@ export default {
 		 * The facts of a record not closed yet: the expected outcome where the
 		 * type gives one, "decided when it closes" otherwise.
 		 *
-		 * @spec openspec/changes/retention-expected-outcome/specs/retention-widget/spec.md#requirement-an-open-record-shows-the-outcome-its-type-expects
+		 * @spec openspec/specs/retention-widget/spec.md#requirement-an-open-record-shows-the-outcome-its-type-expects
 		 * @return {Array<{key: string, label: string, value: string}>}
 		 */
 		pendingFacts() {
@@ -528,7 +528,7 @@ export default {
 		 * Read the candidate rules `content.expected` names, for a record that
 		 * is not nominated yet. A failure leaves the plain pending facts.
 		 *
-		 * @spec openspec/changes/retention-expected-outcome/specs/retention-widget/spec.md#requirement-an-open-record-shows-the-outcome-its-type-expects
+		 * @spec openspec/specs/retention-widget/spec.md#requirement-an-open-record-shows-the-outcome-its-type-expects
 		 * @return {Promise<void>}
 		 */
 		async loadExpected() {

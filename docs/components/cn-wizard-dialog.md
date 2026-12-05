@@ -15,6 +15,8 @@ Use [`CnFormDialog`](./cn-form-dialog.md) for single-step forms,
 submit-with-files flows, and [`CnExportWizard`](./cn-export-wizard.md)
 for the specific scope+format+delivery export-trigger shape.
 
+![CnWizardDialog in the board look on step 2 of 3: a finished step as a green check, Cancel and Back beside the primary Next](/img/screenshots/cn-wizard-dialog.png)
+
 ## Try it
 
 ```vue

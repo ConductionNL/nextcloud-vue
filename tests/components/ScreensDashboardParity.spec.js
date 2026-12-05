@@ -196,6 +196,12 @@ describe('CnDashboardPage: board header', () => {
 		expect(order).toEqual(['View website', 'Edit', 'Actions', 'buildiq', 'New notice'])
 	})
 
+	it('draws the buildiq square last when the header has no primary action (screens-chrome-parity)', () => {
+		const w = mountPage({ title: 'Dashboard', allowEdit: true, headerActions: [{ id: 'site', label: 'View website' }] }, board)
+		const order = w.findAll('.cn-dashboard-page__header-actions > *').map((el) => el.text().trim())
+		expect(order).toEqual(['View website', 'Edit', 'Actions', 'buildiq'])
+	})
+
 	it('keeps the declared order of the header actions without the board look', () => {
 		const headerActions = [
 			{ id: 'site', label: 'View website' },

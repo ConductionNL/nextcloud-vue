@@ -1226,7 +1226,7 @@ export default {
 		 * Whether the avatar is the 32px circle (`avatar.size: 32`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-avatar-size/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-be-the-small-circle
+		 * @spec openspec/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-be-the-small-circle
 		 */
 		avatarSmall() {
 			const avatar = this.content?.avatar

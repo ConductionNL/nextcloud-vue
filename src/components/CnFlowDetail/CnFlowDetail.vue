@@ -741,7 +741,7 @@ export default {
 		 * Whether the toolbar's editing buttons are drawn: not while a quiet
 		 * run is open.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-run-on-a-board-flow-page-shows-no-editing-chrome
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-run-on-a-board-flow-page-shows-no-editing-chrome
 		 * @return {boolean}
 		 */
 		editingShown() {
@@ -1235,7 +1235,7 @@ export default {
 		 * The open run over the graph on screen. None over unsaved changes:
 		 * the log names the steps of the graph as it ran.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-run-on-the-canvas-shows-each-steps-outcome
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-run-on-the-canvas-shows-each-steps-outcome
 		 * @return {object|null} The picture.
 		 */
 		runPicture() {

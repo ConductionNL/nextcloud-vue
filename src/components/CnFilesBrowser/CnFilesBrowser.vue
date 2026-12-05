@@ -326,6 +326,21 @@
 			</template>
 		</CnEmptyContent>
 
+		<!-- The board look draws one dashed drop zone on an empty folder the
+		     user may add to, instead of an empty state (screens-empty-state-parity:
+		     only a drop zone is dashed). The whole browser takes the drop; the
+		     zone is also a button that opens the picker. -->
+		<button
+			v-else-if="sorted.length === 0 && linkedItems.length === 0 && canChange && boardLook"
+			type="button"
+			class="cn-files-browser__dropzone"
+			data-testid="cn-files-browser-dropzone"
+			@click="pickFiles">
+			<Upload :size="28" class="cn-files-browser__dropzone-icon" />
+			<span class="cn-files-browser__dropzone-line">{{ emptyLabel }}</span>
+			<span class="cn-files-browser__dropzone-hint">{{ emptyHint }}</span>
+		</button>
+
 		<CnEmptyContent
 			v-else-if="sorted.length === 0 && linkedItems.length === 0"
 			:name="emptyLabel"
@@ -864,6 +879,7 @@ import CnCellRenderer from '../CnCellRenderer/CnCellRenderer.vue'
 import CnEmptyContent from '../CnEmptyContent/CnEmptyContent.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
 import CnFileComments from './CnFileComments.vue'
+import { normalizeLook } from '../../composables/useLook.js'
 import { readUserPreference, writeUserPreference } from '../../composables/useUserPreferences.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
@@ -942,6 +958,8 @@ export default {
 		cnTranslate: { default: () => (key) => key },
 		// The detail page's side column (CnDetailPage), for side cards placed there.
 		cnDetailSideColumn: { default: null },
+		// The look the page draws in (CnAppRoot provides it); the board look gets the dashed drop zone.
+		cnLook: { default: 'nextcloud' },
 	},
 
 	props: {
@@ -1561,6 +1579,11 @@ export default {
 	},
 
 	computed: {
+		/** @return {boolean} Whether the page draws in the board look. */
+		boardLook() {
+			return normalizeLook(this.cnLook) === 'board'
+		},
+
 		/**
 		 * Whether this browser offers comments at all: asked for, and not over a `source`.
 		 *
@@ -4125,5 +4148,42 @@ export default {
 	overflow: hidden;
 	clip-path: inset(50%);
 	white-space: nowrap;
+}
+
+/* The board look's one drop zone (screens-empty-state-parity). */
+.cn-files-browser__dropzone {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 22px;
+	border: 2px dashed var(--color-border-dark);
+	border-radius: 12px;
+	background: transparent;
+	color: var(--color-main-text);
+	font: inherit;
+	cursor: pointer;
+}
+
+.cn-files-browser__dropzone:hover,
+.cn-files-browser__dropzone:focus-visible {
+	border-color: var(--color-primary-element);
+}
+
+.cn-files-browser__dropzone-icon {
+	color: var(--color-primary-element);
+}
+
+.cn-files-browser__dropzone-line {
+	font-size: 15px;
+	font-weight: 700;
+}
+
+.cn-files-browser__dropzone-hint {
+	font-size: 14px;
+	color: var(--color-text-maxcontrast);
 }
 </style>

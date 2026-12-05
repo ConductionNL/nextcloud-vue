@@ -285,6 +285,8 @@ export default {
    title on top, the sections on a white pane beside it, and the close icon
    in the corner. The dialog's frame (900px, its tint, no padding) is in
    dialog.css, on the teleported container. */
+/* @dialog-shell fixed-height list: a headless dialog whose navigation and
+   sections scroll side by side (DqPersoonlijkeInstellingen). */
 .cn-user-settings-dialog__body {
 	position: relative;
 	display: flex;

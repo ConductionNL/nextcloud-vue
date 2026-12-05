@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		size="normal"
 		:name="t('nextcloud-vue', 'Customize widget')"
@@ -209,31 +209,33 @@
 
 		<!-- Actions: optional delete, reset to defaults, save. -->
 		<template #actions>
-			<NcButton
-				v-if="deletable"
-				variant="error"
-				data-testid="cn-widget-style-delete"
-				@click="onDelete">
-				{{ t('nextcloud-vue', 'Delete') }}
-			</NcButton>
-			<div class="cn-widget-style-editor__actions-right">
-				<NcButton variant="tertiary" @click="onCancel">
-					{{ t('nextcloud-vue', 'Cancel') }}
+			<!-- Shell footer order (REQ-DG-025): tertiary actions at the start, then Cancel, then Save. -->
+			<div class="cn-dialog__tertiary">
+				<NcButton
+					v-if="deletable"
+					variant="error"
+					data-testid="cn-widget-style-delete"
+					@click="onDelete">
+					{{ t('nextcloud-vue', 'Delete') }}
 				</NcButton>
-				<NcButton variant="secondary" data-testid="cn-widget-style-reset" @click="resetDraft">
+				<NcButton variant="tertiary" data-testid="cn-widget-style-reset" @click="resetDraft">
 					{{ t('nextcloud-vue', 'Reset') }}
 				</NcButton>
-				<NcButton variant="primary" data-testid="cn-widget-style-save" @click="onSave">
-					{{ t('nextcloud-vue', 'Save') }}
-				</NcButton>
 			</div>
+			<NcButton data-cn-dialog-cancel data-testid="cn-widget-style-cancel" @click="onCancel">
+				{{ t('nextcloud-vue', 'Cancel') }}
+			</NcButton>
+			<NcButton variant="primary" data-testid="cn-widget-style-save" @click="onSave">
+				{{ t('nextcloud-vue', 'Save') }}
+			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcDialog, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcSelect, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
 import { getWidgetTypeEntry } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
 
@@ -294,7 +296,7 @@ export default {
 	name: 'CnWidgetStyleEditorModal',
 
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcTextField,
 		NcSelect,
@@ -740,11 +742,6 @@ export default {
 
 /* The actions row itself is NcDialog's `#actions` slot now; only the right-hand
    button cluster inside it still needs its own layout. */
-.cn-widget-style-editor__actions-right {
-	display: flex;
-	gap: 12px;
-}
-
 .cn-widget-style-editor__icon-option {
 	display: flex;
 	align-items: center;
