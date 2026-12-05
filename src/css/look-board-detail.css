@@ -1622,7 +1622,7 @@
    "Voortgang") is the card itself, 16px 18px in, as drawn. The header-less
    card's 20px 22px and the tile's own 18px 20px and 2px hover border stacked
    to put the label 41px down and 45px in.
-   @spec openspec/changes/board-detail-stat-tile-inset/specs/board-detail-stat-tile-inset/spec.md#requirement-a-board-stat-tile-on-a-detail-page-body-sits-on-the-boards-inset */
+   @spec openspec/specs/board-detail-stat-tile-inset/spec.md#requirement-a-board-stat-tile-on-a-detail-page-body-sits-on-the-boards-inset */
 .cn-look-board .cn-detail-page .cn-detail-page__card-fit:not(.cn-detail-page__side *) > .cn-widget-wrapper__content:has(> .cn-kpi-card--board.cn-kpi-card--stacked) {
 	justify-content: flex-start;
 	padding: 0;
