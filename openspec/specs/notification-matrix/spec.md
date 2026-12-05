@@ -51,3 +51,10 @@ In the board look a matrix cell's checkbox SHALL be drawn as Nextcloud's 20px ch
 #### Scenario: The board look's native checkbox ground does not hide it
 - GIVEN the board look grounds a native checkbox transparent at 18px
 - THEN a matrix cell's checkbox keeps its own 20px icon in its own colour, checked or not
+
+### Requirement: A board matrix row is 42px
+
+In the board look the channel checkbox SHALL be a block box centred in its cell with a 1px top margin.
+
+#### Scenario: Meldingen
+- THEN each event row is 42px high
