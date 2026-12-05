@@ -587,7 +587,7 @@ async function executeApiCall(action, context) {
  * @param {(boolean|string|{field?: string, newTab?: boolean})} openResponse The action's `openResponse`.
  * @param {unknown} data The call's answer.
  * @return {{url: string, newTab: boolean}|null} What to open, or null.
- * @spec openspec/changes/api-call-open-response/specs/api-call-open-response/spec.md#requirement-an-api-call-can-open-what-the-call-answered
+ * @spec openspec/specs/api-call-open-response/spec.md#requirement-an-api-call-can-open-what-the-call-answered
  */
 export function resolveOpenResponse(openResponse, data) {
 	const spec = typeof openResponse === 'string'
