@@ -5,7 +5,7 @@
  * CnFilterBar `range` and `dateRange` filters: two bounds under one legend,
  * each with its own accessible name, emitting `{ gte, lte }`.
  *
- * @spec openspec/changes/dq-abstract-forms/specs/related-field-filters/spec.md
+ * @spec openspec/specs/related-field-filters/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnFilterBar from '../../src/components/CnFilterBar/CnFilterBar.vue'

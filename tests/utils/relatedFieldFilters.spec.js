@@ -11,7 +11,7 @@
  * definitions at once, and the list comes back empty with no reason. So the
  * assertions are about the exact wire shape of `RelatedRowFilterParser`.
  *
- * @spec openspec/changes/dq-abstract-forms/specs/related-field-filters/spec.md
+ * @spec openspec/specs/related-field-filters/spec.md
  */
 import {
 	buildRelatedFilters,

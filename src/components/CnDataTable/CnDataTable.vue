@@ -2925,7 +2925,7 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/masked-formatter-max-aggregate/specs/index-page/spec.md#requirement-a-column-aggregate-can-take-the-highest-value
-		 * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
 		 */
 		async loadAggregates() {
 			const aggCols = this.effectiveColumns.filter((c) => c && c.aggregate && (isEndpointAggregate(c) || c.aggregate.op === 'count' || ((c.aggregate.op === 'max' || c.aggregate.op === 'list') && c.aggregate.field)))

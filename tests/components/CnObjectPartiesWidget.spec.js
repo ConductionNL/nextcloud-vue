@@ -6,7 +6,7 @@
  * indicator with its verdict, the blocking ones also as notes. Ported from
  * dossiq's CasePartiesWidget specs (partyCorrespondence, pipelinqCaseSurfaces).
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 var mockGet = jest.fn()
 var mockPost = jest.fn()

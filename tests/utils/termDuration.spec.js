@@ -6,7 +6,7 @@
  * (DqZaak Termijn en betaling: "4 weken, te verdagen met 2").
  *
  * @spec openspec/specs/data-widget/spec.md
- * @spec openspec/changes/duration-time-units/specs/data-widget/spec.md#requirement-a-duration-in-hours-or-minutes-reads-in-words
+ * @spec openspec/specs/data-widget/spec.md#requirement-a-duration-in-hours-or-minutes-reads-in-words
  */
 
 import { formatTermDuration } from '../../src/utils/builtInFormatters.js'

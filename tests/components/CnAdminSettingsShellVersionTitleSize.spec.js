@@ -42,7 +42,7 @@ describe('CnAdminSettingsShell versionTitleSize', () => {
 })
 
 /**
- * @spec openspec/changes/board-settings-desc-spacing/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 describe('CnAdminSettingsShell descGap', () => {
 	it('sets no description gap of its own by default (4px)', () => {

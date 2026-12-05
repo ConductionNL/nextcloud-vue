@@ -718,7 +718,7 @@ export default {
 		 * for a map that reads its markers from a source.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
 		 */
 		/**
 		 * The line under the card title that says how many places the map
@@ -1675,7 +1675,7 @@ export default {
 		 *
 		 * @param {{filter?: object}} ds The data source.
 		 * @return {object} The query parameters.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
 		 */
 		sourceFilter(ds) {
 			if (!ds || !ds.filter || typeof ds.filter !== 'object') {
@@ -1690,7 +1690,7 @@ export default {
 		 *
 		 * @param {object} payload The event payload.
 		 * @return {void}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
 		 */
 		onRefreshEvent(payload) {
 			const match = this.content && typeof this.content.refreshMatch === 'string' ? this.content.refreshMatch : ''

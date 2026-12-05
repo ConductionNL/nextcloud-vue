@@ -557,7 +557,7 @@ function termPeriod(value) {
  * is not a one-unit period is returned as written, '' for null or empty.
  *
  * @spec openspec/specs/data-widget/spec.md#requirement-a-term-reads-in-words-with-its-extension
- * @spec openspec/changes/duration-time-units/specs/data-widget/spec.md#requirement-a-duration-in-hours-or-minutes-reads-in-words
+ * @spec openspec/specs/data-widget/spec.md#requirement-a-duration-in-hours-or-minutes-reads-in-words
  * @param {unknown} value The stored term.
  * @param {unknown} [extension] The stored extension period, if any.
  * @return {string}

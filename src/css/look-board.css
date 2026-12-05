@@ -2304,7 +2304,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	   the shell's `descGap` sets another gap, the content 10px further, as
 	   the boards drawn from NcBeheerInstellingen space them (6 and 16:
 	   DqBeheerinstellingen, LrBeheerinstellingen). The card's gap is 14px.
-	   @spec openspec/changes/board-settings-desc-spacing/specs/settings-board-look/spec.md */
+	   @spec openspec/specs/settings-board-look/spec.md */
 	margin-top: calc(var(--cn-board-settings-desc-gap, 4px) - 14px);
 	margin-bottom: calc(var(--cn-board-settings-desc-gap, 4px) - 4px);
 }

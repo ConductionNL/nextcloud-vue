@@ -40,7 +40,7 @@ const answered = new WeakSet()
  * Mark a lookup's option as the server's answer, so {@link rememberName}
  * keeps it even when its label is the id.
  *
- * @spec openspec/changes/answered-names-remembered/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
+ * @spec openspec/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
  * @param {object} option The option the lookup resolves to.
  * @return {object} The same option.
  */
@@ -54,7 +54,7 @@ export function markAnswered(option) {
 /**
  * Whether an option is a lookup answer marked with {@link markAnswered}.
  *
- * @spec openspec/changes/answered-names-remembered/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
+ * @spec openspec/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
  * @param {unknown} option The option.
  * @return {boolean} True for a marked answer.
  */
@@ -149,7 +149,7 @@ export function recallName(kind, id) {
  * fallback after a failed lookup) is kept only when the server answered it.
  *
  * @spec openspec/changes/display-names-remembered-per-tab/specs/data-display/spec.md#requirement-a-resolved-display-name-is-remembered-in-the-tab-for-five-minutes
- * @spec openspec/changes/answered-names-remembered/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
+ * @spec openspec/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
  * @param {'user'|'group'} kind What the id names.
  * @param {string} id The user or group id.
  * @param {string} label The display name.

@@ -6,7 +6,7 @@
  * the folder pane's filter is not repeated as an Active-line chip
  * ("group: zuiddrecht-vergunningen" on r26a).
  *
- * @spec openspec/changes/board-folder-scope-outside-card/specs/index-page/spec.md#requirement-the-selected-folder-heads-the-list-from-outside-its-card
+ * @spec openspec/specs/index-page/spec.md#requirement-the-selected-folder-heads-the-list-from-outside-its-card
  */
 const fs = require('fs')
 const path = require('path')

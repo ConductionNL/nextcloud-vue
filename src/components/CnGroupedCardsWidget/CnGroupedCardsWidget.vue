@@ -657,7 +657,7 @@ export default {
 		 * @param {object} [rawGroup] Their group as read, for `@group` tokens.
 		 * @param {object} [spec] `{ title, meta, actions }` for a second list, in place of the card settings.
 		 * @return {Array<{key: string, title: string, meta: string, flag: string}>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
 		 */
 		itemsOf(list, rawGroup = {}, spec = {}) {
 			const c = this.content || {}
@@ -797,7 +797,7 @@ export default {
 		 * @param {object} group The group's row.
 		 * @param {object} [raw] The group as read, for a line's `when`.
 		 * @return {Array<string>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
 		 */
 		linesOf(group, raw = {}) {
 			const spec = this.content?.groupLines

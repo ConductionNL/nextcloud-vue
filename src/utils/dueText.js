@@ -122,7 +122,7 @@ function withDate(text, date, now) {
  * @param {(text: string) => string} translate The host's translate.
  * @param {Date} now The reference moment.
  * @return {{text: string, tone: string}|null} The text in the muted tone, or null.
- * @spec openspec/changes/due-text-done-and-date/specs/due-text/spec.md#requirement-a-due-text-names-the-date-and-a-done-row
+ * @spec openspec/specs/due-text/spec.md#requirement-a-due-text-names-the-date-and-a-done-row
  */
 function doneText(cfg, row, translate, now) {
 	if (typeof cfg.doneField !== 'string' || cfg.doneField === '' || !row || typeof row !== 'object') {

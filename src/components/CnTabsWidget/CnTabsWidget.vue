@@ -782,7 +782,7 @@ export default {
 		 * mark that part read when it is opened (`content.badgeSource: 'readState'`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
 		 */
 		readStateBadges() {
 			return this.content?.badgeSource === 'readState'
@@ -793,7 +793,7 @@ export default {
 		 * read-state parts this page has already marked read.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
 		 */
 		countObject() {
 			const record = this.objectData
@@ -1193,7 +1193,7 @@ export default {
 		 * @param {object|string} tab The tab declaration.
 		 * @param {string} widgetId The tab's widget id.
 		 * @return {string} The label, or '' when nothing is new.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
 		 */
 		unreadLabelOf(tab, widgetId) {
 			if (!this.readStateBadges || (tab && typeof tab === 'object' && (typeof tab.count === 'number' || tab.countField || tab.countObjectRows))) {
@@ -1214,7 +1214,7 @@ export default {
 		 * the count: an unseen part that stays marked is the safe direction.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
 		 */
 		async markActiveTabRead() {
 			const tab = this.activeTab

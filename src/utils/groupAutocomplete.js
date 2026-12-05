@@ -60,7 +60,7 @@ function toGroupOption(suggestion) {
 /**
  * Search Nextcloud groups by name or id. Fails soft: an error yields `[]`.
  *
- * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {string} [query] The search term (empty loads a first page).
  * @param {object} [options] Tuning options.
  * @param {number} [options.limit] Max results (default 25).
@@ -108,7 +108,7 @@ export async function searchNextcloudGroups(query = '', options = {}) {
  * Resolve a stored gid to `{ id, label }` for edit-mode display. Falls back
  * to the gid itself when the name cannot be looked up.
  *
- * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {string} gid The stored group id.
  * @return {Promise<{id: string, label: string}>} The resolved option.
  */
@@ -183,7 +183,7 @@ export function loadGroupDisplayName(gid) {
  * Cache the label a lookup of `key` gives (the id on failure), sharing the
  * lookup with every caller while it runs.
  *
- * @spec openspec/changes/answered-names-remembered/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
+ * @spec openspec/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
  * @param {string} key The group id.
  * @param {Promise<{label: string}|null>} lookup The lookup.
  * @return {Promise<string>} The display name, or the id.

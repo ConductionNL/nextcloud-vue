@@ -8,7 +8,7 @@
  * readable title, and a footer action. Ported from dossiq's CasePlannedWidget
  * specs (casePlannedWidget, relatedCasesCard).
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
+ * @spec openspec/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
  */
 var mockGet = jest.fn()
 var mockRequest = jest.fn()
