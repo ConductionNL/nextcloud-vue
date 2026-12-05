@@ -84,7 +84,7 @@ const DEFAULT_ASPECT_RATIO = '16:9'
  * player rejects the request with "Error 153: Video player configuration
  * error" (it requires a referrer to validate the embed).
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnVideoWidget',

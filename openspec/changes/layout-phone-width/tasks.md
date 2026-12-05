@@ -43,6 +43,7 @@
   - Add and search stay; other actions fold into one menu; the sidebar is a full-width panel with close
   - Verify: jest; `npm run check:a11y`; the phone check
 - [ ] Implement
+  - Part done (opencatalogi lane, 5 Dec, nextcloud-vue PR below): at 640px window width or less CnActionsBar passes `inline: 0` to its Actions menu, so the inline actions fold into the one menu and return when the window widens (jest `tests/components/CnActionsBarNarrow.spec.js` 4/4). The board look's index sidebar no longer keeps its 360px below 512px: it takes 100vw, as NcAppSidebar does by itself (checked in Chromium: computed `--app-sidebar-width` 100vw at 360px, 360px at 1024px); NcAppSidebar brings the close button. Open: the page's own `#actions` slot buttons and the sort select stay in the bar (a slot cannot be moved into NcActions; needs a declared-actions route), the board look's row-1 chips, and `npm run check:a11y` plus the phone check (task 1).
 - [ ] Test
 
 ### Task 5: Full-screen forms and the detail page
@@ -51,9 +52,11 @@
 - **acceptance_criteria**:
   - The dialog asks for full size at phone width; Save stays in view; the detail grid and tabs stack
   - Verify: jest; the phone check
-- [ ] Implement
+- [x] Implement
   - Part done (thematiq lane, 5 Dec): CnFormDialog asks for `size: full` at 640px window width or less (matchMedia, follows a resize; jest tests/components/CnFormDialogNarrow.spec.js 4/4). Open: the board look, where CnDialog pins `normal`, and the detail grid and tabs stacking in detail-page.css.
-- [ ] Test
+  - Rest (opencatalogi lane, 5 Dec): the board look is not a gap. Its phone dialog is the board's bottom sheet (PqMobiel, `src/css/dialog.css` under 600px: full width, as tall as its content up to the screen less the header, body scrolling between head and footer), so CnDialog keeping `size: normal` there is by design. The boards are canon, so no full-screen override. The detail page already stacks: measured at 360 by 740 in both looks, no element past the window and no sideways scroll; the harness gained `&phone=1` so its box follows the window.
+- [x] Test
+  - jest `tests/components/CnFormDialogNarrow.spec.js` 4/4 (thematiq lane). Playwright `e2e/dialog-phone-full.e2e.js` 3/3: at 360px the board and Nextcloud dialogs take the full width, Save is in view and stays put while the body scrolls, and the page does not scroll sideways (control: a desktop board dialog keeps its frame). `e2e/detail-page-phone.e2e.js` 2/2: the detail page fits 360px in one column in both looks; screens-relation-pages stays green.
 
 ### Task 6: Docs
 - **spec_ref**: `openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards`

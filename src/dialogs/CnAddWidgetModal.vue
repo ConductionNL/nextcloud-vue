@@ -275,7 +275,7 @@ let selectIdCounter = 0
  * persist. Per-type fields live in sub-form components registered in the shared
  * `dashboardWidgetRegistry`.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnAddWidgetModal',
@@ -1097,7 +1097,7 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		onCancel() {
 			if (this.submitting) {
@@ -1114,7 +1114,7 @@ export default {
 		 * @param {KeyboardEvent} event the keydown event.
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		onKeydown(event) {
 			if (this.submitting) {
@@ -1160,7 +1160,7 @@ export default {
 		 *
 		 * @return {Promise<void>} resolves once submit is emitted or aborted.
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		async onSubmit() {
 			if (!this.isValid || this.submitting) {

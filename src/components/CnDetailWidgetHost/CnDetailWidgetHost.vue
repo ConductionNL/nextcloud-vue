@@ -1425,7 +1425,7 @@ export default {
 		 * otherwise sit in two.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/integration-leaf-card/specs/integration-leaf-card/spec.md#requirement-a-mount-mode-leaf-can-take-the-library-card
+		 * @spec openspec/specs/integration-leaf-card/spec.md#requirement-a-mount-mode-leaf-can-take-the-library-card
 		 */
 		wrapsMountLeaf() {
 			return !this.isBare && this.isMountIntegration && this.integrationProvider.chrome === 'card'
@@ -2174,7 +2174,7 @@ export default {
 		 *
 		 * @param {{link?: object|null, note?: string, action?: {label: string, icon?: string, run: () => unknown}|null, actions?: Array<{label: string, icon?: string, run: () => unknown}>, count?: number, empty?: {name: string, description?: string}|null}} header The header parts.
 		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-record-list-shows-the-objects-that-point-at-this-record
-		 * @spec openspec/changes/integration-leaf-card/specs/integration-leaf-card/spec.md#requirement-a-carded-leaf-reports-its-count-actions-and-empty-state
+		 * @spec openspec/specs/integration-leaf-card/spec.md#requirement-a-carded-leaf-reports-its-count-actions-and-empty-state
 		 */
 		onRendererHeader(header) {
 			const link = header && header.link && typeof header.link === 'object' ? header.link : null

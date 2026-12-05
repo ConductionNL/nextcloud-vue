@@ -103,7 +103,7 @@ const ICON_PX = Object.freeze({ small: 24, medium: 40, large: 64 })
  * external URLs use `rel="noopener noreferrer"` and internal ones
  * `rel="opener"`; edit-mode clicks are suppressed.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnLinksWidget',

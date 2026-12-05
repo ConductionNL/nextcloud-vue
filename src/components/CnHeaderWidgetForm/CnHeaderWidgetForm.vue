@@ -561,7 +561,7 @@ export default {
 		 * @param {Event} event the file-input change event.
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		handleFileSelect(event) {
 			const file = event.target.files && event.target.files[0]
@@ -581,7 +581,7 @@ export default {
 		 * @return {Promise<void>} resolves once the URL is set.
 		 * @throws {Error} when the upload fails, so the modal can block submit.
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		async commit() {
 			if (this.pendingFile === null) {
@@ -619,7 +619,7 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		clearPendingFile() {
 			this.pendingFile = null

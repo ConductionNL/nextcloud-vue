@@ -420,6 +420,7 @@
 </template>
 
 <script>
+import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
@@ -498,6 +499,9 @@ export default {
 	mixins: [formDraftMixin()],
 
 	inject: {
+		/** The page's expression evaluator (sandboxed-code-frame D9), provided by CnPageRenderer. */
+		cnExpressionEvaluator: { default: null },
+
 		/**
 		 * Custom-component registry from CnAppRoot. Used to resolve the
 		 * `submitHandler` name to a concrete function. Defaults to an
@@ -847,6 +851,11 @@ export default {
 			 * hidden, mirroring CnBannerWidget's fail-safe/pending posture.
 			 */
 			remoteVisibility: {},
+			/**
+			 * Answers of `visibleWhen.expression` from the page's evaluator, by
+			 * field key. Not yet answered or failed reads as hidden.
+			 */
+			expressionVisibility: {},
 		}
 	},
 
@@ -974,7 +983,9 @@ export default {
 				}
 				const cond = field.visibleWhen
 				let visible = true
-				if (cond && (cond.endpoint || cond.source)) {
+				if (cond && typeof cond.expression === 'string' && cond.expression !== '') {
+					visible = this.expressionVisibility[field.key] === true
+				} else if (cond && (cond.endpoint || cond.source)) {
 					visible = this.remoteVisibility[field.key] === true
 				} else if (cond) {
 					visible = evaluateVisibleWhenLocal(cond, effectiveData)
@@ -1108,6 +1119,7 @@ export default {
 		formData: {
 			deep: true,
 			handler(values) {
+				this.runExpressions()
 				if (!this.formDraftKey || this.draftOffer !== null || !this.dirty) {
 					return
 				}
@@ -1145,6 +1157,7 @@ export default {
 
 	mounted() {
 		this.resolveRemoteVisibility()
+		this.runExpressions()
 		this.resolveSmartPaste()
 		this.runAssignments(null)
 		this.loadProfileDefaults()
@@ -1909,6 +1922,61 @@ export default {
 				 */
 				this.$emit('step', { from, to: targetIndex })
 			}
+		},
+
+		/**
+		 * Compute the form's expressions in one batch through the page's
+		 * evaluator, over `values`, `user` and `route`: each `expressionDefault`
+		 * of a field the person has not typed in, and each
+		 * `visibleWhen.expression`. A failed visibility hides the field; a
+		 * failed default leaves the value alone. No expression runs in the
+		 * page, and a form without expressions sends nothing.
+		 *
+		 * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+		 * @return {Promise<void>}
+		 */
+		async runExpressions() {
+			const items = []
+			for (const field of this.fields || []) {
+				if (!field || typeof field.key !== 'string') {
+					continue
+				}
+				if (typeof field.expressionDefault === 'string' && field.expressionDefault !== '' && !this.handEdited[field.key]) {
+					items.push({ key: 'default:' + field.key, field: field.key, kind: 'default', expression: field.expressionDefault })
+				}
+				const cond = field.visibleWhen
+				if (cond && typeof cond.expression === 'string' && cond.expression !== '') {
+					items.push({ key: 'visible:' + field.key, field: field.key, kind: 'visible', expression: cond.expression })
+				}
+			}
+			if (items.length === 0) {
+				return
+			}
+			const user = getCurrentUser()
+			const scope = JSON.parse(JSON.stringify({
+				values: this.formData,
+				user: user ? { uid: user.uid, displayName: user.displayName } : null,
+				route: { ...(this.$route?.params || {}) },
+			}))
+			const seq = (this.expressionSeq = (this.expressionSeq || 0) + 1)
+			const evaluator = this.cnExpressionEvaluator
+			const answers = evaluator && typeof evaluator.evaluate === 'function'
+				? await evaluator.evaluate(items.map(({ key, expression }) => ({ key, expression, scope })))
+				: {}
+			if (seq !== this.expressionSeq) {
+				return
+			}
+			const visibility = { ...this.expressionVisibility }
+			for (const item of items) {
+				const answer = answers[item.key]
+				const ok = Boolean(answer && Object.hasOwn(answer, 'value') && !Object.hasOwn(answer, 'error'))
+				if (item.kind === 'visible') {
+					visibility[item.field] = ok && Boolean(answer.value)
+				} else if (ok && !this.handEdited[item.field] && JSON.stringify(this.formData[item.field]) !== JSON.stringify(answer.value)) {
+					this.formData[item.field] = answer.value
+				}
+			}
+			this.expressionVisibility = visibility
 		},
 
 		updateField(key, value) {

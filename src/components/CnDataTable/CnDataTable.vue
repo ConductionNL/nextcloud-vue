@@ -415,6 +415,14 @@
 										class="cn-table-cell__zero"
 										data-testid="cn-cell-zero">{{ cellValue(row, col) }}</span>
 									<span
+										v-else-if="expressionFailed(row, col)"
+										class="cn-table-cell__expression-error"
+										data-testid="cn-cell-expression-error"
+										:title="t('nextcloud-vue', 'Could not compute this value')">
+										<AlertCircleOutline :size="16" aria-hidden="true" />
+										<span class="hidden-visually">{{ t('nextcloud-vue', 'Could not compute this value') }}</span>
+									</span>
+									<span
 										v-else-if="emptyLabelFor(row, col) !== ''"
 										class="cn-table-cell__empty-label"
 										data-testid="cn-cell-empty-label">{{ emptyLabelFor(row, col) }}</span>
@@ -536,10 +544,12 @@
 </template>
 
 <script>
+import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcCheckboxRadioSwitch, NcLoadingIcon } from '@nextcloud/vue'
+import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import DragVertical from 'vue-material-design-icons/DragVertical.vue'
@@ -680,6 +690,7 @@ export default {
 		CnStatusBadge,
 		CnPagination,
 		CnUnreadMarker,
+		AlertCircleOutline,
 		ChevronDown,
 		DragVertical,
 		ChevronUp,
@@ -700,6 +711,8 @@ export default {
 		 * when the table is used standalone (no CnAppRoot ancestor).
 		 */
 		cnTranslate: { default: () => (key) => key },
+		/** The page's expression evaluator (sandboxed-code-frame D9), provided by CnPageRenderer. */
+		cnExpressionEvaluator: { default: null },
 		/** The look CnAppRoot provides. Under `board` the table is the white card of the screens. */
 		cnLook: { default: 'nextcloud' },
 	},
@@ -954,6 +967,7 @@ export default {
 		 * `--cn-row-mark-muted`);
 		 * null or any other value draws none. Decorative only: the state must
 		 * also be readable in the row's cells.
+		 *
 		 * @type {Function|null}
 		 */
 		rowMark: {
@@ -1426,6 +1440,11 @@ export default {
 			 * @type {{[rowId: string]: {[colKey: string]: number}}}
 			 */
 			aggregateValues: {},
+			/**
+			 * Answers of `expression` columns from the page's evaluator, by row
+			 * id then column key: `{ value }` or `{ error }`.
+			 */
+			expressionValues: {},
 			/** The records that describe the `rowGroups` sections, once read. */
 			rowGroupRecords: [],
 			/**
@@ -1906,6 +1925,10 @@ export default {
 			},
 		},
 
+		effectiveRows() {
+			this.loadExpressions()
+		},
+
 		pageCount(count) {
 			if (this.currentPage > count) {
 				this.currentPage = count
@@ -1916,6 +1939,7 @@ export default {
 			handler() {
 				this.loadAggregates()
 				this.loadSecondaryRefLines()
+				this.loadExpressions()
 			},
 
 			deep: false,
@@ -1937,6 +1961,7 @@ export default {
 		this.loadRowGroupRecords()
 		this.loadAggregates()
 		this.loadSecondaryRefLines()
+		this.loadExpressions()
 		// Self-fetch mode: pull rows from OpenRegister when register + schemaId
 		// are given and no external rows were passed (folded from CnTableWidget).
 		if ((!this.rows || this.rows.length === 0) && this.register !== null && this.register !== undefined && this.schemaId !== null && this.schemaId !== undefined) {
@@ -1965,6 +1990,8 @@ export default {
 	},
 
 	methods: {
+		t,
+
 		/**
 		 * The end class for a column whose `align` is `right` or `end`: the
 		 * header and the cells sit at the end, as a column of numbers does.
@@ -2789,6 +2816,10 @@ export default {
 		 * @return {unknown} The value handed to the slot / CnCellRenderer.
 		 */
 		cellValue(row, col) {
+			if (col && typeof col.expression === 'string' && col.expression !== '') {
+				const answer = (this.expressionValues[String(row[this.rowKey])] || {})[col.key]
+				return answer && Object.hasOwn(answer, 'value') ? answer.value : ''
+			}
 			if (col && col.aggregate) {
 				const cached = this.aggregateValues[String(row[this.rowKey])]
 				const v = cached ? cached[col.key] : undefined
@@ -2979,6 +3010,69 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md
 		 * @spec openspec/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
 		 */
+		/**
+		 * Whether an `expression` column's answer for this row is an error
+		 * (thrown, timed out, no evaluator): the cell shows the marker.
+		 *
+		 * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+		 * @param {object} row The row.
+		 * @param {object} col The column.
+		 * @return {boolean} True when the cell failed.
+		 */
+		expressionFailed(row, col) {
+			if (!col || typeof col.expression !== 'string' || col.expression === '') {
+				return false
+			}
+			const answer = (this.expressionValues[String(row[this.rowKey])] || {})[col.key]
+			return Boolean(answer && Object.hasOwn(answer, 'error'))
+		},
+
+		/**
+		 * Compute the `expression` columns of the rendered rows in one batch
+		 * through the page's evaluator, over `row`, `user` and `route`. No
+		 * expression runs in the page; without an evaluator every cell shows
+		 * the marker. A table without expression columns sends nothing.
+		 *
+		 * @spec openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+		 * @return {Promise<void>}
+		 */
+		async loadExpressions() {
+			const cols = (this.effectiveColumns || []).filter((col) => col && typeof col.expression === 'string' && col.expression !== '')
+			const rows = this.effectiveRows || []
+			if (cols.length === 0 || rows.length === 0) {
+				if (Object.keys(this.expressionValues).length > 0) {
+					this.expressionValues = {}
+				}
+				return
+			}
+			const user = getCurrentUser()
+			const scopeBase = {
+				user: user ? { uid: user.uid, displayName: user.displayName } : null,
+				route: { ...(this.$route?.params || {}) },
+			}
+			const items = []
+			for (const row of rows) {
+				const id = String(row[this.rowKey])
+				for (const col of cols) {
+					items.push({ key: id + '\u0000' + col.key, id, col: col.key, expression: col.expression, scope: { ...scopeBase, row } })
+				}
+			}
+			const seq = (this.expressionSeq = (this.expressionSeq || 0) + 1)
+			const evaluator = this.cnExpressionEvaluator
+			const answers = evaluator && typeof evaluator.evaluate === 'function'
+				? await evaluator.evaluate(items.map(({ key, expression, scope }) => ({ key, expression, scope: JSON.parse(JSON.stringify(scope)) })))
+				: {}
+			if (seq !== this.expressionSeq) {
+				return
+			}
+			const next = {}
+			for (const item of items) {
+				next[item.id] = next[item.id] || {}
+				next[item.id][item.col] = answers[item.key] || { error: 'unavailable' }
+			}
+			this.expressionValues = next
+		},
+
 		async loadAggregates() {
 			const aggCols = this.effectiveColumns.filter((c) => c && c.aggregate && (isEndpointAggregate(c) || c.aggregate.op === 'count' || ((c.aggregate.op === 'max' || c.aggregate.op === 'list') && c.aggregate.field)))
 			if (aggCols.length === 0) {

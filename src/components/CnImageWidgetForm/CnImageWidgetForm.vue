@@ -216,7 +216,7 @@ export default {
 		/**
 		 * The image shown in the preview: the pending file's object URL, else the resolved URL field.
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		previewSrc() {
 			return this.pendingPreviewUrl || (this.hasUrl ? resolveImageUrl(this.url) : '')
@@ -265,7 +265,7 @@ export default {
 		 * @param {string} value the new value.
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		updateField(field, value) {
 			this[field] = value
@@ -278,7 +278,7 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		clearPendingFile() {
 			this.revokePreview()
@@ -304,7 +304,7 @@ export default {
 		 * @param {Event} event the file-input change event.
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		handleFileSelect(event) {
 			const file = event.target.files && event.target.files[0]
@@ -327,7 +327,7 @@ export default {
 		 * @return {Promise<void>} resolves once the URL is set.
 		 * @throws {Error} when the upload fails, so the modal can block submit.
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		async commit() {
 			if (this.pendingFile === null) {
@@ -365,7 +365,7 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		revokePreview() {
 			if (this.pendingPreviewUrl) {
@@ -390,7 +390,7 @@ export default {
 		 *
 		 * @return {string[]} the validation errors.
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		validate() {
 			const hasUrl = typeof this.url === 'string' && this.url.trim() !== ''

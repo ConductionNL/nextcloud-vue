@@ -2,9 +2,9 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 8 direct references, 7 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 8 direct references, 15 files reached through imports.
 
-Through: `CnGraphCanvas`.
+Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnGraphCanvas`, `CnIndexPage`.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 

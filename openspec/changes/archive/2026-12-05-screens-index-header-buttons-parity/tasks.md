@@ -13,7 +13,7 @@
 - **files**: `src/css/look-board-index.css`
 - [x] Implement: `!important` board values on the index header's direct buttons
 - [x] Test: CSS values and scope (`tests/css/lookBoardIndexHeaderButtons.spec.js`)
-- [ ] Browser check under the nldesign theme — not run: the app lanes own the browsers and :8080
+- [x] Browser check under the nldesign theme: `e2e/screens-index-header-buttons-theme.e2e.js` on the real CnIndexPage in Chromium with a theme that styles every button with `!important` (as nldesign does): Download and New case stay 40px high with an 8px radius, Download a 1px border, the primary none; the control without the board look takes the theme (48px, square, 3px border). 2/2 green, 5 Dec.
 
 ### Task 3: Documentation
 - **files**: `docs/components/cn-index-page.md`

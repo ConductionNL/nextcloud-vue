@@ -27,7 +27,7 @@
  * `CnWidgetGrid` resolution time, so an app never has to mutate this shared
  * object to skin a single widget.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 
 import { isValidWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'

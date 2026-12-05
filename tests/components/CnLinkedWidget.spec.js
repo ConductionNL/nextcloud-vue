@@ -7,7 +7,7 @@
  * draws the linked rows, one "...: nothing linked" line for the rest and the
  * actions of the empty leaves.
  *
- * @spec openspec/changes/linked-integrations-card/specs/linked-integrations-card/spec.md#requirement-one-card-lists-the-linked-integrations-of-a-record
+ * @spec openspec/specs/linked-integrations-card/spec.md#requirement-one-card-lists-the-linked-integrations-of-a-record
  */
 import { mount } from '@vue/test-utils'
 import CnLinkedWidget from '../../src/components/CnLinkedWidget/CnLinkedWidget.vue'

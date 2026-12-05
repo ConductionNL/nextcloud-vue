@@ -321,7 +321,7 @@ function listQueryOf(filter) {
  * button + its own panel specifically, since the panels are plain in-DOM
  * markup, not a teleported popover with its own outside-click handling).
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnMenuWidget',

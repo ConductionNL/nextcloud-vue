@@ -307,7 +307,7 @@ export function fileWhenText(value, now, locale) {
  * to `/` whenever the `placement` prop changes, so re-configuring the widget
  * root never leaves the user on a stale path.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnFilesWidget',

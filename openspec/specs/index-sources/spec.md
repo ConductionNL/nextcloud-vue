@@ -25,3 +25,12 @@ The tasks source SHALL sort by deadline, priority and creation this way.
 - **THEN** the inbox is asked with `sort=dueAt`
 - **WHEN** the reader sorts the Priority column descending
 - **THEN** the inbox is asked again, from page 1, with `sort=-priority`
+
+### Requirement: A sorted task list puts open tasks first
+
+When a task list sorts on the server, the tasks source SHALL ask the inbox for open tasks before finished ones.
+
+#### Scenario: DqTaken by deadline
+
+- **GIVEN** the task list sorted on Deadline ascending
+- **THEN** the inbox request carries `sort=dueAt` and `openFirst=true`

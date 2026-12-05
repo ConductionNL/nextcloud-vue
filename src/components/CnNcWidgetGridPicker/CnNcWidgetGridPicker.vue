@@ -74,7 +74,7 @@ import CheckIcon from 'vue-material-design-icons/Check.vue'
  *  - Enter / Space on a focused card selects it.
  *  - Tab moves focus out of the grid (no card-to-card Tab).
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnNcWidgetGridPicker',
