@@ -851,7 +851,7 @@
    sides read as two columns; the line above it is 13px in the soft ink at the
    normal line height, and our bubble's text is in the main ink. Each names
    the thread to outrank the component's scoped rules (DqZaakContact).
-   @spec openspec/changes/board-conversation-gutter-and-meta-ink/specs/board-conversation/spec.md#requirement-a-board-message-keeps-a-gutter-opposite-its-avatar */
+   @spec openspec/specs/board-conversation/spec.md#requirement-a-board-message-keeps-a-gutter-opposite-its-avatar */
 .cn-look-board .cn-conversation-thread .cn-conversation-thread__message:not(.cn-look-nextcloud *) {
 	padding-inline-end: 64px;
 }
