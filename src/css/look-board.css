@@ -2994,7 +2994,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 /* Under a subtitle the content starts 12px down: the leading taken off above
    belongs to a title-only head, whose title line carries it (DqCatalogus
    "Objecttypen", DqProcesanalyse, DqTermijnen sat 2.3px high).
-   @spec openspec/changes/board-dashboard-card-subtitle-gap/specs/board-dashboard-card-subtitle-gap/spec.md#requirement-a-board-dashboard-cards-content-starts-12px-under-its-subtitle */
+   @spec openspec/specs/board-dashboard-card-subtitle-gap/spec.md#requirement-a-board-dashboard-cards-content-starts-12px-under-its-subtitle */
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-widget-wrapper:not(.cn-widget-wrapper--nc-dashboard):not(.cn-widget-wrapper--borderless):has(> .cn-widget-wrapper__header .cn-widget-wrapper__subtitle) .cn-widget-wrapper__header {
 	padding-bottom: 12px;
 }
