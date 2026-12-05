@@ -192,23 +192,4 @@ describe('batchedSchemaReads', () => {
 		expect(global.fetch).toHaveBeenCalledTimes(1)
 		expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ reads: [{ schema: 'case', register: 'dossiq' }, { schema: 'ticket', register: 'pipelinq' }] })
 	})
-
-	it('collects the reads of one frame, asked in different tasks', async () => {
-		batchServed(true)
-		const frames = []
-		global.requestAnimationFrame = (cb) => frames.push(cb)
-		global.fetch.mockResolvedValue(ok({ results: [{ status: 200, data: caseSchema }, { status: 200, data: taskSchema }] }))
-		try {
-			const first = batchedSchemaRead({ schema: 'case', register: 'dossiq', headers: {} })
-			await new Promise((resolve) => setTimeout(resolve, 0))
-			const second = batchedSchemaRead({ schema: 'task', register: 'dossiq', headers: {} })
-			frames.forEach((cb) => cb())
-
-			expect((await first).data).toEqual(caseSchema)
-			expect((await second).data).toEqual(taskSchema)
-			expect(global.fetch).toHaveBeenCalledTimes(1)
-		} finally {
-			delete global.requestAnimationFrame
-		}
-	})
 })

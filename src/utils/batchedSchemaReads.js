@@ -27,13 +27,6 @@ import { getCapabilities } from '@nextcloud/capabilities'
 import { trackedFetch } from './diagnostics.js'
 import { prefixUrl } from './headers.js'
 
-/**
- * The longest a read waits for the frame its batch leaves in.
- *
- * @type {number}
- */
-export const FRAME_WAIT_CAP_MS = 32
-
 let pending = null
 let served
 
@@ -138,37 +131,6 @@ function flush(batch) {
 }
 
 /**
- * Run the flush once the reads of this frame are in.
- *
- * Widgets ask their schemas when their own earlier reads answer, and two
- * answers that arrive together are still two tasks, so a same-task window
- * catches one read each. The collection waits for the next animation frame
- * (the reads would wait for the render anyway), and for a task when the page
- * draws no frames (hidden, or no `requestAnimationFrame`); a timer bounds the
- * wait when frames are throttled.
- *
- * @param {function(): void} run The flush.
- * @return {void}
- */
-function scheduleFlush(run) {
-	let ran = false
-	const once = () => {
-		if (!ran) {
-			ran = true
-			run()
-		}
-	}
-	const drawsFrames = typeof requestAnimationFrame === 'function'
-		&& !(typeof document !== 'undefined' && document.visibilityState === 'hidden')
-	if (!drawsFrames) {
-		setTimeout(once, 0)
-		return
-	}
-	requestAnimationFrame(once)
-	setTimeout(once, FRAME_WAIT_CAP_MS)
-}
-
-/**
  * Ask one schema read, sharing one request with the other schema reads asked in the same task.
  *
  * @param {{schema: string, register: (string|null), headers: object}} read The schema (id or slug), the register it is scoped to, and the headers its GET would send.
@@ -181,11 +143,14 @@ export function batchedSchemaRead(read) {
 	return new Promise((resolve) => {
 		if (pending === null) {
 			pending = []
-			scheduleFlush(() => {
+			// The same task only: waiting for a frame or a timer puts the reads
+			// behind the page's long tasks (launchpad kvk board: a batch that
+			// waited for the next frame left at ~930 ms instead of ~470).
+			setTimeout(() => {
 				const batch = pending
 				pending = null
 				flush(batch)
-			})
+			}, 0)
 		}
 		pending.push({ read: { schema: String(read.schema), register: read.register ? String(read.register) : null, headers: read.headers || {} }, resolve })
 	})
