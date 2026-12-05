@@ -53,7 +53,7 @@ A dialog that would otherwise draw its own success and error note cards, a loadi
 - `loading` disables both footer buttons, draws a loading icon (with an accessible name) on the primary button and blocks closing.
 - `error` draws an error note card in the notice block (under the header, or above the footer with `noticesPlacement: 'bottom'`); the body stays.
 - `success` draws a success note card (`successText`, or the string itself when `success` is a string, falling back to "Done."), hides the body unless `keepBodyOnSuccess`, hides the primary button, and the cancel button reads `closeLabel`.
-- The `actions` slot still works and draws before the built-in buttons; the `footer` slot replaces the whole footer. The `header` slot replaces the board header (and with it the round close button), or adds content above the body in the Nextcloud look.
+- The `actions` slot still works. Next to the built-in buttons it holds tertiary actions (such as Save draft), drawn at the start of the footer, while Cancel and the primary stay at the end; the `footer` slot replaces the whole footer. The `header` slot replaces the board header (and with it the round close button), or adds content above the body in the Nextcloud look.
 
 Attributes it does not declare (`open`, `data-testid`, listeners such as `update:open`) fall through to `NcDialog`.
 
@@ -100,7 +100,7 @@ Attributes it does not declare (`open`, `data-testid`, listeners such as `update
 | `default` | The dialog body, below the header. Hidden after `success` unless `keepBodyOnSuccess`. |
 | `header` | Replaces the shell header. Slot prop `titleId`: put it on your title element so the dialog stays labelled by it. |
 | `tabs` | A tab strip under the header, part of the head that stays put while the body scrolls. |
-| `actions` | The dialog footer buttons, drawn before the built-in close and primary buttons. |
+| `actions` | The dialog footer buttons. Next to the built-in close or primary button they are tertiary actions at the start of the footer. |
 | `footer` | Replaces the whole footer: the `actions` slot and the built-in buttons. |
 
 ## Card notices
@@ -111,3 +111,7 @@ Attributes it does not declare (`open`, `data-testid`, listeners such as `update
 | `noticesPlacement` | String | `'top'` | Where the notices go: `top` (under the header) or `bottom` (above the footer buttons). |
 
 The `#notice` slot replaces the drawn notices with your own markup. A notice's action button emits `notice-action` (`entry, notice`) and closing a dismissible notice emits `notice-dismiss` (`notice`).
+
+## One scroll area
+
+The dialog has one scroll area, its body (REQ-DG-024). The shell caps the dialog at the viewport height minus 32 px; the header and the footer stay in view while the body scrolls. Content inside the body should not set its own `max-height` with `overflow: auto`. A fixed-height list a board draws (the selected items in the mass dialogs) may keep its own scroll and carries the comment `@dialog-shell fixed-height list`.
