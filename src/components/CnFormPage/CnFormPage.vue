@@ -616,6 +616,7 @@ export default {
 		/**
 		 * Extra required field keys from the host, merged with each field's own
 		 * `validation.required` for marking and checking.
+		 *
 		 * @type {string[]}
 		 */
 		requiredFields: {
@@ -850,6 +851,21 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * A signature of the controlling values every dependent-values table
+		 * reads; a change clears values the new row does not allow.
+		 *
+		 * @return {string} The signature.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		dependentValuesToken() {
+			return this.fields
+				.map((field) => this.dependentValuesOf(field))
+				.filter(Boolean)
+				.map((decl) => `${decl.controlledBy}=${String(this.formData[decl.controlledBy] ?? '')}`)
+				.join('|')
+		},
+
 		/** @return {Array<{id: string, label: string}>} The steps in the stepper's shape. */
 		boardSteps() {
 			return this.steps.map((step) => ({
@@ -1082,6 +1098,10 @@ export default {
 	},
 
 	watch: {
+		dependentValuesToken() {
+			this.clearDisallowedDependentValues()
+		},
+
 		// Keep the local draft in step with what is typed. Only a form that differs
 		// from its initial values counts as typed-in, and nothing is written while
 		// an earlier draft is being offered (the user has not chosen yet).
@@ -1535,6 +1555,90 @@ export default {
 		},
 
 		/**
+		 * A field's dependent-values table (`dependentValues`, or the schema's
+		 * `x-openregister-dependent-values`): `{ controlledBy, allowed }`.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {{controlledBy: string, allowed: object}|null} The table, or null.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		dependentValuesOf(field) {
+			const decl = field && (field.dependentValues || field['x-openregister-dependent-values'])
+			if (!decl || typeof decl !== 'object' || typeof decl.controlledBy !== 'string' || !decl.allowed || typeof decl.allowed !== 'object') {
+				return null
+			}
+			return decl
+		},
+
+		/**
+		 * The values a dependent field may take now: the table's row for the
+		 * controlling field's value, or null (every value) when the table has
+		 * no row for it, which is OpenRegister's own rule.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {string[]|null} The allowed values, or null for no narrowing.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		allowedDependentValues(field) {
+			const decl = this.dependentValuesOf(field)
+			if (!decl) {
+				return null
+			}
+			const controlling = this.formData[decl.controlledBy]
+			if (controlling === undefined || controlling === null || controlling === '' || !Object.hasOwn(decl.allowed, String(controlling))) {
+				return null
+			}
+			const row = decl.allowed[String(controlling)]
+			return Array.isArray(row) ? row.map(String) : []
+		},
+
+		/**
+		 * The field with its options narrowed to the allowed values.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {object} The field, or a copy with narrowed `enum` / `options`.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		withDependentValues(field) {
+			const allowed = this.allowedDependentValues(field)
+			if (allowed === null) {
+				return field
+			}
+			const keep = (o) => allowed.includes(String(o && typeof o === 'object' ? o.value : o))
+			const narrowed = { ...field }
+			if (Array.isArray(field.enum)) {
+				narrowed.enum = field.enum.filter(keep)
+			}
+			if (Array.isArray(field.options)) {
+				narrowed.options = field.options.filter(keep)
+			}
+			return narrowed
+		},
+
+		/**
+		 * Clear a dependent field whose value the new row does not allow.
+		 *
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		clearDisallowedDependentValues() {
+			for (const field of this.fields) {
+				const allowed = this.allowedDependentValues(field)
+				const value = field ? this.formData[field.key] : undefined
+				if (allowed === null || value === undefined || value === null || value === '') {
+					continue
+				}
+				if (Array.isArray(value)) {
+					const kept = value.filter((v) => allowed.includes(String(v)))
+					if (kept.length !== value.length) {
+						this.formData = { ...this.formData, [field.key]: kept }
+					}
+				} else if (!allowed.includes(String(value))) {
+					this.formData = { ...this.formData, [field.key]: null }
+				}
+			}
+		},
+
+		/**
 		 * Resolve render bindings for a field by delegating to the
 		 * shared `cnRenderFormField` helper. Memoised inline so the
 		 * template can call it once per field per render without
@@ -1545,7 +1649,7 @@ export default {
 		 */
 		resolveFieldRender(field) {
 			const rendered = cnRenderFormField({
-				field,
+				field: this.withDependentValues(field),
 				value: this.formData[field.key],
 				values: this.formData,
 				onInput: field.type === 'location'
