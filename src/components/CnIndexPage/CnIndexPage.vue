@@ -1011,6 +1011,7 @@
 					:selectable="selectable && !takeAlongActive"
 					:hideHeader="hideTableHeader"
 					:fitWidth="fitWidth"
+					:stackOnNarrow="stackOnNarrow"
 					:rowClickToView="rowClickOpens"
 					:rowClickRoute="rowLinkRoute"
 					:selectedIds="internalSelectedIds"
@@ -3476,6 +3477,18 @@ export default {
 		fitWidth: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Draw the table's rows as cards when the table is narrower than
+		 * 600px (manifest `config.stackOnNarrow`): on a phone, or in a narrow
+		 * split pane. On by default; `false` keeps the table at every width.
+		 *
+		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+		 */
+		stackOnNarrow: {
+			type: Boolean,
+			default: true,
 		},
 
 		/**
