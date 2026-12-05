@@ -1,6 +1,6 @@
 # CnEditSupportModal
 
-Isolated `NcDialog` (ADR-004 modal isolation) that edits the **support and
+Isolated `CnDialog` (ADR-004 modal isolation, on the dialog shell) that edits the **support and
 donation note** in the working manifest copy (ADR-041): the one-time,
 dismissible note an app shows the first time a user opens it. All edits mutate
 the passed `working` copy **only**.

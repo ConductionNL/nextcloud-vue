@@ -1,6 +1,6 @@
 # CnJourneyDialog
 
-The journey renderer in a modal: a `NcDialog` around `CnJourney`. Closing the dialog never discards staged answers. They are saved to the run as each step completes and the dialog keeps its run store, so opening it again (`open` back to true) resumes at the recorded step with the same answers. A run started here resumes in a page with `CnJourney :run-id`.
+The journey renderer in a modal: a `CnDialog` (the dialog shell) around `CnJourney`. Closing the dialog never discards staged answers. They are saved to the run as each step completes and the dialog keeps its run store, so opening it again (`open` back to true) resumes at the recorded step with the same answers. A run started here resumes in a page with `CnJourney :run-id`.
 
 ## Usage
 
