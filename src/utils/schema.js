@@ -412,7 +412,7 @@ export function isGroupProp(prop) {
  *
  * Mutates `field` in place.
  *
- * @spec openspec/changes/review-round-two/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {object} field The field descriptor, overrides already merged in.
  * @param {object} override The raw override for this key.
  * @return {void}

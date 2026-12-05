@@ -4645,7 +4645,7 @@ export default {
 		 * `created` event; `close` without one resolves null so the field stays
 		 * as it was. A reported id is fetched so the picker can label it.
 		 *
-		 * @spec openspec/changes/review-round-two/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {string|object} key The registry key of the modal, or the dialog component for `open`.
 		 * @param {object} store The object store.
 		 * @param {string} slug The object type slug.
