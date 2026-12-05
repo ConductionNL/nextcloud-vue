@@ -119,6 +119,15 @@
 				:inheritedProperties="inheritedProperties" />
 		</template>
 
+		<!-- Catalogue Tab -->
+		<template #tab-catalogue="{ loading: dialogLoading }">
+			<CnSchemaCatalogueTab
+				:schemaItem="schemaItem"
+				:loading="dialogLoading"
+				:classificationOptions="classificationOptions"
+				:updateFrequencyOptions="updateFrequencyOptions" />
+		</template>
+
 		<!-- Optional Action Buttons (edit mode only) -->
 		<template #actions-right="{ loading: dialogLoading, isCreateMode, result: dialogResult }">
 			<template v-if="!isCreateMode && dialogResult === null">
@@ -200,6 +209,7 @@ import DeleteSweep from 'vue-material-design-icons/DeleteSweep.vue'
 import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import Upload from 'vue-material-design-icons/Upload.vue'
 import CnTabbedFormDialog from '../CnTabbedFormDialog/CnTabbedFormDialog.vue'
+import CnSchemaCatalogueTab, { DEFAULT_CLASSIFICATIONS, DEFAULT_UPDATE_FREQUENCIES } from './CnSchemaCatalogueTab.vue'
 import CnSchemaConfigurationTab from './CnSchemaConfigurationTab.vue'
 import CnSchemaPropertiesTab from './CnSchemaPropertiesTab.vue'
 import CnSchemaSecurityTab from './CnSchemaSecurityTab.vue'
@@ -210,7 +220,11 @@ import { userLocale } from '../../utils/userLocale.js'
  * CnSchemaFormDialog — Generic JSON Schema editor dialog.
  *
  * Provides a full-featured form for creating and editing JSON Schemas with
- * properties table, configuration, and security (RBAC) tabs. Uses CnTabbedFormDialog.
+ * properties table, configuration, security (RBAC) and catalogue tabs. Uses CnTabbedFormDialog.
+ *
+ * The Catalogue tab edits the schema's `classification` and its `catalogue` block
+ * (maintainer, contact, source system, update frequency, documentation URL, labels).
+ * A schema that sets neither is emitted without them, exactly as before.
  *
  * The dialog does NOT perform saves — it emits a `confirm` event with the schema data.
  * The parent performs the actual API call and calls `setResult()` via a ref.
@@ -233,6 +247,7 @@ export default {
 		CnSchemaPropertiesTab,
 		CnSchemaConfigurationTab,
 		CnSchemaSecurityTab,
+		CnSchemaCatalogueTab,
 		// Icons
 		ContentCopy,
 		Check,
@@ -268,6 +283,20 @@ export default {
 		/** Number of objects attached to this schema (used for action button disable logic) */
 		objectCount: { type: Number, default: 0 },
 		// Optional action button visibility
+		/**
+		 * Classification vocabulary for the Catalogue tab: ids, or `{ id, label }`.
+		 * Defaults to OpenRegister's open, internal, confidential and strictly-confidential.
+		 *
+		 * @type {Array<string|{id: string, label: string}>}
+		 */
+		classificationOptions: { type: Array, default: () => DEFAULT_CLASSIFICATIONS },
+		/**
+		 * Update-frequency vocabulary for the Catalogue tab: ids, or `{ id, label }`.
+		 * Defaults to OpenRegister's realtime, daily, weekly, monthly, yearly and irregular.
+		 *
+		 * @type {Array<string|{id: string, label: string}>}
+		 */
+		updateFrequencyOptions: { type: Array, default: () => DEFAULT_UPDATE_FREQUENCIES },
 		/** Show "Extend Schema" button */
 		showExtendSchema: { type: Boolean, default: false },
 		/** Show "Analyze Properties" button */
@@ -371,6 +400,7 @@ export default {
 				{ id: 'properties', title: t('nextcloud-vue', 'Properties') },
 				{ id: 'configuration', title: t('nextcloud-vue', 'Configuration') },
 				{ id: 'security', title: t('nextcloud-vue', 'Security') },
+				{ id: 'catalogue', title: t('nextcloud-vue', 'Catalogue') },
 			]
 		},
 
@@ -824,7 +854,49 @@ export default {
 				}
 			}
 
+			this.pruneCatalogue(cleanedSchemaItem)
+
 			this.$emit('confirm', cleanedSchemaItem)
+		},
+
+		/**
+		 * Drop empty catalogue fields. An empty block or classification is sent as
+		 * null when the item had one (so it is cleared) and left out otherwise.
+		 *
+		 * @param {object} schema The cleaned schema payload, changed in place.
+		 */
+		pruneCatalogue(schema) {
+			const had = (key) => !!(this.item && this.item[key] !== undefined && this.item[key] !== null)
+			const empty = (value) => value === null || value === undefined || value === ''
+				|| (Array.isArray(value) && value.length === 0)
+				|| (typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0)
+			const prune = (block) => {
+				Object.keys(block).forEach((key) => {
+					if (block[key] && typeof block[key] === 'object' && !Array.isArray(block[key])) {
+						prune(block[key])
+					}
+					if (typeof block[key] === 'string') {
+						block[key] = block[key].trim()
+					}
+					if (empty(block[key])) {
+						delete block[key]
+					}
+				})
+				return block
+			}
+
+			if (schema.catalogue && typeof schema.catalogue === 'object') {
+				prune(schema.catalogue)
+			}
+			for (const key of ['catalogue', 'classification']) {
+				if (empty(schema[key])) {
+					if (had(key)) {
+						schema[key] = null
+					} else {
+						delete schema[key]
+					}
+				}
+			}
 		},
 
 		/**

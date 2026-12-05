@@ -4,7 +4,7 @@ sidebar_position: 20
 
 # CnSchemaFormDialog
 
-Full-featured JSON Schema editor dialog for creating and editing JSON Schemas. Provides three tabs — **Properties** (sortable table with inline editing), **Configuration** (schema composition, field mappings, validation options), and **Security** (RBAC group permissions).
+Full-featured JSON Schema editor dialog for creating and editing JSON Schemas. Provides four tabs — **Properties** (sortable table with inline editing), **Configuration** (schema composition, field mappings, validation options), **Security** (RBAC group permissions) and **Catalogue** (classification and catalogue metadata).
 
 ---
 
@@ -31,6 +31,7 @@ It follows the same **two-phase confirm → result pattern** as CnFormDialog and
 
 - **Properties tab**: Sortable table of schema properties with click-to-edit rows. Each property supports type selection, format, required flag, `$ref` references to other schemas, enum values, default values, validation constraints (`minLength`, `maxLength`, `minimum`, `maximum`, `pattern`, `minItems`, `maxItems`), and nested object/array configuration. Properties can be reordered, added, and deleted.
 - **Configuration tab**: Schema description, slug, version, allOf/oneOf/anyOf composition selectors, object field mappings (name, description, image, summary), file upload settings, allowed tags, hard validation toggle, and searchable toggle.
+- **Catalogue tab**: The schema's `classification` (descriptive only, it never changes who may read the schema) and its `catalogue` block: maintainer (organisation, department), contact (name, e-mail), source system, update frequency, documentation URL and labels. Empty fields are dropped on confirm; a schema that never had either field is emitted without them, and one that had them gets `null` when cleared.
 - **Security tab**: RBAC permissions table with per-group Create/Read/Update/Delete toggles. Includes built-in rows for `public` (anonymous), `authenticated` (all logged-in users), and `admin` (always full access, disabled). Custom user groups are shown alphabetically between `authenticated` and `admin`. An **Advanced** accordion (collapsed by default) exposes conditional access rules (property-value-based runtime rules) and the inherit-from-public toggle. Property-level permissions can also be configured per property via the action menu.
 - **Optional action buttons**: Extend Schema, Analyze Properties, Validate Objects, Delete Objects, Publish Objects, and Delete. Each is toggled via a boolean prop and emits an event — the parent handles the actual logic.
 - **External data via props**: All data dependencies (schemas, registers, user groups, tags) are passed as props. When a data source is unavailable (empty array), dependent fields are automatically disabled or show empty options.
@@ -59,6 +60,8 @@ These props feed external data into the form. The component never fetches data o
 | `availableTags` | `Array` | `[]` | Tags available for the file property tag configuration. Array of strings (e.g. `['image', 'document', 'audio']`). Used in the property detail panel when a property has `type: 'file'` to configure allowed file tags. When empty, the tag selector shows no options. |
 | `loadingGroups` | `Boolean` | `false` | Whether user groups are still being loaded by the parent. When `true`, the Security tab shows a loading indicator instead of the RBAC table. Set this to `true` while fetching groups, then `false` once `userGroups` is populated. |
 | `inheritedProperties` | `Object` | `{}` | Properties inherited from parent schemas (allOf). Displayed as locked, non-editable rows in the Properties tab so the user can see the full property surface including inherited fields. |
+| `classificationOptions` | `Array` | `['open', 'internal', 'confidential', 'strictly-confidential']` | Classification vocabulary for the Catalogue tab, as ids or `{ id, label }`. A known id gets a translated label (open reads as Public). Pass the vocabulary your backend validates against. |
+| `updateFrequencyOptions` | `Array` | `['realtime', 'daily', 'weekly', 'monthly', 'yearly', 'irregular']` | Update-frequency vocabulary for the Catalogue tab, as ids or `{ id, label }`. |
 | `objectCount` | `Number` | `0` | Number of objects currently attached to this schema. Used for two purposes: (1) the "Delete Objects" and "Publish Objects" buttons are disabled when `objectCount === 0` (nothing to act on), and (2) the "Delete" (schema) button is disabled when `objectCount > 0` (cannot delete a schema with attached objects). |
 
 ### Action button visibility props
