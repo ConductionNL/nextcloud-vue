@@ -385,3 +385,13 @@ also when `newMenu` is `false`. Without the key it SHALL draw no such button.
 - **THEN** the card SHALL list the claim's own files and read no other record
 
 @e2e exclude Asserted in tests/components/CnFilesCardRelated.spec.js; the claim page is walked in shillinq tests/e2e/integration-leaves-consume.spec.ts.
+
+### Requirement: The drop state fills the panel and says where the files go
+
+With `dropOverlay` and `dropDetail`, CnFilesBrowser SHALL draw `dropDetail` under `dropLabel` in the drop state, both through the host translate, with `{count}` replaced by the number of files dragged; a line with `{count}` SHALL be left out when the browser does not say the count. The drop state SHALL then fill its panel (at least 320px high), and the live region SHALL say both lines. CnFilesTab SHALL forward `dropLabel` and `dropDetail`. Without `dropDetail` the drop state SHALL render as before.
+
+#### Scenario: Three files onto a case
+
+- **GIVEN** a case's files leaf with `dropLabel: "Laat los om toe te voegen"` and `dropDetail: "{count} bestanden komen bij zaak 2026-0082, als nog te beoordelen document."`
+- **WHEN** the reader drags three files onto it
+- **THEN** the overlay fills the panel and reads both lines with "3 bestanden"
