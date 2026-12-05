@@ -291,7 +291,11 @@ export default {
 					return {
 						marker: String(marker.marker),
 						tab,
-						reason: String(marker.reason ?? ''),
+						// A system marker's reason is the app's own source string: the
+						// host translates it as it does the panel label, so a reason
+						// stored in English at seed or by a job reads in the reader's
+						// language. A person's flag reason is their own words, untouched.
+						reason: this.cnTranslate(String(marker.reason ?? '')),
 						panelLabel: this.cnTranslate(panelLabels[tab] || tab),
 					}
 				})

@@ -20,11 +20,12 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `objectId`       | `string`                                                                         |          | `''`                                           | Id of the record.                                                                                                                                                                                                          |
 | `apiBase`        | `string`                                                                         |          | `'/apps/openregister/api'`                     | Base URL of the OpenRegister API.                                                                                                                                                                                          |
 | `templateSource` | `{url: string, params?: object, label?: string, placeholder?: string}&#124;null` |          | `null`                                         | Where note templates come from: `{ url, params?, label?, placeholder? }`. `url` answers a list of `{ id, name, body }` (`results`, `items` or a bare array); `@objectId` in `params` is the record's id. Null offers none. |
+| `textEditor`     | `boolean`                                                                        |          | `true`                                         | Write in the Text app's editor when Text is on the page; the plain box is used without it, or when this is false.                                                                                                          |
 
 ### Events
 
 | Name                | Payload | Description                                                                                             |
 | ------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
-| `update:modelValue` | —       | Emitted when the note text changes; payload is the new text (v-model).                                  |
 | `submit`            | —       | Emitted when the user submits the note (button or Ctrl/Cmd+Enter).                                      |
+| `update:modelValue` | —       | Emitted when the note text changes; payload is the new text (v-model).                                  |
 | `uploaded`          | —       | Emitted after an image was uploaded to the record's files. Payload: the file name and the URL inserted. |

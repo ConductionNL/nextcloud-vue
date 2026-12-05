@@ -45,6 +45,17 @@
 			<slot name="actions" />
 		</div>
 
+		<!-- `exportFormats` + `exportUrl`: one button per format, exporting what the filters select. -->
+		<div v-if="canExport" class="cn-logs-page__export" data-testid="cn-logs-page-export">
+			<NcButton v-for="format in exportFormats"
+				:key="format"
+				:disabled="exporting"
+				:data-testid="`cn-logs-page-export-${format}`"
+				@click="exportAs(format)">
+				{{ exportLabel(format) }}
+			</NcButton>
+		</div>
+
 		<!-- `filterControls`: the page's own filters, kept in the address. -->
 		<div v-if="controls.length > 0" class="cn-logs-page__filters" data-testid="cn-logs-page-filters">
 			<template v-for="control in controls" :key="control.key">
@@ -64,6 +75,12 @@
 					label="label"
 					:data-testid="`cn-logs-page-filter-${control.key}`"
 					@update:modelValue="(o) => setControl(control, o ? o.id : null)" />
+				<NcTextField v-else-if="control.type === 'text'"
+					class="cn-logs-page__filter"
+					:label="tr(control.label || control.key)"
+					:modelValue="textValue(control)"
+					:data-testid="`cn-logs-page-filter-${control.key}`"
+					@update:modelValue="(v) => setTextControl(control, v)" />
 				<div v-else class="cn-logs-page__filter cn-logs-page__filter--range" :data-testid="`cn-logs-page-filter-${control.key}`">
 					<span class="cn-logs-page__filter-label">{{ tr(control.label || control.key) }}</span>
 					<CnDateRangePicker
@@ -143,6 +160,18 @@
 					:currentPageSize="paginationState.limit || 20"
 					@pageChanged="onPageChange"
 					@pageSizeChanged="onPageSizeChange" />
+
+				<!-- `cursorPagination`: a URL that pages by cursor has no page count, only a way forward and back. -->
+				<div v-if="cursorPagination && usesSource && (cursorStack.length > 0 || nextCursor !== null)"
+					class="cn-logs-page__cursor"
+					data-testid="cn-logs-page-cursor">
+					<NcButton :disabled="cursorStack.length === 0 || loading" data-testid="cn-logs-page-cursor-previous" @click="previousPage">
+						{{ previousLabel }}
+					</NcButton>
+					<NcButton :disabled="nextCursor === null || loading" data-testid="cn-logs-page-cursor-next" @click="nextPage">
+						{{ nextLabel }}
+					</NcButton>
+				</div>
 			</template>
 
 			<div v-if="error" class="cn-logs-page__error">
@@ -199,7 +228,7 @@
 <script>
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcSelect, NcTextField } from '@nextcloud/vue'
 import { getCurrentInstance, inject } from 'vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import HistoryIcon from 'vue-material-design-icons/History.vue'
@@ -207,7 +236,7 @@ import { useListView } from '../../composables/index.js'
 import { useObjectStore } from '../../store/index.js'
 import { prefixUrl } from '../../utils/headers.js'
 import { openRowTarget } from '../../utils/linkNavigation.js'
-import { chosenOption, normaliseFilterControls, queryWithControl, queryWithDefaults, selectFilters } from '../../utils/logFilterControls.js'
+import { chosenOption, normaliseFilterControls, queryWithControl, queryWithDefaults, selectFilters, sourceParams } from '../../utils/logFilterControls.js'
 import { multiKeySort } from '../../utils/multiKeySort.js'
 import { loadOptionsFrom } from '../../utils/optionsFrom.js'
 import { parseSortKeysFromQuery, resolveFilterMap, resolveQueryFilters } from '../../utils/routeFilters.js'
@@ -257,7 +286,15 @@ function legacyDefaultColumns() {
  *    response shape may be either `{ results: [...] }` or a bare
  *    array; the component handles both. This escape hatch supports
  *    apps whose log surface is not OR-backed (e.g. a flat file).
- *    Sorting is applied client-side; there is no pagination.
+ *    Sorting is applied client-side. With `sourceFilters` the filter
+ *    controls and the `filter` map are sent to the URL as query
+ *    parameters; with `cursorPagination` it pages by `cursor` / `nextCursor`.
+ *    `exportUrl` + `exportFormats` add an export button per format, sent
+ *    the same parameters plus `format`. OpenRegister's instance-wide audit
+ *    trail is placed this way with one manifest entry (audit-log-page):
+ *    `{ type: "logs", config: { source: "/apps/openregister/api/audit-trails",
+ *    sourceFilters: true, cursorPagination: true, exportUrl:
+ *    "/apps/openregister/api/audit-trails/export", exportFormats: ["csv", "json"] } }`.
  *
  * Filtering (store mode) merges two sources, `filter` winning a collision:
  *  1. `$route.query` — every non-`_`-prefixed entry becomes a filter, so
@@ -295,6 +332,7 @@ export default {
 		NcEmptyContent,
 		NcLoadingIcon,
 		NcSelect,
+		NcTextField,
 		HistoryIcon,
 		AlertCircleOutline,
 		CnDataTable,
@@ -530,6 +568,51 @@ export default {
 			type: Object,
 			default: null,
 		},
+
+		/**
+		 * Send the filter controls and the `filter` map to the `source` URL as
+		 * query parameters, and refetch when they change. A date range sends
+		 * `range.fromParam` / `range.toParam` when declared, else
+		 * `<key>[gte]` / `<key>[lte]`. Default false: a `source` page fetches
+		 * the bare URL, as before. Source mode only.
+		 */
+		sourceFilters: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Page a `source` URL by cursor: the first request sends `cursor=` (and
+		 * `limit` from `pagination.limit`), each next page the response's
+		 * `nextCursor`, and the page draws Previous / Next instead of page
+		 * numbers. A null `nextCursor` is the end. Source mode only.
+		 */
+		cursorPagination: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * URL of an export of the same list. With `exportFormats` the page draws
+		 * one export button per format, sending the page's parameters plus
+		 * `format`. The answer may be the file itself, `{ data: { content,
+		 * filename, contentType } }`, or a queued export (`202` or `queued:
+		 * true`, its `message` shown). Empty (the default) draws no buttons.
+		 */
+		exportUrl: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * Formats offered for export, e.g. `['csv', 'json']`. Only read with `exportUrl`.
+		 *
+		 * @type {Array<string>}
+		 */
+		exportFormats: {
+			type: Array,
+			default: () => [],
+		},
 	},
 
 	emits: [
@@ -651,6 +734,14 @@ export default {
 			localError: null,
 			localSortKeys: [],
 			detailRow: null,
+			// Cursor paging (`cursorPagination`): the cursor of this page, the
+			// cursors of the pages before it, and the next one (null at the end).
+			cursor: '',
+			cursorStack: [],
+			nextCursor: null,
+			// Text controls as typed, before the debounce writes them to the address.
+			textDrafts: {},
+			exporting: false,
 		}
 	},
 
@@ -658,6 +749,34 @@ export default {
 		/** @return {Array<object>} The usable filter controls. */
 		controls() {
 			return normaliseFilterControls(this.filterControls)
+		},
+
+		/** Whether the export buttons are drawn. */
+		canExport() {
+			return this.exportUrl !== '' && Array.isArray(this.exportFormats) && this.exportFormats.length > 0
+		},
+
+		/** @return {string} Label of the previous-page button. */
+		previousLabel() {
+			return t('nextcloud-vue', 'Previous')
+		},
+
+		/** @return {string} Label of the next-page button. */
+		nextLabel() {
+			return t('nextcloud-vue', 'Next')
+		},
+
+		/**
+		 * The parameters a `sourceFilters` page sends, stringified so the
+		 * watcher fires on content. Empty string when the page does not send them.
+		 *
+		 * @return {string} The serialized parameters.
+		 */
+		sourceSignature() {
+			if (!this.usesSource || !this.sourceFilters) {
+				return ''
+			}
+			return JSON.stringify(this.sourceFilterParams())
 		},
 
 		/** Whether the component fetches via the object store + useListView. */
@@ -893,6 +1012,18 @@ export default {
 		source(value, previous) {
 			this.onSourcePropChange('source', value, previous)
 		},
+
+		// A `sourceFilters` page refetches from its first page when what it sends changes.
+		sourceSignature(next, prev) {
+			if (next === prev || next === '') {
+				return
+			}
+			if (this._ownRouteName !== undefined && this.$route?.name !== this._ownRouteName) {
+				return
+			}
+			this.resetCursor()
+			this.fetch()
+		},
 	},
 
 	created() {
@@ -910,6 +1041,10 @@ export default {
 		if (!this.list) {
 			this.fetch()
 		}
+	},
+
+	beforeUnmount() {
+		clearTimeout(this._textTimer)
 	},
 
 	methods: {
@@ -980,6 +1115,161 @@ export default {
 			}
 			const query = queryWithControl((this.$route && this.$route.query) || {}, control, value)
 			this.$router.replace({ query }).catch(() => {})
+		},
+
+		/**
+		 * A text control's value: what is being typed, else the address.
+		 *
+		 * @param {object} control The control.
+		 * @return {string}
+		 */
+		textValue(control) {
+			if (Object.hasOwn(this.textDrafts, control.key)) {
+				return this.textDrafts[control.key]
+			}
+			const value = this.$route && this.$route.query ? this.$route.query[control.key] : undefined
+			return value === undefined || value === null ? '' : String(value)
+		},
+
+		/**
+		 * Keep what is typed and write it to the address once typing pauses.
+		 *
+		 * @param {object} control The control.
+		 * @param {string} value The typed text.
+		 */
+		setTextControl(control, value) {
+			this.textDrafts = { ...this.textDrafts, [control.key]: value }
+			clearTimeout(this._textTimer)
+			this._textTimer = setTimeout(() => {
+				this.setControl(control, String(value ?? '').trim() || null)
+			}, 300)
+		},
+
+		/**
+		 * The filter parameters a `sourceFilters` page sends: the `filter` map
+		 * (route params resolved) under the controls' own values.
+		 *
+		 * @return {object} The parameters.
+		 */
+		sourceFilterParams() {
+			const route = this.$route || {}
+			return {
+				...resolveFilterMap(this.filter, route.params || {}),
+				...sourceParams(this.filterControls, route.query || {}),
+			}
+		},
+
+		/**
+		 * Everything a `source` request sends: the filters with `sourceFilters`,
+		 * the cursor and page size with `cursorPagination`.
+		 *
+		 * @return {object} The query parameters.
+		 */
+		sourceRequestParams() {
+			const params = this.sourceFilters ? this.sourceFilterParams() : {}
+			if (this.cursorPagination) {
+				params.cursor = this.cursor
+				if (this.pagination && this.pagination.limit) {
+					params.limit = this.pagination.limit
+				}
+			}
+			return params
+		},
+
+		/** Back to the first cursor page. */
+		resetCursor() {
+			this.cursor = ''
+			this.cursorStack = []
+			this.nextCursor = null
+		},
+
+		/** Open the page after this one. */
+		nextPage() {
+			if (this.nextCursor === null) {
+				return
+			}
+			this.cursorStack = [...this.cursorStack, this.cursor]
+			this.cursor = String(this.nextCursor)
+			this.fetch()
+		},
+
+		/** Open the page before this one. */
+		previousPage() {
+			if (this.cursorStack.length === 0) {
+				return
+			}
+			const stack = [...this.cursorStack]
+			this.cursor = stack.pop()
+			this.cursorStack = stack
+			this.fetch()
+		},
+
+		/**
+		 * Label of one export button.
+		 *
+		 * @param {string} format The format.
+		 * @return {string}
+		 */
+		exportLabel(format) {
+			return t('nextcloud-vue', 'Export {format}', { format: String(format).toUpperCase() })
+		},
+
+		/**
+		 * Export what the page shows in one format: save the file, or say the
+		 * export was queued.
+		 *
+		 * @param {string} format The format.
+		 * @return {Promise<void>}
+		 */
+		async exportAs(format) {
+			if (!this.canExport || this.exporting) {
+				return
+			}
+			this.exporting = true
+			const dialogs = await import('@nextcloud/dialogs')
+			try {
+				const params = { ...(this.usesSource ? this.sourceRequestParams() : {}), format }
+				if (this.cursorPagination) {
+					params.cursor = ''
+				}
+				const response = await axios.get(prefixUrl(this.exportUrl), { params })
+				const body = response?.data
+				if (response?.status === 202 || (body && body.queued === true)) {
+					dialogs.showSuccess((body && body.message) || t('nextcloud-vue', 'The export runs in the background. You get a notification when it is ready.'))
+					return
+				}
+				const file = body && typeof body === 'object' && body.data && typeof body.data === 'object' ? body.data : body
+				if (file && typeof file === 'object' && typeof file.content === 'string') {
+					this.saveFile(file.content, file.filename || `export.${format}`, file.contentType || 'text/plain')
+				} else if (typeof body === 'string') {
+					this.saveFile(body, `export.${format}`, 'text/plain')
+				} else {
+					this.saveFile(JSON.stringify(body, null, 2), `export.${format}`, 'application/json')
+				}
+			} catch (err) {
+				const reason = err?.response?.data?.error
+				dialogs.showError(typeof reason === 'string' && reason !== '' ? reason : t('nextcloud-vue', 'Export failed'))
+			} finally {
+				this.exporting = false
+			}
+		},
+
+		/**
+		 * Let the browser save a file.
+		 *
+		 * @param {string} content The file content.
+		 * @param {string} filename The file name.
+		 * @param {string} contentType The media type.
+		 */
+		saveFile(content, filename, contentType) {
+			const url = URL.createObjectURL(new Blob([content], { type: contentType }))
+			const link = document.createElement('a')
+			link.href = url
+			link.download = filename
+			document.body.appendChild(link)
+			link.click()
+			link.remove()
+			URL.revokeObjectURL(url)
 		},
 
 		/** Preselect a date range's last N days when the address holds none. */
@@ -1071,8 +1361,15 @@ export default {
 				this.localLoading = true
 				this.localError = null
 				try {
-					const response = await axios.get(prefixUrl(this.source))
+					const params = this.sourceRequestParams()
+					const response = Object.keys(params).length > 0
+						? await axios.get(prefixUrl(this.source), { params })
+						: await axios.get(prefixUrl(this.source))
 					const body = response?.data
+					if (this.cursorPagination) {
+						const next = body && !Array.isArray(body) ? body.nextCursor : null
+						this.nextCursor = next === undefined || next === null || next === '' ? null : next
+					}
 					if (Array.isArray(body)) {
 						this.localRows = body
 					} else if (body && Array.isArray(body.results)) {
@@ -1214,6 +1511,7 @@ export default {
 				this.list.refresh(1)
 				return
 			}
+			this.resetCursor()
 			this.fetch()
 		},
 	},
@@ -1264,6 +1562,13 @@ export default {
 	align-items: center;
 	justify-content: center;
 	min-height: 200px;
+}
+
+.cn-logs-page__export,
+.cn-logs-page__cursor {
+	display: flex;
+	justify-content: flex-end;
+	gap: calc(2 * var(--default-grid-baseline));
 }
 
 .cn-logs-page__pagination {

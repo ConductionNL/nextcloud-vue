@@ -3,6 +3,7 @@
 // import below and are resolved by type key, so they are not exported here.
 import './CnWidgetGrid/registerDashboardWidgets.js'
 
+export { CnBulkEditDialog } from './CnBulkEditDialog/index.js'
 export { CnBulkJobProgress } from './CnBulkJobProgress/index.js'
 export { CnDataTable } from './CnDataTable/index.js'
 export { CnDataMatrix } from './CnDataMatrix/index.js'
@@ -397,6 +398,7 @@ export { CnSupportDialog } from './CnSupportDialog/index.js'
 export { CnNotificationMatrix } from './CnNotificationMatrix/index.js'
 export { CnNotificationPreferences } from './CnNotificationPreferences/index.js'
 export { CnQuietHours } from './CnQuietHours/index.js'
+export { CnConfigurationStore } from './CnConfigurationStore/index.js'
 export { CnCredentials } from './CnCredentials/index.js'
 export { CnFeaturesTab } from './CnFeaturesTab/index.js'
 export { CnCapabilityTable } from './CnCapabilityTable/index.js'

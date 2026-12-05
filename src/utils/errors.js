@@ -103,7 +103,10 @@ export async function parseResponseError(response, type) {
 
 	switch (true) {
 		case status === 400 || status === 422:
-			message = extractValidationMessage(details) || `Validation failed for ${type}`
+			// A bare machine slug (`malware-found`) is no message: the server's own sentence explains it better.
+			message = (typeof details === 'string' && !/\s/.test(details.trim()) && reason)
+				|| extractValidationMessage(details)
+				|| `Validation failed for ${type}`
 			return {
 				status,
 				message,

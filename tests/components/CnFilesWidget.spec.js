@@ -295,6 +295,16 @@ describe('CnFilesWidget — compact layout (LpWerkplek)', () => {
 		expect(wrapper.find('.cn-files-widget__row-modified').text()).not.toContain('T12:00:00Z')
 	})
 
+	it('leaves the folder line out with content.folderLine false, and keeps the toolbar out', async () => {
+		axios.get.mockResolvedValue({ data: { items: [{ fileId: 42, name: 'a.pdf', isFolder: false, size: 0, modifiedAt: '2026-01-01T12:00:00Z' }] } })
+		const wrapper = mount(CnFilesWidget, { propsData: { placement: { id: 5 }, content: { folderPath: '/Vergunningen', layout: 'compact', folderLine: false } } })
+		await flush(wrapper)
+
+		expect(wrapper.find('[data-testid="cn-files-widget-folder"]').exists()).toBe(false)
+		expect(wrapper.find('.cn-files-widget__toolbar').exists()).toBe(false)
+		expect(wrapper.findAll('.cn-files-widget__row')).toHaveLength(1)
+	})
+
 	it('words a change time as the boards do: time today, weekday this week, day and month before', () => {
 		const now = new Date(2026, 9, 5, 14, 0)
 		expect(fileWhenText(new Date(2026, 9, 5, 10, 12).toISOString(), now, 'en-GB')).toBe('10:12')

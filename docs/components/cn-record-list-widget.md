@@ -313,6 +313,17 @@ A list can follow the page's controls (a `workspace-filter` select and switch). 
 }
 ```
 
+With `placement: "middle"` the bar stands between the title and the trailing figure instead of under the row, 14px high, with the meta line under it; the title keeps a column of 110px (`--cn-record-list-middle-title-width`) and the figure one of 120px (`--cn-record-list-middle-figure-width`). Board DqSupervisionPlan draws its categories so: "Horeca", the bar over "3 geannuleerd · 22 nog te doen", then "15 van 40 · 38%".
+
+```json
+{
+  "title": "{name}",
+  "meta": "{cancelled} geannuleerd · {remaining} nog te doen",
+  "trailing": "{completed} van {planned} · {completion}%",
+  "bar": { "valueField": "completed", "maxField": "planned", "placement": "middle" }
+}
+```
+
 ## Money
 
 `{amount|currency}` writes an amount as money, `{amount|currency:USD}` in the named currency, and `{amount|currency:price.code}` in the currency the row holds at that field. A row without a code, and the bare `{amount|currency}`, take the app's reporting currency (`currency` in the app config) and euros without one. The number follows the user's language ("€ 12.000,00" for Dutch). A row without an amount empties the template, as for every token.
