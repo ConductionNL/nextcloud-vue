@@ -6,7 +6,7 @@
  * (`filterSelects`, board frankendesk/DqCases: Zaaktype: Alle). A page
  * without it renders and fetches as before.
  *
- * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+ * @spec openspec/changes/archive/2026-12-05-index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
  */
 
 const mockFetchReferenceObjects = jest.fn()

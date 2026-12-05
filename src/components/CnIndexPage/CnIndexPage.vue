@@ -2419,7 +2419,7 @@ export default {
 		 * value the note is left out.
 		 *
 		 * @type {{url: string, method?: string, params?: object, responsePath?: string}|null}
-		 * @spec openspec/changes/index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
 		 */
 		headerMetaSource: {
 			type: Object,
@@ -2438,7 +2438,7 @@ export default {
 		 * own page tabs.
 		 *
 		 * @type {Array<object>|null}
-		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
+		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
 		 */
 		pageTabs: {
 			type: Array,
@@ -2455,8 +2455,8 @@ export default {
 		 * ground, instead of inside the list under its rows.
 		 *
 		 * @type {{text: string, variant?: string, placement?: string}|null}
-		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-show-a-notice-under-its-list
-		 * @spec openspec/changes/index-notice-below-card/specs/index-page/spec.md#requirement-an-index-page-notice-can-sit-under-the-list-card
+		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-show-a-notice-under-its-list
+		 * @spec openspec/changes/archive/2026-12-05-index-notice-below-card/specs/index-page/spec.md#requirement-an-index-page-notice-can-sit-under-the-list-card
 		 */
 		notice: {
 			type: Object,
@@ -2607,7 +2607,7 @@ export default {
 		 * messages of one sending. Manifest key `config.countTextFiltered`.
 		 * Empty (the default) keeps the count line as it is.
 		 *
-		 * @spec openspec/changes/index-count-text-filtered/specs/index-page/spec.md#requirement-the-count-line-can-differ-while-a-filter-narrows-the-list
+		 * @spec openspec/changes/archive/2026-12-05-index-count-text-filtered/specs/index-page/spec.md#requirement-the-count-line-can-differ-while-a-filter-narrows-the-list
 		 */
 		countTextFiltered: {
 			type: String,
@@ -2657,7 +2657,7 @@ export default {
 		 * whole list ("73 aanmeldingen in totaal"); the footer note fills the
 		 * same tokens.
 		 *
-		 * @spec openspec/changes/index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values
+		 * @spec openspec/changes/archive/2026-12-05-index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values
 		 * @type {Record<string, object>|null}
 		 */
 		countValues: {
@@ -2699,7 +2699,7 @@ export default {
 		 * its own `countSuffix`, which comes first. The text goes through the
 		 * host translate function. Null (the default) adds nothing.
 		 *
-		 * @spec openspec/changes/index-count-suffix-per-filter/specs/index-page/spec.md#requirement-the-count-line-can-say-what-the-selected-quick-filter-does
+		 * @spec openspec/changes/archive/2026-12-05-index-count-suffix-per-filter/specs/index-page/spec.md#requirement-the-count-line-can-say-what-the-selected-quick-filter-does
 		 */
 		countSuffixByFilter: {
 			type: Object,
@@ -3041,7 +3041,7 @@ export default {
 		 * offers All.
 		 *
 		 * @type {Array<{field?: string, kind?: string, label?: string, allLabel?: string, options?: Array<{value: string, label?: string, order?: (string|object|Array)}>, source?: object}>|null}
-		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 * @spec openspec/changes/archive/2026-12-05-index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
 		 */
 		filterSelects: {
 			type: Array,
@@ -3061,7 +3061,7 @@ export default {
 		 * Ignored when `quickFilters` is set.
 		 *
 		 * @type {{field: string, register?: string, schema?: string, valueField?: string, labelField?: string, allLabel?: string}|null}
-		 * @spec openspec/changes/index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
+		 * @spec openspec/changes/archive/2026-12-05-index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
 		 */
 		quickFiltersFrom: {
 			type: Object,
@@ -3213,7 +3213,7 @@ export default {
 		 * `quickFilterPlacement` (dossiq's case list: the chips beside Filter in
 		 * its board and map views, on their own row in its table view).
 		 *
-		 * @spec openspec/changes/index-quick-filter-placement-per-view/specs/index-page/spec.md#requirement-the-quick-filter-placement-can-differ-per-view
+		 * @spec openspec/changes/archive/2026-12-05-index-quick-filter-placement-per-view/specs/index-page/spec.md#requirement-the-quick-filter-placement-can-differ-per-view
 		 */
 		quickFilterPlacementByView: {
 			type: Object,
@@ -3360,7 +3360,7 @@ export default {
 		 * field with the note "Searching by phone number"; `null` sends the
 		 * term as typed. Self-fetch pages only. Manifest: `config.searchHandler`.
 		 *
-		 * @spec openspec/changes/index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
+		 * @spec openspec/changes/archive/2026-12-05-index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
 		 */
 		searchHandler: {
 			type: String,
@@ -4799,7 +4799,7 @@ export default {
 		 * under the list in the listed order, the counterpart of `statRow`
 		 * above it. A query preset or a scope can set its own.
 		 *
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-an-index-page-can-draw-widgets-after-its-list
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-an-index-page-can-draw-widgets-after-its-list
 		 * @type {Array<object>}
 		 */
 		afterList: {
@@ -4814,7 +4814,7 @@ export default {
 		 * Pair it with a record list carrying `content.selects` and cards carrying
 		 * `selectionFrom` for a list that chooses what the cards beside it show (board DqContracts).
 		 *
-		 * @spec openspec/changes/list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-the-cards-after-the-list-can-form-a-headed-section-of-columns
+		 * @spec openspec/changes/archive/2026-12-05-list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-the-cards-after-the-list-can-form-a-headed-section-of-columns
 		 * @type {{title?: string, subtitle?: string, columns?: 'auto'}|null}
 		 */
 		afterListSection: {
@@ -4827,7 +4827,7 @@ export default {
 		 * CnPageRenderer. They scope the list, so they show no removable
 		 * active-filter chip.
 		 *
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-the-query-that-chose-a-preset-is-not-a-removable-filter
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-the-query-that-chose-a-preset-is-not-a-removable-filter
 		 * @type {object|null}
 		 */
 		fixedFilters: {
@@ -4842,7 +4842,7 @@ export default {
 		 * their chip or "Clear all" like any other filter. An address that
 		 * names a filter wins (DqContracten "Status: actief en verlopend").
 		 *
-		 * @spec openspec/changes/index-default-filters/specs/index-page/spec.md#requirement-an-index-page-can-open-with-removable-default-filters
+		 * @spec openspec/changes/archive/2026-12-05-index-default-filters/specs/index-page/spec.md#requirement-an-index-page-can-open-with-removable-default-filters
 		 * @type {object|null}
 		 */
 		defaultFilters: {
@@ -4856,7 +4856,7 @@ export default {
 		 * type keeps `isFinalStatus: false`; a link that names the key itself,
 		 * or a saved view, decides on its own.
 		 *
-		 * @spec openspec/changes/index-held-default-filters/specs/index-page/spec.md#requirement-a-held-default-filter-stays-under-a-links-own-filters
+		 * @spec openspec/changes/archive/2026-12-05-index-held-default-filters/specs/index-page/spec.md#requirement-a-held-default-filter-stays-under-a-links-own-filters
 		 * @type {Array<string>|null}
 		 */
 		heldDefaultFilters: {
@@ -5805,7 +5805,7 @@ export default {
 		 * options do not name stays offered, so the select still shows it.
 		 *
 		 * @return {Array<{field: string, label: string, allLabel: string, value: string, options: Array<{value: string, label: string}>}>}
-		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 * @spec openspec/changes/archive/2026-12-05-index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
 		 */
 		filterSelectControls() {
 			const entries = filterSelectControlEntriesOf(this.filterSelects)
@@ -5960,7 +5960,7 @@ export default {
 		 * The quick-filter placement in the current view: its entry in
 		 * `quickFilterPlacementByView`, else `quickFilterPlacement`.
 		 *
-		 * @spec openspec/changes/index-quick-filter-placement-per-view/specs/index-page/spec.md#requirement-the-quick-filter-placement-can-differ-per-view
+		 * @spec openspec/changes/archive/2026-12-05-index-quick-filter-placement-per-view/specs/index-page/spec.md#requirement-the-quick-filter-placement-can-differ-per-view
 		 * @return {''|'toolbar'|'row'|'active'} The placement.
 		 */
 		effectiveQuickFilterPlacement() {
@@ -5974,7 +5974,7 @@ export default {
 		 * tabs, and the placement is neither a row of their own nor the Active
 		 * line only.
 		 *
-		 * @spec openspec/changes/index-toolbar-start-and-active-only-quick-filters/specs/index-page/spec.md#requirement-quick-filters-can-show-only-on-the-active-line
+		 * @spec openspec/changes/archive/2026-12-05-index-toolbar-start-and-active-only-quick-filters/specs/index-page/spec.md#requirement-quick-filters-can-show-only-on-the-active-line
 		 * @return {boolean} True when the toolbar draws the tabs.
 		 */
 		quickFilterTabsInToolbar() {
@@ -6241,7 +6241,7 @@ export default {
 		 * null when none is named or it is not registered.
 		 *
 		 * @return {((term: string) => (object|null|Promise<object|null>))|null} The handler.
-		 * @spec openspec/changes/index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
+		 * @spec openspec/changes/archive/2026-12-05-index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
 		 */
 		searchInterpreterFn() {
 			if (!this.searchHandler) {
@@ -6256,7 +6256,7 @@ export default {
 		 * app's translate; '' when it gave none.
 		 *
 		 * @return {string} The note.
-		 * @spec openspec/changes/index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
+		 * @spec openspec/changes/archive/2026-12-05-index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
 		 */
 		searchNoteText() {
 			const note = this.isSelfFetchMode && this.list.searchNote ? this.list.searchNote.value : ''
@@ -6318,7 +6318,7 @@ export default {
 		 * the tabs: a list nobody may read is not an empty list.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-endpoint-source-states/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-states/specs/index-page/spec.md
 		 */
 		sourceRefusal() {
 			return this.isNamedSource && this.namedSource && typeof this.namedSource.refusal === 'function' ? (this.namedSource.refusal() || '') : ''
@@ -6337,7 +6337,7 @@ export default {
 		 * The note the named source read off its last answer, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-endpoint-source-states/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-states/specs/index-page/spec.md
 		 */
 		/**
 		 * The endpoint source's facets as pickers: per declared facet its
@@ -6348,7 +6348,7 @@ export default {
 		 * the side panel instead (DqPostvak's channel).
 		 *
 		 * @return {Array<{field: string, label: string, allLabel: string, value: string, options: Array<{value: string, label: string}>}>}
-		 * @spec openspec/changes/index-endpoint-source-states/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-states/specs/index-page/spec.md
 		 * @spec openspec/specs/source-facet-picker-off/spec.md#requirement-a-source-facet-can-leave-its-picker-out
 		 */
 		sourceFacetControls() {
@@ -7298,7 +7298,7 @@ export default {
 		 * or null while "All" is selected.
 		 *
 		 * @return {(object|null)} The active scope's folder entry.
-		 * @spec openspec/changes/index-columns-per-scope/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-columns-per-scope/specs/index-page/spec.md
 		 */
 		activeScope() {
 			if (this.selectedFolderId === null || this.selectedFolderId === undefined) {
@@ -7418,7 +7418,7 @@ export default {
 		 * manifest by hand, has no record behind it to read.
 		 *
 		 * @return {(object|null)} A row-shaped object carrying `x-index`, or null.
-		 * @spec openspec/changes/index-columns-per-scope/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-columns-per-scope/specs/index-page/spec.md
 		 */
 		activeScopeRow() {
 			if (this.selectedFolderId === null || this.selectedFolderId === undefined) {
@@ -7437,7 +7437,7 @@ export default {
 		 * scope written before a column was taken out cannot bring it back.
 		 *
 		 * @return {{columns: (Array|null), sortKeys: Array, searchFields: string[]}}
-		 * @spec openspec/changes/index-columns-per-scope/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-columns-per-scope/specs/index-page/spec.md
 		 */
 		activeScopeLayout() {
 			if (!this.folderSidebar || !this.scopeShapesView) {
@@ -7456,7 +7456,7 @@ export default {
 		 * for (`["table", "list"]`), so the board keeps the page's generic
 		 * look (DqWerkbord). The scope's filter applies in every view.
 		 *
-		 * @spec openspec/changes/index-scope-views/specs/index-page/spec.md#requirement-a-scope-look-can-be-limited-to-view-modes
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-views/specs/index-page/spec.md#requirement-a-scope-look-can-be-limited-to-view-modes
 		 * @return {boolean}
 		 */
 		scopeShapesView() {
@@ -7472,7 +7472,7 @@ export default {
 		 * may have set: what `presented()` falls back to without a scope.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
 		 */
 		ownPresentation() {
 			return {
@@ -7498,7 +7498,7 @@ export default {
 		 * scope, so the page's own values stand.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
 		 */
 		activeScopePresentation() {
 			if (!this.folderSidebar || !this.scopeShapesView) {
@@ -7512,7 +7512,7 @@ export default {
 		 * else the page's.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-an-index-page-can-draw-widgets-after-its-list
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-an-index-page-can-draw-widgets-after-its-list
 		 */
 		presentedAfterList() {
 			const list = this.presented('afterList')
@@ -7526,7 +7526,7 @@ export default {
 		 * without a second search path.
 		 *
 		 * @return {string[]} The scope's search fields, or [].
-		 * @spec openspec/changes/index-columns-per-scope/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-columns-per-scope/specs/index-page/spec.md
 		 */
 		activeScopeSearchFields() {
 			return this.activeScopeLayout.searchFields
@@ -7754,7 +7754,7 @@ export default {
 		 * asks again. Empty without the prop, or with `quickFilters` holding tabs.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
+		 * @spec openspec/changes/archive/2026-12-05-index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
 		 */
 		quickFiltersFromKey() {
 			const from = this.quickFiltersFrom
@@ -8112,7 +8112,7 @@ export default {
 		 * referenced register and schema read off the page schema's `$ref`.
 		 *
 		 * @return {Array<{key: string, labelField: string, register: string, schema: string, route: (string|null), sortByLabel: boolean}>}
-		 * @spec openspec/changes/index-ref-column-labels/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-index-ref-column-labels/tasks.md#task-2
 		 */
 		refLabelSpecs() {
 			const cols = this.tableColumns.filter((c) => c && typeof c === 'object' && typeof c.labelField === 'string' && c.labelField !== '' && !c.widget)
@@ -8188,7 +8188,7 @@ export default {
 		 * (sorting by the key would sort by id, not by what the cell shows).
 		 *
 		 * @return {Array} The columns to render.
-		 * @spec openspec/changes/index-ref-column-labels/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-index-ref-column-labels/tasks.md#task-2
 		 */
 		renderedColumns() {
 			let cols = this.tableColumns
@@ -8581,7 +8581,7 @@ export default {
 		 * The marker colour rule (`mapConfig.markerColor`), or null.
 		 *
 		 * @return {object|null} The normalised rule.
-		 * @spec openspec/changes/index-map-parity/specs/index-page/spec.md#requirement-a-marker-can-take-its-colour-from-a-field
+		 * @spec openspec/changes/archive/2026-12-05-index-map-parity/specs/index-page/spec.md#requirement-a-marker-can-take-its-colour-from-a-field
 		 */
 		mapMarkerColor() {
 			return normalizeMarkerColor(this.mapConfig && this.mapConfig.markerColor)
@@ -8607,7 +8607,7 @@ export default {
 		 * number), 0 when it plots the current page.
 		 *
 		 * @return {number} The limit.
-		 * @spec openspec/changes/index-map-parity/specs/index-page/spec.md#requirement-the-map-can-plot-every-matching-row
+		 * @spec openspec/changes/archive/2026-12-05-index-map-parity/specs/index-page/spec.md#requirement-the-map-can-plot-every-matching-row
 		 */
 		mapPlotAllLimit() {
 			return mapPlotAllLimitOf(this.mapConfig)
@@ -8624,7 +8624,7 @@ export default {
 		 * `{total}` through the host's translate. '' when not asked for.
 		 *
 		 * @return {string} The line.
-		 * @spec openspec/changes/index-map-parity/specs/index-page/spec.md#requirement-the-map-can-say-how-many-rows-it-placed
+		 * @spec openspec/changes/archive/2026-12-05-index-map-parity/specs/index-page/spec.md#requirement-the-map-can-say-how-many-rows-it-placed
 		 */
 		mapCountLine() {
 			const count = this.mapConfig && this.mapConfig.count
@@ -9699,12 +9699,12 @@ export default {
 		 * `countFrom` count once known, else a named source's own.
 		 *
 		 * @return {Array<object>} The tabs, `{ id, label, to, count? }`.
-		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
+		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
 		 */
 		/**
 		 * Whether the notice sits under the list card rather than inside it.
 		 *
-		 * @spec openspec/changes/index-notice-below-card/specs/index-page/spec.md#requirement-an-index-page-notice-can-sit-under-the-list-card
+		 * @spec openspec/changes/archive/2026-12-05-index-notice-below-card/specs/index-page/spec.md#requirement-an-index-page-notice-can-sit-under-the-list-card
 		 * @return {boolean}
 		 */
 		noticeOnPage() {
@@ -9715,7 +9715,7 @@ export default {
 		 * The notice band's NcNoteCard type: its `variant`, else info.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-show-a-notice-under-its-list
+		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-show-a-notice-under-its-list
 		 */
 		noticeType() {
 			const variant = this.notice && this.notice.variant
@@ -9745,7 +9745,7 @@ export default {
 		 * What the page tab counts depend on, as one key.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
+		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
 		 */
 		pageTabCountKey() {
 			const tabs = Array.isArray(this.pageTabs) ? this.pageTabs : []
@@ -9898,7 +9898,7 @@ export default {
 		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
 		 * @spec openspec/changes/screens-index-header-buttons-parity/specs/index-list-board-look/spec.md#requirement-the-add-header-button-carries-a-plus
 		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
-		 * @spec openspec/changes/index-export-menu/specs/index-header/spec.md#requirement-header-buttons-can-differ-per-view
+		 * @spec openspec/changes/archive/2026-12-05-index-export-menu/specs/index-header/spec.md#requirement-header-buttons-can-differ-per-view
 		 * @return {Array<{key: string, label: string, action: string, variant: string, icon: string, format: string, link: ({href: string, target: (string|undefined)}|null)}>}
 		 */
 		resolvedHeaderButtons() {
@@ -10655,7 +10655,7 @@ export default {
 		 * request, '' without one.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
 		 */
 		headerMetaSourceKey() {
 			const source = this.headerMetaSource
@@ -10689,7 +10689,7 @@ export default {
 		 * tab that carries a filter.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/index-count-text-filtered/specs/index-page/spec.md#requirement-the-count-line-can-differ-while-a-filter-narrows-the-list
+		 * @spec openspec/changes/archive/2026-12-05-index-count-text-filtered/specs/index-page/spec.md#requirement-the-count-line-can-differ-while-a-filter-narrows-the-list
 		 */
 		listIsNarrowed() {
 			const active = Object.values(this.effectiveActiveFilters || {})
@@ -10703,7 +10703,7 @@ export default {
 		 * id, then by label), translated and joined by a middle dot.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-count-suffix-per-filter/specs/index-page/spec.md#requirement-the-count-line-can-say-what-the-selected-quick-filter-does
+		 * @spec openspec/changes/archive/2026-12-05-index-count-suffix-per-filter/specs/index-page/spec.md#requirement-the-count-line-can-say-what-the-selected-quick-filter-does
 		 */
 		quickFilterCountSuffix() {
 			const tabs = this.tabStripEntries || []
@@ -11300,7 +11300,7 @@ export default {
 
 		quickFiltersFromKey: {
 			immediate: true,
-			/** @spec openspec/changes/index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values */
+			/** @spec openspec/changes/archive/2026-12-05-index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values */
 			handler() {
 				this.loadGeneratedQuickFilters()
 			},
@@ -11322,7 +11322,7 @@ export default {
 
 		pageTabCountKey: {
 			immediate: true,
-			/** @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs */
+			/** @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs */
 			handler() {
 				this.loadPageTabCounts()
 			},
@@ -11338,7 +11338,7 @@ export default {
 
 		countValuesKey: {
 			immediate: true,
-			/** @spec openspec/changes/index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values */
+			/** @spec openspec/changes/archive/2026-12-05-index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values */
 			handler() {
 				this.loadCountValues()
 			},
@@ -11842,7 +11842,7 @@ export default {
 		 *
 		 * @param {string|object} value `formEyebrow` or `formSubtitle`.
 		 * @return {string} The translated text, or ''.
-		 * @spec openspec/changes/index-form-eyebrow-subtitle/specs/index-page/spec.md#requirement-an-index-pages-form-can-carry-an-eyebrow-and-a-subtitle
+		 * @spec openspec/changes/archive/2026-12-05-index-form-eyebrow-subtitle/specs/index-page/spec.md#requirement-an-index-pages-form-can-carry-an-eyebrow-and-a-subtitle
 		 */
 		formHeaderText(value) {
 			if (!value || this.rowFormTarget) {
@@ -11975,7 +11975,7 @@ export default {
 		 *
 		 * @param {string} key One of the query preset keys.
 		 * @return {unknown} The value.
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
 		 */
 		presented(key) {
 			const scoped = this.activeScopePresentation
@@ -11989,7 +11989,7 @@ export default {
 		 * @param {string} key The filter key.
 		 * @param {unknown} value One filter value.
 		 * @return {boolean}
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-the-query-that-chose-a-preset-is-not-a-removable-filter
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-the-query-that-chose-a-preset-is-not-a-removable-filter
 		 */
 		/**
 		 * Whether a filter key is the folder pane's (`folderSidebar.filterField`).
@@ -12033,7 +12033,7 @@ export default {
 		 * referenced schema, for the rows on screen. A failure leaves ids as is.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-ref-column-labels/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-index-ref-column-labels/tasks.md#task-2
 		 */
 		async loadRefLabels() {
 			const specs = [...this.refLabelSpecs, ...this.activeFilterRefSpecs]
@@ -12122,7 +12122,7 @@ export default {
 		 * request draws no tabs.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
+		 * @spec openspec/changes/archive/2026-12-05-index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
 		 */
 		async loadGeneratedQuickFilters() {
 			const key = this.quickFiltersFromKey
@@ -12215,7 +12215,7 @@ export default {
 		 * read is null and leaves the note out.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
 		 */
 		async loadHeaderMetaSource() {
 			const key = this.headerMetaSourceKey
@@ -12235,7 +12235,7 @@ export default {
 		 * batch count request. A failed count is null and leaves the note out.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+		 * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 */
 		async loadHeaderMetaCounts() {
 			const key = this.headerMetaCountKey
@@ -12260,8 +12260,8 @@ export default {
 		 * one batch count request. A failed count shows no number.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
-		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
+		 * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 */
 		async loadPageTabCounts() {
 			const key = this.pageTabCountKey
@@ -12355,7 +12355,7 @@ export default {
 		 * endpoint. A failed read leaves that value out.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values
+		 * @spec openspec/changes/archive/2026-12-05-index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values
 		 */
 		async loadCountValues() {
 			const key = this.countValuesKey
@@ -13200,7 +13200,7 @@ export default {
 		 *
 		 * @param {object} button The resolved Export button.
 		 * @return {Array<object>} The menu entries.
-		 * @spec openspec/changes/index-export-menu/specs/index-header/spec.md#requirement-an-export-header-button-can-be-a-menu-of-formats
+		 * @spec openspec/changes/archive/2026-12-05-index-export-menu/specs/index-header/spec.md#requirement-an-export-header-button-can-be-a-menu-of-formats
 		 */
 		exportMenuEntries(button) {
 			const entries = (button.exportMenu || []).map((entry) => ({
@@ -13259,7 +13259,7 @@ export default {
 		 * needs a `run` naming one of the page's header actions, or a
 		 * `@mass-export` listener.
 		 *
-		 * @spec openspec/changes/index-header-export-source/specs/index-page/spec.md#requirement-a-header-export-is-drawn-only-when-it-can-export
+		 * @spec openspec/changes/archive/2026-12-05-index-header-export-source/specs/index-page/spec.md#requirement-a-header-export-is-drawn-only-when-it-can-export
 		 * @param {{run?: string}} button The resolved header button.
 		 * @return {boolean}
 		 */
@@ -13898,7 +13898,7 @@ export default {
 		 * field has no enum: the records the field references, by `labelField`.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 * @spec openspec/changes/archive/2026-12-05-index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
 		 */
 		async loadFilterSelectSources() {
 			const properties = this.effectiveSchema?.properties || {}
@@ -14930,7 +14930,7 @@ export default {
 		 * sort to be cleared.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/index-columns-per-scope/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-columns-per-scope/specs/index-page/spec.md
 		 */
 		applyScopeSort() {
 			const sortKeys = this.activeScopeLayout.sortKeys
@@ -14953,8 +14953,8 @@ export default {
 		 * Without either every group shows, by name. A refused request lists none.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
-		 * @spec openspec/changes/group-parents-from-records/specs/index-page/spec.md#requirement-a-groups-pane-can-read-its-tree-from-records
+		 * @spec openspec/changes/archive/2026-12-05-index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
+		 * @spec openspec/changes/archive/2026-12-05-group-parents-from-records/specs/index-page/spec.md#requirement-a-groups-pane-can-read-its-tree-from-records
 		 */
 		async loadFolderGroups() {
 			const cfg = this.folderSidebar
@@ -14993,7 +14993,7 @@ export default {
 		 *
 		 * @param {object|undefined} from The `parentsFrom` config.
 		 * @return {Promise<Array<{id: string, parent: string|null}>|null>} The entries, or null.
-		 * @spec openspec/changes/group-parents-from-records/specs/index-page/spec.md#requirement-a-groups-pane-can-read-its-tree-from-records
+		 * @spec openspec/changes/archive/2026-12-05-group-parents-from-records/specs/index-page/spec.md#requirement-a-groups-pane-can-read-its-tree-from-records
 		 */
 		async groupParentsFromRecords(from) {
 			if (!from || !from.register || !from.schema) {

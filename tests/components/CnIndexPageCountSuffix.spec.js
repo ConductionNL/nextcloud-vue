@@ -7,7 +7,7 @@
  * "12 of 40 · longest waiting first". The text comes from the tab's own
  * `countSuffix`, else from `countSuffixByFilter` by tab id, then by label.
  *
- * @spec openspec/changes/index-count-suffix-per-filter/specs/index-page/spec.md#requirement-the-count-line-can-say-what-the-selected-quick-filter-does
+ * @spec openspec/changes/archive/2026-12-05-index-count-suffix-per-filter/specs/index-page/spec.md#requirement-the-count-line-can-say-what-the-selected-quick-filter-does
  */
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
 

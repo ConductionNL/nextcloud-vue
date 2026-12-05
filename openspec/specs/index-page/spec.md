@@ -1562,6 +1562,707 @@ into the component reference.
 
 @e2e include Move down three rows, open the row menu and run the primary action with the keyboard only; press the help key and assert every shortcut is listed.
 
+### Requirement: Generated quick filters count as the list
+
+Quick-filter tabs made from a field's values (`quickFiltersFrom`) SHALL be counted as declared tabs are: within the
+active filters, with the list's own request. The grouped count MAY show until that count arrives.
+
+#### Scenario: DqTeamwachtrij
+
+- GIVEN the team queue of the reader's team with 3 unassigned cases, all Woo-verzoek
+- THEN "Alle typen" reads 3 and "Woo-verzoek" 3
+
+### Requirement: A groups pane can read its tree from records
+
+A `groups` folder pane with `parentsFrom: { register, schema, groupField?, parentField? }` SHALL list the Nextcloud
+groups the records name in `groupField` (default `group`), each nested under the group in `parentField` (default
+`parent`). A parent value that is the id of another record SHALL be read as that record's group. Groups no record names SHALL NOT be listed. When the records cannot be read, or no record names a group, the pane SHALL list every group
+flat, as without the option.
+
+#### Scenario: DqAfdelingen
+
+- **GIVEN** department records Gemeente Zuiddrecht, Fysiek domein (under it) and Vergunningen (under Fysiek domein)
+- **WHEN** the departments page opens
+- **THEN** the pane draws Vergunningen under Fysiek domein under Gemeente Zuiddrecht, and no other group
+
+### Requirement: The groups pane reads every group
+
+The groups folder source SHALL read `cloud/groups/details` page after page until a page is not full, so no group the reader may list is left out.
+
+#### Scenario: 238 groups
+- GIVEN 238 groups at 200 per page
+- THEN two pages are read and all 238 groups are listed
+
+### Requirement: A sidebar scope may declare its own list layout
+
+The manifest v2 schema SHALL accept optional `columns`, `defaultSort` and
+`searchFields` on a `folderSidebar` scope entry. `columns` SHALL accept the
+same shapes as `config.columns`. A scope without the keys SHALL validate as
+before.
+
+#### Scenario: Scope with columns validates
+
+- **GIVEN** a scope entry with `columns: ["identifier", "deadline"]` and `defaultSort: { key: "deadline", order: "asc" }`
+- **WHEN** the manifest is validated
+- **THEN** validation passes
+
+#### Scenario: Unknown column key is refused
+
+- **GIVEN** a scope entry whose `columns` names a key the page schema does not define
+- **WHEN** the manifest is validated
+- **THEN** validation fails and the message names the scope id and the key
+
+@e2e exclude schema and validator change, unit-tested via jest, no browser surface.
+
+### Requirement: The active scope drives columns, sort and search
+
+When the active `folderSidebar` scope declares `columns`, `defaultSort` or
+`searchFields`, `CnIndexPage` SHALL use them in place of the page values.
+Changing scope SHALL re-render the header and refetch with the scope's sort.
+A scope without the keys SHALL fall back to the page values.
+
+#### Scenario: Switching scope changes the header
+
+- **GIVEN** an index page with page columns `[title, status]` and a scope "permit" with columns `[identifier, requester, deadline]`
+- **WHEN** the user selects the "permit" folder
+- **THEN** the table header shows identifier, requester and deadline and the fetch carries the scope's sort
+
+#### Scenario: Scope without keys inherits
+
+- **GIVEN** a scope "complaint" with no `columns`
+- **WHEN** the user selects it
+- **THEN** the table header shows title and status
+
+#### Scenario: Search is limited to the scope's fields
+
+- **GIVEN** a scope with `searchFields: ["identifier", "requester"]`
+- **WHEN** the user searches "Jansen"
+- **THEN** the request carries those two fields as the search fields
+
+@e2e include Render an index page with two sidebar scopes, one with columns; click each folder; assert the header cells and the query of the fetch.
+
+### Requirement: A schema-derived folder reads its layout from the row
+
+When `folderSidebar` derives its folders from rows of a schema, a row carrying
+`x-index.columns`, `x-index.defaultSort` or `x-index.searchFields` SHALL supply
+those values for its folder. A value declared on the folder entry itself SHALL
+win over the row value.
+
+#### Scenario: Case type row carries its columns
+
+- **GIVEN** folders derived from `caseType` rows and a row "permit" with `x-index.columns: ["identifier", "location"]`
+- **WHEN** the user selects the "permit" folder
+- **THEN** the table header shows identifier and location
+
+#### Scenario: Declared folder wins
+
+- **GIVEN** the same row and a folder entry for "permit" declaring `columns: ["identifier"]`
+- **WHEN** the user selects it
+- **THEN** the table header shows identifier only
+
+@e2e include Seed a caseType row with `x-index.columns`; render the derived sidebar; select the folder; assert the header.
+
+### Requirement: The count line can say what the selected quick filter does
+
+CnIndexPage SHALL take `countSuffixByFilter`, an object keyed by quick filter tab id or label, whose values are texts.
+While a tab is selected whose `countSuffix`, or whose entry in `countSuffixByFilter` (by id, then by label), is a
+non-empty text, the count line SHALL end with a middle dot and that text, through the host translate function. A tab's
+own `countSuffix` SHALL come first. With several tabs selected, each selected tab's text SHALL be added in tab order.
+An empty count line, a tab without a text, and a page without the key SHALL leave the count line as it is.
+
+#### Scenario: The unassigned lens
+
+- **GIVEN** `countSuffixByFilter: { "unassigned": "longest waiting first" }` and a lens with id `unassigned`
+- **WHEN** the lens is selected and the count line reads "12 of 40"
+- **THEN** the line reads "12 of 40 · longest waiting first"
+
+#### Scenario: The All tab
+
+- **GIVEN** the same page
+- **WHEN** the All tab is selected
+- **THEN** the line reads "12 of 40"
+
+### Requirement: The count line can differ while a filter narrows the list
+
+An index page with `countTextFiltered` SHALL show that template as its count line while a filter narrows the list: an
+active filter with a value (from the address, the side panel or a filter strip) or a selected quick filter tab that
+carries a filter. The template SHALL take the `countText` tokens (`{shown}`, `{total}`, the `countValues` names) in
+either look, and a count value SHALL be read under the same filters, the address's included. Without a filter, or
+without `countTextFiltered`, the count line SHALL stay as it was.
+
+#### Scenario: The readers of one sending
+
+- **GIVEN** an index page over messages with `countTextFiltered: "{read} of {total} read"` and the count value `read` (`{ metric: "count", filter: { read: true } }`)
+- **AND** 24 messages share `sendingRef` `letter-5b`, 18 of them read
+- **WHEN** a staff member opens the page with `?sendingRef=letter-5b`
+- **THEN** the count line reads "18 of 24 read"
+
+#### Scenario: The whole list
+
+- **GIVEN** the same page
+- **WHEN** a staff member opens it without a filter
+- **THEN** the count line is the page's own line, not "{read} of {total} read"
+
+### Requirement: The count line can name sums and values
+
+An index page in the board look SHALL fill a count-line token that names a `countValues` entry with that value in its
+format, SHALL read a sum entry under the list's active filters and read it again when they change, and SHALL leave a
+token empty while its value is unknown.
+
+#### Scenario: The lead pipeline
+
+- **GIVEN** `countText: "{shown} van {total} open leads · {pipeline|currency:EUR} in de pijplijn"` and
+  `countValues: { pipeline: { metric: "sum", field: "value" } }`
+- **WHEN** the open leads of the sales pipeline sum to 509928
+- **THEN** the line reads "15 van 15 open leads · € 509.928 in de pijplijn"
+
+#### Scenario: An endpoint value that follows the filters
+
+- **GIVEN** `countValues: { weighted: { endpoint: "/apps/pipelinq/api/analytics/commercial", path: "weightedForecast", followFilters: true } }`
+- **WHEN** the list filters on `pipeline = p-sales`
+- **THEN** the endpoint is asked with `filter[pipeline]=p-sales`
+
+### Requirement: An index page's counts come from the list request
+
+An index page SHALL count its quick-filter tabs, saved views and filter-strip pills with the same list request the list
+sends (the list endpoint's total), never an aggregation endpoint, so a chip's number equals the list's total for that
+chip.
+
+#### Scenario: DqZaken
+
+- GIVEN the Cases list on its All lens
+- THEN the "Alles" chip reads the same number as the list's total
+
+### Requirement: An index page can open with removable default filters
+
+With `defaultFilters` CnIndexPage SHALL start its active filters from them when the route query names no filter and no
+saved view. They SHALL be fetched and shown on the Active line like any active filter, and removing their chip or
+"Clear all" SHALL remove them. A route query that names a filter or a saved view SHALL win over the defaults.
+
+#### Scenario: DqContracten
+
+- **GIVEN** the Contracts page with `defaultFilters: { status: ["active", "ending", "renewal-decision", "termination-decision"] }`
+- **WHEN** it opens at `/procurement/contracts`
+- **THEN** the list shows the running contracts and the Active line has one Status chip
+- **WHEN** the person clicks "Alles wissen"
+- **THEN** every contract shows
+
+### Requirement: An index page can list rows from an app endpoint
+
+With `entitySource: "endpoint"`, CnIndexPage SHALL fetch `sourceConfig.url` (an app path) with the reader's session and
+list the rows at `sourceConfig.rowsPath` (default `results`, or the body when it is an array). The other `sourceConfig`
+keys and the active quick filter's filter SHALL be sent as query parameters. A failed request SHALL leave no rows.
+Without an explicit `sourceConfig.url`, including when the page config arrives in its place, the page SHALL make no
+request and SHALL log one console error naming the page.
+
+#### Scenario: The postvak
+
+- **GIVEN** `entitySource: "endpoint"`, `sourceConfig: { url: "/apps/dossiq/api/postvak" }` and a quick filter
+  `{ label: "Geen zaak", filter: { match: "none" } }`
+- **WHEN** the reader picks "Geen zaak"
+- **THEN** the page fetches `/apps/dossiq/api/postvak?match=none` and lists its `results`
+
+#### Scenario: No sourceConfig
+
+- **GIVEN** an endpoint page that sets no `sourceConfig`, so the renderer hands over the page config
+- **THEN** no request is made, the list is empty and the console names the page and the missing url
+
+### Requirement: An endpoint index says a refusal, searches on the server and shows a note from the answer
+
+An index page with `entitySource: "endpoint"` SHALL send its search term as `sourceConfig.searchParam` when one is declared. A load the endpoint refuses with 403 SHALL show the endpoint's `message` (else `refusedText`, else a library sentence) in place of the rows, the search and the quick filters. Any other failed load SHALL show the error state. A declared `notePath` SHALL be read off the answer and shown above the rows in the `noteText` sentence.
+
+#### Scenario: A reader without the role opens the log
+
+- **WHEN** the endpoint answers 403 with `{ "message": "You do not have the intake role" }`
+- **THEN** the page shows that sentence and no table, search or tabs
+
+#### Scenario: Search by sender
+
+- **WHEN** `sourceConfig.searchParam` is `sender` and the reader types `a@b.nl`
+- **THEN** the endpoint is asked with `sender=a@b.nl`
+
+#### Scenario: The order the filters ran in
+
+- **WHEN** `notePath` is `filterOrder`, `noteText` is `Filters run in this order: {value}` and the answer holds `["blocked-sender", "auto-reply"]`
+- **THEN** the page shows "Filters run in this order: blocked-sender, auto-reply" above the rows
+
+### Requirement: An endpoint index reports its total
+
+An index page with `entitySource: "endpoint"` SHALL report the total of its last loaded answer, read at `sourceConfig.totalPath` (`total` by default), else the number of rows the answer held, so the page's count line and footer note show as on any other index page. A refused load, or a page without a `sourceConfig.url`, SHALL report 0.
+
+#### Scenario: A portal administrator's narrowed Portals list
+
+- **WHEN** the endpoint answers `{ "results": [two portals], "total": 2 }` on a board-look page with `countText` "{shown} of {total} portals"
+- **THEN** the page says "2 of 2 portals" and shows its footer note
+
+#### Scenario: The answer names no total
+
+- **WHEN** the endpoint answers a bare array of three rows
+- **THEN** the total is 3
+
+#### Scenario: A refused load
+
+- **WHEN** the endpoint answers 403
+- **THEN** the total is 0
+
+### Requirement: An index page can list Nextcloud groups and their members
+
+With `folderSidebar.source: "groups"` the folder pane SHALL list Nextcloud groups with their member counts, picked,
+ordered and nested by `folderSidebar.groups` when given. With `entitySource: "users"` the list SHALL show the members of
+the selected group with function, roles, e-mail and today: an out-of-office period that runs now as "Absent until
+<date>", else the user status message, else present or away.
+
+#### Scenario: Vergunningen
+
+- **GIVEN** groups Fysiek domein (96) and Vergunningen (18) nested under it, and Vergunningen selected
+- **THEN** the tree shows both with their counts
+- **AND** Sanne, out of office until 14 October, reads "Absent until 14 Oct"; Jamal, away with the message "Buiten",
+  reads "Buiten"; Lars, online, reads "Present"
+
+### Requirement: A header export is drawn only when it can export
+
+On an index page with an `entitySource`, a header button with `action: "export"` SHALL be drawn only when it carries `run` (the id of a `headerActions` entry) or the page has a `@mass-export` listener. With `run`, pressing it SHALL run that header action instead of the export dialog. A page listing OpenRegister objects SHALL keep its Export as before.
+
+#### Scenario: The team queue
+
+- **GIVEN** an index page with `entitySource: "endpoint"` and `headerButtons: [{ action: "export" }, { action: "add", variant: "primary" }]`, and no `@mass-export` listener
+- **WHEN** it renders
+- **THEN** only the Add button is drawn
+
+### Requirement: The header note can read a value from an endpoint
+An index page with `headerMetaSource` MUST read that endpoint (the request grammar of a widget's `endpointSource`) and fill `{source}` in `headerMeta` with the string or number it answers at `responsePath`. While it reads, after a failed read, or when the value is empty or not a string or number, the note MUST be left out.
+
+#### Scenario: The groups list says when it was last synced
+- GIVEN learniq's groups list with `headerMeta: "{source}"` and `headerMetaSource: { url: "/apps/learniq/api/cohorts/sync-line", responsePath: "line" }`
+- AND the endpoint answers `{ line: "Bijgewerkt uit Magister om 07.00, 3 wijzigingen" }`
+- WHEN the list opens
+- THEN the header note reads "Bijgewerkt uit Magister om 07.00, 3 wijzigingen"
+
+#### Scenario: No synced groups
+- GIVEN the endpoint answers `{ line: "" }`
+- WHEN the list opens
+- THEN no header note is shown
+
+### Requirement: A held default filter stays under a link's own filters
+
+With `heldDefaultFilters` CnIndexPage SHALL add each listed `defaultFilters` key to the filters a route query names,
+unless the query names that key itself. A route query that names a saved view SHALL keep the saved view's filters only.
+`defaultFilters` keys that are not listed SHALL give way to the query's filters as before.
+
+#### Scenario: DqWerkbord from a case-type link
+
+- **GIVEN** the Cases page with `defaultFilters: { isFinalStatus: false, assignedGroup: "@myTeam" }` and `heldDefaultFilters: ["isFinalStatus"]`
+- **WHEN** it opens at `?caseType=woo&assignedGroup=team-woo`
+- **THEN** the list asks for open cases of that case type and team only, and no closed case shows
+
+#### Scenario: A link that asks for closed cases
+
+- **GIVEN** the same page
+- **WHEN** it opens at `?caseType=woo&isFinalStatus=true`
+- **THEN** the list asks for the closed cases of that case type
+
+### Requirement: Default filters can wait for an app-config value
+
+An index page SHALL apply a default filter that names an app-config value (`@config.<key>?`) once that value arrives,
+when the list still shows the defaults it opened with, and SHALL NOT replace a filter the person set or one from the
+address.
+
+#### Scenario: The default pipeline
+
+- **GIVEN** `defaultFilters: { pipeline: "@config.defaultPipeline?" }` and an app config without `defaultPipeline`
+- **WHEN** the host sets `defaultPipeline` to the sales pipeline
+- **THEN** the list filters on that pipeline and shows it as a removable chip
+
+### Requirement: A marker can take its colour from a field
+
+With `mapConfig.markerColor: { field, colorMap?, source?, default? }` CnIndexPage SHALL colour each marker by the row's `field`. Without `source` the value SHALL be looked up in `colorMap`. With `source` the value SHALL be read as a reference, and the referenced row's `source.colorField` SHALL be the colour, or the key `colorMap` maps to one. A value nothing maps to SHALL get `default`, else the map's own colour.
+
+#### Scenario: Cases coloured by their status type
+
+- **GIVEN** `markerColor: { field: "status", source: { schema: "statusType", colorField: "colour" }, colorMap: { "blue": "#0b71ab" } }` and a case whose status references a status type with `colour: "blue"`
+- **WHEN** the map view renders
+- **THEN** that case's marker is drawn in `#0b71ab`
+
+### Requirement: The map can plot every matching row
+
+With `mapConfig.plotAll` (`true` for 500, or a number) CnIndexPage SHALL load the rows that match the filters at that page size while the map view is open, and SHALL restore the previous page size when the reader leaves the map. When more rows match than were loaded, a note under the map SHALL say how many are shown of how many.
+
+#### Scenario: More cases than the limit
+
+- **GIVEN** `plotAll: 500` and 620 cases that match the filters
+- **WHEN** the map view opens
+- **THEN** 500 rows are loaded and the note says the map shows the first 500 of 620
+
+### Requirement: The map can say how many rows it placed
+
+With `mapConfig.count` CnIndexPage SHALL draw a line under the map with the number of rows it placed and the number that match: "Showing {located} of {total} located" for `true`, or the configured template through the host's translate.
+
+#### Scenario: Two of three cases have a location
+
+- **GIVEN** `count: true` and three matching rows, two of them with a geometry
+- **WHEN** the map view renders
+- **THEN** the line reads "Showing 2 of 3 located"
+
+### Requirement: An index page notice can sit under the list card
+
+With `notice.placement: 'page'` CnIndexPage SHALL draw the notice once, after the list body and outside the list card.
+Without a placement it SHALL draw the notice inside the list, under the rows, as before.
+
+#### Scenario: DqContracten
+
+- **GIVEN** the Contracts page with `notice: { text: "Renewing and terminating are decisions ...", placement: "page" }`
+- **THEN** the notice is drawn under the table card, not inside it
+
+### Requirement: An index page can filter on a field with a select before the search
+
+An index page MAY declare `filterSelects`. Each entry MUST draw one select reading "<label>: <All>" before the search
+field, after the segment switch. Choosing a value MUST set the page filter on the entry's field; choosing All MUST
+take it off. The options MUST be the declared ones, else the field's schema enum, else the records the field
+references by their label field. Without `filterSelects` the page MUST draw no select and fetch no options.
+
+#### Scenario: Inês narrows her cases to one case type
+
+- GIVEN the case list declares `filterSelects: [{ field: "caseType", label: "Case type" }]` and `caseType` references
+  the case type schema
+- WHEN Inês opens the list
+- THEN a select reads "Case type: All" with the case types by title
+- WHEN she picks Onboarding
+- THEN the list fetches with `caseType` set to that case type's id
+
+#### Scenario: All takes the filter off
+
+- GIVEN a filter select with a value chosen
+- WHEN the reader picks All
+- THEN the list fetches without a filter on that field
+
+#### Scenario: A page without filter selects is unchanged
+
+- GIVEN a page without `filterSelects`
+- THEN no select is drawn and no options are fetched
+
+### Requirement: An index page can link its sibling pages as tabs
+
+With `pageTabs`, CnIndexPage SHALL draw a strip of links above the toolbar, one per tab, marking the current route's tab
+and showing the count of a tab's `countFrom` list once known. A click SHALL follow the tab on the app's router.
+
+#### Scenario: Privacy
+
+- **GIVEN** tabs "AVG-verzoeken" and "Datalekken", counting 12 and 2 cases
+- **THEN** the strip reads "AVG-verzoeken 12 | Datalekken 2" with the current page's tab marked
+
+### Requirement: An index page can show a notice under its list
+
+With `notice`, CnIndexPage SHALL draw its translated text as a note card under the list in its `variant` (info by
+default). Without text it SHALL draw nothing.
+
+#### Scenario: The privacy band
+
+- **GIVEN** `notice: { text: "Een AVG-verzoek is een zaak met een behandelaar ...", variant: "info" }`
+- **THEN** the band shows under the table
+
+### Requirement: The quick-filter placement can differ per view
+
+With `quickFilterPlacementByView` an index page SHALL use the placement named for the current view mode, and
+`quickFilterPlacement` in a view it does not name.
+
+#### Scenario: dossiq's case list
+
+- **GIVEN** `quickFilterPlacementByView: { board: "toolbar", map: "toolbar" }`
+- **WHEN** the map view shows
+- **THEN** the chips sit on the toolbar row beside the Filter button
+- **WHEN** the table view shows
+- **THEN** the chips sit as `quickFilterPlacement` places them
+
+### Requirement: Quick filters can come from a field's values
+
+With `quickFiltersFrom` and no `quickFilters`, CnIndexPage SHALL draw an "All" tab and one tab per distinct value of the
+field within the page filter, ordered by count, each with its count; a tab filters the list on its value. With `register`
+and `schema` each tab SHALL show the referenced record's label. A failed request SHALL draw no tabs.
+
+#### Scenario: The team queue
+
+- **GIVEN** a queue with 4 Woo requests, 3 permits and 2 objections and
+  `quickFiltersFrom: { field: "caseType", register: "dossiq", schema: "caseType", labelField: "title", allLabel: "Alle typen" }`
+- **THEN** the tabs read "Alle typen 9", "Woo-verzoek 4", "Omgevingsvergunning 3", "Bezwaar 2"
+
+### Requirement: A reference column renders a label field
+
+A column object over a `$ref` property SHALL accept `labelField` and `link`.
+`CnIndexPage` SHALL resolve the referenced objects in one batch per schema per
+page of rows and SHALL render `labelField`, else the referenced schema's title
+field, else the id in mono. Rows SHALL render before labels arrive. With
+`link: true` the label SHALL link to the referenced object's detail page when
+the manifest declares one.
+
+#### Scenario: Case title instead of uuid
+
+- **GIVEN** a Tasks index with column `{ key: "case", labelField: "title" }` and ten tasks over three cases
+- **WHEN** the page renders
+- **THEN** one request fetches the three cases and each row shows its case title
+
+#### Scenario: Deleted reference falls back
+
+- **GIVEN** a task whose `case` points at a deleted object
+- **WHEN** the page renders
+- **THEN** that cell shows the id in mono and the other rows show titles
+
+#### Scenario: Linked label
+
+- **GIVEN** `{ key: "case", labelField: "title", link: true }` and a declared case detail page
+- **WHEN** the page renders
+- **THEN** the cell is a link to that case's detail route
+
+@e2e include Render the Tasks index with a `labelField` column; assert the cell text is the case title and the link target; assert one batched request.
+
+### Requirement: Filters on a reference column show labels
+
+A filter facet or quick filter over a reference column SHALL list the
+referenced objects by label and SHALL filter by id. A label column SHALL be
+sortable only when the store can sort the extended field; otherwise its header
+SHALL render unsortable.
+
+#### Scenario: Requester facet
+
+- **GIVEN** a Cases index with a reference column `requester` and a facet on it
+- **WHEN** the facet opens
+- **THEN** it lists requester names, and choosing one filters the list by that requester's id
+
+#### Scenario: Unsortable when the store cannot
+
+- **GIVEN** a store that cannot sort by an extended field
+- **WHEN** the header renders
+- **THEN** the label column header carries no sort control
+
+@e2e include Open the requester facet on the Cases index; pick a name; assert the query carries the id and the rows match.
+
+### Requirement: A row action can open a modal on the row
+
+A row action of `type: "open-modal"` SHALL open its `target` through the app root's `cnOpenModal` with the row as `object` and the row's key as `objectId`, the action's own `props` winning. Without an app root or a target it SHALL fall back to emitting `@action`. An entity-sourced index SHALL read its rows again when `cn:page:refresh` is signalled while it is mounted.
+
+#### Scenario: Restore a deleted record behind a confirm
+
+- **WHEN** a reader picks the row action `{ type: "open-modal", target: "CnActionDialog", props: { config: { confirm: { request: { url: "/apps/app/api/records/@objectId/restore" } } } } }`
+- **THEN** CnActionDialog opens on that row, posts on confirm, shows the server's refusal sentence when it is refused, and the list reads its rows again when it succeeded
+
+### Requirement: A preset or a scope sets the list's presentation
+
+A query preset SHALL be able to set `title`, `quickFilters`, `columns`, `cardFields`, `countText`, `searchPlaceholder`,
+`footerNote`, `defaultSort`, `viewSwitch`, `addLabel`, `headerButtons`, `breadcrumb`, `headerMeta` and `afterList`. A
+folder scope, from its folder entry or its row's `x-index`, SHALL be able to set the same keys other than `columns` and
+`defaultSort` (which its list layout resolves). A scope's value SHALL win over the page's, including a value a preset set.
+
+#### Scenario: Klachten as a scope
+
+- **GIVEN** an index page "Alle zaken" whose folder "Klachten" sets `title`, `countText: "{total} klachten"`,
+  `addLabel: "Klacht registreren"`, a breadcrumb and a note
+- **WHEN** the reader selects "Klachten"
+- **THEN** the page reads "Klachten", "7 klachten", the add button reads "Klacht registreren" and the breadcrumb reads
+  "Alle zaken / Klachten"
+- **AND** selecting another folder without those keys shows the page's own values again
+
+### Requirement: An index page can draw widgets after its list
+
+CnIndexPage SHALL draw `afterList` widget definitions as titled cards after the list, in the listed order, resolved like
+`statRow` entries. A preset or a scope SHALL be able to set its own `afterList`.
+
+#### Scenario: A chart under the complaints table
+
+- **GIVEN** a scope with `afterList: [{ id: "per-onderwerp", type: "chart", title: "Klachten per onderwerp" }]`
+- **THEN** a card "Klachten per onderwerp" follows the list
+
+### Requirement: The query that chose a preset is not a removable filter
+
+The route query pairs in the matched preset's `match` SHALL be passed to the page as `fixedFilters`, and an active filter
+with exactly that key and value SHALL show no removable chip.
+
+#### Scenario: Organisaties
+
+- **GIVEN** a Clients page opened as `?type=organization`, matching a preset with `match: { type: "organization" }`
+- **THEN** no "Soort klant: organization" chip shows
+- **AND** another active filter still shows its chip
+
+### Requirement: A scope look can be limited to view modes
+
+With `folderSidebar.scopeViews` (a non-empty list of view modes), CnIndexPage SHALL apply the active scope's layout and presentation only while the current view mode is listed; in any other view it SHALL show the page's own columns, title and other presentation keys, and the scope SHALL still filter the rows. Without the key the scope's look SHALL apply in every view.
+
+#### Scenario: The werkbord
+
+- **GIVEN** a cases page with `folderSidebar.scopeViews: ["table", "list"]` opened at `?caseType=<klacht>`
+- **WHEN** the reader switches to the board view
+- **THEN** the board shows the page's own title and columns, filtered to Klachten
+
+### Requirement: A registered handler can read the search before it is sent
+
+An index page in self-fetch mode MAY name a handler from the app's registry as `config.searchHandler`. Before the list is fetched for a new search term, the page SHALL call the handler with the term, once per term. When it answers an object, the page SHALL send its `search` as `_search` (no `_search` when it is empty or absent), SHALL add its `filters` to the query, and SHALL show its `note` above the list as a status line while that term is searched. When it answers `null`, throws, or the name is not registered, the page SHALL send the term as typed and show no note.
+
+#### Scenario: A phone number becomes a filter
+
+- GIVEN an index page with `config.searchHandler: "phoneSearch"` and a handler that answers `{ filters: { phoneE164: "+31612345678" }, note: "Searching by phone number" }` for `06 1234 5678`
+- WHEN the user types `06 1234 5678` in the search box
+- THEN the list request carries `phoneE164=+31612345678` and no `_search`
+- AND the page shows "Searching by phone number"
+
+#### Scenario: Other text is searched as typed
+
+- GIVEN the same page and a handler that answers `null` for `riolering`
+- WHEN the user types `riolering`
+- THEN the list request carries `_search=riolering`
+- AND no note is shown
+
+#### Scenario: The manifest schema accepts searchHandler
+
+- GIVEN a manifest whose index page config declares `searchHandler: "phoneSearch"`
+- WHEN it is validated against the app manifest schema
+- THEN it is valid
+
+### Requirement: An index page can search inside attached files
+
+`CnIndexPage` SHALL accept `searchInFiles` (default `false`, manifest
+`config.searchInFiles`). When true it SHALL render an "Also search inside
+files" switch beside the search box. With the switch on and a non-empty
+search term, the list query SHALL carry `_content_search=true`; with the
+switch off, or no term, it SHALL NOT. The switch state SHALL be kept in the
+route query as `contentSearch=1`. With the switch on, the list footer SHALL
+say that file matches are limited to the best 50.
+
+#### Scenario: Finding a permit by a word in its attachment
+
+- **GIVEN** an index page with `searchInFiles: true`
+- **WHEN** the user switches on Also search inside files and searches "asbest"
+- **THEN** the list request SHALL carry `_search=asbest` and `_content_search=true`
+- **AND** the route query SHALL carry `contentSearch=1`
+
+#### Scenario: Off by default
+
+- **GIVEN** an index page without `searchInFiles`
+- **WHEN** the user searches
+- **THEN** no switch SHALL render and the request SHALL carry no `_content_search`
+
+#### Scenario: No term, no widening
+
+- **GIVEN** the switch on and an empty search box
+- **WHEN** the list loads
+- **THEN** the request SHALL carry no `_content_search`
+
+@e2e include On an index page with searchInFiles, attach a file containing a unique word to a record; search that word with the switch on; assert the record is listed with "Found in" and the file name.
+
+### Requirement: A row found through a file names the file
+
+A row whose `@self.matchedFile` is set SHALL show "Found in {file}" under its
+title, with the file name as plain text and no content from the file. A row
+without it SHALL render as today.
+
+#### Scenario: The matching file is named
+
+- **GIVEN** a row with `@self.matchedFile: "Inspectierapport.pdf"`
+- **WHEN** the list renders
+- **THEN** the row SHALL show "Found in Inspectierapport.pdf"
+
+#### Scenario: A field match shows no line
+
+- **GIVEN** a row without `@self.matchedFile`
+- **WHEN** the list renders
+- **THEN** no Found in line SHALL render
+
+### Requirement: The search field can sit on the toolbar row
+
+With `searchPlacement: "toolbar"` under the board look, CnIndexPage's actions bar SHALL draw the search field on row 1, before the Filter button and the view switch, taking the room they leave, and SHALL NOT draw it on row 2. The default SHALL keep the search at the start of row 2. Outside the board look the key SHALL change nothing.
+
+#### Scenario: The team queue
+
+- **GIVEN** a board index page with `searchPlacement: "toolbar"`, a filter sidebar and a view switch, 800px wide
+- **WHEN** it renders
+- **THEN** the search field sits on the Filter button's row, left of it, at least 220px wide
+
+### Requirement: An index page can search several schemas and files
+
+With `entitySource: "search"`, CnIndexPage SHALL search the term over every kind in `sourceConfig.kinds` (OpenRegister
+schemas with `_search`, the reader's files with Nextcloud's unified search), list the results with their kind, and draw
+an "All" quick filter plus one per kind, each with its count. A kind that fails SHALL not stop the others.
+
+#### Scenario: Zoeken op Lindelaan
+
+- **GIVEN** kinds Zaken (case), Objecten (asset) and Documenten (files) and the term "Lindelaan"
+- **THEN** the quick filters read "All 24", "Zaken 9", "Objecten 14", "Documenten 1"
+- **AND** picking "Objecten" lists only the objects
+
+### Requirement: A page can put its own controls at the start of the toolbar row
+
+CnIndexPage SHALL offer a `toolbar-start` slot whose content is drawn at the start of the toolbar row, before the
+quick-filter chips, also when the page has no quick filters.
+
+#### Scenario: DqAanMijToegewezen
+
+- GIVEN the Assigned to me view fills `toolbar-start` with the team's name chips
+- THEN the toolbar row reads "Pieter Jansen (u) 7, Anouk Bakker 9, ..." and then Filter and the view switch
+
+### Requirement: Quick filters can show only on the Active line
+
+With `quickFilterPlacement` (or the current view's `quickFilterPlacementByView` entry) set to `active`, CnIndexPage
+SHALL draw no quick-filter tabs, neither in the toolbar nor on a row of their own. A chosen tab with an `activeLabel`
+SHALL still show on the Active line and SHALL be removable there.
+
+#### Scenario: DqAanMijToegewezen
+
+- GIVEN the view's one quick filter "Including work you cover" is the default and the placement is `active`
+- THEN no tab is drawn and the Active line reads "Actief: [Inclusief werk waarvoor u waarneemt ×] Alles wissen"
+
+### Requirement: A card after the list can show the record a list beside it chose
+
+A card after an index list that declares `selectionFrom` with the id of a choosing record list after the same list SHALL show the record that list chose as its own record: its `@objectId` and `@object.<field>` tokens SHALL read the chosen record, and `{field}` in its title SHALL be filled from it. The card SHALL NOT be drawn while the list has chosen nothing, and SHALL be drawn again for the new record when the choice changes.
+
+#### Scenario: Qualification of the chosen supplier
+- **GIVEN** a supplier list with `selects: true` and a card "Kwalificatie: {legalName}" with `selectionFrom` naming it, whose filter reads `supplier: @objectId`
+- **WHEN** the list chooses Aannemer Visser B.V.
+- **THEN** the card SHALL be titled "Kwalificatie: Aannemer Visser B.V." and read that supplier's qualifications
+- **WHEN** the reader then chooses Groenwerk Zuiddrecht
+- **THEN** the card SHALL show Groenwerk Zuiddrecht's
+
+#### Scenario: Nothing to choose
+- **GIVEN** that page with no suppliers
+- **THEN** the qualification card SHALL NOT be drawn
+
+### Requirement: The cards after the list can form a headed section of columns
+
+An index page whose configuration declares `afterListSection` with a title SHALL draw that title as a heading above the cards after the list, with its subtitle under it. With `columns: 'auto'` the cards SHALL stand side by side, each at least 300px wide, wrapping as the width requires. Without `afterListSection` the cards SHALL stack as before.
+
+#### Scenario: The Leveranciers section
+- **GIVEN** a contracts page with `afterListSection: { title: "Leveranciers", subtitle: "Het register van leveranciers ...", columns: "auto" }` and three cards after the list
+- **THEN** the page SHALL draw the heading Leveranciers with the line under it, and the three cards side by side at 1440px
+
+### Requirement: List counts go out as one request
+
+When a page counts two or more lists through the list endpoint, it SHALL send them as one request to OpenRegister's
+batch count endpoint, each filter in the form the list request sends it, and SHALL fall back to one list request per
+list when that request fails. A single list SHALL keep its own list request.
+
+#### Scenario: DqZaken saved views and quick filters
+
+- GIVEN the Cases list with 13 saved views and 20 quick filters that carry a count
+- WHEN the page loads
+- THEN their list-endpoint counts arrive in one `POST /apps/openregister/api/objects/counts`
+- AND each number equals the list's total for that filter
+
+#### Scenario: An OpenRegister without the batch endpoint
+
+- GIVEN the batch request answers 404
+- THEN every list is counted with its own `_limit=1` list request, as before
+
+### Requirement: An index page's form can carry an eyebrow and a subtitle
+
+CnIndexPage SHALL take `formEyebrow` and `formSubtitle` (page `config.formEyebrow` / `config.formSubtitle`), each a string for both modes or `{ create, edit }`. It SHALL pass the entry for the open mode, through the host `cnTranslate`, as `eyebrow` and `subtitle` to its built-in CnFormDialog or CnAdvancedFormDialog. A row action's own form (another pair) and a page without the props SHALL draw none.
+
+#### Scenario: The create form carries its words
+
+- **GIVEN** `formEyebrow` `{ create: "New", edit: "Edit" }` and a `formSubtitle` string
+- **WHEN** the create form opens
+- **THEN** the form dialog gets the translated eyebrow "New" and the subtitle
+
+#### Scenario: Without the props nothing is drawn
+
+- **GIVEN** a page without `formEyebrow` and `formSubtitle`
+- **THEN** the form dialog draws no eyebrow and no subtitle
+
 ### Requirement: Page-Level Header Actions
 
 CnIndexPage SHALL accept an optional `headerActions: Array` prop (and the matching `pages[].config.headerActions[]` manifest key) carrying page-level action items rendered inside CnActionsBar's overflow dropdown. Each item SHALL use the same `{ id, label, icon, handler, route }` shape as the existing row-level `actions[]` so manifest authors and consumers reuse the same mental model. The `handler` string SHALL be dispatched through the same registry pattern (`navigate` / `emit` / `none` / registry name) — but with **no row context**, because the action is page-level.

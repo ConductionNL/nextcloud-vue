@@ -8,7 +8,7 @@
  * and cards views (DqZaken, DqZakenSorteren). A view it does not name keeps
  * `quickFilterPlacement`.
  *
- * @spec openspec/changes/index-quick-filter-placement-per-view/specs/index-page/spec.md#requirement-the-quick-filter-placement-can-differ-per-view
+ * @spec openspec/changes/archive/2026-12-05-index-quick-filter-placement-per-view/specs/index-page/spec.md#requirement-the-quick-filter-placement-can-differ-per-view
  */
 
 const mockStore = {

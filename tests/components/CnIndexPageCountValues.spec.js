@@ -7,7 +7,7 @@
  * A sum over the page's schema follows the active filters; a value can also
  * come from an app endpoint.
  *
- * @spec openspec/changes/index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values
+ * @spec openspec/changes/archive/2026-12-05-index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values
  */
 jest.mock('../../src/utils/fetchAggregate.js', () => ({
 	...jest.requireActual('../../src/utils/fetchAggregate.js'),

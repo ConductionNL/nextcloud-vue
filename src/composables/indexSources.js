@@ -954,7 +954,7 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  * @param {object} [declared] The page's `sourceConfig`, for `searchParam` and `searchFields`.
  * @param {object} [context] The page's helpers; `translate` is the app's catalogue.
  * @return {object} The source adapter.
- * @spec openspec/changes/index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
+ * @spec openspec/changes/archive/2026-12-05-index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
  */
 function endpointSource(declared = {}, context = {}) {
 	const state = reactive({ rows: [], total: 0, loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {} })
@@ -994,7 +994,7 @@ function endpointSource(declared = {}, context = {}) {
 	 * @param {Array|undefined} rows The rows read off it.
 	 * @param {string} [totalPath] Where the total sits.
 	 * @return {number} The total, or NaN when the answer holds neither.
-	 * @spec openspec/changes/index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
+	 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
 	 */
 	const totalOf = (body, rows, totalPath) => {
 		const total = body && typeof body === 'object' && !Array.isArray(body) ? readRowsPath(body, totalPath || 'total') : undefined
@@ -1173,7 +1173,7 @@ function endpointSource(declared = {}, context = {}) {
 		 * footer note.
 		 *
 		 * @return {number} The total.
-		 * @spec openspec/changes/index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
+		 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
 		 */
 		total: () => state.total,
 
@@ -1316,7 +1316,7 @@ function fillRowTemplate(template, row) {
  * @param {object} [context] The page's helpers.
  * @param {Function} [context.translate] The app's translate.
  * @return {object} The source adapter.
- * @spec openspec/changes/index-search-source/specs/index-page/spec.md#requirement-an-index-page-can-search-several-schemas-and-files
+ * @spec openspec/changes/archive/2026-12-05-index-search-source/specs/index-page/spec.md#requirement-an-index-page-can-search-several-schemas-and-files
  */
 /**
  * Columns with the widths a page names per column key
@@ -1722,7 +1722,7 @@ function membersPage(members, config = {}) {
  * not read every member's presence again.
  *
  * @return {object} The source adapter.
- * @spec openspec/changes/index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
+ * @spec openspec/changes/archive/2026-12-05-index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
  */
 function usersSource() {
 	const state = reactive({ rows: [], loading: false, total: 0 })
