@@ -6,7 +6,7 @@
  * (`valuePath`), and a write-only `secret` that says a value is stored and
  * is sent only when something is typed (a cashier's PIN the server hashes).
  *
- * @spec openspec/changes/action-dialog-secret-field/specs/action-dialog/spec.md#requirement-a-field-can-start-from-the-record-and-a-secret-is-write-only
+ * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-can-start-from-the-record-and-a-secret-is-write-only
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

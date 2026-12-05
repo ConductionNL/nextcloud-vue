@@ -1378,7 +1378,7 @@ export default {
 		 * Start each field with `valuePath` from the record, unless it was
 		 * already edited.
 		 *
-		 * @spec openspec/changes/action-dialog-secret-field/specs/action-dialog/spec.md#requirement-a-field-can-start-from-the-record-and-a-secret-is-write-only
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-can-start-from-the-record-and-a-secret-is-write-only
 		 * @return {void}
 		 */
 		startValues() {
