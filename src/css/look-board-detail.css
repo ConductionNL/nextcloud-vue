@@ -1151,7 +1151,7 @@
 /* Facts that open on the column grid are a data card too (DqContact
    "Contact", DqOrganisatie "Organisatie"). Their labels sit on the normal
    line height in the board look, so no leading is taken off the 14px.
-   @spec openspec/changes/board-card-title-gap-variants/specs/board-card-title-gap-variants/spec.md#requirement-a-board-card-starts-its-body-as-drawn-for-its-kind-of-body */
+   @spec openspec/specs/board-card-title-gap-variants/spec.md#requirement-a-board-card-starts-its-body-as-drawn-for-its-kind-of-body */
 .cn-look-board .cn-detail-page .cn-widget-wrapper__content:has(> .cn-facts-widget > .cn-facts-widget__rows--columns:first-child):not(.cn-detail-page__side *) {
 	padding-top: 14px;
 }
@@ -1172,7 +1172,7 @@
 
 /* Running text (DqZaak "Het verzoek") sits 12px below the title's box and
    keeps its own half-leading, at 1.6 as drawn.
-   @spec openspec/changes/board-card-title-gap-variants/specs/board-card-title-gap-variants/spec.md#requirement-a-board-card-starts-its-body-as-drawn-for-its-kind-of-body */
+   @spec openspec/specs/board-card-title-gap-variants/spec.md#requirement-a-board-card-starts-its-body-as-drawn-for-its-kind-of-body */
 .cn-look-board .cn-detail-page .cn-widget-wrapper__content:has(> .cn-facts-widget > .cn-facts-widget__text:first-child):not(.cn-detail-page__side *) {
 	padding-top: 12px;
 }
@@ -1479,7 +1479,7 @@
 /* A side card that opens on a lead (DqZaak "Aanvrager", DqOrganisatie "KvK en
    adres") draws the lead row 12px below the title, its two lines at their
    normal height so they centre on the 40px tile.
-   @spec openspec/changes/board-card-title-gap-variants/specs/board-card-title-gap-variants/spec.md#requirement-a-board-card-starts-its-body-as-drawn-for-its-kind-of-body */
+   @spec openspec/specs/board-card-title-gap-variants/spec.md#requirement-a-board-card-starts-its-body-as-drawn-for-its-kind-of-body */
 /* A side facts card (DqZaaktypeOverzicht "Gegevens") sets its rows at the
    font's normal line height, 25px apart, the first 10px under the title. */
 .cn-look-board .cn-detail-page__side .cn-facts-widget__rows:not(.cn-facts-widget__rows--columns) .cn-facts-widget__row {
