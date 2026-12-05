@@ -22,3 +22,11 @@ In the board look, CnNotificationMatrix MUST draw the event and channel headers 
 #### Scenario: the Nextcloud look
 - GIVEN the matrix in the Nextcloud look
 - THEN the channel headers hold the bundling select and the test send, as before
+
+### Requirement: An event's default can differ per channel
+
+CnNotificationMatrix SHALL read an event's `appDefault` as the default for every channel when it is a boolean, and as each channel's own default when it is an object keyed by channel id.
+
+#### Scenario: Opt-in e-mail
+- GIVEN appDefault { nc-notification: true, email: false } and no value set
+- THEN the In Nextcloud cell is checked and the e-mail cell is not
