@@ -871,6 +871,13 @@ related record SHALL read as a `max` aggregate with no value does.
 - **THEN** each row is read with its own list request
 - @e2e exclude request shaping, covered by `tests/utils/rowAggregateList.spec.js`
 
+### Requirement: The board actions bar's rows are a section apart
+
+In the board look the actions bar SHALL use the board section gap (20px) between its rows and 8px between items on a row.
+
+#### Scenario: Contracten
+- THEN the search row starts 20px under the quick filters
+
 ## Complete Props Reference
 
 | Prop | Type | Default | Description |
