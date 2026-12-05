@@ -43,6 +43,7 @@
   - Add and search stay; other actions fold into one menu; the sidebar is a full-width panel with close
   - Verify: jest; `npm run check:a11y`; the phone check
 - [ ] Implement
+  - Part done (opencatalogi lane, 5 Dec, nextcloud-vue PR below): at 640px window width or less CnActionsBar passes `inline: 0` to its Actions menu, so the inline actions fold into the one menu and return when the window widens (jest `tests/components/CnActionsBarNarrow.spec.js` 4/4). The board look's index sidebar no longer keeps its 360px below 512px: it takes 100vw, as NcAppSidebar does by itself (checked in Chromium: computed `--app-sidebar-width` 100vw at 360px, 360px at 1024px); NcAppSidebar brings the close button. Open: the page's own `#actions` slot buttons and the sort select stay in the bar (a slot cannot be moved into NcActions; needs a declared-actions route), the board look's row-1 chips, and `npm run check:a11y` plus the phone check (task 1).
 - [ ] Test
 
 ### Task 5: Full-screen forms and the detail page
