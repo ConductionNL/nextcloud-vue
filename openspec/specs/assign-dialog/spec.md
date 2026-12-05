@@ -37,3 +37,13 @@ When CnAssignDialog is opened with `selectedIds` and its config has `bulkJob: { 
 - **GIVEN** the same dialog
 - **WHEN** OpenRegister answers 422 "The selection is larger than this instance allows."
 - **THEN** the dialog shows that sentence and stays open on the form
+
+### Requirement: A team option reads its member count and description
+
+CnAssignDialog SHALL put under each team option its member count, where the viewer may read it, and the description the
+app's configured records hold for that group, joined by " · ", and SHALL leave either out when it is unknown.
+
+#### Scenario: DqOverdragen
+
+- **WHEN** a coordinator types "juri" in Nieuw team
+- **THEN** "Juridische zaken" reads "6 leden · bezwaar, beroep en Woo-advies" under its name
