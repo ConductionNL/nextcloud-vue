@@ -47,4 +47,5 @@ When `query` is set (the user chose **Select all N matching**), the job selects 
 | Event | Payload | Description |
 |-------|---------|-------------|
 | `close` | none | The dialog was closed |
+| `running` | the job as last read | The dialog closed over a job that is still writing (committed, not finished); emitted just before `close`. `CnIndexPage` names such a job as "1 job running" until it stops |
 | `done` | the finished job | The job ran to its end; `cn:page:refresh` is also emitted so built-in lists re-read |
