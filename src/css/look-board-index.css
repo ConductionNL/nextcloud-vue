@@ -2677,7 +2677,7 @@
    draws the tasks past or at their deadline.
    Nextcloud 34 makes --color-error the pale error background (#FFE7E7), so the
    edge reads --color-element-error and falls back for older servers.
-   @spec openspec/changes/board-overdue-row-edge/specs/data-table/spec.md#requirement-a-board-table-row-marked-overdue-has-a-red-leading-edge */
+   @spec openspec/changes/archive/2026-12-05-board-overdue-row-edge/specs/data-table/spec.md#requirement-a-board-table-row-marked-overdue-has-a-red-leading-edge */
 .cn-look-board .cn-data-table tr.cn-row--overdue > td:first-child:not(.cn-look-nextcloud *) {
 	box-shadow: inset 4px 0 0 var(--color-element-error, var(--color-error));
 }

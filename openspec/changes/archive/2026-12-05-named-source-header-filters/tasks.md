@@ -6,4 +6,5 @@
 - [x] 1.4 tasks source `headerFilters: "searchFields"`.
 - [x] 1.5 dossiq: Tasks columns `filterField` (subjectLabel → objectUuid, priorityLabel → priority).
   - found shipped (or-12, 5 Dec): dossiq development `src/menu-layout.simple.json` Tasks columns `subjectLabel` `filterField: objectUuid`, `priorityLabel` `filterField: priority`
-- [ ] 1.6 Live: DqTaken header funnels on :8080.
+- [x] 1.6 Live: DqTaken header funnels on :8080.
+  - 5 Dec 2026 (larpinq overflow, same stack): as pieter, Tasks: the Subject, Status, Priority and Deadline headers carry a funnel; Task and Case handler do not; the month default shows as the active chip "Due by: 1 through December 31".
