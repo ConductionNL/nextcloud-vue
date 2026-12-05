@@ -7,7 +7,7 @@
  * triggers and icon-only buttons keep their size. jsdom draws no layout, so
  * the rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-detail-card-header-button-height/specs/board-detail-card-header-button-height/spec.md#requirement-a-labelled-detail-card-header-button-is-40px
+ * @spec openspec/specs/board-detail-card-header-button-height/spec.md#requirement-a-labelled-detail-card-header-button-is-40px
  */
 const fs = require('fs')
 const path = require('path')
