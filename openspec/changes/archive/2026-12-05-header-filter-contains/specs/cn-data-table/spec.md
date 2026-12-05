@@ -11,7 +11,7 @@
 Let a text column's header filter find a partial, case-insensitive match
 through OpenRegister's `[like]` operator.
 
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: A text header filter matches on contains
 

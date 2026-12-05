@@ -121,7 +121,7 @@ describe('state and parameters', () => {
 })
 
 /**
- * @spec openspec/changes/header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
+ * @spec openspec/changes/archive/2026-12-05-header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
  */
 describe('text filter: contains through OpenRegister [like]', () => {
 	const text = columnFilterDef({ key: 'title' }, schema)

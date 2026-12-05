@@ -9898,7 +9898,7 @@ export default {
 		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
 		 * @spec openspec/changes/screens-index-header-buttons-parity/specs/index-list-board-look/spec.md#requirement-the-add-header-button-carries-a-plus
 		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
-		 * @spec openspec/changes/index-export-menu/specs/index-header/spec.md#requirement-header-buttons-can-differ-per-view
+		 * @spec openspec/changes/archive/2026-12-05-index-export-menu/specs/index-header/spec.md#requirement-header-buttons-can-differ-per-view
 		 * @return {Array<{key: string, label: string, action: string, variant: string, icon: string, format: string, link: ({href: string, target: (string|undefined)}|null)}>}
 		 */
 		resolvedHeaderButtons() {
@@ -11842,7 +11842,7 @@ export default {
 		 *
 		 * @param {string|object} value `formEyebrow` or `formSubtitle`.
 		 * @return {string} The translated text, or ''.
-		 * @spec openspec/changes/index-form-eyebrow-subtitle/specs/index-page/spec.md#requirement-an-index-pages-form-can-carry-an-eyebrow-and-a-subtitle
+		 * @spec openspec/changes/archive/2026-12-05-index-form-eyebrow-subtitle/specs/index-page/spec.md#requirement-an-index-pages-form-can-carry-an-eyebrow-and-a-subtitle
 		 */
 		formHeaderText(value) {
 			if (!value || this.rowFormTarget) {
@@ -13200,7 +13200,7 @@ export default {
 		 *
 		 * @param {object} button The resolved Export button.
 		 * @return {Array<object>} The menu entries.
-		 * @spec openspec/changes/index-export-menu/specs/index-header/spec.md#requirement-an-export-header-button-can-be-a-menu-of-formats
+		 * @spec openspec/changes/archive/2026-12-05-index-export-menu/specs/index-header/spec.md#requirement-an-export-header-button-can-be-a-menu-of-formats
 		 */
 		exportMenuEntries(button) {
 			const entries = (button.exportMenu || []).map((entry) => ({

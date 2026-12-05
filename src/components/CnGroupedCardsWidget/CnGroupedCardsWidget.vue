@@ -457,7 +457,7 @@ export default {
 		 * payload is read.
 		 *
 		 * @return {string} The line, '' without a declaration or a payload.
-		 * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-card-can-say-its-counts-under-its-title
+		 * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-card-can-say-its-counts-under-its-title
 		 */
 		headerSubtitleText() {
 			const spec = this.content?.headerSubtitle
@@ -536,7 +536,7 @@ export default {
 			immediate: true,
 			/**
 			 * @param {string} subtitle The line, or ''.
-			 * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-card-can-say-its-counts-under-its-title
+			 * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-card-can-say-its-counts-under-its-title
 			 */
 			handler(subtitle) {
 				if (this.content?.headerSubtitle) {
@@ -556,7 +556,7 @@ export default {
 		 *
 		 * @param {object} raw The group as read.
 		 * @return {{label: string, variant: string}|null} The pill, or null.
-		 * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-groups-and-cards-can-carry-a-status-pill
+		 * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-groups-and-cards-can-carry-a-status-pill
 		 */
 		groupPillOf(raw) {
 			const spec = this.content?.groupPill
@@ -569,7 +569,7 @@ export default {
 		 *
 		 * @param {object} rawItem The card as read.
 		 * @return {{label: string, variant: string}|null} The pill, or null.
-		 * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-groups-and-cards-can-carry-a-status-pill
+		 * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-groups-and-cards-can-carry-a-status-pill
 		 */
 		itemPillOf(rawItem) {
 			const spec = this.content?.itemPill
