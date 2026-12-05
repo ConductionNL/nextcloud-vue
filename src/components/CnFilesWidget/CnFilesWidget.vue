@@ -1449,6 +1449,13 @@ export default {
 
 .cn-files-widget--compact .cn-files-widget__row-icon {
 	display: flex;
+	/* The glyph's own box (18px), not the 24px thumbnail cell: the boards draw
+	   the file glyph on the card's content inset and the row's text line, so
+	   a centred 24px cell put it 3px in and 3px down (board LpDepartment;
+	   openspec/changes/files-compact-row-edges). */
+	width: auto;
+	height: auto;
+	justify-content: flex-start;
 	color: var(--color-text-maxcontrast);
 }
 
