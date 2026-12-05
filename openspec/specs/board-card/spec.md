@@ -14,3 +14,10 @@ SHALL start 12px under the subtitle. Side cards SHALL keep their own spacing.
 #### Scenario: tasks card
 - **GIVEN** the case's "Taken op deze zaak" card with its subtitle
 - **THEN** the subtitle starts 3px under the title and the table 12px under the subtitle
+
+### Requirement: A data card under a subtitle starts 14px under it
+
+In the board look, a page card that holds a data grid and has a subtitle SHALL start the grid 14px under the subtitle.
+
+#### Scenario: Zetels
+- **THEN** "Behandelaar" sits 14px under "Wie het werk doet en wie ervoor staat"
