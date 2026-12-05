@@ -89,8 +89,11 @@ import { createCommentsClient, deleteComment, postComment, readComments } from '
  * state. CnFilesBrowser opens it from a file row when its `comments` prop is
  * set.
  *
- * @example
+ * Usage:
+ *
+ * ```vue
  * <CnFileComments :fileId="42" @count="n => count = n" />
+ * ```
  */
 export default {
 	name: 'CnFileComments',
