@@ -622,7 +622,7 @@ export default {
 		 * and the page does not load every tab at once. Off (the default),
 		 * every panel stays mounted and only the open one shows.
 		 *
-		 * @spec openspec/changes/admin-settings-lazy-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-mount-only-the-open-tab
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-mount-only-the-open-tab
 		 */
 		lazyTabs: {
 			type: Boolean,

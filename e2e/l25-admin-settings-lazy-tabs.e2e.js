@@ -7,7 +7,7 @@
 // WHY PLAYWRIGHT: what is mounted is the real shell and CnTabs strip in a
 // browser, switched by clicking the tabs.
 //
-// @spec openspec/changes/admin-settings-lazy-tabs/specs/settings-board-look/spec.md
+// @spec openspec/specs/settings-board-look/spec.md
 
 import { expect, test } from '@playwright/test'
 
