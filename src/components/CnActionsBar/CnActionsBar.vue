@@ -278,7 +278,7 @@
 			<NcActions
 				v-if="showActionsMenu"
 				:forceName="true"
-				:inline="inlineActionCount"
+				:inline="phoneWidth ? 0 : inlineActionCount"
 				:menuName="actionsMenuName"
 				data-testid="cn-actions">
 				<!--
@@ -1284,6 +1284,13 @@ export default {
 		'view-mode-change',
 	],
 
+	data() {
+		return {
+			/** True at phone width (640px window or less): every action folds into the one menu. */
+			phoneWidth: false,
+		}
+	},
+
 	computed: {
 		/**
 		 * Whether the search field sits on the board's row 1.
@@ -1607,7 +1614,35 @@ export default {
 		},
 	},
 
+	mounted() {
+		this.watchPhoneWidth()
+	},
+
+	beforeUnmount() {
+		this._phoneQuery?.removeEventListener?.('change', this._onPhoneQuery)
+	},
+
 	methods: {
+		/**
+		 * Follow the phone breakpoint, so the inline actions fold into the menu on a phone.
+		 *
+		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
+		 */
+		watchPhoneWidth() {
+			const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+				? window.matchMedia('(max-width: 640px)')
+				: null
+			if (!query) {
+				return
+			}
+			this._phoneQuery = query
+			this._onPhoneQuery = (event) => {
+				this.phoneWidth = Boolean(event.matches)
+			}
+			this.phoneWidth = Boolean(query.matches)
+			query.addEventListener?.('change', this._onPhoneQuery)
+		},
+
 		/**
 		 * Open a view chosen under More views.
 		 *

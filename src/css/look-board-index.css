@@ -2309,6 +2309,15 @@
 		--app-sidebar-width: 360px;
 	}
 
+	/* On a phone the panel covers the list, as NcAppSidebar does by itself
+	   below 512px (the board's 360px would beat it).
+	   @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone */
+	@media (max-width: 512px) {
+		.cn-look-board:has(.cn-index-page) > .app-sidebar {
+			--app-sidebar-width: 100vw;
+		}
+	}
+
 	/* The subtitle 2px under the title at a normal line height, and the tab's
 	   content 20px in from the panel edge (the tab's 10px and 10px here), as
 	   DqFilterBeheren draws the side panel.
