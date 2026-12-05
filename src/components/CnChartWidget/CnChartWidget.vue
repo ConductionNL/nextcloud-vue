@@ -1221,7 +1221,7 @@ export default {
 		 * first render.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
 		 */
 		loading() {
 			return this.restFirstPending > 0 || this.dsLoading === true || this.epLoading === true
@@ -2696,7 +2696,7 @@ export default {
 		 *
 		 * @param {Array<Promise<void>|void>} fetches The first fetches.
 		 * @return {Promise<void>} Resolves once all of them settled.
-		 * @spec openspec/changes/widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
 		 */
 		trackFirstLoad(fetches) {
 			this.restFirstPending += 1

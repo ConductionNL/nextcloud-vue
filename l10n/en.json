@@ -1,5 +1,7 @@
 {
   "translations": {
+    "Widgets are loading": "Widgets are loading",
+    "All widgets loaded": "All widgets loaded",
     "Export {format}": "Export {format}",
     "Export failed": "Export failed",
     "The export runs in the background. You get a notification when it is ready.": "The export runs in the background. You get a notification when it is ready.",
