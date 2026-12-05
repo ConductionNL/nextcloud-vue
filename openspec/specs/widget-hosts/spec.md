@@ -26,3 +26,13 @@ host SHALL warn once per widget type and key outside production.
 - **GIVEN** a sidebar tab widget whose `props` carry a key its component does not declare
 - **THEN** that key does not override the shared context on the component's root
 - **AND** the console warns once outside production
+
+### Requirement: A detail chart reads chartKind as its type
+
+CnDetailWidgetHost SHALL pass `content.chartKind` to the widget as `type` when the content has no `type` of its own, and SHALL NOT pass `chartKind` itself. A `content.type` SHALL win.
+
+#### Scenario: The enforcement matrix
+
+- **GIVEN** a detail page widget `{ type: "chart", content: { chartKind: "matrix", … } }`
+- **WHEN** it renders
+- **THEN** CnChartWidget receives `type: "matrix"`
