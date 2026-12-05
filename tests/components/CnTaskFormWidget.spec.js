@@ -6,7 +6,7 @@
  * a required field refused under it, the help line, "Opslaan als voorlopig"
  * and "Afronden", and a kept draft put back with a notice.
  *
- * @spec openspec/changes/task-form-widget/specs/task-form-widget/spec.md
+ * @spec openspec/changes/archive/2026-12-05-task-form-widget/specs/task-form-widget/spec.md
  */
 import axios from '@nextcloud/axios'
 import { emit } from '@nextcloud/event-bus'

@@ -3934,7 +3934,7 @@ export default {
 		 * and the line after the server's reason ("The list is not filtered;
 		 * adjust the term."). Unset, the refusal replaces the rows.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 */
 		searchRefusal: {
 			type: Object,
@@ -6255,7 +6255,7 @@ export default {
 		 * Whether a refused search keeps the rows and says so in a notice under
 		 * the search field (`searchRefusal` set), rather than in place of them.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 * @return {boolean}
 		 */
 		searchRefusalAsNotice() {
@@ -6351,7 +6351,7 @@ export default {
 		/**
 		 * Rows: store collection in self-fetch mode, else the `objects` prop.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 */
 		effectiveObjects() {
 			if (this.takeAlongActive) {
@@ -8790,7 +8790,7 @@ export default {
 		/**
 		 * Pagination: store pagination in self-fetch mode, else the `pagination` prop.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 */
 		effectivePagination() {
 			if (this.sortSourceShown) {

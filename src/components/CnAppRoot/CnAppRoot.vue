@@ -2392,7 +2392,7 @@ export default {
 		 * `nav.searchPlaceholder`, translated, under the board look on a page
 		 * with a header. Empty otherwise, and then the field keeps Nextcloud's line.
 		 *
-		 * @spec openspec/changes/screens-board-top-bar-search/specs/layout-components/spec.md#requirement-the-board-look-names-what-the-header-search-finds
+		 * @spec openspec/changes/archive/2026-12-05-screens-board-top-bar-search/specs/layout-components/spec.md#requirement-the-board-look-names-what-the-header-search-finds
 		 * @return {string}
 		 */
 		headerSearchLabel() {
