@@ -31,3 +31,15 @@ refused. `readOnly` SHALL disable every switch.
 
 - **WHEN** the server refuses the PATCH
 - **THEN** the switch is back as stored and the server's words show
+
+### Requirement: A switch can read and write a value map
+
+A switch in `switch-rows` (a row's `values`, else the widget's) or a `settings-form` `switch` field with
+`values: { on, off }` SHALL show on when the stored value equals `on` (compared as text) and SHALL write `on` or `off`.
+`invert` SHALL still flip what is shown. Without `values` a switch SHALL read only `true` as on and write a boolean.
+
+#### Scenario: An app config flag
+
+- **GIVEN** a row `{ key: "publicVoting", values: { on: "1", off: "0" } }` and a stored `"1"`
+- **WHEN** the person turns the switch off
+- **THEN** the switch showed on, and the widget writes `"0"`
