@@ -581,3 +581,11 @@ instead. Edit mode SHALL show it.
 - **GIVEN** the case page's `case-stages` header widget declares `notTabs: ["ai-oversight"]`
 - **WHEN** the handler opens AI-toezicht
 - **THEN** the header shows no stages bars and the body grid does not hold them either
+
+### Requirement: A knowledge-base search on a detail page sits in a titled card
+
+On a detail page card surface a `kb-search` widget SHALL be drawn inside the host's titled card with its manifest title.
+
+#### Scenario: PqKlant Kennisbank
+
+- **THEN** "Kennisbank" heads one side card holding the search field and its suggestions
