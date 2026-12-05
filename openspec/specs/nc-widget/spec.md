@@ -32,3 +32,15 @@ the "Show all" link. Any other value of `showAll`, or none, SHALL keep the link 
 - **GIVEN** the same widget without `showAll`
 - **WHEN** it renders
 - **THEN** three items show and "Show all" links to the widget's page
+
+### Requirement: A Nextcloud widget shows at most its limit
+
+An `nc-widget` with `content.limit` SHALL draw at most that many items, read from the items API first, and SHALL draw
+a "Show all" link to `showAllUrl` or else the widget's own page when one is known. Without `limit` the widget SHALL
+render as before.
+
+#### Scenario: Activity in a short cell
+
+- **GIVEN** the activity widget with `limit: 2` and seven items
+- **WHEN** it renders in a 240px cell
+- **THEN** two items show, the list does not scroll, and "Show all" links to the activity page
