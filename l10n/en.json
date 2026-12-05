@@ -3120,7 +3120,13 @@
     "Path: {path}": "Path: {path}",
     "Last read {time}": "Last read {time}",
     "Not read yet": "Not read yet",
-    "Save the key now. After you close this, it is not shown again; it is stored encrypted.": "Save the key now. After you close this, it is not shown again; it is stored encrypted."
+    "Save the key now. After you close this, it is not shown again; it is stored encrypted.": "Save the key now. After you close this, it is not shown again; it is stored encrypted.",
+    "Search contacts by name, e-mail or organisation": "Search contacts by name, e-mail or organisation",
+    "Back to the results": "Back to the results",
+    "This contact is not linked to anything yet": "This contact is not linked to anything yet",
+    "Only the first links are shown": "Only the first links are shown",
+    "The contacts could not be searched": "The contacts could not be searched",
+    "The linked items could not be loaded": "The linked items could not be loaded"
   },
   "plurals": {
     "{count} member": [
@@ -3389,6 +3395,10 @@
     "{groups} may create objects but may not change this required field, so it cannot save a new object.": [
       "{groups} may create objects but may not change this required field, so it cannot save a new object.",
       "{groups} may create objects but may not change this required field, so they cannot save a new object."
+    ],
+    "%n more item you may not see": [
+      "%n more item you may not see",
+      "%n more items you may not see"
     ]
   }
 }

@@ -109,6 +109,8 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'choice-picker',
 	'code',
 	'conflict-resolve',
+	'contact-cases',
+	'contact-search',
 	'container',
 	'conversation',
 	'countdown',
