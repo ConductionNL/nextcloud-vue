@@ -79,7 +79,7 @@ const DEFAULT_CONTENT = Object.freeze({
  * used by `CnAddWidgetModal` and the cog editor.
  *
  * @spec openspec/changes/cn-flow-runs-widget/specs/cn-flow-runs-widget/spec.md
- * @spec openspec/changes/cn-flow-runs-widget-subject/specs/cn-flow-runs-widget-subject/spec.md
+ * @spec openspec/specs/cn-flow-runs-widget-subject/spec.md
  */
 export default {
 	name: 'CnFlowRunsWidgetForm',
