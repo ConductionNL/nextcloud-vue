@@ -61,5 +61,7 @@
 - **acceptance_criteria**:
   - Docs describe the breakpoint, `stackOnNarrow` and `responsive`
   - Verify: `npm run check:docs`, `npm run check:docs-fresh`
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  - opencatalogi lane, 5 Dec: `stackOnNarrow` and the 600px box breakpoint in cn-data-table.md (and the SFC doc), `config.stackOnNarrow` in cn-index-page.md, `responsive` / `columnOpts` and the 640px reflow for every look in cn-dashboard-page.md (its "On a phone" section said board look only).
+- [x] Test
+  - `npm run check:docs`: all accuracy checks passed; `check:docs-fresh` (vue-docgen-cli 4 regenerated): docs/components/_generated/ matches.
