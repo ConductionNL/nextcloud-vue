@@ -76,6 +76,7 @@ export const BUILT_IN_WIDGET_KEYS = Object.freeze([
 	'saved-view-alert',
 	'exports',
 	'object-translations',
+	'code-frame',
 ])
 
 /**

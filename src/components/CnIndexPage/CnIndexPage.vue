@@ -15065,7 +15065,7 @@ export default {
 		 * @param {string[]} columns The visible columns in their order.
 		 * @param {number} pinned How many leading columns are pinned.
 		 * @return {void}
-		 * @spec openspec/changes/index-column-order-and-pinning/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-12-05-index-column-order-and-pinning/tasks.md#task-4
 		 */
 		keepPersonalColumns(columns, pinned) {
 			if (!this.personalColumns || !Array.isArray(columns)) {
