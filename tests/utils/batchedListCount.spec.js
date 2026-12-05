@@ -7,7 +7,7 @@
  * @spec openspec/changes/stat-tile-counts-in-one-request/specs/stat-widget/spec.md#requirement-stat-tile-counts-that-load-together-go-out-as-one-request
  */
 
-import { batchedListCount, isBatchableFilter } from '../../src/utils/batchedListCount.js'
+import { batchedListCount, isBatchableFilter, sharedListTotal } from '../../src/utils/batchedListCount.js'
 
 /**
  * A fake batch count endpoint on `global.fetch`.
@@ -95,9 +95,33 @@ describe('batchedListCount', () => {
 		await expect(Promise.all([batchedListCount('r', 's', { a: '1' }), batchedListCount('r', 's', { a: '2' })])).resolves.toEqual([undefined, undefined])
 	})
 
-	it('leaves a withheld count to its caller and keeps the others', async () => {
-		countsServer(() => ({ ok: true, json: async () => ({ results: [{ count: null }, { count: 4 }] }) }))
-		await expect(Promise.all([batchedListCount('r', 's', { a: '1' }), batchedListCount('r', 's', { a: '2' })])).resolves.toEqual([undefined, 4])
+	it('rejects a withheld count and keeps the others', async () => {
+		// @spec openspec/changes/withheld-count-settles-the-tile/specs/stat-widget/spec.md#requirement-a-count-the-batch-withholds-is-not-asked-again
+		countsServer(() => ({ ok: true, json: async () => ({ results: [{ count: null }, { count: 4 }, {}] }) }))
+		const settled = await Promise.allSettled([
+			batchedListCount('r', 's', { a: '1' }),
+			batchedListCount('r', 's', { a: '2' }),
+			batchedListCount('r', 's', { a: '3' }),
+		])
+		expect(settled[0]).toEqual({ status: 'rejected', reason: new Error('count withheld') })
+		expect(settled[1]).toEqual({ status: 'fulfilled', value: 4 })
+		// A result without a count at all is still left to its caller.
+		expect(settled[2]).toEqual({ status: 'fulfilled', value: undefined })
+	})
+
+	it('sharedListTotal sends no list read for a count the batch withholds', async () => {
+		// @spec openspec/changes/withheld-count-settles-the-tile/specs/stat-widget/spec.md#requirement-a-count-the-batch-withholds-is-not-asked-again
+		const fetch = countsServer((body) => ({
+			ok: true,
+			json: async () => ({ results: body.counts.map((c) => ({ count: c.schema === 'gone' ? null : 2 })) }),
+		}))
+		const settled = await Promise.allSettled([
+			sharedListTotal('r', 'gone', { a: '1' }),
+			sharedListTotal('r', 's', { a: '1' }),
+		])
+		expect(fetch).toHaveBeenCalledTimes(1)
+		expect(settled[0].status).toBe('rejected')
+		expect(settled[1]).toEqual({ status: 'fulfilled', value: 2 })
 	})
 
 	it('never batches a filter with an unresolved token or a missing register', async () => {
