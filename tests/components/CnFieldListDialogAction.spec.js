@@ -6,7 +6,7 @@
  * FileSetItems: the items of a frozen file set, read only, with Compare on an
  * item whose file that went out is not its original).
  *
- * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md
+ * @spec openspec/specs/field-list/spec.md
  */
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: (url) => `/index.php${url}` }))
 

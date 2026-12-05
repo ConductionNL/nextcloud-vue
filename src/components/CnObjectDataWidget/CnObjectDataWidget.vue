@@ -2664,7 +2664,7 @@ export default {
 		 * The uids a user field holds, for the display mode. The same list
 		 * shape a group field holds.
 		 *
-		 * @spec openspec/changes/a-user-field-reads-its-display-name/specs/data-display/spec.md#requirement-a-user-field-shows-the-users-display-name
+		 * @spec openspec/specs/data-display/spec.md#requirement-a-user-field-shows-the-users-display-name
 		 * @param {object} field Field descriptor.
 		 * @return {string[]}
 		 */
@@ -2677,7 +2677,7 @@ export default {
 		 * mode shows "Thomas Kuiper" rather than `thomas.kuiper`. Each uid is
 		 * asked once per widget.
 		 *
-		 * @spec openspec/changes/a-user-field-reads-its-display-name/specs/data-display/spec.md#requirement-a-user-field-shows-the-users-display-name
+		 * @spec openspec/specs/data-display/spec.md#requirement-a-user-field-shows-the-users-display-name
 		 * @return {Promise<void>}
 		 */
 		async resolveUserNames() {

@@ -4,6 +4,8 @@ status: done
 
 # Data Display — Components Spec
 
+**Archived changes**: [a-user-field-reads-its-display-name](../../changes/archive/2026-12-05-a-user-field-reads-its-display-name/)
+
 ## Purpose
 Specifies the data display components: CnDataTable, CnCardGrid, CnObjectCard, CnCellRenderer, CnStatusBadge, CnPagination, CnFilterBar, CnFacetSidebar, CnKpiGrid.
 
@@ -740,3 +742,14 @@ CnPagination MUST accept all user-visible labels as translatable string props wi
 - **CSS** -- `cn-` prefix on all classes, Nextcloud CSS variables for theming (never `--nldesign-*` directly)
 - **WCAG AA** -- Semantic HTML table elements (`<table>`, `<thead>`, `<th>`, etc.); NcCheckboxRadioSwitch for accessible checkboxes; label/for bindings on pagination page size selector; color is never the sole status indicator (text always present)
 - **Consumer apps** -- OpenRegister, OpenCatalogi, Dossiq, Pipelinq, Launchpad all depend on these components via `@conduction/nextcloud-vue`
+
+### Requirement: A user field shows the user's display name
+
+A field declaring `referenceType: nextcloud-user` SHALL show the user's display name in read mode, and the uid only while the name loads or when the directory cannot name the user.
+
+#### Scenario: The assignee reads as a name
+- **GIVEN** a case whose `assignee` is `thomas.kuiper`, display name "Thomas Kuiper"
+- **WHEN** a data widget shows the assignee
+- **THEN** it SHALL read "Thomas Kuiper"
+
+@e2e exclude Asserted in tests/components/CnObjectDataWidgetUserName.spec.js; the directory lookup is mocked there and checked on a live instance.

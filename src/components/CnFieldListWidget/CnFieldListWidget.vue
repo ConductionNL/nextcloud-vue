@@ -409,7 +409,7 @@ import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
  * The server decides who may write: a refused PATCH shows the server's words
  * and leaves the list as stored.
  *
- * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md
+ * @spec openspec/specs/field-list/spec.md
  */
 /**
  * A link a row title may carry: http(s) or root-relative, '' otherwise.
@@ -551,7 +551,7 @@ export default {
 		 * The rows to draw.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md#requirement-a-field-list-draws-the-entries-of-one-object-field
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-draws-the-entries-of-one-object-field
 		 */
 		rows() {
 			const spec = this.content.row || {}
@@ -1282,7 +1282,7 @@ export default {
 		 * @param {(stored: Array) => Array} change Builds the next list from the stored one, or throws an Error with a `userMessage`.
 		 * @param {string} busyKey What is busy.
 		 * @return {Promise<boolean>} Whether it saved.
-		 * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md#requirement-a-field-list-saves-one-field-with-one-patch
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-saves-one-field-with-one-patch
 		 */
 		async save(change, busyKey) {
 			if (!this.objectUrl) {
@@ -1351,7 +1351,7 @@ export default {
 		 * Validate the draft and add it.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md#requirement-a-field-list-adds-and-removes-entries
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-adds-and-removes-entries
 		 */
 		async add() {
 			const errors = {}
@@ -1566,7 +1566,7 @@ export default {
 		 * @param {object} action The action.
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md#requirement-a-field-list-row-can-run-a-configured-request
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-row-can-run-a-configured-request
 		 */
 		/**
 		 * The copy buttons of a row's detail line: one per named value that is not empty.

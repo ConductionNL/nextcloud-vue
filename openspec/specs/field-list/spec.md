@@ -1,0 +1,91 @@
+# field-list
+
+**Status**: implemented
+**Scope**: nextcloud-vue
+**Archived changes**: [abstract-field-list-table](../../changes/archive/2026-12-05-abstract-field-list-table/), [abstract-field-list](../../changes/archive/2026-12-05-abstract-field-list/)
+
+## Purpose
+
+Draw the entries of a field-list as a table with a row menu, a warning band and an add button, from configuration.
+
+## Requirements
+
+### Requirement: A field list can be drawn as a table
+
+With `content.variant: "table"` and `content.columns`, the `field-list` widget SHALL draw a header row and one table
+row per entry with the configured columns, a status pill for a `pill` column and a bold cell for a `strong` column.
+Without `variant` the list rows SHALL stay as they are.
+
+#### Scenario: Domeinen
+
+- **GIVEN** two domains and columns Domein, Status (pill) and Certificaat
+- **WHEN** the widget renders with `variant: "table"`
+- **THEN** a table with a header row and two rows shows, each status as a pill
+
+### Requirement: A table row has a menu, and a detail line is a warning band
+
+In the table variant each row SHALL have a "..." menu named after the row holding its row actions (except those with
+`placement: "band"`) and remove. A row's `detail` line SHALL be drawn as a warning band under the table, with the row
+actions marked `placement: "band"` as buttons.
+
+#### Scenario: A domain waiting for verification
+
+- **GIVEN** an unverified domain with a detail line and a band action "Check again"
+- **WHEN** the widget renders
+- **THEN** the band shows the line under the table and the button runs the action for that row
+
+### Requirement: The add form can open from a button
+
+With `add.trigger: "button"` the add form SHALL show only after the button (above the rows with
+`add.placement: "header"`, else below them) is pressed and SHALL close after a successful add.
+
+#### Scenario: Inlogwijze toevoegen
+
+- **WHEN** the person presses the header button and adds an entry
+- **THEN** the form opens, the entry is saved with one PATCH and the form closes
+
+### Requirement: A field list draws the entries of one object field
+
+The `field-list` widget SHALL draw one row per entry of `objectData[content.field]`: a title (`row.title`, else
+`row.titleFallback`), optional initials, a meta line, a pill, an aside text and a detail line (`{path}` template, shown
+when `when` matches and every placeholder has a value), as configured. `rowSource` entries SHALL be merged over the
+stored entries by `key` for display. An empty field SHALL show `emptyText`.
+
+#### Scenario: A portal's domains
+
+- **GIVEN** two domains, one not verified, and a detail template for unverified ones
+- **WHEN** the widget renders
+- **THEN** the unverified domain shows its TXT record line and the verified one does not
+
+### Requirement: A field list saves one field with one PATCH
+
+Every add and remove SHALL re-read the stored object and PATCH only `content.field`, with the change applied to the
+stored list. A refused PATCH SHALL show the server's message and keep the list as stored.
+
+#### Scenario: Adding an administrator
+
+- **GIVEN** the stored list holds an entry added by someone else since the page loaded
+- **WHEN** the user adds "lars"
+- **THEN** the PATCH carries the stored entries plus "lars"
+
+### Requirement: A field list adds and removes entries
+
+The add form SHALL validate `required` and `pattern` before any request, SHALL refuse an entry whose `add.unique` key is
+already stored, and SHALL write `add.defaults` with every new entry. With `remove`, each row SHALL have a remove
+button named after the row. `readOnly` SHALL hide the form, the remove buttons and the row actions.
+
+#### Scenario: A duplicate
+
+- **WHEN** the user adds a user id that is already listed
+- **THEN** nothing is written and the widget says it is already in the list
+
+### Requirement: A field list row can run a configured request
+
+A `rowActions` entry SHALL show on rows matching its `when` and SHALL send its request with `@objectId`,
+`@object.<field>` and `@row.<field>` resolved, then read `rowSource` again; an answer's `message` SHALL show as an info
+note and a failure as an error note.
+
+#### Scenario: Check a domain again
+
+- **WHEN** the user clicks "Check again" on an unverified domain
+- **THEN** the widget POSTs `{ portal: <slug>, hostname: <host> }` to the configured url and re-reads the live state
