@@ -3832,7 +3832,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
    the same small muted line as under a plot (DqDashboard "Klik een balk om
    de zaken te zien"). A theme that sets every paragraph with !important
    (thematiq's nldesign `p`) would win over it, hence the !important here.
-   @spec openspec/changes/board-chart-footnote/specs/board-chart-footnote/spec.md#requirement-a-board-chart-footnote-under-a-bar-list-or-matrix-is-a-small-muted-line */
+   @spec openspec/specs/board-chart-footnote/spec.md#requirement-a-board-chart-footnote-under-a-bar-list-or-matrix-is-a-small-muted-line */
 .cn-look-board .cn-chart-widget__html:not(.cn-look-nextcloud *) .cn-chart-widget__footnote {
 	font-size: 13px !important;
 	line-height: normal !important;
