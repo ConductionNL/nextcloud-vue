@@ -1,5 +1,6 @@
 {
   "translations": {
+    "Save the key now. After you close this, it is not shown again; it is stored encrypted.": "Save the key now. After you close this, it is not shown again; it is stored encrypted.",
     "Wait for all paths": "Wait for all paths",
     "Waits for all paths": "Waits for all paths",
     "This step runs once every incoming path has reached it.": "This step runs once every incoming path has reached it.",
