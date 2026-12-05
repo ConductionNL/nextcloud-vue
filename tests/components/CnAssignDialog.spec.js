@@ -6,7 +6,7 @@
  * switches, configured from the manifest. dossiq's case handover (board
  * DqOverdragen) is the first consumer; pipelinq tickets share it.
  *
- * @spec openspec/changes/assign-dialog/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
+ * @spec openspec/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
