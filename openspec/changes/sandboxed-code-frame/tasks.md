@@ -8,6 +8,7 @@
 
 ### Task 1: Manifest keys and refusals
 - **spec_ref**: `openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-manifest-declares-code-and-expressions-in-typed-keys`
+  > 5 Dec, hermiq (overflow), partial: the code half is built: `$defs.codeBlock` (`html`, `css`, `js`, `inputs` of object/rows/route/user, no other key), `config.code` and the widget `code` block (schema 2.234.0, hash recorded), and the D1 refusals in `validateManifestV2` (code on a non-custom page, code beside `component`, a code block on another widget key, a `code` widget without `id` or without its block), each naming the page or widget; tests/utils/validateManifestCode.spec.js 6 green, mutation red. Open: the expression keys (`columns[].expression`, `expressionDefault`, form `visibleWhen.expression` and its refusal outside form fields).
 - **files**: `src/schemas/app-manifest-v2.schema.json`, `src/utils/validateManifest.js`, `tests/utils/validateManifestCode.spec.js`
 - **acceptance_criteria**:
   - `config.code`, the widget `code` block, `columns[].expression`, `expressionDefault` and form `visibleWhen.expression` validate

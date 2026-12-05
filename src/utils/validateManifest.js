@@ -273,6 +273,48 @@ export function validateManifestV2(manifest, options = {}) {
 		})
 	}
 
+	// 2a. Maker code (sandboxed-code-frame D1): `config.code` only on a custom
+	//     page without `component`; a `code` block only on `widgetKey: "code"`,
+	//     which then carries the block and an `id` the host serves it by.
+	if (Array.isArray(clone.pages)) {
+		clone.pages.forEach((page, pIndex) => {
+			if (!page || typeof page !== 'object') {
+				return
+			}
+			const config = isPlainObject(page.config) ? page.config : null
+			if (config && config.code !== undefined) {
+				if (page.type !== 'custom') {
+					errors.push(`pages[${pIndex}]/config/code: page "${page.id}" is type "${page.type}"; code runs only on a custom page`)
+				} else if (page.component !== undefined) {
+					errors.push(`pages[${pIndex}]/config/code: page "${page.id}" declares both component and code; choose one`)
+				}
+			}
+			const lists = [['widgets', page.widgets], ['config/widgets', config && config.widgets]]
+			for (const [where, list] of lists) {
+				if (!Array.isArray(list)) {
+					continue
+				}
+				list.forEach((widget, wIndex) => {
+					if (!isPlainObject(widget)) {
+						return
+					}
+					const here = `pages[${pIndex}]/${where}[${wIndex}]`
+					if (widget.code !== undefined && widget.widgetKey !== 'code') {
+						errors.push(`${here}/code: widget "${widget.id || widget.widgetKey}" on page "${page.id}" is widgetKey "${widget.widgetKey}"; a code block needs widgetKey "code"`)
+					}
+					if (widget.widgetKey === 'code') {
+						if (typeof widget.id !== 'string' || widget.id === '') {
+							errors.push(`${here}/id: the code widget on page "${page.id}" needs an id, so the host can serve its document by name`)
+						}
+						if (!isPlainObject(widget.code)) {
+							errors.push(`${here}/code: the code widget on page "${page.id}" needs a code block`)
+						}
+					}
+				})
+			}
+		})
+	}
+
 	// 2b. `ncDashboard` widget ids are unique across the WHOLE manifest.
 	//     The schema can require the id but not compare two pages, and the
 	//     page is the wrong scope anyway: Nextcloud keys each user's chosen

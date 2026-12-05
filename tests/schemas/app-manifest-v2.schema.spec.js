@@ -1507,7 +1507,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.231.0 lets a header link take placement "description" and a year page filter take ahead (supervision-plan-board-gaps, #2881's behaviour in the schema).
 		// 2.232.0 declares config.slotColumns on the page config (manifest-delta-merge-and-flex-columns 4.5; the validator already checked its shape).
 		// 2.233.0 types the signature, audio and location options on form fields (form-signature-audio-location-fields).
-		expect(schema.version).toBe('2.233.0')
+		// 2.234.0 adds the codeBlock def: `config.code` on a custom page and a `code` block on a widget entry (sandboxed-code-frame).
+		expect(schema.version).toBe('2.234.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
