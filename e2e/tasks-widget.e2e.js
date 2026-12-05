@@ -8,8 +8,7 @@
  * rows, the total and the claim refusal are deterministic. What these specs
  * pin is the HONESTY of the surfaces, in a real browser:
  *
- * Spec scenarios covered (openspec/changes/cn-tasks-entity-source/specs/
- * cn-tasks-entity-source/spec.md):
+ * Spec scenarios covered (openspec/specs/cn-tasks-entity-source/spec.md):
  *  - @e2e the tasks index renders the mocked inbox rows
  *  - @e2e switching to the pool tab lists the pooled task
  *  - @e2e the tasks index shows no Add button

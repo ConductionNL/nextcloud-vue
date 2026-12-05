@@ -70,7 +70,7 @@ const DEFAULT_CONTENT = Object.freeze({
  * Emits `update:content` on every change; used by `CnAddWidgetModal` and
  * the cog editor.
  *
- * @spec openspec/changes/cn-tasks-entity-source/specs/cn-tasks-entity-source/spec.md
+ * @spec openspec/specs/cn-tasks-entity-source/spec.md
  */
 export default {
 	name: 'CnTasksWidgetForm',

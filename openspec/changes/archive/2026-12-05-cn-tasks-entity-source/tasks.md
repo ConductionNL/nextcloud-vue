@@ -67,8 +67,15 @@
 
 - [x] 6.1 `npm test`, `npm run lint`, `npm run stylelint`,
       `npm run check:docs`, `npm run check:jsdoc` all green.
-- [ ] 6.2 Live verification against a running openregister. Not possible
-      from this standalone clone; left unticked on purpose. — not run: needs a live instance
+- [x] 6.2 Live verification against a running openregister.
+      - 5 Dec 2026 (or-06, overflow): Nextcloud 34 (sqlite, php -S) with openregister main 5842f3a9
+        (2.2.0-dev.72). Two tasks created through `POST /api/flow-tasks`, then the store's own reads:
+        `scope=assigned&sort=-dueAt` answers `{results, total, limit, offset}` with total 2, newest due
+        first; each row carries `uuid`, `title`/`displayTitle`, `state`, `priority`, `dueAt`, `subject`
+        (what `taskRow` maps). The five tabs answer 200: Assigned 2, Pool 0, Watched 0, Everything 2,
+        Overdue (no scope) 1. `priority=high` 1, `isTerminal=false&openFirst=true` 2,
+        `limit=1&offset=1` one row with total 2, `_search=stukken` 1. The row deep link
+        `/apps/openregister/flow-tasks/{uuid}` answers 200, and so does `GET /api/flow-tasks/{uuid}`.
 
 ## Acceptance criteria
 
