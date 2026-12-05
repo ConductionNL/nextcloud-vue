@@ -1501,7 +1501,18 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.225.0 adds a detail header's labelled facts under the name (headerFacts; detail-header-facts).
 		// 2.226.0 lets a detail page draw its body's tab strip at the foot of the header card (tabsInHeader; detail-tabs-in-header).
 		// 2.227.0 adds filterSelects entries of kind quickFilters and sort (filter-select-quick-filters-and-sort).
-		expect(schema.version).toBe('2.227.0')
+		// 2.228.0 lets an open-form action offer a draft served for a field's value (draftFrom; served-form-draft).
+		expect(schema.version).toBe('2.228.0')
+	})
+
+	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
+		const withAction = (draftFrom) => ({
+			...MINIMAL_V2,
+			pages: [{ id: 'cases', route: '/cases', type: 'index', title: 'Cases', config: { register: 'r', schema: 's', headerActions: [{ id: 'new', label: 'New', type: 'open-form', schema: 'case', draftFrom }] } }],
+		})
+		expect(validateManifestV2(withAction({ key: 'caseType', handler: 'servedDraft' })).valid).toBe(true)
+		expect(validateManifestV2(withAction({ key: 'caseType' })).valid).toBe(false)
+		expect(validateManifestV2(withAction({ key: 'caseType', handler: 'servedDraft', extra: 1 })).valid).toBe(false)
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {
