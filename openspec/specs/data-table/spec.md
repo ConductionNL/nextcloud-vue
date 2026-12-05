@@ -38,3 +38,53 @@ SHALL set its initials at 12px, a larger one at 13px. The Nextcloud look SHALL k
 - **GIVEN** the leads list in the board look, its owner column a grey 28px chip
 - **THEN** the owner "JB" chip sets its initials at 12px
 
+
+### Requirement: A board index column can wrap its value
+
+In the board look, an index table cell SHALL show its value on one line cut with an ellipsis, unless its column sets
+`cellClass: "cn-cell--wrap"`; such a cell SHALL wrap its value over as many lines as it needs, breaking inside a word
+only when the word alone does not fit.
+
+#### Scenario: DqTaken task title
+
+- **GIVEN** the Tasks index in the board look with `{ key: "title", width: "150px", cellClass: "cn-cell--strong cn-cell--wrap" }`
+- **AND** a task titled "Bezwaarschrift aanvullen bij de indiener"
+- **THEN** the title shows in full over three lines, not "Bezwaarschrift a..."
+
+### Requirement: An avatar cell holding a user id shows the user's display name
+
+An `avatar` cell with `widgetProps.user: true` SHALL show, beside the picture, the display name of the Nextcloud user
+whose id the cell holds. A name read from `widgetProps.nameField` SHALL take precedence. While the display name is
+being looked up, and when the id resolves to no name, the cell SHALL show the id. An avatar cell without `user` SHALL
+render as before.
+
+#### Scenario: Handler of a task
+
+- **GIVEN** a column `{ key: "assignee", widget: "avatar", widgetProps: { user: true } }`
+- **AND** a row whose `assignee` is `pieter`, whose display name is "Pieter Jansen"
+- **WHEN** the table renders and the name has been looked up
+- **THEN** the cell shows the avatar of `pieter` and the name "Pieter Jansen", not "pieter"
+
+### Requirement: A board index header wraps a label that does not fit
+
+In the board look, an index table header whose label does not fit its column SHALL wrap the label over lines, with
+its sort chevron and filter button beside it, and SHALL NOT cut it with an ellipsis. A label that fits SHALL stay on
+one line.
+
+#### Scenario: DqOrganisaties
+
+- **GIVEN** the organisations list with its seven columns at 1440px
+- **THEN** the headers read "KvK-nummer", "Lopende zaken", "Open tickets" and "Laatste contact" in full, over two lines
+
+### Requirement: A column can put a pill beside a cell's value
+
+A table column MAY declare `pills`, each `{ field, <condition>, label, variant? }` with the row-indicator condition
+grammar. For every pill whose condition holds on the row, the cell SHALL draw a status pill with the translated label
+and the variant beside its value, on the same line in the board look. A pill whose condition does not hold SHALL NOT
+be drawn.
+
+#### Scenario: DqContacten
+
+- **GIVEN** the BSN column with `pills: [{ field: "indicatieGeheim", equals: true, label: "Data protection", variant: "warning" }]`
+- **AND** Bram Smit with `indicatieGeheim: true`
+- **THEN** his BSN cell reads "*****4054" with the pill "Geheimhouding" beside it

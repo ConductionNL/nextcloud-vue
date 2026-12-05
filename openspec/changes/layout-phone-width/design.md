@@ -46,6 +46,13 @@ supplies `columnOpts` or sets `config.responsive: false`. At phone width
 that is one column in reading order: top to bottom, then left to right,
 the order the existing sort in `grid-widget-system` already defines.
 
+Built (5 Dec 2026) with one threshold, not the default four-step table:
+`{ columnMax: columns, ...getDashboardColumnOpts([{ w: 640, c: 1 }], 'list') }`,
+the same bag the board look already used. The four-step table rescales
+every existing desktop layout between 1400 and 480 px (a `gridWidth: 3`
+tile lands at a fractional place), which is a change to every consumer's
+laptop view; the requirement only asks for one column at phone width.
+
 ### D4. The action bar folds, the sidebar covers
 
 Below the breakpoint `CnActionsBar` keeps Add and the search field and

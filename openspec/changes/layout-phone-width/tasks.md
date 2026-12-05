@@ -31,8 +31,8 @@
 - **acceptance_criteria**:
   - `getDashboardColumnOpts()` is passed unless the page supplies `columnOpts` or `responsive: false`
   - Verify: jest; the phone check
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+- [x] Test  (jest: tests/components/CnDashboardPageResponsive.spec.js 5/5, ScreensDashboardPhone updated; the phone check comes with task 1)
 
 ### Task 4: Action bar and sidebar
 - **spec_ref**: `openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone`

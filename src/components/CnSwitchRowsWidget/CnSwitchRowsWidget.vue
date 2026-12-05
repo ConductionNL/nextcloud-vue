@@ -40,7 +40,7 @@ import { switchIsOn, switchStoredValue } from '../../utils/switchValues.js'
  * saves at once with ONE PATCH of that field; a refused PATCH puts the switch
  * back and shows the server's words.
  *
- * @spec openspec/changes/abstract-switch-rows/specs/switch-rows/spec.md
+ * @spec openspec/specs/switch-rows/spec.md
  */
 export default {
 	name: 'CnSwitchRowsWidget',
@@ -167,7 +167,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {boolean} on The new switch state.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-switch-rows/specs/switch-rows/spec.md#requirement-a-toggle-saves-that-one-field
+		 * @spec openspec/specs/switch-rows/spec.md#requirement-a-toggle-saves-that-one-field
 		 */
 		async toggle(row, on) {
 			if (!this.objectUrl && !(this.content.save && this.content.save.url)) {

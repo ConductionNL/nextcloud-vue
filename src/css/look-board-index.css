@@ -1087,7 +1087,7 @@
 
 /* A column that opts into wrapping (`cellClass: "cn-cell--wrap"`) wraps over
    lines, as DqTaken draws its task titles and subjects.
-   @spec openspec/changes/board-index-wrap-cell/specs/data-table/spec.md#requirement-a-board-index-column-can-wrap-its-value */
+   @spec openspec/specs/data-table/spec.md#requirement-a-board-index-column-can-wrap-its-value */
 .cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table td.cn-cell--wrap > .cn-cell-renderer {
 	overflow: visible;
 	white-space: normal;
@@ -1097,7 +1097,7 @@
 /* A header too narrow for its label wraps it over two lines, as the boards
    draw "KvK- / nummer" and "Lopende / zaken" (DqOrganisaties), instead of
    cutting it with an ellipsis.
-   @spec openspec/changes/board-index-header-wraps/specs/data-table/spec.md#requirement-a-board-index-header-wraps-a-label-that-does-not-fit */
+   @spec openspec/specs/data-table/spec.md#requirement-a-board-index-header-wraps-a-label-that-does-not-fit */
 .cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table th {
 	white-space: normal;
 }
@@ -1109,7 +1109,7 @@
 
 /* A cell with pills beside its value ("*****4054 Geheimhouding", DqContacten)
    keeps value and pills on one line.
-   @spec openspec/changes/column-cell-pills/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value */
+   @spec openspec/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value */
 .cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table td:has(> .cn-table-cell__pills) > .cn-cell-renderer {
 	display: inline-block;
 	max-width: 100%;
@@ -2666,9 +2666,11 @@
 /* A row the manifest marks overdue (`config.rowClass` with `class:
    "cn-row--overdue"`) carries a 4px red edge on its leading side, as DqTaken
    draws the tasks past or at their deadline.
+   Nextcloud 34 makes --color-error the pale error background (#FFE7E7), so the
+   edge reads --color-element-error and falls back for older servers.
    @spec openspec/changes/board-overdue-row-edge/specs/data-table/spec.md#requirement-a-board-table-row-marked-overdue-has-a-red-leading-edge */
 .cn-look-board .cn-data-table tr.cn-row--overdue > td:first-child:not(.cn-look-nextcloud *) {
-	box-shadow: inset 4px 0 0 var(--color-error);
+	box-shadow: inset 4px 0 0 var(--color-element-error, var(--color-error));
 }
 
 /* ---- A kanban column's show-more button ---------------------------------- */

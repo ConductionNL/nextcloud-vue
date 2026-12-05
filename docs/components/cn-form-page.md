@@ -37,6 +37,7 @@ Use `type: "form"` when the entire route is "render this list of fields, send th
 | `draftUserId` | String | `''` | Who is typing; part of the storage key so a shared browser profile never leaks a draft between users. Empty: the signed-in Nextcloud user. |
 | `draftScope` | String | `'form'` | Names this form in the draft's storage key (for example the form id), so two forms never share a draft. |
 | `fields` | Array | `[]` | Form fields. Each MUST conform to the `formField` `$def`; optionally carries `visibleWhen` and `validation` (see below) |
+| `requiredFields` | Array | `[]` | Extra required field keys from the host, merged with each field's `validation.required` |
 | `steps` | Array | `[]` | Multi-step wizard groups: `{ id, title, description?, fields: string[] }[]`. `fields[]` entries are KEY REFERENCES into the `fields` prop. Empty (the default) renders today's single-step form unchanged — no step indicator, no Next/Back |
 | `submitHandler` | String | `''` | Registered handler name resolved against the customComponents registry |
 | `submitEndpoint` | String | `''` | URL the form data is dispatched to. `:paramName` segments resolve from `$route.params` |
@@ -174,6 +175,8 @@ Rules (enforced by `validateManifestV2()` post-schema, since JSON Schema can't e
 - `steps[].id` must be unique within the page.
 - Every `steps[].fields[]` entry must reference a declared `fields[].key`.
 - When `steps` is present, **every** declared field key must appear in **exactly one** step — a field in zero steps would silently never render; a field in two steps would double-render.
+
+A field that carries `requiredWhen` (as `fieldsFromSchema` gives it from a property's `x-openregister-required-when`, see [CnFormDialog](cn-form-dialog.md#conditions-from-the-schema)) is marked required and checked as required while its condition holds. The condition uses the same predicate as `visibleWhen`.
 
 Rendering: an accessible step indicator (`<nav aria-label="Form steps">` wrapping an `<ol>`, the current step's `<li>` carrying `aria-current="step"`), only the current step's fields, and a Back / Next / Submit footer. Back never validates; Next validates the current step's *visible* fields and blocks on failure; Submit (last step) validates every visible field across every step and, on failure, jumps to the earliest invalid step. A step whose fields are **all** hidden by `visibleWhen` conditions is skipped by Next/Back in both directions. The step indicator draws such a step muted, without the completed check, with a hidden "Skipped" for screen readers.
 

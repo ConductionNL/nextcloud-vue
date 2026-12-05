@@ -1571,6 +1571,7 @@
     "Reset columns": "Kolommen herstellen",
     "Open the copy": "De kopie openen",
     "Address (by hand)": "Adres (handmatig)",
+    "Use my position": "Gebruik mijn positie",
     "Looking for your location…": "Je locatie wordt gezocht…",
     "No location found. You can carry on, or add the address by hand.": "Geen locatie gevonden. Je kunt doorgaan, of het adres handmatig toevoegen.",
     "Location is inaccurate (±{accuracy} m). Wait for a better signal or add the address by hand.": "Locatie onnauwkeurig (±{accuracy} m). Wacht op beter signaal of voeg het adres handmatig toe.",
@@ -3965,7 +3966,15 @@
     "Delete comment": "Reactie verwijderen",
     "The comment could not be saved": "De reactie kon niet worden opgeslagen",
     "You cannot delete this comment": "Je kunt deze reactie niet verwijderen",
-    "The comment could not be deleted": "De reactie kon niet worden verwijderd"
+    "The comment could not be deleted": "De reactie kon niet worden verwijderd",
+    "Show when": "Tonen als",
+    "Required when": "Verplicht als",
+    "{condition}: property": "{condition}: eigenschap",
+    "{condition}: operator": "{condition}: vergelijking",
+    "Clear {condition}": "{condition} wissen",
+    "Clear condition": "Voorwaarde wissen",
+    "is empty": "is leeg",
+    "is not empty": "is niet leeg"
   },
   "plurals": {
     "{count} member": [
