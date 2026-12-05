@@ -309,7 +309,7 @@ export function mergedColumnColor(colors, neutralColor, fallback = '') {
  * @param {string} color The stored colour.
  * @param {object|null} colorMap A stored colour to a CSS colour.
  * @return {string} The mapped colour, else the stored one.
- * @spec openspec/changes/board-column-colour-map/specs/board-view/spec.md#requirement-a-column-colour-can-be-mapped-to-a-css-colour
+ * @spec openspec/specs/board-view/spec.md#requirement-a-column-colour-can-be-mapped-to-a-css-colour
  */
 export function mappedColor(color, colorMap) {
 	if (!colorMap || typeof colorMap !== 'object' || color === '' || !Object.hasOwn(colorMap, color)) {

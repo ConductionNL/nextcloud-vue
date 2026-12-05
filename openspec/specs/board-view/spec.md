@@ -58,3 +58,20 @@ the same sentence before the move handler or the PATCH runs, also in a merged co
 
 - **WHEN** a Woo case is dropped on the merged "In behandeling" whose Woo row holds one of one
 - **THEN** the board says "In behandeling is full: 1 of 1." and nothing is written, and a bezwaar case dropped there is written
+
+### Requirement: A column colour can be mapped to a CSS colour
+
+With `source.colorMap` on a `columnFields` entry, a column whose colour, after the merge, is a key of the map SHALL be
+drawn in that key's CSS colour. `neutralColor` SHALL compare the stored colours, before the map applies. A colour the
+map does not list, an empty mapping, and a board without `colorMap` SHALL draw as before.
+
+#### Scenario: A merged column draws the mapped colour
+
+- **GIVEN** "In behandeling" is merged from a grey row and an orange row, with `neutralColor: "grey"`
+- **AND** `colorMap` maps "orange" to `var(--nl-color-orange, #e17000)`
+- **THEN** the column dot is drawn in `var(--nl-color-orange, #e17000)`
+
+#### Scenario: A light tint draws a dot
+
+- **GIVEN** "Ontvangen" is coloured "grey-light" and `colorMap` maps it to `var(--nl-color-grey-light, #f0f0f0)`
+- **THEN** the column dot is drawn in #f0f0f0 where the theme sets no token
