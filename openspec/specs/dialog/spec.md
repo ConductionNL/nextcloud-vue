@@ -12,3 +12,10 @@ In a board dialog, the chosen option's fields SHALL start 12px under the option'
 
 #### Scenario: suspending a case
 - **THEN** "Reden" sits 12px under "De termijn staat stil tot het antwoord er is"
+
+### Requirement: A board dialog's footer starts on the body's bottom padding
+
+In the board look a dialog's footer SHALL carry no margin, whatever order the stylesheets load in.
+
+#### Scenario: next step dialog
+- **THEN** the footer's hairline sits 20px under the body's last row
