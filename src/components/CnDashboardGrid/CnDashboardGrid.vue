@@ -1395,6 +1395,7 @@ export default {
 			this.cssMinRows = undefined
 			this.syncMinRow()
 			this.keepOrderOnGrowth()
+			this.keepOrderOnResize()
 			this.sizeAddedFitCells(fitCells)
 			this.matchRowHeights()
 			this.scheduleHeldRelease()
@@ -1482,6 +1483,32 @@ export default {
 					this.placeClearRows()
 					this.placeInRowOrder()
 				}
+			}
+		},
+
+		/**
+		 * Put the cards back in their row order after GridStack's own resize
+		 * pass. `onResize` (the container got wider or narrower, e.g. when the
+		 * page's scrollbar appears) measures the size-to-content cells inside
+		 * its own batch, where `placeInRowOrder` cannot write, and the batch's
+		 * commit then packs a `float: false` grid: cards rose into the room of
+		 * hidden cards above them and only went back on the next growth, a
+		 * visible jump that also showed below-the-fold widgets as in view.
+		 *
+		 * @spec openspec/changes/dashboard-resize-keeps-row-order/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
+		 * @return {void}
+		 */
+		keepOrderOnResize() {
+			const grid = toRaw(this.grid)
+			if (!grid || typeof grid.onResize !== 'function') {
+				return
+			}
+			const onResize = grid.onResize.bind(grid)
+			grid.onResize = (...args) => {
+				const result = onResize(...args)
+				this.placeClearRows()
+				this.placeInRowOrder()
+				return result
 			}
 		},
 

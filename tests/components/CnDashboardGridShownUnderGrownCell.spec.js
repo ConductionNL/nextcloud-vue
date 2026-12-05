@@ -165,3 +165,40 @@ describe('CnDashboardGrid: a view-mode grid reports no change', () => {
 		expect(wrapper.emitted('layout-change')).toHaveLength(1)
 	})
 })
+
+describe('CnDashboardGrid: GridStack\'s resize pass keeps the row order', () => {
+	// @spec openspec/changes/dashboard-resize-keeps-row-order/tasks.md#task-1
+	it('puts the cards GridStack packed on a resize back in their row order', () => {
+		const { wrapper, grid, el } = mountHeld([quarters, forecast, { ...schedule, gridY: 10 }], {
+			q: { x: 0, y: 5, w: 6, h: 3 },
+			f: { x: 0, y: 8, w: 6, h: 2 },
+			s: { x: 0, y: 10, w: 12, h: 4 },
+		})
+		// GridStack's onResize commits a batch that packs a float:false grid.
+		const packed = jest.fn(() => {
+			grid.engine.nodes.find((n) => n.id === 's').y = 8
+			grid.engine.nodes.find((n) => n.id === 'f').y = 12
+		})
+		grid.onResize = packed
+		wrapper.vm.keepOrderOnResize()
+		grid.update.mockClear()
+		grid.onResize(1200, 800)
+		expect(packed).toHaveBeenCalledWith(1200, 800)
+		expect(grid.update).toHaveBeenCalledWith(el('f'), { y: 8 })
+		expect(grid.update).toHaveBeenCalledWith(el('s'), { y: 10 })
+		expect(wrapper.emitted('layout-change')).toBeUndefined()
+	})
+
+	// @spec openspec/changes/dashboard-resize-keeps-row-order/tasks.md#task-1
+	it('moves nothing after a resize that left the cards in order', () => {
+		const { wrapper, grid } = mountHeld([quarters, forecast], {
+			q: { x: 0, y: 5, w: 6, h: 3 },
+			f: { x: 0, y: 8, w: 6, h: 2 },
+		})
+		grid.onResize = jest.fn()
+		wrapper.vm.keepOrderOnResize()
+		grid.update.mockClear()
+		grid.onResize()
+		expect(grid.update).not.toHaveBeenCalled()
+	})
+})
