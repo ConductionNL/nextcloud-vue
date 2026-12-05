@@ -4,5 +4,6 @@
 - [x] 1.2 CnDataTable `filterSchema`.
 - [x] 1.3 CnIndexPage wiring for `headerFilters: "searchFields"`.
 - [x] 1.4 tasks source `headerFilters: "searchFields"`.
-- [ ] 1.5 dossiq: Tasks columns `filterField` (subjectLabel → objectUuid, priorityLabel → priority).
+- [x] 1.5 dossiq: Tasks columns `filterField` (subjectLabel → objectUuid, priorityLabel → priority).
+  - found shipped (or-12, 5 Dec): dossiq development `src/menu-layout.simple.json` Tasks columns `subjectLabel` `filterField: objectUuid`, `priorityLabel` `filterField: priority`
 - [ ] 1.6 Live: DqTaken header funnels on :8080.

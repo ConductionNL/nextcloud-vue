@@ -444,7 +444,7 @@ export default {
 		 * @param {object} source The source.
 		 * @param {string} term The typed term.
 		 * @return {boolean}
-		 * @spec openspec/changes/party-picker-exact-lookup/specs/party-picker/spec.md#requirement-a-party-source-can-look-a-term-up-exactly
+		 * @spec openspec/specs/party-picker/spec.md
 		 */
 		isExactLookup(source, term) {
 			const lookup = source && source.lookup

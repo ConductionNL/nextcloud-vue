@@ -1915,7 +1915,7 @@ export default {
 		 * reads its rows from an app endpoint, else null.
 		 *
 		 * @return {{url: string, params: object}|null}
-		 * @spec openspec/changes/object-list-endpoint-rows/specs/object-list-widget/spec.md#requirement-a-list-can-read-its-rows-from-an-app-endpoint
+		 * @spec openspec/specs/object-list-widget/spec.md
 		 */
 		endpointRequestKey() {
 			const c = this.content || {}
@@ -2261,7 +2261,7 @@ export default {
 		 *
 		 * @param {{url: string, params?: object}} config The export config.
 		 * @return {string} The URL under the Nextcloud base, or ''.
-		 * @spec openspec/changes/object-list-endpoint-rows/specs/object-list-widget/spec.md#requirement-a-list-can-read-its-rows-from-an-app-endpoint
+		 * @spec openspec/specs/object-list-widget/spec.md
 		 */
 		endpointExportUrl(config) {
 			const request = resolveEndpointRequest({ url: config.url, params: config.params || {} }, this.tokenCtx)
@@ -2279,7 +2279,7 @@ export default {
 		 *
 		 * @param {{url: string, params?: object, responsePath?: string}} source The endpoint.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-endpoint-rows/specs/object-list-widget/spec.md#requirement-a-list-can-read-its-rows-from-an-app-endpoint
+		 * @spec openspec/specs/object-list-widget/spec.md
 		 */
 		async fetchEndpointRows(source) {
 			this.loading = true

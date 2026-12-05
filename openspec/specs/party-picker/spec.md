@@ -25,3 +25,15 @@ When a source answers a search with a 400, CnPartyPicker SHALL say under the fie
 - **GIVEN** the picker over BRP persons
 - **WHEN** the reader types `Visser (` and OpenRegister answers 400 "Unclosed bracket at position 7."
 - **THEN** the field says "This search could not be read. Unclosed bracket at position 7."
+
+### Requirement: A party source can look a term up exactly
+
+A party picker source with `lookup: { url, when }` SHALL send a typed term that wholly matches `when` as a POST of
+`{ term }` to `url`, and SHALL list the answer's `results`, instead of searching the term as free text. A term that
+does not match SHALL be searched as before.
+
+#### Scenario: A BSN in the new-case dialog
+
+- **GIVEN** the Resident source with `lookup: { url: "/apps/dossiq/api/people/lookup", when: "^[0-9]{9}$" }`
+- **WHEN** the handler types "999990627"
+- **THEN** the picker POSTs `{ term: "999990627" }` to the lookup and lists Sanne de Vries
