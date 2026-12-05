@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change field-help-in-place. Update Purpose after archive.
+Let a schema author's `x-help` explanation open in place beside the field, through an accessible toggletip, in every form the library draws.
 
 ## Requirements
 

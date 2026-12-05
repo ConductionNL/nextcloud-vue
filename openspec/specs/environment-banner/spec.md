@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change environment-banner. Update Purpose after archive.
+Name a non-production environment (development, test, acceptance) on every app screen and in the tab title, so acceptance is never mistaken for production.
 
 ## Requirements
 
