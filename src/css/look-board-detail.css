@@ -169,7 +169,7 @@
 }
 
 /* Row 3: the Follow control under the breadcrumb, on the full width.
-   @spec openspec/changes/board-follow-row/specs/board-follow-row/spec.md#requirement-the-board-follow-control-sits-under-the-breadcrumb */
+   @spec openspec/specs/board-follow-row/spec.md#requirement-the-board-follow-control-sits-under-the-breadcrumb */
 .cn-look-board .cn-detail-page__header-row3 {
 	align-items: center;
 	display: flex;
@@ -195,7 +195,7 @@
    22px under the title row, as every Dq case board draws it; the header's
    own 6px row gap stays between the breadcrumb and the Follow row (r32: the
    whole case page 16px high on DqZaak and its tabs).
-   @spec openspec/changes/board-follow-row/specs/board-follow-row/spec.md#requirement-the-board-follow-control-sits-under-the-breadcrumb */
+   @spec openspec/specs/board-follow-row/spec.md#requirement-the-board-follow-control-sits-under-the-breadcrumb */
 .cn-look-board .cn-detail-page__header--with-widget .cn-detail-page__header-row2 {
 	margin-top: 16px;
 }

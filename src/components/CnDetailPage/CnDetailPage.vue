@@ -6452,7 +6452,7 @@ export default {
 		 * The props of the Follow control, wherever the header draws it.
 		 *
 		 * @return {object} The CnFollowToggle props.
-		 * @spec openspec/changes/board-follow-row/specs/board-follow-row/spec.md#requirement-the-board-follow-control-sits-under-the-breadcrumb
+		 * @spec openspec/specs/board-follow-row/spec.md#requirement-the-board-follow-control-sits-under-the-breadcrumb
 		 */
 		followToggleProps() {
 			const self = this.resolvedSelf
