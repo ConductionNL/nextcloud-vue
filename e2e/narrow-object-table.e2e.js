@@ -40,10 +40,12 @@ async function measureRows(page) {
 }
 
 test.describe('a narrow object-table tile', () => {
-	test('control: without fitWidth the table runs past the tile', async ({ page }) => {
+	test('control: without fitWidth the narrow tile draws cards instead (stackOnNarrow)', async ({ page }) => {
 		await page.goto('/?narrowtable=1&plain=1')
+		const table = page.locator('[data-testid="narrow-table-rows"] table')
+		await expect(table).toHaveClass(/cn-data-table--narrow/)
 		const m = await measureRows(page)
-		expect(m.tableWidth).toBeGreaterThan(m.tileWidth + 1)
+		expect(m.tableWidth).toBeLessThanOrEqual(m.tileWidth + 0.5)
 	})
 
 	test('keeps the date in view and cuts the title instead', async ({ page }) => {

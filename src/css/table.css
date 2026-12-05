@@ -1088,6 +1088,7 @@
 .cn-data-table--narrow tr,
 .cn-data-table--narrow td {
 	display: block;
+	box-sizing: border-box;
 	width: 100%;
 	min-width: 0;
 }
