@@ -313,6 +313,68 @@ describe('CnStorePage', () => {
 		expect(w.vm.kindOptions.map((o) => o.value)).toEqual(['', 'case-type'])
 	})
 
+	// A federated store whose app names no kinds filters on its type ids. The
+	// chip reads the type's display name from the cards, never the raw id.
+	it('names a type chip after the type when the app declares no kinds', async () => {
+		stubFetch({
+			outcome: 'ok',
+			kinds: ['decision-procedure'],
+			cards: [
+				{ slug: 'gemeente', title: 'Gemeente', type: 'decision-procedure', typeName: 'Decision procedure', kind: 'decision-procedure', publisher: 'Conduction' },
+			],
+		})
+
+		const w = mountPage()
+		await flushPromises()
+
+		expect(w.vm.kindOptions).toEqual([
+			{ value: '', label: 'All kinds' },
+			{ value: 'decision-procedure', label: 'Decision procedure' },
+		])
+	})
+
+	it('keeps the type name on the chip while the filter narrows the cards', async () => {
+		stubFetch({
+			outcome: 'ok',
+			kinds: ['decision-procedure'],
+			cards: [{ slug: 'gemeente', title: 'Gemeente', type: 'decision-procedure', typeName: 'Decision procedure', kind: 'decision-procedure' }],
+		})
+		const w = mountPage()
+		await flushPromises()
+
+		stubFetch({ outcome: 'ok', kinds: ['decision-procedure'], cards: [] })
+		await w.vm.search()
+		await flushPromises()
+
+		expect(w.vm.kindOptions[1]).toEqual({ value: 'decision-procedure', label: 'Decision procedure' })
+	})
+
+	it('keeps the library name of a known kind over a type name', async () => {
+		stubFetch({
+			outcome: 'ok',
+			kinds: ['adapter'],
+			cards: [{ slug: 'x', title: 'X', type: 'adapter', typeName: 'Something else', kind: 'adapter' }],
+		})
+		const w = mountPage()
+		await flushPromises()
+
+		expect(w.vm.kindOptions[1]).toEqual({ value: 'adapter', label: 'Adapter' })
+	})
+
+	it('shows a federated card\'s type and publisher on its kind line', async () => {
+		stubFetch({
+			outcome: 'ok',
+			kinds: ['decision-procedure'],
+			cards: [{ slug: 'gemeente', title: 'Gemeente', type: 'decision-procedure', typeName: 'Decision procedure', kind: 'decision-procedure', publisher: 'Conduction' }],
+		})
+		const w = mountPage()
+		await flushPromises()
+
+		expect(w.vm.cardKindLine(w.vm.cards[0])).toBe('Decision procedure · Conduction')
+		expect(w.text()).toContain('Decision procedure')
+		expect(w.text()).toContain('Conduction')
+	})
+
 	it('offers the ADR-080 kind vocabulary, and an app\'s own kinds when given', async () => {
 		stubFetch({ outcome: 'ok', cards: [] })
 
