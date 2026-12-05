@@ -2606,7 +2606,7 @@ export default {
 		 * dagen, van mij · gesorteerd op termijn"). A view's own `countText`
 		 * override and a scope's come first.
 		 *
-		 * @spec openspec/changes/applied-view-lights-its-lens/specs/applied-view-lights-its-lens/spec.md
+		 * @spec openspec/specs/applied-view-lights-its-lens/spec.md
 		 */
 		savedViewCountText: {
 			type: String,
@@ -7792,7 +7792,7 @@ export default {
 		 * name). Null without an applied view or a fitting tab.
 		 *
 		 * @return {number|null} The tab index.
-		 * @spec openspec/changes/applied-view-lights-its-lens/specs/applied-view-lights-its-lens/spec.md
+		 * @spec openspec/specs/applied-view-lights-its-lens/spec.md
 		 */
 		appliedViewLensIndex() {
 			const view = this.appliedSavedView
@@ -10691,7 +10691,7 @@ export default {
 		 * its description, else its filters in words, starting lower case.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/applied-view-lights-its-lens/specs/applied-view-lights-its-lens/spec.md
+		 * @spec openspec/specs/applied-view-lights-its-lens/spec.md
 		 */
 		appliedViewConditionsText() {
 			const view = this.appliedSavedView
