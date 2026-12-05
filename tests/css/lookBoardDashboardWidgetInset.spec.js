@@ -6,7 +6,7 @@
  * stat tile in a detail side card sits on the card's inset. jsdom draws no
  * layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-widget-inset/specs/board-dashboard-widget-inset/spec.md#requirement-a-board-dashboard-widget-keeps-the-cards-side-inset
+ * @spec openspec/specs/board-dashboard-widget-inset/spec.md#requirement-a-board-dashboard-widget-keeps-the-cards-side-inset
  */
 const fs = require('fs')
 const path = require('path')
@@ -77,7 +77,7 @@ describe('look-board.css: widgets on a board dashboard card keep its side inset'
 })
 
 /**
- * @spec openspec/changes/board-dashboard-widget-inset/specs/board-dashboard-widget-inset/spec.md#requirement-a-stat-tile-in-a-detail-side-card-keeps-the-cards-inset
+ * @spec openspec/specs/board-dashboard-widget-inset/spec.md#requirement-a-stat-tile-in-a-detail-side-card-keeps-the-cards-inset
  */
 describe('look-board-detail.css: a stat tile in a side card', () => {
 	const detail = sheet('look-board-detail.css')
