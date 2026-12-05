@@ -5,7 +5,7 @@
  * A facts card's foot link can open the page's object sidebar on one of its
  * tabs: DqContact / DqOrganisatie "Historie bekijken" under the side history card.
  *
- * @spec openspec/changes/facts-link-opens-sidebar-tab/specs/record-widgets/spec.md#requirement-a-facts-link-can-open-a-sidebar-tab
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-link-can-open-a-sidebar-tab
  */
 import { mount } from '@vue/test-utils'
 

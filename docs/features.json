@@ -140,6 +140,13 @@
     "docsUrl": "openspec/specs/index-sources/spec.md"
   },
   {
+    "slug": "integration-cards",
+    "title": "Integration cards",
+    "summary": "An integration card shows the widget's subtitle.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/integration-cards/spec.md"
+  },
+  {
     "slug": "integration-guides",
     "title": "Integration Guides",
     "summary": "Documents how @conduction/nextcloud-vue connects to external systems, specifically OpenRegister (the backend schema/object engine), the NL Design System (theming layer), and the consumer app ecosystem.",
@@ -173,6 +180,13 @@
     "summary": "How the in-app pages editor discovers and refreshes the registers and schemas that feed its Register / Schema / Columns pickers.",
     "status": "stable",
     "docsUrl": "openspec/specs/pages-editor-data-sources/spec.md"
+  },
+  {
+    "slug": "record-widgets",
+    "title": "Record widgets",
+    "summary": "A facts link can open a sidebar tab.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/record-widgets/spec.md"
   },
   {
     "slug": "schema-utilities",

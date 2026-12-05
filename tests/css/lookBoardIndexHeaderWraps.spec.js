@@ -6,7 +6,7 @@
  * ("KvK- / nummer", "Lopende / zaken", DqOrganisaties) instead of cutting it
  * to "KvK-n...". Read from the stylesheet text.
  *
- * @spec openspec/changes/board-index-header-wraps/specs/data-table/spec.md#requirement-a-board-index-header-wraps-a-label-that-does-not-fit
+ * @spec openspec/specs/data-table/spec.md#requirement-a-board-index-header-wraps-a-label-that-does-not-fit
  */
 const fs = require('fs')
 const path = require('path')
