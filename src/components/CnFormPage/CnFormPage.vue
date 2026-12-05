@@ -614,6 +614,16 @@ export default {
 		},
 
 		/**
+		 * Extra required field keys from the host, merged with each field's own
+		 * `validation.required` for marking and checking.
+		 * @type {string[]}
+		 */
+		requiredFields: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
 		 * Multi-step wizard groups: `Array<{id, title, description?,
 		 * fields: string[]}>`. `fields[]` entries are KEY REFERENCES into
 		 * the `fields` prop (single source of truth — no field
@@ -1358,13 +1368,28 @@ export default {
 		},
 
 		/**
-		 * Whether a field's `requiredWhen` condition holds for the current form data.
+		 * Whether the host requires the field (`requiredFields`).
 		 *
 		 * @param {object} field The formField shape.
-		 * @return {boolean} True while the field is required by another field's value.
+		 * @return {boolean} True when its key is listed.
+		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
+		 */
+		hostRequires(field) {
+			return !!(field && Array.isArray(this.requiredFields) && this.requiredFields.includes(field.key))
+		},
+
+		/**
+		 * Whether a field is required beyond its own `validation.required`: the
+		 * host lists it in `requiredFields`, or its `requiredWhen` holds.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {boolean} True while the field is required by the host or another field's value.
 		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
 		 */
 		requiredWhenHolds(field) {
+			if (this.hostRequires(field)) {
+				return true
+			}
 			return !!(field && field.requiredWhen && conditionHolds(field.requiredWhen, this.formData, field.key))
 		},
 
