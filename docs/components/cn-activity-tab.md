@@ -34,8 +34,8 @@ These names are what the feed's contract implies; they have not been measured ag
 | `apiBase` | String | `/apps/openregister/api` | Base API URL. |
 | `pageSize` | Number | `25` | Rows per fetch. |
 | `legacyFeed` | Boolean | `false` | Read the single-source NC Activity endpoint (type, actor and date-range filters; no kinds, reads toggle or export) instead of the merged feed. The tab also falls back to it by itself when the server has no merged feed. |
-| `showVisibility` | Boolean | `false` | Show a visibility chip on each row and a visibility filter. |
-| `publicViewOnly` | Boolean | `false` | The caller is served the public view only: the visibility filter is fixed at public, with the reason. |
+| `showVisibility` | Boolean | `false` | Show a visibility chip on each row and a visibility filter. A feed response carrying `canSetVisibility` (OpenRegister's does) turns this on by itself. |
+| `publicViewOnly` | Boolean | `false` | The caller is served the public view only: the visibility filter is fixed at public, with the reason. A feed response with `canSetVisibility: false` implies it. |
 | `emptyLabel` | String | "No activity yet for this object" | Pre-translated empty-state label. |
 | `unavailableLabel` | String | "NC Activity is currently unavailable." | Pre-translated unavailable banner. |
 | `loadMoreLabel` | String | "Load more" | Pre-translated load-more button label. |
