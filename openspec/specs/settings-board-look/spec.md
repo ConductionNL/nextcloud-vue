@@ -196,3 +196,10 @@ In the board look a `table` in a settings section that is not a CnDataTable SHAL
 
 #### Scenario: ZGW API mapping
 - THEN "ZGW-bron" reads 14px 600 muted and "Catalogus" 14px ink
+
+### Requirement: A board settings card's Save is ready to press
+
+In the board look CnSettingsFieldsSection's Save SHALL be disabled only while saving; with nothing changed a save SHALL send no request.
+
+#### Scenario: Pristine card
+- THEN "Opslaan" reads as the primary button, and pressing it sends nothing
