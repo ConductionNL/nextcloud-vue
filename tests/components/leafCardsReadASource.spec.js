@@ -5,7 +5,7 @@
  * The notes, history and appointments cards read a flow task (or any
  * endpoint) instead of an OpenRegister object.
  *
- * @spec openspec/changes/leaf-cards-read-a-source/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
+ * @spec openspec/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
  */
 jest.mock('../../src/utils/index.js', () => ({
 	buildHeaders: () => ({}),

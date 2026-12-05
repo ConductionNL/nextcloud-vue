@@ -378,7 +378,7 @@ export default {
 		 * The sub-table's per-entry action, when it names an id and a label.
 		 *
 		 * @return {{id: string, label: string, icon?: string}|null}
-		 * @spec openspec/changes/expandable-row-entry-action/specs/expandable-row-entry-action/spec.md
+		 * @spec openspec/specs/expandable-row-entry-action/spec.md
 		 */
 		entryAction() {
 			const action = this.table && this.table.entryAction

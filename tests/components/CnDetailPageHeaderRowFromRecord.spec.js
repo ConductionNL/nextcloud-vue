@@ -7,8 +7,8 @@
  * shows it, and `quickActionsFrom` reads a list of paths, the first that names
  * a declared action winning. The record's data never defines or widens an action.
  *
- * @spec openspec/changes/detail-header-row-from-record/specs/detail-page/spec.md#requirement-a-record-can-name-its-primary-action
- * @spec openspec/changes/detail-header-row-from-record/specs/detail-page/spec.md#requirement-quick-actions-can-be-read-from-more-than-one-path
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-name-its-primary-action
+ * @spec openspec/specs/detail-page/spec.md#requirement-quick-actions-can-be-read-from-more-than-one-path
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

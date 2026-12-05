@@ -23,7 +23,7 @@ let pendingCounts = null
  * Null on a public or guest page (there it holds only the current app) or
  * when the page has none.
  *
- * @spec openspec/changes/navigation-apps-from-the-page/specs/lpvandaag-start-page/spec.md
+ * @spec openspec/specs/lpvandaag-start-page/spec.md
  * @return {object[]|null} The entries, or null.
  */
 export function pageNavigationEntries() {
@@ -44,7 +44,7 @@ export function pageNavigationEntries() {
  * The entries of Nextcloud's navigation, read once per page load: from the
  * page when it carries them, else from the OCS endpoint.
  *
- * @spec openspec/changes/navigation-apps-from-the-page/specs/lpvandaag-start-page/spec.md
+ * @spec openspec/specs/lpvandaag-start-page/spec.md
  * @param {object} axios The axios instance.
  * @return {Promise<object[]>} The raw entries; empty when the read fails.
  */

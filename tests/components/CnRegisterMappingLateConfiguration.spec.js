@@ -7,7 +7,7 @@
  * register's schemas must still be read, or every schema select stays empty
  * under "No schemas available in this register" (r31 DqBeheerinstellingen).
  *
- * @spec openspec/changes/register-mapping-late-configuration/specs/register-mapping/spec.md
+ * @spec openspec/specs/register-mapping/spec.md
  */
 jest.mock('@nextcloud/l10n', () => ({
 	translate: (app, text, params) => String(text).replace(/\{(\w+)\}/g, (_, k) => String((params || {})[k] ?? `{${k}}`)),

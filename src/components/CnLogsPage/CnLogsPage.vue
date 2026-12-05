@@ -447,7 +447,7 @@ export default {
 		 * last N days). The `filter` prop wins a collision. Store mode only.
 		 *
 		 * @type {Array<object>}
-		 * @spec openspec/changes/logs-page-filter-controls/specs/logs-page-filter-controls/spec.md#requirement-a-logs-page-draws-the-filter-controls-it-declares
+		 * @spec openspec/specs/logs-page-filter-controls/spec.md#requirement-a-logs-page-draws-the-filter-controls-it-declares
 		 */
 		filterControls: {
 			type: Array,
@@ -1107,7 +1107,7 @@ export default {
 		 *
 		 * @param {object} control The control.
 		 * @param {unknown} value The value; null clears.
-		 * @spec openspec/changes/logs-page-filter-controls/specs/logs-page-filter-controls/spec.md#requirement-a-filtered-log-view-is-a-link
+		 * @spec openspec/specs/logs-page-filter-controls/spec.md#requirement-a-filtered-log-view-is-a-link
 		 */
 		setControl(control, value) {
 			if (!this.$router || typeof this.$router.replace !== 'function') {

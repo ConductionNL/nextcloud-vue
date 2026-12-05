@@ -1045,7 +1045,7 @@ export default {
 		 * Whether this form queues its submission while offline: listed as an
 		 * offline form and writing to a register and schema.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
 		 * @return {boolean}
 		 */
 		offlineForm() {
@@ -1078,7 +1078,7 @@ export default {
 		 * Who the draft belongs to: `draftUserId`, else the signed-in user.
 		 *
 		 * @return {string} The user id, or '' when nobody is signed in.
-		 * @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
+		 * @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
 		 */
 		draftUserOwner() {
 			return resolveDraftUserId(this.draftUserId)
@@ -1090,7 +1090,7 @@ export default {
 		 * so it cannot be read as the server save that just failed.
 		 *
 		 * @return {string} The text, or '' before anything is typed.
-		 * @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
+		 * @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
 		 */
 		draftIndicatorLabel() {
 			return draftIndicatorText(this.draftState, this.draftSavedAt, Date.now(), { saveFailed: Boolean(this.lastError) })
@@ -2168,7 +2168,7 @@ export default {
 		 * offline form without a connection, queue it on the device. A send
 		 * that fails without any answer (status 0) counts as offline too.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
 		 * @return {Promise<boolean>} True when the submission was queued.
 		 */
 		async dispatchSubmit() {
@@ -2214,7 +2214,7 @@ export default {
 		 * register and schema: `create`, or `update` of the route's record in
 		 * edit mode.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
 		 * @return {Promise<void>}
 		 */
 		async queueSubmission() {

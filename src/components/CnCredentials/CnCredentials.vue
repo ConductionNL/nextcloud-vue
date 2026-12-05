@@ -446,7 +446,7 @@ export default {
 		/**
 		 * Reframed intro copy per scope. No em-dashes, sentences under 16 words.
 		 *
-		 * @spec openspec/changes/r4-object-lock-url-and-credentials-copy/specs/credentials-settings/spec.md
+		 * @spec openspec/specs/credentials-settings/spec.md
 		 * @return {string} Intro text.
 		 */
 		introText() {

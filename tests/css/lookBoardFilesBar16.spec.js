@@ -6,7 +6,7 @@
  * draws the buttons 16px over the table (r34: table y -7.2, the browser's own
  * gap is 8px). Read from the stylesheet.
  *
- * @spec openspec/changes/board-files-bar-16-above-list/specs/board-files-bar-16-above-list/spec.md
+ * @spec openspec/specs/board-files-bar-16-above-list/spec.md
  */
 const fs = require('fs')
 const path = require('path')

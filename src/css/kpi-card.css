@@ -453,7 +453,7 @@ a.cn-kpi-card--stacked:focus-visible {
    a cell it fits (`min-height: 100%`), so every tile that fits keeps its
    size; one that does not takes the height of its content, and the card-fit
    cell's `safe center` keeps its top in view.
-   @spec openspec/changes/board-stat-tile-grows/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-shows-all-its-lines */
+   @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-shows-all-its-lines */
 .cn-kpi-card--board.cn-kpi-card--stacked {
 	flex: 0 0 auto;
 	height: auto;
@@ -469,7 +469,7 @@ a.cn-kpi-card--stacked:focus-visible {
 /* The board sets a tile's label and caption at the font's normal line height
    (DqTermijnen: the label 17px from the tile's top); Nextcloud's 1.5 added
    2px of half-leading above the label and grew the tile.
-   @spec openspec/changes/board-stat-tile-inset/specs/board-stat-tile-inset/spec.md#requirement-a-board-stat-tiles-label-and-caption-are-set-at-the-normal-line-height */
+   @spec openspec/specs/board-stat-tile-inset/spec.md#requirement-a-board-stat-tiles-label-and-caption-are-set-at-the-normal-line-height */
 .cn-kpi-card--board.cn-kpi-card--stacked .cn-kpi-card__title,
 .cn-kpi-card--board.cn-kpi-card--stacked .cn-kpi-card__title-text,
 .cn-kpi-card--board.cn-kpi-card--stacked .cn-kpi-card__caption-line {
@@ -482,7 +482,7 @@ a.cn-kpi-card--stacked:focus-visible {
    where a second line would push the tile taller; this line has the width of
    the tile to itself. The clamp is safe here because the element is a plain
    span, not a flex row (compare the title note above).
-   @spec openspec/changes/dashboard-tile-text-fits/specs/dashboard-tile-text-fits/spec.md#requirement-a-kpi-tiles-caption-and-board-label-wrap-to-two-lines */
+   @spec openspec/specs/dashboard-tile-text-fits/spec.md#requirement-a-kpi-tiles-caption-and-board-label-wrap-to-two-lines */
 .cn-kpi-card--stacked .cn-kpi-card__caption-line {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
@@ -563,7 +563,7 @@ a.cn-kpi-card--board * {
    figure at the font's normal line height, 153px with a two-line caption where
    it drew 140. A theme sets the figure at line height 1 through an id
    selector (`#app-content-vue .cn-stat-widget__value`), hence `!important`.
-   @spec openspec/changes/board-kpi-badge-tile-size/specs/stat-tile-board-look/spec.md */
+   @spec openspec/specs/stat-tile-board-look/spec.md */
 .cn-kpi-card--board.cn-kpi-card--stacked:has(.cn-kpi-card__title--badge-end) {
 	--cn-kpi-stacked-padding: 20px 22px;
 	--cn-kpi-stacked-gap: 8px;
@@ -612,7 +612,7 @@ a.cn-kpi-card--board * {
 
 /* `content.iconPlacement: "top"` (LqTlVandaag, LqHrVandaag): the icon in a
    42px circle above the label, a 22px glyph, 10px over the label.
-   @spec openspec/changes/board-stat-tile-icon-top/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-circle-above-the-label */
+   @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-circle-above-the-label */
 .cn-kpi-card__badge--top {
 	width: 42px;
 	height: 42px;
@@ -628,7 +628,7 @@ a.cn-kpi-card--board * {
 /* `content.iconPlacement: "start"` (the LpDemo boards' counters): the icon in
    a 40px square with 8px corners left of the label and the number, 14px from
    them.
-   @spec openspec/changes/showcase-widget-looks/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-square-at-the-start */
+   @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-square-at-the-start */
 .cn-kpi-card--board:has(> .cn-kpi-card__badge--start) {
 	flex-direction: row;
 	align-items: center;

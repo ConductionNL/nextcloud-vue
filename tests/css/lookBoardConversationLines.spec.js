@@ -7,7 +7,7 @@
  * note 19.5 vs 15.6, so the bubbles stood 4.5 to 9px tall).
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-conversation-lines-as-drawn/specs/board-conversation-lines-as-drawn/spec.md#requirement-a-board-messages-subject-and-note-sit-at-the-normal-line-height
+ * @spec openspec/specs/board-conversation-lines-as-drawn/spec.md#requirement-a-board-messages-subject-and-note-sit-at-the-normal-line-height
  */
 const fs = require('fs')
 const path = require('path')

@@ -6,7 +6,7 @@
  * DqZaaktype history card lists what changed, not every time someone opened
  * the case type ("read").
  *
- * @spec openspec/changes/audit-trail-exclude-actions/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-events-by-action
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-events-by-action
  */
 
 const { flushPromises, mount } = require('@vue/test-utils')

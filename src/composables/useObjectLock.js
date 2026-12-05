@@ -62,7 +62,7 @@ export class PermissionError extends Error {
  *   acquire: () => Promise<void>,
  *   release: () => Promise<void>
  * }} Reactive lock state + actions.
- * @spec openspec/changes/r4-object-lock-url-and-credentials-copy/specs/object-lock/spec.md
+ * @spec openspec/specs/object-lock/spec.md
  */
 export function useObjectLock(objectStore, register, schema, id, options = {}) {
 	const autoRenew = options.autoRenew !== false
@@ -147,7 +147,7 @@ export function useObjectLock(objectStore, register, schema, id, options = {}) {
 	 * Without this a lock call would go out with `undefined` in the path, a
 	 * request OpenRegister can only answer with a 404.
 	 *
-	 * @spec openspec/changes/r4-object-lock-url-and-credentials-copy/specs/object-lock/spec.md
+	 * @spec openspec/specs/object-lock/spec.md
 	 * @return {boolean} True when a lock URL can be built.
 	 */
 	function hasTarget() {

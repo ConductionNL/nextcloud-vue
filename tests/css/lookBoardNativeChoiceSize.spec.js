@@ -8,7 +8,7 @@
  * NcCheckboxRadioSwitch input, which is hidden behind its icon, is left
  * alone. jsdom draws no layout, so the rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-native-choice-size/specs/board-native-choice-size/spec.md#requirement-a-native-radio-or-checkbox-is-18px-in-the-board-look
+ * @spec openspec/specs/board-native-choice-size/spec.md#requirement-a-native-radio-or-checkbox-is-18px-in-the-board-look
  */
 const fs = require('fs')
 const path = require('path')

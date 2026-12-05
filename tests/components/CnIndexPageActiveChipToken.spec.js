@@ -7,7 +7,7 @@
  * (assignee IS NULL, assignedGroup @myTeam) asked core/autocomplete for
  * "IS NULL" and "@myTeam", and cloud/groups for "@myTeam", on every load.
  *
- * @spec openspec/changes/filter-token-chip-words/specs/active-filter-line-board-look/spec.md#requirement-a-token-or-operator-filter-value-is-named-in-words
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-token-or-operator-filter-value-is-named-in-words
  */
 jest.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'pieter', isAdmin: false }) }))
 jest.mock('../../src/utils/userAutocomplete.js', () => ({

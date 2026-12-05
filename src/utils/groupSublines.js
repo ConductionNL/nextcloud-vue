@@ -13,7 +13,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @module utils/groupSublines
- * @spec openspec/changes/assign-team-option-subline/specs/assign-dialog/spec.md
+ * @spec openspec/specs/assign-dialog/spec.md
  */
 
 import axios from '@nextcloud/axios'
@@ -28,7 +28,7 @@ const descriptionCache = new Map()
  *
  * @param {string} query The search term.
  * @return {Promise<Record<string, number>>} Counts by group id.
- * @spec openspec/changes/assign-team-option-subline/specs/assign-dialog/spec.md
+ * @spec openspec/specs/assign-dialog/spec.md
  */
 async function memberCounts(query) {
 	try {
@@ -57,7 +57,7 @@ async function memberCounts(query) {
  *
  * @param {{register?: string, schema?: string, groupField?: string, textField?: string}|null} describe The source.
  * @return {Promise<{texts: Record<string, string>, ids: Set<string>}>} What the records say.
- * @spec openspec/changes/assign-team-option-subline/specs/assign-dialog/spec.md
+ * @spec openspec/specs/assign-dialog/spec.md
  */
 async function groupRecords(describe) {
 	if (!describe || !describe.register || !describe.schema) {
@@ -98,7 +98,7 @@ async function groupRecords(describe) {
  *
  * @param {object|null} describe Where the app keeps its groups' records.
  * @return {Promise<Set<string>>} The group ids.
- * @spec openspec/changes/assign-team-option-subline/specs/assign-dialog/spec.md
+ * @spec openspec/specs/assign-dialog/spec.md
  */
 export async function describedGroupIds(describe) {
 	return (await groupRecords(describe)).ids
@@ -112,7 +112,7 @@ export async function describedGroupIds(describe) {
  * @param {string} query The search the groups came from.
  * @param {object|null} [describe] Where the app keeps a group's description.
  * @return {Promise<Record<string, string>>} The line by group id ('' when nothing is known).
- * @spec openspec/changes/assign-team-option-subline/specs/assign-dialog/spec.md
+ * @spec openspec/specs/assign-dialog/spec.md
  */
 export async function groupSublines(ids, query, describe = null) {
 	if (!Array.isArray(ids) || ids.length === 0) {

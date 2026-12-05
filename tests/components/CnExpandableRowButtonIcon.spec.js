@@ -5,7 +5,7 @@
  * An expandable row's header button draws its `icon` (board PqPipelines:
  * Bewerken with the pencil).
  *
- * @spec openspec/changes/expandable-row-as-drawn/specs/expandable-row-as-drawn/spec.md
+ * @spec openspec/specs/expandable-row-as-drawn/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnExpandableRow from '../../src/components/CnExpandableRow/CnExpandableRow.vue'

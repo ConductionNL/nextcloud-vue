@@ -6,8 +6,8 @@
  * an app, list them, and mark one read when it is opened (`notificationsBadge`,
  * pipelinq My work REQ-MW-140).
  *
- * @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
- * @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-opening-a-notification-marks-it-read
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-opening-a-notification-marks-it-read
  */
 
 jest.mock('@nextcloud/axios', () => ({

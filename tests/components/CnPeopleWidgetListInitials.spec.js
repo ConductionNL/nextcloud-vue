@@ -5,7 +5,7 @@
  * A people list can start each row with an initials badge
  * (`layout: 'list'`, `listAvatar: 'initials'`).
  *
- * @spec openspec/changes/people-list-initials/specs/people-widget/spec.md#requirement-a-people-list-can-start-each-row-with-initials
+ * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-start-each-row-with-initials
  */
 import { mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'

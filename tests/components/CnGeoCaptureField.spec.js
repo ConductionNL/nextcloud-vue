@@ -5,7 +5,7 @@
  * CnGeoCaptureField: where something was recorded, from the device, with a
  * retry and an address by hand when the fix is rough or missing.
  *
- * @spec openspec/changes/checklist-run-location/specs/checklist-run-location/spec.md#requirement-a-field-captures-where-something-was-recorded
+ * @spec openspec/specs/checklist-run-location/spec.md#requirement-a-field-captures-where-something-was-recorded
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnGeoCaptureField from '../../src/components/CnGeoCaptureField/CnGeoCaptureField.vue'

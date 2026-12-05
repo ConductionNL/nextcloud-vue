@@ -6,7 +6,7 @@
  * row, as on a detail page (board DqCatalogus "Objecttype toevoegen", board
  * DqTermijnen "Kwartaalrapport downloaden"), and a click dispatches the action.
  *
- * @spec openspec/changes/dashboard-widget-header-actions/specs/dashboard-widget-header-actions/spec.md#requirement-a-dashboard-card-draws-its-widgets-header-actions
+ * @spec openspec/specs/dashboard-widget-header-actions/spec.md#requirement-a-dashboard-card-draws-its-widgets-header-actions
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

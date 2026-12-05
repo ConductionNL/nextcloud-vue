@@ -4,7 +4,7 @@
  *
  * `content.itemTitle` / `content.itemMeta`: item lines written from templates.
  *
- * @spec openspec/changes/nc-widget-item-templates/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
+ * @spec openspec/specs/nc-widget-item-templates/spec.md#requirement-a-nextcloud-widget-can-write-its-item-lines-from-templates
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

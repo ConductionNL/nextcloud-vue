@@ -8,7 +8,7 @@
  * marks who has not started yet with the weekday, and says so when no start
  * date field exists.
  *
- * @spec openspec/changes/people-new-colleagues/specs/people-widget/spec.md
+ * @spec openspec/specs/people-widget/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'

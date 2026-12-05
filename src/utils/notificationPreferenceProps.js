@@ -27,7 +27,7 @@
  *
  * Pure: no axios, no Vue, no store.
  *
- * @spec openspec/changes/notification-preferences-board-matrix/specs/notification-preferences-board-matrix/spec.md
+ * @spec openspec/specs/notification-preferences-board-matrix/spec.md
  */
 
 /** The column used when the platform answers without a channel axis. */
@@ -47,7 +47,7 @@ export const SOURCE_GROUP = 'group-default'
  *
  * @param {object} entry - One entry from the platform.
  * @return {string} The id.
- * @spec openspec/changes/notification-preferences-board-matrix/specs/notification-preferences-board-matrix/spec.md
+ * @spec openspec/specs/notification-preferences-board-matrix/spec.md
  */
 export function keyFor(entry) {
 	return `${String(entry?.schema ?? '')}-${String(entry?.notification ?? '')}`
@@ -62,7 +62,7 @@ export function keyFor(entry) {
  *   when the platform has no channel axis.
  *
  * @return {Array<object>} `{ id, label, configured, unconfiguredReason }`.
- * @spec openspec/changes/notification-preferences-board-matrix/specs/notification-preferences-board-matrix/spec.md
+ * @spec openspec/specs/notification-preferences-board-matrix/spec.md
  */
 export function channelsFrom({
 	channels = [],
@@ -149,7 +149,7 @@ function perChannel(channelIds, on) {
  * @param {Array<string>} [options.channelIds] - The columns, when the platform names its channels.
  *
  * @return {Array<object>} `{ id, label, group, groupLabel, appDefault, immediate }`.
- * @spec openspec/changes/notification-preferences-board-matrix/specs/notification-preferences-board-matrix/spec.md
+ * @spec openspec/specs/notification-preferences-board-matrix/spec.md
  */
 export function eventsFrom({ entries = [], label = (entry) => keyFor(entry), groupLabel = (title) => title, channelIds = [] } = {}) {
 	return entries.map((entry) => ({
@@ -208,7 +208,7 @@ function appDefaultPerChannel(entry, channelIds) {
  * @param {Array<string>} [options.channelIds] - The columns, one per channel, when the platform names them.
  *
  * @return {object} `{ groupValues, personalValues, forcedValues, refusals }`.
- * @spec openspec/changes/notification-preferences-board-matrix/specs/notification-preferences-board-matrix/spec.md
+ * @spec openspec/specs/notification-preferences-board-matrix/spec.md
  */
 export function valuesFrom({ entries = [], channelId = SINGLE_CHANNEL_ID, channelIds = [] } = {}) {
 	const groupValues = {}
@@ -263,7 +263,7 @@ export function valuesFrom({ entries = [], channelId = SINGLE_CHANNEL_ID, channe
  * @param {(id: string) => string} [options.channelLabel] - What to call a channel column.
  *
  * @return {object} The component's props.
- * @spec openspec/changes/notification-preferences-board-matrix/specs/notification-preferences-board-matrix/spec.md
+ * @spec openspec/specs/notification-preferences-board-matrix/spec.md
  */
 export function propsFor({
 	entries = [],
@@ -311,7 +311,7 @@ export function propsFor({
  * @return {?object} `{ schema, notification, enabled, scope, channels? }`, or null when
  *   the id is not one this screen made.
  *
- * @spec openspec/changes/notification-preferences-board-matrix/specs/notification-preferences-board-matrix/spec.md
+ * @spec openspec/specs/notification-preferences-board-matrix/spec.md
  */
 export function writeFor({ eventId, scope = '', value, channelId = SINGLE_CHANNEL_ID, current = null } = {}) {
 	const at = String(eventId ?? '').indexOf('-')

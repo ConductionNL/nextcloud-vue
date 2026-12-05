@@ -756,7 +756,7 @@ export default {
 		 *
 		 * @param {string} status The run status.
 		 * @return {string} A CnStatusBadge variant.
-		 * @spec openspec/changes/flow-runs-ruled-with-pills/specs/cn-flow-runs-widget/spec.md
+		 * @spec openspec/specs/cn-flow-runs-widget/spec.md
 		 */
 		statusVariant(status) {
 			if (status === 'completed') {

@@ -6,7 +6,7 @@
  * registerNcDashboardWidgets (dossiq's six views/widgets/* and their
  * per-widget entry scripts).
  *
- * @spec openspec/changes/nc-dashboard-widgets/specs/nc-dashboard-widgets/spec.md#requirement-dashboard-widgets-are-configuration
+ * @spec openspec/specs/nc-dashboard-widgets/spec.md#requirement-dashboard-widgets-are-configuration
  */
 import axios from '@nextcloud/axios'
 import { translate } from '@nextcloud/l10n'

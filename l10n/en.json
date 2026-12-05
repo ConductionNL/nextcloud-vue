@@ -3172,7 +3172,11 @@
     "Clear {condition}": "Clear {condition}",
     "Clear condition": "Clear condition",
     "is empty": "is empty",
-    "is not empty": "is not empty"
+    "is not empty": "is not empty",
+    "Code for this part cannot run here.": "Code for this part cannot run here.",
+    "This part stopped because it tried to open another page.": "This part stopped because it tried to open another page.",
+    "Custom code": "Custom code",
+    "You cannot change this record.": "You cannot change this record."
   },
   "plurals": {
     "{count} member": [

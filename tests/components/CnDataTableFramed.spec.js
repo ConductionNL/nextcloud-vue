@@ -8,7 +8,7 @@
  * outer cell insets and 12px row padding, a rule under the head and under
  * every row but the last. Dossiq's card tables have no frame, so it is an opt-in.
  *
- * @spec openspec/changes/data-table-framed/specs/data-table-framed/spec.md#requirement-a-data-table-in-a-card-can-be-framed
+ * @spec openspec/specs/data-table-framed/spec.md#requirement-a-data-table-in-a-card-can-be-framed
  */
 const { shallowMount } = require('@vue/test-utils')
 const fs = require('fs')

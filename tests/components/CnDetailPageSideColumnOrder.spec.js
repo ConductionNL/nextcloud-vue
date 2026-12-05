@@ -6,7 +6,7 @@
  * last; `sideColumnOrder: 'declared'` keeps the order of `sideColumn`, for a
  * board that draws History on top (PqMailinglijst).
  *
- * @spec openspec/changes/detail-side-column-order/specs/detail-page/spec.md#requirement-a-detail-page-can-keep-its-side-column-in-the-declared-order
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-keep-its-side-column-in-the-declared-order
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

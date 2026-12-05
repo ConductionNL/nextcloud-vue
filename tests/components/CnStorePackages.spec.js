@@ -4,7 +4,7 @@
  *
  * The shipped packages under the board look (board DqMarktplaats).
  *
- * @spec openspec/changes/store-shipped-packages/specs/store-shipped-packages/spec.md
+ * @spec openspec/specs/store-shipped-packages/spec.md
  */
 
 import { mount } from '@vue/test-utils'

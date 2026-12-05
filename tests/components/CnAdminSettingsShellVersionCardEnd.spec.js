@@ -6,7 +6,7 @@
  * board that starts with the app's own card (DcBeheer) can be drawn
  * (screens-admin-settings-version-card-end).
  *
- * @spec openspec/changes/screens-admin-settings-version-card-end/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))

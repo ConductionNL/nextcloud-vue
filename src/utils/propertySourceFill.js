@@ -6,7 +6,7 @@
  * (`x-openregister-property-source`): read a value from a resolved answer,
  * test emptiness, and split a fill into "write now" and "ask first".
  *
- * @spec openspec/changes/form-field-property-source/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-form-field-property-source/tasks.md#task-3
  */
 
 /**

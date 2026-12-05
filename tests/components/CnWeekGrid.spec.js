@@ -5,8 +5,8 @@
  * CnWeekGrid: day columns, slot rows, entries in their cell, change pills,
  * today, the empty week, links and buttons, and week navigation.
  *
- * @spec openspec/changes/week-grid/specs/week-grid/spec.md#requirement-a-week-grid-draws-days-as-columns-and-slots-as-rows
- * @spec openspec/changes/week-grid/specs/week-grid/spec.md#requirement-the-week-grid-navigates-by-week
+ * @spec openspec/specs/week-grid/spec.md#requirement-a-week-grid-draws-days-as-columns-and-slots-as-rows
+ * @spec openspec/specs/week-grid/spec.md#requirement-the-week-grid-navigates-by-week
  */
 
 import { mount } from '@vue/test-utils'

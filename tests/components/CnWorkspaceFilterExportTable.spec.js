@@ -8,7 +8,7 @@
  * that `exportId` for its rows as CSV (`cn:widget:export`), the same request
  * a page header Download makes.
  *
- * @spec openspec/changes/workspace-filter-export-table/specs/workspace-filter-export-table/spec.md#requirement-a-workspace-filter-input-can-export-the-table-it-loads
+ * @spec openspec/specs/workspace-filter-export-table/spec.md#requirement-a-workspace-filter-input-can-export-the-table-it-loads
  */
 
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))

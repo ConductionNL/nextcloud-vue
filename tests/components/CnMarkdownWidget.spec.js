@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/widget-registry-public-flag/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-12-05-widget-registry-public-flag/tasks.md#task-4
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnMarkdownWidget from '../../src/components/CnMarkdownWidget/CnMarkdownWidget.vue'

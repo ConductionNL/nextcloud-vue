@@ -7,7 +7,7 @@
  * generic "Invalid format." — so an app's create form keeps the words its own
  * form used.
  *
- * @spec openspec/changes/form-pattern-message/specs/form-dialog/spec.md#requirement-a-field-names-what-a-wrong-value-is
+ * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-names-what-a-wrong-value-is
  */
 import { mount } from '@vue/test-utils'
 import CnFormDialog from '@/components/CnFormDialog/CnFormDialog.vue'

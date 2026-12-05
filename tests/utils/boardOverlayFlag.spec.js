@@ -6,7 +6,7 @@
  * instead of a `body:has()` rule, which restyled the whole page on every
  * DOM insert.
  *
- * @spec openspec/changes/board-overlay-flag/specs/library-stylesheet/spec.md#requirement-teleported-overlays-follow-the-board-look-without-a-body-has-rule
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-teleported-overlays-follow-the-board-look-without-a-body-has-rule
  */
 import { readFileSync } from 'fs'
 import { resolve } from 'path'

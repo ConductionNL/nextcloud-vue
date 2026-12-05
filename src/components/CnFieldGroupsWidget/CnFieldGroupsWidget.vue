@@ -53,7 +53,7 @@ import CnFieldListWidget from '../CnFieldListWidget/CnFieldListWidget.vue'
  * a field list does: one PATCH of its own field after re-reading the stored
  * value, the server's refusal shown in its words.
  *
- * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-several-list-fields-share-one-card-and-one-add-menu
+ * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-several-list-fields-share-one-card-and-one-add-menu
  */
 export default {
 	name: 'CnFieldGroupsWidget',

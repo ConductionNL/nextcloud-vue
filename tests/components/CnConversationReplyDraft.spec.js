@@ -4,7 +4,7 @@
  *
  * A reply saved as a draft comes back (DqZaakContact "Opslaan als concept").
  *
- * @spec openspec/changes/conversation-reply-draft/specs/conversation-reply-draft/spec.md
+ * @spec openspec/specs/conversation-reply-draft/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnConversationWidget from '../../src/components/CnConversationThread/CnConversationWidget.vue'

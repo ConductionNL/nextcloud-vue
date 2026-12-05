@@ -8,7 +8,7 @@
  * whose row is 22px tall, 6px under it, and 2px between the rows of a group.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-saved-views-panel-rhythm/specs/board-saved-views-panel-rhythm/spec.md
+ * @spec openspec/specs/board-saved-views-panel-rhythm/spec.md
  */
 const fs = require('fs')
 const path = require('path')

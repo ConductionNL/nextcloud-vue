@@ -64,7 +64,7 @@ import { appTileColourValue } from '../../utils/appTilePalette.js'
  * The icon is the app's own SVG used as a mask over white, so any
  * navigation icon draws as a crisp white glyph at any size.
  *
- * @spec openspec/changes/app-tile/specs/app-tile/spec.md
+ * @spec openspec/specs/app-tile/spec.md
  */
 export default {
 	name: 'CnAppTile',

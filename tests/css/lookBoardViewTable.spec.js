@@ -10,7 +10,7 @@
  * the body's 15px/1.5 drew PqService "Opbouw in stappen" 15/500 on grey,
  * 58.5px high (COMPDIFF pl6). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-view-table-head/specs/board-view-table-head/spec.md#requirement-a-board-view-table-is-the-boards-card-table
+ * @spec openspec/specs/board-view-table-head/spec.md#requirement-a-board-view-table-is-the-boards-card-table
  */
 const fs = require('fs')
 const path = require('path')

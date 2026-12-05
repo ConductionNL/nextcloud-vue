@@ -6,8 +6,8 @@
  * (`values.mode: "array"`, dossiq's `case.properties`): the form shows what
  * the record answered, and saving keeps what the person did not change.
  *
- * @spec openspec/changes/dynamic-answers-on-edit/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
- * @spec openspec/changes/dynamic-answers-on-edit/specs/dynamic-answers-on-edit/spec.md#requirement-saving-an-edit-keeps-what-was-not-changed
+ * @spec openspec/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
+ * @spec openspec/specs/dynamic-answers-on-edit/spec.md#requirement-saving-an-edit-keeps-what-was-not-changed
  */
 
 import { mount } from '@vue/test-utils'

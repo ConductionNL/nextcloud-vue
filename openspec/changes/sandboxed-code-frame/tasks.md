@@ -8,6 +8,7 @@
 
 ### Task 1: Manifest keys and refusals
 - **spec_ref**: `openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-manifest-declares-code-and-expressions-in-typed-keys`
+  > DECISION 5 Dec (hermiq): the maker-code widget key is `code-frame`, not `code`: `code` already names the QR / barcode widget (scan-and-generate-codes, in libraryWidgetKeys), and #2952's refusal would have rejected a QR widget without a code block. Schema 2.236.0; design and spec amended; a guard test keeps widgetKey `code` valid without a block.
   > 5 Dec, hermiq (overflow), partial: the code half is built: `$defs.codeBlock` (`html`, `css`, `js`, `inputs` of object/rows/route/user, no other key), `config.code` and the widget `code` block (schema 2.234.0, hash recorded), and the D1 refusals in `validateManifestV2` (code on a non-custom page, code beside `component`, a code block on another widget key, a `code` widget without `id` or without its block), each naming the page or widget; tests/utils/validateManifestCode.spec.js 6 green, mutation red. Expression half (same run, schema 2.235.0): `$defs.expressionCondition` taken by a form field's `visibleWhen` only (every other `visibleWhen` still refuses `expression`), a form field's `expressionDefault`, and a text check on `columns[].expression` in `validateManifestV2`.
 - **files**: `src/schemas/app-manifest-v2.schema.json`, `src/utils/validateManifest.js`, `tests/utils/validateManifestCode.spec.js`
 - **acceptance_criteria**:
@@ -37,8 +38,10 @@
   - No resolver, no user, or a cross-origin URL renders the placeholder and no iframe
   - A second `load` removes the frame and shows the stopped sentence; inputs are posted as JSON copies without any token
   - Verify: jest; `npm run check:a11y`; `npm run check:public-safe` still passes
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq (overflow): `CnCodeFrame` (iframe `sandbox="allow-scripts"`, no `allow`, `referrerpolicy="no-referrer"`, a title; placeholder without resolver, user or same-origin http(s) URL; second `load` stops, removes and explains; inputs posted as JSON copies of the declared names only; every message through `checkCodeFrameMessage`, a named origin removes the frame; checked requests emitted as `request`). `CnAppRoot.codeFrameUrl` provided as `cnCodeFrameUrl`. Exported from both barrels; docs page cn-code-frame.md; nl strings.
+- [x] Test
+  tests/components/CnCodeFrame.spec.js 6 green; tests/a11y/CnCodeFrame.a11y.spec.js 2 green (frame, placeholder, stopped note); `check:public-safe` OK; `check:docs` and `check:jsdoc` green (CnCodeFrame 10/10); partial regenerated. Mutation: ignoring the second load reddens the stop test (seen).
 
 ### Task 4: `navigate`, `notice` and `setField`
 - **spec_ref**: `openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-frame-asks-the-page-decides`
@@ -47,14 +50,16 @@
   - `navigate` pushes only a manifest page id with its own params; `notice` is plain text, capped and rate-limited
   - `setField` writes the shown record through `saveObject`, refuses a `readOnly` or unknown property, and a 403 shows "You cannot change this record."
   - Verify: jest with a stubbed store; mutation check: taking the record id from the message reddens the IDOR test
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq (overflow): `src/codeFrame/requests.js` `createCodeFrameRequestHandler` (navigate to a manifest page id with only its own string params; notice plain text cut at 200, once per 2 s per frame; setField only with the `object` input, for a schema property that is not readOnly and of the right type, writing the page's record through `saveObject`, one at a time; a refusal toasts "You cannot change this record."); CnCodeFrame wires it (`object`, `schema`, `saveObject` props; `cnManifest` inject; `$router`).
+- [x] Test
+  tests/codeFrame/requests.spec.js 8 green and tests/components/CnCodeFrameRequests.spec.js 2 green. Mutation: taking the record id from the message reddens the IDOR test (seen).
 
 ### Task 5: Code pages and code widgets
 - **spec_ref**: `openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-a-code-page-or-code-widget-renders-in-a-fixed-sandbox`
 - **files**: `src/components/CnPageRenderer/CnPageRenderer.vue`, `src/components/CnWidgetGrid/builtInWidgets.js`, `src/utils/libraryWidgetKeys.js`, `tests/components/CnPageRendererCode.spec.js`
 - **acceptance_criteria**:
-  - A custom page with `config.code` and a `code` widget mount `CnCodeFrame` with the declared inputs
+  - A custom page with `config.code` and a `code-frame` widget mount `CnCodeFrame` with the declared inputs
   - `tests/utils/libraryWidgetKeys.spec.js` stays green with the new key
   - Verify: jest
 - [ ] Implement

@@ -5,7 +5,7 @@
  * An index page whose tabs grow after its first count (dossiq Cases: the
  * case-type tabs arrive with their options) asks only for the new tabs.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
 import { countAskingOnlyNew } from '../../src/utils/countAskingOnlyNew.js'
 

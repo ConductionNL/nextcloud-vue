@@ -6,8 +6,8 @@
  * app for the price for its quantity, the unit and the VAT rate; a quantity
  * change asks again; a price the user typed is kept.
  *
- * @spec openspec/changes/child-records-resolve/tasks.md#task-1
- * @spec openspec/changes/child-records-resolve/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-child-records-resolve/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-child-records-resolve/tasks.md#task-2
  */
 import axios from '@nextcloud/axios'
 import { shallowMount } from '@vue/test-utils'

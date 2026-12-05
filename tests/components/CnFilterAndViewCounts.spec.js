@@ -4,7 +4,7 @@
  *
  * Counts on CnQuickFilterBar chips and CnSavedViewsControl entries.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
 
 jest.mock('@nextcloud/l10n', () => ({

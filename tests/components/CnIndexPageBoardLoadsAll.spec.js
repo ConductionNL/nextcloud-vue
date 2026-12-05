@@ -7,7 +7,7 @@
  * "Load more" instead of replacing the page, counts what it holds of what
  * matches, and hands the table its own page size back on leaving the board.
  *
- * @spec openspec/changes/board-loads-every-row/specs/board-view/spec.md#requirement-the-index-board-shows-every-matching-row
+ * @spec openspec/specs/board-view/spec.md#requirement-the-index-board-shows-every-matching-row
  */
 
 // `mock`-prefixed so jest.mock()'s hoisted factory may reference it; reactive

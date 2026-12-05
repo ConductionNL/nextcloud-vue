@@ -64,7 +64,7 @@
    least 260px wide on its own, so in pipelinq's 234px "Nieuw contactmoment"
    card at 1100 wide the channel and client selects ran 40px past the card's
    edge. The client picker (CnResourceSelect) is an NcSelect too.
-   @spec openspec/changes/interaction-form-fits-and-reads-dutch/specs/interaction-form-widget/spec.md#requirement-the-interaction-form-fits-its-card-and-reads-in-the-readers-language */
+   @spec openspec/specs/interaction-form-widget/spec.md#requirement-the-interaction-form-fits-its-card-and-reads-in-the-readers-language */
 .cn-form-widget .v-select.select {
 	min-width: 0;
 	width: 100%;

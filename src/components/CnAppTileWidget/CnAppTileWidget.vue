@@ -55,7 +55,7 @@ import { navigationApps, notificationCountsByApp } from '../../utils/nextcloudAp
  * - `status`: `"down"` draws the outage dot in place of the count; the host
  *   sets it from its availability check.
  *
- * @spec openspec/changes/app-tile/specs/app-tile/spec.md
+ * @spec openspec/specs/app-tile/spec.md
  */
 export default {
 	name: 'CnAppTileWidget',

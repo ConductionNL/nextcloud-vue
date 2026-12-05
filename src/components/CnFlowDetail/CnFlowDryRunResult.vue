@@ -124,7 +124,7 @@ import { CnStatusBadge } from '../CnStatusBadge/index.js'
  * zaak"). Nothing was changed or sent, and the panel says so. With `card` it
  * is the test run card of board OrFlowTestrunKaart: the same answer as a table.
  *
- * @spec openspec/changes/flow-test-with-a-record/specs/flow-test-with-a-record/spec.md#requirement-the-result-shows-each-step-beside-the-canvas
+ * @spec openspec/specs/flow-test-with-a-record/spec.md#requirement-the-result-shows-each-step-beside-the-canvas
  */
 export default {
 	name: 'CnFlowDryRunResult',

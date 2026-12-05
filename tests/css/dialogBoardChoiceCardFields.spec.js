@@ -6,7 +6,7 @@
  * the labels on the normal line (DqVolgendeStap "Opschorten", r31: 11.6px low).
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-choice-card-fields-under-the-text/specs/dialog/spec.md
+ * @spec openspec/specs/dialog/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -6,7 +6,7 @@
  * dialogs, and its My views menu entry shows the icon, the description as
  * its tooltip and the number of objects it matches (Ruben, 23 Oct).
  *
- * @spec openspec/changes/saved-view-icon-description-count/specs/saved-view-icon-description-count/spec.md
+ * @spec openspec/specs/saved-view-icon-description-count/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

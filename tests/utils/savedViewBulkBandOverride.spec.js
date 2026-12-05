@@ -6,7 +6,7 @@
  * DqAanMijToegewezen are views of a case list that draws the band before a
  * selection, and their boards draw none until rows are selected.
  *
- * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
+ * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
  */
 import Ajv from 'ajv'
 import schema from '../../src/schemas/app-manifest-v2.schema.json'

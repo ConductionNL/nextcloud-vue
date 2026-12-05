@@ -341,7 +341,7 @@ import {
  * @param {object} event The event.
  * @param {object} channel The channel.
  * @return {boolean} The default.
- * @spec openspec/changes/notification-matrix-default-per-channel/specs/notification-matrix/spec.md
+ * @spec openspec/specs/notification-matrix/spec.md
  */
 function appDefaultFor(event, channel) {
 	const value = event?.appDefault
@@ -480,7 +480,7 @@ export default {
 		 * Whether the matrix draws the board's grid.
 		 *
 		 * @return {boolean} True in the board look.
-		 * @spec openspec/changes/notification-matrix-board-grid/specs/notification-matrix/spec.md
+		 * @spec openspec/specs/notification-matrix/spec.md
 		 */
 		isBoardLook() {
 			return normalizeLook(this.cnLook) === 'board'

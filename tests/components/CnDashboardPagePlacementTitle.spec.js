@@ -6,7 +6,7 @@
  * in-call cards for the call while the page's own layout keeps the widget's
  * dashboard title.
  *
- * @spec openspec/changes/dashboard-placement-title/specs/dashboard-placement-title/spec.md#requirement-a-layout-placement-can-title-its-card
+ * @spec openspec/specs/dashboard-placement-title/spec.md#requirement-a-layout-placement-can-title-its-card
  */
 import { mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'

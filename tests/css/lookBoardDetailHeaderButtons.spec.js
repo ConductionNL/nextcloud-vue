@@ -34,7 +34,7 @@ describe('look-board-detail.css: header buttons', () => {
 	 * look-board.css spaces every header button row by 10px (DqZaak draws 10px
 	 * between Bericht, Document, ...). A gap here would outrank it.
 	 *
-	 * @spec openspec/changes/board-detail-header-actions-gap/specs/board-detail-header-actions-gap/spec.md#requirement-the-detail-header-buttons-are-10px-apart
+	 * @spec openspec/specs/board-detail-header-actions-gap/spec.md#requirement-the-detail-header-buttons-are-10px-apart
 	 */
 	it('leaves the row gap to the shared 10px header rule', () => {
 		expect(rulesEndingWith('.cn-detail-page__header-actions')).not.toMatch(/(^|[;\s])gap:/)

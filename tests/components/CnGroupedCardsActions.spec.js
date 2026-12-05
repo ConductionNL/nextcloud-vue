@@ -6,7 +6,7 @@
  * above the phases: "Bekijken als flow" and "Taak toevoegen". A grouped-cards
  * widget's `actions` draws that row, also while it has no groups yet.
  *
- * @spec openspec/changes/grouped-cards-actions/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-widget-can-carry-a-row-of-actions-above-its-groups
+ * @spec openspec/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-widget-can-carry-a-row-of-actions-above-its-groups
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

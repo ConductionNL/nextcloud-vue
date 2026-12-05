@@ -5,8 +5,8 @@
  * CnKbSearchWidget suggests on every subject of a record, merged one subject at
  * a time, and again when a subject changes.
  *
- * @spec openspec/changes/kb-suggest-on-subjects/specs/kb-search-suggestions/spec.md#requirement-suggestions-can-come-from-several-subjects
- * @spec openspec/changes/kb-suggest-on-subjects/specs/kb-search-suggestions/spec.md#requirement-suggestions-follow-the-records-subjects
+ * @spec openspec/specs/kb-search-suggestions/spec.md#requirement-suggestions-can-come-from-several-subjects
+ * @spec openspec/specs/kb-search-suggestions/spec.md#requirement-suggestions-follow-the-records-subjects
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { ref } from 'vue'

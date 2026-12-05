@@ -912,7 +912,7 @@ export default {
 		 * The path's links before the flow: the declared trail, else the one
 		 * list link.
 		 *
-		 * @spec openspec/changes/flow-board-trail/specs/flow-board/spec.md#requirement-the-flow-board-path-names-every-level-and-carries-the-pill
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-path-names-every-level-and-carries-the-pill
 		 * @return {Array<{label: string, href: string, path: string}>} The crumbs.
 		 */
 		trailCrumbs() {
@@ -928,7 +928,7 @@ export default {
 		/**
 		 * The notice with `{name}` filled with the flow's name.
 		 *
-		 * @spec openspec/changes/flow-board-trail/specs/flow-board/spec.md#requirement-the-flow-board-notice-can-name-the-flow
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-notice-can-name-the-flow
 		 * @return {string} The notice text.
 		 */
 		noticeText() {
@@ -1046,7 +1046,7 @@ export default {
 		 * app's display name (its id when Nextcloud names none), the app that
 		 * owns this flow first.
 		 *
-		 * @spec openspec/changes/flow-board-palette-groups/specs/flow-board/spec.md#requirement-a-flow-page-can-curate-its-palette
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-curate-its-palette
 		 * @return {Array<{app: string, name: string, entries: Array<object>}>} The groups.
 		 */
 		paletteSections() {
@@ -1146,7 +1146,7 @@ export default {
 		 * textarea or an object value a text area; the rest a text field.
 		 * Every other setting stays behind Edit step.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @return {Array<object>} The fields.
 		 */
 		stepFields() {
@@ -1192,7 +1192,7 @@ export default {
 		 * ("Ja", "Nee"), else by the exit it leaves by (its label, else its id
 		 * with a capital), else "Next", with the step it leads to.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @return {Array<{id: string, label: string, target: string}>} The outcomes.
 		 */
 		stepOutcomes() {
@@ -1394,7 +1394,7 @@ export default {
 		 * Load the choices of the selected step's select fields that name a
 		 * url (`optionsFrom`), once per url. A row's `key` stays on its option.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @return {Promise<void>}
 		 */
 		async loadStepOptions() {
@@ -1466,7 +1466,7 @@ export default {
 		/**
 		 * Write one setting of the selected step, as one undoable edit.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @param {object} field A step field.
 		 * @param {string|boolean|object} value The new value.
 		 * @return {void}
@@ -1484,7 +1484,7 @@ export default {
 		 * type when it gives one, in the palette group's tone (the app that owns
 		 * the flow in the primary tone); "Start" on a start step.
 		 *
-		 * @spec openspec/changes/flow-board-node-card/specs/flow-board/spec.md#requirement-a-flow-step-on-the-board-canvas-is-a-card-with-its-app-pill
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-step-on-the-board-canvas-is-a-card-with-its-app-pill
 		 * @param {object} node A flow node.
 		 * @return {{label: string, variant: string}} The pill.
 		 */
@@ -1554,7 +1554,7 @@ export default {
 		 * per-step result shows beside the canvas.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/flow-test-with-a-record/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
+		 * @spec openspec/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
 		 */
 		async runTest() {
 			const subject = this.testRunSubject()

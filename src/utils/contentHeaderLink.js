@@ -79,7 +79,7 @@ export function widgetHeaderLink(widget) {
  * `router-link` (only when a router is mounted), an `href` a plain anchor.
  * An empty tag means there is nothing usable to draw.
  *
- * @spec openspec/changes/header-link-switches-tab/specs/header-link/spec.md#requirement-a-header-link-can-open-another-tab-of-the-page
+ * @spec openspec/specs/header-link/spec.md#requirement-a-header-link-can-open-another-tab-of-the-page
  * @param {object|null|undefined} link A link `{ label, tab?, route?, params?, query?, href? }`.
  * @param {boolean} hasRouter Whether a router is mounted.
  * @return {{tag: string, attrs: object}}
@@ -117,7 +117,7 @@ export function headerLinkTarget(link, hasRouter) {
  * @param {object|null|undefined} link A link `{ label, route?, params?, query?, href? }`.
  * @param {{objectId?: (string|number), object?: object}} ctx The record.
  * @return {object|null} The link with its tokens resolved, or null.
- * @spec openspec/changes/header-link-param-tokens/specs/header-link-param-tokens/spec.md#requirement-a-header-links-route-params-read-the-record
+ * @spec openspec/specs/header-link-param-tokens/spec.md#requirement-a-header-links-route-params-read-the-record
  */
 export function resolveHeaderLink(link, ctx) {
 	if (!link || typeof link !== 'object') {

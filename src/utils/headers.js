@@ -153,7 +153,7 @@ export function capitalize(str) {
  * that start with `_` keep their JSON form (`_order`). Skips
  * null/undefined/empty values.
  *
- * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-a-filter-operator-is-serialised-in-bracket-form
+ * @spec openspec/specs/link-cards-page/spec.md#requirement-a-filter-operator-is-serialised-in-bracket-form
  *
  * @param {object} params Key-value pairs for query parameters
  * @return {string} Query string including leading '?' or empty string

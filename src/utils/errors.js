@@ -56,7 +56,7 @@ function extractValidationMessage(errors) {
  *
  * @param {object|string|null} body The parsed response body
  * @return {string|null} The sentence, or null
- * @spec openspec/changes/conflict-shows-server-reason/specs/api-errors/spec.md
+ * @spec openspec/specs/api-errors/spec.md
  */
 function serverReason(body) {
 	const candidates = typeof body === 'string'

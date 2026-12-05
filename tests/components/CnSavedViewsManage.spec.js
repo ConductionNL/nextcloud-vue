@@ -5,7 +5,7 @@
  * Saved views: the Save view name, one manage menu per view, the edit
  * dialog, and default views an app ships through its manifest.
  *
- * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-2
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

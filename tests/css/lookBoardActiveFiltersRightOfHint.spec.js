@@ -5,7 +5,7 @@
  * DqWerkbord draws the board view's hint on the left and the active filters at
  * the right of the same line. jsdom draws no layout, so the rule is read as text.
  *
- * @spec openspec/changes/board-active-filters-right-of-hint/specs/board-active-filters-right-of-hint/spec.md#requirement-the-active-filters-sit-at-the-right-of-the-board-views-hint
+ * @spec openspec/specs/board-active-filters-right-of-hint/spec.md#requirement-the-active-filters-sit-at-the-right-of-the-board-views-hint
  */
 const fs = require('fs')
 const path = require('path')

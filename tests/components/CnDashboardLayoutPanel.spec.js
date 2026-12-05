@@ -7,7 +7,7 @@
  * reorders them, saves, or goes back to the default. The result is stored per
  * user, hidden sections are not drawn, and the page keeps its shape.
  *
- * @spec openspec/changes/dashboard-layout-panel/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
  */
 
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })

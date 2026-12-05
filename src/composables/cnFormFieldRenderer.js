@@ -185,7 +185,7 @@ function locationValue(field, value, values) {
  * @param {object} field The location field.
  * @param {object|null} place The captured place.
  * @return {object} Field key to value.
- * @spec openspec/changes/form-device-fields/specs/form-device-fields/spec.md#requirement-a-form-can-ask-for-a-signature-a-spoken-note-and-a-position
+ * @spec openspec/specs/form-device-fields/spec.md#requirement-a-form-can-ask-for-a-signature-a-spoken-note-and-a-position
  */
 export function locationWrites(field, place) {
 	if (!field.latField || !field.lngField) {

@@ -6,7 +6,7 @@
  * "Versie 4 gepubliceerd" and "Versie 5 concept" where the label was the
  * state alone.
  *
- * @spec openspec/changes/detail-pill-label-tokens/specs/detail-page/spec.md#requirement-a-header-pill-label-can-name-the-records-fields
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-header-pill-label-can-name-the-records-fields
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

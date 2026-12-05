@@ -6,7 +6,7 @@
  * instead of one aggregation request each, and fall back to their own read
  * when the batch fails.
  *
- * @spec openspec/changes/stat-tile-counts-in-one-request/specs/stat-widget/spec.md#requirement-stat-tile-counts-that-load-together-go-out-as-one-request
+ * @spec openspec/specs/stat-widget/spec.md#requirement-stat-tile-counts-that-load-together-go-out-as-one-request
  */
 
 jest.mock('@nextcloud/axios', () => ({

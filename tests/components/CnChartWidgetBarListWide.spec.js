@@ -7,7 +7,7 @@
  * (DqTermijnen "Op tijd beslist per zaaktype"). The default bar list
  * (DqDashboard "Zaken per status") is untouched.
  *
- * @spec openspec/changes/chart-bar-list-wide/specs/chart-bar-list-wide/spec.md
+ * @spec openspec/specs/chart-bar-list-wide/spec.md
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

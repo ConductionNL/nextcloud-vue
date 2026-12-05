@@ -174,7 +174,7 @@
    as a 34px tinted pill with a 3px margin, which outranked a single class and
    turned each title into a blue block (DqZakenKaart rows 111px against 89).
    Three classes outrank it, and the box properties it sets are reset.
-   @spec openspec/changes/map-list-title-button/specs/map-list-title-button/spec.md#requirement-a-map-list-title-reads-as-text-not-as-a-button */
+   @spec openspec/specs/map-list-title-button/spec.md#requirement-a-map-list-title-reads-as-text-not-as-a-button */
 .cn-index-page__map-list .cn-index-page__map-item .cn-index-page__map-title {
 	width: auto;
 	height: auto;

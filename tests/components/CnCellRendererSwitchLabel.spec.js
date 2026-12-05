@@ -6,7 +6,7 @@
  * text has no name for a screen reader, so `widgetProps.ariaLabel` (a string
  * or a function of the row) names it, read out and not shown.
  *
- * @spec openspec/changes/switch-cell-row-label/specs/switch-cell-row-label/spec.md#requirement-a-switch-cell-can-be-named-per-row-without-showing-the-name
+ * @spec openspec/specs/switch-cell-row-label/spec.md#requirement-a-switch-cell-can-be-named-per-row-without-showing-the-name
  */
 import { mount } from '@vue/test-utils'
 

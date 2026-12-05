@@ -9,7 +9,7 @@
  * "Zaken per status" and "Zaken per type" level under the taller of the two
  * cards above). A packing grid let each rise under the shorter column.
  *
- * @spec openspec/changes/dashboard-clear-row/specs/dashboard-grid/spec.md
+ * @spec openspec/specs/dashboard-grid/spec.md
  */
 import { planClearRows } from '../../src/utils/gridStack.js'
 

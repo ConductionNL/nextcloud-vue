@@ -5,7 +5,7 @@
  * In the board look a toned tag takes the theme's status badge ground and ink
  * first. Read as text: jsdom resolves no custom properties.
  *
- * @spec openspec/changes/board-tag-tones/specs/board-tag-tones/spec.md
+ * @spec openspec/specs/board-tag-tones/spec.md
  */
 const fs = require('fs')
 const path = require('path')

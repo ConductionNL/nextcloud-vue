@@ -345,6 +345,193 @@ CnDashboardGrid SHALL rely on GridStack's built-in accessibility model for drag-
 
 ---
 
+### Requirement: The cards are drawn at their places on load
+
+CnDashboardGrid SHALL build its GridStack grid with the move animation off and SHALL turn the animation on only after the cards have been drawn at their places (two animation frames later). A card SHALL NOT be drawn at the grid's top-left corner and slide to its place on load. Moves after that (a drag, a resize, a card that grows) SHALL animate as before.
+
+#### Scenario: dossiq Dashboard on load
+
+- **GIVEN** a dashboard of eleven cards in a twelve-column grid
+- **WHEN** the page loads
+- **THEN** each card is first drawn at its own column and row
+- **AND** no card slides in from the grid's top-left corner
+
+### Requirement: A size-to-content cell starts at its remembered height
+
+With `heightMemoryKey` set and the grid not in edit mode, CnDashboardGrid SHALL remember the height each size-to-content cell settled at (in the browser, under that key, with the row split and the viewport width in 100px steps) and SHALL start each such cell at its remembered height on the next mount, holding that height as the cell's minimum while the hold lasts. A remembered height SHALL be used only for the same row split and viewport width bucket; a grid reflowed to fewer columns than its own SHALL NOT be remembered. Storage that is blocked or full SHALL leave the grid as it was without the key. CnDashboardPage SHALL give each grid section a key of the reader's user id, the app id, the page id (or the address: path and hash) and the section, and no key while editing.
+
+#### Scenario: a returning reader opens the dossiq Dashboard
+
+- **GIVEN** the reader loaded the Dashboard before and its "My open work" card settled at 316 grid rows
+- **WHEN** the reader opens the Dashboard again in the same browser
+- **THEN** "My open work" is drawn 316 rows tall before its list has loaded
+- **AND** the cards under it do not move down when the list arrives
+
+#### Scenario: a first visit
+
+- **GIVEN** nothing is remembered under the key
+- **WHEN** the page loads
+- **THEN** the size-to-content cells are sized to their content as before
+
+### Requirement: A held height is released once the widgets have loaded
+
+The held heights SHALL be released once no held cell's content has changed for 500ms and no loading indicator (`[aria-busy="true"]`, `.loading-icon`, `.icon-loading`, `.icon-loading-small`) shows inside a size-to-content cell, and at the latest 4s after the grid was built. On release each held cell SHALL get its own minimum back and be sized to its content, every measure before any write; a cell whose content is now shorter SHALL shrink once. A content change SHALL extend the hold while it lasts. Turning edit mode on SHALL drop the hold. The heights SHALL be remembered again a second after the last change once released.
+
+#### Scenario: a case list that is shorter today
+
+- **GIVEN** "Cases you follow" was remembered at 506 rows and holds two cases fewer today
+- **WHEN** its list has loaded and the grid has been quiet for 500ms
+- **THEN** the cell shrinks to its content once
+- **AND** its new height is remembered for the next visit
+
+### Requirement: A stat tile is as tall loading as loaded
+
+A loading CnStatWidget SHALL show its spinner in a box of the number's line height, and SHALL hold the place of a stacked caption (when the tile has one) and of its note with an invisible line, so the tile does not grow when its number and caption arrive.
+
+#### Scenario: dossiq's KPI row
+
+- **GIVEN** five stacked stat tiles with captions read from one endpoint
+- **WHEN** the endpoint answers
+- **THEN** the tiles keep their height (within a few pixels)
+- **AND** the grid under the KPI row does not move down
+
+### Requirement: a placement can start below every earlier row
+
+A dashboard placement with `clear: true` MUST start below the lowest card that starts on an earlier layout row, in any column, after the cards are measured to their content, and MUST stay there outside edit mode.
+
+#### Scenario: DqMijnWerk
+- GIVEN My tasks and Recent activity on the side track reaching lower than Verder werken on the main track
+- THEN "Zaken die u volgt" and "Mijn archiefbeoordelingen" both start under Recent activity
+
+#### Scenario: DqMijnTeam
+- GIVEN Wachtrij van uw team taller than Vastgelopen zaken beside it
+- THEN "Zaken per status" and "Zaken per type" both start under Wachtrij van uw team
+
+### Requirement: A size-to-content cell ends at its content
+
+In view mode, a dashboard grid with `float: false` that holds a size-to-content cell SHALL draw each layout row as eight
+GridStack rows of an eighth of the cell height, with every item's row, height, minimum height and size-to-content row
+maximum scaled by eight and a size-to-content cell's minimum height one such row, so a size-to-content cell ends within one such row of its content and the items below move up.
+A cell that does not size to content SHALL keep its pixel place and size. The grid SHALL NOT report packing or measuring
+in split rows as a layout change. Every other grid (editable, `float: true`, or without a size-to-content cell) SHALL be
+built on whole layout rows as before, and entering edit mode SHALL rebuild the grid on whole rows.
+
+#### Scenario: Mijn werk
+
+- **GIVEN** a packing dashboard with a three-row size-to-content card holding about 110px of content over the card below it
+- **WHEN** the dashboard is shown
+- **THEN** the card is at most 10px taller than its content plus the grid margins
+- **AND** the card below it starts directly under it
+- **AND** the card beside it has the place and size it has on a grid that does not pack
+
+### Requirement: A growing cell keeps the order of the cards under it
+
+When a size-to-content cell grows after the grid is built, every card that the growth would overlap SHALL move down by the growth, and so SHALL every card that such a move would overlap, before the cell grows. Cards beside the cell SHALL keep their place. The order of the cards from top to bottom SHALL stay as authored, whether the grid packs (`float: false`) or not. This order SHALL hold for a cell that grows while the grid is built and for one that grows later; while the grid is built it SHALL be kept by rendering, and so adding, the items top to bottom, then left to right. A cell that shrinks SHALL behave as before.
+
+#### Scenario: pipelinq's simple dashboard at 1100 wide
+
+- **GIVEN** a full-width size-to-content banner over four stat tiles, a full-width card under the tiles, and two lists under that card
+- **WHEN** the banner's text wraps and the banner grows from two rows to three
+- **THEN** the tiles, the full-width card and the lists each move down one row
+- **AND** the full-width card stays above the lists
+
+#### Scenario: portaliq's portal page, one cell that grows alone
+
+- **GIVEN** a grid with one full-width size-to-content cell that holds the page's tab strip
+- **WHEN** the cell's content arrives after the grid is built and the cell grows
+- **THEN** the cell grows in place on its own row and is never moved by its own growth
+- **AND** the page raises no error and the tab strip shows
+
+### Requirement: Cards a layout change adds keep their authored order
+
+When the layout of a built grid changes and brings in cards the grid does not hold yet (a `layoutWhen` swap, a view switch), the grid SHALL add those cards top to bottom and then left to right, and SHALL size a size-to-content card among them only after every new card is placed. The sizing SHALL run in the same order and through the path that moves the cards under a growing cell down first. A card the grid already holds SHALL be moved to its new place as before.
+
+#### Scenario: PqWerkplekKlant, the call starts
+
+- **GIVEN** the werkplek dashboard, and an in-call layout with a full-width size-to-content tile row on row 0 and three columns of cards from row 2
+- **WHEN** a call starts and the page swaps to the in-call layout
+- **THEN** every new card is added before any of them is sized
+- **AND** the tile row is added first and sized first, so it stays above the three columns
+
+### Requirement: the cards of a row can share one height
+
+Dashboard placements with `sameHeight: true` that start on the same layout row MUST be drawn at the height of the tallest of them (a size-to-content one stretched, a fixed-height one counted but never stretched), MUST follow that height when the content grows or shrinks, and MUST keep their own heights in edit mode and on a reflowed (stacked) grid.
+
+#### Scenario: DqProcesanalyse KPI tiles
+- GIVEN four KPI tiles on one row, one with a caption
+- THEN all four are as tall as the one with the caption, their content at the top
+
+#### Scenario: DqProcesanalyse charts
+- GIVEN "Doorlooptijd per status" shorter than "Doorstroom" beside it
+- THEN both cards are as tall as Doorstroom
+
+### Requirement: A card the layout brings back stands under the cards above it
+
+When a layout change adds a card the grid does not hold yet (for example a widget whose `visibleWhen` became true),
+CnDashboardGrid SHALL add it at its authored row, or at the first row under the cards before it in the same columns
+as the grid holds them when that row is lower (a size-to-content cell counts with the height its content gave it).
+A card the layout moves DOWN SHALL stop under those cards in the same way; with nothing in the way it SHALL go where
+the layout puts it. The cards above SHALL keep their rows. On a reflowed grid the cards SHALL be added as before.
+
+#### Scenario: the forecast comes back under a grown quarterly overview
+
+- GIVEN a size-to-content quarterly overview on row 5 authored 3 rows tall that its content grew to 7 rows
+- WHEN the layout brings back the forecast authored on row 8 under it
+- THEN the forecast is added on row 12 and the quarterly overview stays on row 5
+
+#### Scenario: a card brought back with nothing in the way keeps its row
+
+- GIVEN a quarterly overview on row 5 holding its authored 3 rows
+- WHEN the layout brings back the forecast authored on row 8
+- THEN the forecast is added on row 8
+
+#### Scenario: a card moved down stops under a grown cell
+
+- GIVEN a size-to-content quarterly overview on row 5 grown to 7 rows and a schedule on row 8 below it
+- WHEN the layout moves the schedule to row 10
+- THEN the schedule moves to row 12
+
+#### Scenario: a card the compaction lifted makes room for the cards brought back above it
+
+- GIVEN the forecast hidden, and the schedule authored on row 10 standing on row 12 under a quarterly overview grown to
+  7 rows
+- WHEN the layout brings back the forecast authored on row 8, 2 rows tall, and returns the schedule to row 10
+- THEN the forecast is added on row 12 and the schedule moves to row 14, under it, before the forecast is added
+
+### Requirement: The cards keep their row order after a change
+
+After a layout change and after each round of cells measured to their content, CnDashboardGrid SHALL place every card
+on its layout row, or under the cards of earlier layout rows in its columns with the heights those cards have now
+when they reach lower, keeping each card's height and column. Moves down SHALL be made bottom-most first, then moves
+up top-most first, in one batch, and SHALL NOT emit `layout-change`. A page whose cards already stand so SHALL see no
+move. Edit mode, a reflowed or filling grid and a layout with `clear` rows SHALL be left as they are.
+
+#### Scenario: the schedule stays under the forecast on a year change
+
+- GIVEN the supervision plan switched back to a year with a forecast, the categories card growing after the forecast
+  and the schedule were placed, so GridStack pushed the schedule above the forecast
+- WHEN the cells are measured
+- THEN the quarterly overview and the risk rows stand under the categories, the forecast and the capacity proposal
+  under them, and the schedule under those
+
+#### Scenario: a gap a shrunk card left is closed
+
+- GIVEN the categories card shrinking from 5 rows to 2 for a year without a plan
+- WHEN the cells are measured
+- THEN the cards under it move up to their layout rows, or under the cards above them
+
+### Requirement: A stretched fitted card keeps its content at the top
+
+A card in a `sameHeight` row that the row makes taller than its content SHALL
+keep its content at the top, also when the dashboard page fits it to its
+content (a stat tile).
+
+#### Scenario: Four stat tiles, one with a caption
+
+- **GIVEN** four stacked stat tiles in a `sameHeight` row, one with a caption
+- **WHEN** the row renders
+- **THEN** every tile's label sits on the same top inset
+
 ## Current Implementation Status
 
 **Fully implemented** in `src/components/CnDashboardGrid/CnDashboardGrid.vue` (225 lines).

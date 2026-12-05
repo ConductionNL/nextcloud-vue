@@ -7,7 +7,7 @@
  * extended, each with its own texts and notice, and two actions of which
  * one greys out once the term has passed or was extended.
  *
- * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md
+ * @spec openspec/specs/countdown-term-states/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnCountdownWidget from '../../src/components/CnCountdownWidget/CnCountdownWidget.vue'

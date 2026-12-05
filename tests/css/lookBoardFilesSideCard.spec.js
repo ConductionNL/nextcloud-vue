@@ -8,7 +8,7 @@
  * with the values at 500 (DqDocumentenBeheer; COMPDIFF r21 "Controlegetal"
  * 700 vs 600). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-files-side-card/specs/board-files-side-card/spec.md#requirement-a-board-file-side-card-is-the-boards-side-card
+ * @spec openspec/specs/board-files-side-card/spec.md#requirement-a-board-file-side-card-is-the-boards-side-card
  */
 const fs = require('fs')
 const path = require('path')

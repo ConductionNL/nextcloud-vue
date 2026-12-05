@@ -13,7 +13,7 @@
  * naming the source feeds its pills and its `@objectId` / `@object.*` context
  * from the organisation instead of the object store.
  *
- * @spec openspec/changes/organisations-entity-source/specs/organisations-entity-source/spec.md
+ * @spec openspec/specs/organisations-entity-source/spec.md
  */
 
 var mockGet = jest.fn()

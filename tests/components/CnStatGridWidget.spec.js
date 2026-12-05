@@ -7,7 +7,7 @@
  * endpoint, and a cell can read its own; a cell with `visibleWhen` shows only
  * once its condition holds.
  *
- * @spec openspec/changes/stat-grid-widget/specs/stat-grid-widget/spec.md
+ * @spec openspec/specs/stat-grid-widget/spec.md
  */
 jest.mock('../../src/utils/visibleWhen.js', () => ({ evaluateVisibleWhen: jest.fn() }))
 

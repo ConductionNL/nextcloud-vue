@@ -6,7 +6,7 @@
  * box without an edge, today on the light primary ground in its own ink. Read
  * from the stylesheet text.
  *
- * @spec openspec/changes/board-week-strip-fits/specs/week-strip-board-look/spec.md#requirement-a-board-week-strip-fits-its-card
+ * @spec openspec/specs/week-strip-board-look/spec.md#requirement-a-board-week-strip-fits-its-card
  */
 const fs = require('fs')
 const path = require('path')

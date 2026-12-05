@@ -71,7 +71,7 @@ export function aggFieldKey(field) {
  * not as `filter[scheduledDate[gte]]`, a field it does not have, which counted
  * 0. Any other key goes out as `filter[key]`.
  *
- * @spec openspec/changes/screens-stats-block-operator-keys/specs/stats-block/spec.md#requirement-a-stats-block-filter-can-spell-its-operator-in-the-key
+ * @spec openspec/specs/stats-block/spec.md#requirement-a-stats-block-filter-can-spell-its-operator-in-the-key
  * @param {string} key The filter key.
  * @return {string} The query parameter name.
  */
@@ -169,7 +169,7 @@ export async function fetchAggregateValue(source, ctx) {
  * @param {{objectId?: (string|number), object?: object, workspace?: object}} [ctx] Optional
  *   token-resolution context for the filter.
  * @return {Promise<Array<{key: string, count: number}>>} One entry per group; [] when the source is incomplete.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
  */
 export async function fetchGroupedCounts(source, ctx) {
 	const s = source || {}

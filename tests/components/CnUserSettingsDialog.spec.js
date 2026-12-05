@@ -7,7 +7,7 @@
  * CnUserSettingsDialogDqBoard.spec.js). CnAppRoot draws it under the board
  * look only; the Nextcloud look keeps NcAppSettingsDialog.
  *
- * @spec openspec/changes/user-settings-board-dialog/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
+ * @spec openspec/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

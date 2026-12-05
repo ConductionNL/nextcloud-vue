@@ -8,7 +8,7 @@
  * statuses and 18 category slices where the board draws named rows and the
  * top three plus "Overig".
  *
- * @spec openspec/changes/chart-groupby-labels-other/specs/chart-groupby-labels-other/spec.md
+ * @spec openspec/specs/chart-groupby-labels-other/spec.md
  */
 
 // Apexcharts is stubbed globally via jest.config.js moduleNameMapper; the

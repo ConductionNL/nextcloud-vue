@@ -9,7 +9,7 @@
  * page title the h1 above the categories' h2). pl2: "pageHeader missing on live", "buildiq
  * missing on live".
  *
- * @spec openspec/changes/links-page-board-header/specs/links-page-board-header/spec.md#requirement-a-board-links-page-draws-the-page-header
+ * @spec openspec/specs/links-page-board-header/spec.md#requirement-a-board-links-page-draws-the-page-header
  */
 import { mount } from '@vue/test-utils'
 import CnLinkCardsPage from '../../src/components/CnLinkCardsPage/CnLinkCardsPage.vue'
