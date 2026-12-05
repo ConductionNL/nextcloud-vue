@@ -116,7 +116,7 @@
 				     nothing has to guess later. -->
 				<NcSelect v-else-if="widgetFor(key) === 'principal'"
 					:modelValue="principalOptions(key)"
-					:options="principalChoices"
+					:options="principalChoicesFor(key)"
 					:inputLabel="labelFor(key)"
 					:loading="principalsLoading"
 					:multiple="true"
@@ -260,6 +260,7 @@ export default {
 			// still shows, because it is synthesised rather than looked up.
 			principals: [],
 			principalsLoading: false,
+			principalQuery: '',
 
 			// Users for a `runAs`-shaped field, and whether that request is in
 			// flight. Empty is a legitimate resting state: the picker still
@@ -485,6 +486,51 @@ export default {
 		 * @param {string} key The config key.
 		 * @return {Array<object>} The selected options.
 		 */
+		/**
+		 * The principal types the server declares for a field
+		 * (`principalTypes`, the resolver registry's types). A field that
+		 * declares none keeps people and groups.
+		 *
+		 * @param {string} key The config key.
+		 * @return {string[]} The types.
+		 * @spec openspec/changes/flow-typed-principals/tasks.md#task-5.3
+		 */
+		principalTypesFor(key) {
+			const declared = this.fieldSpecs[key]?.principalTypes
+			if (!Array.isArray(declared)) {
+				return ['user', 'group']
+			}
+
+			return declared.map((type) => String(type)).filter((type) => type !== '')
+		},
+
+		/**
+		 * What the picker offers for one field: the people and groups the
+		 * lookup found, kept to the types the server declares for the field,
+		 * and for every other declared type (a position, a function, a case
+		 * role, contributed by an app) the typed text as a reference of that
+		 * type. The server's resolver registry is the option source; this
+		 * editor does not keep its own list of types.
+		 *
+		 * @param {string} key The config key.
+		 * @return {Array<object>} The options.
+		 * @spec openspec/changes/flow-typed-principals/tasks.md#task-5.3
+		 */
+		principalChoicesFor(key) {
+			const types = this.principalTypesFor(key)
+			const found = this.principalChoices.filter((option) => types.includes(option.type))
+			const query = String(this.principalQuery || '').trim()
+			if (query === '') {
+				return found
+			}
+
+			const typed = types
+				.filter((type) => type !== 'user' && type !== 'group')
+				.map((type) => ({ id: `${type}:${query}`, type, value: query, label: `${query} (${type})` }))
+
+			return [...found, ...typed]
+		},
+
 		principalOptions(key) {
 			return this.storedPrincipals(key).map((reference) => {
 				const id = `${reference.type}:${reference.id}`
@@ -579,6 +625,7 @@ export default {
 		 * @return {Promise<void>} When the lookup has settled.
 		 */
 		async searchPrincipals(query) {
+			this.principalQuery = String(query || '')
 			this.principalsLoading = true
 			try {
 				const response = await axios.get(
