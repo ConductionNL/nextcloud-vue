@@ -9,7 +9,7 @@
  * ("Medewerkers", not the stored "staff").
  *
  * @spec openspec/specs/badge-cell-list/spec.md#requirement-a-badge-cell-draws-one-chip-per-entry-of-a-list
- * @spec openspec/changes/badge-list-labels-and-tags/specs/badge-cell-list/spec.md#requirement-a-badge-list-chip-shows-its-entrys-label
+ * @spec openspec/specs/badge-cell-list/spec.md#requirement-a-badge-list-chip-shows-its-entrys-label
  */
 import { mount } from '@vue/test-utils'
 

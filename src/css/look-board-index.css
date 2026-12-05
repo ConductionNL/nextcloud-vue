@@ -1429,7 +1429,7 @@
 /* A list in a table cell draws the boards' small tags, 18px tall and 4px
    apart (PqServices "Geboekt op", PqBiExport "Dataset", DqContacten
    "Geheimhouding"), not the 21px status tag.
-   @spec openspec/changes/badge-list-labels-and-tags/specs/badge-cell-list/spec.md#requirement-a-badge-list-draws-the-boards-small-tags */
+   @spec openspec/specs/badge-cell-list/spec.md#requirement-a-badge-list-draws-the-boards-small-tags */
 .cn-look-board .cn-cell-renderer__badges:not(.cn-look-nextcloud *) {
 	gap: 4px;
 }
