@@ -539,17 +539,59 @@ A record list whose content declares `selects: true` SHALL draw each row that ha
 
 In `presentation: "checklist"` the record list SHALL draw a row's `meta` as a 13px muted line under its title, or with `content.metaAt: "end"` at the row's end. While a row is not done and `content.missingText` is set, that line SHALL read `missingText` instead.
 
+#### Scenario: The meta line under the title
+
+- **GIVEN** a checklist record list and a done row with `meta` "Uit het KvK-register"
+- **THEN** the row shows "Uit het KvK-register" as a muted line under its title
+
+#### Scenario: An open row says what is missing
+
+- **GIVEN** `content.missingText` "Nog niet aangeleverd" and a row that is not done
+- **THEN** its line reads "Nog niet aangeleverd"
+
 ### Requirement: A checklist can mark the next step
 
 `content.next: { when, label?, action?: { labelField?, hrefField? } }` SHALL mark the rows where the local condition `when` holds: the row spans every column on the primary-light ground, its title at 600 with a primary pill `label` (default "Next step") after it, and, when the row carries a label at `labelField` (default `action.label`), a primary button at the row's end that opens the row's `hrefField` (default `action.href`), or dispatches the row's `action` when it has no href.
+
+#### Scenario: The next step stands out
+
+- **GIVEN** `content.next` with a `when` that holds on one row carrying `action.label` and `action.href`
+- **THEN** that row spans every column on the primary-light ground with the pill "Next step" after its title
+- **AND** a primary button at the row's end opens the row's href
+
+#### Scenario: Other rows stay plain
+
+- **GIVEN** the same list
+- **THEN** rows where `when` does not hold draw as before
 
 ### Requirement: A record list's header can carry a pill from the answer
 
 `content.headerPillFrom: { path, labels?, colorMap? }` SHALL read the value at `path` of the endpoint's answer (sharing its request) and report it to the card as the header `pill`, its label through `labels` and its tone through `colorMap`, as a row pill reads. Without a value no pill SHALL be reported.
 
+#### Scenario: The answer gives the header pill
+
+- **GIVEN** `content.headerPillFrom: { path: "status", labels: { open: "Open" } }` and an answer with `status` "open"
+- **THEN** the card's header shows the pill "Open"
+
+#### Scenario: No value, no pill
+
+- **GIVEN** an answer without `status`
+- **THEN** no header pill is reported
+
 ### Requirement: A record list can end with several actions side by side
 
 `content.footerActions` SHALL draw a row of buttons under the list, one per entry `{ label, icon?, variant?, visibleWhen?, ...action }` whose `visibleWhen` (a local condition over the page's record) holds; the first is primary and the others secondary unless `variant` says otherwise. A click SHALL dispatch the entry as `footerAction` does.
+
+#### Scenario: Two footer buttons
+
+- **GIVEN** `content.footerActions` with two entries whose `visibleWhen` holds
+- **THEN** two buttons show under the list, the first primary and the second secondary
+- **AND** clicking the second dispatches that entry as `footerAction` does
+
+#### Scenario: A hidden entry
+
+- **GIVEN** an entry whose `visibleWhen` does not hold on the page's record
+- **THEN** that button does not show
 
 ### Requirement: A record list can list rows the page record holds
 
@@ -570,6 +612,26 @@ SHALL be no rows.
 A tab with `countObjectRows` SHALL show the number of rows that declaration
 names on the page record.
 
+#### Scenario: The tab shows the count
+
+- **GIVEN** a tab with `countObjectRows` naming a list of three rows on the page record
+- **THEN** the tab shows 3
+
 ### Requirement: A section's intro can be its group heading
 
 With `content.introAsHeading: true` a record list SHALL draw its `intro` as a group heading (`h3`, the `cn-record-list__group-heading` style) instead of the intro line. While such a list has read no rows and declares `emptyText: ""`, the heading SHALL NOT be drawn. Without `introAsHeading` the intro SHALL stay the plain line.
+
+#### Scenario: The intro as a heading
+
+- **GIVEN** a record list with `content.introAsHeading: true` and an `intro`
+- **THEN** the intro is drawn as an `h3` group heading
+
+#### Scenario: An empty list hides the heading
+
+- **GIVEN** the same list with `emptyText: ""` that read no rows
+- **THEN** no heading is drawn
+
+#### Scenario: Without introAsHeading the line stays
+
+- **GIVEN** a record list without `introAsHeading`
+- **THEN** the intro is the plain line

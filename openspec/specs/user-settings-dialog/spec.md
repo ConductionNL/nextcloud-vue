@@ -30,3 +30,9 @@ line under the sections SHALL say that changes are saved straight away. This rep
 
 CnDialog SHALL take `headless`; in the board look it then SHALL NOT draw its header, and `name` SHALL stay the dialog's
 accessible name.
+
+#### Scenario: A headless board dialog
+
+- **GIVEN** a CnDialog with `headless` and `name` "Settings" in the board look
+- **THEN** no header is drawn
+- **AND** the dialog's accessible name is "Settings"
