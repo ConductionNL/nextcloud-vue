@@ -1,11 +1,5 @@
 # audit-trail-restore Delta: audit-trail-restore-version
 
-**Status**: proposed
-**Scope**: nextcloud-vue
-**OpenSpec changes**:
-
-- [audit-trail-restore-version](../../)
-
 ## Purpose
 
 A person who may edit a record restores it, from its history, to the
