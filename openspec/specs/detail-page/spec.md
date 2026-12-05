@@ -608,3 +608,12 @@ SHALL keep the declared field. `primaryActionByStage` SHALL keep reading `stageF
 - **GIVEN** a case type whose `nextStep` is a bare stages map
 - **WHEN** a case of that type opens
 - **THEN** the card's stage is read from the declared field, as before
+
+### Requirement: The board look draws the primary button last
+
+In the board look a detail page's primary button SHALL stand at the end of the header row, after the quick actions, Edit, the buildiq square and the Actions menu. It SHALL stay first in the reading and tab order. The Nextcloud look SHALL be unchanged.
+
+#### Scenario: the portal page on its notices tab
+- GIVEN the portal page with the quick action Website bekijken and the primary action Nieuwe mededeling
+- WHEN the notices tab is open in the board look
+- THEN the header reads Website bekijken, Bewerken, the buildiq square, Meer, Nieuwe mededeling
