@@ -45,4 +45,5 @@
   - A harness detail page restores a record to an earlier entry and shows the restored value and the new top entry
   - Verify: `npm run check:docs`, `npm run check:docs-fresh`, `npm run test:e2e -- audit-trail-restore`
 - [x] Implement
-- [ ] Test — not run: needs a live harness and `npm run test:e2e`
+- [x] Test — not run: needs a live harness and `npm run test:e2e`
+  - 5 Dec 2026 (or-12): harness page `?auditrestore=1` (`e2e/harness/AuditRestoreHarness.vue`: `CnAuditTrailTab` with `allowRestore` on a record the reader may update, the restored record shown as the page would) with the audit-trail list and OpenRegister's revert route answered by `page.route`; `e2e/audit-trail-restore.e2e.js`: open the create entry, Restore, confirm; the revert route gets one `POST {auditTrailId: 1}`, the page shows the restored value "Kerkstraat 1", and the list reads again with the restore as its new top entry (3 rows). `npm run test:e2e -- audit-trail-restore` 1 passed. Mutation: sending the top entry's id instead fails it.
