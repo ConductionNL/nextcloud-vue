@@ -180,3 +180,12 @@ back to the Edit button's label when none is configured.
 
 - **WHEN** a page configures `editTitle` "Edit case" and the user presses Bewerken
 - **THEN** the edit dialog is titled "Zaak bewerken"
+
+### Requirement: The edit button label follows the reader's language
+
+CnDetailPage SHALL run a manifest `editLabel` through the host translate function.
+
+#### Scenario: A Dutch reader
+
+- **GIVEN** `editLabel: "Deviate with a reason"` and an app catalogue that translates it to "Afwijken met reden"
+- **THEN** the header button reads "Afwijken met reden"
