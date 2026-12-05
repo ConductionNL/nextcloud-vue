@@ -2878,7 +2878,7 @@
    (PqKassadienst "Buiten de marge."). NcNoteCard paints its ground and ink
    with `!important`, so these do too. The info note keeps the board's
    general info rule.
-   @spec openspec/changes/board-facts-notice-tinted/specs/board-facts-notice-tinted/spec.md#requirement-a-facts-cards-notice-is-a-tinted-box-in-its-tone */
+   @spec openspec/specs/board-facts-notice-tinted/spec.md#requirement-a-facts-cards-notice-is-a-tinted-box-in-its-tone */
 .cn-look-board .cn-facts-widget__notice.notecard--error:not(.cn-look-nextcloud *) {
 	--cn-facts-notice-ground: var(--cn-board-red-tag-ground);
 	--cn-facts-notice-ink: var(--color-error-text);
