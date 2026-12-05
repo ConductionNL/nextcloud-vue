@@ -391,3 +391,10 @@ Under the board look a settings section whose header carries actions SHALL lay o
 
 - **GIVEN** a register mapping with a long title, a save and a re-import button, in half of the admin grid
 - **THEN** neither button overlaps the title
+
+### Requirement: The board working calendar draws its month first
+
+In the board look the working calendar's month title SHALL come first in its head, start-aligned, with the month buttons after it and a -8px block margin on those buttons.
+
+#### Scenario: Werkdagen en feestdagen
+- THEN the month name starts at the content edge, with the arrows after it
