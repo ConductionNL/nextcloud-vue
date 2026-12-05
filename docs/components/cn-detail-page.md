@@ -688,6 +688,10 @@ See [`useObjectLock`](../utilities/composables/use-object-lock.md) for the lock 
 | `surface` | String | `'detail-page'` | Rendering surface forwarded to integration widgets in the grid layout (widget defs with `type === 'integration'`). Drives the AD-19 surface fallback. |
 | `integrationContext` (`integration-context`) | Object \| null | `null` | Object context `{ register, schema, objectId }` forwarded to integration widgets. When omitted it is derived from `sidebarProps.register` / `sidebarProps.schema` (or `objectType`) and `objectId`. |
 
+### A widget from a leaf built on another Vue major
+
+An `integration` widget whose provider is registered with `renderMode: 'mount'` renders through a [CnLeafMountHost](./cn-leaf-mount-host.md) instead of the provider's SFC. The page calls `mount(el, props)` with `{ register, schema, objectId, surface, integrationContext }` when the widget is in the layout, `unmount(el)` when it leaves or the page is torn down, and unmounts and mounts again when the record changes. A throwing `mount` shows an inline error in that widget only; the rest of the page renders. See the [integration registry guide](../integrations/registry.md#two-render-modes).
+
 ## Built-in Actions menu
 
 The header carries the shared [`CnActionsMenu`](./cn-actions-menu.md) overflow `…` — **Refresh**, **Documentation**, and **Request a feature** — after any `#actions` slot content. Request-a-feature is **on by default**; **Refresh is shown only when it will do something** — `showRefresh` is tri-state (`true`/`false` force it; the default `null` is **auto**: shown when a consumer attached an `@refresh` listener *or* the page is in schema-driven mode and can self-fetch). A legacy `objectType`-mode page that never wires `@refresh` therefore shows no dead Refresh button. Force it with `:show-refresh="true"`/`false`; opt out of Request-a-feature with `:show-request-feature="false"`.

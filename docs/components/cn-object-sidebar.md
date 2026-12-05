@@ -217,6 +217,10 @@ The locked-banner UX lives on [`CnDetailPage`](./cn-detail-page.md) for v1 — s
 | `useRegistry` (`use-registry`) | Boolean | `true` | Use the pluggable integration registry (ADR-019) to drive the tabs — one tab per provider registered on `window.OCA.OpenRegister.integrations`. The canonical five built-ins (files / notes / tags / tasks / audit-trail) ship as providers in `builtinIntegrations` and are registered by OpenRegister's bootstrap, so the default surface is unchanged for apps that register them. Set `false` to opt back into the legacy hardcoded-tabs path (renders the five built-in tabs directly and supports `#tab-<id>` slot overrides) — for consumers that don't call `registerBuiltinIntegrations()`. `hiddenTabs` / `excludeIntegrations` apply in both modes. Mutually exclusive with the open-enum `tabs` prop — `tabs` wins when both are set. |
 | `excludeIntegrations` (`exclude-integrations`) | String[] | `[]` | Integration ids to exclude when rendering registry-driven tabs. Mirrors `hiddenTabs` for the legacy mode. |
 
+### A tab from a leaf built on another Vue major
+
+A provider registered with `renderMode: 'mount'` gets no SFC tab. The sidebar renders a [CnLeafMountHost](./cn-leaf-mount-host.md) in its tab panel instead and calls the provider's `mount(el, props)` with `{ register, schema, objectId, surface }` the first time the tab is opened, not before. Leaving the tab or closing the sidebar calls `unmount(el)`; opening another object while the tab is open unmounts and mounts again with the new context. A leaf whose `mount` throws shows an inline error in its own tab only. Providers without `renderMode` keep the SFC path unchanged. The contract is in the [integration registry guide](../integrations/registry.md#two-render-modes).
+
 ## Reference (auto-generated)
 
 The tables below are generated from the SFC source via `vue-docgen-cli`. They reflect what's actually in [`CnObjectSidebar.vue`](https://github.com/ConductionNL/nextcloud-vue/blob/beta/src/components/CnObjectSidebar/CnObjectSidebar.vue) and update automatically whenever the component changes.
