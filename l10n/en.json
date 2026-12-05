@@ -2660,7 +2660,7 @@
     "Configuration (JSON)": "Configuration (JSON)",
     "For example 0 9 * * 1 — 09:00 every Monday.": "For example 0 9 * * 1 — 09:00 every Monday.",
     "GET": "GET",
-    "Not valid JSON, so the configuration keeps its previous value.": "Not valid JSON, so the configuration keeps its previous value.",
+    "Not valid JSON ({error}), so the configuration keeps its previous value.": "Not valid JSON ({error}), so the configuration keeps its previous value.",
     "Not valid JSON, so this option keeps its previous value.": "Not valid JSON, so this option keeps its previous value.",
     "Pick a user…": "Pick a user…",
     "Pick one…": "Pick one…",
