@@ -63,6 +63,7 @@ export {
 	CnBodySections,
 	CnBreadcrumbs,
 	CnBuildiqEditButton,
+	CnBulkEditDialog,
 	CnBulkJobProgress,
 	CnCalendarWidget,
 	CnCalendarWidgetForm,

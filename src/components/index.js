@@ -3,6 +3,7 @@
 // import below and are resolved by type key, so they are not exported here.
 import './CnWidgetGrid/registerDashboardWidgets.js'
 
+export { CnBulkEditDialog } from './CnBulkEditDialog/index.js'
 export { CnBulkJobProgress } from './CnBulkJobProgress/index.js'
 export { CnDataTable } from './CnDataTable/index.js'
 export { CnDataMatrix } from './CnDataMatrix/index.js'
