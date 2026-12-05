@@ -184,7 +184,7 @@ export default {
 	 * the library's own catalogue.
 	 *
 	 * @return {object} The provided values.
-	 * @spec openspec/changes/ai-companion-library-labels/specs/ai-chat-companion/spec.md#requirement-the-companion-reads-in-the-users-language-on-any-page
+	 * @spec openspec/specs/ai-chat-companion/spec.md#requirement-the-companion-reads-in-the-users-language-on-any-page
 	 */
 	provide() {
 		ensureTranslations()
