@@ -19,6 +19,18 @@ the record context, `integrationContext` and `objectLabel`.
 - **WHEN** a document dialog places `<CnIntegrationWidget only="decidiq-approval-chain">`
 - **THEN** the leaf is mounted with the document's register, schema, id and title
 
+### Requirement: A tabbed integration widget mounts the active mount-mode leaf
+
+CnIntegrationWidget without `only` SHALL render the active tab's leaf with `renderMode: 'mount'` through
+CnLeafMountHost, keyed by the leaf, so opening another tab unmounts it.
+
+#### Scenario: openregister object page
+
+- **GIVEN** hermiq's agent registered as a mount-mode leaf
+- **WHEN** a user opens the Agent tab under Integrations on an object
+- **THEN** the leaf is mounted with the object's register, schema and id
+- **AND** opening another tab unmounts it
+
 ### Requirement: An absent leaf says it is not available
 
 An `integration` widget on a detail page whose leaf the registry does not hold SHALL show the integration empty state

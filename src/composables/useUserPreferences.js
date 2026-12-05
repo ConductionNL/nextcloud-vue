@@ -29,11 +29,23 @@
  */
 
 import axios from '@nextcloud/axios'
+import { loadState } from '@nextcloud/initial-state'
 import { generateUrl } from '@nextcloud/router'
 import { computed, ref } from 'vue'
 
 /** Prefix for the per-browser mirror, so a preference is there before the GET answers. */
 export const USER_PREFERENCE_STORAGE_PREFIX = 'cn-preference:'
+
+/**
+ * The app's initial-state key under which a page may carry the reader's stored
+ * preferences: `{ values: { <stored key>: <stored value> } }`, every preference
+ * the reader has for that app. A key absent from `values` is a preference the
+ * reader never set, exactly as `{ value: null }` from the endpoint.
+ */
+export const USER_PREFERENCES_STATE_KEY = 'user_preferences'
+
+/** Per app: the carried values (kept current by writes), or null when the page carries none. */
+const carriedByApp = new Map()
 
 /** The keys this cluster introduced, so an app and the library spell them the same way. */
 export const USER_PREFERENCE_KEYS = {
@@ -63,6 +75,85 @@ export const USER_PREFERENCE_KEYS = {
  */
 export function userPreferenceUrl(appId, key) {
 	return generateUrl('/apps/' + appId + '/api/preferences/' + key)
+}
+
+/**
+ * The key a preferences endpoint stores a preference under (without its
+ * `pref_` prefix): lower-cased, only `[a-z0-9-]`, at most 64 characters. Two
+ * keys that store the same way are one preference on the server too.
+ *
+ * @param {string} key The preference key.
+ * @return {string} The stored key, empty when nothing is left.
+ * @spec openspec/changes/user-preferences-from-initial-state/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
+ */
+export function storedPreferenceKey(key) {
+	return String(key ?? '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 64)
+}
+
+/**
+ * The preferences the page carries for an app, read from its initial state
+ * once per page (see {@link USER_PREFERENCES_STATE_KEY}).
+ *
+ * @param {string} appId The Nextcloud app id.
+ * @return {object|null} Stored key to stored value, or null when the page carries none.
+ */
+function carriedPreferences(appId) {
+	if (!carriedByApp.has(appId)) {
+		let state
+		try {
+			state = loadState(appId, USER_PREFERENCES_STATE_KEY, null)
+		} catch {
+			state = null
+		}
+		carriedByApp.set(appId, isPlainObject(state) && isPlainObject(state.values) ? { ...state.values } : null)
+	}
+	return carriedByApp.get(appId)
+}
+
+/**
+ * What `GET /api/preferences/{key}` would answer, when the page carries the
+ * reader's preferences: `{ value }`, with `value` null for a preference the
+ * reader never set. Null when the page carries none, so the caller asks.
+ *
+ * @param {string} appId The Nextcloud app id.
+ * @param {string} key The preference key.
+ * @return {{value: (string|null)}|null} The carried answer, or null.
+ * @spec openspec/changes/user-preferences-from-initial-state/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
+ */
+export function carriedUserPreference(appId, key) {
+	const values = carriedPreferences(appId)
+	const stored = storedPreferenceKey(key)
+	if (values === null || stored === '') {
+		return null
+	}
+	return { value: Object.hasOwn(values, stored) ? values[stored] : null }
+}
+
+/**
+ * Keep the carried copy in step with a write, so a later read on the same
+ * page (a list opened again after navigating) sees what was written.
+ *
+ * @param {string} appId The Nextcloud app id.
+ * @param {string} key The preference key.
+ * @param {string} stored The value as the endpoint stores it.
+ * @return {void}
+ */
+function rememberCarried(appId, key, stored) {
+	const values = carriedPreferences(appId)
+	const storedKey = storedPreferenceKey(key)
+	if (values !== null && storedKey !== '') {
+		values[storedKey] = stored
+	}
+}
+
+/**
+ * Forget what the page carried, so the next read loads the initial state
+ * again. For tests.
+ *
+ * @return {void}
+ */
+export function resetCarriedUserPreferences() {
+	carriedByApp.clear()
 }
 
 /**
@@ -115,7 +206,9 @@ function isSet(value) {
  *
  * Falls back to the per-browser mirror, then to the given fallback, so a
  * missing endpoint, an unauthenticated session or an offline browser costs a
- * remembered preference and nothing else.
+ * remembered preference and nothing else. When the page carries the reader's
+ * preferences ({@link USER_PREFERENCES_STATE_KEY}), the answer comes from them
+ * and no request is made.
  *
  * @param {string} appId The Nextcloud app id.
  * @param {string} key The preference key.
@@ -125,6 +218,7 @@ function isSet(value) {
  * @param {object} [options.storage] A localStorage-shaped store, for tests.
  * @return {Promise<string|number|boolean|Array|object|null|undefined>} The stored value, or the fallback.
  * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/changes/user-preferences-from-initial-state/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
  */
 export async function readUserPreference(appId, key, fallback = null, options = {}) {
 	const local = readLocal(appId, key, options.storage)
@@ -133,7 +227,7 @@ export async function readUserPreference(appId, key, fallback = null, options = 
 	}
 	const http = options.http || axios
 	try {
-		const { data } = await http.get(userPreferenceUrl(appId, key))
+		const data = carriedUserPreference(appId, key) ?? (await http.get(userPreferenceUrl(appId, key))).data
 		// An HTML string is the SPA shell from an app that does not serve this
 		// route, not a stored value. Reading it as one would overwrite a real
 		// preference with a page of markup.
@@ -162,6 +256,7 @@ export async function readUserPreference(appId, key, fallback = null, options = 
  * @param {object} [options.storage] A localStorage-shaped store, for tests.
  * @return {Promise<boolean>} Whether it reached the server.
  * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/changes/user-preferences-from-initial-state/specs/user-preferences/spec.md#requirement-a-page-may-carry-the-readers-preferences
  */
 export async function writeUserPreference(appId, key, value, options = {}) {
 	writeLocal(appId, key, value, options.storage)
@@ -169,8 +264,10 @@ export async function writeUserPreference(appId, key, value, options = {}) {
 		return false
 	}
 	const http = options.http || axios
+	const stored = JSON.stringify(value)
+	rememberCarried(appId, key, stored)
 	try {
-		await http.put(userPreferenceUrl(appId, key), { value: JSON.stringify(value) })
+		await http.put(userPreferenceUrl(appId, key), { value: stored })
 		return true
 	} catch {
 		// The browser mirror already holds it, so the preference survives this
