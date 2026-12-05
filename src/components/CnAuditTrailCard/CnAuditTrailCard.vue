@@ -210,7 +210,7 @@ export default {
 		 * `['System']` for a history of what people did: the bookkeeping a
 		 * background job writes is not shown.
 		 *
-		 * @spec openspec/changes/audit-card-exclude-actors/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-entries-by-actor
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-entries-by-actor
 		 */
 		excludeActors: { type: Array, default: () => [] },
 		/** Whether the card collapses. */

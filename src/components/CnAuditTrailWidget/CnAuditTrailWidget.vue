@@ -284,7 +284,7 @@ export default {
 		/**
 		 * The actors to leave out, from `content.excludeActors`.
 		 *
-		 * @spec openspec/changes/audit-card-exclude-actors/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-entries-by-actor
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-entries-by-actor
 		 * @return {Array<string>}
 		 */
 		resolvedExcludeActors() {
