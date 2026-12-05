@@ -181,4 +181,52 @@ describe('filterSelects', () => {
 		expect(mockFetchReferenceObjects).toHaveBeenCalledWith(expect.objectContaining({ register: 'dossiq', schema: 'statusType' }))
 		expect(wrapper.vm.filterSelectControls[0].options).toEqual([{ value: 's-1', label: 'Intake' }])
 	})
+
+	it('a quickFilters entry shows the quick filter in force and picks one, without All', async () => {
+		const wrapper = mountPage({
+			title: 'Cases',
+			register: 'dossiq',
+			schema: 'case',
+			quickFilters: [
+				{ label: 'Open', filter: { isFinalStatus: false }, default: true },
+				{ label: 'Completed', filter: { isFinalStatus: true } },
+			],
+			filterSelects: [{ kind: 'quickFilters', label: 'Status' }],
+		})
+		await flush()
+		const control = wrapper.find('[data-testid="cn-filter-select-quick-filters-0"]')
+		expect(control.find('.cn-index-page__filter-select-label').text()).toBe('Status:')
+		expect(control.findAll('option').map((option) => option.text())).toEqual(['Open', 'Completed'])
+		expect(wrapper.vm.filterSelectControls[0].value).toBe('0')
+		await control.find('select').setValue('1')
+		await flush()
+		expect(wrapper.vm.activeQuickFilterIndex).toBe(1)
+		expect(wrapper.vm.filterSelectControls[0].value).toBe('1')
+		expect(String(lastParams().isFinalStatus)).toBe('true')
+	})
+
+	it('a sort entry shows the order in force and sorts by a choice, without All', async () => {
+		const wrapper = mountPage({
+			title: 'Cases',
+			register: 'dossiq',
+			schema: 'case',
+			sortKey: 'deadline',
+			sortOrder: 'asc',
+			filterSelects: [{ kind: 'sort', label: 'Sort', options: [{ value: 'deadline', label: 'Deadline' }, { value: 'newest', label: 'Newest', order: '-createdAt' }] }],
+		})
+		await flush()
+		const control = wrapper.find('[data-testid="cn-filter-select-sort-0"]')
+		expect(control.find('.cn-index-page__filter-select-label').text()).toBe('Sort:')
+		expect(control.findAll('option').map((option) => option.text())).toEqual(['Deadline', 'Newest'])
+		await control.find('select').setValue('newest')
+		await flush()
+		expect(wrapper.vm.currentSortKeys[0]).toEqual(expect.objectContaining({ key: 'createdAt', order: 'desc' }))
+		expect(wrapper.vm.filterSelectControls[0].value).toBe('newest')
+	})
+
+	it('ignores an entry of an unknown kind without a field', async () => {
+		const wrapper = mountPage({ title: 'Cases', register: 'dossiq', schema: 'case', filterSelects: [{ kind: 'other' }] })
+		await flush()
+		expect(wrapper.find('.cn-index-page__filter-select').exists()).toBe(false)
+	})
 })
