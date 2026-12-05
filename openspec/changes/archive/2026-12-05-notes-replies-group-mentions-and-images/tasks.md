@@ -52,7 +52,7 @@
   - Docs describe the `parentId` capability signal and the event payload
   - Verify: `npm run check:a11y`, `npm run check:docs`, `npm run check:docs-fresh`
 - [x] Implement
-- [ ] Test — `npm run check:docs` run; `npm run check:a11y` (`tests/a11y/CnNotesTab.a11y.spec.js`) is not run: needs a browser; `check:docs-fresh` is not run: the orchestrator regenerates docs/components/_generated
+- [x] Test — 5 Dec 2026: `npm run check:a11y` 156/156 (`tests/a11y/CnNotesTab.a11y.spec.js` 3/3), `npm run check:docs` 0, `npm run check:docs-fresh` clean after fixing the CnFileComments docblock that broke vue-docgen and committing the pages it had left stale
 
 ## Cross-project
 
