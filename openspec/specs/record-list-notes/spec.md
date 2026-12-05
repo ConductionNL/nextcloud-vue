@@ -23,3 +23,21 @@ button pair.
 - **GIVEN** "Klaar voor vandaag?" is a text card whose text widget sets its display in its style attribute
 - **WHEN** the list places its sentence in that card
 - **THEN** only the placed sentence shows; the card's own text is hidden, so the card is as tall as drawn (DqDagAfsluiten r44: 247 vs 183 with both texts)
+
+### Requirement: The placed pair follows its card
+
+A notes list with `noteAction.recordAll.placement.widget` SHALL put its closing pair in that card whenever the card is
+on the page, also when the card comes on the page after the list or is drawn again, and SHALL keep the pair under its
+rows while the card is not on the page.
+
+#### Scenario: the card comes later
+
+- **GIVEN** the list mounted before the "eod-ready" card
+- **WHEN** the card comes on the page
+- **THEN** Annuleren and Dag afsluiten stand at its foot, and not under the rows
+
+#### Scenario: the grid draws the card again
+
+- **GIVEN** the pair at the foot of the "eod-ready" card
+- **WHEN** the grid replaces that card with a new one
+- **THEN** the pair stands at the foot of the new card
