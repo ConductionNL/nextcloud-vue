@@ -478,6 +478,14 @@
 			<div class="dt-narrow" data-testid="dt-fitting">
 				<CnDataTable :rows="dtRows" :columns="dtNarrowColumns" borderless />
 			</div>
+			<h3>First column pinned</h3>
+			<div class="dt-narrow" data-testid="dt-pinned">
+				<CnDataTable
+					:rows="dtRows"
+					:columns="dtWideColumns"
+					:pinnedCount="1"
+					borderless />
+			</div>
 		</template>
 
 		<!--

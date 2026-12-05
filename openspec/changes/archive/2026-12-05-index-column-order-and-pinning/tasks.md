@@ -32,7 +32,8 @@
   - `pinnedCount` makes the first columns and the selection column sticky with summed offsets
   - Verify: Playwright on the harness scrolls a wide table and asserts the pinned cells' bounding boxes do not move (jsdom computes no layout)
 - [x] Implement
-- [ ] Test — the classes and summed offsets are tested in `tests/components/CnDataTablePinned.spec.js`; the Playwright run that scrolls a wide table and compares bounding boxes is not run: needs a browser
+- [x] Test — the classes and summed offsets are tested in `tests/components/CnDataTablePinned.spec.js`
+      > 5 Dec: `e2e/data-table-pinned-columns.e2e.js` on the harness (`?dtscroll=1`, a pinned table beside the overflowing one), 2/2 in Chromium: after scrolling 200 px the pinned first cell stays within 1 px while the second cell moves over 150 px, and without pinning the first cell scrolls away. Red with `pinnedCount` 0.
 
 ### Task 4: Store and restore per user
 - **spec_ref**: `openspec/changes/index-column-order-and-pinning/specs/index-page/spec.md#requirement-the-column-layout-is-kept-per-user-and-per-list`
