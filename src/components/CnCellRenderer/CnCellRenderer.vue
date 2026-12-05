@@ -1088,7 +1088,7 @@ export default {
 		 * 12px initials).
 		 *
 		 * @return {Array<string>}
-		 * @spec openspec/changes/board-avatar-chip/specs/data-table/spec.md#requirement-a-board-avatar-cell-draws-the-initials-chip
+		 * @spec openspec/changes/archive/2026-12-05-board-avatar-chip/specs/data-table/spec.md#requirement-a-board-avatar-cell-draws-the-initials-chip
 		 */
 		avatarToneClass() {
 			const tone = this.widgetProps && this.widgetProps.tone
