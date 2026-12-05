@@ -100,6 +100,7 @@ import ContentSave from 'vue-material-design-icons/ContentSave.vue'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
 import MapMarkerOff from 'vue-material-design-icons/MapMarkerOff.vue'
 import CnMapWidget from '../CnMapWidget/CnMapWidget.vue'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 // Aliased: the methods below are also called parseGeoPoint/finitePoint (kept for
 // backwards compatibility), and an unaliased call inside them would read like recursion.
 import { finitePoint as finitePointUtil, parseGeoPoint as parseGeoPointUtil } from '../../utils/geo.js'
@@ -534,6 +535,7 @@ export default {
 				const url = `${NOMINATIM_URL}?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`
 				const response = await fetch(url)
 				if (!response.ok) {
+					discardResponseBody(response)
 					throw new Error(`HTTP ${response.status}`)
 				}
 				const json = await response.json()
@@ -693,6 +695,7 @@ export default {
 					body: JSON.stringify({ '@self': { geo: newGeo } }),
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					throw new Error(`${response.status}`)
 				}
 				this.localGeo = newGeo

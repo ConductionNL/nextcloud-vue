@@ -29,6 +29,7 @@ import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import CnOrderedListField from '../CnOrderedListField/CnOrderedListField.vue'
 import { useSavedViewsApi } from '../../composables/useSavedViewsApi.js'
 import { countLine } from '../../utils/countLine.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { facetFilterParams } from '../../utils/facets.js'
 import { fetchFilterCounts } from '../../utils/fetchFilterCounts.js'
 import { pickRefLabel } from '../../utils/headerFieldChips.js'
@@ -66,6 +67,7 @@ function keyOf(page, id) {
 async function getJson(path, params = {}) {
 	const response = await fetch(prefixUrl(path + buildQueryString(params)), { headers: buildHeaders() })
 	if (!response.ok) {
+		discardResponseBody(response)
 		throw new Error(`${path} returned ${response.status}`)
 	}
 	return response.json()
