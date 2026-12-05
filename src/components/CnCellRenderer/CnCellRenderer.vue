@@ -782,7 +782,7 @@ export default {
 		 * one), each `{ key, label, variant?, disabled? }`.
 		 *
 		 * @return {Array<{key: string, label: string, variant: string, disabled: boolean}>}
-		 * @spec openspec/changes/table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
+		 * @spec openspec/changes/archive/2026-12-05-table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
 		 */
 		actionItems() {
 			const raw = typeof this.widgetProps?.items === 'function' ? this.widgetProps.items(this.row) : this.widgetProps?.items
@@ -2107,7 +2107,7 @@ export default {
 		 *
 		 * @param {{key: string}} item The button.
 		 * @return {void}
-		 * @spec openspec/changes/table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
+		 * @spec openspec/changes/archive/2026-12-05-table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
 		 */
 		runAction(item) {
 			if (typeof this.widgetProps?.run === 'function') {

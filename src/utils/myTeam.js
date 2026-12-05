@@ -54,7 +54,7 @@ function normalizeTeam(team) {
  * Name where the current user's primary team is read: a function answering
  * the team's Nextcloud group id, or null/'' for a user in no team.
  *
- * @spec openspec/changes/saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
+ * @spec openspec/changes/archive/2026-12-05-saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
  * @param {(() => Promise<string|string[]|null>)|null} loader The app's loader (a group id, or the ids of several teams), or null to unregister.
  * @return {void}
  */
@@ -68,7 +68,7 @@ export function registerMyTeamSource(loader) {
  * Read the team, once. Resolves to the group id, or `''` when there is none,
  * when no source is registered, or when the read fails.
  *
- * @spec openspec/changes/saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
+ * @spec openspec/changes/archive/2026-12-05-saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
  * @return {Promise<string|string[]>} The team's group id (or ids), or ''.
  */
 export function loadMyTeam() {
@@ -98,7 +98,7 @@ export function loadMyTeam() {
  * Synchronous, reactive read: the group id, `''` for no team, or `null` while
  * it is being read (and starts the read on first use).
  *
- * @spec openspec/changes/saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
+ * @spec openspec/changes/archive/2026-12-05-saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
  * @return {string|string[]|null} The team (or teams), '' or null.
  */
 export function peekMyTeam() {
