@@ -37,8 +37,10 @@
   - No resolver, no user, or a cross-origin URL renders the placeholder and no iframe
   - A second `load` removes the frame and shows the stopped sentence; inputs are posted as JSON copies without any token
   - Verify: jest; `npm run check:a11y`; `npm run check:public-safe` still passes
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq (overflow): `CnCodeFrame` (iframe `sandbox="allow-scripts"`, no `allow`, `referrerpolicy="no-referrer"`, a title; placeholder without resolver, user or same-origin http(s) URL; second `load` stops, removes and explains; inputs posted as JSON copies of the declared names only; every message through `checkCodeFrameMessage`, a named origin removes the frame; checked requests emitted as `request`). `CnAppRoot.codeFrameUrl` provided as `cnCodeFrameUrl`. Exported from both barrels; docs page cn-code-frame.md; nl strings.
+- [x] Test
+  tests/components/CnCodeFrame.spec.js 6 green; tests/a11y/CnCodeFrame.a11y.spec.js 2 green (frame, placeholder, stopped note); `check:public-safe` OK; `check:docs` and `check:jsdoc` green (CnCodeFrame 10/10); partial regenerated. Mutation: ignoring the second load reddens the stop test (seen).
 
 ### Task 4: `navigate`, `notice` and `setField`
 - **spec_ref**: `openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-frame-asks-the-page-decides`

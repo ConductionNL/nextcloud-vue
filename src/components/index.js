@@ -131,6 +131,7 @@ export { CnIconBrowser, mdiCatalogue, vmdiCatalogue } from './CnIconBrowser/inde
 export { CnIconColorPicker } from './CnIconColorPicker/index.js'
 export { CnWidgetRenderer } from './CnWidgetRenderer/index.js'
 export { CnTileWidget } from './CnTileWidget/index.js'
+export { CnCodeFrame } from './CnCodeFrame/index.js'
 export { CnTimelineView } from './CnTimelineView/index.js'
 export { CnItemCard } from './CnItemCard/index.js'
 export { CnSchemaFormDialog } from './CnSchemaFormDialog/index.js'
