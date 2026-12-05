@@ -1267,7 +1267,7 @@ export default {
 		/**
 		 * CSS grid template for the container.
 		 *
-		 * @spec openspec/changes/data-widget-fixed-columns/specs/object-data-widget/spec.md#requirement-a-data-card-can-keep-its-declared-columns-in-the-board-look
+		 * @spec openspec/specs/object-data-widget/spec.md#requirement-a-data-card-can-keep-its-declared-columns-in-the-board-look
 		 */
 		gridStyle() {
 			// The board look: as many 200px columns as the card has room for,
@@ -2344,7 +2344,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {boolean}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		hasTagPills(field) {
 			const override = this.resolvedOverrides[field.key]
@@ -2356,7 +2356,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {Array<string>}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		tagsOf(field) {
 			const value = field.key in this.dirtyFields ? this.dirtyFields[field.key] : this.fieldValues[field.key]
@@ -2368,7 +2368,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {string}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		tagAddLabel(field) {
 			const override = this.resolvedOverrides[field.key]
@@ -2383,7 +2383,7 @@ export default {
 		 * @param {object} field The field.
 		 * @param {string} tag The tag to remove.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		async removeTag(field, tag) {
 			const next = this.tagsOf(field).filter((entry) => entry !== tag)
@@ -2605,7 +2605,7 @@ export default {
 		 * Whether a field picks a Nextcloud group (widget `group` or
 		 * `group-multiselect`, from `referenceType: nextcloud-group`).
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {boolean}
 		 */
@@ -2617,7 +2617,7 @@ export default {
 		 * Whether a field picks a Nextcloud user (widget `user` or
 		 * `user-multiselect`, from `referenceType: nextcloud-user`).
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {boolean}
 		 */
@@ -2628,7 +2628,7 @@ export default {
 		/**
 		 * Whether a field picks a group or a user.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {boolean}
 		 */
@@ -2639,7 +2639,7 @@ export default {
 		/**
 		 * Whether a group or user field holds a list.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {boolean}
 		 */
@@ -2650,7 +2650,7 @@ export default {
 		/**
 		 * The group ids a group field holds, for the display mode.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {string[]}
 		 */
@@ -2688,7 +2688,7 @@ export default {
 		/**
 		 * The display name of a group id or uid, falling back to the id.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @param {string} id The group id or uid.
 		 * @return {string}
@@ -2704,7 +2704,7 @@ export default {
 		 * Search Nextcloud groups or users for a picker. Fails soft (the
 		 * helpers return `[]`), so the picker stays usable with what it has.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @param {string} query The search term.
 		 * @return {Promise<void>}
@@ -2735,7 +2735,7 @@ export default {
 		 * Look up the display names of the value a group or user field holds,
 		 * so the open editor shows names rather than ids.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @param {unknown} value The held value (an id or a list of ids).
 		 * @return {Promise<void>}
@@ -2763,7 +2763,7 @@ export default {
 		/**
 		 * The selected option(s) of a group or user picker.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {object|object[]|null}
 		 */
@@ -2784,7 +2784,7 @@ export default {
 		/**
 		 * Store a group or user choice as the id (or list of ids).
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @param {object|object[]|null} selected The chosen option(s).
 		 */

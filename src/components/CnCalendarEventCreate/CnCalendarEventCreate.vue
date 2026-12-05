@@ -12,7 +12,7 @@
   via `<NcModal>`.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		size="normal"
 		:name="title"
 		@closing="onClose">
@@ -82,24 +82,18 @@
 				:disabled="!canSubmit || saving"
 				@click="submit">
 				<template v-if="saving" #icon>
-					<NcLoadingIcon :size="20" />
+					<NcLoadingIcon :size="20" :name="t('nextcloud-vue', 'Loading …')" />
 				</template>
 				{{ confirmLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import {
-	NcButton,
-	NcDateTimePickerNative,
-	NcDialog,
-	NcLoadingIcon,
-	NcTextArea,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcDateTimePickerNative, NcLoadingIcon, NcTextArea, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 /**
@@ -118,7 +112,7 @@ export default {
 	name: 'CnCalendarEventCreate',
 
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcTextField,
 		NcTextArea,

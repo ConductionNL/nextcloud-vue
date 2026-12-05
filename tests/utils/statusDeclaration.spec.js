@@ -5,7 +5,7 @@
  * The shapes a status declares, as a reader reads them. Ported from dossiq
  * (caseDerivedStatusReasons, transitionWithheldReason, statusFieldRules).
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
  */
 import { fieldRulesOf, hasFieldRules } from '../../src/utils/fieldRules.js'
 import {

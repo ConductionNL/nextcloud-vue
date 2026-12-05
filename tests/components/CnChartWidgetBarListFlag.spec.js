@@ -6,7 +6,7 @@
  * have records matching a second filter (cases over their deadline) with a
  * toned bar and the flagged count before the value.
  *
- * @spec openspec/changes/chart-bar-list-flag/specs/chart-bar-list-flag/spec.md
+ * @spec openspec/specs/chart-bar-list-flag/spec.md
  */
 
 jest.mock('@nextcloud/axios', () => ({

@@ -271,7 +271,7 @@ export default {
 		 * Label of the text box: the text filter matches on contains.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
+		 * @spec openspec/changes/archive/2026-12-05-header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
 		 */
 		containsLabel() {
 			return t('nextcloud-vue', 'Contains')

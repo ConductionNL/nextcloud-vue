@@ -1,0 +1,6 @@
+- [x] CnObjectListWidget `content.headerCount` reports the total in the header event
+- [x] Count chip reads `--cn-widget-count-*` with today's values as fallbacks
+- [x] `nextAction` `widgetProps.bordered` draws an outlined button
+- [x] Jest: header count on/off, bordered class on/off
+- [x] launchpad: teamleider "Termijnen in gevaar" sets headerCount, the count vars and bordered (after a release)
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): data/demo-seed/kvk-boards.json:1287 `bordered`, :1300 `headerCount`, count vars in the placement styleConfig; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

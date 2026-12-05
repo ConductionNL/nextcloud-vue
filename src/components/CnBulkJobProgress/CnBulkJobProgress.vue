@@ -175,7 +175,7 @@ function defaultLabels() {
  *   @finished="reload" />
  * ```
  *
- * @spec openspec/changes/dq-abstract-forms/specs/bulk-job-progress/spec.md
+ * @spec openspec/specs/bulk-job-progress/spec.md
  */
 export default {
 	name: 'CnBulkJobProgress',

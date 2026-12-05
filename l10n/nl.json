@@ -3981,7 +3981,9 @@
     "This part stopped because it tried to open another page.": "Dit onderdeel is gestopt omdat het een andere pagina probeerde te openen.",
     "Custom code": "Eigen code",
     "You cannot change this record.": "Je kunt dit record niet wijzigen.",
-    "Could not compute this value": "Deze waarde kon niet worden berekend"
+    "Could not compute this value": "Deze waarde kon niet worden berekend",
+    "Drop files here": "Sleep bestanden hierheen",
+    "Or use the button below.": "Of gebruik de knop hieronder."
   },
   "plurals": {
     "{count} member": [

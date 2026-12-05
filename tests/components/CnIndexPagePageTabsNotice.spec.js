@@ -6,8 +6,8 @@
  * notice under its list (index-page-tabs-notice): DqPrivacy's "AVG-verzoeken
  * 12 | Datalekken 2" and its explaining band.
  *
- * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
- * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-show-a-notice-under-its-list
+ * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
+ * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-show-a-notice-under-its-list
  */
 import { flushPromises, mount } from '@vue/test-utils'
 

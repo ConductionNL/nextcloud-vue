@@ -111,7 +111,7 @@ describe('CnDataTable header filters', () => {
 		wrapper.unmount()
 	})
 
-	// @spec openspec/changes/header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
+	// @spec openspec/changes/archive/2026-12-05-header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
 	it('a text filter says Contains and applies as title[like]', async () => {
 		const wrapper = mountTable()
 		await headerFor(wrapper, 'Title').find('[data-testid="cn-table-header-filter"]').trigger('click')

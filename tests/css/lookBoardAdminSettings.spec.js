@@ -51,7 +51,7 @@ describe('look-board.css: admin settings', () => {
 	 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-board-admin-settings-card-spaces-its-title-and-description-as-the-board-does
 	 */
 	/**
-	 * @spec openspec/changes/board-settings-desc-spacing/specs/settings-board-look/spec.md
+	 * @spec openspec/specs/settings-board-look/spec.md
 	 */
 	it('gives a shell card the board padding, its description 4px under the title and 14px above the content unless the shell sets a gap, and a note card no margin', () => {
 		const card = '.cn-look-board.cn-admin-settings-shell:not(.cn-look-nextcloud *) > .settings-section'

@@ -20,7 +20,7 @@
   SPDX-FileCopyrightText: 2026 Conduction B.V.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		data-testid="cn-poll-create"
@@ -104,7 +104,7 @@
 		</form>
 
 		<template #actions>
-			<NcButton @click="onClose">
+			<NcButton data-cn-dialog-cancel @click="onClose">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -114,7 +114,7 @@
 				{{ t('nextcloud-vue', 'Create poll') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -128,14 +128,15 @@
  * @see ADR-019 (pluggable integrations) and ADR-022 (sidebar tabs)
  */
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcNoteCard, NcTextArea, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcTextArea, NcTextField } from '@nextcloud/vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 
 export default {
 	name: 'CnPollCreate',
 
-	components: { NcButton, NcDialog, NcNoteCard, NcTextArea, NcTextField, Plus, TrashCanOutline },
+	components: { NcButton, CnDialog, NcNoteCard, NcTextArea, NcTextField, Plus, TrashCanOutline },
 
 	props: {
 		/** Pre-translated dialog title. */

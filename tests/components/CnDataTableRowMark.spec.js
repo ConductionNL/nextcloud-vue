@@ -8,7 +8,7 @@
  * colour of the row's state, as board kvk/Dashboard marks its list rows.
  * CnObjectListWidget's `content.rowMark` (a due rule) names the state.
  *
- * @spec openspec/changes/data-table-row-mark/specs/data-table-row-mark/spec.md#requirement-a-row-can-carry-a-mark-in-the-colour-of-its-state
+ * @spec openspec/specs/data-table-row-mark/spec.md#requirement-a-row-can-carry-a-mark-in-the-colour-of-its-state
  */
 
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))

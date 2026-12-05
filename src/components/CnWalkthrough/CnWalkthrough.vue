@@ -1384,7 +1384,7 @@ export default {
 		 * host-supplied Skip) completes the tour; "Start over" in the user
 		 * settings stays the way back to step 1.
 		 *
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		close() {
@@ -1400,7 +1400,7 @@ export default {
 		 * the next page load.
 		 *
 		 * @spec openspec/specs/cn-walkthrough/spec.md
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		onBackdrop() {

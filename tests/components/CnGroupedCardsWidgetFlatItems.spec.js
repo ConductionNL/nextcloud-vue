@@ -7,7 +7,7 @@
  * under their own title, a late card is flagged in words, and a failed read
  * offers to try again. Ported from dossiq's family plan specs (casePlanTab).
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
+ * @spec openspec/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
  */
 import axios from '@nextcloud/axios'
 import { mount, shallowMount } from '@vue/test-utils'

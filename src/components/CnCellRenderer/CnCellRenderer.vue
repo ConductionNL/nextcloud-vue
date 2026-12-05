@@ -954,7 +954,7 @@ export default {
 		 * beside the name. `widgetProps.picture: false` shows the name alone.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/avatar-cell-name-only/specs/avatar-cell-name-only/spec.md#requirement-an-avatar-cell-can-show-the-name-alone
+		 * @spec openspec/specs/avatar-cell-name-only/spec.md#requirement-an-avatar-cell-can-show-the-name-alone
 		 */
 		avatarPicture() {
 			return (this.widgetProps || {}).picture !== false
@@ -1594,7 +1594,7 @@ export default {
 		 * `widget: "group"`, or it names no widget and no formatter and its
 		 * property is a group (or a list of groups).
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+		 * @spec openspec/specs/data-display/spec.md
 		 * @return {boolean}
 		 */
 		isGroupCell() {
@@ -1614,7 +1614,7 @@ export default {
 		/**
 		 * The group ids in this cell, empty ones dropped.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+		 * @spec openspec/specs/data-display/spec.md
 		 * @return {string[]}
 		 */
 		groupIds() {

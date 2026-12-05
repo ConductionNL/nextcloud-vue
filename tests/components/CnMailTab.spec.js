@@ -192,7 +192,7 @@ describe('CnMailTab', () => {
 			})
 		}
 
-		// @spec openspec/changes/mail-tab-attaches-record-documents/specs/mail-tab-attaches-record-documents/spec.md#requirement-the-mail-tab-lets-the-writer-pick-the-records-documents-for-the-draft
+		// @spec openspec/specs/mail-tab/spec.md
 		it('lists the record\'s documents and posts the picked ids with the draft', async () => {
 			answer({ results: FILES })
 			mockPost.mockResolvedValue({ data: {} })

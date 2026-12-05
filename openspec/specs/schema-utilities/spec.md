@@ -495,28 +495,25 @@ column names, without changing its case or adding dashes.
 ### Requirement: REQ-SU-R2-003 Create from a picker uses the app's own create dialog
 
 When a select-or-create picker creates an object of a schema for which the app has
-registered a create dialog or create override, the picker SHALL open that instead of
-the generic form. Without one it SHALL open the generic form as before.
+registered a create dialog or create override on the index page that lists the schema,
+the picker SHALL use that instead of the generic save. The page SHALL be found whether
+the reference names the schema by slug, id or uuid.
 
-#### Scenario: App create override exists
+#### Scenario: Reference by schema id, page by slug
 
-- **GIVEN** pipelinq's clients page declares `createOverride: 'createClientContactAware'` for schema `client`
+- **GIVEN** pipelinq's contact schema stores `client: { $ref: 28 }`
+- **AND** the Clients page declares `schema: 'client'` and `createOverride: 'createClientContactAware'`
+- **AND** schema 28 has slug `client`
 - **WHEN** the user chooses Create in a contact's Client picker and saves the form
-- **THEN** the form data SHALL be saved through that handler, not a plain object save
-- **AND** the client it returns SHALL be selected
+- **THEN** the object is saved through `createClientContactAware`
+- **AND** no plain object save is made
 
-#### Scenario: Only an app dialog exists
+#### Scenario: Create modal for a reference by id
 
-- **GIVEN** a page declares `createModal: 'ClientCreateDialog'` for schema `client` and no create override
-- **WHEN** the user chooses Create in a Client picker
-- **THEN** `ClientCreateDialog` SHALL open with the typed term as initial data
-- **AND** the client it reports with its `created` event SHALL be selected
-
-#### Scenario: No app dialog
-
-- **GIVEN** no page or override names a create dialog for schema `tag`
-- **WHEN** the user chooses Create in a Tag picker
-- **THEN** the generic nested form SHALL open
+- **GIVEN** the Clients page declares `createModal: 'ClientCreateDialog'` and no create override
+- **AND** the contact schema references the client schema by id
+- **WHEN** the user chooses Create in the Client picker
+- **THEN** the app's `ClientCreateDialog` opens with the typed term as initial data
 
 ### Requirement: @myTeam resolves to the current user's primary team
 
@@ -534,6 +531,214 @@ user's other groups. The source SHALL be asked once per page.
 
 - **GIVEN** the app answers no team
 - **THEN** `{ assignedGroup: "@myTeam" }` resolves to no filter on assignedGroup
+
+### Requirement: REQ-SU-PICK-001 Select or create a referenced object
+
+A reference property with `x-allow-create: true` (on the property, or on `items` for an
+array) SHALL render a picker that offers the existing objects and a "Create" option.
+Choosing "Create" SHALL open the referenced schema's form in the same register,
+prefilled with the typed term in the `x-label-field` property (default `name`).
+Saving that form SHALL select the new object in the field that asked for it.
+
+#### Scenario: Create a client from the contact form
+
+- **GIVEN** a contact schema whose `client` property is `{ $ref: 'client', 'x-allow-create': true }`
+- **WHEN** the user types "Acme" in Client and chooses Create
+- **THEN** a create form for the client schema SHALL open with Name set to "Acme"
+- **AND** saving it SHALL store the client and select it in the contact's Client field
+
+#### Scenario: Closing the nested form changes nothing
+
+- **GIVEN** the nested create form is open
+- **WHEN** the user closes it without saving
+- **THEN** the field SHALL keep its previous value
+
+#### Scenario: Several references
+
+- **GIVEN** an array property whose `items` carry `$ref` and `x-allow-create: true`
+- **WHEN** the user creates an object from the picker
+- **THEN** the new object SHALL be added to the selection
+
+### Requirement: REQ-SU-PICK-002 Template copy and label field from schema keys
+
+`fieldsFromSchema` SHALL map `x-fill-from` to `field.fillFrom` and `x-label-field` to
+`field.reference.labelField`.
+
+#### Scenario: x-fill-from is read
+
+- **GIVEN** a reference property with `x-fill-from: { currency: 'defaultCurrency' }`
+- **WHEN** `fieldsFromSchema` runs
+- **THEN** the field SHALL carry `fillFrom: { currency: 'defaultCurrency' }`
+
+### Requirement: REQ-SU-PICK-003 Related list create form resolves references
+
+`CnObjectListWidget` SHALL pass its `register` to the create form, and SHALL seed and
+lock the scalar filter values the list is scoped to.
+
+#### Scenario: Product on a lead's product line
+
+- **GIVEN** a related list of lead products filtered on `lead`
+- **WHEN** the user opens Add
+- **THEN** Product SHALL render as a searchable select of products, not a uuid box
+- **AND** Lead SHALL be set to the current lead and read-only
+
+### Requirement: REQ-SU-PICK-004 Group, language and time zone pickers
+
+A property with `format: nc-group` or `referenceType: nextcloud-group` SHALL render a
+searchable select of Nextcloud groups that stores the group id; an array of them SHALL
+render a multi-select. `format: language` SHALL render a searchable select of languages,
+labelled in the user's language and storing the language code. `format: timezone` SHALL
+render a searchable select of IANA time zones. `format: nc-user` SHALL render the user
+picker. Every select SHALL carry an `inputLabel`.
+
+#### Scenario: Correspondence language
+
+- **GIVEN** a property `{ format: 'language', 'x-default': 'current-language' }` and a Dutch user
+- **WHEN** the user opens a create form
+- **THEN** the field SHALL show "Nederlands" selected and store `nl`
+
+#### Scenario: Language default fits the pattern
+
+- **GIVEN** the user language `en_GB` and a pattern `^[a-z]{2}$`
+- **WHEN** a new object is prefilled
+- **THEN** the stored value SHALL be `en`
+
+#### Scenario: Existing object keeps its value
+
+- **GIVEN** an object with `correspondenceLanguage: 'fr'`
+- **WHEN** the user edits it
+- **THEN** the field SHALL stay `fr`
+
+#### Scenario: Time zone default
+
+- **GIVEN** a property `{ format: 'timezone', 'x-default': 'current-timezone' }`
+- **WHEN** a new object form opens
+- **THEN** the field SHALL hold the browser's time zone
+
+### Requirement: REQ-SU-PICK-005 Help text behind the (i)
+
+A property with `x-help` SHALL always show the (i) popover with that text, while
+`description` stays the short helper line. Checkbox and switch fields SHALL render the
+helper line and the (i) as other fields do.
+
+#### Scenario: Is master record
+
+- **GIVEN** a boolean property with `x-help`
+- **WHEN** the form renders
+- **THEN** the toggle SHALL show an (i) that opens the `x-help` text
+
+### Requirement: REQ-SU-AUD-001 A user picker offers the signed-in user
+
+A Nextcloud user picker SHALL list the signed-in user first when their uid or display
+name matches the search (an empty search matches), once only. A stored uid of the
+signed-in user SHALL show their display name. A mention search SHALL NOT list them.
+
+#### Scenario: Assigning a task to yourself
+
+- **GIVEN** the signed-in user is "Ruben van der Linde"
+- **WHEN** they type "linde" in an assignee picker
+- **THEN** "Ruben van der Linde" SHALL be the first option
+
+#### Scenario: Picking again after clearing
+
+- **GIVEN** a user field shows "Annemarie de Vries"
+- **WHEN** the user clears it and picks her again from an option that carries only a display name
+- **THEN** the field SHALL show "Annemarie de Vries", not the uid
+
+### Requirement: REQ-SU-AUD-002 Options wrap between words
+
+A select, multiselect or tag option in `CnFormDialog` SHALL render as one label that
+wraps at spaces only.
+
+#### Scenario: A long option in a narrow dropdown
+
+- **GIVEN** an option "Agriculture" in a narrow dropdown
+- **WHEN** the dropdown opens
+- **THEN** the word SHALL NOT break in the middle
+
+### Requirement: @myTeam may resolve to several teams
+
+When the app's team loader answers a list of group ids, `@myTeam` SHALL resolve to that list as an IN filter, with blank
+entries dropped. A list of one SHALL resolve to that id and an empty list SHALL read as no team.
+
+#### Scenario: DqTeamwachtrij
+
+- GIVEN a reader in the teams Woo en informatie and Vergunningen
+- THEN the team queue filters assignedGroup on both groups
+
+### Requirement: A menu count resolves @myTeam as the list does
+
+A menu entry's count whose filter carries `@myTeam` SHALL wait for the team to be read, then count over every team the
+app answers; for a reader in no team the team filter SHALL be dropped, as the list drops it.
+
+#### Scenario: DqTeamwachtrij
+
+- GIVEN the Queue menu entry counts unassigned open cases on `assignedGroup: @myTeam`
+- THEN its badge equals the team queue list's total
+
+### Requirement: REQ-SU-NC-001 The nested create form is the page's create form
+
+The nested create form SHALL use the `excludeFields`, `includeFields`, `fieldOverrides`,
+`formSize` and `formColumns` of the index page that lists the referenced schema, and
+SHALL put the typed term in the reference's label field, or else in the schema's `name`,
+`title` or `label`.
+
+#### Scenario: Read-only name made editable by the page
+
+- **GIVEN** the client schema's `name` is `readOnly`
+- **AND** the Clients page declares `fieldOverrides: { name: { readOnly: false }, correspondenceLanguage: { widget: 'language' }, timezone: { widget: 'timezone' } }`
+- **WHEN** the user types "Lane BV" in the Client picker and chooses Create
+- **THEN** the nested form shows an editable Name field holding "Lane BV"
+- **AND** Correspondence language and Timezone are pickers
+
+#### Scenario: Page field selection and layout
+
+- **GIVEN** the Clients page declares `excludeFields: ['industry']`, `formSize: 'large'` and `formColumns: 2`
+- **WHEN** the nested create form opens for a client
+- **THEN** it has no Industry field, is large and has two columns
+
+#### Scenario: No page lists the schema
+
+- **GIVEN** no manifest page lists the referenced schema
+- **WHEN** the user chooses Create in the picker
+- **THEN** the generic form opens with the form defaults and saves with a plain object save
+
+### Requirement: @myGroups resolves to the current user's group ids
+
+`resolveFilterValue` SHALL resolve the filter token `@myGroups` to an array
+of the ids of the Nextcloud groups the current user is in, so a filter
+`{ assignedGroup: "@myGroups" }` reaches OpenRegister as an IN filter
+(`assignedGroup[]=a&assignedGroup[]=b`). Inside an IN-list array the ids SHALL
+be spread in place. A `ctx.myGroups` array SHALL win over the looked-up
+groups. While the groups are still loading, and when the user is in no group,
+the token SHALL stay unresolved, so `hasUnresolvedTokens` reports the filter
+as waiting and no request is sent: an empty IN list would match every row.
+The lookup SHALL be reactive, so a computed filter re-runs when the groups
+arrive. `SENTINEL_TOKEN_PATTERNS.filter` and the manifest schema's
+`sentinelFilterToken` SHALL accept `@myGroups`.
+
+#### Scenario: A team queue filters on the reader's teams
+
+- **GIVEN** the current user is in `behandelaars` and `toezicht`
+- **WHEN** `resolveFilterTokens({ assignedGroup: "@myGroups", assignee: "IS NULL" })` runs after the groups loaded
+- **THEN** it SHALL return `{ assignedGroup: ["behandelaars", "toezicht"], assignee: "IS NULL" }`
+
+@e2e exclude Covered by tests/utils/resolveFilterTokensMyGroups.spec.js; the groups come from a Nextcloud OCS endpoint the library's Playwright suite does not serve, and dossiq's e2e covers the queue in a real instance.
+
+#### Scenario: A person in no team sees nothing, not everything
+
+- **GIVEN** the current user is in no group
+- **THEN** `resolveFilterValue("@myGroups")` SHALL return `"@myGroups"` unchanged
+- **AND** `hasUnresolvedTokens` SHALL be true for a filter holding it
+
+@e2e exclude Covered by tests/utils/resolveFilterTokensMyGroups.spec.js.
+
+#### Scenario: The manifest schema accepts the token
+
+- **GIVEN** `SENTINEL_TOKEN_PATTERNS.filter`
+- **THEN** it SHALL match `@myGroups` and SHALL equal the schema's `sentinelFilterToken` pattern
+
+@e2e exclude A schema assertion, covered by tests/utils/sentinelTokens.spec.js.
 
 ## Current Implementation Status
 

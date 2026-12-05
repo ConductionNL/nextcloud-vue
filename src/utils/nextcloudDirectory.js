@@ -35,7 +35,7 @@ const MAX_GROUPS = 5000
  * @param {object} axios The axios instance.
  * @param {{search?: string, limit?: number}} [options] Narrowing; `limit` is the page size.
  * @return {Promise<Array<{id: string, name: string, count: number}>>}
- * @spec openspec/changes/index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
+ * @spec openspec/changes/archive/2026-12-05-index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
  */
 export async function fetchGroups(axios, options = {}) {
 	const limit = options.limit || 200
@@ -66,7 +66,7 @@ export async function fetchGroups(axios, options = {}) {
  * @param {object} axios The axios instance.
  * @param {string} groupId The group id.
  * @return {Promise<Array<object>>} Nextcloud's user details, one per member.
- * @spec openspec/changes/index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
+ * @spec openspec/changes/archive/2026-12-05-index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
  */
 export async function fetchGroupMembers(axios, groupId) {
 	const res = await axios.get(generateOcsUrl('cloud/groups/{groupId}/users/details', { groupId }), {
@@ -103,7 +103,7 @@ export async function fetchUsers(axios, options = {}) {
  * @param {object|null} status The user's entry from the user status list, or null.
  * @return {Promise<{state: string, until: (string|null), message: string}>}
  *   `state` is `absent` (with `until`, an ISO date), `away`, `present` or `unknown`.
- * @spec openspec/changes/index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
+ * @spec openspec/changes/archive/2026-12-05-index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
  */
 export async function fetchPresence(axios, userId, status) {
 	try {
@@ -143,7 +143,7 @@ export const MAX_STATUS_READS = 100
  * @param {object} axios The axios instance.
  * @param {string[]} [userIds] The people to read one by one when the list answers nothing.
  * @return {Promise<Record<string, object>>}
- * @spec openspec/changes/index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
+ * @spec openspec/changes/archive/2026-12-05-index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
  * @spec openspec/changes/people-presence-per-user-fallback/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
  */
 export async function fetchStatuses(axios, userIds = []) {

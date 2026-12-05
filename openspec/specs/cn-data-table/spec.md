@@ -137,3 +137,51 @@ like `_order`.
 - **WHEN** the person sets Value from 5 with no upper bound
 - **THEN** the active filters SHALL hold `value[gte]: ["5"]` and no `value[lte]`
 - **AND** the page SHALL fetch once and update the route once
+
+### Requirement: REQ-DT-AUD-001 Header filters on every table whose columns are known
+
+`CnIndexPage` SHALL show header filters on every self-fetching table, on any table
+with a schema, and on a host-fed table whose host listens for `filter-change`.
+Without a schema a column SHALL filter by its hints: an `fkResolve` widget as a
+reference, a `type` or `format` as number, date or yes/no, and any other plain key as
+text on contains (`key[like]`). A path, a metadata key, a computed column and
+`filterable: false` SHALL get no filter.
+
+#### Scenario: A manifest page whose schema did not resolve
+
+- **GIVEN** a products index with columns `name` and `barcode` and no resolved schema
+- **WHEN** the table renders
+- **THEN** each of those headers SHALL offer a filter, and filtering `name` on "acme" SHALL send `name[like]=acme`
+
+### Requirement: A text header filter matches on contains
+
+A text column's header filter SHALL send the trimmed term as
+`{key}[like]` (one term as `{key}[like]=term`, several as
+`{key}[like][]=a&{key}[like][]=b`), with the raw term URL-encoded and no
+wildcards added by the library. An empty term SHALL clear the filter. The
+panel SHALL label the box "Contains". The header filter SHALL read its state
+from `{key}[like]` only, so an exact `key=value` filter set by the facet sidebar
+or a fixed filter keeps its meaning and is not shown or cleared by the header.
+
+#### Scenario: A partial name filters the list
+
+- **GIVEN** a text column Title
+- **WHEN** the person types " acme " in its header filter and applies
+- **THEN** the table SHALL emit `column-filter` with `{ key: "title", params: { "title[like]": ["acme"] } }`
+- **AND** the request SHALL carry `title%5Blike%5D=acme`
+
+#### Scenario: Special characters reach the server raw
+
+- **WHEN** the term is `50% off`
+- **THEN** the request SHALL carry `title%5Blike%5D=50%25+off` and the library SHALL add no `%` of its own
+
+#### Scenario: An exact sidebar filter is not the header's
+
+- **GIVEN** the active filters hold `title: ["Acme"]` from the facet sidebar
+- **THEN** the Title header filter SHALL show as inactive with an empty box
+- **AND** clearing the header filter SHALL emit only `{ "title[like]": [] }`
+
+#### Scenario: The panel says what it does
+
+- **WHEN** the person opens a text column's filter
+- **THEN** the box SHALL be labelled "Contains"

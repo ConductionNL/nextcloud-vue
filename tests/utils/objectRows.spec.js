@@ -3,7 +3,7 @@ import { resolveTabCount } from '../../src/utils/detailActionModel.js'
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/record-list-object-rows/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 import { objectRowsOf } from '../../src/utils/objectRows.js'
 

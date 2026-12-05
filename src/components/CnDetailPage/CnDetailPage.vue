@@ -1589,7 +1589,7 @@ import { fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate, firstFilled } from '../../utils/fillTemplate.js'
 import { cnGridCellStyle, hasGridRow } from '../../utils/grid.js'
 import { isActivityWidget, resolveHeaderMeta } from '../../utils/headerMeta.js'
-import { prefixUrl } from '../../utils/headers.js'
+import { buildHeaders, prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
 import { languageMapText } from '../../utils/languageMapText.js'
@@ -3267,6 +3267,34 @@ export default {
 		},
 
 		/**
+		 * Leaf id of a page-layout provider (manifest `config.layoutLeaf`), for
+		 * example `buildiq-page-layout`. When set, the page reads
+		 * `{layoutApiBase}/objects/{register}/{schema}/{id}/integrations/{layoutLeaf}`
+		 * once the record has loaded and lets the first answered layout replace,
+		 * part by part, `headerFields` (`header.fields`), the order and labels of
+		 * `sidebarTabs` (`tabs`) and the body `widgets` (`widgets`). A part the
+		 * answer does not carry keeps the manifest's. Empty (default) makes no
+		 * request; a failing read or no item renders the manifest unchanged.
+		 *
+		 * @type {string}
+		 */
+		layoutLeaf: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * API base the `layoutLeaf` read goes through, the same base
+		 * `CnIntegrationCard` reads leaves from.
+		 *
+		 * @type {string}
+		 */
+		layoutApiBase: {
+			type: String,
+			default: '/apps/openregister/api',
+		},
+
+		/**
 		 * Draw the header fields as one plain line of muted text with a middle
 		 * dot between the values, without chip frames (manifest
 		 * `config.headerFieldsPlain`): "HR-2026-0412 · stap 4 van 5 ·
@@ -3869,6 +3897,7 @@ export default {
 		'edited',
 		'geo-saved',
 		'layout-change',
+		'layout-resolved',
 		'marked-unread',
 		'open-integration',
 		'refresh',
@@ -4044,6 +4073,8 @@ export default {
 
 	data() {
 		return {
+			/** The first layout the `layoutLeaf` answered for this record, or null. */
+			resolvedLayout: null,
 			/** The `headerMetaCounts` totals, by name; a failed one is null. */
 			headerMetaCountValues: {},
 			/** The newest create or update entry of the record's audit trail (`headerMetaLastChange`). */
@@ -4574,7 +4605,7 @@ export default {
 		 */
 		tabbedWidgetIds() {
 			const ids = new Set()
-			const declared = Array.isArray(this.widgets) ? this.widgets : []
+			const declared = Array.isArray(this.effectiveWidgets) ? this.effectiveWidgets : []
 			declared
 				.filter((widget) => widget && widget.type === 'tabs')
 				.forEach((widget) => {
@@ -4609,7 +4640,7 @@ export default {
 		 * what gates both the button and the skip link.
 		 *
 		 * @return {string} The label, or an empty string.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		primaryActionLabel() {
 			const label = this.primaryAction?.label
@@ -4623,7 +4654,7 @@ export default {
 		 * the split view makes possible, cannot both answer to `#primary`.
 		 *
 		 * @return {string} The element id.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		primaryActionAnchorId() {
 			const scope = this.stagePrimaryEntry?.id || this.primaryAction?.id || this.pageId || this.objectId || 'record'
@@ -4643,7 +4674,7 @@ export default {
 		 * round 3), and a fragment cannot be put in Dutch word order anyway.
 		 *
 		 * @return {string} The link text.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 * @spec openspec/specs/detail-page-strings-dutch/spec.md#requirement-the-detail-page-speaks-the-readers-language
 		 */
 		skipLinkLabel() {
@@ -5380,7 +5411,7 @@ export default {
 			if (!this.headerWidget) {
 				return null
 			}
-			const declared = Array.isArray(this.widgets) ? this.widgets : []
+			const declared = Array.isArray(this.effectiveWidgets) ? this.effectiveWidgets : []
 			return declared.find((widget) => widget && widget.id === this.headerWidget) || null
 		},
 
@@ -5466,7 +5497,7 @@ export default {
 		 * @spec openspec/specs/detail-page/spec.md#requirement-a-side-column-widget-shows-only-while-its-visiblewhen-holds
 		 */
 		declaredSideWidgets() {
-			const declared = Array.isArray(this.widgets) ? this.widgets : []
+			const declared = Array.isArray(this.effectiveWidgets) ? this.effectiveWidgets : []
 			return (Array.isArray(this.sideColumn) ? this.sideColumn : [])
 				.map((entry, index) => {
 					if (typeof entry === 'string') {
@@ -5507,7 +5538,7 @@ export default {
 		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-a-band-across-the-page-above-the-body-and-the-side-column
 		 */
 		bandWidgets() {
-			const declared = Array.isArray(this.widgets) ? this.widgets : []
+			const declared = Array.isArray(this.effectiveWidgets) ? this.effectiveWidgets : []
 			return (Array.isArray(this.band) ? this.band : [])
 				.map((entry, index) => {
 					let widget = null
@@ -5572,7 +5603,7 @@ export default {
 		 * Where this record sits in the list it was opened from, as text.
 		 *
 		 * @return {string} For example "4 of 40".
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		listPositionLabel() {
 			const nav = this.listNavigation
@@ -5587,7 +5618,7 @@ export default {
 		 * steps through rather than only which direction it goes.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		previousRecordLabel() {
 			return this.listNavigation?.isFirst
@@ -5599,7 +5630,7 @@ export default {
 		 * Accessible name for the next control.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		nextRecordLabel() {
 			return this.listNavigation?.isLast
@@ -6293,6 +6324,123 @@ export default {
 		},
 
 		/**
+		 * What the layout leaf read waits for: the leaf, the record's address
+		 * and the loaded record. Empty while there is nothing to read.
+		 *
+		 * @return {string}
+		 */
+		layoutLeafReadKey() {
+			if (!this.layoutLeaf || !this.register || !this.schema || this.objectId === null || this.objectId === undefined || this.objectId === '') {
+				return ''
+			}
+			if (!this.resolvedObject) {
+				return ''
+			}
+			return `${this.register}/${this.schema}/${this.objectId}/${this.layoutLeaf}`
+		},
+
+		/**
+		 * The header fields: the layout's `header.fields` when it carries them,
+		 * else the manifest's (runtime-detail-layout D2).
+		 *
+		 * @return {Array<string|object>}
+		 */
+		effectiveHeaderFields() {
+			const fields = this.resolvedLayout?.header?.fields
+			return Array.isArray(fields) ? fields : this.headerFields
+		},
+
+		/**
+		 * The sidebar tabs: in the layout's order and with its labels when it
+		 * names tabs, narrowed to those; a tab id the manifest does not declare
+		 * is skipped with a warning. Else the manifest's.
+		 *
+		 * @return {Array<object>}
+		 */
+		effectiveSidebarTabs() {
+			const named = this.resolvedLayout?.tabs
+			if (!Array.isArray(named)) {
+				return this.sidebarTabs
+			}
+			const declared = Array.isArray(this.sidebarTabs) ? this.sidebarTabs : []
+			const tabs = []
+			for (const entry of named) {
+				const id = entry && typeof entry === 'object' ? entry.id : entry
+				const tab = declared.find((candidate) => candidate && candidate.id === id)
+				if (!tab) {
+					// eslint-disable-next-line no-console -- the console is the only channel a layout author can read the mismatch on
+					console.warn(`[CnDetailPage] layout names tab "${id}", which the page does not declare; skipped`)
+					continue
+				}
+				const label = entry && typeof entry === 'object' && entry.label ? entry.label : tab.label
+				tabs.push({ ...tab, label })
+			}
+			return tabs
+		},
+
+		/**
+		 * The body widgets: the layout's `widgets` when it carries them, else
+		 * the manifest's.
+		 *
+		 * @return {Array<object>}
+		 */
+		effectiveWidgets() {
+			const widgets = this.resolvedLayout?.widgets
+			return Array.isArray(widgets) ? widgets.filter((widget) => widget && widget.id) : this.widgets
+		},
+
+		/**
+		 * The body grid placements. With the layout's widgets each widget keeps
+		 * its own `gridX`/`gridY`/`gridWidth`/`gridHeight`, else the manifest's
+		 * placement for that widget id, else a full-width row below the others.
+		 * Without them the manifest's `layout`.
+		 *
+		 * @return {Array<object>}
+		 */
+		effectiveLayout() {
+			if (!Array.isArray(this.resolvedLayout?.widgets)) {
+				return this.layout
+			}
+			const placed = Array.isArray(this.layout) ? this.layout : []
+			let nextY = 0
+			return this.effectiveWidgets.map((widget, index) => {
+				const own = Number.isFinite(widget.gridWidth) ? widget : null
+				const manifest = placed.find((item) => item && item.widgetId === widget.id)
+				const from = own || manifest || {}
+				const gridHeight = Number.isFinite(from.gridHeight) ? from.gridHeight : 4
+				const gridY = Number.isFinite(from.gridY) ? from.gridY : nextY
+				nextY = Math.max(nextY, gridY + gridHeight)
+				return {
+					id: manifest?.id ?? `layout-${index}`,
+					widgetId: widget.id,
+					gridX: Number.isFinite(from.gridX) ? from.gridX : 0,
+					gridY,
+					gridWidth: Number.isFinite(from.gridWidth) ? from.gridWidth : 12,
+					gridHeight,
+				}
+			})
+		},
+
+		/**
+		 * Grid mode follows the effective layout, so a layout that answers
+		 * widgets draws them on the grid.
+		 *
+		 * @return {boolean}
+		 */
+		hasGridLayout() {
+			return Array.isArray(this.effectiveLayout) && this.effectiveLayout.length > 0
+		},
+
+		/**
+		 * The effective placements in reading order (WCAG 2.4.3).
+		 *
+		 * @return {Array<object>}
+		 */
+		sortedLayout() {
+			return [...(this.effectiveLayout || [])].sort((a, b) => (a.gridY - b.gridY) || (a.gridX - b.gridX))
+		},
+
+		/**
 		 * The header chips whose own `visibleWhen` holds for the record, read
 		 * like a widget's (`@context.caseType.stepProgress`). An entry without
 		 * one always shows.
@@ -6301,7 +6449,7 @@ export default {
 		 * @return {Array<string|object>}
 		 */
 		shownHeaderFields() {
-			return (this.headerFields || []).filter((entry) => !entry || typeof entry !== 'object' || !entry.visibleWhen
+			return (this.effectiveHeaderFields || []).filter((entry) => !entry || typeof entry !== 'object' || !entry.visibleWhen
 				|| detailWidgetVisible({ visibleWhen: entry.visibleWhen }, this.widgetVisibilityData))
 		},
 
@@ -6313,7 +6461,7 @@ export default {
 		 * @spec openspec/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
 		 */
 		titledWidgets() {
-			return withTitlesWhen(this.widgets, this.titleData)
+			return withTitlesWhen(this.effectiveWidgets, this.titleData)
 		},
 
 		/**
@@ -6804,7 +6952,7 @@ export default {
 			// eslint-disable-next-line @typescript-eslint/no-unused-expressions -- reading the flag IS the effect: the read registers the reactive dependency, and there is nothing to assign it to
 			this.editingBody
 			if (this.hasGridLayout) {
-				return this.closeDroppedRows(this.layout)
+				return this.closeDroppedRows(this.effectiveLayout)
 			}
 			if (this.shouldRenderAutoBody) {
 				return this.closeDroppedRows(this.autoBodyLayout || [])
@@ -6821,7 +6969,7 @@ export default {
 		 */
 		bodyGridWidgets() {
 			if (this.hasGridLayout) {
-				return this.pickTabs(this.widgets)
+				return this.pickTabs(this.effectiveWidgets)
 			}
 			if (this.shouldRenderAutoBody) {
 				return this.autoBodyWidgets || []
@@ -7331,6 +7479,23 @@ export default {
 			},
 		},
 
+		/**
+		 * Read the layout leaf once the record has loaded and again when the
+		 * record changes (runtime-detail-layout D1).
+		 *
+		 * @spec openspec/specs/detail-page-layout-provider/spec.md#requirement-a-detail-page-asks-its-layout-leaf-and-merges-the-answer
+		 */
+		layoutLeafReadKey: {
+			immediate: true,
+			handler(key) {
+				this.readLayoutLeaf(key)
+			},
+		},
+
+		resolvedLayout() {
+			this.syncSidebarState()
+		},
+
 		sidebarProps: {
 			deep: true,
 			handler() {
@@ -7396,6 +7561,7 @@ export default {
 			// Clear manifest-driven tabs so the next mount starts fresh
 			// rather than inheriting the previous page's tab strip.
 			this.objectSidebarState.tabs = undefined
+			this.objectSidebarState.layout = undefined
 		}
 		// Reset AI context fields so stale detail context doesn't leak
 		if (this.cnAiContext) {
@@ -7407,6 +7573,50 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Read the layout leaf for the record `key` names and keep the first
+		 * answered layout. No key, a failing read or no item leaves the manifest
+		 * config in charge and shows nothing (runtime-detail-layout D4). Hands
+		 * the layout on through `layout-resolved` and the sidebar state (D3).
+		 *
+		 * @param {string} key The read key from `layoutLeafReadKey`.
+		 * @return {Promise<void>}
+		 */
+		async readLayoutLeaf(key) {
+			this._layoutReadKey = key
+			if (!key) {
+				this.resolvedLayout = null
+				return
+			}
+			let layout = null
+			try {
+				const url = `${this.layoutApiBase}/objects/${this.register}/${this.schema}/${encodeURIComponent(String(this.objectId))}/integrations/${encodeURIComponent(this.layoutLeaf)}`
+				const response = await fetch(prefixUrl(url), { headers: buildHeaders() })
+				if (response.ok) {
+					const body = await response.json()
+					const first = Array.isArray(body?.items) ? body.items[0] : null
+					layout = first && typeof first === 'object' ? first : null
+				}
+			} catch {
+				layout = null
+			}
+			// A newer record or leaf asked meanwhile: that read decides.
+			if (this._layoutReadKey !== key) {
+				return
+			}
+			this.resolvedLayout = layout
+			if (this.objectSidebarState) {
+				this.objectSidebarState.layout = layout || undefined
+			}
+			if (layout) {
+				/**
+				 * @event layout-resolved Emitted when the layout leaf answered a layout for the record. Carries the whole answer, so the host's task list and upload dialog read `taskList` and `uploadFields` without a second request.
+				 * @type {{header?: {fields: Array}, tabs?: Array<{id: string, label?: string}>, widgets?: Array<object>, taskList?: object, uploadFields?: Array}}
+				 */
+				this.$emit('layout-resolved', layout)
+			}
+		},
+
 		/**
 		 * A `tabs` widget hands the header its strip (`tabsInHeader`), or takes
 		 * it back with null. The first widget to publish owns the strip; the
@@ -7808,7 +8018,7 @@ export default {
 		 * the next tab press back to the top of the page.
 		 *
 		 * @param {Event} event The click event.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onSkipToPrimaryAction(event) {
 			// The ref covers the header button; the id also finds the button
@@ -7927,7 +8137,7 @@ export default {
 		 *
 		 * @param {string} tabId The tab now active.
 		 * @param {boolean} [canonicalising] Whether this is the arrival correction rather than a reader's choice.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onTabChange(tabId, canonicalising = false) {
 			if (typeof tabId !== 'string' || tabId === '') {
@@ -7953,7 +8163,7 @@ export default {
 		 * The tab the address asks for, or null.
 		 *
 		 * @return {string|null} The tab id.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		requestedTabFromAddress() {
 			const tab = this.$route?.query?._tab
@@ -7971,7 +8181,7 @@ export default {
 		 *
 		 * @param {string} tabId The tab now showing.
 		 * @param {boolean} [canonicalising] Whether this is a correction rather than a reader's choice.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onSidebarTabChange(tabId, canonicalising = false) {
 			this.onTabChange(tabId, canonicalising || this.requestedTabFromAddress() === null)
@@ -8108,7 +8318,7 @@ export default {
 		 * its rows. A failed count is null and leaves the line out.
 		 *
 		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-page-header-line-can-count-a-list
-		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+		 * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 * @return {Promise<void>}
 		 */
 		async loadHeaderMetaCounts() {
@@ -8151,7 +8361,7 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-header-pill-can-be-a-constant-or-a-count
-		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+		 * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 */
 		async refreshPillCounts() {
 			const pills = [['type', this.typePill], ['status', this.statusPill]]
@@ -9713,7 +9923,7 @@ export default {
 		 * `tabs` so a hidden detail page does not leak prior tab
 		 * state to the next mount.
 		 *
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		syncSidebarState() {
 			if (!this.hasExternalSidebar) {
@@ -9760,8 +9970,8 @@ export default {
 				// `sidebar.tabs` / `sidebarProps.tabs` legacy paths win.
 				// Falls back to `undefined` so the host's CnObjectSidebar
 				// renders its built-in tab set.
-				const tabs = (this.sidebarTabs && this.sidebarTabs.length > 0)
-					? this.sidebarTabs
+				const tabs = (this.effectiveSidebarTabs && this.effectiveSidebarTabs.length > 0)
+					? this.effectiveSidebarTabs
 					: merged.tabs
 				this.assignSidebarState({
 					active: true,

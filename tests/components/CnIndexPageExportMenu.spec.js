@@ -6,7 +6,7 @@
  * muted description) and a note under them; the board view of the same page
  * reads "Downloaden" (headerButtonsByView).
  *
- * @spec openspec/changes/index-export-menu/specs/index-header/spec.md
+ * @spec openspec/changes/archive/2026-12-05-index-export-menu/specs/index-header/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

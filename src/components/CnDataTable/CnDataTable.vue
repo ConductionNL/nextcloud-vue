@@ -119,7 +119,7 @@
 			:aria-label="isScrollable ? scrollRegionLabel : undefined">
 			<table
 				class="cn-data-table"
-				:class="{ 'cn-data-table--fixed': fixedLayout, 'cn-data-table--fit': fitWidth, 'cn-data-table--stack': stackOnPhone }"
+				:class="{ 'cn-data-table--fixed': fixedLayout, 'cn-data-table--fit': fitWidth, 'cn-data-table--stack': stackOnPhone, 'cn-data-table--narrow': isNarrow }"
 				data-testid="cn-object-list-table">
 				<!-- Without a drawn header row the columns are still named for a
 				     screen reader: plain header cells, collapsed and visually
@@ -334,7 +334,7 @@
 								:key="col.key"
 								:class="[col.class || '', col.cellClass || '', cellClass ? cellClass(row, col) : '', pinClass(leadingCount + colIndex), colIndex === titleColumnIndex ? 'cn-table-col--title' : '', colIndex === 0 && rowMarkOf(row) ? 'cn-table-col--marked' : '', isGrowColumn(col) ? 'cn-table-col--grow' : '', alignClass(col)]"
 								:style="{ ...(col.width ? { maxWidth: col.width } : {}), ...pinStyle(leadingCount + colIndex) }"
-								:data-label="stackOnPhone ? translateLabel(col.label) : undefined"
+								:data-label="stackOnPhone || isNarrow ? translateLabel(col.label) : undefined"
 								@mouseenter="titleWhenClipped">
 								<!-- A row with a `rowClickRoute` is a real link: this anchor
 								     is stretched over the whole row by CSS, so hovering shows
@@ -671,6 +671,9 @@ function isEndpointAggregate(col) {
 
 /** The tile tones the board look draws for a row's leading icon. */
 const ROW_ICON_TONES = ['primary', 'teal', 'neutral', 'warning']
+
+/** Below this width of its own box (px) the table draws its rows as cards. */
+const NARROW_BREAKPOINT = 600
 
 export default {
 	name: 'CnDataTable',
@@ -1214,6 +1217,22 @@ export default {
 		},
 
 		/**
+		 * When the table's own box is narrower than 600px, draw every row as a
+		 * card: the column that names the row as its heading, the other cells
+		 * as label and value lines, the selection box and row actions inside
+		 * the card. It follows the container, not the screen, so a narrow split
+		 * pane shows cards on a wide screen too. On by default; `false` keeps
+		 * the table. A `fitWidth` table keeps its fitted layout.
+		 *
+		 * @type {boolean}
+		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+		 */
+		stackOnNarrow: {
+			type: Boolean,
+			default: true,
+		},
+
+		/**
 		 * Max number of rows to display. When the total exceeds it, only the first
 		 * `limit` render and the "View all" footer appears (with `viewAllRoute`).
 		 * 0 = show all. Folded in from CnTableWidget.
@@ -1452,6 +1471,13 @@ export default {
 			 * @type {boolean}
 			 */
 			isScrollable: false,
+			/**
+			 * Whether the table's box is narrower than the card breakpoint
+			 * (600px), measured by the ResizeObserver; see `stackOnNarrow`.
+			 *
+			 * @type {boolean}
+			 */
+			isNarrow: false,
 			/** True while a batch of aggregate-count requests is in flight. */
 			aggregateLoading: false,
 			/** Monotonic id used to discard a stale aggregate batch when `rows` changes mid-flight. */
@@ -1876,6 +1902,14 @@ export default {
 	},
 
 	watch: {
+		stackOnNarrow() {
+			this.measureNarrow()
+		},
+
+		fitWidth() {
+			this.measureNarrow()
+		},
+
 		rowGroups: {
 			handler() {
 				this.loadRowGroupRecords()
@@ -2274,6 +2308,7 @@ export default {
 		 * @return {void}
 		 */
 		measureScrollOverflow() {
+			this.measureNarrow()
 			this.measurePins()
 			this.measureActionsColumn()
 			const el = this.$refs.scrollEl
@@ -2283,6 +2318,23 @@ export default {
 			const next = !!el && (el.scrollWidth - el.clientWidth) > 1
 			if (next !== this.isScrollable) {
 				this.isScrollable = next
+			}
+		},
+
+		/**
+		 * Switch to cards when the table's box is narrower than 600px.
+		 * The scrollport's width does not depend on the mode, so the switch
+		 * cannot flip back and forth.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+		 */
+		measureNarrow() {
+			const el = this.$refs.scrollEl
+			const width = el ? el.clientWidth : 0
+			const next = this.stackOnNarrow && !this.fitWidth && width > 0 && width < NARROW_BREAKPOINT
+			if (next !== this.isNarrow) {
+				this.isNarrow = next
 			}
 		},
 
@@ -2955,8 +3007,8 @@ export default {
 		 * discards a stale batch when `rows` / columns change mid-flight.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/masked-formatter-max-aggregate/specs/index-page/spec.md#requirement-a-column-aggregate-can-take-the-highest-value
-		 * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
+		 * @spec openspec/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
 		 */
 		/**
 		 * Whether an `expression` column's answer for this row is an error

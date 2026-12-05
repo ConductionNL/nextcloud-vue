@@ -592,7 +592,7 @@ export default {
 		 *
 		 * @return {object} the resolved `{ center, zoom, layers, markers,
 		 *   clustering, height, autoFit, basemaps }`.
-		 * @spec openspec/changes/map-layer-toggles/specs/map-layer-toggles/spec.md#requirement-a-map-can-offer-layers-to-switch-on-and-off
+		 * @spec openspec/specs/map-layer-toggles/spec.md
 		 */
 		cfg() {
 			const c = this.content || {}
@@ -616,7 +616,7 @@ export default {
 		 * The layer switches as drawn: an entry needs an id, a label and a layer.
 		 *
 		 * @return {Array<{id: string, label: string, layer: object, on: boolean}>} The switches.
-		 * @spec openspec/changes/map-layer-toggles/specs/map-layer-toggles/spec.md#requirement-a-map-can-offer-layers-to-switch-on-and-off
+		 * @spec openspec/specs/map-layer-toggles/spec.md
 		 */
 		layerToggleEntries() {
 			const list = Array.isArray(this.cfg.layerToggles) ? this.cfg.layerToggles : []
@@ -634,7 +634,7 @@ export default {
 		 * The declared layers plus the switched-on toggles.
 		 *
 		 * @return {Array<object>} The layers to mount.
-		 * @spec openspec/changes/map-layer-toggles/specs/map-layer-toggles/spec.md#requirement-a-map-can-offer-layers-to-switch-on-and-off
+		 * @spec openspec/specs/map-layer-toggles/spec.md
 		 */
 		mountedLayers() {
 			const toggled = this.layerToggleEntries.filter((entry) => entry.on).map((entry) => entry.layer)
@@ -644,7 +644,7 @@ export default {
 		/**
 		 * @return {string} The switches' legend: `content.layerTogglesTitle`, else "Map layers".
 		 *
-		 * @spec openspec/changes/map-layer-toggles/specs/map-layer-toggles/spec.md#requirement-a-map-can-offer-layers-to-switch-on-and-off
+		 * @spec openspec/specs/map-layer-toggles/spec.md
 		 */
 		layerTogglesTitle() {
 			const title = this.content && this.content.layerTogglesTitle
@@ -718,7 +718,7 @@ export default {
 		 * for a map that reads its markers from a source.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
 		 */
 		/**
 		 * The line under the card title that says how many places the map
@@ -884,7 +884,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/map-layer-toggles/specs/map-layer-toggles/spec.md#requirement-a-map-can-offer-layers-to-switch-on-and-off
+		 * @spec openspec/specs/map-layer-toggles/spec.md
 		 */
 		toggleState() {
 			if (this.map) {
@@ -974,7 +974,7 @@ export default {
 		 *
 		 * @param {string} id The toggle id.
 		 * @param {boolean} on Whether it is now on.
-		 * @spec openspec/changes/map-layer-toggles/specs/map-layer-toggles/spec.md#requirement-a-map-can-offer-layers-to-switch-on-and-off
+		 * @spec openspec/specs/map-layer-toggles/spec.md
 		 */
 		setLayerToggle(id, on) {
 			this.toggleState = { ...this.toggleState, [id]: on === true }
@@ -1101,7 +1101,7 @@ export default {
 		 * dispatches by `type` to a Leaflet factory; unknown types warn and
 		 * skip. `geojson` may supply inline `data` to skip the fetch.
 		 *
-		 * @spec openspec/changes/map-layer-toggles/specs/map-layer-toggles/spec.md#requirement-a-map-can-offer-layers-to-switch-on-and-off
+		 * @spec openspec/specs/map-layer-toggles/spec.md
 		 */
 		renderLayers() {
 			const L = this.L
@@ -1675,7 +1675,7 @@ export default {
 		 *
 		 * @param {{filter?: object}} ds The data source.
 		 * @return {object} The query parameters.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
 		 */
 		sourceFilter(ds) {
 			if (!ds || !ds.filter || typeof ds.filter !== 'object') {
@@ -1690,7 +1690,7 @@ export default {
 		 *
 		 * @param {object} payload The event payload.
 		 * @return {void}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
 		 */
 		onRefreshEvent(payload) {
 			const match = this.content && typeof this.content.refreshMatch === 'string' ? this.content.refreshMatch : ''

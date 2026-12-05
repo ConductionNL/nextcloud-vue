@@ -1,0 +1,6 @@
+- [x] CnPeopleWidget `avatars` layout, `highlightUsers`, CSS variables
+- [x] CnPeopleWidgetForm option + nl string
+- [x] jest CnPeopleWidgetAvatars
+- [x] docs/components/cn-people-widget.md
+- [x] launchpad kvk registratie team strip uses it after the release
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): data/demo-seed/kvk-boards.json:768-769 team strip `layout: "avatars"`, `highlightUsers`; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

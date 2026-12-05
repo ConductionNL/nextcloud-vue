@@ -533,7 +533,7 @@ const PRIORITY_LABELS = {
  * The server still authorizes; a refusal surfaces its `error` message as a
  * toast and the widget refetches, so a lost claim race corrects the row.
  *
- * @spec openspec/changes/cn-tasks-entity-source/specs/cn-tasks-entity-source/spec.md
+ * @spec openspec/specs/cn-tasks-entity-source/spec.md
  */
 export default {
 	name: 'CnTasksWidget',

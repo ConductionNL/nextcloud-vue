@@ -1,0 +1,7 @@
+- [x] CnDataTable `rowMark` prop, mark element, `cn-table-col--marked`
+- [x] table.css mark styles and CSS variables
+- [x] CnObjectListWidget `content.rowMark` (due rule)
+- [x] docs: cn-data-table.md, cn-object-list-widget.md
+- [x] jest tests/components/CnDataTableRowMark.spec.js
+- [x] launchpad lock bump; kvk-boards kcc lists set `rowMark`
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): kvk KCC lists set `rowMark` (data/demo-seed/kvk-boards.json:1651, :1733); launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

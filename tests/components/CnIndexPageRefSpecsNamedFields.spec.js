@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/reference-specs-read-named-fields/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-reference-specs-read-named-fields/tasks.md#task-1
  */
 import { flushPromises, mount } from '@vue/test-utils'
 

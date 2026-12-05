@@ -6,7 +6,7 @@
  * before the search field, each setting the page filter on one field.
  *
  * @module components/CnIndexPage/filterSelects
- * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+ * @spec openspec/changes/archive/2026-12-05-index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
  */
 
 /**

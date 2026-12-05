@@ -457,7 +457,7 @@ export default {
 		 * payload is read.
 		 *
 		 * @return {string} The line, '' without a declaration or a payload.
-		 * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-card-can-say-its-counts-under-its-title
+		 * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-card-can-say-its-counts-under-its-title
 		 */
 		headerSubtitleText() {
 			const spec = this.content?.headerSubtitle
@@ -536,7 +536,7 @@ export default {
 			immediate: true,
 			/**
 			 * @param {string} subtitle The line, or ''.
-			 * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-card-can-say-its-counts-under-its-title
+			 * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-card-can-say-its-counts-under-its-title
 			 */
 			handler(subtitle) {
 				if (this.content?.headerSubtitle) {
@@ -556,7 +556,7 @@ export default {
 		 *
 		 * @param {object} raw The group as read.
 		 * @return {{label: string, variant: string}|null} The pill, or null.
-		 * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-groups-and-cards-can-carry-a-status-pill
+		 * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-groups-and-cards-can-carry-a-status-pill
 		 */
 		groupPillOf(raw) {
 			const spec = this.content?.groupPill
@@ -569,7 +569,7 @@ export default {
 		 *
 		 * @param {object} rawItem The card as read.
 		 * @return {{label: string, variant: string}|null} The pill, or null.
-		 * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-groups-and-cards-can-carry-a-status-pill
+		 * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-groups-and-cards-can-carry-a-status-pill
 		 */
 		itemPillOf(rawItem) {
 			const spec = this.content?.itemPill
@@ -657,7 +657,7 @@ export default {
 		 * @param {object} [rawGroup] Their group as read, for `@group` tokens.
 		 * @param {object} [spec] `{ title, meta, actions }` for a second list, in place of the card settings.
 		 * @return {Array<{key: string, title: string, meta: string, flag: string}>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
 		 */
 		itemsOf(list, rawGroup = {}, spec = {}) {
 			const c = this.content || {}
@@ -797,7 +797,7 @@ export default {
 		 * @param {object} group The group's row.
 		 * @param {object} [raw] The group as read, for a line's `when`.
 		 * @return {Array<string>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
 		 */
 		linesOf(group, raw = {}) {
 			const spec = this.content?.groupLines

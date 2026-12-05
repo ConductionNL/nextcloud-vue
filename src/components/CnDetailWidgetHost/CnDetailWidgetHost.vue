@@ -818,7 +818,7 @@ export default {
 	 * injection resolves to null instead of finding a channel that goes nowhere.
 	 *
 	 * @return {object} The narrowed sink, or null.
-	 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+	 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
 	 */
 	provide() {
 		const sink = this.panelActionSink
@@ -1489,7 +1489,7 @@ export default {
 		 * What a header or body action resolves and dispatches with.
 		 *
 		 * @return {object} `{ object, objectId, translate, dispatch }`.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
 		 */
 		actionContext() {
 			return {
@@ -1507,7 +1507,7 @@ export default {
 		 * `visibleWhen`), then what this card's actions answered.
 		 *
 		 * @return {{list: Array<object>, object: object, objectId: string|number, dismiss: Function}} What the card draws.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
 		 */
 		widgetNotices() {
 			const declared = this.widget && Array.isArray(this.widget.notices) ? this.widget.notices : []
@@ -2080,7 +2080,7 @@ export default {
 	},
 
 	/**
-	 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+	 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
 	 */
 	mounted() {
 		this.publishOwnPanelActions()
@@ -2088,7 +2088,7 @@ export default {
 	},
 
 	/**
-	 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+	 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
 	 */
 	beforeUnmount() {
 		unsubscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
@@ -2114,7 +2114,7 @@ export default {
 		 * A notice raised on the page channel for this card (`widgetId`).
 		 *
 		 * @param {{notice?: object, widgetId?: string}} payload The event.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
 		 */
 		onPageNoticeEvent(payload) {
 			const notice = payload && payload.widgetId && this.widget && payload.widgetId === this.widget.id
@@ -2133,7 +2133,7 @@ export default {
 		 * @param {object} action The action.
 		 * @param {object} [extra] Extra dispatch context.
 		 * @return {unknown} The dispatch result.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
 		 */
 		dispatchFromCard(action, extra = {}) {
 			this.runtimeNotices = []

@@ -9,7 +9,7 @@
  * tests open an outcome and read its rows rather than checking that a number
  * rendered. SKIPPED AND REFUSED STAY APART, in words and in what is fetched.
  *
- * @spec openspec/changes/dq-abstract-forms/specs/bulk-job-progress/spec.md
+ * @spec openspec/specs/bulk-job-progress/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

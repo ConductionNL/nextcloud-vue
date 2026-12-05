@@ -3,7 +3,7 @@ import axios from '@nextcloud/axios'
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+ * @spec openspec/specs/data-display/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnCellRenderer from '../../src/components/CnCellRenderer/CnCellRenderer.vue'

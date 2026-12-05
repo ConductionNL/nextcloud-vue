@@ -85,7 +85,7 @@ export const OBJECT_ACTION_NEXT_CHANNEL = 'cn:object-action:next'
  * @param {object} context The dispatch context.
  * @param {{ok: boolean, data?: unknown, error?: unknown, text: string}} outcome The call outcome and its toast text.
  * @param {object} dialogs The `@nextcloud/dialogs` module.
- * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
+ * @spec openspec/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
  */
 function reportOutcome(action, context, outcome, dialogs) {
 	const text = outcome.text

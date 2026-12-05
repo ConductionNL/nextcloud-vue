@@ -4,7 +4,7 @@
  *
  * The people widget can draw a row of initials (`layout: 'avatars'`).
  *
- * @spec openspec/changes/people-widget-avatars/specs/people-widget/spec.md#requirement-the-people-widget-can-draw-a-row-of-initials
+ * @spec openspec/specs/people-widget/spec.md#requirement-the-people-widget-can-draw-a-row-of-initials
  */
 import { mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'

@@ -4,7 +4,7 @@
   -->
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="tr(title)"
 		size="normal"
 		:noClose="loading"
@@ -67,7 +67,7 @@
 		</div>
 
 		<template #actions>
-			<NcButton :disabled="loading" @click="$emit('close')">
+			<NcButton :disabled="loading" data-cn-dialog-cancel @click="$emit('close')">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -76,17 +76,18 @@
 				:disabled="loading || !requiredFieldsFilled"
 				@click="$emit('confirm', values)">
 				<template #icon>
-					<NcLoadingIcon v-if="loading" :size="20" />
+					<NcLoadingIcon v-if="loading" :size="20" :name="t('nextcloud-vue', 'Loading …')" />
 				</template>
 				{{ t('nextcloud-vue', 'Run') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import { prefixUrl } from '../utils/headers.js'
 import { hasStaticOptions, normaliseSelectOptions } from '../utils/selectOptions.js'
 
@@ -122,7 +123,7 @@ import { hasStaticOptions, normaliseSelectOptions } from '../utils/selectOptions
 export default {
 	name: 'CnRunNodeDialog',
 
-	components: { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard, NcSelect, NcTextArea, NcTextField },
+	components: { NcButton, NcCheckboxRadioSwitch, CnDialog, NcLoadingIcon, NcNoteCard, NcSelect, NcTextArea, NcTextField },
 
 	props: {
 		/** Pre-translated dialog title. */

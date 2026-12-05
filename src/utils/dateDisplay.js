@@ -15,7 +15,7 @@
  * date is one hover, one focus or one screen reader away, always. That costs
  * nothing and removes the hazard.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  * @module utils/dateDisplay
  */
 
@@ -46,7 +46,7 @@ const UNITS = [
  * @param {Date|number} [options.now] What counts as now, for tests.
  * @param {object} [options.dateOptions] `Intl.DateTimeFormat` options for the absolute form.
  * @return {{ text: string, title: string, accessibleName: string, iso: string }|null} The three renderings, or null when the value is not a date.
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 export function formatDateForDisplay(value, options = {}) {
 	const date = toDate(value)

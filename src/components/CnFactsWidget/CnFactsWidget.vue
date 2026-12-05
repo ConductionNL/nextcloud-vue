@@ -819,7 +819,7 @@ export default {
 		 * (DqZaak Werkinstructie on a case type without a page).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
 		 */
 		showsEmpty() {
 			const fields = this.content?.fields
@@ -833,7 +833,7 @@ export default {
 		 * The actions under the empty text (`emptyActions`), as drawn.
 		 *
 		 * @return {Array<{label: string, icon: string, action: object}>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
 		 */
 		emptyActions() {
 			const list = Array.isArray(this.content?.emptyActions) ? this.content.emptyActions : []
@@ -1294,7 +1294,7 @@ export default {
 		 * the source answers, the page's Refresh): read the source again.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
 		 */
 		onPageRefresh() {
 			if (this.resolvedSource || this.endpointRequest) {
@@ -1337,7 +1337,7 @@ export default {
 		 * @param {object} record The object.
 		 * @param {object} field The entry.
 		 * @return {{label: string, value: string, percent: (number|null)}}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-show-progress
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-show-progress
 		 */
 		progressOf(record, field) {
 			const raw = readPath(record, field.path)
@@ -1361,7 +1361,7 @@ export default {
 		 * @param {{href: string, hrefBase?: string}} link The link declaration.
 		 * @param {object|null} record The object shown.
 		 * @return {string} The href, or ''.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-link-can-point-into-another-app
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-link-can-point-into-another-app
 		 */
 		linkHref(link, record) {
 			let value = link.href.includes('{') ? fillTemplate(link.href, record) : this.resolveTemplate(link.href, record)
@@ -2328,7 +2328,7 @@ export default {
 		 * @param {unknown} item The entry.
 		 * @param {object} spec The field.
 		 * @return {unknown}
-		 * @spec openspec/changes/organisation-page-template/specs/facts-widget/spec.md#requirement-a-list-fact-can-write-each-entry-from-a-template
+		 * @spec openspec/specs/facts-widget/spec.md
 		 */
 		listItem(item, spec) {
 			if (!item || typeof item !== 'object') {

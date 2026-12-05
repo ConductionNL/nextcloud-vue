@@ -1,5 +1,0 @@
-- [x] CnLinksWidget `tile` layout and CSS variables
-- [x] CnLinksWidgetForm option + nl string
-- [x] jest CnLinksWidgetTile
-- [x] docs/components/cn-links-widget.md
-- [ ] launchpad kvk registratie "Snel naar" uses it after the release

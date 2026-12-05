@@ -458,7 +458,7 @@ export function formatConnectionSettingsLabel(value) {
  * @param {object} [_property] The schema property (unused).
  * @param {{visible?: number}} [options] The column's `formatterOptions`.
  * @return {string} The masked value.
- * @spec openspec/changes/masked-formatter-max-aggregate/specs/index-page/spec.md#requirement-a-column-can-mask-its-value-for-display
+ * @spec openspec/specs/index-page/spec.md
  */
 export function formatMasked(value, _row, _property, options) {
 	if (value === null || value === undefined || value === '') {
@@ -557,7 +557,7 @@ function termPeriod(value) {
  * is not a one-unit period is returned as written, '' for null or empty.
  *
  * @spec openspec/specs/data-widget/spec.md#requirement-a-term-reads-in-words-with-its-extension
- * @spec openspec/changes/duration-time-units/specs/data-widget/spec.md#requirement-a-duration-in-hours-or-minutes-reads-in-words
+ * @spec openspec/specs/data-widget/spec.md#requirement-a-duration-in-hours-or-minutes-reads-in-words
  * @param {unknown} value The stored term.
  * @param {unknown} [extension] The stored extension period, if any.
  * @return {string}

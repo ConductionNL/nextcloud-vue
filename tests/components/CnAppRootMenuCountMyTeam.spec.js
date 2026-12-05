@@ -7,7 +7,7 @@
  * queue's badge, tile and list read one definition). A reader in no team gets
  * the filter without the team, as the list does.
  *
- * @spec openspec/changes/my-team-source-may-answer-several-teams/specs/schema-utilities/spec.md#requirement-a-menu-count-resolves-myteam-as-the-list-does
+ * @spec openspec/specs/schema-utilities/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))

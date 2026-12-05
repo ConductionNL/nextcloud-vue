@@ -4,7 +4,7 @@ status: reviewed
 
 # Store — Spec
 
-**Archived changes**: [add-live-updates-plugin](../../changes/archive/2026-12-05-add-live-updates-plugin/)
+**Archived changes**: [add-live-updates-plugin](../../changes/archive/2026-12-05-add-live-updates-plugin/), [ref-labels-read-known-rows](../../changes/archive/2026-12-05-ref-labels-read-known-rows/)
 
 **OpenSpec changes**: add-live-updates-plugin (in-progress — adds notify_push subscription transport)
 
@@ -573,38 +573,34 @@ The store MUST support the standard consumer app pattern where each app creates 
 
 ---
 
-## Current Implementation Status
+### Requirement: A reference lookup reads rows the store already fetched
 
-**Already implemented — all requirements are fulfilled:**
+The object store SHALL remember, by object id and for at most two minutes, the whole rows an options read fetched (a
+read without `_fields`). The memory SHALL be shared by the stores of one pinia and dropped on every write through one
+of them. A reference label or colour lookup SHALL answer an id from a remembered row that carries the asked field, and
+SHALL request only the ids it cannot answer that way. A lookup that cannot answer an id while a whole-row options read
+of that pinia is still running SHALL wait for those reads to settle, at most two seconds, and look again before it
+requests.
 
-- **Files**: `src/store/useObjectStore.js`, `src/store/createSubResourcePlugin.js`, `src/store/plugins/` (7 plugins)
-- **REQ-ST-001 to REQ-ST-009**: Full base store with CRUD, pagination, facets, search terms, caching, batch operations, error handling
-- **REQ-ST-010 to REQ-ST-011**: Factory function and plugin architecture with merge utilities
-- **REQ-ST-012**: `createSubResourcePlugin` factory for custom plugins
-- **REQ-ST-013**: All 7 built-in plugins (files, auditTrails, relations, lifecycle, selection, search, registerMapping)
-- **REQ-ST-014**: All getters with safe defaults
-- **REQ-ST-015**: Verified working in OpenRegister, Pipelinq, and Dossiq consumer apps
+#### Scenario: dossiq Cases badge colours
 
-## Standards & References
+- GIVEN dossiq read every case type and status type in full through its own store
+- WHEN the case list renders its Type and Status badges with `resolve.colorField: colour`
+- THEN no `_ids=..&_fields=colour` request is sent for those types
+- AND every badge shows the same colour as before
 
-- **Pinia store pattern**: Options API style via `defineStore` (not Setup Stores), required for Vue 2 compatibility
-- **Vue 2 reactivity**: All state mutations use object spreading (`{ ...state, [key]: value }`) to ensure Vue 2 detects new reactive properties
-- **OpenRegister REST API**: `GET/POST/PUT/DELETE /apps/openregister/api/objects/{register}/{schema}[/{id}]`
-- **OpenRegister Schema API**: `GET /apps/openregister/api/schemas/{schemaId}`
-- **OpenRegister Register API**: `GET /apps/openregister/api/registers/{registerId}`
-- **Request headers**: Built via `buildHeaders()` utility (includes Nextcloud CSRF token)
-- **Error shape**: Unified `ApiError` type from `src/utils/errors.js`
-- **ID extraction**: `extractId()` from `src/utils/id.js` supports string IDs, `.id`, and `['@self'].id`
+#### Scenario: The options read lands after the list
 
-## Specificity Assessment
+- GIVEN dossiq's full case type and status type reads are still running when the case list's rows arrive
+- WHEN the Type and Status badges look up their colours
+- THEN the lookups wait for those reads and answer from their rows
+- AND no `_ids=..&_fields=colour` request is sent
 
-- **Specific enough to implement?** Yes — all 15 requirements cover the complete store surface area including factory, plugins, error handling, caching, and consumer integration patterns.
-- **All open questions resolved:**
-  - `registerObjectType` signature documented as `(slug, schemaId, registerId)` matching implementation
-  - Batch operations (`deleteObjects`, `resolveReferences`) fully specified
-  - All 7 built-in plugins documented with state/getters/actions
-  - `createSubResourcePlugin` factory fully specified
-  - Consumer app integration patterns documented from real-world usage
+#### Scenario: A write
+
+- GIVEN remembered rows
+- WHEN any object is saved, patched or deleted through a store of that pinia
+- THEN no remembered row answers a lookup any more
 
 ### Requirement: REQ-ST-LU-001 — `useLiveUpdates` singleton plugin
 
@@ -953,3 +949,36 @@ When the optional argument is omitted, behaviour MUST be backwards-compatible wi
 - AND existing consumer apps MUST continue to function without modification
 
 ---
+
+## Current Implementation Status
+
+**Already implemented — all requirements are fulfilled:**
+
+- **Files**: `src/store/useObjectStore.js`, `src/store/createSubResourcePlugin.js`, `src/store/plugins/` (7 plugins)
+- **REQ-ST-001 to REQ-ST-009**: Full base store with CRUD, pagination, facets, search terms, caching, batch operations, error handling
+- **REQ-ST-010 to REQ-ST-011**: Factory function and plugin architecture with merge utilities
+- **REQ-ST-012**: `createSubResourcePlugin` factory for custom plugins
+- **REQ-ST-013**: All 7 built-in plugins (files, auditTrails, relations, lifecycle, selection, search, registerMapping)
+- **REQ-ST-014**: All getters with safe defaults
+- **REQ-ST-015**: Verified working in OpenRegister, Pipelinq, and Dossiq consumer apps
+
+## Standards & References
+
+- **Pinia store pattern**: Options API style via `defineStore` (not Setup Stores), required for Vue 2 compatibility
+- **Vue 2 reactivity**: All state mutations use object spreading (`{ ...state, [key]: value }`) to ensure Vue 2 detects new reactive properties
+- **OpenRegister REST API**: `GET/POST/PUT/DELETE /apps/openregister/api/objects/{register}/{schema}[/{id}]`
+- **OpenRegister Schema API**: `GET /apps/openregister/api/schemas/{schemaId}`
+- **OpenRegister Register API**: `GET /apps/openregister/api/registers/{registerId}`
+- **Request headers**: Built via `buildHeaders()` utility (includes Nextcloud CSRF token)
+- **Error shape**: Unified `ApiError` type from `src/utils/errors.js`
+- **ID extraction**: `extractId()` from `src/utils/id.js` supports string IDs, `.id`, and `['@self'].id`
+
+## Specificity Assessment
+
+- **Specific enough to implement?** Yes — all 15 requirements cover the complete store surface area including factory, plugins, error handling, caching, and consumer integration patterns.
+- **All open questions resolved:**
+  - `registerObjectType` signature documented as `(slug, schemaId, registerId)` matching implementation
+  - Batch operations (`deleteObjects`, `resolveReferences`) fully specified
+  - All 7 built-in plugins documented with state/getters/actions
+  - `createSubResourcePlugin` factory fully specified
+  - Consumer app integration patterns documented from real-world usage

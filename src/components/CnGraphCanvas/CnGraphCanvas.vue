@@ -380,7 +380,7 @@ export default {
 		 * The findings as drawn, errors first.
 		 *
 		 * @return {Array<{level: string, levelLabel: string, text: string, nodeId: string}>} The findings.
-		 * @spec openspec/changes/graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
+		 * @spec openspec/changes/archive/2026-12-05-graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
 		 */
 		issueList() {
 			const list = Array.isArray(this.issues) ? this.issues : []
@@ -398,7 +398,7 @@ export default {
 		/**
 		 * @return {number} The number of errors.
 		 *
-		 * @spec openspec/changes/graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
+		 * @spec openspec/changes/archive/2026-12-05-graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
 		 */
 		issueErrors() {
 			return this.issueList.filter((issue) => issue.level === 'error').length
@@ -406,7 +406,7 @@ export default {
 
 		/**
 		 * @return {string} "Check: 1 error, 1 warning." or the host's title.
-		 * @spec openspec/changes/graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
+		 * @spec openspec/changes/archive/2026-12-05-graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
 		 */
 		issuesSummary() {
 			const errors = this.issueErrors
@@ -452,7 +452,7 @@ export default {
 		 * Bring the step of a finding into view and say which one.
 		 *
 		 * @param {{nodeId: string}} issue The finding.
-		 * @spec openspec/changes/graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
+		 * @spec openspec/changes/archive/2026-12-05-graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
 		 */
 		showIssue(issue) {
 			if (typeof this.fitViewNow === 'function') {

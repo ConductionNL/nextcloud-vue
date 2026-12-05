@@ -173,7 +173,7 @@ const LEVELS = {
  * field opens when that button is pressed. After a raise or a clear the widget emits `object-changed`, says
  * so to every list (`dispatchObjectsChanged`) and asks the page to refresh.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-carry-an-attention-flag
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-carry-an-attention-flag
  */
 export default {
 	name: 'CnAttentionFlagWidget',

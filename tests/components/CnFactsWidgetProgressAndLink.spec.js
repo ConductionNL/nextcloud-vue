@@ -6,9 +6,9 @@
  * progress figure that says what it means, a card that acts when it is
  * empty, a retry on a failed read, and a link into another app.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-show-progress
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-link-can-point-into-another-app
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-show-progress
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-link-can-point-into-another-app
  */
 var mockGet = jest.fn()
 

@@ -156,6 +156,7 @@
 						:showUnread="showUnreadRows"
 						:rowMark="rowMark"
 						:fitWidth="fitWidthActive"
+						:stackOnNarrow="content.stackOnNarrow === true"
 						:fixedLayout="fixedLayoutActive"
 						:hideHeader="content.hideHeader === true"
 						:filterable="content.filterable === true"
@@ -204,6 +205,7 @@
 					:showUnread="showUnreadRows"
 					:rowMark="rowMark"
 					:fitWidth="fitWidthActive"
+					:stackOnNarrow="content.stackOnNarrow === true"
 					:fixedLayout="fixedLayoutActive"
 					:hideHeader="content.hideHeader === true"
 					:filterable="content.filterable === true"
@@ -796,7 +798,7 @@ export default {
 		 * placement sets it to false.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/object-list-show-unread-rows/specs/object-list-show-unread-rows/spec.md#requirement-a-placement-can-turn-off-the-unread-marking
+		 * @spec openspec/specs/object-list-show-unread-rows/spec.md#requirement-a-placement-can-turn-off-the-unread-marking
 		 */
 		showUnreadRows() {
 			return this.content?.showUnreadRows !== false
@@ -1633,7 +1635,7 @@ export default {
 		 * The total for the card title (`content.headerCount: true`), or null.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/object-list-header-count/specs/object-list-header-count/spec.md#requirement-an-object-list-can-report-its-total-beside-its-card-title
+		 * @spec openspec/specs/object-list-header-count/spec.md#requirement-an-object-list-can-report-its-total-beside-its-card-title
 		 */
 		headerCountValue() {
 			if (this.content?.headerCount !== true || this.error) {
@@ -1696,7 +1698,7 @@ export default {
 		 *
 		 * `content.createDefaults` merges over it for values a filter cannot express.
 		 *
-		 * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @spec openspec/changes/archive/2026-12-05-object-list-create-with-initial-data/tasks.md#task-1
 		 * @return {object}
 		 */

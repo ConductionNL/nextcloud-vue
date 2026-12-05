@@ -20,7 +20,7 @@
  *
  * @module utils/columnFilters
  * @spec openspec/specs/cn-data-table/spec.md
- * @spec openspec/changes/header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
+ * @spec openspec/changes/archive/2026-12-05-header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
  */
 
 import { schemaRefSlug } from './schemaRefSlug.js'
@@ -274,7 +274,7 @@ function hasProperties(schema) {
  * that is a path (`a.b`) or a metadata field (`@self`, `_id`) gets none,
  * because OpenRegister does not filter those by that name.
  *
- * @spec openspec/changes/audit-round-lib-fixes/specs/cn-data-table/spec.md
+ * @spec openspec/specs/cn-data-table/spec.md
  * @param {object} column The column definition.
  * @param {object} base The shared part of the definition.
  * @return {object|null} The filter definition.
@@ -416,7 +416,7 @@ export function columnFilterParamKeys(def) {
  *
  * @param {object} def A filter definition of kind `string`.
  * @return {string} The parameter key.
- * @spec openspec/changes/header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
+ * @spec openspec/changes/archive/2026-12-05-header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
  */
 function containsKey(def) {
 	return `${def.key}[${CONTAINS_OPERATOR}]`

@@ -1096,7 +1096,7 @@ export default {
 		 * Page definition matching the current route name, or null.
 		 *
 		 * @return {object|null} The manifest page entry.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		currentPage() {
 			// `meta.cnPageId` first, the route name second. The split route
@@ -1117,7 +1117,7 @@ export default {
 		 * split route.
 		 *
 		 * @return {string|null} The record id.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		currentSplitId() {
 			return splitIdForRoute(this.$route)
@@ -1241,7 +1241,7 @@ export default {
 		 * first thing to drift is always the thing only one of them has.
 		 *
 		 * @return {object|null} The manifest page entry, or null when the index has no detail page.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitDetailPage() {
 			const page = this.currentPage
@@ -1259,7 +1259,7 @@ export default {
 		 * The component the split pane renders.
 		 *
 		 * @return {object|null} The page component, or null.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitPaneComponent() {
 			const detail = this.splitDetailPage
@@ -1280,7 +1280,7 @@ export default {
 		 * names.
 		 *
 		 * @return {object} The prop bag.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitPaneProps() {
 			const detail = this.splitDetailPage
@@ -1368,7 +1368,7 @@ export default {
 		 *
 		 * Per-type prop validation lives on the target components.
 		 *
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		resolvedProps() {
 			const page = this.currentPage
@@ -2214,7 +2214,7 @@ export default {
 		 * @param {object} row The clicked / viewed row object.
 		 * @param {MouseEvent} [event] The originating click/auxclick event, when there is one.
 		 * @return {void}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onRowOpen(row, event) {
 			// Only a native event can ask for a new tab.
@@ -2319,7 +2319,7 @@ export default {
 		 * already holds its search, its sort and its filters.
 		 *
 		 * @return {object} The query for the record's route.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		rowOpenQuery() {
 			const page = this.currentPage

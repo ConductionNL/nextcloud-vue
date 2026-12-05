@@ -1,0 +1,4 @@
+- [x] CnCellRenderer date variants read --cn-cell-date-<variant>-color
+- [x] docs/components/cn-cell-renderer.md mentions the variables
+- [x] a consumer sets one (launchpad kvk teamleider Termijnen in gevaar, warning in KVK orange)
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): data/demo-seed/kvk-boards.json:1315 `--cn-cell-date-warning-color` in KVK orange; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

@@ -386,7 +386,7 @@ function isUserProp(prop) {
  * or `format: 'nc-group'`. CnFormDialog renders it as a searchable dropdown of
  * Nextcloud groups (label = display name, value = group id).
  *
- * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {object} prop A schema property definition (or `items` for an array).
  * @return {boolean} True when the property marks a Nextcloud group.
  */
@@ -587,7 +587,7 @@ function captureHint(value) {
 }
 
 /**
- * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {object} prop The schema property definition.
  * @return {string} The widget identifier (see the block above).
  */
@@ -956,7 +956,7 @@ function schemaConditionsOf(prop, key) {
  * @param {boolean} [options.isAdmin] Whether the viewer is an instance administrator, which keeps `x-admin-only` properties. Defaults to the signed-in Nextcloud user's `isAdmin`.
  * @param {string} [options.language] The user's language (e.g. `nl`, `en_GB`) used to pick from a language map in `x-help`; falls back to the base language, `en`, then the first entry.
  * @param {(text: string) => string} [options.translate] Optional display-layer translation function applied to each field's `label` and `description`. Schema property titles/descriptions are authored in English as the canonical source; consumers pass their bound `t()` (via the injected `cnTranslate`) so the rendered field label follows the user's language. When omitted, label/description are the English source strings unchanged (pure, backward-compatible).
- * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @return {Array<{key: string, label: string, description: string, descriptionLong: string, help: string, type: string, format: string|null, widget: string, required: boolean, readOnly: boolean, default: unknown, enum: Array|null, enumLabels: object|null, items: object|null, referenceType: string|null, referenceSemanticType: string|null, referenceSemanticApp: string|null, reference: {schema: string|number, multiple: boolean, register?: string, labelField?: string}|null, allowCreate: boolean, userPicker: {multiple: boolean}|null, groupPicker: {multiple: boolean}|null, defaultToken: string|null, propertySource: {provider: string, mode: string, config: object}|null, fillFrom: object|null, validation: object, order: number}>} `description` is the inline helper text (see `splitDescription`); `help` is the property's `x-help` explanation in the user's language ('' when absent or malformed); `descriptionLong` carries it too when present, else the full description when it was too long to render inline, else ''. `enumLabels` maps each raw enum value to its English display label (from the property's `x-enum-labels`), or null.
  */
 export function fieldsFromSchema(schema, options = {}) {
@@ -1266,7 +1266,7 @@ function translateOverrideText(field, override, tr) {
  * @param {object} [options] Configuration options
  * @param {(text: string) => string} [options.translate] Optional display-layer translation function applied to each filter's `label` and `description`. Schema property titles are authored in English as the canonical source; consumers pass their bound `t()` (via the injected `cnTranslate`) so the rendered filter label follows the user's language. When omitted, label/description are the English source strings unchanged (pure, backward-compatible).
  * @return {Array<{key: string, label: string, type: string, propertyType: string, options: Array}>}
- * @spec openspec/changes/index-sidebar-filter-notes/specs/index-sidebar-filter-notes/spec.md#requirement-a-filter-can-carry-a-note-and-be-a-switch
+ * @spec openspec/changes/archive/2026-12-05-index-sidebar-filter-notes/specs/index-sidebar-filter-notes/spec.md#requirement-a-filter-can-carry-a-note-and-be-a-switch
  */
 export function filtersFromSchema(schema, options = {}) {
 	if (!schema || !schema.properties) {

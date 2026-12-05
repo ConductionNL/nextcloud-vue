@@ -374,6 +374,10 @@
 			<ConceptOptionsHarness />
 		</template>
 
+		<!-- A case detail page's Flow runs widget (?flowrunssubject=1). See FlowRunsSubjectHarness.vue. -->
+		<template v-else-if="showFlowRunsSubject">
+			<FlowRunsSubjectHarness />
+		</template>
 		<!-- Restore a record from its History tab (?auditrestore=1). See AuditRestoreHarness.vue. -->
 		<template v-else-if="showAuditRestore">
 			<AuditRestoreHarness />
@@ -477,11 +481,12 @@
 					:rows="dtRows"
 					:columns="dtWideColumns"
 					title="Courses"
+					:stackOnNarrow="false"
 					borderless />
 			</div>
 			<h3>Not overflowing</h3>
 			<div class="dt-narrow" data-testid="dt-fitting">
-				<CnDataTable :rows="dtRows" :columns="dtNarrowColumns" borderless />
+				<CnDataTable :rows="dtRows" :columns="dtNarrowColumns" :stackOnNarrow="false" borderless />
 			</div>
 			<h3>First column pinned</h3>
 			<div class="dt-narrow" data-testid="dt-pinned">
@@ -489,7 +494,33 @@
 					:rows="dtRows"
 					:columns="dtWideColumns"
 					:pinnedCount="1"
+					:stackOnNarrow="false"
 					borderless />
+			</div>
+		</template>
+
+		<!--
+			CnDataTable cards in a narrow box (?dtcards=1, layout-phone-width
+			task 2). A 360px box and a 480px split pane draw cards; an 800px box
+			keeps the table; stackOnNarrow false keeps it in a narrow box too.
+		-->
+		<template v-else-if="showDtCards">
+			<h2>Data table cards</h2>
+			<div style="width: 360px" data-testid="dt-cards-360">
+				<CnDataTable :rows="dtRows" :columns="dtWideColumns" selectable rowClickToView>
+					<template #row-actions>
+						<button type="button">Open</button>
+					</template>
+				</CnDataTable>
+			</div>
+			<div style="width: 480px" data-testid="dt-cards-480">
+				<CnDataTable :rows="dtRows" :columns="dtWideColumns" />
+			</div>
+			<div style="width: 800px" data-testid="dt-cards-800">
+				<CnDataTable :rows="dtRows" :columns="dtNarrowColumns" />
+			</div>
+			<div style="width: 360px" data-testid="dt-cards-off">
+				<CnDataTable :rows="dtRows" :columns="dtWideColumns" :stackOnNarrow="false" />
 			</div>
 		</template>
 
@@ -835,6 +866,7 @@ import FieldHintHarness from './FieldHintHarness.vue'
 import FieldListHarness from './FieldListHarness.vue'
 import FilePreviewHarness from './FilePreviewHarness.vue'
 import FilesTabOrHarness from './FilesTabOrHarness.vue'
+import FlowRunsSubjectHarness from './FlowRunsSubjectHarness.vue'
 import L4Harness from './L4Harness.vue'
 import L6Harness from './L6Harness.vue'
 import L7Harness from './L7Harness.vue'
@@ -886,7 +918,7 @@ const ogSample = fromOpenGemeenten([
 
 export default {
 	name: 'App',
-	components: { CnCronField, CnFlowDetail, CnFlowSidebar, CnFlowViewSwitch, CnGraphCanvas, CnIconPicker, CnIconBrowser, CnMarkdownEditor, CnWalkthrough, CnFormDialog, CnFormPage, CnEditDataModal, CnSchemaFormDialog, CnDataTable, CnTabsWidget, CnActionButtons, CnDashboardPage, CnNavCardGrid, CnLinkCardsPage, CnInteractionFormWidget, CnTasksWidget, CnFlowRunsWidget, CnIndexPage, CnNcWidgetWidget, ApiReferenceHarness, CellLabelsHarness, DeviceFieldsHarness, FactsHarness, FieldHintHarness, FilesTabOrHarness, NarrowTableHarness, PixelGaps3Harness, PixelGapsHarness, PtAccountsHarness, PtDashboardHarness, RelationPagesHarness, ScreensChromeHarness, ScreensDetailHarness, ScreensFormHarness, ScreensIndexHarness, ScreensNavHarness, PageControlsHarness, PageLensesHarness, ScreensParityHarness, SectionsHarness, StagesHarness, StartCardHarness, DeviceFramesHarness, StartHereHarness, TabsBoardHarness, TabsFitHarness, NcDialog, NcSelect, ProgressCellHarness, FieldListHarness, SettingsWidgetsHarness, L4Harness, L6Harness, L7Harness, L8Harness, MapImageHarness, SmartPasteHarness, FilePreviewHarness, AiWindowHarness, BrandBarHarness, ConceptOptionsHarness, AuditRestoreHarness },
+	components: { CnCronField, CnFlowDetail, CnFlowSidebar, CnFlowViewSwitch, CnGraphCanvas, CnIconPicker, CnIconBrowser, CnMarkdownEditor, CnWalkthrough, CnFormDialog, CnFormPage, CnEditDataModal, CnSchemaFormDialog, CnDataTable, CnTabsWidget, CnActionButtons, CnDashboardPage, CnNavCardGrid, CnLinkCardsPage, CnInteractionFormWidget, CnTasksWidget, CnFlowRunsWidget, CnIndexPage, CnNcWidgetWidget, ApiReferenceHarness, CellLabelsHarness, DeviceFieldsHarness, FactsHarness, FieldHintHarness, FilesTabOrHarness, NarrowTableHarness, PixelGaps3Harness, PixelGapsHarness, PtAccountsHarness, PtDashboardHarness, RelationPagesHarness, ScreensChromeHarness, ScreensDetailHarness, ScreensFormHarness, ScreensIndexHarness, ScreensNavHarness, PageControlsHarness, PageLensesHarness, ScreensParityHarness, SectionsHarness, StagesHarness, StartCardHarness, DeviceFramesHarness, StartHereHarness, TabsBoardHarness, TabsFitHarness, NcDialog, NcSelect, ProgressCellHarness, FieldListHarness, SettingsWidgetsHarness, L4Harness, L6Harness, L7Harness, L8Harness, MapImageHarness, SmartPasteHarness, FilePreviewHarness, AiWindowHarness, BrandBarHarness, ConceptOptionsHarness, AuditRestoreHarness, FlowRunsSubjectHarness },
 	data() {
 		return {
 			// Dashboard layout harness (?dash=1) — see the template comment.
@@ -946,6 +978,7 @@ export default {
 			],
 
 			showDtScroll: (typeof window !== 'undefined' && window.location.search.includes('dtscroll')),
+			showDtCards: (typeof window !== 'undefined' && window.location.search.includes('dtcards')),
 			// Stages widget and status badge tile harness (?stageswidget=1 / ?statbadge=1).
 			showSections: (typeof window !== 'undefined' && /[?&]sectionswidget=/.test(window.location.search)),
 			showFacts: (typeof window !== 'undefined' && /[?&]factswidget=/.test(window.location.search)),
@@ -1026,6 +1059,7 @@ export default {
 			showAiWindow: (typeof window !== 'undefined' && window.location.search.includes('aiwindow=1')),
 			showConceptOptions: (typeof window !== 'undefined' && window.location.search.includes('conceptopts=1')),
 			showAuditRestore: (typeof window !== 'undefined' && window.location.search.includes('auditrestore=1')),
+			showFlowRunsSubject: (typeof window !== 'undefined' && window.location.search.includes('flowrunssubject=1')),
 			showTabsFit: (typeof window !== 'undefined' && window.location.search.includes('tabsfit=board')),
 			showTabsBoard: (typeof window !== 'undefined' && window.location.search.includes('tabswidget=board')),
 			showTabsWidget: (typeof window !== 'undefined' && window.location.search.includes('tabswidget')),

@@ -210,7 +210,7 @@ const TERMINAL_STATUSES = ['completed', 'stopped', 'failed', 'dead_letter']
  * route CnStatWidget and CnChartWidget take.
  *
  * @spec openspec/changes/cn-flow-runs-widget/specs/cn-flow-runs-widget/spec.md
- * @spec openspec/changes/cn-flow-runs-widget-subject/specs/cn-flow-runs-widget-subject/spec.md
+ * @spec openspec/specs/cn-flow-runs-widget-subject/spec.md
  */
 export default {
 	name: 'CnFlowRunsWidget',

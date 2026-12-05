@@ -3177,7 +3177,9 @@
     "This part stopped because it tried to open another page.": "This part stopped because it tried to open another page.",
     "Custom code": "Custom code",
     "You cannot change this record.": "You cannot change this record.",
-    "Could not compute this value": "Could not compute this value"
+    "Could not compute this value": "Could not compute this value",
+    "Drop files here": "Drop files here",
+    "Or use the button below.": "Or use the button below."
   },
   "plurals": {
     "{count} member": [

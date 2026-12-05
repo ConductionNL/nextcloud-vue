@@ -10,7 +10,7 @@
  * Each is a pure function here so it can be tested without mounting a 4000
  * line page, and so a regression names the decision rather than the render.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  * @module components/CnIndexPage/splitView
  */
 
