@@ -159,7 +159,7 @@
    stand 6px apart, below a title row as tall as its buttons, which sets the
    line under the title 13px below its text (DqDagAfsluiten, DqCatalogus).
    @spec openspec/changes/dashboard-board-header-row/specs/dashboard-page/spec.md#requirement-the-board-dashboard-header-keeps-its-actions-on-the-title-row
-   @spec openspec/changes/board-dashboard-header-row-gap/specs/board-dashboard-header-row-gap/spec.md#requirement-the-line-under-a-board-dashboard-title-sits-13px-below-it */
+   @spec openspec/specs/board-dashboard-header-row-gap/spec.md#requirement-the-line-under-a-board-dashboard-title-sits-13px-below-it */
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-dashboard-page__header {
 	display: grid;
 	grid-template-columns: minmax(min-content, 1fr) auto;
