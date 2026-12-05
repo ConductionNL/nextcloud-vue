@@ -3099,7 +3099,14 @@
     "Expires in less than a minute": "Expires in less than a minute",
     "Expires in {min} min": "Expires in {min} min",
     "Unlock": "Unlock",
-    "This step is not available for this record right now.": "This step is not available for this record right now."
+    "This step is not available for this record right now.": "This step is not available for this record right now.",
+    "Also without signing in": "Also without signing in",
+    "Signed-in users": "Signed-in users",
+    "These rules depend on the object and are edited as JSON. They are kept as they are.": "These rules depend on the object and are edited as JSON. They are kept as they are.",
+    "No rules for this field: whoever may see or change the object may see or change it.": "No rules for this field: whoever may see or change the object may see or change it.",
+    "Only the ticked groups see this field. Change has no rule, so whoever may change the object may change it.": "Only the ticked groups see this field. Change has no rule, so whoever may change the object may change it.",
+    "Only the ticked groups may change this field. Everyone who may see the object sees it.": "Only the ticked groups may change this field. Everyone who may see the object sees it.",
+    "Only the ticked groups see or change this field.": "Only the ticked groups see or change this field."
   },
   "plurals": {
     "{count} member": [
@@ -3364,6 +3371,10 @@
     "%n unread notification": [
       "%n unread notification",
       "%n unread notifications"
+    ],
+    "{groups} may create objects but may not change this required field, so it cannot save a new object.": [
+      "{groups} may create objects but may not change this required field, so it cannot save a new object.",
+      "{groups} may create objects but may not change this required field, so they cannot save a new object."
     ]
   }
 }

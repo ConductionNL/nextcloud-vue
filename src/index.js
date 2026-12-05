@@ -273,6 +273,7 @@ export {
 	CnNotificationPreferences,
 	CnNotificationsBadge,
 	CnObjectAccessTab,
+	CnPropertyAccessEditor,
 	CnObjectCalendar,
 	CnObjectCard,
 	CnObjectDataWidget,

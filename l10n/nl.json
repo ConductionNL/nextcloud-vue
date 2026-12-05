@@ -3870,7 +3870,14 @@
     "Expires in less than a minute": "Verloopt binnen een minuut",
     "Expires in {min} min": "Verloopt over {min} min",
     "Unlock": "Ontgrendelen",
-    "This step is not available for this record right now.": "Deze stap is nu niet beschikbaar."
+    "This step is not available for this record right now.": "Deze stap is nu niet beschikbaar.",
+    "Also without signing in": "Ook zonder in te loggen",
+    "Signed-in users": "Ingelogde gebruikers",
+    "These rules depend on the object and are edited as JSON. They are kept as they are.": "Deze regels hangen af van het object en bewerk je als JSON. Ze blijven zoals ze zijn.",
+    "No rules for this field: whoever may see or change the object may see or change it.": "Geen regels voor dit veld: wie het object mag zien of wijzigen, mag dit veld zien of wijzigen.",
+    "Only the ticked groups see this field. Change has no rule, so whoever may change the object may change it.": "Alleen de aangevinkte groepen zien dit veld. Wijzigen heeft geen regel, dus wie het object mag wijzigen, mag het wijzigen.",
+    "Only the ticked groups may change this field. Everyone who may see the object sees it.": "Alleen de aangevinkte groepen mogen dit veld wijzigen. Iedereen die het object mag zien, ziet het.",
+    "Only the ticked groups see or change this field.": "Alleen de aangevinkte groepen zien of wijzigen dit veld."
   },
   "plurals": {
     "{count} member": [
@@ -4156,6 +4163,10 @@
     "%n unread notification": [
       "%n ongelezen melding",
       "%n ongelezen meldingen"
+    ],
+    "{groups} may create objects but may not change this required field, so it cannot save a new object.": [
+      "{groups} mag objecten aanmaken maar dit verplichte veld niet wijzigen, en kan dus geen nieuw object opslaan.",
+      "{groups} mogen objecten aanmaken maar dit verplichte veld niet wijzigen, en kunnen dus geen nieuw object opslaan."
     ]
   }
 }
