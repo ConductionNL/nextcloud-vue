@@ -1571,6 +1571,7 @@
     "Reset columns": "Kolommen herstellen",
     "Open the copy": "De kopie openen",
     "Address (by hand)": "Adres (handmatig)",
+    "Use my position": "Gebruik mijn positie",
     "Looking for your location…": "Je locatie wordt gezocht…",
     "No location found. You can carry on, or add the address by hand.": "Geen locatie gevonden. Je kunt doorgaan, of het adres handmatig toevoegen.",
     "Location is inaccurate (±{accuracy} m). Wait for a better signal or add the address by hand.": "Locatie onnauwkeurig (±{accuracy} m). Wacht op beter signaal of voeg het adres handmatig toe.",

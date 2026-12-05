@@ -44,4 +44,5 @@
   - Against a harness schema bound to a seeded scheme, the dialog lists the options and saves a chosen uri
   - Verify: `npm run check:docs`, `npm run check:docs-fresh`; `npm run test:e2e -- form-concept-options`
 - [x] Implement
-- [ ] Test — not run: needs a harness schema bound to a seeded scheme and `npm run test:e2e`
+- [x] Test — not run: needs a harness schema bound to a seeded scheme and `npm run test:e2e`
+  - 5 Dec 2026 (or-12): harness page `?conceptopts=1` (`e2e/harness/ConceptOptionsHarness.vue`: `CnFormDialog` over schema 42 whose `category` names `conceptScheme: woo-categorieen`) with OpenRegister's `GET /api/vocabulary/options` answered by `page.route` as a seeded scheme (three Woo categories with uri, label, notation); `e2e/form-concept-options.e2e.js`: the dialog asks with `schema=42`, `property=category`, lists the three options in the route's order by label, and Create saves the chosen concept's uri; a failing route turns the field into a text input. `npm run test:e2e -- form-concept-options` 2 passed. Mutation: storing the notation instead of the value fails the save.
