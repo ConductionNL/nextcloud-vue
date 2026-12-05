@@ -987,7 +987,7 @@
    table under the list (`afterList`, PqSocial "Sociale prestaties") fits its
    card itself (`fitWidth`) and keeps the auto layout: fixed, its 1% columns
    cut every head to "G...".
-   @spec openspec/changes/after-list-fit-table-auto-layout/specs/narrow-object-table-widgets/spec.md#requirement-a-fit-table-under-an-index-list-keeps-its-heads-whole */
+   @spec openspec/specs/narrow-object-table-widgets/spec.md#requirement-a-fit-table-under-an-index-list-keeps-its-heads-whole */
 .cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table:not(.cn-data-table--fit) {
 	table-layout: fixed;
 	width: 100%;
