@@ -65,4 +65,11 @@ describe('CnIndexPage: tertiary header buttons and the columns button', () => {
 			spy.mockRestore()
 		}
 	})
+
+	it('puts the column chooser before Export under the board look, and keeps the declared order without it', () => {
+		const buttons = [{ key: 'export', action: 'export', variant: 'tertiary' }, { key: 'columns', action: 'columns', variant: 'tertiary' }, { key: 'add', action: 'add', variant: 'primary' }]
+		const order = CnIndexPage.computed.orderedHeaderButtons
+		expect(order.call({ resolvedHeaderButtons: buttons, isBoardLook: true }).map((b) => b.action)).toEqual(['columns', 'export', '__buildiq', 'add'])
+		expect(order.call({ resolvedHeaderButtons: buttons, isBoardLook: false }).map((b) => b.action)).toEqual(['export', 'columns', 'add'])
+	})
 })
