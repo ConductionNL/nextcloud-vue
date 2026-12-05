@@ -43,10 +43,13 @@
 - [x] 4.3 `docs/components/cn-tasks-widget.md`, `cn-tasks-widget-form.md`;
       `cn-index-page.md` and `CnIndexPage.md` named-source sections updated;
       generated partials regenerated.
-- [ ] 4.4 Hydra-gates canonical schema
+- [x] 4.4 Hydra-gates canonical schema
       (`ConductionNL/.github` `hydra-gates/scripts/schemas/app-manifest-v2.schema.json`,
       JSON path `$.$defs.page.properties.config.properties.entitySource.enum`)
-      gains `"tasks"` in its own PR. Tracked here; not in this repo. — not run: needs ConductionNL/.github
+      gains `"tasks"` in its own PR. Tracked here; not in this repo.
+      - 5 Dec 2026 (filinq, overflow): checked on `.github` main 277d26b. The enum at that path reads
+        `flows, flowRuns, tasks, endpoint, search, users, organisations`, and its description names
+        cn-tasks-entity-source. The nested `entitySource` enum (line 5557) carries `tasks` as well.
 
 ## 5. Tests
 
