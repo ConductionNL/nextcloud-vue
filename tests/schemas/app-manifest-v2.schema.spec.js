@@ -1502,7 +1502,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.226.0 lets a detail page draw its body's tab strip at the foot of the header card (tabsInHeader; detail-tabs-in-header).
 		// 2.227.0 adds filterSelects entries of kind quickFilters and sort (filter-select-quick-filters-and-sort).
 		// 2.228.0 lets an open-form action offer a draft served for a field's value (draftFrom; served-form-draft).
-		expect(schema.version).toBe('2.228.0')
+		// 2.229.0 adds the optional top-level connectors[] block (REQ-DIC-002, data-infra-connector-manifest-entries).
+		expect(schema.version).toBe('2.229.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
