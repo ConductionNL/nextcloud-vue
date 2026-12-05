@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/tabs-widget-visible-if/tasks.md#task-1
+ * @spec openspec/specs/tabs-widget/spec.md#requirement-a-tab-may-declare-a-visibility-condition
  */
 const { validateManifestV2 } = require('../../src/utils/validateManifest.js')
 

@@ -1,17 +1,18 @@
-# tabs-widget Delta: tabs-widget-visible-if
+# tabs-widget
 
-**Status**: proposed
+**Status**: implemented
 **Scope**: nextcloud-vue
-**OpenSpec changes**:
-
-- [tabs-widget-visible-if](../../)
+**Archived changes**: [tabs-widget-visible-if](../../changes/archive/2026-12-05-tabs-widget-visible-if/)
 
 ## Purpose
 
 A tab of `CnTabsWidget` can carry a visibility condition so an empty panel is
-absent. Finding A33 of the dossiq round 2 analysis.
+absent (finding A33 of the dossiq round 2 analysis). The manifest validator
+checks a local condition's field against the page schema when the caller
+supplies the object schemas (`validateManifest(manifest, { schemas })`).
 
-## ADDED Requirements
+## Requirements
+
 
 ### Requirement: A tab may declare a visibility condition
 
