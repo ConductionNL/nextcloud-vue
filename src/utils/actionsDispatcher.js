@@ -513,7 +513,7 @@ export function actionLink(action, context = {}) {
  *   context (`{ objectId?, object?, workspace?, config? }`) the URL/body
  *   resolve against.
  * @return {Promise<{ok: boolean, data?: unknown, error?: unknown}>} The call outcome.
- * @spec openspec/changes/api-call-delete/specs/api-call-delete/spec.md#requirement-an-api-call-action-can-send-delete
+ * @spec openspec/specs/api-call-delete/spec.md#requirement-an-api-call-action-can-send-delete
  */
 async function executeApiCall(action, context) {
 	const tokenCtx = context.tokenCtx || {}
