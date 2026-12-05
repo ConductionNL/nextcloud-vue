@@ -5221,7 +5221,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-save
 /* Board DqInspectie (the "Synchroniseren" phone) draws "Deze houden" and "Die
    van kantoor" as 34px outline buttons: no fill, a 1px control border, 14px
    in, the main ink at 14px/600. NcButton's secondary is the filled light tint.
-   @spec openspec/changes/board-conflict-card-outline-buttons/specs/board-conflict-card-outline-buttons/spec.md#requirement-a-board-conflict-cards-choices-are-34px-outline-buttons */
+   @spec openspec/specs/board-conflict-card-outline-buttons/spec.md#requirement-a-board-conflict-cards-choices-are-34px-outline-buttons */
 .cn-look-board .cn-conflict-resolve__actions:not(.cn-look-nextcloud *) .button-vue.button-vue--secondary,
 .cn-look-board .cn-conflict-resolve__actions:not(.cn-look-nextcloud *) .button-vue.button-vue--vue-secondary {
 	--button-size: 34px;
