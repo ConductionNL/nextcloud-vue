@@ -218,3 +218,10 @@ In the board look a text, password, secret, number, e-mail, URL, select or date 
 
 #### Scenario: Financiële integratie
 - THEN the callback secret field is 560px wide, its hint under it
+
+### Requirement: A strong settings cell draws its name 15px bold
+
+In the board look a `cn-cell--strong` cell in a settings card SHALL be 400 with its value 15px 700.
+
+#### Scenario: Koppelingen
+- THEN "ZGW API's" reads 15px bold and its description 14px muted
