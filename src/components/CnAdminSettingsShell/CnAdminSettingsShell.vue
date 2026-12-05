@@ -609,7 +609,7 @@ export default {
 		 * opened tab, so the page opens on it again when the address names no
 		 * tab. Empty (the default) remembers nothing. The address still wins.
 		 *
-		 * @spec openspec/changes/admin-shell-remembers-tab/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
 		 */
 		tabStorageKey: {
 			type: String,
@@ -1152,7 +1152,7 @@ export default {
 	 * or remembered) tells the app once, as a click would, so a breadcrumb or
 	 * title that follows the tab is right from the first paint.
 	 *
-	 * @spec openspec/changes/admin-shell-remembers-tab/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
+	 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
 	 */
 	mounted() {
 		if (this.tabItems.length > 0 && this.activeTabId !== this.tabItems[0].id) {

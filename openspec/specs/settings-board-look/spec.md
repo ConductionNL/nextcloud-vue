@@ -107,3 +107,16 @@ when the page has not registered it yet. A page that already registered it SHALL
 - **GIVEN** a Dutch user and an admin entry that never calls `registerTranslations()`
 - **WHEN** the shell and its version card render
 - **THEN** the version card reads "Naam van de app", "Bijgewerkt" and the footer "Ondersteuning"
+
+### Requirement: The admin shell can remember the last tab
+
+With `tabStorageKey`, CnAdminSettingsShell SHALL store the id of each tab the reader opens under that key, and SHALL open
+on the stored tab when the address names no tab. A tab named in the address SHALL win. Without `tabStorageKey` the
+shell SHALL store and read nothing. A shell that opens on a tab other than the first SHALL emit `tab-change` with
+that tab's id once when it mounts.
+
+#### Scenario: Back on the admin page
+
+- **GIVEN** an administrator opened the "Sharing" tab last time
+- **WHEN** they open the admin page without `?tab=`
+- **THEN** the "Sharing" tab is open
