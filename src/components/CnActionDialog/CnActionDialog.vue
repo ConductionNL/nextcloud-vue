@@ -512,7 +512,7 @@ export default {
 		 * What the dialog says once the act ran: the answer, else the done text
 		 * filled from the sent values, the chosen entries and the record.
 		 *
-		 * @spec openspec/changes/action-dialog-share-look-and-outcome/specs/action-dialog/spec.md#requirement-the-done-text-names-what-was-chosen
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-the-done-text-names-what-was-chosen
 		 * @return {string}
 		 */
 		doneMessage() {
@@ -528,7 +528,7 @@ export default {
 		 * The entry each select field's `optionsSource` gave for its chosen
 		 * option, by field name (null when nothing is chosen).
 		 *
-		 * @spec openspec/changes/action-dialog-share-look-and-outcome/specs/action-dialog/spec.md#requirement-the-done-text-names-what-was-chosen
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-the-done-text-names-what-was-chosen
 		 * @return {object}
 		 */
 		chosenRows() {
@@ -1275,7 +1275,7 @@ export default {
 		 * After the act: refresh the page, report `done`, and show the done
 		 * text, or with `closeOnDone` say it as a toast and close.
 		 *
-		 * @spec openspec/changes/action-dialog-share-look-and-outcome/specs/action-dialog/spec.md#requirement-the-dialog-can-close-once-the-act-ran
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-the-dialog-can-close-once-the-act-ran
 		 * @return {void}
 		 */
 		finish() {
