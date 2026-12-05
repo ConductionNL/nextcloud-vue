@@ -38,7 +38,6 @@ SHALL set its initials at 12px, a larger one at 13px. The Nextcloud look SHALL k
 - **GIVEN** the leads list in the board look, its owner column a grey 28px chip
 - **THEN** the owner "JB" chip sets its initials at 12px
 
-
 ### Requirement: A board index column can wrap its value
 
 In the board look, an index table cell SHALL show its value on one line cut with an ellipsis, unless its column sets
@@ -107,3 +106,12 @@ draw the icon inside the title cell.
 #### Scenario: DqOrganisaties
 
 - **THEN** "Naam" starts at the icon's x, 76px into the table
+
+### Requirement: An avatar cell in a wrapping column wraps its name and secondary line
+
+A table cell with `cellClass: "cn-cell--wrap"` that renders the avatar widget SHALL let the widget's name and secondary line wrap over lines, without an ellipsis. An avatar cell without `cn-cell--wrap` SHALL keep both on one line.
+
+#### Scenario: a long address under a resident's name
+- **GIVEN** a Name column with `widget: "avatar"`, a `secondary` address and `cellClass: "cn-cell--wrap"`, 250px wide
+- **WHEN** the address is "Oosthavenweg 12, Zuiddrecht"
+- **THEN** the address SHALL read in full over two lines
