@@ -1,6 +1,6 @@
 # board-tabs-fit-the-width Delta: board-tabs-fit-the-width
 
-**Status**: proposed
+**Status**: archived
 **Scope**: nextcloud-vue
 **OpenSpec changes**:
 

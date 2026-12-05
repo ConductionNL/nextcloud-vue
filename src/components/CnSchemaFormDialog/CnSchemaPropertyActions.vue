@@ -646,7 +646,7 @@ export default {
 		 * Required when) and the annotation each writes.
 		 *
 		 * @return {Array<{annotation: string, label: string}>} The conditions.
-		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code
 		 */
 		conditionAnnotations() {
 			return [
@@ -764,7 +764,7 @@ export default {
 		 *
 		 * @param {string} annotation `x-openregister-visible-when` or `x-openregister-required-when`.
 		 * @return {object|null} The condition.
-		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code
 		 */
 		propertyCondition(annotation) {
 			const cond = this.property && this.property[annotation]
@@ -830,7 +830,7 @@ export default {
 		 * @param {string} annotation The annotation.
 		 * @param {'field'|'op'|'value'} part The part to set.
 		 * @param {unknown} picked The picked option or typed value.
-		 * @spec openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-an-administrator-sets-conditions-without-code
 		 */
 		updateCondition(key, annotation, part, picked) {
 			if (isPrototypeKey(key) || !this.schema.properties[key]) {
