@@ -35,7 +35,8 @@
 
 - [x] 2.1 CnConfirmDialog and CnWriteConfirmDialog
   - 5 Dec (or-11): CnConfirmDialog was already on CnDialog; CnWriteConfirmDialog moved from NcDialog onto CnDialog (confirm width, `error`/`danger` -> danger variant, focus on Cancel). `tests/components/CnWriteConfirmDialogShell.spec.js`.
-- [ ] 2.2 CnAddWidgetModal, CnWidgetStyleEditorModal, CnWidgetVisibilityRulesModal, CnPageConfigModal (the ones launchpad opens)
+- [x] 2.2 CnAddWidgetModal, CnWidgetStyleEditorModal, CnWidgetVisibilityRulesModal, CnPageConfigModal (the ones launchpad opens)
+  - 5 Dec (or-11): CnAddWidgetModal was already on CnDialog; the other three moved from NcDialog onto CnDialog. Style editor footer: Delete and Reset (tertiary) at the start, then Cancel (secondary, `data-cn-dialog-cancel`), then Save; visibility rules: Cancel secondary, then Save. `tests/dialogs/dialogShellLaunchpadDialogs.spec.js` (5 of 6 fail on development).
 - [ ] 2.3 The nine `CnEdit*Modal`
 - [ ] 2.4 The six flow dialogs and CnRunNodeDialog
 - [ ] 2.5 CnJourneyDialog, CnObjectMetadataModal, CnTaskFormDialog, CnTaskDelegateDialog, CnAiHistoryDialog, CnRelationLinkModal, CnReplaceValuesDialog, CnSmartPasteDialog
