@@ -191,7 +191,7 @@
 	   keeps its own 12px on top, so it sits 20px under row 1 as the boards
 	   draw it (DqZaken, DqContracten), while a wrapped part of row 1 (the
 	   view switch beside a side panel, DqFilterBeheren) sits 8px under it.
-	   @spec openspec/changes/board-bar-toggles-own-line/specs/board-bar-toggles-own-line/spec.md */
+	   @spec openspec/specs/board-bar-toggles-own-line/spec.md */
 	gap: 8px;
 	margin-bottom: var(--cn-board-section-gap, 20px);
 	padding: 0;
@@ -278,7 +278,7 @@
 
 /* Row 2: the search field and the active filters on a line of their own,
    20px under row 1 with the bar's 8px.
-   @spec openspec/changes/board-bar-toggles-own-line/specs/board-bar-toggles-own-line/spec.md */
+   @spec openspec/specs/board-bar-toggles-own-line/spec.md */
 .cn-look-board .cn-actions-bar--board > .cn-actions-bar__row--search {
 	display: flex;
 	flex: 0 0 100%;
@@ -293,7 +293,7 @@
    DqFilterInMenu: with Save view hidden the switch fitted on row 1 and the
    list sat 46px high). An empty full-width item breaks the line; the switch
    pulls up by the gap that line adds.
-   @spec openspec/changes/board-bar-toggles-own-line/specs/board-bar-toggles-own-line/spec.md */
+   @spec openspec/specs/board-bar-toggles-own-line/spec.md */
 .cn-look-board .cn-index-page--sidebar-open .cn-actions-bar--board::after {
 	content: '';
 	order: 1;
