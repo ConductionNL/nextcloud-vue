@@ -12,3 +12,10 @@ When the injected host translation returns the English string unchanged, a libra
 
 #### Scenario: dossiq in Dutch
 - THEN the AI button is named "AI-chat openen"
+
+### Requirement: The tour resume button reads as the board
+
+The Dutch label of the tour resume button SHALL be "Verder met de rondleiding".
+
+#### Scenario: Persoonlijke instellingen
+- THEN the button reads "Verder met de rondleiding"
