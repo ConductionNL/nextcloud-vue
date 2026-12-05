@@ -94,6 +94,7 @@ const CommentOutlineIcon = mdiIcon('CommentOutline')
 const CommentQuestionOutlineIcon = mdiIcon('CommentQuestionOutline')
 const ContentCopyIcon = mdiIcon('ContentCopy')
 const ContentSaveIcon = mdiIcon('ContentSave')
+const CreationIcon = mdiIcon('Creation')
 const CreditCardOutlineIcon = mdiIcon('CreditCardOutline')
 const CubeOutlineIcon = mdiIcon('CubeOutline')
 const CurrencyEurIcon = mdiIcon('CurrencyEur')
@@ -169,6 +170,7 @@ const ShieldCrownOutlineIcon = mdiIcon('ShieldCrownOutline')
 const ShieldKeyOutlineIcon = mdiIcon('ShieldKeyOutline')
 const ShieldLockOutlineIcon = mdiIcon('ShieldLockOutline')
 const ShieldOutlineIcon = mdiIcon('ShieldOutline')
+const SignatureIcon = mdiIcon('Signature')
 const SignatureFreehandIcon = mdiIcon('SignatureFreehand')
 const SitemapOutlineIcon = mdiIcon('SitemapOutline')
 const SourceBranchIcon = mdiIcon('SourceBranch')
@@ -461,6 +463,7 @@ export const SEMANTIC_ICON_COMPONENTS = Object.freeze({
 	CommentQuestionOutline: CommentQuestionOutlineIcon,
 	ContentCopy: ContentCopyIcon,
 	ContentSave: ContentSaveIcon,
+	Creation: CreationIcon,
 	CreditCardOutline: CreditCardOutlineIcon,
 	CubeOutline: CubeOutlineIcon,
 	CurrencyEur: CurrencyEurIcon,
@@ -536,6 +539,7 @@ export const SEMANTIC_ICON_COMPONENTS = Object.freeze({
 	ShieldKeyOutline: ShieldKeyOutlineIcon,
 	ShieldLockOutline: ShieldLockOutlineIcon,
 	ShieldOutline: ShieldOutlineIcon,
+	Signature: SignatureIcon,
 	SignatureFreehand: SignatureFreehandIcon,
 	SitemapOutline: SitemapOutlineIcon,
 	SourceBranch: SourceBranchIcon,
