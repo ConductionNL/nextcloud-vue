@@ -125,7 +125,8 @@ import { useDataSource } from '../../composables/useDataSource.js'
 import { fetchSharedResponse, getByPath, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import widgetData from '../../mixins/widgetData.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
-import { aggFilterParam } from '../../utils/fetchAggregate.js'
+import { batchedListCount } from '../../utils/batchedListCount.js'
+import { aggFilterParam, countBatchFilter } from '../../utils/fetchAggregate.js'
 import { formatMetricValue, normalizeMetricFormat, unwrapAppConfig } from '../../utils/formatMetric.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
@@ -887,6 +888,16 @@ export default {
 
 		async fetchValue(src, filter) {
 			try {
+				// Counts of entries and widgets that mount together share one
+				// POST objects/counts; a count alone or one the batch cannot
+				// answer reads the aggregation endpoint below.
+				const countFilter = countBatchFilter(src, filter)
+				if (countFilter) {
+					const batched = await batchedListCount(src.register, src.schema, countFilter)
+					if (typeof batched === 'number') {
+						return batched
+					}
+				}
 				const [{ default: axios }, { generateUrl }] = await Promise.all([
 					import('@nextcloud/axios'),
 					import('@nextcloud/router'),
