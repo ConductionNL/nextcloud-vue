@@ -1049,6 +1049,7 @@
 						#[`column-${col.key}`]="{ row }">
 						<span
 							v-if="rowCountOf(col, row) !== undefined && rowCountOf(col, row) !== null"
+							:key="col.key"
 							class="cn-index-page__row-count"
 							:class="{ 'cn-index-page__row-count--none': rowCountOf(col, row) === 0 }"
 							data-testid="cn-row-count">
@@ -1666,7 +1667,6 @@ import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
-import { countColumnsOf, fillRowTokens } from '../../utils/rowCountColumns.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { listText, rangeChipText, rangeEnds, relativeRangeText } from '../../utils/filterRangeLabel.js'
 import { filterTokenWords, isFilterToken } from '../../utils/filterTokenWords.js'
@@ -1699,6 +1699,7 @@ import { availableRowActions, DEFAULT_ROW_ACTION_FIELD, refusalReasonFor, undecl
 import { isRowActionVisible, rowActionPayload } from '../../utils/rowActionItem.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
 import { compileRowClass } from '../../utils/rowClassRules.js'
+import { countColumnsOf, fillRowTokens } from '../../utils/rowCountColumns.js'
 import { DEFAULT_ROW_INDICATOR_CAP } from '../../utils/rowIndicators.js'
 import { buildRouteQueryFromViewState, buildViewCreatePayload, defaultFilterViews, extractViewState, extractViewStateFromRouteQuery, normalizeSharedWith, pageOffersSavedViews, savedViewScope, schemaSlug, viewAccess, viewMatchesScope } from '../../utils/savedViewHelpers.js'
 import { savedViewIcon } from '../../utils/savedViewMenu.js'
@@ -11034,6 +11035,7 @@ export default {
 			handler() {
 				this.loadRowCounts()
 			},
+
 			immediate: true,
 		},
 

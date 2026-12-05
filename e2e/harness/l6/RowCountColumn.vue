@@ -36,6 +36,7 @@ export default {
 				{ id: 'o2', name: 'Garage Molenzicht' },
 				{ id: 'o3', name: 'Kapsalon Knip' },
 			],
+
 			columns: [
 				{ key: 'name', label: 'Naam' },
 				{ key: 'openCases', label: 'Lopende zaken', countFrom: { register: 'zaken', schema: 'case', filter: { requester: '@row.id', 'status[ne]': 'closed' } } },

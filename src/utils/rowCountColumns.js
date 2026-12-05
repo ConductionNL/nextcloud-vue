@@ -27,7 +27,7 @@ export function countColumnsOf(columns) {
  *
  * @param {object} row The row.
  * @param {string} path The dotted path.
- * @return {*} The value, or undefined.
+ * @return {unknown} The value, or undefined.
  */
 function fieldOf(row, path) {
 	return path.split('.').reduce((value, part) => (value && typeof value === 'object' ? value[part] : undefined), row)

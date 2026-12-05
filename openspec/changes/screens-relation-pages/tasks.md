@@ -28,10 +28,12 @@
 
 ### Task 5: Per-row count column
 - **spec_ref**: `openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-list-column-can-count-related-objects-per-row`
-- [ ] Implement and test (a later PR)
+- **files**: `src/utils/rowCountColumns.js`, `src/components/CnIndexPage/CnIndexPage.vue`, `src/css/index-page.css`, `docs/components/cn-index-page.md`
+- [x] Implement and test — `countFrom` column: visible rows counted in one batch (`fetchListTotals`), `@row.<field>` filled per row, pill, "None" (nl "Geen") for 0, a consumer slot wins; jest `tests/utils/rowCountColumns.spec.js` + `tests/components/CnIndexPageRowCounts.spec.js` 5 passed; e2e `e2e/row-count-column.e2e.js` (harness `?l6=row-count-column`) 1 passed, mutation (count cells off) caught (or-12, 5 Dec)
 
 ### Task 6: Harness and e2e
-- [ ] `e2e/harness` person page with a stack tab, record lists and facts cards; `e2e/screens-relation-pages.e2e.js`
+- [x] `e2e/harness` person page with a stack tab, record lists and facts cards; `e2e/screens-relation-pages.e2e.js` — run 5 Dec (or-12): 7 passed (harness `?relation=person`, RelationPagesHarness.vue)
 
 ### Task 7: Live check
 - [ ] shillinq ShKlant / ShLeveranciers pixel diff (lane R phase 2); pipelinq and dossiq through their lanes (round6/R/apply-*.md)
+  - open (or-12, 5 Dec): a pixel diff of the consuming apps' pages against their boards, after the next `@conduction/nextcloud-vue@dev` reaches shillinq, pipelinq and dossiq; their lanes own those pages
