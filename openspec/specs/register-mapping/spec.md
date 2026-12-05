@@ -38,3 +38,11 @@ When `CnRegisterMapping` holds more than one group (or `collapseGroups` is true)
 - **THEN** the card shows four closed headings reading "2/8 configured", "0/4 configured", "0/3 configured", "0/3 configured"
 - **WHEN** the administrator presses Enter on Point of Sale
 - **THEN** that group opens and the others stay closed
+
+### Requirement: A configuration that arrives while the registers load still gets its schemas
+
+When the registers have loaded, CnRegisterMapping SHALL read the schemas of every register the current configuration maps.
+
+#### Scenario: dossiq admin
+- GIVEN the configuration arrives after mount, while the registers request is pending
+- THEN the mapped register's schemas are read and the schema selects offer them
