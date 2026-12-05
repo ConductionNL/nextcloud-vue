@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/index-calendar-view-mode/tasks.md#task-3
+ * @spec openspec/specs/index-page/spec.md#requirement-the-calendar-is-reachable-from-the-keyboard
  */
 import { mount } from '@vue/test-utils'
 import CnObjectCalendar from '../../src/components/CnObjectCalendar/CnObjectCalendar.vue'
