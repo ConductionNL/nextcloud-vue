@@ -8,6 +8,7 @@
 
 ### Task 1: Manifest keys and refusals
 - **spec_ref**: `openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-the-manifest-declares-code-and-expressions-in-typed-keys`
+  > 5 Dec, hermiq (overflow), partial: the code half is built: `$defs.codeBlock` (`html`, `css`, `js`, `inputs` of object/rows/route/user, no other key), `config.code` and the widget `code` block (schema 2.234.0, hash recorded), and the D1 refusals in `validateManifestV2` (code on a non-custom page, code beside `component`, a code block on another widget key, a `code` widget without `id` or without its block), each naming the page or widget; tests/utils/validateManifestCode.spec.js 6 green, mutation red. Open: the expression keys (`columns[].expression`, `expressionDefault`, form `visibleWhen.expression` and its refusal outside form fields).
 - **files**: `src/schemas/app-manifest-v2.schema.json`, `src/utils/validateManifest.js`, `tests/utils/validateManifestCode.spec.js`
 - **acceptance_criteria**:
   - `config.code`, the widget `code` block, `columns[].expression`, `expressionDefault` and form `visibleWhen.expression` validate
@@ -22,8 +23,10 @@
 - **acceptance_criteria**:
   - A message fails on the wrong source, an origin other than `"null"`, a wrong channel, over 64 KB, or an unknown type, each tested on its own
   - Verify: jest; mutation check: removing the source check reddens the two-frames test
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq (overflow): `src/codeFrame/protocol.js`: `checkCodeFrameMessage` (source, origin, shape, size in UTF-8 bytes, channel, type per frame kind, in that order; an origin other than "null" returns `removeFrame`), `createCodeFrameChannel`, and the `connect` / `inputs` builders (declared inputs only, JSON copies) for Task 3 to use.
+- [x] Test
+  tests/codeFrame/protocol.spec.js 12 green: each refusal on its own, the two-frames case, bytes not characters, inputs carry no token. Mutation check: removing the source check reddens the two-frames and other-frame tests (2 of 12, seen).
 
 ### Task 3: `CnCodeFrame`
 - **spec_ref**: `openspec/changes/sandboxed-code-frame/specs/code-frame/spec.md#requirement-a-code-page-or-code-widget-renders-in-a-fixed-sandbox`
