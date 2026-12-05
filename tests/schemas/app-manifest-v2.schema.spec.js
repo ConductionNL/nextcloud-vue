@@ -1493,7 +1493,15 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.217.0 lets an open-form action lay a layout served for a field's value over its form (layoutFrom; served-form-layout).
 		// 2.218.0 lets a header action take its label from the record (labelFrom; header-action-label-from), and a stagesFrom value's stages name the field they key on (detail-next-step-from-record).
 		// 2.219.0 keeps a pinned tab on a detail page whose record picks its tabs (tabsFrom; tabs-from-keeps-pinned-tabs).
-		expect(schema.version).toBe('2.219.0')
+		// 2.220.0 lets a what-now checklist item name record fields and a stage endpoint's answer (label/hint tokens, stage source; next-step-checklist-tokens).
+		// 2.221.0 adds a detail header's line under the name, tile beside it and record states (headerLine, headerTile, headerStateWhen; detail-header-line-tile-state).
+		// 2.222.0 lets the cards after an index list form a headed section of columns and show the record a list beside them chose (afterListSection, afterList[].selectionFrom; list-chooses-the-record-beside-it).
+		// 2.223.0 lets a detail page put its header actions below the title per record (headerActionsBelowWhen; detail-header-line-tile-state).
+		// 2.224.0 lets a detail page draw its header fields as one plain line, a field by a text template, a steps field with its own text (headerFieldsPlain, headerFields[].text; detail-header-fields-plain).
+		// 2.225.0 adds a detail header's labelled facts under the name (headerFacts; detail-header-facts).
+		// 2.226.0 lets a detail page draw its body's tab strip at the foot of the header card (tabsInHeader; detail-tabs-in-header).
+		// 2.227.0 adds filterSelects entries of kind quickFilters and sort (filter-select-quick-filters-and-sort).
+		expect(schema.version).toBe('2.227.0')
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {

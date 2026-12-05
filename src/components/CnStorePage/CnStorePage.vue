@@ -815,6 +815,10 @@ export default {
 			// block. Null until the first response, so "not asked yet" stays
 			// distinguishable from "the app declares none".
 			servedKinds: null,
+			// The display name of each type id a served card carried
+			// (`card.type` to `card.typeName`). Kept across searches, so a kind
+			// chip keeps its name while a filter narrows the cards.
+			typeNames: {},
 			// The built-in items the ENGINE served, from the app's `store`
 			// manifest block. Null until the first response, so "not asked
 			// yet" stays distinguishable from "the app declares none".
@@ -1105,7 +1109,7 @@ export default {
 		kindOptions() {
 			return [
 				{ value: '', label: t('nextcloud-vue', 'All kinds') },
-				...this.effectiveKinds.map((value) => ({ value, label: this.kindLabel(value) })),
+				...this.effectiveKinds.map((value) => ({ value, label: this.kindOptionLabel(value) })),
 			]
 		},
 
@@ -1520,6 +1524,41 @@ export default {
 			this.search()
 		},
 
+		/**
+		 * The label of a kind chip. A federated store whose app declares no
+		 * kinds filters on type ids; such a chip reads the type's display
+		 * name from the cards rather than the raw id. A kind the app or the
+		 * library names keeps that name.
+		 *
+		 * @spec openspec/changes/store-over-federated-config/specs/apphost-store-plane/spec.md
+		 * @param {string} value The kind or type id.
+		 * @return {string} The label.
+		 */
+		kindOptionLabel(value) {
+			const label = this.kindLabel(value)
+			if (label !== value) {
+				return label
+			}
+			const typeName = Object.hasOwn(this.typeNames, value) ? this.typeNames[value] : ''
+			return typeName !== '' ? typeName : label
+		},
+
+		/**
+		 * Keep the display name of every type id the cards carry.
+		 *
+		 * @param {Array<object>} cards The served cards.
+		 * @return {void}
+		 */
+		rememberTypeNames(cards) {
+			const names = { ...this.typeNames }
+			for (const card of cards) {
+				if (typeof card?.type === 'string' && card.type !== '' && typeof card.typeName === 'string' && card.typeName !== '') {
+					names[card.type] = card.typeName
+				}
+			}
+			this.typeNames = names
+		},
+
 		cardKindLine(card) {
 			return [card.typeName || this.kindLabel(card.kind), card.publisher].filter((part) => typeof part === 'string' && part !== '').join(' · ')
 		},
@@ -1710,6 +1749,7 @@ export default {
 				// not_configured and store_unreachable, so the filters survive
 				// a registry that is down.
 				this.servedKinds = Array.isArray(body.kinds) ? body.kinds : null
+				this.rememberTypeNames(this.cards)
 				// Same contract as `kinds`: present on every arm the engine
 				// answers, so an app's own items survive a registry that is
 				// down — which is exactly when they are all there is to show.

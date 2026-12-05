@@ -96,7 +96,10 @@
 						<!-- `noteRows: 'authored'`: the text is the row's first line, "author · time" the second. -->
 						<template v-if="authoredRows" #name>
 							<span class="cn-notes-tab__text">
-								<CnNoteBody :message="row.note.message || row.note.content || ''" :record="record" :names="mentionNames" />
+								<CnNoteBody markdown
+									:message="row.note.message || row.note.content || ''"
+									:record="record"
+									:names="mentionNames" />
 							</span>
 						</template>
 						<template v-if="authoredRows" #subname>
@@ -110,7 +113,10 @@
 						<template v-else #subname>
 							<span class="cn-sidebar-tab__message">
 								<span v-if="row.quote" class="cn-notes-tab__quote" data-testid="cn-note-quote">{{ row.quote }}</span>
-								<CnNoteBody :message="row.note.message || row.note.content || ''" :record="record" :names="mentionNames" />
+								<CnNoteBody markdown
+									:message="row.note.message || row.note.content || ''"
+									:record="record"
+									:names="mentionNames" />
 							</span>
 						</template>
 						<template v-if="!authoredRows" #details>

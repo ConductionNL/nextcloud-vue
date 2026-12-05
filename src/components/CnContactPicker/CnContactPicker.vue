@@ -153,6 +153,7 @@ import {
 } from '@nextcloud/vue'
 import AccountSearchOutline from 'vue-material-design-icons/AccountSearchOutline.vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 /**
@@ -359,6 +360,7 @@ export default {
 				const url = `${this.apiBase}/contacts/search?q=${encodeURIComponent(q || '')}`
 				const response = await fetch(prefixUrl(url), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					return []
 				}
 				return this.unwrapList(await response.json()).map((row) => ({ ...row, kind: 'contact' }))
@@ -392,6 +394,7 @@ export default {
 					headers: { ...buildHeaders(), 'OCS-APIRequest': 'true' },
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					return []
 				}
 				const body = await response.json()

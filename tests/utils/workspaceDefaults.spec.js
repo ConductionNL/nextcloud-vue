@@ -38,9 +38,24 @@ describe('workspaceDefaults', () => {
 		expect(workspaceDefaults([{ ...gated, content: { ...gated.content, seedDefault: true } }])).toEqual({ scope: 'mine' })
 	})
 
-	it('skips toggles, multiple choices, other widgets, no default, and the first writer of a key wins', () => {
+	it('seeds a switch with what it writes when created: address, default, else off', () => {
+		// @spec openspec/changes/workspace-toggle-seeds-before-widgets/specs/dashboard-page/spec.md#requirement-a-pages-workspace-switch-holds-its-value-before-its-widgets-read
+		const showDone = { type: 'workspace-filter', content: { layout: 'bar', controls: [{ style: 'toggle', control: 'checkbox', writes: '@workspace.showDone', urlKey: 'done' }] } }
+		expect(workspaceDefaults([showDone])).toEqual({ showDone: false })
+		expect(workspaceDefaults([showDone], { done: 'true' })).toEqual({ showDone: true })
+		expect(workspaceDefaults([showDone], { done: 'false' })).toEqual({ showDone: false })
+		// An address value that is neither: the switch starts off.
+		expect(workspaceDefaults([showDone], { done: 'maybe' })).toEqual({ showDone: false })
+		const custom = { type: 'workspace-filter', content: { style: 'toggle', writes: '@page.mode', urlKey: 'mode', onValue: 'all', offValue: 'open' } }
+		expect(workspaceDefaults([custom])).toEqual({ mode: 'open' })
+		expect(workspaceDefaults([custom], { mode: 'all' })).toEqual({ mode: 'all' })
+		expect(workspaceDefaults([{ type: 'workspace-filter', content: { style: 'toggle', writes: '@workspace.a', default: 'on' } }])).toEqual({ a: 'on' })
+		// A gated switch follows the gated-filter rule.
+		expect(workspaceDefaults([{ ...showDone, visibleWhen: { op: 'notEmpty' } }])).toEqual({})
+	})
+
+	it('skips multiple choices, other widgets, no default, and the first writer of a key wins', () => {
 		expect(workspaceDefaults([
-			{ type: 'workspace-filter', content: { style: 'toggle', writes: '@workspace.a', default: 'on' } },
 			{ type: 'workspace-filter', content: { writes: '@workspace.b', multiple: true, default: 'x' } },
 			{ type: 'workspace-filter', content: { writes: '@workspace.c' } },
 			{ type: 'workspace-filter', content: { writes: '@workspace.d', default: 'previous' } },

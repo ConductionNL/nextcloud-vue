@@ -219,10 +219,15 @@ function templateOf(value) {
  * a list of candidates: the page fills the first whose fields all have a value
  * (`["What now? Step 2: {statusPublicLabel|lower}", "What now? Handle the case"]`).
  *
+ * A checklist item's `label` and `hint` take the same tokens and candidates
+ * (`["{@source.submissions} bids received", "The bids are in"]`); the host
+ * fills them. A host that read the stage's `source` passes the record with
+ * the answer under `@source`, so tokens and `doneWhen` can read it.
+ *
  * @param {{stages?: object, title?: (string|string[])}|null} config The `nextStep` config.
  * @param {object|null} object The record.
  * @param {string} [stageField] Dot-path to the stage.
- * @return {{stage: string, title: (string|string[]), items: Array<{label: string, done: boolean, hint: string}>, after: (string|string[])}|null} The card, or null when this stage declares no checklist.
+ * @return {{stage: string, title: (string|string[]), items: Array<{label: (string|string[]), done: boolean, hint: (string|string[])}>, after: (string|string[])}|null} The card, or null when this stage declares no checklist.
  * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
  */
 export function resolveNextStep(config, object, stageField = 'status') {
@@ -235,11 +240,11 @@ export function resolveNextStep(config, object, stageField = 'status') {
 		return null
 	}
 	const items = declared.checklist
-		.filter((item) => item && typeof item === 'object' && typeof item.label === 'string' && item.label !== '')
+		.filter((item) => item && typeof item === 'object' && templateOf(item.label) !== null)
 		.map((item) => ({
-			label: item.label,
+			label: templateOf(item.label),
 			done: isChecklistItemDone(item, object),
-			hint: typeof item.hint === 'string' ? item.hint : '',
+			hint: templateOf(item.hint) || '',
 		}))
 	if (items.length === 0) {
 		return null
@@ -251,6 +256,30 @@ export function resolveNextStep(config, object, stageField = 'status') {
 		after: templateOf(declared.after) || '',
 		afterTitle: templateOf(declared.afterTitle) || '',
 	}
+}
+
+/**
+ * The endpoint a "what now" stage reads its counts from: the stage's own
+ * `source`, else the card's. Same shape as a widget's `endpointSource`
+ * (`{ url, method?, params?, responsePath? }`); `url` and `params` take
+ * `@objectId` and `@object.<field>`.
+ *
+ * @param {{source?: object, stages?: object, field?: string}|null} config The `nextStep` config.
+ * @param {object|null} object The record.
+ * @param {string} [stageField] Dot-path to the stage.
+ * @return {object|null} The source, or null when the stage reads none.
+ * @spec openspec/changes/next-step-checklist-tokens/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
+ */
+export function nextStepSourceOf(config, object, stageField = 'status') {
+	if (!config || typeof config !== 'object') {
+		return null
+	}
+	const declared = stageEntry(config.stages, stageOf(object, config.field || stageField))
+	const source = declared && typeof declared === 'object' && declared.source ? declared.source : config.source
+	if (!source || typeof source !== 'object' || typeof source.url !== 'string' || source.url === '') {
+		return null
+	}
+	return source
 }
 
 /**

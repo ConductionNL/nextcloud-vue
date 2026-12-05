@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<div class="cn-tabs-widget">
+	<div class="cn-tabs-widget" :class="{ 'cn-tabs-widget--strip-in-header': stripInHeader }">
 		<CnTabs
 			:aria-label="stripLabel"
 			:moreLabel="moreLabel"
@@ -236,6 +236,7 @@ import { auditExclusionParams, keepAuditEntries } from '../../utils/auditEntries
 import { headerLinkTarget, resolveHeaderLink, widgetHeaderLink } from '../../utils/contentHeaderLink.js'
 import { resolveTabCount } from '../../utils/detailActionModel.js'
 import { detailWidgetVisible } from '../../utils/detailWidgetVisibility.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { isActivityWidget } from '../../utils/headerMeta.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
@@ -415,6 +416,13 @@ export default {
 		 * Null on any other page.
 		 */
 		cnDetailTabAddress: { default: null },
+		/**
+		 * CnDetailPage's header tab strip (`tabsInHeader`):
+		 * `{ enabled, publish(owner, strip) }`. While the page draws this
+		 * widget's strip in its header, the widget hides its own. Null on any
+		 * other page.
+		 */
+		cnDetailHeaderTabs: { default: null },
 	},
 
 	props: {
@@ -580,6 +588,8 @@ export default {
 	data() {
 		return {
 			activeIndex: 0,
+			/** Whether CnDetailPage draws this widget's strip in its header (`tabsInHeader`). */
+			stripInHeader: false,
 			// Key of the tab showing, so it stays the active one when a tab
 			// before it appears or disappears.
 			activeKey: '',
@@ -941,6 +951,32 @@ export default {
 		},
 
 		/**
+		 * The strip this widget hands CnDetailPage's header when the page
+		 * draws it there (`tabsInHeader`), else null.
+		 *
+		 * @return {object|null} `{ ariaLabel, activeIndex, tabs, choose }`.
+		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 */
+		headerStrip() {
+			if (!this.cnDetailHeaderTabs || this.cnDetailHeaderTabs.enabled !== true) {
+				return null
+			}
+			return {
+				ariaLabel: this.stripLabel,
+				activeIndex: this.activeIndex,
+				tabs: this.resolvedTabs.map((entry) => ({
+					key: entry.key,
+					label: entry.label,
+					count: entry.count,
+					countLabel: entry.unreadLabel || '',
+					disabled: entry.pending === true,
+				})),
+
+				choose: (index) => this.chooseTab(index),
+			}
+		},
+
+		/**
 		 * Accessible name for the tab strip.
 		 *
 		 * @return {string} The aria-label.
@@ -962,6 +998,16 @@ export default {
 	},
 
 	watch: {
+		// Hand the page's header the strip, and keep it current.
+		headerStrip: {
+			immediate: true,
+			handler(strip) {
+				if (this.cnDetailHeaderTabs && typeof this.cnDetailHeaderTabs.publish === 'function') {
+					this.stripInHeader = this.cnDetailHeaderTabs.publish(this, strip) === true
+				}
+			},
+		},
+
 		// Back and forward walk the tabs the reader opened.
 		addressTab(id) {
 			if (id && id !== this.activeTab?.id) {
@@ -1095,6 +1141,9 @@ export default {
 	},
 
 	beforeUnmount() {
+		if (this.stripInHeader) {
+			this.cnDetailHeaderTabs.publish(this, null)
+		}
 		unsubscribe('cn:page:refresh', this._onRefresh)
 		unsubscribe('cn:widget:refresh', this._onRefresh)
 		window.removeEventListener('hashchange', this._onHashChange)
@@ -1684,6 +1733,7 @@ export default {
 				const query = new URLSearchParams({ limit: '100', ...auditExclusionParams(source) })
 				const response = await fetch(prefixUrl(`/apps/openregister/api/objects/${register}/${schema}/${this.objectId}/audit-trails?${query.toString()}`), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					return null
 				}
 				const data = await response.json()
@@ -1963,6 +2013,10 @@ export default {
    `!important` or on load order this library does not control. The same
    technique, for the same reason, is used on `.cn-tabs__nav .cn-tabs__nav-item`
    in CnTabs to beat Nextcloud's own button margin. */
+.cn-tabs-widget--strip-in-header :deep(.cn-tabs__bar) {
+	display: none;
+}
+
 .cn-tabs-widget.cn-tabs-widget {
 	background-color: transparent;
 	border: 0;
@@ -1997,7 +2051,7 @@ export default {
 	border-bottom: 1px solid var(--color-border);
 	content: '';
 	inset-block-end: 0;
-	inset-inline: 0 var(--border-radius-large);
+	inset-inline: 0 var(--cn-surface-radius, var(--border-radius-large));
 	pointer-events: none;
 	position: absolute;
 }
@@ -2043,7 +2097,7 @@ export default {
 	   sheet away from that tab. The top-right has no tab above it: the strip
 	   ends where the last tab ends and the Actions menu floats free, so a
 	   square corner there read as a sheet cut off, not as a tab's edge. */
-	border-radius: 0 var(--border-radius-large) var(--border-radius-large) var(--border-radius-large);
+	border-radius: 0 var(--cn-surface-radius, var(--border-radius-large)) var(--cn-surface-radius, var(--border-radius-large)) var(--cn-surface-radius, var(--border-radius-large));
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow: auto;

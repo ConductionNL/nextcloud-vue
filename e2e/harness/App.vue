@@ -255,6 +255,20 @@
 		<!--
 			Help text under form fields (?fieldhint=1). See FieldHintHarness.vue.
 		-->
+		<!-- Long multiselect chips (?msellong=1): a CnFormDialog in edit mode whose
+		     multiselect already holds three long labels, as dossiq's Edit case
+		     'Sbi activiteiten'. See e2e/form-dialog-multiselect-chips.e2e.js. -->
+		<template v-else-if="showMselLong">
+			<h2>Form dialog — long multiselect chips</h2>
+			<CnFormDialog
+				:fields="mselLongFields"
+				:item="mselLongItem"
+				size="large"
+				:columns="2"
+				@confirm="() => {}"
+				@close="() => {}" />
+		</template>
+
 		<template v-else-if="showFieldHint">
 			<FieldHintHarness />
 		</template>
@@ -318,6 +332,11 @@
 		-->
 		<template v-else-if="showScreensParity">
 			<ScreensParityHarness />
+		</template>
+
+		<!-- Board tabs that fit the width (?tabsfit=board). See TabsFitHarness.vue. -->
+		<template v-else-if="showTabsFit">
+			<TabsFitHarness />
 		</template>
 
 		<!-- Tabs widget in the board look (?tabswidget=board). See TabsBoardHarness.vue. -->
@@ -781,6 +800,7 @@ import StagesHarness from './StagesHarness.vue'
 import StartCardHarness from './StartCardHarness.vue'
 import StartHereHarness from './StartHereHarness.vue'
 import TabsBoardHarness from './TabsBoardHarness.vue'
+import TabsFitHarness from './TabsFitHarness.vue'
 import { fromFontAwesome, fromOpenGemeenten } from '../../src/components/CnIconPicker/iconCatalogues.js'
 import { useFlowStore } from '../../src/composables/useFlowStore.js'
 import { installModalStack } from '../../src/utils/modalStack.js'
@@ -804,7 +824,7 @@ const ogSample = fromOpenGemeenten([
 
 export default {
 	name: 'App',
-	components: { CnCronField, CnFlowDetail, CnFlowSidebar, CnFlowViewSwitch, CnGraphCanvas, CnIconPicker, CnIconBrowser, CnMarkdownEditor, CnWalkthrough, CnFormDialog, CnFormPage, CnEditDataModal, CnSchemaFormDialog, CnDataTable, CnTabsWidget, CnActionButtons, CnDashboardPage, CnNavCardGrid, CnLinkCardsPage, CnInteractionFormWidget, CnTasksWidget, CnFlowRunsWidget, CnIndexPage, CnNcWidgetWidget, CellLabelsHarness, FactsHarness, FieldHintHarness, FilesTabOrHarness, NarrowTableHarness, PixelGaps3Harness, PixelGapsHarness, PtAccountsHarness, PtDashboardHarness, RelationPagesHarness, ScreensChromeHarness, ScreensDetailHarness, ScreensFormHarness, ScreensIndexHarness, ScreensNavHarness, PageControlsHarness, PageLensesHarness, ScreensParityHarness, SectionsHarness, StagesHarness, StartCardHarness, DeviceFramesHarness, StartHereHarness, TabsBoardHarness, NcDialog, NcSelect, ProgressCellHarness, FieldListHarness, SettingsWidgetsHarness, L4Harness, L6Harness, L7Harness, L8Harness },
+	components: { CnCronField, CnFlowDetail, CnFlowSidebar, CnFlowViewSwitch, CnGraphCanvas, CnIconPicker, CnIconBrowser, CnMarkdownEditor, CnWalkthrough, CnFormDialog, CnFormPage, CnEditDataModal, CnSchemaFormDialog, CnDataTable, CnTabsWidget, CnActionButtons, CnDashboardPage, CnNavCardGrid, CnLinkCardsPage, CnInteractionFormWidget, CnTasksWidget, CnFlowRunsWidget, CnIndexPage, CnNcWidgetWidget, CellLabelsHarness, FactsHarness, FieldHintHarness, FilesTabOrHarness, NarrowTableHarness, PixelGaps3Harness, PixelGapsHarness, PtAccountsHarness, PtDashboardHarness, RelationPagesHarness, ScreensChromeHarness, ScreensDetailHarness, ScreensFormHarness, ScreensIndexHarness, ScreensNavHarness, PageControlsHarness, PageLensesHarness, ScreensParityHarness, SectionsHarness, StagesHarness, StartCardHarness, DeviceFramesHarness, StartHereHarness, TabsBoardHarness, TabsFitHarness, NcDialog, NcSelect, ProgressCellHarness, FieldListHarness, SettingsWidgetsHarness, L4Harness, L6Harness, L7Harness, L8Harness },
 	data() {
 		return {
 			// Dashboard layout harness (?dash=1) — see the template comment.
@@ -883,6 +903,37 @@ export default {
 			// Table cells in a real browser (?celllabels=1).
 			showCellLabels: (typeof window !== 'undefined' && /[?&]celllabels=/.test(window.location.search)),
 			// Help text under form fields (?fieldhint=1).
+			// Long multiselect chips (?msellong=1).
+			showMselLong: (typeof window !== 'undefined' && /[?&]msellong=/.test(window.location.search)),
+			mselLongFields: [
+				{ key: 'title', type: 'string', widget: 'text', label: 'Title' },
+				{
+					key: 'sbiActiviteiten',
+					type: 'array',
+					widget: 'multiselect',
+					label: 'Sbi activiteiten',
+					items: {
+						type: 'string',
+						enum: [
+							'10711 Brood- en banketbakkerijen',
+							'47241 Winkels in brood en banketbakkerswerk',
+							'47819 Markthandel in overige voedings- en genotmiddelen',
+							'56101 Restaurants',
+						],
+					},
+				},
+			],
+
+			mselLongItem: {
+				id: 'msel-1',
+				title: 'Bakkerij De Korenaar',
+				sbiActiviteiten: [
+					'10711 Brood- en banketbakkerijen',
+					'47241 Winkels in brood en banketbakkerswerk',
+					'47819 Markthandel in overige voedings- en genotmiddelen',
+				],
+			},
+
 			showFieldHint: (typeof window !== 'undefined' && /[?&]fieldhint=/.test(window.location.search)),
 			showFilesTabOr: (typeof window !== 'undefined' && /[?&]filestabor=/.test(window.location.search)),
 			// Zuiddrecht pixel gaps, round 2 (?pixgaps2=nav|crumbs).
@@ -903,6 +954,7 @@ export default {
 			showScreensForm: (typeof window !== 'undefined' && /[?&]screensform=/.test(window.location.search)),
 			showScreensChrome: (typeof window !== 'undefined' && /[?&]screenschrome=/.test(window.location.search)),
 			// Tabs widget chrome harness (?tabswidget=1).
+			showTabsFit: (typeof window !== 'undefined' && window.location.search.includes('tabsfit=board')),
 			showTabsBoard: (typeof window !== 'undefined' && window.location.search.includes('tabswidget=board')),
 			showTabsWidget: (typeof window !== 'undefined' && window.location.search.includes('tabswidget')),
 			showBareData: (typeof window !== 'undefined' && window.location.search.includes('baredata')),

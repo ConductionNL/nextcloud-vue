@@ -51,6 +51,8 @@ A person page lists its open cases ("Verlichting fietspad Lindelaan", "2026-0082
 
 - `rows` (default): `title` in bold, `meta` under it, a `pill`, a `trailing` text and a chevron. A row with a route is a link. In a detail page's side column the row stacks (title as a link, meta, then pill and date) and drops the chevron, which is the board's "Lopende zaken" card with `limit: 1`.
 - A `rows` row can lead with a short text in a 52px column before the title: `leading` is a template, such as `"{submittedAt|time}"` for the time of day, as board PtDashboard draws "Recente inzendingen". A row whose template does not fill draws no leading text.
+- `secondLeading` is a second short column after `leading`, 100px wide in the text colour: `"leading": "{hour}", "secondLeading": "{time}"` puts the lesson hour and its time in columns of their own before the title, as board LqToday draws "Mijn lessen vandaag". With it the `leading` column narrows to 22px, for a short number.
+- `bandWhen` is a condition over the row (`{ "field": "next", "op": "eq", "value": true }`); a `rows` row where it holds is drawn on a tinted band (the primary tint, rounded, running 12px past the text on both sides, no rule above it), as LqToday marks "uw volgende les".
 - `pillAt: "start"` draws a `rows` row's pill before its title instead of at its end, and `ruleAbove: true` rules above the first row too, as DqZaakDocumenten draws "Weigeringsgronden tot nu toe" (the ground's code, then its name, under a hairline).
 - A `rows` list can lead with an avatar: `avatar` is a name template (`"{client.name}"`, or `{ "text": "{client.name}" }`), drawn as a 36px circle with the initials of its first and last word ("Sanne de Vries" reads "SV"). A row whose name is empty has no circle. The second line is `meta`: `"meta": "{client.name} · {channel}"` with `"extend": ["client"]` puts the customer under the title. The circle is decoration (`aria-hidden`); the name is in the meta text.
 - `avatar` as `{ text, size: 32, tone: "primary" }`: the initials on the primary tint, as board DqZaakGerelateerd draws a related case's type.
@@ -186,6 +188,10 @@ With `groupBy`, `footerAction.group` names a group value: the action then ends t
 }
 ```
 
+### Choosing a record (`selects`)
+
+`selects: true` makes each `rows` row without a link a button that chooses its record and emits `select` with it; the chosen row carries `aria-pressed="true"` and a hover-coloured background, and no chevron. The first row is chosen once the rows are read. On an index page a card after the list with `selectionFrom` shows the chosen record (see CnIndexPage, *A list that chooses what the cards beside it show*).
+
 ### Header
 
 On a card surface the detail page or the dashboard page draws the titled card. The widget reports its header through the `header` event, and the card shows it:
@@ -193,7 +199,7 @@ On a card surface the detail page or the dashboard page draws the titled card. T
 | Key | Meaning |
 |-----|---------|
 | `headerLink` | `{ label, route, params?, query? }` or `{ label, href }`. `{total}` in the label is the list's total; `params` and `query` resolve tokens. |
-| `headerNote` | A muted text in the same place, such as `"{total} in totaal"`. `{count:<field>=<value>}` counts the loaded rows whose field reads that value: `"{count:status=done} van {total} stappen klaar"`. It reads the rows the list loaded, so set `limit` to cover the list. |
+| `headerNote` | A muted text in the same place, such as `"{total} in totaal"`. `{count:<field>=<value>}` counts the loaded rows whose field reads that value: `"{count:status=done} van {total} stappen klaar"`. `{sum:<field>}` adds that numeric field up over the loaded rows (a value that is not a number counts as 0): `"{sum:toMark} stukken in {total} opdrachten"` (LqToday Nakijken). Both read the rows the list loaded, so set `limit` to cover the list. A token followed by word forms reads the form for its number instead of the number: `{total|opdracht|opdrachten}` (one, other) or `{total|geen opdrachten|opdracht|opdrachten}` (zero, one, other), so each count in a sentence takes its own form: `"{sum:toMark} {sum:toMark|stuk|stukken} in {total} {total|opdracht|opdrachten}"` reads "14 stukken in 1 opdracht". |
 | `headerSubtitle` | The muted line under the card title, with the same counts as `headerNote`: `"{total} in totaal"`, `"{count:status=completed} van {total} stappen klaar"` (DqContact "Laatste contactmomenten", DqTenant "Inrichten"). |
 | `headerCount` | `true` reports the list's total, which the dashboard card draws as a chip after its title ("Actiepunten 5"). |
 
@@ -269,6 +275,7 @@ In `rows`, `text` is a muted line under the meta line (`"text": "{idleDays} dage
 | Event | Payload | Description |
 |-------|---------|-------------|
 | `header` | `{ link, note, count? }` | After every read: the header link (resolved, or null), the note (or ''), and with `headerCount` the total. |
+| `select` | `object\|null` | With `content.selects`: the row whose record the cards beside the list show. The first row once the rows are read (kept while it is still listed), the clicked row after a click, null for an empty list. |
 
 <GeneratedRef />
 

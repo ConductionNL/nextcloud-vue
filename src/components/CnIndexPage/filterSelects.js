@@ -53,3 +53,52 @@ export function chosenFilterSelectValue(current) {
 	const first = Array.isArray(current) ? current[0] : current
 	return first === undefined || first === null ? '' : String(first)
 }
+
+/**
+ * The kinds of `filterSelects` entry that set no field: `quickFilters` picks
+ * the page's quick filter (a "Status: Open" select over the state tabs),
+ * `sort` picks the order from its declared options ("Sort: Deadline").
+ */
+export const FILTER_SELECT_KINDS = ['quickFilters', 'sort']
+
+/**
+ * Every drawable entry of `filterSelects`, in order: the field entries and
+ * the entries of a known `kind`.
+ *
+ * @param {unknown} selects The prop.
+ * @return {Array<object>} The entries, empty without any.
+ */
+export function filterSelectControlEntriesOf(selects) {
+	if (!Array.isArray(selects)) {
+		return []
+	}
+	return selects.filter((entry) => {
+		if (entry === null || typeof entry !== 'object') {
+			return false
+		}
+		if (FILTER_SELECT_KINDS.includes(entry.kind)) {
+			return true
+		}
+		return typeof entry.field === 'string' && entry.field !== ''
+	})
+}
+
+/**
+ * The value a `sort` select shows: the first declared option whose first
+ * key and direction are the list's current first key and direction.
+ *
+ * @param {Array<{value: string, keys: Array<{key: string, order: string}>}>} options The select's options with their keys.
+ * @param {Array<{key: string, order: string}>} current The list's current order.
+ * @return {string} The option's value, '' when none matches.
+ */
+export function chosenSortSelectValue(options, current) {
+	const first = Array.isArray(current) ? current[0] : null
+	if (!first || !first.key) {
+		return ''
+	}
+	const match = (options || []).find((option) => {
+		const key = option.keys && option.keys[0]
+		return key && key.key === first.key && (key.order || 'asc') === (first.order || 'asc')
+	})
+	return match ? match.value : ''
+}

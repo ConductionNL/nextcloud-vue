@@ -344,3 +344,50 @@ describe('withLeanBundles and @nextcloud/l10n', () => {
 		expect((withLeanBundles(out).plugins || []).filter((p) => p instanceof LeanL10nPlugin)).toHaveLength(added.length)
 	})
 })
+
+describe('withLeanBundles and Vue\'s feature flags', () => {
+	const { VUE_FEATURE_FLAGS, VueFeatureFlagsPlugin, missingVueFeatureFlags } = require('../../webpack/index.js')
+	const flagsOf = (config) => (config.plugins || []).filter((p) => p instanceof VueFeatureFlagsPlugin)
+
+	it('defines all three when no plugin does (an app that replaced config.plugins)', () => {
+		const added = flagsOf(withLeanBundles({ plugins: [] }))
+		expect(added).toHaveLength(1)
+		expect(added[0].flags).toEqual({ __VUE_OPTIONS_API__: true, __VUE_PROD_DEVTOOLS__: false, __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false })
+		expect(Object.keys(added[0].flags)).toEqual(Object.keys(VUE_FEATURE_FLAGS))
+	})
+
+	it('leaves a config alone whose DefinePlugin already defines them, and adds only the missing ones', () => {
+		const { DefinePlugin } = require('webpack')
+		const full = new DefinePlugin({ __VUE_OPTIONS_API__: true, __VUE_PROD_DEVTOOLS__: true, __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false })
+		expect(flagsOf(withLeanBundles({ plugins: [full] }))).toHaveLength(0)
+		const partial = new DefinePlugin({ appName: '"x"', __VUE_PROD_DEVTOOLS__: true })
+		expect(flagsOf(withLeanBundles({ plugins: [partial] }))[0].flags).toEqual({ __VUE_OPTIONS_API__: true, __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false })
+	})
+
+	it('is added once, when applied twice, and reads the same environment overrides as the base config', () => {
+		const once = withLeanBundles({ plugins: [] })
+		expect(flagsOf(withLeanBundles(once))).toHaveLength(1)
+		expect(missingVueFeatureFlags([], { __VUE_PROD_DEVTOOLS__: 'true' }).__VUE_PROD_DEVTOOLS__).toBe(true)
+	})
+
+	it('lets webpack drop code behind __VUE_PROD_DEVTOOLS__', async () => {
+		const os = require('os')
+		const webpack = require('webpack')
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lean-flags-'))
+		fs.writeFileSync(path.join(dir, 'entry.js'), "if (__VUE_PROD_DEVTOOLS__) { console.log('devtools-only-code') }\nconsole.log(__VUE_OPTIONS_API__)\n")
+		const config = withLeanBundles({
+			context: dir,
+			entry: path.join(dir, 'entry.js'),
+			output: { path: path.join(dir, 'out'), filename: 'main.js' },
+			mode: 'production',
+			devtool: false,
+			plugins: [],
+		})
+		const stats = await new Promise((resolve, reject) => webpack(config).run((err, result) => (err ? reject(err) : resolve(result))))
+		expect(stats.hasErrors()).toBe(false)
+		const bundle = fs.readFileSync(path.join(dir, 'out', 'main.js'), 'utf8')
+		expect(bundle).not.toContain('devtools-only-code')
+		expect(bundle).not.toContain('__VUE_PROD_DEVTOOLS__')
+		fs.rmSync(dir, { recursive: true, force: true })
+	}, 120000)
+})

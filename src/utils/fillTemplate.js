@@ -232,10 +232,37 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
 		const text = String(value)
 		return text.charAt(0).toLocaleLowerCase() + text.slice(1)
 	}
+	// `{count|plural:bid:bids}`: the number and the noun that agrees with it,
+	// "1 inschrijving" / "5 inschrijvingen". The nouns sit in the template, so
+	// they are translated with it.
+	if (format === 'plural') {
+		const number = Number(value)
+		const [one = '', other = one] = arg.split(':')
+		if (!Number.isFinite(number) || one === '') {
+			return ''
+		}
+		return `${number} ${number === 1 ? one : other}`
+	}
+	// `{count|words:nul:een:twee:drie}`: a small number written as a word, the
+	// words listed by number from 0 in the (translated) template, so "Twee van
+	// de drie beoordelaars" reads as the board writes it. A number past the
+	// list, or one that is not a whole number from 0, is written as digits.
+	if (format === 'words') {
+		const number = Number(value)
+		const words = arg.split(':')
+		if (!Number.isInteger(number) || number < 0 || number >= words.length || words[number] === '') {
+			return String(value)
+		}
+		return words[number]
+	}
 	// `{count|number}`: grouped in the user's locale, "2.180" in Dutch.
 	if (format === 'number') {
 		const number = Number(value)
 		return Number.isFinite(number) ? new Intl.NumberFormat(metricLocale()).format(number) : String(value)
+	}
+	if (format === 'postcode') {
+		// A Dutch postcode with its space ("3812ZX" reads "3812 ZX").
+		return BUILT_IN_FORMATTERS.postcode(value)
 	}
 	if (format === 'days') {
 		// Whole days from the date to now (0 for today; negative for a future date).
@@ -263,12 +290,17 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
  * `{path|relativetime}` say "today", "yesterday" and then the short date
  * ("vandaag, 09.42"; `{path|relative:time-today}` adds the time for today only), `{path|ago}` says how long ago it was ("10 min
  * geleden", "vanochtend", "vrijdag"), `{path|soon}` says when a coming moment
- * is due ("13.00" today, "morgen", "woensdag", then the short date), and `{path|days}` is the
+ * is due ("13.00" today, "morgen", "woensdag", then the short date), `{path|postcode}` writes a Dutch postcode with its space ("3812 ZX"), and `{path|days}` is the
  * whole days since that date ("has waited {createdAt|days} days"),
  * `{path|count}` is how many entries a list holds (nothing for an empty one;
  * `{path|count:key}` sums the `key` list of each entry),
  * `{path|values}` writes the text and number values of a map or list,
  * joined by " · " (a variant's attributes: "Huishouden · grijze en blauwe containers"),
+ * `{path|plural:one:other}` writes a number with the noun that agrees with it
+ * ("{bids|plural:bid:bids}" reads "1 bid", "5 bids"),
+ * `{path|words:zero:one:two:three}` writes a small number as the word at
+ * its place in the list ("{n|words:nul:een:twee:drie}" reads "twee" for 2;
+ * digits past the list),
  * `{path|lower}` writes the value in lower case ("Step 2: {statusLabel|lower}"
  * reads "Step 2: in progress" mid-sentence), and any other name is one of
  * the app's formatters, passed as `context.formatters` (`{id|caseAddress}`).

@@ -510,6 +510,7 @@ import { resolveDue } from '../../utils/dueText.js'
 import { fillTemplate, formatBoardDateTime } from '../../utils/fillTemplate.js'
 import { formatMoney } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
+import { dateTimeFormat } from '../../utils/intlCache.js'
 import { objectFieldValue } from '../../utils/objectName.js'
 import { readPath } from '../../utils/readPath.js'
 import { indicatorApplies } from '../../utils/rowIndicators.js'
@@ -1208,9 +1209,9 @@ export default {
 			const withTime = this.property?.format === 'date-time' || this.widget === 'age' || (this.widget === 'date' && this.widgetProps?.showTime === true)
 			const options = { day: 'numeric', month: 'long', year: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}) }
 			try {
-				return new Intl.DateTimeFormat(getCanonicalLocale() || undefined, options).format(date)
+				return dateTimeFormat(getCanonicalLocale() || undefined, options).format(date)
 			} catch {
-				return new Intl.DateTimeFormat(undefined, options).format(date)
+				return dateTimeFormat(undefined, options).format(date)
 			}
 		},
 
@@ -1374,9 +1375,9 @@ export default {
 			const start = this.dateTimestamp
 			const format = (options) => {
 				try {
-					return new Intl.DateTimeFormat(boardDateLocale(), options).format(start)
+					return dateTimeFormat(boardDateLocale(), options).format(start)
 				} catch {
-					return new Intl.DateTimeFormat(undefined, options).format(start)
+					return dateTimeFormat(undefined, options).format(start)
 				}
 			}
 			// A date without a time of day (format `date`, or a bare
@@ -1439,9 +1440,9 @@ export default {
 				locale = undefined
 			}
 			try {
-				return new Intl.DateTimeFormat(locale || undefined, options).format(date)
+				return dateTimeFormat(locale || undefined, options).format(date)
 			} catch {
-				return new Intl.DateTimeFormat(undefined, options).format(date)
+				return dateTimeFormat(undefined, options).format(date)
 			}
 		},
 

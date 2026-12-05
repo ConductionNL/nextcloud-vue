@@ -124,7 +124,7 @@
 							{{ row.quote }}
 						</p>
 						<p class="cn-notes-card__body">
-							<CnNoteBody :message="row.note.message || row.note.content || ''" :record="isFileSource || isSourceMode ? null : record" />
+							<CnNoteBody markdown :message="row.note.message || row.note.content || ''" :record="isFileSource || isSourceMode ? null : record" />
 						</p>
 						<NcButton
 							v-if="canReply"

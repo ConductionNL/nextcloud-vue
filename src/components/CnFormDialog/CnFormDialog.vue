@@ -582,7 +582,7 @@
 										<slot :name="'field-' + field.key + '-selected-option'" v-bind="optionProps" />
 									</template>
 									<template v-else #selected-option="optionProps">
-										<span class="cn-form-dialog__option">{{ optionText(optionProps) }}</span>
+										<span class="cn-form-dialog__option cn-form-dialog__option--chip" :title="optionText(optionProps)">{{ optionText(optionProps) }}</span>
 									</template>
 								</NcSelect>
 								<CnFieldHelper
@@ -627,7 +627,7 @@
 										<slot :name="'field-' + field.key + '-selected-option'" v-bind="optionProps" />
 									</template>
 									<template v-else #selected-option="optionProps">
-										<span class="cn-form-dialog__option">{{ optionText(optionProps) }}</span>
+										<span class="cn-form-dialog__option cn-form-dialog__option--chip" :title="optionText(optionProps)">{{ optionText(optionProps) }}</span>
 									</template>
 								</NcSelect>
 								<CnFieldHelper
@@ -1131,6 +1131,7 @@ import {
 	usesArrayValues,
 } from '../../utils/dynamicProperties.js'
 import { conditionHolds, shouldShow } from '../../utils/fieldCondition.js'
+import { fieldErrorsFrom } from '../../utils/fieldErrors.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { computeAssignments } from '../../utils/formAssign.js'
 import { resolveNextcloudGroup, searchNextcloudGroups } from '../../utils/groupAutocomplete.js'
@@ -6430,14 +6431,15 @@ export default {
 		 * so the user can correct the data. Call this from the parent (instead
 		 * of `setResult`) when the API returns a validation error.
 		 *
-		 * @param {object} [fieldErrors] Object keyed by field key with per-field error messages
+		 * @param {object|Array} [fieldErrors] Object keyed by field key with per-field error messages,
+		 *   or OpenRegister's `errors` array (`[{ property, message }]`), each shown under its field
 		 * @param {string} [message] Form-level message shown in an error note above the fields
 		 * @public
 		 */
 		setValidationErrors(fieldErrors = {}, message = null) {
 			this.loading = false
 			this.result = null
-			this.errors = { ...this.errors, ...fieldErrors }
+			this.errors = { ...this.errors, ...fieldErrorsFrom(fieldErrors) }
 			this.formError = message
 			if (this.feedback && message) {
 				useWriteFeedback().error(message)
@@ -6528,6 +6530,29 @@ export default {
 	overflow-wrap: normal;
 	word-break: normal;
 	hyphens: manual;
+}
+
+/* A chosen value of a multiselect or tags field is a chip of fixed height
+   (NcSelect). The wrapping option text above made a long label three lines
+   tall inside a one-line chip, so it spilled over the chips below it. A chip
+   keeps one line, ends in an ellipsis (full label in its title) and the chips
+   wrap as whole chips, one per line when the label is long. */
+.cn-form-dialog__select-wrapper :deep(.vs__selected-options) {
+	flex-wrap: wrap;
+	min-width: 0;
+}
+
+.cn-form-dialog__select-wrapper :deep(.vs__selected) {
+	max-width: calc(100% - var(--default-grid-baseline, 4px));
+	min-width: 0;
+}
+
+.cn-form-dialog__option--chip {
+	display: block;
+	flex: 1 1 auto;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
 }
 
 .cn-form-dialog__draft-actions {

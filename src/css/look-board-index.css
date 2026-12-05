@@ -1131,6 +1131,19 @@
 	vertical-align: middle;
 }
 
+/* A list fitted to the page (CnIndexPage `fitWidth`) sizes each head beside
+   the title to its label: the cap above, a share of a cell that is only as
+   wide as its values, cut "Fase" to "F" (decidiq Besluiten), and on one
+   line, so its funnel stays beside the label. */
+.cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table--fit th:not(.cn-table-col--grow) .cn-table-header__sort:has(~ .cn-table-header__filter),
+.cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table--fit th:not(.cn-table-col--grow) > span:first-child:has(~ .cn-table-header__filter) {
+	max-width: none;
+}
+
+.cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table--fit th:not(.cn-table-col--grow) {
+	white-space: nowrap;
+}
+
 /* The board's funnel: a 22px button 4px after the sort chevron. */
 .cn-look-board .cn-table-container--board .cn-data-table th .cn-table-header__filter {
 	width: 22px;

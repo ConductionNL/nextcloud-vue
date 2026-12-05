@@ -192,6 +192,8 @@
 					:rows="facetedRows"
 					:rowClass="selectionRowClass"
 					:loading="loading"
+					:loadingPlaceholder="rowMark ? 'marked' : 'rows'"
+					:loadingRows="Math.min(pageSize, 6)"
 					:emptyText="emptyText"
 					:selectable="content.selectable === true"
 					:selectedIds="selectedIds"
@@ -463,6 +465,7 @@ import { moveIndex, renumberRows, rowIdOf } from '../../utils/reorderRows.js'
 import { requestLanguage } from '../../utils/requestLanguage.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { markNewTabHandled } from '../../utils/rowAuxClick.js'
+import { ruleHolds } from '../../utils/rowClassRules.js'
 import { actionForRow, fillRowTokens, hasRowTokens, resolveRowFilter, rowTokenField } from '../../utils/rowTokens.js'
 import { changedKeys } from '../../utils/saveEdited.js'
 import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
@@ -648,7 +651,8 @@ export default {
 		 * inside the card's padding, a white head with a rule under it and
 		 * 18px outer insets (PqKassabon "Regels").
 		 * `headerSubtitle` is a line under the card title with the list's
-		 * counts: `{total}` and `{count:<field>=<value>}` ("{total} vastgelegd").
+		 * counts: `{total}`, `{count:<field>=<value>}` and `{sum:<field>}`
+		 * ("{total} vastgelegd").
 		 * `headerNote` takes the same counts beside the card title instead.
 		 * `headerCount: true` reports the list's total to the card, which draws
 		 * it right after its title (as CnRecordListWidget's `headerCount`).
@@ -800,18 +804,23 @@ export default {
 
 		/**
 		 * The row mark (`content.rowMark`, a due rule `{ field, soonDays?,
-		 * variantWhen? }`): each row draws a bar in the colour of its date's
-		 * state (overdue, soon, ok); a row without a readable date draws none.
-		 * Null without a field.
+		 * variantWhen?, mutedWhen? }`): each row draws a bar in the colour of its
+		 * date's state (overdue, soon, ok); a row without a readable date draws
+		 * none. A row matching `mutedWhen` (a condition or list of conditions,
+		 * the rowClass `when` shape) draws the muted bar instead, whatever its
+		 * date. Null without a field.
 		 *
 		 * @return {Function|null}
+		 * @spec openspec/changes/row-mark-muted-when/specs/data-table-row-mark/spec.md#requirement-a-row-mark-can-be-muted-by-a-condition-on-the-row
 		 */
 		rowMark() {
 			const rule = this.content?.rowMark
 			if (!rule || typeof rule.field !== 'string' || rule.field === '') {
 				return null
 			}
-			return (row) => dueStateForRow(row, rule)
+			const muted = rule.mutedWhen
+			const hasMuted = Array.isArray(muted) ? muted.length > 0 : (muted !== null && typeof muted === 'object')
+			return (row) => (hasMuted && row && ruleHolds(muted, row)) ? 'muted' : dueStateForRow(row, rule)
 		},
 
 		/**
@@ -1891,7 +1900,31 @@ export default {
 				headerFilters: this.headerFilters,
 				limit: c.limit || 25,
 				objectId: this.objectCtx ? this.objectCtx.objectId : null,
+				// An endpoint list (`content.endpointSource`, no register/schema)
+				// reads page state through its url and params (`@page.portal`):
+				// the RESOLVED request is part of the query, so choosing another
+				// page filter value refetches the rows. Without it only the
+				// OpenRegister keys above changed the key, and the table kept the
+				// first answer (portaliq PtAvailability, live 1 Dec 2026).
+				endpoint: this.endpointRequestKey,
 			})
+		},
+
+		/**
+		 * The resolved url and params of `content.endpointSource` when the list
+		 * reads its rows from an app endpoint, else null.
+		 *
+		 * @return {{url: string, params: object}|null}
+		 * @spec openspec/changes/object-list-endpoint-rows/specs/object-list-widget/spec.md#requirement-a-list-can-read-its-rows-from-an-app-endpoint
+		 */
+		endpointRequestKey() {
+			const c = this.content || {}
+			const source = c.endpointSource
+			if ((c.register && c.schema) || !source || typeof source.url !== 'string' || source.url === '') {
+				return null
+			}
+			const request = resolveEndpointRequest({ url: source.url, method: source.method, params: source.params || {} }, this.tokenCtx)
+			return { url: request.url, params: request.params }
 		},
 	},
 

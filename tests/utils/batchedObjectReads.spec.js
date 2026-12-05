@@ -161,24 +161,76 @@ describe('batchedObjectReads', () => {
 		expect(own).toHaveLength(2)
 	})
 
-	it('sends a read the batch does not answer 2xx as its own GET, so its error is the GET\'s', async () => {
+	it('sends a read the batch answers with a status its GET could answer differently as its own GET', async () => {
 		const { instance, own } = client()
 		answerWith([
 			{ status: 422, data: { batchable: false }, headers: {} },
 			{ status: 200, data: { results: ['ok'] }, headers: {} },
-			{ status: 404, data: { title: 'Not Found' }, headers: {} },
+			{ status: 500, data: { title: 'Server error' }, headers: {} },
+			{ status: 401, data: { title: 'Unauthorized' }, headers: {} },
+			{ status: 404, data: { batchable: false }, headers: {} },
 		])
 
-		const [a, b, c] = await Promise.all([
+		const [a, b, c, d, e] = await Promise.all([
 			instance.get(LIST, { params: { _limit: 1, id: 'x' } }),
 			instance.get(LIST, { params: { _limit: 2 } }),
-			instance.get('/index.php/apps/openregister/api/v1/objects/dossiq/nosuch', { params: { _limit: 1 } }),
+			instance.get(LIST, { params: { _limit: 3 } }),
+			instance.get(LIST, { params: { _limit: 4 } }),
+			instance.get(LIST, { params: { _limit: 5 } }),
 		])
 
 		expect(a.data.own).toBe(true)
 		expect(b.data).toEqual({ results: ['ok'] })
 		expect(c.data.own).toBe(true)
-		expect(own).toHaveLength(2)
+		expect(d.data.own).toBe(true)
+		expect(e.data.own).toBe(true)
+		expect(own).toHaveLength(4)
+	})
+
+	it('answers a read the batch refuses for good with the GET\'s error, without sending the GET', async () => {
+		// @spec openspec/changes/batched-read-refusal-is-the-answer/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
+		const { instance, own } = client()
+		const notFound = { type: 'about:blank', title: 'Not Found', status: 404, detail: "Register not found: 'decidiq'" }
+		answerWith([
+			{ status: 200, data: { results: ['ok'] }, headers: {} },
+			{ status: 404, data: notFound, headers: { 'API-Version': '1' } },
+			{ status: 403, data: { title: 'Forbidden' }, headers: {} },
+		])
+
+		const [ok, missing, forbidden] = await Promise.allSettled([
+			instance.get(LIST, { params: { _limit: 2 } }),
+			instance.get('/index.php/apps/openregister/api/v1/objects/decidiq/decision', { params: { _limit: 4 } }),
+			instance.get(LIST, { params: { _limit: 1, owner: 'x' } }),
+		])
+
+		expect(ok.value.data).toEqual({ results: ['ok'] })
+		expect(missing.status).toBe('rejected')
+		expect(axiosLib.isAxiosError(missing.reason)).toBe(true)
+		expect(missing.reason.message).toBe('Request failed with status code 404')
+		expect(missing.reason.code).toBe('ERR_BAD_REQUEST')
+		expect(missing.reason.response.status).toBe(404)
+		expect(missing.reason.response.data).toEqual(notFound)
+		expect(missing.reason.response.headers['api-version']).toBe('1')
+		expect(forbidden.reason.response.status).toBe(403)
+		expect(own).toHaveLength(0)
+	})
+
+	it('hands a refusal to a caller whose validateStatus accepts it as a response', async () => {
+		// @spec openspec/changes/batched-read-refusal-is-the-answer/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
+		const { instance, own } = client()
+		answerWith([
+			{ status: 404, data: { title: 'Not Found' }, headers: {} },
+			{ status: 200, data: { results: [] }, headers: {} },
+		])
+
+		const [missing] = await Promise.all([
+			instance.get(LIST, { params: { _limit: 1 }, validateStatus: () => true }),
+			instance.get(LIST, { params: { _limit: 2 } }),
+		])
+
+		expect(missing.status).toBe(404)
+		expect(missing.data).toEqual({ title: 'Not Found' })
+		expect(own).toHaveLength(0)
 	})
 
 	it('sends every read as its own GET when the batch request fails', async () => {

@@ -242,6 +242,7 @@
 						`cn-flow-detail__node--role-${store.roleOfNodeType(node.data.stepType)}`,
 						{ 'cn-flow-detail__node--unknown': isUnknown(node.data.stepType) },
 						runStateOf(node.id) ? `cn-flow-detail__node--run-${runStateOf(node.id)}` : null,
+						{ 'cn-flow-detail__node--joined': node.data.joined },
 					]"
 					@dblclick.stop="store.editingNodeId = node.id">
 					<!-- ONE SPACE BETWEEN THE LINES, ON THE SAME LINE AS THE TAGS
@@ -271,6 +272,11 @@
 						<span class="cn-flow-detail__node-type">{{ typeLabel(node.data.stepType) }}</span> <span
 							class="cn-flow-detail__node-label">{{ node.data.label }}</span>
 					</template> <span
+						v-if="node.data.joined"
+						class="cn-flow-detail__node-join"
+						data-testid="flow-node-join">
+						{{ t('nextcloud-vue', 'Waits for all paths') }}
+					</span> <span
 						v-if="node.data.formDrift && node.data.formDrift.length"
 						class="cn-flow-detail__node-warning"
 						data-testid="flow-node-form-drift"
@@ -1028,6 +1034,10 @@ export default {
 					named: Boolean(this.nodeName(node)),
 					summary: this.nodeSummary(node),
 					badge: this.nodeBadge ? this.nodeBadge(node) : null,
+					// A JOINED node waits for every incoming path; a merging one
+					// continues on the first. Same shape, different meaning, so
+					// the canvas says which.
+					joined: node.join === true,
 					ports: this.store.portsOfNode ? this.store.portsOfNode(node) : undefined,
 
 					// A PORT THAT CANNOT BE CONNECTED IS NOT DRAWN.
@@ -2581,6 +2591,9 @@ export default {
 					parts.push(this.nodeSummary(node))
 				}
 			}
+			if (node.join === true) {
+				parts.push(this.t('nextcloud-vue', 'Waits for all paths'))
+			}
 			if (this.formDriftOf(node).length) {
 				parts.push(this.t('nextcloud-vue', 'Form out of date'))
 			}
@@ -2802,6 +2815,18 @@ export default {
 
 .cn-flow-detail__node-warning {
 	color: var(--color-error-text);
+}
+
+.cn-flow-detail__node-join {
+	font-size: 0.85em;
+	font-weight: 600;
+	color: var(--color-primary-element-text-dark, var(--color-main-text));
+	white-space: nowrap;
+}
+
+/* A joined node reads differently from a merging one: a double edge. */
+.cn-flow-detail__node--joined {
+	box-shadow: 0 0 0 2px var(--color-main-background), 0 0 0 4px var(--color-primary-element);
 }
 
 /* ---- The card look (board DqFlow) ------------------------------------ */

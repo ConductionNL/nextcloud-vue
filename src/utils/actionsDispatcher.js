@@ -69,6 +69,14 @@ import { schemaRefSlug } from './schemaRefSlug.js'
 const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
 
 /**
+ * Where a macro run says the person goes next (`next`: `next` or `list`;
+ * `stay` is not published). A detail page steps to the next record on it.
+ *
+ * @type {string}
+ */
+export const OBJECT_ACTION_NEXT_CHANNEL = 'cn:object-action:next'
+
+/**
  * Show a call's outcome in the card it was run from when the answer asks for
  * a notice (`notice` in the body, or `noticeInline` on the action) and the
  * surface passed `context.showNotice`; otherwise toast it as before.
@@ -654,7 +662,25 @@ async function executeObjectAction(action, context) {
 	if (action.refresh !== false) {
 		emit(PAGE_REFRESH_CHANNEL, {})
 	}
+	const next = actionRunNext(result.data)
+	if (next !== null) {
+		emit(OBJECT_ACTION_NEXT_CHANNEL, { next, action: action.action, objectId: address.id })
+	}
 	return { ok: true, data: result.data }
+}
+
+/**
+ * The `next` a macro run answered, when it moves the person on: `next` or
+ * `list`. `stay`, an absent or an unknown value answer null, so the page
+ * stays and refreshes as before.
+ *
+ * @param {object|undefined} data The run answer.
+ * @return {string|null} `next`, `list`, or null.
+ * @spec openspec/changes/macro-flows-with-next-item/specs/flow-engine/spec.md#requirement-a-manual-trigger-declares-where-the-person-goes-next
+ */
+export function actionRunNext(data) {
+	const next = data && typeof data === 'object' ? data.next : null
+	return next === 'next' || next === 'list' ? next : null
 }
 
 /**

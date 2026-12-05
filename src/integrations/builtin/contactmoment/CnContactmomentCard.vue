@@ -60,6 +60,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon } from '@nextcloud/vue'
 import PhoneOutline from 'vue-material-design-icons/PhoneOutline.vue'
 import CnDetailCard from '../../../components/CnDetailCard/CnDetailCard.vue'
+import { discardResponseBody } from '../../../utils/discardResponseBody.js'
 import { prefixUrl } from '../../../utils/index.js'
 import { userLocale } from '../../../utils/userLocale.js'
 
@@ -157,6 +158,7 @@ export default {
 					+ `?type=contactmomenten&_limit=${encodeURIComponent(this.limit)}`
 				const res = await fetch(prefixUrl(url), { headers: { Accept: 'application/json' } })
 				if (!res.ok) {
+					discardResponseBody(res)
 					throw new Error(String(res.status))
 				}
 				const body = await res.json()

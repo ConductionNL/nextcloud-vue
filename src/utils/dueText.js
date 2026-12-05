@@ -18,6 +18,7 @@ import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { ageInDays, boardDateLocale, formatBoardDate, formatRelativeDate } from './boardDate.js'
 import { parseDateValue } from './dateVariant.js'
 import { formatLongDate } from './fillTemplate.js'
+import { dateTimeFormat } from './intlCache.js'
 import { indicatorApplies } from './rowIndicators.js'
 
 /**
@@ -176,9 +177,9 @@ function nearText(date, left, cfg, translate, now) {
 	const parts = { weekday: 'long', day: 'numeric', month: 'short' }
 	let text
 	try {
-		text = new Intl.DateTimeFormat(boardDateLocale(), parts).format(date)
+		text = dateTimeFormat(boardDateLocale(), parts).format(date)
 	} catch {
-		text = new Intl.DateTimeFormat(undefined, parts).format(date)
+		text = dateTimeFormat(undefined, parts).format(date)
 	}
 	return capitalise(text.replace(/,/g, ''))
 }

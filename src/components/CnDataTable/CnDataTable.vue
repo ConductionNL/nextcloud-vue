@@ -62,7 +62,19 @@
 			@close="closeColumnFilter" />
 
 		<!-- Loading State -->
-		<div v-if="isLoading" class="cn-table-loading" data-testid="cn-object-list-loading">
+		<!-- `loadingPlaceholder`: a list that waits in the rows it loads into
+		     (a dashboard widget), not a spinner; the text stays for assistive
+		     technology. -->
+		<div
+			v-if="isLoading && loadingPlaceholder"
+			class="cn-table-loading cn-table-loading--placeholder"
+			data-testid="cn-object-list-loading">
+			<CnWidgetPlaceholder :shape="loadingPlaceholder" :count="loadingRows" />
+			<p class="hidden-visually">
+				{{ loadingText }}
+			</p>
+		</div>
+		<div v-else-if="isLoading" class="cn-table-loading" data-testid="cn-object-list-loading">
 			<!-- Decorative: the adjacent <p> already carries the accessible
 			     name (loadingText), so the spinner is hidden from the
 			     accessibility tree rather than exposed as an unlabelled
@@ -534,6 +546,7 @@ import DragVertical from 'vue-material-design-icons/DragVertical.vue'
 import FilterOutline from 'vue-material-design-icons/FilterOutline.vue'
 import CnCardNotices from '../CnCardNotices/CnCardNotices.vue'
 import CnPagination from '../CnPagination/CnPagination.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import CnColumnFilterPopover from './CnColumnFilterPopover.vue'
 import { useClickDragGuard } from '../../composables/useClickDragGuard.js'
 import { normalizeLook } from '../../composables/useLook.js'
@@ -564,6 +577,17 @@ import { CnUnreadMarker } from '../CnUnreadMarker/index.js'
 // shared table stylesheet. Import it here so the table is styled even when the
 // consuming app does not pull in the library's global css/index.css.
 import '../../css/table.css'
+
+/**
+ * Whether a column is synthetic: added by a wrapping page (key `__…`, such as
+ * CnIndexPage's follow column) rather than declared by the page's own columns.
+ *
+ * @param {object|string} column The column
+ * @return {boolean} True for a `__`-keyed column object
+ */
+function isSyntheticColumn(column) {
+	return Boolean(column) && typeof column === 'object' && typeof column.key === 'string' && column.key.startsWith('__')
+}
 
 /**
  * CnDataTable — Generic sortable data table for list views.
@@ -643,6 +667,7 @@ export default {
 
 	components: {
 		CnCardNotices,
+		CnWidgetPlaceholder,
 		NcLoadingIcon,
 		NcCheckboxRadioSwitch,
 		CnCellRenderer,
@@ -920,9 +945,10 @@ export default {
 		},
 
 		/**
-		 * Function naming a row's mark: `(row) => 'overdue'|'soon'|'ok'|null`. A
-		 * named row draws a 4px bar at its start in that state's colour
-		 * (`--cn-row-mark-overdue`, `--cn-row-mark-soon`, `--cn-row-mark-ok`);
+		 * Function naming a row's mark: `(row) => 'overdue'|'soon'|'ok'|'muted'|null`.
+		 * A named row draws a 4px bar at its start in that state's colour
+		 * (`--cn-row-mark-overdue`, `--cn-row-mark-soon`, `--cn-row-mark-ok`,
+		 * `--cn-row-mark-muted`);
 		 * null or any other value draws none. Decorative only: the state must
 		 * also be readable in the row's cells.
 		 * @type {Function|null}
@@ -948,6 +974,23 @@ export default {
 		scrollable: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Draw the loading state as `CnWidgetPlaceholder` rows of this shape
+		 * (`rows`, `dated`, `marked`, `timed`, ...) instead of the spinner, so a
+		 * list in a dashboard widget waits in the layout it loads into. Empty
+		 * keeps the spinner.
+		 */
+		loadingPlaceholder: {
+			type: String,
+			default: '',
+		},
+
+		/** How many placeholder rows `loadingPlaceholder` draws; null fills the space. */
+		loadingRows: {
+			type: Number,
+			default: null,
 		},
 
 		/** Text shown while loading */
@@ -1487,7 +1530,12 @@ export default {
 		 */
 		titleColumnIndex() {
 			const index = this.effectiveColumns.findIndex((c) => c && c.link === true)
-			return index === -1 ? 0 : index
+			if (index !== -1) {
+				return index
+			}
+			// A synthetic leading column (the follow toggle) never names the row.
+			const named = this.effectiveColumns.findIndex((c) => !isSyntheticColumn(c))
+			return named === -1 ? 0 : named
 		},
 
 		growColumnKey() {
@@ -1641,12 +1689,16 @@ export default {
 		 * @return {Array<object>} The columns.
 		 */
 		allColumns() {
-			const cols = (this.schema && this.columns.length === 0)
-				? columnsFromSchema(this.schema, {
+			// A synthetic column (key `__…`, such as the index page's follow
+			// column) is not a column of the page: the schema's columns still
+			// derive beside it.
+			const synthetic = this.columns.filter(isSyntheticColumn)
+			const cols = (this.schema && this.columns.length === synthetic.length)
+				? [...synthetic, ...columnsFromSchema(this.schema, {
 						exclude: this.excludeColumns,
 						include: this.includeColumns,
 						overrides: this.columnOverrides,
-					})
+					})]
 				: this.columns
 			// Every column backed by a schema property sorts unless it says
 			// `sortable: false`; object columns from a manifest used to need an
@@ -2347,14 +2399,14 @@ export default {
 		 * The mark a row draws (`rowMark`), or null.
 		 *
 		 * @param {object} row The row.
-		 * @return {string|null} 'overdue', 'soon' or 'ok'; null for none.
+		 * @return {string|null} 'overdue', 'soon', 'ok' or 'muted'; null for none.
 		 */
 		rowMarkOf(row) {
 			if (typeof this.rowMark !== 'function') {
 				return null
 			}
 			const state = this.rowMark(row)
-			return ['overdue', 'soon', 'ok'].includes(state) ? state : null
+			return ['overdue', 'soon', 'ok', 'muted'].includes(state) ? state : null
 		},
 
 		/**

@@ -2,6 +2,23 @@
   --color-new: var(--color-text-maxcontrast-default);
 }
 
+/* ---- The outline button ------------------------------------------------ */
+/* A board's second action beside a primary one ("Wijziging doorgeven" on
+   kvk/DqCompany): white, with the primary colour as border and label. */
+.cn-button--outline.button-vue {
+	border: 1px solid var(--color-primary-element);
+	background-color: var(--color-main-background);
+	color: var(--color-primary-element);
+}
+
+.cn-button--outline.button-vue .button-vue__text {
+	color: var(--color-primary-element);
+}
+
+.cn-button--outline.button-vue:hover:not(:disabled) {
+	background-color: var(--color-primary-element-light);
+}
+
 /* ---- The tonal pill button --------------------------------------------- */
 /* The boards' light-blue action on a card ("Herinnering versturen",
    "Exporteren als CSV", "Kanaal toevoegen"): any NcButton, or an NcActions

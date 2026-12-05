@@ -60,6 +60,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `loadingText` | String | `'Loading…'` | Accessible label for the loading spinner (NcLoadingIcon aria-label) |
 | `selectable` | Boolean | `true` | Enable row selection checkboxes |
 | `hideTableHeader` | Boolean | `false` | Draw the table without its column-header row (manifest `config.hideTableHeader`), for a list the board draws as plain rows (DqTeamwachtrij). Pair it with `selectable: false` for no checkboxes. |
+| `fitWidth` | Boolean | `false` | Fit the table to the page (manifest `config.fitWidth`): the title column takes the width the other columns leave and cuts a long title with an ellipsis at its end, the other columns keep their content on one line. Without it the board-look list fixes the title at 18%, so a page with many columns cut a long title to a few letters. |
 | `rowClickToView` | Boolean | `false` | When true, a row/card click emits `row-click` (to open/navigate) even while `selectable` — selection then via the checkbox only. Only takes effect when something can open the row (a `row-click` listener, or a named source that routes its rows); otherwise the click selects, so it is never dead. With `selectable: false` a click always emits `row-click`. Manifest-driven pages set this automatically when a matching detail page, `rowRoute` or split view exists, and ignore an explicit `true` when none does. |
 | `selectedIds` | Array | `[]` | Currently selected IDs |
 | `viewMode` | String | `'table'` | `'table'`, `'cards'`, or `'map'`. The `'map'` mode is only offered when the page opts in — see [Map view mode](#map-view-mode). |
@@ -67,7 +68,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `mapLabel` | String | `''` | Label for the map view-toggle segment (defaults to "Map"). Fed from `pages[].config.mapLabel`. |
 | `mapIcon` | String | `''` | MDI icon name for the map view-toggle segment (defaults to the built-in map-marker icon). |
 | `calendar` | Object | `\{\}` | The opt-in [calendar view mode](#calendar-view-mode), mirroring manifest `config.calendar`: `\{ dateField, endDateField?, titleField? \}`. The segment appears only when `viewModes` lists `calendar` and `dateField` is named. |
-| `viewModes` | Array | `null` | Explicit whitelist of toggle segments to offer, e.g. `['table', 'cards', 'map', 'calendar']`. Fed from `pages[].config.viewModes`. When set it takes precedence over inferred availability (map otherwise appears iff `mapConfig` is non-empty). |
+| `viewModes` | Array | `null` | Explicit whitelist of toggle segments to offer, e.g. `['table', 'cards', 'map', 'calendar', 'tree']` ([tree](#tree-view-mode) needs a schema with a hierarchy). Fed from `pages[].config.viewModes`. When set it takes precedence over inferred availability (map otherwise appears iff `mapConfig` is non-empty). |
 | `sortKey` | String | `null` | Current sort column key. `null` means no column is actively sorted. |
 | `sortOrder` | String | `'asc'` | `'asc'`, `'desc'`, or `null` (no sort) |
 | `sortKeys` | Array | `[]` | External/host-controlled multi-column sort key list, `[{ key, order }, …]`; mirrors `sortKey`/`sortOrder` for shift+click multi-sort. In self-fetch mode the active multi-sort is instead persisted to and restored from `$route.query._order`. |
@@ -178,6 +179,18 @@ The Export menu (`allowExport`) and the mass-action Export export the rows the l
 ```
 
 With `endDateField` an entry spans every day from the start to the end. In calendar mode the page adds the visible month to the list query (`dateField[gte]` and `[lte]`, or with an end field the overlap `dateField[lte]` and `endDateField[gte]`), asks again when the month changes, and fetches one page sized to the month; leaving calendar mode removes the range and restores the page size, so the table is never narrowed. A click on an entry opens the record as a row click does. A busy day's "+N" button switches to the table filtered to that day. Nothing here reschedules a record: dragging an entry to another day is not offered. Applying a saved view only changes the list filters, so the same month query is used; the `/api/views/{id}/calendar` endpoint is not called.
+
+## Tree view mode
+
+`viewMode` also accepts `tree`, for a schema that declares a hierarchy in its configuration (`x-openregister-hierarchy: { parent: "<property>" }`). The segment appears only when `viewModes` (or `availableViewModes`) lists `tree`, the schema declares the hierarchy and the page has a `register`:
+
+```json
+{
+  "viewModes": ["table", "tree"]
+}
+```
+
+The tree reads OpenRegister one level at a time: the roots (`_roots=true`, with readable records whose parent the reader cannot see shown at the top and marked), and a branch, by the parent property, the first time it is opened. Every request asks for `@self.childCount`, so a branch can be opened without loading it first. The node label is the schema's `objectNameField`, else the record's name. Choosing a record opens it as a row click (`row-click`), never as a selection. Arrow keys open and close branches. The open branches are kept while the page stays loaded, so going back from a record shows the tree as it was.
 
 ## Board and date axis: two more ways to look at the same list
 
@@ -1619,6 +1632,7 @@ A column `{ key: "do", label: "Doen", widget: "actions", widgetProps: { actions:
 |------|------|---------|-------------|
 | `statRow` | `Array` | `[]` | KPI tiles above the list (manifest `config.statRow`): widget definitions `{ id, type, title?, content }`, usually `type: "stat"`, drawn between the header and the toolbar in an auto-fit row (each tile at least 200px), in the listed order. |
 | `afterList` | `Array` | `[]` | Cards after the list (manifest `config.afterList`): widget definitions `{ id, type, title?, content, headerLink? }` stacked full width under the list, in the listed order. A query preset or a folder scope can set its own. |
+| `afterListSection` | `Object` | `null` | The section the cards after the list form (manifest `config.afterListSection`): `{ title?, subtitle?, columns? }`. A title draws a heading with the subtitle under it; `columns: 'auto'` sets the cards side by side (at least 300px each) instead of stacked. |
 | `fixedFilters` | `Object` | `null` | The route query pairs that chose the page's query preset, set by CnPageRenderer. An active filter with one of these keys and values shows no removable chip. |
 | `sidePanel` | `Array` | `[]` | Cards beside the list (manifest `config.sidePanel`): widget definitions `{ id, type, title?, content, headerLink? }` in a 300px column right of the toolbar and the list. Below 1024px the column sits above the toolbar. |
 
@@ -1633,6 +1647,20 @@ Types resolve like dashboard widgets: the app's widget registry first, then the 
   ],
   "sidePanel": [
     { "id": "team", "type": "TeamToday", "title": "Team today" }
+  ]
+}
+```
+
+### A list that chooses what the cards beside it show (`selectionFrom`)
+
+A `record-list` card after the list with `content.selects: true` makes each row a button that chooses its record; the first row is chosen once the rows are read. A card with `selectionFrom: "<that card's id>"` shows the chosen record as its own record, so a detail-page widget's `@objectId` / `@object.<field>` tokens read it unchanged, and `{field}` in its title is filled from it. It is not drawn until the list has chosen a record (an empty list chooses none). Board DqContracts draws the supplier list with the chosen supplier's qualification and performance beside it:
+
+```json
+{
+  "afterListSection": { "title": "Suppliers", "subtitle": "The supplier register, ...", "columns": "auto" },
+  "afterList": [
+    { "id": "suppliers", "type": "record-list", "title": "Supplier list", "content": { "register": "dossiq", "schema": "supplier", "title": "{legalName}", "presentation": "rows", "selects": true } },
+    { "id": "qualification", "type": "record-list", "title": "Qualification: {legalName}", "selectionFrom": "suppliers", "content": { "register": "dossiq", "schema": "supplierQualification", "filter": { "supplier": "@objectId" } } }
   ]
 }
 ```

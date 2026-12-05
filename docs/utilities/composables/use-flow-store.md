@@ -49,6 +49,7 @@ await store.run({ uuid, register, schema })  // queue a run against a subject
 - `seedStartNode()` — puts the one node every flow starts from onto a blank canvas.
 - `loadRunObjects(runUuid)` — `GET /api/flow-runs/{uuid}/objects`: the objects a run touched, grouped by the node that touched them. Called automatically by `inspectRun()`, so the steps and what they changed arrive together rather than behind a second click. A failure empties the list rather than leaving the previous run's objects on screen — stale rows here read as *this* run having touched them.
 - `setNodeName(id, name)` / `setNodeConfigById(id, config)` — the edit dialog's commit path: it edits a draft and writes it back for whichever node it was opened on, which is not necessarily the selected one.
+- `setNodeJoin(id, join)` — make a step wait for all its incoming paths (`join: true`) or go on with the first one again (the key is removed). The edit dialog offers it only on a step two or more connections lead into; the canvas marks a joined step with "Waits for all paths".
 
 ## The catalogue is authoritative
 

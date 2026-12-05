@@ -289,6 +289,70 @@ class LeanL10nPlugin {
 }
 
 /**
+ * Vue's compile-time feature flags and their production values, as
+ * `@nextcloud/webpack-vue-config` defines them (each overridable through the
+ * environment variable of the same name).
+ */
+const VUE_FEATURE_FLAGS = Object.freeze({
+	__VUE_OPTIONS_API__: 'true',
+	__VUE_PROD_DEVTOOLS__: 'false',
+	__VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+})
+
+/**
+ * A webpack plugin that defines the Vue feature flags it was given.
+ *
+ * An app that replaces `config.plugins` wholesale (to avoid a second
+ * VueLoaderPlugin) drops the base config's DefinePlugin with these flags.
+ * Vue, pinia and vue-router then keep their devtools code in production,
+ * because a guard on an undefined global cannot be tree-shaken: dossiq's main
+ * bundle carried 21 such guards and `@vue/devtools-kit` (1,748,068 ->
+ * 1,670,911 B once defined, 2 Dec 2026).
+ */
+class VueFeatureFlagsPlugin {
+	/**
+	 * @param {object} flags Flag name -> value.
+	 */
+	constructor(flags) {
+		this.flags = flags
+	}
+
+	/**
+	 * @param {object} compiler The webpack compiler.
+	 */
+	apply(compiler) {
+		const { DefinePlugin } = compiler.webpack || require('webpack')
+		new DefinePlugin(this.flags).apply(compiler)
+	}
+}
+
+/**
+ * The Vue feature flags no DefinePlugin in `plugins` defines yet, with their
+ * values.
+ *
+ * @param {object[]} plugins The config's plugins.
+ * @param {object} [env] Environment to read overrides from.
+ * @return {object} Flag name -> value; empty when all are defined.
+ */
+function missingVueFeatureFlags(plugins, env = process.env) {
+	const defined = new Set()
+	for (const plugin of plugins) {
+		if (plugin instanceof VueFeatureFlagsPlugin) {
+			Object.keys(plugin.flags).forEach((name) => defined.add(name))
+		} else if (plugin && plugin.definitions && typeof plugin.definitions === 'object') {
+			Object.keys(plugin.definitions).forEach((name) => defined.add(name))
+		}
+	}
+	const missing = {}
+	for (const [name, fallback] of Object.entries(VUE_FEATURE_FLAGS)) {
+		if (!defined.has(name)) {
+			missing[name] = JSON.parse(env[name] ?? fallback)
+		}
+	}
+	return missing
+}
+
+/**
  * Wrap a `splitChunks` `chunks` function so it also requires an initial
  * chunk: the app's own filter stays, async chunks are never taken.
  *
@@ -345,6 +409,11 @@ function initialOnly(select) {
  *   page (`body-style-once-loader.js`). NcSelect read both in every setup():
  *   each read forces a full style recalculation during the first render,
  *   ~73 ms on a page with five selects.
+ * - Vue's compile-time feature flags (`__VUE_OPTIONS_API__`,
+ *   `__VUE_PROD_DEVTOOLS__`, `__VUE_PROD_HYDRATION_MISMATCH_DETAILS__`) are
+ *   defined when no DefinePlugin of the config defines them
+ *   (`VueFeatureFlagsPlugin`): an app that replaces `config.plugins` wholesale
+ *   loses the base config's definitions and ships Vue's devtools code.
  *
  * USAGE
  * -----
@@ -376,6 +445,11 @@ function withLeanBundles(config) {
 
 	if (require('fs').existsSync(LEAN_L10N) && !(config.plugins || []).some((plugin) => plugin instanceof LeanL10nPlugin)) {
 		out.plugins = [...(config.plugins || []), new LeanL10nPlugin()]
+	}
+
+	const flags = missingVueFeatureFlags(out.plugins || [])
+	if (Object.keys(flags).length > 0) {
+		out.plugins = [...(out.plugins || []), new VueFeatureFlagsPlugin(flags)]
 	}
 
 	const splitChunks = config.optimization && config.optimization.splitChunks
@@ -479,8 +553,11 @@ module.exports = {
 	LibraryStylesheetCopy,
 	NEXTCLOUD_VUE_BODY_STYLE_RULE,
 	NEXTCLOUD_VUE_INDEX_RULE,
+	VUE_FEATURE_FLAGS,
+	VueFeatureFlagsPlugin,
 	appVersionDefine,
 	libraryStylesheetSource,
+	missingVueFeatureFlags,
 	withLeanBundles,
 	withPublicPath,
 }

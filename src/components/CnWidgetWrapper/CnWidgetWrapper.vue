@@ -199,6 +199,7 @@
 			:id="contentId"
 			class="cn-widget-wrapper__content"
 			:class="{ 'cn-widget-wrapper__content--loading': loading }"
+			:style="loading ? loadingMinHeight : null"
 			tabindex="0"
 			role="region"
 			:aria-labelledby="titleVisible ? titleId : null"
@@ -964,6 +965,24 @@ export default {
 		},
 
 		/**
+		 * While loading, the content area is at least as tall as the rows or
+		 * lines its placeholder draws (the declared count, else one), so a card
+		 * that sizes to its content shows them instead of collapsing to nothing.
+		 *
+		 * @return {object|null} A `min-height` style, or null for the other shapes.
+		 * @spec openspec/changes/widget-placeholder-row-variants/tasks.md#task-6
+		 */
+		loadingMinHeight() {
+			const { shape, count } = this.resolvedPlaceholder
+			const pitch = ['rows', 'dated', 'marked', 'timed'].includes(shape) ? 44 : (shape === 'lines' ? 24 : 0)
+			if (pitch === 0) {
+				return null
+			}
+			// N items 12 px apart, plus the placeholder's 16 px padding on both ends.
+			return { minHeight: `${(count || 1) * pitch - 12 + 32}px` }
+		},
+
+		/**
 		 * The provided header actions, unwrapped.
 		 *
 		 * @return {Array<object>} The buttons, or none.
@@ -1517,8 +1536,10 @@ export default {
 	background: var(--color-main-background);
 	border: 1px solid var(--color-border);
 	/* NC design system: every content card is rounded — same token as
-	   CnDetailCard so detail pages read as ONE card family (ADR-062). */
-	border-radius: var(--border-radius-large, 8px);
+	   CnDetailCard so detail pages read as ONE card family (ADR-062).
+	   A theme squares every card family at once through --cn-surface-radius;
+	   one placement through --cn-widget-radius. */
+	border-radius: var(--cn-widget-radius, var(--cn-surface-radius, var(--border-radius-large, 8px)));
 	overflow: hidden;
 }
 
@@ -1770,7 +1791,7 @@ export default {
 	-webkit-backdrop-filter: var(--cn-widget-backdrop-filter, none);
 	backdrop-filter: var(--cn-widget-backdrop-filter, none);
 	border: none;
-	border-radius: var(--border-radius-container-large, 16px);
+	border-radius: var(--cn-widget-radius, var(--cn-surface-radius, var(--border-radius-container-large, 16px)));
 }
 
 .cn-widget-wrapper--nc-dashboard .cn-widget-wrapper__header {

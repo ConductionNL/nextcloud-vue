@@ -28,8 +28,8 @@ const CASE_TYPES = {
 		primaryAction: 'confirm',
 		transitionActions: [
 			{ id: 'ask-more', label: 'Aanvulling vragen', to: 'waiting', reason: true },
-			{ id: 'refuse', label: 'Weigeren', to: 'refused', reason: { required: true } },
-			{ id: 'confirm', label: 'Inschrijving bevestigen', transition: 'register', icon: 'Check' },
+			{ id: 'refuse', label: 'Weigeren', to: 'refused', reason: { required: true }, variant: 'error-outline' },
+			{ id: 'confirm', label: 'Inschrijving bevestigen', transition: 'register', icon: 'Check', variant: '' },
 			{ id: 'message', label: 'Shadow', to: 'x' },
 			{ id: 'no-move', label: 'Nothing' },
 			{ id: 'api', label: 'Sneaky', type: 'api-call', url: '/x', to: 'done' },
@@ -91,7 +91,7 @@ describe('CnDetailPage: a record declares its transition actions', () => {
 		await flushPromises()
 		expect(w.vm.recordTransitionActions).toEqual([
 			{ id: 'ask-more', type: 'transition', label: 'Aanvulling vragen', to: 'waiting', reason: true },
-			{ id: 'refuse', type: 'transition', label: 'Weigeren', to: 'refused', reason: { required: true } },
+			{ id: 'refuse', type: 'transition', label: 'Weigeren', to: 'refused', reason: { required: true }, variant: 'error-outline' },
 			{ id: 'confirm', type: 'transition', label: 'Inschrijving bevestigen', transition: 'register', icon: 'Check' },
 			{ id: 'api', type: 'transition', label: 'Sneaky', to: 'done' },
 		])

@@ -28,6 +28,7 @@
  */
 
 import { capacityValue } from './boardColumns.js'
+import { discardResponseBody } from './discardResponseBody.js'
 import { buildHeaders, buildQueryString, prefixUrl } from './headers.js'
 import { readPath } from './readPath.js'
 import { schemaRefSlug } from './schemaRefSlug.js'
@@ -456,6 +457,7 @@ export async function fetchReferenceObjects({ register, schema, filter = {}, lim
 	const url = prefixUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}${buildQueryString(params)}`)
 	const response = await fetch(url, { headers: buildHeaders() })
 	if (!response.ok) {
+		discardResponseBody(response)
 		throw new Error(`list returned ${response.status}`)
 	}
 	const data = await response.json()

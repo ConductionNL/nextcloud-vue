@@ -20,6 +20,13 @@ template; a cell keeps its dash).
 - **THEN** it reads "€ 12.000,00"
 - @e2e e2e/currency-format.e2e.js
 
+#### Scenario: A negative amount leads with a minus
+
+- **GIVEN** a cell with `formatter: "currency"` and a row with amount -1.2, for a Dutch reader
+- **WHEN** the cell renders
+- **THEN** it reads "−€ 1,20" (U+2212 ahead of the currency), as board DqTenant draws a refund, not "€ -1,20"; an amount that rounds to zero reads "€ 0,00"
+- @unit tests/utils/currencyFormat.spec.js
+
 #### Scenario: A currency read from the row
 
 - **GIVEN** a column `format: { style: "currency", currencyField: "currency" }` and a row with currency USD

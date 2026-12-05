@@ -29,3 +29,15 @@ the section SHALL draw as before.
 
 - **GIVEN** the same sections widget without a record
 - **THEN** every section draws
+
+### Requirement: A section whose widget needs a missing app is not drawn
+
+CnSectionsWidget SHALL leave out a section whose widget's `visibleWhen` names `appInstalled` while that app is not
+installed and enabled for the reader, with or without a record. A section of an app that is there draws as before.
+
+#### Scenario: Decisions tab of a case on an install without decidiq
+
+- **GIVEN** a sections widget whose section "Decisions" holds decidiq's integration leaf with `visibleWhen: { appInstalled: "decidiq" }`
+- **WHEN** decidiq is not installed
+- **THEN** that section, its heading and its rule are not drawn, so no "Decidiq not available" appears under the case's own decision
+- **AND** with decidiq installed the section draws

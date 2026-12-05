@@ -56,7 +56,7 @@ afterEach(() => {
 	global.fetch = originalFetch
 })
 
-describe('CnStatsBlockWidget — count entries in one batch', () => {
+describe('CnStatsBlockWidget: count entries in one batch', () => {
 	it('sends the counts as one POST objects/counts and shows each figure', async () => {
 		global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ results: [{ count: 4 }, { count: 7 }, { count: 2 }] }) }))
 		const wrapper = mountWidget(ENTRIES)

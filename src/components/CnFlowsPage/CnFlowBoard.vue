@@ -192,6 +192,25 @@
 			</NcNoteCard>
 		</slot>
 
+		<NcNoteCard v-if="issuedWebhooks.length > 0"
+			type="warning"
+			class="cn-flow-board__notice"
+			data-testid="flow-board-webhook-secrets">
+			<p>{{ t('nextcloud-vue', 'Save the key now. After you close this, it is not shown again; it is stored encrypted.') }}</p>
+			<dl v-for="hook in issuedWebhooks"
+				:key="hook.node"
+				class="cn-flow-board__webhook"
+				:data-testid="`flow-board-webhook-${hook.node}`">
+				<dt>{{ t('nextcloud-vue', 'Address') }}</dt>
+				<dd><code>{{ hook.address }}</code></dd>
+				<dt>{{ t('nextcloud-vue', 'Key') }}</dt>
+				<dd><code data-testid="flow-board-webhook-secret">{{ hook.secret }}</code></dd>
+			</dl>
+			<NcButton variant="secondary" data-testid="flow-board-webhook-secrets-close" @click="store.dismissWebhookSecrets()">
+				{{ t('nextcloud-vue', 'Close') }}
+			</NcButton>
+		</NcNoteCard>
+
 		<div class="cn-flow-board__body">
 			<aside v-if="showPalette"
 				class="cn-flow-board__card cn-flow-board__palette"
@@ -715,6 +734,20 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The incoming-webhook triggers the last save gave a new key, with
+		 * their address; shown once, the server never returns the key again.
+		 *
+		 * @spec openspec/changes/flow-calendar-and-webhook-triggers/specs/flow-engine/spec.md#requirement-an-incoming-webhook-trigger-starts-a-flow-from-a-signed-call-by-another-system
+		 * @return {Array<{node: string, address: string, secret: string}>} The issued hooks
+		 */
+		issuedWebhooks() {
+			const issued = this.store?.issuedWebhookSecrets || {}
+			return Object.entries(issued)
+				.filter(([, hook]) => hook && typeof hook.secret === 'string')
+				.map(([node, hook]) => ({ node, address: String(hook.address || ''), secret: hook.secret }))
+		},
+
 		/**
 		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 * @return {boolean} Whether the page is laid out as a canvas page.
@@ -1678,6 +1711,18 @@ export default {
 </script>
 
 <style scoped>
+.cn-flow-board__webhook {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 2px 12px;
+	margin: 8px 0;
+}
+
+.cn-flow-board__webhook dd {
+	margin: 0;
+	word-break: break-all;
+}
+
 /* The board page's padding, so the title stands where every board page puts it (DqFlow). */
 .cn-flow-board {
 	display: flex;

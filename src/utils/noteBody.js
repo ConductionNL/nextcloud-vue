@@ -9,8 +9,14 @@
  * is a file of the SAME record, served by OpenRegister; any other image URL
  * renders as a link, so no request goes to a site the note's author chose.
  *
+ * {@link parseNoteBlocks} reads a bounded Markdown subset on top of that:
+ * headings (`#` to `###`), bullet and numbered lists, `**strong**`, `*emphasis*`
+ * and `[links](url)`. Every block holds the same safe pieces, so raw HTML is
+ * text and a link only ever gets a safe href.
+ *
  * @module utils/noteBody
  * @spec openspec/changes/notes-replies-group-mentions-and-images/tasks.md#task-4
+ * @spec openspec/changes/notes-leaf-rich-text-lock-export/specs/object-interactions/spec.md
  */
 import { parseMentions } from './mentions.js'
 import { safeHref } from './safeHref.js'
@@ -101,4 +107,95 @@ export function parseNoteBody(message, record = null) {
  */
 export function imageMarkdown(name, url) {
 	return `![${String(name).replace(/[[\]\n]/g, ' ')}](${url})`
+}
+
+const INLINE = /\*\*([^*\n]+?)\*\*|(?<![*\w])\*([^*\s][^*\n]*?)\*(?![*\w])|(?<!!)\[([^\]\n]+)\]\(([^)\s]+)\)/g
+const HEADING = /^(#{1,3})\s+(.+)$/
+const BULLET = /^\s*[-*]\s+(.*)$/
+const NUMBERED = /^\s*\d+[.)]\s+(.*)$/
+
+/**
+ * Split one line of text into pieces, with `**strong**`, `*emphasis*` and
+ * `[text](url)` on top of what {@link parseNoteBody} reads.
+ *
+ * @param {string} text The text.
+ * @param {{apiBase: string, register: string, schema: string, objectId: string}|null} record Where the record's files live.
+ * @return {Array<object>} Pieces; `strong` and `em` carry their own `pieces`.
+ */
+export function parseInline(text, record = null) {
+	const source = typeof text === 'string' ? text : ''
+	const pieces = []
+	let last = 0
+	INLINE.lastIndex = 0
+	let match
+	while ((match = INLINE.exec(source)) !== null) {
+		if (match.index > last) {
+			pieces.push(...parseNoteBody(source.slice(last, match.index), record))
+		}
+		const [whole, strong, em, linkText, linkUrl] = match
+		if (strong !== undefined) {
+			pieces.push({ type: 'strong', pieces: parseNoteBody(strong, record) })
+		} else if (em !== undefined) {
+			pieces.push({ type: 'em', pieces: parseNoteBody(em, record) })
+		} else {
+			const href = safeHref(linkUrl)
+			pieces.push(href === '#' ? { type: 'text', value: whole } : { type: 'link', text: linkText, href })
+		}
+		last = match.index + whole.length
+	}
+	if (last < source.length) {
+		pieces.push(...parseNoteBody(source.slice(last), record))
+	}
+	return pieces
+}
+
+/**
+ * Split a note into blocks of the Markdown subset: headings, lists and
+ * paragraphs, each holding inline pieces ({@link parseInline}).
+ *
+ * A paragraph keeps its line breaks (its pieces hold the newlines). Anything
+ * else, raw HTML included, stays text.
+ *
+ * @param {string} message The raw note text.
+ * @param {{apiBase: string, register: string, schema: string, objectId: string}|null} record Where the record's files live.
+ * @return {Array<{type: 'heading', level: number, pieces: Array<object>}|{type: 'list', ordered: boolean, items: Array<Array<object>>}|{type: 'paragraph', pieces: Array<object>}>} Ordered blocks.
+ */
+export function parseNoteBlocks(message, record = null) {
+	const lines = (typeof message === 'string' ? message : '').split(/\r?\n/)
+	const blocks = []
+	let paragraph = []
+	const flush = () => {
+		while (paragraph.length > 0 && paragraph[paragraph.length - 1].trim() === '') {
+			paragraph.pop()
+		}
+		if (paragraph.length > 0) {
+			blocks.push({ type: 'paragraph', pieces: parseInline(paragraph.join('\n'), record) })
+		}
+		paragraph = []
+	}
+	for (const line of lines) {
+		const heading = HEADING.exec(line)
+		const bullet = BULLET.exec(line)
+		const numbered = bullet ? null : NUMBERED.exec(line)
+		if (heading) {
+			flush()
+			blocks.push({ type: 'heading', level: heading[1].length, pieces: parseInline(heading[2].trim(), record) })
+		} else if (bullet || numbered) {
+			flush()
+			const ordered = numbered !== null
+			const item = parseInline((bullet || numbered)[1], record)
+			const previous = blocks[blocks.length - 1]
+			if (previous && previous.type === 'list' && previous.ordered === ordered) {
+				previous.items.push(item)
+			} else {
+				blocks.push({ type: 'list', ordered, items: [item] })
+			}
+		} else if (line.trim() === '' && paragraph.length === 0) {
+			continue
+		} else {
+			paragraph.push(line)
+		}
+	}
+	flush()
+	return blocks
 }

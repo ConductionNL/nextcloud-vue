@@ -1,5 +1,14 @@
 {
   "translations": {
+    "Locked: needs the right {right}": "Locked: needs the right {right}",
+    "Locked: you may not add this step": "Locked: you may not add this step",
+    "Some items are shown at the top because you cannot see their parent.": "Some items are shown at the top because you cannot see their parent.",
+    "Parent not visible to you": "Parent not visible to you",
+    "Part of the tree could not be loaded.": "Part of the tree could not be loaded.",
+    "Wait for all paths": "Wait for all paths",
+    "Waits for all paths": "Waits for all paths",
+    "This step runs once every incoming path has reached it.": "This step runs once every incoming path has reached it.",
+    "This step runs as soon as one incoming path reaches it.": "This step runs as soon as one incoming path reaches it.",
     "Do not disturb": "Do not disturb",
     "Offline": "Offline",
     "Present": "Present",
@@ -2653,7 +2662,7 @@
     "Configuration (JSON)": "Configuration (JSON)",
     "For example 0 9 * * 1 — 09:00 every Monday.": "For example 0 9 * * 1 — 09:00 every Monday.",
     "GET": "GET",
-    "Not valid JSON, so the configuration keeps its previous value.": "Not valid JSON, so the configuration keeps its previous value.",
+    "Not valid JSON ({error}), so the configuration keeps its previous value.": "Not valid JSON ({error}), so the configuration keeps its previous value.",
     "Not valid JSON, so this option keeps its previous value.": "Not valid JSON, so this option keeps its previous value.",
     "Pick a user…": "Pick a user…",
     "Pick one…": "Pick one…",
@@ -3099,7 +3108,25 @@
     "Expires in less than a minute": "Expires in less than a minute",
     "Expires in {min} min": "Expires in {min} min",
     "Unlock": "Unlock",
-    "This step is not available for this record right now.": "This step is not available for this record right now."
+    "This step is not available for this record right now.": "This step is not available for this record right now.",
+    "Also without signing in": "Also without signing in",
+    "Signed-in users": "Signed-in users",
+    "These rules depend on the object and are edited as JSON. They are kept as they are.": "These rules depend on the object and are edited as JSON. They are kept as they are.",
+    "No rules for this field: whoever may see or change the object may see or change it.": "No rules for this field: whoever may see or change the object may see or change it.",
+    "Only the ticked groups see this field. Change has no rule, so whoever may change the object may change it.": "Only the ticked groups see this field. Change has no rule, so whoever may change the object may change it.",
+    "Only the ticked groups may change this field. Everyone who may see the object sees it.": "Only the ticked groups may change this field. Everyone who may see the object sees it.",
+    "Only the ticked groups see or change this field.": "Only the ticked groups see or change this field.",
+    "Held in an outside vault": "Held in an outside vault",
+    "Path: {path}": "Path: {path}",
+    "Last read {time}": "Last read {time}",
+    "Not read yet": "Not read yet",
+    "Save the key now. After you close this, it is not shown again; it is stored encrypted.": "Save the key now. After you close this, it is not shown again; it is stored encrypted.",
+    "Search contacts by name, e-mail or organisation": "Search contacts by name, e-mail or organisation",
+    "Back to the results": "Back to the results",
+    "This contact is not linked to anything yet": "This contact is not linked to anything yet",
+    "Only the first links are shown": "Only the first links are shown",
+    "The contacts could not be searched": "The contacts could not be searched",
+    "The linked items could not be loaded": "The linked items could not be loaded"
   },
   "plurals": {
     "{count} member": [
@@ -3364,6 +3391,14 @@
     "%n unread notification": [
       "%n unread notification",
       "%n unread notifications"
+    ],
+    "{groups} may create objects but may not change this required field, so it cannot save a new object.": [
+      "{groups} may create objects but may not change this required field, so it cannot save a new object.",
+      "{groups} may create objects but may not change this required field, so they cannot save a new object."
+    ],
+    "%n more item you may not see": [
+      "%n more item you may not see",
+      "%n more items you may not see"
     ]
   }
 }

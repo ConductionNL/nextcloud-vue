@@ -125,6 +125,7 @@ import { useDataSource } from '../../composables/useDataSource.js'
 import { fetchSharedResponse, getByPath, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import widgetData from '../../mixins/widgetData.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
+import { getAggregation } from '../../utils/batchedAggregation.js'
 import { batchedListCount } from '../../utils/batchedListCount.js'
 import { aggFilterParam, countBatchFilter } from '../../utils/fetchAggregate.js'
 import { formatMetricValue, normalizeMetricFormat, unwrapAppConfig } from '../../utils/formatMetric.js'
@@ -920,7 +921,7 @@ export default {
 						params[aggFilterParam(k)] = v
 					}
 				}
-				const res = await axios.get(url, { params })
+				const res = await getAggregation(axios, url, { kind: 'value', register: src.register, schema: src.schema }, params)
 				return Number(res?.data?.value ?? 0) || 0
 			} catch {
 				return null

@@ -37,7 +37,8 @@
 			{{ errorLabel }}
 		</p>
 		<div v-else-if="loading && rows.length === 0" class="cn-record-list__loading">
-			<NcLoadingIcon :size="20" :name="loadingLabel" />
+			<CnWidgetPlaceholder shape="rows" :count="3" />
+			<span class="hidden-visually">{{ loadingLabel }}</span>
 		</div>
 		<template v-else-if="rows.length === 0">
 			<p v-if="emptyLabel !== ''" class="cn-record-list__empty" data-testid="cn-record-list-empty">
@@ -277,6 +278,7 @@
 					v-for="item in group.items"
 					:key="item.key"
 					class="cn-record-list__item"
+					:class="{ 'cn-record-list__item--band': item.band, 'cn-record-list__item--lead-pair': !!item.secondLeading }"
 					data-testid="cn-record-list-item">
 					<!-- rows with `rowAction`: the title is the link, and one action
 					     ends the row instead of the chevron ("Beoordelen"). -->
@@ -286,6 +288,9 @@
 						<span v-if="item.leading"
 							class="cn-record-list__leading"
 							data-testid="cn-record-list-leading">{{ item.leading }}</span>
+						<span v-if="item.secondLeading"
+							class="cn-record-list__second-leading"
+							data-testid="cn-record-list-second-leading">{{ item.secondLeading }}</span>
 						<span v-if="item.initials || item.avatarIcon"
 							class="cn-record-list__avatar"
 							:class="item.avatarTone ? 'cn-status-badge--' + item.avatarTone : ''"
@@ -359,11 +364,15 @@
 						:is="item.tag"
 						v-else-if="presentation === 'rows'"
 						class="cn-record-list__row"
-						:class="{ 'cn-record-list__row--link': item.tag !== 'div' }"
-						v-bind="item.attrs">
+						:class="{ 'cn-record-list__row--link': item.tag !== 'div', 'cn-record-list__row--chosen': item.chosen }"
+						v-bind="item.attrs"
+						v-on="item.chooses ? { click: () => chooseRow(item.key, item.row) } : {}">
 						<span v-if="item.leading"
 							class="cn-record-list__leading"
 							data-testid="cn-record-list-leading">{{ item.leading }}</span>
+						<span v-if="item.secondLeading"
+							class="cn-record-list__second-leading"
+							data-testid="cn-record-list-second-leading">{{ item.secondLeading }}</span>
 						<span v-if="pillFirst && !headLine && item.pill" class="cn-record-list__pill-start">
 							<CnStatusBadge
 								:label="item.pill.label"
@@ -475,7 +484,7 @@
 							<span v-if="item.trailing" class="cn-record-list__trailing">{{ item.trailing }}</span>
 						</span>
 						<ChevronRight
-							v-if="item.tag !== 'div' && content.chevron !== false"
+							v-if="item.tag !== 'div' && !item.chooses && content.chevron !== false"
 							class="cn-record-list__chevron"
 							:size="18"
 							aria-hidden="true" />
@@ -749,7 +758,7 @@
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton, NcLoadingIcon } from '@nextcloud/vue'
+import { NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton } from '@nextcloud/vue'
 import { inject, ref } from 'vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
@@ -759,6 +768,7 @@ import FilterOutline from 'vue-material-design-icons/FilterOutline.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
 import CnReferencePreview from '../CnReferencePreview/CnReferencePreview.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import CnRecordNoteRows from './CnRecordNoteRows.vue'
 import { interpolateUrlTokens, useEndpointSource } from '../../composables/useEndpointSource.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
@@ -874,7 +884,7 @@ const SECTION_FOOTER_KEYS = ['footnote', 'footnoteVariant', 'footerLink', 'foote
 export default {
 	name: 'CnRecordListWidget',
 
-	components: { Check, ChevronDown, ChevronRight, ChevronUp, CnIcon, CnRecordNoteRows, CnReferencePreview, CnStatusBadge, FilterOutline, NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton, NcLoadingIcon },
+	components: { CnWidgetPlaceholder, Check, ChevronDown, ChevronRight, ChevronUp, CnIcon, CnRecordNoteRows, CnReferencePreview, CnStatusBadge, FilterOutline, NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton },
 
 	mixins: [widgetLoaded],
 
@@ -896,7 +906,7 @@ export default {
 	props: {
 		/**
 		 * The list config: `{ register, schema, filter?, sort?, limit?, offset?, extend?,
-		 * presentation?, variant?, lead?, leading?, title?, meta?, text?, label?, pill?, trailing?, icon?, aggregates?,
+		 * presentation?, variant?, lead?, leading?, secondLeading?, bandWhen?, title?, meta?, text?, label?, pill?, trailing?, icon?, aggregates?,
 		 * rowRoute?, rowIdField?, headerLink?, headerNote?, emptyText?, errorText?,
 		 * valueLabels?, endpointSource?, bar? }`. `bar` (`{ valueField, maxField?,
 		 * overVariant? }`) draws a thin track under each row: filled to
@@ -907,7 +917,9 @@ export default {
 		 * of `register` / `schema`. `objectRows` (`{ path, where?, valuePath? }`)
 		 * lists rows the page record holds, with no request. `valueLabels` maps a field's stored values to the labels
 		 * the templates show. `headerNote` and `headerLink.label` fill `{total}`
-		 * and `{count:<field>=<value>}`, the loaded rows with that value.
+		 * and `{count:<field>=<value>}`, the loaded rows with that value, and
+		 * `{sum:<field>}`, that field added up over the loaded rows
+		 * ("{sum:toMark} stukken in {total} opdrachten").
 		 * A row that is a plain string or number (an endpoint
 		 * answering `["…", "…"]`) is read as `{ value }`: templates reach it as
 		 * `{value}`, and without `title` a row shows the value itself.
@@ -959,6 +971,10 @@ export default {
 		 * a row for which `done` (a condition over the row) holds ticked, and
 		 * `progress: true` adds a bar of the done share (DqTenant Inrichten);
 		 * `headerNote` can say "{count:status=completed} of {total} steps done".
+		 * In `rows`, `secondLeading` is a second short column after `leading`
+		 * (the lesson's time after its hour, LqToday "Mijn lessen vandaag"),
+		 * and `bandWhen` (a condition over the row) draws the rows where it
+		 * holds on a tinted band ("uw volgende les").
 		 * `aggregates` (`{ key: { register, schema, op: "count" | "max",
 		 * field?, where, text? } }`, `@self.<path>` in `where` read off the
 		 * row) asks a figure over each row's related objects, as a table's
@@ -1006,7 +1022,7 @@ export default {
 		},
 	},
 
-	emits: ['header'],
+	emits: ['header', 'select'],
 
 	/**
 	 * @param {object} props The component props.
@@ -1121,6 +1137,8 @@ export default {
 			/** The reader's head filters of a `table`: `{ [columnKey]: cellTexts[] }`. */
 			tableFilters: {},
 			rows: [],
+			/** With `selects`: the key of the row whose record the cards beside the list show. */
+			selectedKey: '',
 			/** The `aggregates` figures per row id: `{ [rowId]: { [key]: value } }`. */
 			aggregateValues: {},
 			total: 0,
@@ -1525,6 +1543,11 @@ export default {
 		},
 
 		/** @return {number} The fetch cap. */
+		/** @return {boolean} Whether a row chooses its record for the cards beside the list (`content.selects`). */
+		selects() {
+			return this.content?.selects === true
+		},
+
 		limit() {
 			const value = Number(this.content?.limit)
 			return Number.isFinite(value) && value > 0 ? Math.floor(value) : 5
@@ -1553,12 +1576,23 @@ export default {
 				// With reference previews on, the title is the reference (it
 				// opens the record) and the row is no link around it.
 				const preview = link ? this.previewOf(link) : null
+				const key = (row && (row.id || row['@self']?.id)) || `row-${index}`
+				// `selects`: a row without a link chooses its record for the cards beside the list.
+				const chooses = this.selects && !link && !href
+				let tag = link && !preview ? 'router-link' : (href ? 'a' : 'div')
+				let attrs = link && !preview ? { to: link } : (href ? { href } : {})
+				if (chooses) {
+					tag = 'button'
+					attrs = { type: 'button', 'aria-pressed': String(key === this.selectedKey), 'data-testid': 'cn-record-list-select' }
+				}
 				return {
-					key: (row && (row.id || row['@self']?.id)) || `row-${index}`,
+					key,
 					row,
 					action: this.rowActionOf(row),
-					tag: link && !preview ? 'router-link' : (href ? 'a' : 'div'),
-					attrs: link && !preview ? { to: link } : (href ? { href } : {}),
+					tag,
+					attrs,
+					chooses,
+					chosen: chooses && key === this.selectedKey,
 					preview,
 					initials: this.initialsFor(row),
 					avatarIcon: this.avatarIconFor(row),
@@ -1569,6 +1603,8 @@ export default {
 					label: this.fill(c.label, row),
 					trailing: c.trailing ? firstFilled(c.trailing, row, this.translate, new Date(), this.templateContext) : '',
 					leading: c.leading ? firstFilled(c.leading, row, this.translate, new Date(), this.templateContext) : '',
+					secondLeading: c.secondLeading ? firstFilled(c.secondLeading, row, this.translate, new Date(), this.templateContext) : '',
+					band: Boolean(c.bandWhen && typeof c.bandWhen === 'object' && row && evaluateVisibleWhenLocal(c.bandWhen, row)),
 					pill: this.pillOf(row),
 					badges: this.badgesOf(row),
 					due: this.dueOf(row),
@@ -2220,6 +2256,7 @@ export default {
 		rows() {
 			this.evaluateEmptyTexts()
 			this.loadAggregates()
+			this.keepChoice()
 		},
 
 		footerDisabledKey: {
@@ -2608,9 +2645,9 @@ export default {
 		/**
 		 * Fill a translated label's counts: `{total}` is the list's total, and
 		 * `{count:<field>=<value>}` the loaded rows whose field reads that
-		 * value ("{count:status=done} van {total} stappen klaar"). The count
-		 * reads the rows the list loaded, so it is exact when `limit` covers
-		 * the list.
+		 * value ("{count:status=done} van {total} stappen klaar"), and
+		 * `{sum:<field>}` that field added up over them. Both read the rows the
+		 * list loaded, so they are exact when `limit` covers the list.
 		 *
 		 * @param {string} label The label.
 		 * @return {string} The text.
@@ -2855,6 +2892,42 @@ export default {
 			if (this.$router && to) {
 				this.$router.push(to).catch?.(() => {})
 			}
+		},
+
+		/**
+		 * Choose a row's record for the cards beside the list (`selects`).
+		 *
+		 * @param {string} key The row's key.
+		 * @param {object|null} row The row, or null when there is none to choose.
+		 * @return {void}
+		 * @spec openspec/changes/list-chooses-the-record-beside-it/specs/record-list/spec.md#requirement-a-record-list-can-choose-the-record-the-cards-beside-it-show
+		 */
+		chooseRow(key, row) {
+			this.selectedKey = row ? String(key) : ''
+			/**
+			 * @event select With `content.selects`: the row whose record the cards beside the list show; the first row once the rows are read, null when the list is empty.
+			 * @type {object|null} The chosen row (with its aggregates), or null.
+			 */
+			this.$emit('select', row || null)
+		},
+
+		/**
+		 * Keep the choice when the rows are read again, else choose the first
+		 * row, so the cards beside the list always show a listed record.
+		 *
+		 * @return {void}
+		 */
+		keepChoice() {
+			if (!this.selects) {
+				return
+			}
+			const items = this.items.filter((item) => item.chooses)
+			const kept = items.find((item) => item.key === this.selectedKey)
+			if (kept) {
+				return
+			}
+			const first = items[0] || null
+			this.chooseRow(first ? first.key : '', first ? first.row : null)
 		},
 
 		rowLink(row) {
@@ -4124,6 +4197,25 @@ export default {
 	text-decoration: underline;
 }
 
+/* `selects`: a row is a button that chooses its record for the cards beside the list. */
+button.cn-record-list__row {
+	background: none;
+	border: 0;
+	border-radius: var(--border-radius-element, 8px);
+	cursor: pointer;
+	font: inherit;
+	margin: 0;
+	min-height: 0;
+	padding-inline: 8px;
+	text-align: start;
+	width: 100%;
+}
+
+button.cn-record-list__row:hover,
+.cn-record-list__row--chosen {
+	background: var(--color-background-hover);
+}
+
 .cn-record-list__dot {
 	flex: 0 0 14px;
 	width: 14px;
@@ -4253,6 +4345,28 @@ export default {
 	font-size: 14px;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
+}
+
+.cn-record-list__second-leading {
+	flex: 0 0 100px;
+	color: var(--color-main-text);
+	font-size: 14px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+/* With a second column, the first holds a short number (the lesson hour). */
+.cn-record-list__item--lead-pair .cn-record-list__leading {
+	flex: 0 0 22px;
+}
+
+/* bandWhen: the row on a tinted band, without its rule. */
+.cn-record-list--rows .cn-record-list__item.cn-record-list__item--band {
+	background: var(--color-primary-element-light);
+	border-radius: var(--border-radius-large, 8px);
+	border-top-color: transparent;
+	margin: 0 -12px;
+	padding: 0 12px;
 }
 
 .cn-record-list__trailing {
