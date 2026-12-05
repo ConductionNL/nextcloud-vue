@@ -836,7 +836,7 @@
 /* The initials beside a message: the resident's in the soft ink on the chip
    ground, ours in the primary tint's ink on its light ground, as
    DqZaakContact draws SV and PJ (r31: the initials read main ink).
-   @spec openspec/changes/board-conversation-avatar-tones/specs/board-conversation-avatar-tones/spec.md#requirement-a-messages-initials-take-their-sides-tone */
+   @spec openspec/specs/board-conversation-avatar-tones/spec.md#requirement-a-messages-initials-take-their-sides-tone */
 .cn-look-board .cn-conversation-thread .cn-conversation-thread__avatar:not(.cn-look-nextcloud *) {
 	background: var(--color-background-dark);
 	color: var(--cn-board-text-soft);
