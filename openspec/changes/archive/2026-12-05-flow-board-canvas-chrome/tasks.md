@@ -24,6 +24,7 @@
 - [x] `config.layout` is the dashboard array or `canvas` / `cards`; v2 2.164.0
 - [x] Test: `tests/utils/validateManifest.flowsPageType.spec.js`
 
-### Open (not in this change)
-- [ ] Each step type's settings (`configForm`), data in the catalogue
-- [ ] "Ticket openen": the run's subject href on the board
+### Follow-ups (not in this change, per the proposal's "Not in this change")
+These are not tasks of this change, so they are listed without a checkbox. They are recorded in COORDINATOR-QUEUE.md (5 Dec 2026) for a change of their own.
+- Each step type's settings (`configForm`), data in the catalogue.
+- "Ticket openen": the run's subject href on the board.

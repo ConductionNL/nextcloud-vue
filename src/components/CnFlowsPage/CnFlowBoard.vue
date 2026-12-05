@@ -1263,7 +1263,7 @@ export default {
 		 * The newest run as the path line's first pill on a canvas page: "Last
 		 * run today 08:41 done".
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-a-canvas-flow-page-has-a-more-menu-and-names-its-last-run
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {string} The pill text, or '' when there is none to show.
 		 */
 		lastRunPill() {
@@ -1284,7 +1284,7 @@ export default {
 		 * The outcomes the canvas legend card names; a step that did not run
 		 * reads from the "Not taken" route instead.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-a-canvas-run-shows-its-legend-as-one-card-with-the-zoom
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {Array<object>} The levels.
 		 */
 		canvasLegend() {
@@ -1295,7 +1295,7 @@ export default {
 		/**
 		 * The selected step's kind and type: "Action · Send an e-mail".
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {string} The line.
 		 */
 		stepKindText() {
@@ -1311,7 +1311,7 @@ export default {
 		 * The selected step in the run on screen: its outcome pill, its timing
 		 * and whether the run went on after it failed.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {{label: string, variant: string, timing: string, wentOn: boolean}|null} The step, or null.
 		 */
 		selectedRunStep() {
@@ -1655,7 +1655,7 @@ export default {
 		 * Write the step name field's typing to the selected step when the
 		 * field is left.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {void}
 		 */
 		commitStepName() {
@@ -1671,7 +1671,7 @@ export default {
 		/**
 		 * Leave the run for the flow with the step of the run tab selected.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {void}
 		 */
 		onEditRunStep() {
