@@ -1436,9 +1436,23 @@ export default {
 		min-height: 44px;
 	}
 
-	.cn-workspace-filter-widget--inline :deep(.v-select) {
+	/* The doubled class outranks NcSelect's own `.nc-select.v-select.select`
+	   260px minimum, which tied with this rule and, loaded later, won: at
+	   320px a select ran 56px past the page edge (WCAG 1.4.10, pipelinq
+	   issue 4426).
+	   @spec openspec/changes/filter-widget-reflows/specs/filter-widget-reflows/spec.md#requirement-the-workspace-filter-widget-fits-a-320px-viewport-req-fwr-001 */
+	.cn-workspace-filter-widget--inline :deep(.v-select.v-select) {
 		flex: 1 1 auto;
 		min-width: 0;
+	}
+
+	/* The chips row may be narrower than its pills: the phone pill group
+	   scrolls inside it instead of widening the card past the page edge
+	   (390px in a 264px card on pipelinq's My work).
+	   @spec openspec/changes/filter-widget-reflows/specs/filter-widget-reflows/spec.md#requirement-the-workspace-filter-widget-fits-a-320px-viewport-req-fwr-001 */
+	.cn-workspace-filter-widget--chips {
+		min-width: 0;
+		max-width: 100%;
 	}
 
 	.cn-workspace-filter-widget--inline :deep(.vs__dropdown-toggle) {
