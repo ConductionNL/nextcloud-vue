@@ -481,7 +481,7 @@
    The tabs that do not fit go under a "More…" folder tab at the end; a tab
    picked there is drawn last and the menu joins it as its chevron, so the
    open tab reads "Contact persons ⌄" (Ruben's KVK review, 3 Dec, item 4).
-   @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab */
+   @spec openspec/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab */
 .cn-look-board .cn-tabs.cn-tabs--board.cn-tabs--fit .cn-tabs__strip {
 	align-items: flex-start;
 	display: flex;
