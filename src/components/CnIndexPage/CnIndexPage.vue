@@ -9042,7 +9042,7 @@ export default {
 		 * in the board look, as on the view's edit and share dialogs.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/board-delete-view-confirm-header/specs/board-delete-view-confirm-header/spec.md#requirement-the-board-delete-view-confirm-names-the-saved-view
+		 * @spec openspec/specs/board-delete-view-confirm-header/spec.md#requirement-the-board-delete-view-confirm-names-the-saved-view
 		 */
 		deleteViewEyebrow() {
 			return this.isBoardLook ? t('nextcloud-vue', 'Saved view') : ''
@@ -9053,7 +9053,7 @@ export default {
 		 * name, in the board look.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/board-delete-view-confirm-header/specs/board-delete-view-confirm-header/spec.md#requirement-the-board-delete-view-confirm-names-the-saved-view
+		 * @spec openspec/specs/board-delete-view-confirm-header/spec.md#requirement-the-board-delete-view-confirm-names-the-saved-view
 		 */
 		deleteViewSubtitle() {
 			return this.isBoardLook && this.viewPendingDelete ? String(this.viewPendingDelete.name || '') : ''
