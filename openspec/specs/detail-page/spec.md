@@ -556,3 +556,16 @@ leave the `_lastChange` tokens empty.
 - **GIVEN** `headerMeta: "last changed {_lastChange.created|date} by {_lastChange.userName}"` and `headerMetaLastChange: true`
 - **AND** the newest update entry is Lars de Koning's on 2 October
 - **THEN** the meta line reads "laatst gewijzigd 2 okt door Lars de Koning"
+
+### Requirement: A header line can depend on the record
+
+The detail page SHALL read `headerMetaWhen` as a list of `{ when, text }`, `when` a local `visibleWhen` condition on
+the record. The first entry whose condition holds SHALL give the header line, filled from the record like
+`headerMeta`. When no entry holds, or without the list, the line SHALL be `headerMeta`.
+
+#### Scenario: Board PqOfferte
+
+- **GIVEN** `headerMeta` "prices excl. VAT" and an entry for `status` draft reading "not sent yet · prices excl. VAT"
+- **WHEN** a draft quote is shown
+- **THEN** its header line reads "not sent yet · prices excl. VAT"
+- **AND** an accepted quote's line reads "prices excl. VAT"
