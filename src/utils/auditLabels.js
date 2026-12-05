@@ -155,7 +155,7 @@ export function changeNote(entry, rule) {
  * @param {object|null} [object] The record a label's condition reads.
  * @return {string|null} The label, or null.
  * @spec openspec/changes/audit-label-when/specs/audit-trail/spec.md#requirement-an-action-label-can-depend-on-the-record
- * @spec openspec/changes/audit-label-action-prefix/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
+ * @spec openspec/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
  */
 export function actionLabelFor(entry, labels, object = null) {
 	const action = entry && (entry.action || entry.event)
@@ -176,7 +176,7 @@ export function actionLabelFor(entry, labels, object = null) {
  * @param {string} action The action.
  * @param {object} labels The labels.
  * @return {unknown} The label, or undefined.
- * @spec openspec/changes/audit-label-action-prefix/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
+ * @spec openspec/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
  */
 function wildcardLabel(action, labels) {
 	const segments = action.split('.')
@@ -216,7 +216,7 @@ function labelForRecord(label, object) {
  * @param {object} entry The entry.
  * @param {{actor?: string, object?: object|null, valueLabels?: object|null, rule?: object|null, names?: Function|null}} [context] What the tokens read.
  * @return {string} The filled label.
- * @spec openspec/changes/audit-label-action-prefix/specs/audit-trail/spec.md#requirement-a-label-can-name-the-tool-an-entry-records
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-label-can-name-the-tool-an-entry-records
  */
 export function fillAuditLabel(label, entry, { actor = '', object = null, valueLabels = null, rule = null, names = null } = {}) {
 	return label

@@ -65,8 +65,8 @@ describe('auditLabel with a label that depends on the record', () => {
 })
 
 /**
- * @spec openspec/changes/audit-label-action-prefix/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
- * @spec openspec/changes/audit-label-action-prefix/specs/audit-trail/spec.md#requirement-a-label-can-name-the-tool-an-entry-records
+ * @spec openspec/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-label-can-name-the-tool-an-entry-records
  */
 describe('auditLabel with a label for every action under a prefix', () => {
 	const rules = { actionLabels: { 'mcp.*': 'Assistant: {toolId}', 'mcp.lead.*': 'Assistant on leads', 'mcp.close': 'Closed by the assistant' } }
