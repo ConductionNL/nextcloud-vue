@@ -3407,9 +3407,9 @@
 			"page": "cn-logs-page"
 		},
 		"CnMacrosWidget": {
-			"direct": 5,
-			"transitive": 5,
-			"tier": "medium",
+			"direct": 7,
+			"transitive": 6,
+			"tier": "heavy",
 			"via": [],
 			"page": "cn-macros-widget"
 		},
