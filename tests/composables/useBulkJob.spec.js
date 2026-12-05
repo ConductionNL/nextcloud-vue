@@ -106,7 +106,7 @@ describe('preview() and commit()', () => {
 		const job = useBulkJob()
 		await job.preview({ action: BULK_ACTION_IDS.setField, parameters: { properties: { a: 1 } }, selection: { ids: ['a'] }, register: 1, schema: 2 })
 		expect((await job.cancel()).state).toBe('cancelled')
-		expect(axios.post).toHaveBeenLastCalledWith('/apps/openregister/api/bulk-jobs/7/cancel', {})
+		expect(axios.post).toHaveBeenLastCalledWith('/apps/openregister/api/bulk-jobs/7/cancel')
 	})
 })
 

@@ -2,7 +2,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * useBulkJob: the library side of OpenRegister's bulk action job.
+ * useBulkJob: the library side of OpenRegister's bulk action job, a stateful
+ * wrapper over `utils/bulkJobApi.js` (the calls `CnBulkJobProgress` also uses).
  *
  * A bulk act on a selection is one job on the server, never a loop of saves in
  * the browser. The job is created as a preview (it writes nothing and says
@@ -25,10 +26,14 @@
  * @module composables/useBulkJob
  */
 
-import * as axiosModule from '@nextcloud/axios'
-import { generateUrl } from '@nextcloud/router'
-
-const axios = axiosModule.default || axiosModule
+import {
+	cancelBulkJob,
+	commitBulkJob,
+	createBulkJob,
+	fetchBulkActions,
+	fetchBulkJob,
+	fetchBulkJobMembers,
+} from '../utils/bulkJobApi.js'
 
 /**
  * OpenRegister's built-in bulk actions this library offers on the selection strip.
@@ -74,17 +79,6 @@ export class BulkJobRefusal extends Error {
 		this.details = details || {}
 	}
 
-}
-
-/**
- * The bulk job endpoint for a path under `/api`.
- *
- * @param {string} path The path after `/apps/openregister/api`.
- * @param {object} [params] Url parameters.
- * @return {string} The url.
- */
-function apiUrl(path, params) {
-	return generateUrl(`/apps/openregister/api${path}`, params)
 }
 
 /**
@@ -157,15 +151,7 @@ export function useBulkJob() {
 	 */
 	async function actions() {
 		if (!catalogue) {
-			catalogue = axios.get(apiUrl('/bulk-actions'))
-				.then((res) => {
-					const data = (res && res.data) || {}
-					return {
-						results: Array.isArray(data.results) ? data.results : [],
-						ceiling: typeof data.ceiling === 'number' ? data.ceiling : null,
-						undoCeiling: typeof data.undoCeiling === 'number' ? data.undoCeiling : null,
-					}
-				})
+			catalogue = fetchBulkActions()
 				.catch(() => {
 					// No OpenRegister, or one without bulk jobs: nothing is offered.
 					// Not cached, so a later page may ask again.
@@ -205,8 +191,7 @@ export function useBulkJob() {
 			body.justification = justification
 		}
 		try {
-			const res = await axios.post(apiUrl('/bulk-jobs'), body)
-			current = res.data
+			current = await createBulkJob(body)
 			return current
 		} catch (e) {
 			throw toJobError(e)
@@ -238,8 +223,7 @@ export function useBulkJob() {
 			throw new Error('Only a previewed bulk job can be committed.')
 		}
 		try {
-			const res = await axios.post(apiUrl(`/bulk-jobs/${id}/commit`), justification ? { justification } : {})
-			current = res.data
+			current = await commitBulkJob(id, justification)
 			return current
 		} catch (e) {
 			throw toJobError(e)
@@ -254,8 +238,7 @@ export function useBulkJob() {
 	async function cancel() {
 		const id = requireJob('cancel')
 		try {
-			const res = await axios.post(apiUrl(`/bulk-jobs/${id}/cancel`), {})
-			current = res.data
+			current = await cancelBulkJob(id)
 			return current
 		} catch (e) {
 			throw toJobError(e)
@@ -270,8 +253,7 @@ export function useBulkJob() {
 	async function refresh() {
 		const id = requireJob('read')
 		try {
-			const res = await axios.get(apiUrl(`/bulk-jobs/${id}`))
-			current = res.data
+			current = await fetchBulkJob(id)
 			return current
 		} catch (e) {
 			throw toJobError(e)
@@ -310,14 +292,8 @@ export function useBulkJob() {
 	 */
 	async function members({ outcome, limit = 100, offset = 0 } = {}) {
 		const id = requireJob('read the rows of')
-		const params = { limit, offset }
-		if (outcome) {
-			params.outcome = outcome
-		}
 		try {
-			const res = await axios.get(apiUrl(`/bulk-jobs/${id}/members`), { params })
-			const data = res.data || {}
-			return { results: Array.isArray(data.results) ? data.results : [], total: data.total || 0 }
+			return await fetchBulkJobMembers(id, { outcome, limit, offset })
 		} catch (e) {
 			throw toJobError(e)
 		}
