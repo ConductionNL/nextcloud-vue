@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 1 direct reference, 17 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 2 direct references, 18 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -10,18 +10,19 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name              | Type      | Required | Default                                     | Description                         |
-| ----------------- | --------- | -------- | ------------------------------------------- | ----------------------------------- |
-| `registerId`      | `string`  | ✓        | —                                           | OpenRegister register ID            |
-| `schemaId`        | `string`  | ✓        | —                                           | OpenRegister schema ID              |
-| `objectId`        | `string`  | ✓        | —                                           | Object UUID                         |
-| `apiBase`         | `string`  |          | `'/apps/openregister/api'`                  | Base API URL for OpenRegister       |
-| `maxDisplay`      | `number`  |          | `5`                                         | Maximum number of tasks to display  |
-| `collapsible`     | `boolean` |          | `false`                                     | Whether the card is collapsible     |
-| `titleLabel`      | `string`  |          | `() =&gt; t('nextcloud-vue', 'Tasks')`      | Label / heading for the card title  |
-| `noTasksLabel`    | `string`  |          | `() =&gt; t('nextcloud-vue', 'No tasks')`   | Text shown when no tasks are linked |
-| `showAllLabel`    | `string`  |          | `() =&gt; t('nextcloud-vue', 'Show all')`   | Label for the show-all link         |
-| `unassignedLabel` | `string`  |          | `() =&gt; t('nextcloud-vue', 'Unassigned')` | Label shown when no assignee is set |
+| Name              | Type      | Required | Default                                     | Description                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------- | --------- | -------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`          | `string`  |          | `'vtodo'`                                   | Where the tasks come from: `vtodo` (default, the record's linked Nextcloud tasks) or `flow-tasks` (OpenRegister's flow tasks of the object: CMMN states, the server's `overdue`, the assignee as a user id, a pooled task offering Claim when its `can` list allows it, and the count from the server's total). The registry's `tasks` integration uses `flow-tasks`. |
+| `registerId`      | `string`  | ✓        | —                                           | OpenRegister register ID                                                                                                                                                                                                                                                                                                                                              |
+| `schemaId`        | `string`  | ✓        | —                                           | OpenRegister schema ID                                                                                                                                                                                                                                                                                                                                                |
+| `objectId`        | `string`  | ✓        | —                                           | Object UUID                                                                                                                                                                                                                                                                                                                                                           |
+| `apiBase`         | `string`  |          | `'/apps/openregister/api'`                  | Base API URL for OpenRegister                                                                                                                                                                                                                                                                                                                                         |
+| `maxDisplay`      | `number`  |          | `5`                                         | Maximum number of tasks to display                                                                                                                                                                                                                                                                                                                                    |
+| `collapsible`     | `boolean` |          | `false`                                     | Whether the card is collapsible                                                                                                                                                                                                                                                                                                                                       |
+| `titleLabel`      | `string`  |          | `() =&gt; t('nextcloud-vue', 'Tasks')`      | Label / heading for the card title                                                                                                                                                                                                                                                                                                                                    |
+| `noTasksLabel`    | `string`  |          | `() =&gt; t('nextcloud-vue', 'No tasks')`   | Text shown when no tasks are linked                                                                                                                                                                                                                                                                                                                                   |
+| `showAllLabel`    | `string`  |          | `() =&gt; t('nextcloud-vue', 'Show all')`   | Label for the show-all link                                                                                                                                                                                                                                                                                                                                           |
+| `unassignedLabel` | `string`  |          | `() =&gt; t('nextcloud-vue', 'Unassigned')` | Label shown when no assignee is set                                                                                                                                                                                                                                                                                                                                   |
 
 ### Events
 
