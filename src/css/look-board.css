@@ -746,7 +746,7 @@
    header buttons at 600, the secondary on the main background with a grey
    border (DqMijnWerk, DqZaak, DqZaken). The look hands the theme those values
    through the same tokens, so the theme's own rules draw the board's button.
-   @spec openspec/changes/board-header-buttons-theme/specs/board-header-buttons-theme/spec.md#requirement-board-header-buttons-keep-the-boards-weight-and-ground-under-a-theme */
+   @spec openspec/specs/board-header-buttons-theme/spec.md#requirement-board-header-buttons-keep-the-boards-weight-and-ground-under-a-theme */
 .cn-look-board .cn-index-page__header-buttons:not(.cn-look-nextcloud *),
 .cn-look-board .cn-detail-page__header-actions:not(.cn-look-nextcloud *),
 .cn-look-board .cn-dashboard-page__header-actions:not(.cn-look-nextcloud *),
