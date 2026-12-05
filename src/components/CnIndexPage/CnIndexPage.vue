@@ -11850,7 +11850,7 @@ export default {
 		 *
 		 * @param {string} key The filter key.
 		 * @return {boolean}
-		 * @spec openspec/changes/board-folder-scope-outside-card/specs/index-page/spec.md#requirement-the-selected-folder-heads-the-list-from-outside-its-card
+		 * @spec openspec/specs/index-page/spec.md#requirement-the-selected-folder-heads-the-list-from-outside-its-card
 		 */
 		isFolderFilter(key) {
 			const field = this.folderSidebar && this.folderSidebar.filterField
