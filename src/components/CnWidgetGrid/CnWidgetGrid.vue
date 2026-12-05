@@ -383,6 +383,8 @@ export default {
 						...dataSourceProp,
 						...(widget.title ? { title: widget.title } : {}),
 						...(widget.documentationUrl ? { documentationUrl: widget.documentationUrl } : {}),
+						// Maker code: the entry's top-level `code` block and its id.
+						...(key === 'code-frame' && widget.code ? { code: widget.code, widgetId: String(widget.id || '') } : {}),
 						...(widget.props ?? {}),
 					},
 					gridX: typeof widget.gridX === 'number' ? widget.gridX : 0,

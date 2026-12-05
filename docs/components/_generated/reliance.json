@@ -874,6 +874,13 @@
 			"via": [],
 			"page": "cn-code-frame"
 		},
+		"CnCodeFrameWidget": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": null
+		},
 		"CnCodeWidget": {
 			"direct": 0,
 			"transitive": 2,

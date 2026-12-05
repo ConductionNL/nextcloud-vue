@@ -297,6 +297,7 @@ import { NcEmptyContent } from '@nextcloud/vue'
 import { computed, defineAsyncComponent, getCurrentInstance, h, markRaw, nextTick, ref } from 'vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import ShapeOutline from 'vue-material-design-icons/ShapeOutline.vue'
+import CnCodeFrameWidget from '../CnCodeFrameWidget/CnCodeFrameWidget.vue'
 import CnDependencyMissing from '../CnDependencyMissing/CnDependencyMissing.vue'
 import { useListNavigation } from '../../composables/useListNavigation.js'
 import { useObjectSubscription } from '../../composables/useObjectSubscription.js'
@@ -1303,6 +1304,10 @@ export default {
 			if (!page) {
 				return null
 			}
+			if (page.type === 'custom' && !page.component && page.config && typeof page.config === 'object' && page.config.code) {
+				// Maker code (sandboxed-code-frame): the page body is the frame.
+				return CnCodeFrameWidget
+			}
 			if (page.type === 'custom') {
 				// Two authoring styles for a custom page body:
 				//   1. `page.component` — a single registry component name.
@@ -1355,6 +1360,11 @@ export default {
 		 */
 		resolvedProps() {
 			const page = this.currentPage
+			if (page?.type === 'custom' && !page.component && page.config && typeof page.config === 'object' && page.config.code) {
+				// A code page gets its code block and id only: nothing else of the
+				// config falls through onto the frame.
+				return { code: page.config.code, pageId: String(page.id || ''), title: typeof page.title === 'string' ? this.tr(page.title) : '' }
+			}
 			// Normalise to a plain object: an empty `config: {}` round-trips
 			// through PHP/JSON as `[]`, and spreading an array would silently
 			// contribute no config keys (register/schema/columns) to the page.
