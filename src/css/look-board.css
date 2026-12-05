@@ -447,7 +447,7 @@
    on hover or focus, outside the column's width: the boards draw these heads as
    text (DqDoorlooptijd "Prestaties per zaaktype" 569px; the 14px chevron and its
    4px gap made it 641). A sorted column keeps its chevron in place.
-   @spec openspec/changes/board-dashboard-table-idle-chevron/specs/board-dashboard-table-idle-chevron/spec.md#requirement-an-idle-sort-chevron-on-a-dashboard-card-takes-no-room */
+   @spec openspec/specs/board-dashboard-table-idle-chevron/spec.md#requirement-an-idle-sort-chevron-on-a-dashboard-card-takes-no-room */
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-widget-wrapper__content .cn-table-header__sort {
 	position: relative;
 }
