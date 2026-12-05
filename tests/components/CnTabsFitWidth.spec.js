@@ -8,7 +8,7 @@
  * layout, so the widths are stubbed: every tab is 100px, the strip as wide as
  * the test says, the last tab's chevron 16px.
  *
- * @spec openspec/changes/board-tabs-fit-the-width/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
+ * @spec openspec/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
