@@ -31,6 +31,12 @@ With `layout: 'list'`, `listAvatar: 'initials'` starts each row with a filled in
 { "type": "people", "content": { "layout": "list", "listAvatar": "initials", "showFields": { "role": true, "status": true } } }
 ```
 
+`fieldsOnOneLine: true` (list layout only) puts the role, the organisation and the start label on one line under the name, joined by " · " ("Permits adviser · Permits team"), instead of one line each; email and phone are left out then. Default: one line per field.
+
+```json
+{ "type": "people", "content": { "layout": "list", "selectionMode": "new", "fieldsOnOneLine": true, "showFields": { "role": true, "organisation": true } } }
+```
+
 `profileLinks: false` draws each row as plain text instead of a link to the person's profile (default `true`), so a theme's link colour and underline do not reach the name, role and status. `limit` caps the rows shown while nobody searches (a positive whole number; no Load more then; default: no cap):
 
 ```json

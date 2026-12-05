@@ -634,7 +634,7 @@ function openResponseUrl(openResponse, data) {
  * @param {object} action The action (`action`, `inputs?`, `register?`, `schema?`, `objectId?`).
  * @param {object} context The runtime context (`tokenCtx`).
  * @return {Promise<{ok: boolean, data?: unknown, error?: unknown}>}
- * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+ * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
  */
 async function executeObjectAction(action, context) {
 	const tokenCtx = context.tokenCtx || {}

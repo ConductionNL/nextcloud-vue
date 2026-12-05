@@ -1,10 +1,38 @@
 [
   {
+    "slug": "action-dialog",
+    "title": "Action dialog",
+    "summary": "An action dialog shows what the action will do before the user confirms it.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/action-dialog/spec.md"
+  },
+  {
     "slug": "architecture-guide",
     "title": "Architecture Guide",
     "summary": "Explains the design philosophy and layered architecture of @conduction/nextcloud-vue.",
     "status": "stable",
     "docsUrl": "openspec/specs/architecture-guide/spec.md"
+  },
+  {
+    "slug": "audit-trail",
+    "title": "Audit trail",
+    "summary": "CnAuditTrailWidget lists what happened to an object or a task, newest first.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/audit-trail/spec.md"
+  },
+  {
+    "slug": "board-side-person-rows",
+    "title": "Board side person rows",
+    "summary": "A board side row with initials keeps them beside the text.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-side-person-rows/spec.md"
+  },
+  {
+    "slug": "checklist-run-resumes-at-last-answer",
+    "title": "Checklist run resumes at last answer",
+    "summary": "A run can open where the inspector last answered.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/checklist-run-resumes-at-last-answer/spec.md"
   },
   {
     "slug": "component-library",
@@ -49,11 +77,25 @@
     "docsUrl": "openspec/specs/data-display/spec.md"
   },
   {
+    "slug": "data-table",
+    "title": "Data table",
+    "summary": "CnDataTable draws the rows of an index page: columns, row marks, row icons and empty cells.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/data-table/spec.md"
+  },
+  {
     "slug": "dialog-system",
     "title": "Dialog System",
     "summary": "Specifies the two-phase dialog pattern used by all 8 dialog components: CnDeleteDialog, CnCopyDialog, CnFormDialog, CnAdvancedFormDialog, CnMassDeleteDialog, CnMassCopyDialog, CnMassExportDialog, CnMassImportDialog.",
     "status": "beta",
     "docsUrl": "openspec/specs/dialog-system/spec.md"
+  },
+  {
+    "slug": "facts-widget",
+    "title": "Facts widget",
+    "summary": "CnFactsWidget draws a card of labelled facts read from an object, one entry per row, in the board look.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/facts-widget/spec.md"
   },
   {
     "slug": "getting-started-guide",
@@ -82,6 +124,20 @@
     "summary": "Specifies the page layout components: CnPageHeader, CnActionsBar, CnFilterBar, CnFacetSidebar, CnMassActionBar, CnIndexSidebar.",
     "status": "stable",
     "docsUrl": "openspec/specs/layout-components/spec.md"
+  },
+  {
+    "slug": "linked-integrations-card",
+    "title": "Linked integrations card",
+    "summary": "The linked-integrations card shows, in one card, what other apps hold for a record.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/linked-integrations-card/spec.md"
+  },
+  {
+    "slug": "mail-tab-template-preselect",
+    "title": "Mail tab template preselect",
+    "summary": "The mail tab can preselect a template.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/mail-tab-template-preselect/spec.md"
   },
   {
     "slug": "pages-editor-data-sources",

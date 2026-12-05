@@ -97,7 +97,11 @@
 						class="cn-people-widget__avatar">
 					<div class="cn-people-widget__meta">
 						<strong class="cn-people-widget__name">{{ user.displayName || user.uid }}</strong>
-						<template v-if="layout !== 'grid'">
+						<span
+							v-if="fieldsOnOneLine && oneLineOf(user)"
+							class="cn-people-widget__sub cn-people-widget__sub--one-line"
+							data-testid="cn-people-one-line">{{ oneLineOf(user) }}</span>
+						<template v-else-if="layout !== 'grid'">
 							<span v-if="shows('role') && user.role" class="cn-people-widget__sub">{{ user.role }}</span>
 							<span v-if="startsLabel(user)" class="cn-people-widget__sub cn-people-widget__starts" data-testid="cn-people-starts">
 								{{ startsLabel(user) }}
@@ -250,7 +254,10 @@ function clampDays(value, fallback, min, max) {
  * lines on card and list layouts. When it is an object, only the keys set to
  * `true` show; the avatar and each custom profile field (`user.customFields`,
  * `[{key, label, type: 'text'|'tags', values}]`) show unless their key is
- * explicitly `false`. The grid layout shows avatar and name only.
+ * explicitly `false`. The grid layout shows avatar and name only. In the list
+ * layout `content.fieldsOnOneLine: true` puts the role, organisation and start
+ * label on one line joined by " · " ("Permits adviser · Permits team") instead
+ * of one line each; email and phone lines are then left out.
  *
  * Presence: `showFields.status: true` shows each person's Nextcloud user
  * status (their own status message, else Present, Away, Do not disturb or
@@ -528,6 +535,18 @@ export default {
 		},
 
 		/**
+		 * Whether a list row puts its role, organisation and start label on
+		 * one line, joined by " · " (`content.fieldsOnOneLine: true`); by
+		 * default each shows on its own line. List layout only.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/people-fields-one-line/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
+		 */
+		fieldsOnOneLine() {
+			return this.layout === 'list' && this.content?.fieldsOnOneLine === true
+		},
+
+		/**
 		 * Whether each row links to the person's profile (`content.profileLinks`,
 		 * default true); false draws the row as plain text.
 		 *
@@ -799,6 +818,29 @@ export default {
 			const next = words.slice(1).find((word) => word.charAt(0) !== word.charAt(0).toLowerCase())
 				|| (words.length > 1 ? words[words.length - 1] : '')
 			return (first + next.charAt(0)).toUpperCase()
+		},
+
+		/**
+		 * A person's role, organisation and start label as one line, joined
+		 * by " · ", each only when it would show on its own line.
+		 *
+		 * @param {object} user the user record.
+		 * @return {string} the line, '' when there is nothing to show.
+		 * @spec openspec/changes/people-fields-one-line/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
+		 */
+		oneLineOf(user) {
+			const parts = []
+			if (this.shows('role') && user.role) {
+				parts.push(user.role)
+			}
+			if (this.shows('organisation') && (user.organisation || user.department)) {
+				parts.push(user.organisation || user.department)
+			}
+			const starts = this.startsLabel(user)
+			if (starts) {
+				parts.push(starts)
+			}
+			return parts.join(' · ')
 		},
 
 		/**

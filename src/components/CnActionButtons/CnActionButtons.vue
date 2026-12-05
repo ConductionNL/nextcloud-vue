@@ -837,7 +837,7 @@ export default {
 		 *
 		 * @param {object} inputs The form values.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
 		 */
 		async onObjectActionConfirm(inputs) {
 			const entry = this.objectActionEntry
