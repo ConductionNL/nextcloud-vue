@@ -253,7 +253,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    margin of its own: the dialog's gap spaces it. DqZaakSamenwerken "Alleen een
    deel van de zaakvelden delen" and its note sat 25px lower than drawn (r32;
    probed with these rules: field to note 50, as drawn).
-   @spec openspec/changes/board-dialog-checkbox-24-note-flush/specs/board-dialog-checkbox-24-note-flush/spec.md#requirement-a-board-dialogs-checkbox-is-24px-and-its-notes-add-no-margin */
+   @spec openspec/specs/board-dialog-checkbox-24-note-flush/spec.md#requirement-a-board-dialogs-checkbox-is-24px-and-its-notes-add-no-margin */
 .cn-dialog-board .dialog__content .checkbox-radio-switch-checkbox:not(.checkbox-radio-switch--button-variant) .checkbox-content,
 .cn-dialog-board .dialog__content .checkbox-radio-switch-checkbox:not(.checkbox-radio-switch--button-variant) .checkbox-radio-switch__input,
 .cn-dialog-board .dialog__content .checkbox-radio-switch-radio:not(.checkbox-radio-switch--button-variant) .checkbox-content,
