@@ -216,6 +216,7 @@ import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { safeCurrencyCode } from '../../utils/formatMetric.js'
 import { cellsFromRecord, pivotCells } from '../../utils/matrixCells.js'
+import { readRowsByIds } from '../../utils/readRowsByIds.js'
 import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { resolveNextcloudUser } from '../../utils/userAutocomplete.js'
 import { userLocale } from '../../utils/userLocale.js'
@@ -3481,7 +3482,7 @@ export default {
 		 * object can't be loaded, so a chart never regresses to a blank bar.
 		 *
 		 * @param {string} defaultRegister Register to use when the reference omits one.
-		 * @param {{ register?: string, schema: string, labelField?: string }} reference Reference descriptor from `groupBy.reference`.
+		 * @param {{ register?: string, schema: string, labelField?: string, keyField?: string }} reference Reference descriptor from `groupBy.reference` (`keyField`: the field the group keys match, default the id).
 		 * @param {Array<{ key: string|number|null }>} groups Raw grouped rows from OpenRegister.
 		 * @return {Promise<string[]>} One resolved label per group, in order.
 		 */
@@ -3494,18 +3495,29 @@ export default {
 					import('@nextcloud/axios'),
 					import('@nextcloud/router'),
 				])
+				// Every group's object in one request; one that is missing is read on its own.
+				// A reference keyed on another field than the id (`keyField`) is matched on
+				// that field, and a key the answered read lacks names no object.
+				const keyField = typeof reference.keyField === 'string' && reference.keyField !== '' && reference.keyField !== 'id' ? reference.keyField : ''
+				const batch = await readRowsByIds(register, schema, groups.map((g) => g.key), keyField || undefined)
 				return await Promise.all(groups.map(async (g) => {
 					const key = g.key
 					if (key === null || key === undefined || key === '') {
 						return '—'
 					}
 					try {
-						const url = generateUrl(
-							'/apps/openregister/api/objects/{register}/{schema}/{id}',
-							{ register, schema, id: key },
-						)
-						const res = await axios.get(url)
-						const obj = (res && res.data) || {}
+						let obj = batch.get(String(key))
+						if (!obj && keyField && batch.answered) {
+							return String(key)
+						}
+						if (!obj) {
+							const url = generateUrl(
+								'/apps/openregister/api/objects/{register}/{schema}/{id}',
+								{ register, schema, id: key },
+							)
+							const res = await axios.get(url)
+							obj = (res && res.data) || {}
+						}
 						let raw = obj[labelField]
 						if (raw === undefined || raw === null || raw === '') {
 							raw = obj['@self'] && obj['@self'].name
