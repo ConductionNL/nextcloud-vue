@@ -196,6 +196,8 @@ export default {
 | `cellClass` | Function | `null` | `(row, col) => string` — CSS class(es) applied to each `<td>` |
 | `scrollable` | Boolean | `false` | Constrain height and make the table vertically scrollable |
 | `loadingText` | String | `'Loading…'` | Text shown below the spinner during loading |
+| `loadingPlaceholder` | String | `''` | Draw the loading state as `CnWidgetPlaceholder` rows of this shape (`rows`, `dated`, `marked`, `timed`, ...) instead of the spinner. Empty keeps the spinner. |
+| `loadingRows` | Number \| null | `null` | How many placeholder rows `loadingPlaceholder` draws; `null` fills the space. |
 | `rowIcon` | String \| Function \| Object | `null` | Optional leading icon for every row: a static MDI name applied to all rows, `(row) => iconName` to vary it per row, or `{ field, icons, tones?, icon? }` to pick the icon (`icons[value]`, else `icon`) and its tile tone (`tones[value]`, else `rowIconTone`) by a field of the row, as a manifest can declare (resolved via the CnIcon registry). Unset = no icon column. |
 | `rowIconTone` | String | `'primary'` | The tone of the leading icon's tile in the board look: `primary`, `teal`, `neutral` or `warning` (DqOrganisaties draws a teal tile). |
 | `rowIndicators` | Array | `[]` | State indicators the page declares for its rows: `{ id, field, equals?, in?, icon, text, tooltip? }`. The condition is `equals`, `in`, or plain truthiness when neither is given. `text` is required, so an indicator is never colour and shape alone. The page declares which indicators exist; a record cannot add one it has not declared. |

@@ -229,6 +229,7 @@ import CnNoteBody from '../CnNoteBody/CnNoteBody.vue'
 import CnNoteComposer from '../CnNoteComposer/CnNoteComposer.vue'
 import { interpolateUrlTokens } from '../../composables/useEndpointSource.js'
 import { formatBoardDate, formatTimeOfDay } from '../../utils/boardDate.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { initialsOf } from '../../utils/initials.js'
 import { extractMentionedGroupIds, extractMentionedIds } from '../../utils/mentions.js'
@@ -809,6 +810,7 @@ export default {
 					{ method: 'POST', headers: buildHeaders() },
 				)
 				if (!response.ok) {
+					discardResponseBody(response)
 					showError(t('nextcloud-vue', 'The note could not be locked'))
 					return
 				}
