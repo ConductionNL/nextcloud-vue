@@ -181,6 +181,12 @@
 						v-if="!isAvailable(activeProvider)"
 						:provider="activeProvider"
 						:reason="unavailableReason(activeProvider)" />
+					<!-- Keyed by leaf, so moving between two mount-mode tabs unmounts one and mounts the other. -->
+					<CnLeafMountHost
+						v-else-if="isMountLeaf(activeProvider)"
+						:key="activeProvider.id"
+						:provider="activeProvider"
+						:mountProps="leafMountProps(activeProvider)" />
 					<component
 						:is="leafComponent(activeProvider)"
 						v-else
