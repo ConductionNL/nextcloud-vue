@@ -850,6 +850,17 @@ exported from `@conduction/nextcloud-vue`'s root entry.
 - WHEN it is built
 - THEN the import resolves without a deep path
 
+### Requirement: A board dialog shows one close button
+
+A dialog in the board look SHALL show only the board header's close button, also when it is opened with `spawnDialog`
+and NcButton's stylesheet loads after the library's.
+
+#### Scenario: The generate invoices wizard
+
+- **GIVEN** a `CnWizardDialog` with `look="board"` opened with `spawnDialog`, and NcButton's display rule loaded after the library stylesheet
+- **WHEN** the dialog opens
+- **THEN** one close button is visible, and it closes the dialog
+
 ## Current Implementation Status
 
 **All 8 dialog components exist and are implemented:**
