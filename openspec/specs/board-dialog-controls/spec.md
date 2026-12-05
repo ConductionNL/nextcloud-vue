@@ -51,3 +51,12 @@ to the 720px width. CnActionDialog's reason and CnAssignDialog's note SHALL take
 
 - **GIVEN** the two-column new case dialog in the board look
 - **THEN** the dialog is 720px wide and each select's clear and open buttons sit inside its border
+
+### Requirement: A board dialog's body starts 22px under its header
+
+A board dialog SHALL leave 22px between the bottom of its header (title or subtitle) and the first block of its body.
+
+#### Scenario: DqBerichtVersturen
+
+- **WHEN** a handler opens Bericht naar de Berichtenbox
+- **THEN** the BSN label starts 22px under the subtitle's last line
