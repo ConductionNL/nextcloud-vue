@@ -5,7 +5,7 @@
  * The redaction editor as a page: a manifest names it by type, and its
  * breadcrumb leads back to the record without a wrapper component.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-the-redaction-editor-is-a-page-type
+ * @spec openspec/specs/record-widgets/spec.md#requirement-the-redaction-editor-is-a-page-type
  */
 var mockGet = jest.fn()
 

@@ -5,7 +5,7 @@
  * A warning or error banner in the board look is a tinted box with an edge
  * in its tone (PtInzending, PtAccounts). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-banner-note-tone/specs/board-banner-note-tone/spec.md#requirement-a-board-warning-or-error-banner-is-a-tinted-box-with-an-edge-in-its-tone
+ * @spec openspec/specs/board-banner-note-tone/spec.md#requirement-a-board-warning-or-error-banner-is-a-tinted-box-with-an-edge-in-its-tone
  */
 const fs = require('fs')
 const path = require('path')

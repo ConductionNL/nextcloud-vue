@@ -254,7 +254,7 @@ export default {
 		/**
 		 * Read every `optionsFrom` select, then apply `default: "first"`.
 		 *
-		 * @spec openspec/changes/pl4-nc-dashboard/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-widget-can-create-an-object
+		 * @spec openspec/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-widget-can-create-an-object
 		 * @return {Promise<void>}
 		 */
 		async loadOptions() {
@@ -340,7 +340,7 @@ export default {
 		/**
 		 * The object to create: the defaults, the derived values and the fields.
 		 *
-		 * @spec openspec/changes/pl4-nc-dashboard/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-widget-can-create-an-object
+		 * @spec openspec/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-widget-can-create-an-object
 		 * @return {object}
 		 */
 		buildBody() {
@@ -375,7 +375,7 @@ export default {
 		/**
 		 * Create the object; a missing required field or a failed write says so.
 		 *
-		 * @spec openspec/changes/pl4-nc-dashboard/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-widget-can-create-an-object
+		 * @spec openspec/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-widget-can-create-an-object
 		 * @return {Promise<void>}
 		 */
 		async submit() {

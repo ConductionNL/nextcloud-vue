@@ -7,7 +7,7 @@
  * NcSettingsSection's 900px cap (screens-admin-settings-board-header). jsdom
  * draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/screens-admin-settings-board-header/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')
@@ -48,10 +48,10 @@ describe('look-board.css: admin settings', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/board-settings-card-spacing/specs/settings-board-look/spec.md#requirement-a-board-admin-settings-card-spaces-its-title-and-description-as-the-board-does
+	 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-board-admin-settings-card-spaces-its-title-and-description-as-the-board-does
 	 */
 	/**
-	 * @spec openspec/changes/board-settings-desc-spacing/specs/settings-board-look/spec.md
+	 * @spec openspec/specs/settings-board-look/spec.md
 	 */
 	it('gives a shell card the board padding, its description 4px under the title and 14px above the content unless the shell sets a gap, and a note card no margin', () => {
 		const card = '.cn-look-board.cn-admin-settings-shell:not(.cn-look-nextcloud *) > .settings-section'
@@ -65,7 +65,7 @@ describe('look-board.css: admin settings', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/version-card-dutch-and-header/specs/settings-board-look/spec.md#requirement-no-header-button-covers-a-card-title
+	 * @spec openspec/specs/settings-board-look/spec.md#requirement-no-header-button-covers-a-card-title
 	 */
 	it('puts header actions in a grid row beside the title, not absolutely over it', () => {
 		const section = '.cn-look-board .settings-section:not(.cn-look-nextcloud *):has(> .cn-settings-section__actions)'

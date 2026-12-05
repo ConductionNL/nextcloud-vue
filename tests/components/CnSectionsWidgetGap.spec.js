@@ -6,7 +6,7 @@
  * the journey's steps 14px under its facts, where plain sections stand 8px
  * apart.
  *
- * @spec openspec/changes/sections-gap/specs/sections-widget/spec.md#requirement-plain-sections-can-set-the-space-between-them
+ * @spec openspec/specs/sections-widget/spec.md#requirement-plain-sections-can-set-the-space-between-them
  */
 import { mount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'

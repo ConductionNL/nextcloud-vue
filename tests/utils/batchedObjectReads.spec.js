@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
- * @spec openspec/changes/object-list-reads-in-one-request/specs/object-list-reads/spec.md#requirement-object-list-reads-asked-together-go-out-as-one-request
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-object-list-reads-asked-together-go-out-as-one-request
  */
 
 jest.mock('@nextcloud/capabilities', () => ({ getCapabilities: jest.fn() }))
@@ -188,7 +188,7 @@ describe('batchedObjectReads', () => {
 	})
 
 	it('answers a read the batch refuses for good with the GET\'s error, without sending the GET', async () => {
-		// @spec openspec/changes/batched-read-refusal-is-the-answer/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
+		// @spec openspec/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
 		const { instance, own } = client()
 		const notFound = { type: 'about:blank', title: 'Not Found', status: 404, detail: "Register not found: 'decidiq'" }
 		answerWith([
@@ -216,7 +216,7 @@ describe('batchedObjectReads', () => {
 	})
 
 	it('hands a refusal to a caller whose validateStatus accepts it as a response', async () => {
-		// @spec openspec/changes/batched-read-refusal-is-the-answer/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
+		// @spec openspec/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
 		const { instance, own } = client()
 		answerWith([
 			{ status: 404, data: { title: 'Not Found' }, headers: {} },

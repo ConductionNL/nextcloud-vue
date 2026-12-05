@@ -7,7 +7,7 @@
  * menu, the order number 12px bold in the soft ink, the open toggle's chevron
  * in the light primary ink and the add action a light primary pill.
  *
- * @spec openspec/changes/expandable-row-as-drawn/specs/expandable-row-as-drawn/spec.md
+ * @spec openspec/specs/expandable-row-as-drawn/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -7,7 +7,7 @@
  * Afdelingshoofd without a ceiling reads "Onbeperkt", not a dash or a
  * currency-formatted string). A cell with a value is unchanged.
  *
- * @spec openspec/changes/column-empty-label/specs/data-table/spec.md
+ * @spec openspec/specs/data-table/spec.md
  */
 const { mount, shallowMount } = require('@vue/test-utils')
 const CnDataTable = require('../../src/components/CnDataTable/CnDataTable.vue').default

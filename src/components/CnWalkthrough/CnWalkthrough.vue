@@ -223,7 +223,7 @@ export default {
 
 	emits: ['complete', 'dismiss', 'pause', 'progress', 'step-change', 'advance', 'handoff'],
 
-	/** @spec openspec/changes/walkthrough-board-coachmark/specs/walkthrough-board-coachmark/spec.md#requirement-the-walkthrough-follows-the-board-look */
+	/** @spec openspec/specs/walkthrough-board-coachmark/spec.md#requirement-the-walkthrough-follows-the-board-look */
 	setup(props) {
 		const wt = useWalkthrough(props.appId, props.manifest, {
 			seenVersion: props.seenVersion,
@@ -278,7 +278,7 @@ export default {
 		 * True while an app dialog is open or the step's target is on
 		 * another page.
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {boolean}
 		 */
 		quiet() {
@@ -289,7 +289,7 @@ export default {
 		 * The step counter: in words under the board look.
 		 *
 		 * @return {string} The counter.
-		 * @spec openspec/changes/walkthrough-board-coachmark/specs/walkthrough-board-coachmark/spec.md#requirement-the-walkthrough-follows-the-board-look
+		 * @spec openspec/specs/walkthrough-board-coachmark/spec.md#requirement-the-walkthrough-follows-the-board-look
 		 */
 		counterText() {
 			const current = this.index + 1
@@ -412,7 +412,7 @@ export default {
 			}
 		},
 
-		/** @spec openspec/changes/walkthrough-board-coachmark/specs/walkthrough-board-coachmark/spec.md#requirement-the-walkthrough-follows-the-board-look */
+		/** @spec openspec/specs/walkthrough-board-coachmark/spec.md#requirement-the-walkthrough-follows-the-board-look */
 		cardStyle() {
 			if (this.quiet) {
 				return {}
@@ -470,7 +470,7 @@ export default {
 	 * handles). These use the `_` prefix convention and are set here rather than
 	 * in `data()` to avoid Vue's reserved-key warning for `_`-prefixed fields.
 	 *
-	 * @spec openspec/changes/cn-walkthrough-engine/specs/cn-walkthrough/spec.md
+	 * @spec openspec/specs/cn-walkthrough/spec.md
 	 */
 	created() {
 		// Non-reactive instance state: event handlers and DOM watchers.
@@ -551,7 +551,7 @@ export default {
 		 * but hidden (NcModal keeps a closed modal's mask with display:none)
 		 * does not count.
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {boolean}
 		 */
 		isAppModalOpen() {
@@ -891,7 +891,7 @@ export default {
 		 *
 		 * @param {object} step The active step.
 		 * @return {Element|null} The resolved element.
-		 * @spec openspec/changes/cn-walkthrough-engine/specs/manifest-walkthrough/spec.md#requirement-req-walk-man-002-step-targeting-is-declarative-and-stable
+		 * @spec openspec/specs/manifest-walkthrough/spec.md#requirement-req-walk-man-002-step-targeting-is-declarative-and-stable
 		 */
 		resolveTarget(step) {
 			const tgt = step.target || {}
@@ -1088,7 +1088,7 @@ export default {
 		 * Position the coachmark beside the target on a side with room for it,
 		 * so it stays on-screen and off its own anchor.
 		 *
-		 * @spec openspec/changes/cn-walkthrough-engine/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		placeCard() {
@@ -1384,7 +1384,7 @@ export default {
 		 * host-supplied Skip) completes the tour; "Start over" in the user
 		 * settings stays the way back to step 1.
 		 *
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		close() {
@@ -1399,8 +1399,8 @@ export default {
 		 * where the user was, so the host can keep a paused tour hidden on
 		 * the next page load.
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		onBackdrop() {

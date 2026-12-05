@@ -749,7 +749,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 * @return {boolean} Whether the page is laid out as a canvas page.
 		 */
 		canvasLayout() {
@@ -761,7 +761,7 @@ export default {
 		 * page while a run is open (until closed), or while a step, a test
 		 * result or the runs are shown, or the toggle opened it.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 * @return {boolean}
 		 */
 		inspectorShown() {
@@ -912,7 +912,7 @@ export default {
 		 * The path's links before the flow: the declared trail, else the one
 		 * list link.
 		 *
-		 * @spec openspec/changes/flow-board-trail/specs/flow-board/spec.md#requirement-the-flow-board-path-names-every-level-and-carries-the-pill
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-path-names-every-level-and-carries-the-pill
 		 * @return {Array<{label: string, href: string, path: string}>} The crumbs.
 		 */
 		trailCrumbs() {
@@ -928,7 +928,7 @@ export default {
 		/**
 		 * The notice with `{name}` filled with the flow's name.
 		 *
-		 * @spec openspec/changes/flow-board-trail/specs/flow-board/spec.md#requirement-the-flow-board-notice-can-name-the-flow
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-notice-can-name-the-flow
 		 * @return {string} The notice text.
 		 */
 		noticeText() {
@@ -1046,7 +1046,7 @@ export default {
 		 * app's display name (its id when Nextcloud names none), the app that
 		 * owns this flow first.
 		 *
-		 * @spec openspec/changes/flow-board-palette-groups/specs/flow-board/spec.md#requirement-a-flow-page-can-curate-its-palette
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-curate-its-palette
 		 * @return {Array<{app: string, name: string, entries: Array<object>}>} The groups.
 		 */
 		paletteSections() {
@@ -1146,7 +1146,7 @@ export default {
 		 * textarea or an object value a text area; the rest a text field.
 		 * Every other setting stays behind Edit step.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @return {Array<object>} The fields.
 		 */
 		stepFields() {
@@ -1192,7 +1192,7 @@ export default {
 		 * ("Ja", "Nee"), else by the exit it leaves by (its label, else its id
 		 * with a capital), else "Next", with the step it leads to.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @return {Array<{id: string, label: string, target: string}>} The outcomes.
 		 */
 		stepOutcomes() {
@@ -1263,7 +1263,7 @@ export default {
 		 * The newest run as the path line's first pill on a canvas page: "Last
 		 * run today 08:41 done".
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-a-canvas-flow-page-has-a-more-menu-and-names-its-last-run
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {string} The pill text, or '' when there is none to show.
 		 */
 		lastRunPill() {
@@ -1284,7 +1284,7 @@ export default {
 		 * The outcomes the canvas legend card names; a step that did not run
 		 * reads from the "Not taken" route instead.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-a-canvas-run-shows-its-legend-as-one-card-with-the-zoom
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {Array<object>} The levels.
 		 */
 		canvasLegend() {
@@ -1295,7 +1295,7 @@ export default {
 		/**
 		 * The selected step's kind and type: "Action · Send an e-mail".
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {string} The line.
 		 */
 		stepKindText() {
@@ -1311,7 +1311,7 @@ export default {
 		 * The selected step in the run on screen: its outcome pill, its timing
 		 * and whether the run went on after it failed.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {{label: string, variant: string, timing: string, wentOn: boolean}|null} The step, or null.
 		 */
 		selectedRunStep() {
@@ -1394,7 +1394,7 @@ export default {
 		 * Load the choices of the selected step's select fields that name a
 		 * url (`optionsFrom`), once per url. A row's `key` stays on its option.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @return {Promise<void>}
 		 */
 		async loadStepOptions() {
@@ -1466,7 +1466,7 @@ export default {
 		/**
 		 * Write one setting of the selected step, as one undoable edit.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @param {object} field A step field.
 		 * @param {string|boolean|object} value The new value.
 		 * @return {void}
@@ -1484,7 +1484,7 @@ export default {
 		 * type when it gives one, in the palette group's tone (the app that owns
 		 * the flow in the primary tone); "Start" on a start step.
 		 *
-		 * @spec openspec/changes/flow-board-node-card/specs/flow-board/spec.md#requirement-a-flow-step-on-the-board-canvas-is-a-card-with-its-app-pill
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-step-on-the-board-canvas-is-a-card-with-its-app-pill
 		 * @param {object} node A flow node.
 		 * @return {{label: string, variant: string}} The pill.
 		 */
@@ -1506,7 +1506,7 @@ export default {
 		 * Close the canvas page's side panel: in a run it hides the logs, in
 		 * the editor it clears the selected step, the test result and the runs.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 */
 		closePanel() {
 			if (this.store.inRunView) {
@@ -1524,7 +1524,7 @@ export default {
 		/**
 		 * The canvas toolbar's side panel toggle.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 */
 		togglePanel() {
 			if (this.store.inRunView) {
@@ -1554,7 +1554,7 @@ export default {
 		 * per-step result shows beside the canvas.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/flow-test-with-a-record/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
+		 * @spec openspec/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
 		 */
 		async runTest() {
 			const subject = this.testRunSubject()
@@ -1655,7 +1655,7 @@ export default {
 		 * Write the step name field's typing to the selected step when the
 		 * field is left.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {void}
 		 */
 		commitStepName() {
@@ -1671,7 +1671,7 @@ export default {
 		/**
 		 * Leave the run for the flow with the step of the run tab selected.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {void}
 		 */
 		onEditRunStep() {

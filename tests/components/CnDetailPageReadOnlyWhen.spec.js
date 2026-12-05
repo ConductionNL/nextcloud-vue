@@ -6,7 +6,7 @@
  * (`readOnlyWhen`): a record merged into another loses Edit, the edit-role
  * header actions and the inline editors, as when `can.update` is false.
  *
- * @spec openspec/changes/detail-read-only-when/specs/detail-page/spec.md#requirement-a-detail-page-can-make-a-record-read-only-by-a-condition
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-make-a-record-read-only-by-a-condition
  */
 
 const { shallowMount } = require('@vue/test-utils')

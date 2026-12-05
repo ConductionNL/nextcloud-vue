@@ -7,10 +7,10 @@
  * carry the pixel values of the spec. jsdom draws no layout, so the values are
  * read from the stylesheet text.
  *
- * @spec openspec/changes/screens-chrome-parity/specs/app-look/spec.md#requirement-the-content-spans-the-content-area
- * @spec openspec/changes/screens-chrome-parity/specs/app-look/spec.md#requirement-header-buttons-share-one-board-button
- * @spec openspec/changes/screens-one-scroller-parity/specs/app-look/spec.md#requirement-the-content-spans-the-content-area
- * @spec openspec/changes/screens-one-scroller-parity/specs/app-look/spec.md#requirement-one-scrollbar-at-the-window-edge
+ * @spec openspec/specs/app-look/spec.md#requirement-the-content-spans-the-content-area
+ * @spec openspec/specs/app-look/spec.md#requirement-header-buttons-share-one-board-button
+ * @spec openspec/specs/app-look/spec.md#requirement-the-content-spans-the-content-area
+ * @spec openspec/specs/app-look/spec.md#requirement-one-scrollbar-at-the-window-edge
  */
 const fs = require('fs')
 const path = require('path')

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 //
 // @spec CnNavCardGrid cards are keyboard-operable via native elements —
-// Tab reaches a card, Enter activates it (openspec/changes/cn-nav-card-grid).
+// Tab reaches a card, Enter activates it (openspec/changes/archive/2026-12-05-cn-nav-card-grid).
 //
 // WHY THIS IS AN e2e SPEC AND NOT A JEST SPEC.
 //
@@ -47,6 +47,10 @@ test('Tab reaches the card via native focus order (through the widget chrome)', 
 })
 
 test('Enter activates a focused card (opens its href in a new tab)', async ({ page, context }) => {
+	// Serve the external target locally: without a network the new tab's
+	// navigation fails and Chromium reports an empty url, so the check below
+	// could not tell activation from a dead link.
+	await context.route('https://example.org/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>explore</p>' }))
 	await tabToFirstCard(page)
 	await expect(page.locator('.cn-nav-card-grid__card').first()).toBeFocused()
 
@@ -54,13 +58,8 @@ test('Enter activates a focused card (opens its href in a new tab)', async ({ pa
 		context.waitForEvent('page'),
 		page.keyboard.press('Enter'),
 	])
-	await newPage.waitForLoadState('domcontentloaded').catch(() => {
-		// example.org is an external host; in an offline CI runner the
-		// navigation itself may fail to resolve, but the browser having
-		// opened a SECOND PAGE at all is the load-bearing assertion —
-		// that only happens because Enter genuinely activated the link.
-	})
-	expect(newPage.url()).toContain('example.org/explore')
+	// A noopener tab starts at an empty url; wait for the navigation itself.
+	await newPage.waitForURL(/example\.org\/explore/)
 	await newPage.close()
 })
 

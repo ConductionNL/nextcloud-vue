@@ -5,7 +5,7 @@
  * The index page's segment switch (`segmentFilters`): which entry is pressed.
  *
  * @module components/CnIndexPage/segmentFilters
- * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+ * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
  */
 
 /** The route query key that keeps the pressed entry; `_` keys never filter. */

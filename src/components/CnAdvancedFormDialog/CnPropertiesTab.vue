@@ -667,7 +667,7 @@ export default {
 		 * Whether a row can be opened for editing: its value is editable and its
 		 * type is one the table edits inline.
 		 *
-		 * @spec openspec/changes/properties-table-by-keyboard/specs/properties-table-by-keyboard/spec.md#requirement-a-property-row-opens-from-the-keyboard
+		 * @spec openspec/specs/properties-table-by-keyboard/spec.md#requirement-a-property-row-opens-from-the-keyboard
 		 * @param {string} key The property key.
 		 * @param {object|string|number|boolean|null} value The row's raw value.
 		 * @return {boolean}
@@ -684,7 +684,7 @@ export default {
 		 * Open a row for editing and move focus into its input. A click on the
 		 * row and Enter or Space on its name both land here.
 		 *
-		 * @spec openspec/changes/properties-table-by-keyboard/specs/properties-table-by-keyboard/spec.md#requirement-a-property-row-opens-from-the-keyboard
+		 * @spec openspec/specs/properties-table-by-keyboard/spec.md#requirement-a-property-row-opens-from-the-keyboard
 		 * @param {string} key The property key.
 		 * @return {void}
 		 */

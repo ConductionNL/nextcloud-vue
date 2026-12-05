@@ -321,7 +321,7 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
  * @param {unknown} value The declaration.
  * @param {object} record The record shown.
  * @return {{value: unknown, unresolved: boolean}} The resolved copy, and whether a token named an empty field.
- * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+ * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
  */
 function resolveSourceTokens(value, record) {
 	let unresolved = false
@@ -354,7 +354,7 @@ function resolveSourceTokens(value, record) {
  *
  * @param {Array<object>} blocks The blocks in order.
  * @return {Array<object>}
- * @spec openspec/changes/facts-fields-from-context/specs/facts-widget/spec.md#requirement-a-facts-card-can-take-its-entries-from-the-page-context
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-card-can-take-its-entries-from-the-page-context
  */
 function groupPills(blocks) {
 	const out = []
@@ -606,7 +606,7 @@ export default {
 		 * `requestFields`), else `fields`.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/facts-fields-from-context/specs/facts-widget/spec.md#requirement-a-facts-card-can-take-its-entries-from-the-page-context
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-card-can-take-its-entries-from-the-page-context
 		 */
 		entries() {
 			const from = this.content?.fieldsFrom
@@ -626,7 +626,7 @@ export default {
 		/**
 		 * Whether the rows sit in columns, label above value: two, or three.
 		 *
-		 * @spec openspec/changes/facts-columns/specs/facts-widget/spec.md#requirement-facts-rows-can-sit-in-two-columns
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-rows-can-sit-in-two-columns
 		 * @return {boolean}
 		 */
 		twoColumns() {
@@ -636,7 +636,7 @@ export default {
 		/**
 		 * Whether the rows sit in three columns (board DqSociaalDomein "De melding").
 		 *
-		 * @spec openspec/changes/facts-columns/specs/facts-widget/spec.md#requirement-facts-rows-can-sit-in-three-columns
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-rows-can-sit-in-three-columns
 		 * @return {boolean}
 		 */
 		threeColumns() {
@@ -656,7 +656,7 @@ export default {
 		 * Whether each fact is a tile, a small caps label above its value
 		 * (`layout: "tiles"`, board PqJourney's steps).
 		 *
-		 * @spec openspec/changes/facts-tiles/specs/facts-widget/spec.md#requirement-facts-can-be-drawn-as-tiles
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-be-drawn-as-tiles
 		 * @return {boolean}
 		 */
 		tiles() {
@@ -667,7 +667,7 @@ export default {
 		 * How many columns the tiles sit in (`columns` with `layout: "tiles"`,
 		 * board PqJourney's steps), or 0 when they wrap freely.
 		 *
-		 * @spec openspec/changes/facts-tiles-columns/specs/facts-widget/spec.md#requirement-tiles-can-sit-in-columns-and-a-tile-can-span-the-row
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-tiles-can-sit-in-columns-and-a-tile-can-span-the-row
 		 * @return {number}
 		 */
 		tileColumns() {
@@ -697,7 +697,7 @@ export default {
 		 * once, keyed by what they count on this record.
 		 *
 		 * @return {string} A stable key of the lists to count.
-		 * @spec openspec/changes/facts-entry-count/specs/facts-widget/spec.md#requirement-a-facts-entry-can-count-a-related-list
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-count-a-related-list
 		 */
 		countJobsKey() {
 			const keys = this.countSources.map((countFrom) => this.countKey(countFrom))
@@ -708,7 +708,7 @@ export default {
 		 * The parts' `firstFrom` lists, each once, keyed by what they read on this record.
 		 *
 		 * @return {string} A stable key of the lists to read.
-		 * @spec openspec/changes/facts-part-first-record/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
 		 */
 		firstJobsKey() {
 			return JSON.stringify([...new Set(this.firstSources.map((firstFrom) => this.firstKey(firstFrom)))])
@@ -731,7 +731,7 @@ export default {
 		 * their notes' parts (a figure tile's "of the 23 running contracts"), and the link's.
 		 *
 		 * @return {Array<{register: string, schema: string, filter?: object}>}
-		 * @spec openspec/changes/facts-link-count/specs/facts-widget/spec.md#requirement-a-facts-link-can-name-a-count
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-link-can-name-a-count
 		 */
 		countSources() {
 			const linkCount = this.content?.link?.countFrom
@@ -764,7 +764,7 @@ export default {
 		 * A stable key of the resolved source, so the widget refetches only when it changes.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-read-an-app-endpoint
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-read-an-app-endpoint
 		 */
 		sourceKey() {
 			if (this.endpointRequest) {
@@ -777,7 +777,7 @@ export default {
 		 * The `endpointSource` request with its tokens resolved, or null without one.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-read-an-app-endpoint
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-read-an-app-endpoint
 		 */
 		endpointRequest() {
 			const config = this.content?.endpointSource
@@ -791,7 +791,7 @@ export default {
 		 * The object the facts are read from.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-read-an-app-endpoint
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-read-an-app-endpoint
 		 */
 		record() {
 			let record = this.endpointRequest || this.resolvedSource ? this.fetched : this.objectData
@@ -819,7 +819,7 @@ export default {
 		 * (DqZaak Werkinstructie on a case type without a page).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
 		 */
 		showsEmpty() {
 			const fields = this.content?.fields
@@ -833,7 +833,7 @@ export default {
 		 * The actions under the empty text (`emptyActions`), as drawn.
 		 *
 		 * @return {Array<{label: string, icon: string, action: object}>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
 		 */
 		emptyActions() {
 			const list = Array.isArray(this.content?.emptyActions) ? this.content.emptyActions : []
@@ -860,7 +860,7 @@ export default {
 		 * not judge them again against the page's object.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
 		 */
 		drawnActions() {
 			const record = this.record
@@ -896,8 +896,8 @@ export default {
 		 * The entries to draw, consecutive rows grouped into one list.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-draw-the-rows-the-source-answers
-		 * @spec openspec/changes/facts-from-object/specs/facts-widget/spec.md#requirement-an-entry-can-read-the-page-object-on-a-sourced-card
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-draw-the-rows-the-source-answers
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-an-entry-can-read-the-page-object-on-a-sourced-card
 		 */
 		blocks() {
 			const sourceRecord = this.record
@@ -1006,7 +1006,7 @@ export default {
 		 *
 		 * @return {{label: string, icon: string, to?: object, href?: string, sidebarTab?: string}|null}
 		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-link-can-open-a-sidebar-tab
-		 * @spec openspec/changes/facts-route-link-icon/specs/facts-widget/spec.md#requirement-a-route-link-keeps-its-icon
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-route-link-keeps-its-icon
 		 */
 		link() {
 			const link = this.content?.link
@@ -1100,7 +1100,7 @@ export default {
 		 * `@input.<key>`.
 		 *
 		 * @return {{key: string, label: string, placeholder: string}|null}
-		 * @spec openspec/changes/facts-figures-and-input/specs/facts-widget/spec.md#requirement-a-facts-card-can-ask-for-one-value-its-actions-send
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-card-can-ask-for-one-value-its-actions-send
 		 */
 		input() {
 			const input = this.content?.input
@@ -1127,7 +1127,7 @@ export default {
 		 * (`tileStyle: "figures"`, board PqKassadienst "Kasverschil").
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/facts-figures-and-input/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
 		 */
 		figures() {
 			return this.content?.tileStyle === 'figures'
@@ -1181,7 +1181,7 @@ export default {
 			/**
 			 * Read the labels and settle the action conditions of the record shown.
 			 *
-			 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+			 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
 			 */
 			handler() {
 				this.loadLabels()
@@ -1220,7 +1220,7 @@ export default {
 		 *
 		 * @param {object} action The declaration.
 		 * @return {boolean}
-		 * @spec openspec/changes/facts-title-size-and-update-right/specs/facts-widget/spec.md#requirement-a-facts-action-can-ask-for-the-update-right
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-action-can-ask-for-the-update-right
 		 */
 		rightAllows(action) {
 			return !(action && action.requires === 'update' && this.mayUpdate === false)
@@ -1231,7 +1231,7 @@ export default {
 		 * action asks for the update right.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/facts-title-size-and-update-right/specs/facts-widget/spec.md#requirement-a-facts-action-can-ask-for-the-update-right
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-action-can-ask-for-the-update-right
 		 */
 		async loadMayUpdate() {
 			const all = [...(Array.isArray(this.content?.actions) ? this.content.actions : []), ...(Array.isArray(this.content?.emptyActions) ? this.content.emptyActions : [])]
@@ -1258,8 +1258,8 @@ export default {
 		 * list's total in its `{count}` ("Klantpagina, 4 eerdere contacten"),
 		 * and reads `fallbackLabel` while the count is not known.
 		 *
-		 * @spec openspec/changes/facts-link-label-from-record/specs/facts-widget/spec.md#requirement-a-facts-link-can-take-its-words-from-the-record
-		 * @spec openspec/changes/facts-link-count/specs/facts-widget/spec.md#requirement-a-facts-link-can-name-a-count
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-link-can-take-its-words-from-the-record
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-link-can-name-a-count
 		 */
 		linkWords(link) {
 			if (link.countFrom && typeof link.countFrom === 'object') {
@@ -1294,7 +1294,7 @@ export default {
 		 * the source answers, the page's Refresh): read the source again.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
 		 */
 		onPageRefresh() {
 			if (this.resolvedSource || this.endpointRequest) {
@@ -1337,7 +1337,7 @@ export default {
 		 * @param {object} record The object.
 		 * @param {object} field The entry.
 		 * @return {{label: string, value: string, percent: (number|null)}}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-show-progress
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-show-progress
 		 */
 		progressOf(record, field) {
 			const raw = readPath(record, field.path)
@@ -1361,7 +1361,7 @@ export default {
 		 * @param {{href: string, hrefBase?: string}} link The link declaration.
 		 * @param {object|null} record The object shown.
 		 * @return {string} The href, or ''.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-link-can-point-into-another-app
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-link-can-point-into-another-app
 		 */
 		linkHref(link, record) {
 			let value = link.href.includes('{') ? fillTemplate(link.href, record) : this.resolveTemplate(link.href, record)
@@ -1390,7 +1390,7 @@ export default {
 		 * @param {object} record The object.
 		 * @param {object} field The entry.
 		 * @return {{label: string, value: string, amount: number|null, limit: number|null, percent: number, over: boolean}}
-		 * @spec openspec/changes/facts-meter-row/specs/facts-meter-row/spec.md#requirement-a-facts-entry-can-be-a-meter
+		 * @spec openspec/specs/facts-meter-row/spec.md#requirement-a-facts-entry-can-be-a-meter
 		 */
 		meterOf(record, field) {
 			const amount = Number(readPath(record, field.path))
@@ -1425,8 +1425,8 @@ export default {
 		 * @param {string} kind The entry's kind.
 		 * @return {string}
 		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-the-facts-card-draws-contact-details-identity-and-a-lead
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
-		 * @spec openspec/changes/facts-entry-empty-value/specs/facts-widget/spec.md#requirement-a-facts-entry-can-name-its-empty-value
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-name-its-empty-value
 		 */
 		/**
 		 * The key of one `countFrom` list on this record: register, schema and
@@ -1455,7 +1455,7 @@ export default {
 		 * parts resolve. A list that cannot be read stays unread, so its part is left out.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/facts-part-first-record/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
 		 */
 		async loadFirsts() {
 			const seen = new Set()
@@ -1480,7 +1480,7 @@ export default {
 		 * that cannot be read stays unset, so its row is left out.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/facts-entry-count/specs/facts-widget/spec.md#requirement-a-facts-entry-can-count-a-related-list
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-count-a-related-list
 		 */
 		async loadCounts() {
 			const seen = new Set()
@@ -1519,8 +1519,8 @@ export default {
 		 * @param {object} field The entry.
 		 * @param {string} kind The entry's kind.
 		 * @return {string}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
-		 * @spec openspec/changes/facts-row-first-of/specs/facts-row-first-of/spec.md#requirement-a-facts-row-can-show-the-first-value-that-gives-text
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
+		 * @spec openspec/specs/facts-row-first-of/spec.md#requirement-a-facts-row-can-show-the-first-value-that-gives-text
 		 */
 		bareEntryValue(record, field, kind) {
 			if (field.countFrom && typeof field.countFrom === 'object') {
@@ -1555,7 +1555,7 @@ export default {
 		 * @param {object} record The object.
 		 * @param {string} template The template.
 		 * @return {string}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
 		 */
 		templateValue(record, template) {
 			let filled = false
@@ -1574,7 +1574,7 @@ export default {
 		 * @param {object} record The object.
 		 * @param {boolean} hideEmpty Whether an empty value drops its row.
 		 * @return {Array<object>}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-draw-the-rows-the-source-answers
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-draw-the-rows-the-source-answers
 		 */
 		answeredRows(record, hideEmpty) {
 			const path = this.content?.rowsPath
@@ -1598,7 +1598,7 @@ export default {
 		 * Whether the viewer administers this instance, for `adminOnly` actions.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
 		 */
 		viewerIsAdmin() {
 			try {
@@ -1614,7 +1614,7 @@ export default {
 		 * @param {object} action The declaration.
 		 * @param {number} index Its place in `actions`.
 		 * @return {string}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
 		 */
 		actionId(action, index) {
 			return typeof action.id === 'string' && action.id !== '' ? action.id : `action-${index}`
@@ -1625,7 +1625,7 @@ export default {
 		 * a `source`), against the record shown.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
 		 */
 		async evaluateRemoteVisibility() {
 			const record = this.record
@@ -1700,7 +1700,7 @@ export default {
 		 * @param {object} record The object shown.
 		 * @param {object} field The entry.
 		 * @return {string} `success`, `warning` or `error`, or ''.
-		 * @spec openspec/changes/facts-figures-and-input/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
 		 */
 		toneOf(record, field) {
 			const tones = Array.isArray(field.tone) ? field.tone : []
@@ -1715,7 +1715,7 @@ export default {
 		 * @param {object} record The record the lead reads.
 		 * @param {object} spec The lead's `pill`.
 		 * @return {{label: string, variant: string}|null} The pill, or null.
-		 * @spec openspec/changes/contact-moment-parts/specs/contact-moment-parts/spec.md
+		 * @spec openspec/specs/contact-moment-parts/spec.md
 		 */
 		leadPillOf(record, spec) {
 			if (!spec || typeof spec !== 'object' || typeof spec.path !== 'string') {
@@ -1738,7 +1738,7 @@ export default {
 		 * @param {object} record The object shown.
 		 * @param {object} field The entry.
 		 * @return {string}
-		 * @spec openspec/changes/facts-figures-and-input/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
 		 */
 		rowPillOf(record, field) {
 			if (!field.pill || typeof field.pill !== 'object') {
@@ -1754,7 +1754,7 @@ export default {
 		 *
 		 * @param {object} action The action declaration.
 		 * @return {object} The action with its input tokens filled.
-		 * @spec openspec/changes/facts-figures-and-input/specs/facts-widget/spec.md#requirement-a-facts-card-can-ask-for-one-value-its-actions-send
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-card-can-ask-for-one-value-its-actions-send
 		 */
 		resolveInputTokens(action) {
 			const values = this.inputValues
@@ -2110,7 +2110,7 @@ export default {
 		 *
 		 * @param {boolean} [force] Read past the shared endpoint cache (a page refresh).
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
 		 */
 		async load(force = false) {
 			const seq = ++this.loadSeq
@@ -2150,7 +2150,7 @@ export default {
 		 * @param {object} source The resolved source.
 		 * @param {string} url Its URL.
 		 * @return {Promise<unknown>} The object read, or null.
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
 		 */
 		async readSource(source, url) {
 			const [{ default: axios }, { generateUrl }] = await Promise.all([
@@ -2174,7 +2174,7 @@ export default {
 		 *
 		 * @param {object} source The resolved source.
 		 * @return {object|null}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
 		 */
 		sourceQuery(source) {
 			if (typeof source.url === 'string' || Object.hasOwn(source, 'id')) {
@@ -2194,7 +2194,7 @@ export default {
 		 *
 		 * @param {object} source The resolved source.
 		 * @return {string}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
 		 */
 		sourceUrl(source) {
 			if (typeof source.url === 'string') {
@@ -2284,7 +2284,7 @@ export default {
 		 *
 		 * @param {object|string} part The part.
 		 * @return {boolean}
-		 * @spec openspec/changes/facts-part-count/specs/facts-widget/spec.md#requirement-a-facts-part-can-count-a-related-list
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-part-can-count-a-related-list
 		 */
 		partCountUnknown(part) {
 			if (!part || typeof part !== 'object') {
@@ -2304,7 +2304,7 @@ export default {
 		 * @param {string} value The formatted value.
 		 * @param {object} spec `{ phrase?, phraseOne?, phraseZero? }`.
 		 * @return {string} The text.
-		 * @spec openspec/changes/facts-days-since-phrase/specs/facts-days-since-phrase/spec.md#requirement-a-facts-part-can-say-how-many-days-ago-and-name-an-empty-value
+		 * @spec openspec/specs/facts-days-since-phrase/spec.md#requirement-a-facts-part-can-say-how-many-days-ago-and-name-an-empty-value
 		 */
 		phraseOf(value, spec) {
 			if (typeof spec.phrase !== 'string' || value === '' || !/^\d+$/.test(value)) {
@@ -2328,7 +2328,7 @@ export default {
 		 * @param {unknown} item The entry.
 		 * @param {object} spec The field.
 		 * @return {unknown}
-		 * @spec openspec/changes/organisation-page-template/specs/facts-widget/spec.md#requirement-a-list-fact-can-write-each-entry-from-a-template
+		 * @spec openspec/specs/facts-widget/spec.md
 		 */
 		listItem(item, spec) {
 			if (!item || typeof item !== 'object') {
@@ -2347,10 +2347,10 @@ export default {
 		 * @param {object} spec `{ format?, map?, itemPath?, currency?, currencyField?, decimals? }`.
 		 * @param {object|null} [record] The object shown, which `currencyField` reads.
 		 * @return {string} The text, '' when empty.
-		 * @spec openspec/changes/facts-currency-format/specs/facts-widget/spec.md#requirement-a-facts-entry-can-show-a-money-amount
-		 * @spec openspec/changes/facts-user-format/specs/facts-widget/spec.md#requirement-a-facts-entry-can-show-a-user-by-name
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
-		 * @spec openspec/changes/detail-endpoint-source/specs/detail-page/spec.md#requirement-a-facts-amount-can-be-stored-in-cents
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-show-a-money-amount
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-show-a-user-by-name
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-facts-amount-can-be-stored-in-cents
 		 */
 		format(raw, spec, record = null) {
 			if (raw === null || raw === undefined || raw === '') {

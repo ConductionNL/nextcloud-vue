@@ -5,7 +5,7 @@
  * `board.noticeLink` turns a word in the board notice into a link (board
  * DqFunctionaliteiten: "conduction.nl" opens dossiq's comparison page).
  *
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md
+ * @spec openspec/specs/features-roadmap-board-look/spec.md
  */
 jest.mock('../../src/utils/roadmapIssues.js', () => ({
 	...jest.requireActual('../../src/utils/roadmapIssues.js'),

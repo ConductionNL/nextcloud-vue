@@ -202,7 +202,7 @@ export default {
 		 * recorded.
 		 *
 		 * @type {{[key: string]: string|Array<{when?: object, text: string}>}|null}
-		 * @spec openspec/changes/audit-tab-action-labels/specs/audit-trail/spec.md#requirement-the-sidebar-history-tab-words-an-action-by-its-label
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-the-sidebar-history-tab-words-an-action-by-its-label
 		 */
 		actionLabels: { type: Object, default: null },
 	},
@@ -300,7 +300,7 @@ export default {
 		 *
 		 * @param {object} entry The audit entry.
 		 * @return {string} The words.
-		 * @spec openspec/changes/audit-tab-action-labels/specs/audit-trail/spec.md#requirement-the-sidebar-history-tab-words-an-action-by-its-label
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-the-sidebar-history-tab-words-an-action-by-its-label
 		 */
 		actionText(entry) {
 			const label = actionLabelFor(entry, this.actionLabels, this.objectData)
@@ -503,6 +503,20 @@ export default {
 .cn-sidebar-tab__load-more { margin-top: 8px; }
 
 .cn-audit-entry { cursor: pointer; }
+
+/* A long action name stays on its side of the row: the details column of
+   NcListItem has no width limit, so it pushed the date line underneath it. */
+.cn-audit-entry :deep(.list-item-content__details) {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 55%;
+}
+
+.cn-audit-entry :deep(.list-item-details__details) {
+	align-self: stretch;
+	min-width: 0;
+	text-align: end;
+}
 
 .cn-audit-details {
 	padding: 8px 12px 12px 52px;

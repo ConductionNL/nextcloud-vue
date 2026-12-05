@@ -21,7 +21,7 @@ function manifest(pages) {
 }
 const codePage = (over = {}) => ({ id: 'plan', route: '/plan', type: 'custom', title: 'Floor plan', _note: 'maker code', config: { code: CODE }, ...over })
 const detail = (widgets) => ({ id: 'asset', route: '/assets/:id', type: 'detail', title: 'Asset', config: { register: 'r', schema: 's' }, widgets })
-const codeWidget = (over = {}) => ({ id: 'plattegrond', widgetKey: 'code', slot: 'body', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 6, code: CODE, ...over })
+const codeWidget = (over = {}) => ({ id: 'plattegrond', widgetKey: 'code-frame', slot: 'body', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 6, code: CODE, ...over })
 
 describe('validateManifestV2: maker code', () => {
 	it('accepts config.code on a custom page and a code widget', () => {
@@ -55,5 +55,40 @@ describe('validateManifestV2: maker code', () => {
 	it('refuses an unknown key or input in the block', () => {
 		expect(validateManifestV2(manifest([codePage({ config: { code: { ...CODE, inputs: ['token'] } } })])).valid).toBe(false)
 		expect(validateManifestV2(manifest([codePage({ config: { code: { ...CODE, src: 'https://evil.example' } } })])).valid).toBe(false)
+	})
+})
+
+describe('validateManifestV2: expressions', () => {
+	const form = (field) => ({ id: 'f', route: '/f', type: 'form', title: 'Form', config: { fields: [{ key: 'total', type: 'number', label: 'Total', ...field }] } })
+	const index = (column) => ({ id: 'l', route: '/l', type: 'index', title: 'List', config: { register: 'r', schema: 's', columns: [{ key: 'total', label: 'Total', ...column }] } })
+
+	it('accepts expressionDefault and visibleWhen.expression on a form field', () => {
+		expect(validateManifestV2(manifest([form({ expressionDefault: 'values.amount * values.price' })])).errors).toEqual([])
+		expect(validateManifestV2(manifest([form({ visibleWhen: { expression: 'values.amount > 10' } })])).errors).toEqual([])
+		expect(validateManifestV2(manifest([form({ visibleWhen: { field: 'total', op: 'gt', value: 10 } })])).errors).toEqual([])
+	})
+
+	it('refuses an empty expression and an expression beside a local condition', () => {
+		expect(validateManifestV2(manifest([form({ expressionDefault: '' })])).valid).toBe(false)
+		expect(validateManifestV2(manifest([form({ visibleWhen: { expression: 'x', field: 'amount' } })])).valid).toBe(false)
+	})
+
+	it('refuses visibleWhen.expression outside a form field', () => {
+		const widget = codeWidget({ widgetKey: 'data', code: undefined, visibleWhen: { expression: 'row.a' } })
+		delete widget.code
+		expect(validateManifestV2(manifest([detail([widget])])).valid).toBe(false)
+	})
+
+	it('accepts a text expression column and refuses any other value', () => {
+		expect(validateManifestV2(manifest([index({ expression: 'row.amount * row.price' })])).errors).toEqual([])
+		const result = validateManifestV2(manifest([index({ expression: 3 })]))
+		expect(result.errors).toEqual(expect.arrayContaining([expect.stringContaining('column "total" on page "l" needs its expression as non-empty text')]))
+	})
+})
+
+describe('the QR / barcode widget keeps its key', () => {
+	it('accepts widgetKey "code" without a code block or id', () => {
+		const qr = { widgetKey: 'code', slot: 'body', gridX: 0, gridY: 0, gridWidth: 4, gridHeight: 4, props: { format: 'qr', source: 'address' } }
+		expect(validateManifestV2(manifest([detail([qr])])).errors).toEqual([])
 	})
 })

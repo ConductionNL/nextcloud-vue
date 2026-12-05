@@ -8,7 +8,7 @@
  * page's record, which the page takes over, and the toggle is offered only
  * while the record can be edited.
  *
- * @spec openspec/changes/cell-toggle-request/specs/object-list-widget/spec.md#requirement-a-column-can-toggle-a-value-through-an-endpoint
+ * @spec openspec/specs/object-list-widget/spec.md#requirement-a-column-can-toggle-a-value-through-an-endpoint
  */
 import { shallowMount } from '@vue/test-utils'
 

@@ -5,7 +5,7 @@
  * Saved views as chips with a count under the board look, and the quick-filter
  * tabs as pressed chips. The menu stays for managing views.
  *
- * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-saved-views-are-chips-with-a-count
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-saved-views-are-chips-with-a-count
  */
 import { mount } from '@vue/test-utils'
 import CnQuickFilterBar from '../../src/components/CnQuickFilterBar/CnQuickFilterBar.vue'

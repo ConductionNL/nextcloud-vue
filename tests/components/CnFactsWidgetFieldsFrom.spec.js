@@ -6,7 +6,7 @@
  * one (a case type's `requestFields`), else draws its own `fields`; a
  * template placeholder may name a format ("{periodFrom:year}").
  *
- * @spec openspec/changes/facts-fields-from-context/specs/facts-widget/spec.md
+ * @spec openspec/specs/facts-widget/spec.md
  */
 import { mount } from '@vue/test-utils'
 

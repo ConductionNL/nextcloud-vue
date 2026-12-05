@@ -5,9 +5,9 @@
  * The admin settings shell, section cards and version card under the board
  * look. Without the look they render as before.
  *
- * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-the-admin-settings-shell-takes-the-board-header
- * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-settings-sections-are-cards-in-a-grid
- * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-the-version-card-takes-the-board-facts-and-footer
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-settings-shell-takes-the-board-header
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-settings-sections-are-cards-in-a-grid
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-version-card-takes-the-board-facts-and-footer
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn(), put: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))
@@ -100,7 +100,7 @@ describe('CnVersionInfoCard: the board facts and footer', () => {
 })
 
 /**
- * @spec openspec/changes/admin-shell-provides-its-look/specs/settings-board-look/spec.md#requirement-the-admin-settings-shell-hands-its-look-to-what-it-holds
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-settings-shell-hands-its-look-to-what-it-holds
  */
 describe('CnAdminSettingsShell: hands its look to what it holds', () => {
 	const Probe = {
@@ -132,7 +132,7 @@ describe('CnAdminSettingsShell: hands its look to what it holds', () => {
 })
 
 /**
- * @spec openspec/changes/board-version-card-full-width/specs/settings-board-look/spec.md#requirement-the-board-version-card-spans-the-settings-grid
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-spans-the-settings-grid
  */
 describe('CnVersionInfoCard: spans the settings grid under the board look', () => {
 	const props = { appName: 'Larpinq', appVersion: '1.2.0', isUpToDate: true }

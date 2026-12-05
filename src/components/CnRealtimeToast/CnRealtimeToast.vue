@@ -90,7 +90,7 @@ export default {
 
 	computed: {
 		/**
-		 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-a-change-by-someone-else-shows-a-toast
+		 * @spec openspec/specs/realtime-toast/spec.md
 		 */
 		closeLabel() {
 			return t('nextcloud-vue', 'Close')
@@ -99,7 +99,7 @@ export default {
 		/**
 		 * @return {number} The poll interval in ms.
 		 *
-		 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-a-change-by-someone-else-shows-a-toast
+		 * @spec openspec/specs/realtime-toast/spec.md
 		 */
 		interval() {
 			const value = Number(this.source && this.source.interval)
@@ -108,7 +108,7 @@ export default {
 	},
 
 	/**
-	 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-a-change-by-someone-else-shows-a-toast
+	 * @spec openspec/specs/realtime-toast/spec.md
 	 */
 	mounted() {
 		if (this.channel) {
@@ -121,7 +121,7 @@ export default {
 	},
 
 	/**
-	 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-a-change-by-someone-else-shows-a-toast
+	 * @spec openspec/specs/realtime-toast/spec.md
 	 */
 	beforeUnmount() {
 		if (this.channel) {
@@ -138,7 +138,7 @@ export default {
 		 * Ask the endpoint for the changes since the last answer.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-a-change-by-someone-else-shows-a-toast
+		 * @spec openspec/specs/realtime-toast/spec.md
 		 */
 		async poll() {
 			const url = this.source.url
@@ -164,7 +164,7 @@ export default {
 		 * Show one change, unless the current user made it.
 		 *
 		 * @param {object} change The change.
-		 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-a-change-by-someone-else-shows-a-toast
+		 * @spec openspec/specs/realtime-toast/spec.md
 		 */
 		receive(change) {
 			if (!change || typeof change !== 'object') {

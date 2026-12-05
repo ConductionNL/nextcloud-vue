@@ -6,7 +6,7 @@
  * (`values.arrayKeyBy`): the edit form shows answers from both arrays, and
  * saving writes each answer to its own array and keeps the rest of each.
  *
- * @spec openspec/changes/dynamic-answers-by-definition-flag/specs/dynamic-answers-by-definition-flag/spec.md
+ * @spec openspec/specs/dynamic-answers-by-definition-flag/spec.md
  */
 
 import { mount } from '@vue/test-utils'

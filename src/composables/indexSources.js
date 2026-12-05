@@ -543,7 +543,7 @@ const TASK_SORT_FIELDS = { dueAt: 'dueAt', dueLabel: 'dueAt', priority: 'priorit
  *
  * @param {object} task The task.
  * @return {{schema: object, item: object, fieldOverrides: object}} The form.
- * @spec openspec/changes/task-edit-action/specs/record-source-verbs/spec.md#requirement-a-record-source-verb-can-ask-for-values-first
+ * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-verb-can-ask-for-values-first
  */
 function taskEditForm(task) {
 	const due = typeof task.dueAt === 'string' ? task.dueAt.slice(0, 10) : ''
@@ -647,7 +647,7 @@ function tasksSource() {
 		 *
 		 * @param {string} id The task uuid.
 		 * @return {Promise<object|null>} The task, or null when it could not be read.
-		 * @spec openspec/changes/tasks-record-source/specs/tasks-record-source/spec.md#requirement-the-tasks-source-reads-one-task
+		 * @spec openspec/specs/tasks-record-source/spec.md#requirement-the-tasks-source-reads-one-task
 		 */
 		loadRecord: (id) => store.fetchRecord(id),
 
@@ -675,7 +675,7 @@ function tasksSource() {
 		 *
 		 * @param {object|null} task The task on the page.
 		 * @return {Array<{id: string, label: string, icon: object, menu: boolean, successMessage?: string}>} The verbs, buttons first.
-		 * @spec openspec/changes/record-source-verbs/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
+		 * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
 		 */
 		verbs: (task) => {
 			if (!task || TASK_TERMINAL_STATES.includes(String(task.state || ''))) {
@@ -719,7 +719,7 @@ function tasksSource() {
 		 * @param {string} itemId The item id.
 		 * @param {boolean} checked The new state.
 		 * @return {Promise<{ok: boolean, record: (object|null), message: string}>} The outcome.
-		 * @spec openspec/changes/record-checklist-widget/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
+		 * @spec openspec/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
 		 */
 		checkItem: (id, itemId, checked) => store.checkRecordItem(id, itemId, checked),
 
@@ -880,7 +880,7 @@ function readRowsPath(body, path) {
  * @param {object|Array|null} body The endpoint's answer.
  * @param {object|null} attach The declared map, `{ <record key>: <answer path> }`.
  * @return {object} The parts found, by record key.
- * @spec openspec/changes/detail-endpoint-answer-parts/specs/detail-page/spec.md#requirement-a-detail-page-over-an-app-endpoint-keeps-the-other-parts-of-the-answer
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-over-an-app-endpoint-keeps-the-other-parts-of-the-answer
  */
 function attachedParts(body, attach) {
 	if (!attach || typeof attach !== 'object' || Array.isArray(attach)) {
@@ -954,7 +954,7 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  * @param {object} [declared] The page's `sourceConfig`, for `searchParam` and `searchFields`.
  * @param {object} [context] The page's helpers; `translate` is the app's catalogue.
  * @return {object} The source adapter.
- * @spec openspec/changes/index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
+ * @spec openspec/changes/archive/2026-12-05-index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
  */
 function endpointSource(declared = {}, context = {}) {
 	const state = reactive({ rows: [], total: 0, loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {} })
@@ -994,7 +994,7 @@ function endpointSource(declared = {}, context = {}) {
 	 * @param {Array|undefined} rows The rows read off it.
 	 * @param {string} [totalPath] Where the total sits.
 	 * @return {number} The total, or NaN when the answer holds neither.
-	 * @spec openspec/changes/index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
+	 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
 	 */
 	const totalOf = (body, rows, totalPath) => {
 		const total = body && typeof body === 'object' && !Array.isArray(body) ? readRowsPath(body, totalPath || 'total') : undefined
@@ -1173,7 +1173,7 @@ function endpointSource(declared = {}, context = {}) {
 		 * footer note.
 		 *
 		 * @return {number} The total.
-		 * @spec openspec/changes/index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
+		 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
 		 */
 		total: () => state.total,
 
@@ -1210,7 +1210,7 @@ function endpointSource(declared = {}, context = {}) {
 		 * record (`{ messages: 'messages' }`).
 		 *
 		 * @param {object|null} config The detail page's `sourceConfig`.
-		 * @spec openspec/changes/detail-endpoint-source/specs/detail-page/spec.md#requirement-a-detail-page-can-read-its-record-from-an-app-endpoint
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-read-its-record-from-an-app-endpoint
 		 */
 		configure: (config) => {
 			recordConfig = config && typeof config === 'object' ? config : null
@@ -1221,7 +1221,7 @@ function endpointSource(declared = {}, context = {}) {
 		 *
 		 * @param {string} id The record id.
 		 * @return {Promise<object|null>} The record, or null when it could not be read.
-		 * @spec openspec/changes/detail-endpoint-source/specs/detail-page/spec.md#requirement-a-detail-page-can-read-its-record-from-an-app-endpoint
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-read-its-record-from-an-app-endpoint
 		 */
 		loadRecord: async (id) => {
 			const key = String(id)
@@ -1316,7 +1316,7 @@ function fillRowTemplate(template, row) {
  * @param {object} [context] The page's helpers.
  * @param {Function} [context.translate] The app's translate.
  * @return {object} The source adapter.
- * @spec openspec/changes/index-search-source/specs/index-page/spec.md#requirement-an-index-page-can-search-several-schemas-and-files
+ * @spec openspec/changes/archive/2026-12-05-index-search-source/specs/index-page/spec.md#requirement-an-index-page-can-search-several-schemas-and-files
  */
 /**
  * Columns with the widths a page names per column key
@@ -1326,7 +1326,7 @@ function fillRowTemplate(template, row) {
  * @param {Array<object>} columns The columns.
  * @param {object|undefined} widths The widths by key.
  * @return {Array<object>} The columns.
- * @spec openspec/changes/search-linked-user-and-widths/specs/search-linked-user-and-widths/spec.md
+ * @spec openspec/specs/search-linked-user-and-widths/spec.md
  */
 function withColumnWidths(columns, widths) {
 	if (!widths || typeof widths !== 'object') {
@@ -1722,7 +1722,7 @@ function membersPage(members, config = {}) {
  * not read every member's presence again.
  *
  * @return {object} The source adapter.
- * @spec openspec/changes/index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
+ * @spec openspec/changes/archive/2026-12-05-index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
  */
 function usersSource() {
 	const state = reactive({ rows: [], loading: false, total: 0 })
@@ -1890,7 +1890,7 @@ function usersSource() {
  * page has.
  *
  * @return {object} The source adapter.
- * @spec openspec/changes/organisations-entity-source/specs/organisations-entity-source/spec.md
+ * @spec openspec/specs/organisations-entity-source/spec.md
  */
 function organisationsSource() {
 	const store = useOrganisationStore()
@@ -2026,7 +2026,7 @@ export function resolveIndexSource(name, config, context) {
  *
  * @param {string} name The source name from `config.entitySource`.
  * @return {object|null} The adapter, or null.
- * @spec openspec/changes/organisations-entity-source/specs/organisations-entity-source/spec.md
+ * @spec openspec/specs/organisations-entity-source/spec.md
  */
 export function resolveRecordSource(name) {
 	const key = String(name || '')

@@ -260,7 +260,7 @@ export default {
 		 * Whether the sections stack with no rule between them.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-sections-can-stack-without-dividers
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-sections-can-stack-without-dividers
 		 */
 		plain() {
 			return !this.cards && this.content?.dividers === false
@@ -272,7 +272,7 @@ export default {
 		 * PqJourney: the steps 14px under the facts.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/sections-gap/specs/sections-widget/spec.md#requirement-plain-sections-can-set-the-space-between-them
+		 * @spec openspec/specs/sections-widget/spec.md#requirement-plain-sections-can-set-the-space-between-them
 		 */
 		gapStyle() {
 			const gap = Number(this.content?.gap)
@@ -343,7 +343,7 @@ export default {
 		 * when a section asks for the side column.
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/sections-card-grid/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-lay-its-cards-out-in-columns
+		 * @spec openspec/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-lay-its-cards-out-in-columns
 		 */
 		gridColumns() {
 			const n = Math.floor(Number(this.content?.columns))
@@ -357,7 +357,7 @@ export default {
 		 * The translated footnote under the sections, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/sections-card-grid/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-close-with-a-footnote
+		 * @spec openspec/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-close-with-a-footnote
 		 */
 		footnote() {
 			return this.tr(this.content?.footnote || '')
@@ -432,7 +432,7 @@ export default {
 		 *
 		 * @param {object} widget The section's widget definition.
 		 * @return {boolean}
-		 * @spec openspec/changes/sections-child-visible-when/specs/sections-child-visible-when/spec.md#requirement-a-section-whose-widget-needs-a-missing-app-is-not-drawn
+		 * @spec openspec/specs/sections-child-visible-when/spec.md#requirement-a-section-whose-widget-needs-a-missing-app-is-not-drawn
 		 */
 		hiddenByApp(widget) {
 			const cond = widget.visibleWhen
@@ -449,7 +449,7 @@ export default {
 		 *
 		 * @param {object} widget The section's widget definition.
 		 * @return {boolean}
-		 * @spec openspec/changes/sections-child-visible-when/specs/sections-child-visible-when/spec.md#requirement-a-section-on-a-detail-page-follows-its-widgets-condition
+		 * @spec openspec/specs/sections-child-visible-when/spec.md#requirement-a-section-on-a-detail-page-follows-its-widgets-condition
 		 */
 		hiddenByRecord(widget) {
 			const cond = widget.visibleWhen

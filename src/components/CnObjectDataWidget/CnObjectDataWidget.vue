@@ -938,7 +938,7 @@ export default {
 		 * its label (board PqOfferte's quote form); a click still edits it in
 		 * place. Empty (the default) draws plain values.
 		 *
-		 * @spec openspec/changes/data-fields-as-inputs/specs/data-widget/spec.md#requirement-a-data-card-can-draw-its-values-as-inputs-with-a-hint
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-data-card-can-draw-its-values-as-inputs-with-a-hint
 		 */
 		fieldLook: {
 			type: String,
@@ -955,7 +955,7 @@ export default {
 		 * A muted line under the fields, through the host translate
 		 * (DqZaakContact "Ontvangstbevestiging").
 		 *
-		 * @spec openspec/changes/data-widget-footnote/specs/data-widget-footnote/spec.md#requirement-a-data-card-can-end-with-a-footnote
+		 * @spec openspec/specs/data-widget-footnote/spec.md#requirement-a-data-card-can-end-with-a-footnote
 		 */
 		footnote: {
 			type: String,
@@ -1078,7 +1078,7 @@ export default {
 		 * (`handling.teams`), as fields for the dotted-field helpers.
 		 *
 		 * @return {Array<{key: string}>}
-		 * @spec openspec/changes/forms-dotted-path-fields/specs/form-dialog/spec.md#requirement-a-field-can-edit-one-key-inside-an-object-property
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-can-edit-one-key-inside-an-object-property
 		 */
 		dottedFieldKeys() {
 			const keys = [...Object.keys(this.resolvedOverrides || {}), ...(Array.isArray(this.include) ? this.include : [])]
@@ -1137,7 +1137,7 @@ export default {
 		 * The keys of the fields whose options come from a source (`optionsFrom`).
 		 *
 		 * @return {string} The keys, joined, so the watcher fires only when the set changes.
-		 * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
 		 */
 		sourcedFieldKeys() {
 			return this.resolvedFields.filter((field) => isOptionsFrom(field.optionsFrom)).map((field) => field.key).join('|')
@@ -1267,7 +1267,7 @@ export default {
 		/**
 		 * CSS grid template for the container.
 		 *
-		 * @spec openspec/changes/data-widget-fixed-columns/specs/object-data-widget/spec.md#requirement-a-data-card-can-keep-its-declared-columns-in-the-board-look
+		 * @spec openspec/specs/object-data-widget/spec.md#requirement-a-data-card-can-keep-its-declared-columns-in-the-board-look
 		 */
 		gridStyle() {
 			// The board look: as many 200px columns as the card has room for,
@@ -1405,7 +1405,7 @@ export default {
 		 *
 		 * @param {object} field The resolved field.
 		 * @return {string} The badge variant, or ''.
-		 * @spec openspec/changes/data-widget-value-pill/specs/object-data-widget/spec.md#requirement-a-field-can-show-its-value-as-a-pill
+		 * @spec openspec/specs/object-data-widget/spec.md#requirement-a-field-can-show-its-value-as-a-pill
 		 */
 		pillOf(field) {
 			const pill = this.resolvedOverrides[field.key]?.pill
@@ -1548,7 +1548,7 @@ export default {
 		 * @param {object} field The field descriptor (from `fieldsFromSchema`).
 		 * @return {string} The URL, or '' when the value has none.
 		 *
-		 * @spec openspec/changes/data-widget-file-image/specs/data-widget/spec.md#requirement-an-image-field-holding-a-file-shows-the-file
+		 * @spec openspec/specs/data-widget/spec.md#requirement-an-image-field-holding-a-file-shows-the-file
 		 */
 		imageSrcOf(field) {
 			return fileHref(this.rawOf(field))
@@ -1669,7 +1669,7 @@ export default {
 		 * @param {object} field Resolved field definition.
 		 * @param {string[]} path Keys from the field's value down to this entry.
 		 * @return {string} The label.
-		 * @spec openspec/changes/data-widget-nested-objects/specs/data-widget-nested-objects/spec.md#requirement-a-nested-object-reads-as-a-list-per-key
+		 * @spec openspec/specs/data-widget-nested-objects/spec.md#requirement-a-nested-object-reads-as-a-list-per-key
 		 */
 		nestedLabel(field, path) {
 			let prop = ((this.schema && this.schema.properties) || {})[field.key]
@@ -1694,7 +1694,7 @@ export default {
 		 *
 		 * @param {unknown} v The value.
 		 * @return {string} The display string.
-		 * @spec openspec/changes/data-widget-nested-objects/specs/data-widget-nested-objects/spec.md#requirement-a-nested-object-reads-as-a-list-per-key
+		 * @spec openspec/specs/data-widget-nested-objects/spec.md#requirement-a-nested-object-reads-as-a-list-per-key
 		 */
 		stringifyNested(v) {
 			if (Array.isArray(v) && v.length && v.every((item) => item === null || typeof item !== 'object')) {
@@ -1866,7 +1866,7 @@ export default {
 		 *
 		 * @param {string|number|object} v A relation value: an id or an inlined object.
 		 * @return {string|number|null} The id, or null when an inlined object carries none.
-		 * @spec openspec/changes/data-widget-extended-relation/specs/data-widget/spec.md#requirement-an-extended-relation-shows-its-name
+		 * @spec openspec/specs/data-widget/spec.md#requirement-an-extended-relation-shows-its-name
 		 */
 		relationIdOf(v) {
 			if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
@@ -1883,7 +1883,7 @@ export default {
 		 *
 		 * @param {string|number|object} v A relation value.
 		 * @return {string|null} The name, or null.
-		 * @spec openspec/changes/data-widget-extended-relation/specs/data-widget/spec.md#requirement-an-extended-relation-shows-its-name
+		 * @spec openspec/specs/data-widget/spec.md#requirement-an-extended-relation-shows-its-name
 		 */
 		inlineRelationLabel(v) {
 			if (v === null || typeof v !== 'object' || Array.isArray(v)) {
@@ -2037,7 +2037,7 @@ export default {
 		 * each related record is shared with the other widgets on the page.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/related-record-read-once/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
 		 */
 		async resolveRelations() {
 			// Collect every unresolved (target, id) pair first, then fetch them
@@ -2092,7 +2092,7 @@ export default {
 		 *
 		 * @param {object} field Resolved field definition.
 		 * @return {boolean} True when only the form dialog can edit it.
-		 * @spec openspec/changes/data-widget-nested-objects/specs/data-widget-nested-objects/spec.md#requirement-a-structured-value-is-never-edited-inline
+		 * @spec openspec/specs/data-widget-nested-objects/spec.md#requirement-a-structured-value-is-never-edited-inline
 		 */
 		hasNoInlineEditor(field) {
 			if (STRUCTURED_WIDGETS.includes(field.widget)) {
@@ -2120,7 +2120,7 @@ export default {
 		 *
 		 * @param {object} field - Resolved field definition from resolvedFields
 		 * @return {string}
-		 * @spec openspec/changes/data-fields-as-inputs/specs/data-widget/spec.md#requirement-a-data-card-can-draw-its-values-as-inputs-with-a-hint
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-data-card-can-draw-its-values-as-inputs-with-a-hint
 		 */
 		hintFor(field) {
 			const override = this.resolvedOverrides[field.key]
@@ -2135,7 +2135,7 @@ export default {
 		 * @param {object} field - Resolved field definition from resolvedFields
 		 * @param {*} raw - The field's value
 		 * @return {string|null}
-		 * @spec openspec/changes/data-widget-empty-value-one-column/specs/data-widget/spec.md
+		 * @spec openspec/specs/data-widget/spec.md
 		 */
 		emptyValueFor(field, raw) {
 			const override = this.resolvedOverrides[field.key]
@@ -2170,7 +2170,7 @@ export default {
 		 * Check if a field is editable.
 		 *
 		 * @param {object} field - Resolved field definition from resolvedFields
-		 * @spec openspec/changes/data-widget-nested-objects/specs/data-widget-nested-objects/spec.md#requirement-a-structured-value-is-never-edited-inline
+		 * @spec openspec/specs/data-widget-nested-objects/spec.md#requirement-a-structured-value-is-never-edited-inline
 		 */
 		isEditable(field) {
 			if (!this.editable) {
@@ -2344,7 +2344,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {boolean}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		hasTagPills(field) {
 			const override = this.resolvedOverrides[field.key]
@@ -2356,7 +2356,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {Array<string>}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		tagsOf(field) {
 			const value = field.key in this.dirtyFields ? this.dirtyFields[field.key] : this.fieldValues[field.key]
@@ -2368,7 +2368,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {string}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		tagAddLabel(field) {
 			const override = this.resolvedOverrides[field.key]
@@ -2383,7 +2383,7 @@ export default {
 		 * @param {object} field The field.
 		 * @param {string} tag The tag to remove.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		async removeTag(field, tag) {
 			const next = this.tagsOf(field).filter((entry) => entry !== tag)
@@ -2546,7 +2546,7 @@ export default {
 		 * gives none, and the picker falls back to the schema's enum.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
 		 */
 		async loadSourcedOptions() {
 			const fields = this.resolvedFields.filter((field) => isOptionsFrom(field.optionsFrom) && !(field.key in this.sourcedOptions))
@@ -2569,7 +2569,7 @@ export default {
 		 * @param {object} field The resolved field.
 		 * @param {unknown} raw The stored value.
 		 * @return {{id: (string|number), label: string}|null}
-		 * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
 		 */
 		sourcedOptionFor(field, raw) {
 			const options = this.sourcedOptions[field.key]
@@ -2605,7 +2605,7 @@ export default {
 		 * Whether a field picks a Nextcloud group (widget `group` or
 		 * `group-multiselect`, from `referenceType: nextcloud-group`).
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {boolean}
 		 */
@@ -2617,7 +2617,7 @@ export default {
 		 * Whether a field picks a Nextcloud user (widget `user` or
 		 * `user-multiselect`, from `referenceType: nextcloud-user`).
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {boolean}
 		 */
@@ -2628,7 +2628,7 @@ export default {
 		/**
 		 * Whether a field picks a group or a user.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {boolean}
 		 */
@@ -2639,7 +2639,7 @@ export default {
 		/**
 		 * Whether a group or user field holds a list.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {boolean}
 		 */
@@ -2650,7 +2650,7 @@ export default {
 		/**
 		 * The group ids a group field holds, for the display mode.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {string[]}
 		 */
@@ -2688,7 +2688,7 @@ export default {
 		/**
 		 * The display name of a group id or uid, falling back to the id.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @param {string} id The group id or uid.
 		 * @return {string}
@@ -2704,7 +2704,7 @@ export default {
 		 * Search Nextcloud groups or users for a picker. Fails soft (the
 		 * helpers return `[]`), so the picker stays usable with what it has.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @param {string} query The search term.
 		 * @return {Promise<void>}
@@ -2735,7 +2735,7 @@ export default {
 		 * Look up the display names of the value a group or user field holds,
 		 * so the open editor shows names rather than ids.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @param {unknown} value The held value (an id or a list of ids).
 		 * @return {Promise<void>}
@@ -2763,7 +2763,7 @@ export default {
 		/**
 		 * The selected option(s) of a group or user picker.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {object|object[]|null}
 		 */
@@ -2784,7 +2784,7 @@ export default {
 		/**
 		 * Store a group or user choice as the id (or list of ids).
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @param {object|object[]|null} selected The chosen option(s).
 		 */

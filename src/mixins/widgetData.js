@@ -14,7 +14,7 @@
  * the mixin emits `data` with that summary whenever it changes, including the
  * first time it is known.
  *
- * @spec openspec/changes/widget-data-event/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
+ * @spec openspec/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
  */
 export default {
 	emits: ['data'],
@@ -49,7 +49,7 @@ export default {
  *
  * @param {Array<number|object>|undefined} series The series.
  * @return {number|null} The total, or null for no series.
- * @spec openspec/changes/widget-data-event/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
+ * @spec openspec/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
  */
 export function seriesTotal(series) {
 	if (!Array.isArray(series) || series.length === 0) {

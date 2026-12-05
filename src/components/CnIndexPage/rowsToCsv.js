@@ -6,7 +6,7 @@
  * its label. Used by an index page whose rows come from a named or endpoint
  * source, which has no server export of its own.
  *
- * @spec openspec/changes/index-named-source-export/specs/index-named-source-export/spec.md#requirement-a-named-source-list-downloads-its-rows
+ * @spec openspec/specs/index-named-source-export/spec.md#requirement-a-named-source-list-downloads-its-rows
  */
 
 /**

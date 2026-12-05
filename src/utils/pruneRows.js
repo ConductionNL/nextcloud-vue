@@ -8,7 +8,7 @@
  * with `invalid: true`, when it misses a key the row schema requires.
  *
  * @module utils/pruneRows
- * @spec openspec/changes/sub-objects-editor/specs/form-dialog/spec.md#requirement-rows-are-tidied-before-they-are-saved
+ * @spec openspec/specs/form-dialog/spec.md#requirement-rows-are-tidied-before-they-are-saved
  */
 
 const isBlank = (value) => value === undefined || value === null || (typeof value === 'string' && value.trim() === '')

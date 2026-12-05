@@ -7,7 +7,7 @@
  * the 4px ink edge kept as DqNieuweZaakDubbel draws it (PqGesprekNieuwContact
  * "Geen contact gevonden bij ..."). Read from the stylesheet.
  *
- * @spec openspec/changes/board-dialog-warning-note/specs/board-dialog-warning-note/spec.md#requirement-a-board-dialogs-warning-note-takes-the-status-warning-look
+ * @spec openspec/specs/board-dialog-warning-note/spec.md#requirement-a-board-dialogs-warning-note-takes-the-status-warning-look
  */
 const fs = require('fs')
 const path = require('path')

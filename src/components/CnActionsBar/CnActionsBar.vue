@@ -763,7 +763,7 @@ export default {
 		 * active filters). Empty follows the `cnLook` the app provides.
 		 *
 		 * @type {('' | 'board' | 'nextcloud')}
-		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-toolbar-sits-on-the-ground-in-two-rows
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-toolbar-sits-on-the-ground-in-two-rows
 		 */
 		layout: {
 			type: String,
@@ -801,7 +801,7 @@ export default {
 		 * listed under More views. Null keeps the fixed order.
 		 *
 		 * @type {Array<string>|null}
-		 * @spec openspec/changes/view-switch-order-and-more/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
 		 */
 		viewSwitch: {
 			type: Array,
@@ -816,7 +816,7 @@ export default {
 		 * place stays a button. Ignored without the board look.
 		 *
 		 * @type {{[mode: string]: {href: string, to?: (object|string)}}}
-		 * @spec openspec/changes/screens-view-switch-links/specs/view-switch/spec.md#requirement-a-view-switch-segment-can-open-another-page
+		 * @spec openspec/specs/view-switch/spec.md#requirement-a-view-switch-segment-can-open-another-page
 		 */
 		viewModeLinks: {
 			type: Object,
@@ -1009,7 +1009,7 @@ export default {
 		 * draws with this label and icon (a CnIcon name; empty draws a grid).
 		 *
 		 * @type {Array<{mode: string, label: string, icon?: string}>}
-		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+		 * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customViewSegments: {
 			type: Array,
@@ -1174,7 +1174,7 @@ export default {
 		 * is not. `false` drops it, for a page whose title line already says
 		 * how many there are. True by default.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
 		 */
 		showCount: {
 			type: Boolean,
@@ -1187,7 +1187,7 @@ export default {
 		 * offers its actions as buttons elsewhere (CnIndexPage
 		 * `headerButtons`). True by default.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
 		 */
 		showActionsMenu: {
 			type: Boolean,
@@ -1288,7 +1288,7 @@ export default {
 		/**
 		 * Whether the search field sits on the board's row 1.
 		 *
-		 * @spec openspec/changes/index-search-on-toolbar/specs/index-page/spec.md#requirement-the-search-field-can-sit-on-the-toolbar-row
+		 * @spec openspec/changes/archive/2026-12-05-index-search-on-toolbar/specs/index-page/spec.md#requirement-the-search-field-can-sit-on-the-toolbar-row
 		 * @return {boolean}
 		 */
 		searchInToolbar() {
@@ -1335,7 +1335,7 @@ export default {
 		/**
 		 * The bulk actions drawn as buttons: every one without `menu: true`.
 		 *
-		 * @spec openspec/changes/bulk-actions-more-menu/specs/bulk-actions-more-menu/spec.md#requirement-a-bulk-action-can-sit-under-more
+		 * @spec openspec/specs/bulk-actions-more-menu/spec.md#requirement-a-bulk-action-can-sit-under-more
 		 * @return {Array<object>}
 		 */
 		inlineBulkActions() {
@@ -1345,7 +1345,7 @@ export default {
 		/**
 		 * The bulk actions gathered under the selection's More menu (`menu: true`).
 		 *
-		 * @spec openspec/changes/bulk-actions-more-menu/specs/bulk-actions-more-menu/spec.md#requirement-a-bulk-action-can-sit-under-more
+		 * @spec openspec/specs/bulk-actions-more-menu/spec.md#requirement-a-bulk-action-can-sit-under-more
 		 * @return {Array<object>}
 		 */
 		menuBulkActions() {
@@ -1497,7 +1497,7 @@ export default {
 		 * The segment definitions of the page's own views, by mode.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+		 * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customSegmentDefs() {
 			const defs = {}
@@ -1523,7 +1523,7 @@ export default {
 		 * name, listed under More views after the segments.
 		 *
 		 * @return {Array<{mode: string, label: string, icon: string, fallback: object}>}
-		 * @spec openspec/changes/view-switch-order-and-more/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
 		 */
 		viewOverflow() {
 			const named = this.namedViewSwitch
@@ -1612,7 +1612,7 @@ export default {
 		 * Open a view chosen under More views.
 		 *
 		 * @param {string} mode The view.
-		 * @spec openspec/changes/view-switch-order-and-more/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
 		 */
 		onViewOverflowPick(mode) {
 			this.$emit('view-mode-change', mode)

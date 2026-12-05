@@ -8,7 +8,10 @@
   CnResourceSelect carries an inputLabel.
 -->
 <template>
-	<NcDialog size="small" :name="title" @closing="$emit('close')">
+	<CnDialog defaultWidth="confirm"
+		size="small"
+		:name="title"
+		@closing="$emit('close')">
 		<div class="cn-relation-link" data-testid="cn-relation-link-modal">
 			<CnResourceSelect
 				:register="register"
@@ -24,22 +27,23 @@
 		</div>
 
 		<template #actions>
-			<NcButton @click="$emit('close')">
+			<NcButton data-cn-dialog-cancel @click="$emit('close')">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton variant="primary" :disabled="!selectedId || saving" @click="onConfirm">
 				<template v-if="saving" #icon>
-					<NcLoadingIcon :size="18" />
+					<NcLoadingIcon :size="18" :name="t('nextcloud-vue', 'Loading …')" />
 				</template>
 				{{ t('nextcloud-vue', 'Link') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcLoadingIcon } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnResourceSelect from '../components/CnResourceSelect/CnResourceSelect.vue'
 import { useObjectStore } from '../store/index.js'
 
@@ -57,7 +61,7 @@ import { useObjectStore } from '../store/index.js'
 export default {
 	name: 'CnRelationLinkModal',
 
-	components: { NcDialog, NcButton, NcLoadingIcon, CnResourceSelect },
+	components: { CnDialog, NcButton, NcLoadingIcon, CnResourceSelect },
 
 	props: {
 		/** Modal heading. */

@@ -7,7 +7,7 @@
  * request. The second channel is `sidebarState.onFilterChange`, which these
  * assertions watch.
  *
- * @spec openspec/changes/dq-abstract-forms/specs/related-field-filters/spec.md
+ * @spec openspec/specs/related-field-filters/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

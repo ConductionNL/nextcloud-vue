@@ -7,7 +7,7 @@
  * picked the type, one Content and one Appearance section, an optional
  * Preview, Cancel / Save, in the CnDialog shell (close button on the title line).
  *
- * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+ * @spec openspec/specs/widget-config-dialog-board/spec.md
  */
 
 import { mount } from '@vue/test-utils'

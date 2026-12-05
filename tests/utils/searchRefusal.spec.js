@@ -4,7 +4,7 @@
  *
  * readSearchRefusal and the position parseResponseError now carries.
  *
- * @spec openspec/changes/index-search-refusal/specs/index-search-refusal/spec.md#requirement-a-refused-search-is-said-where-it-was-typed
+ * @spec openspec/specs/index-search-refusal/spec.md#requirement-a-refused-search-is-said-where-it-was-typed
  */
 import { parseResponseError } from '../../src/utils/errors.js'
 import { readSearchRefusal } from '../../src/utils/searchRefusal.js'

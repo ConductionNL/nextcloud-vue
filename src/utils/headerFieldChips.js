@@ -5,7 +5,7 @@
  * Pure helpers for the detail-page header field chips
  * (manifest `config.headerFields`).
  *
- * @spec openspec/changes/detail-header-field-chips/specs/detail-page-header/spec.md
+ * @spec openspec/specs/detail-page-header/spec.md
  */
 
 /** The renderers a header chip can use. */

@@ -7,7 +7,7 @@
  * axios with `_limit: 1` and the filter's tokens resolved, written under
  * the entry's id so the index page's whole-schema total is untouched.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
  */
 import { mount } from '@vue/test-utils'
 

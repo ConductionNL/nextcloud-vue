@@ -145,7 +145,7 @@ const PILL_VARIANTS = ['changed', 'cancelled', 'substitute', 'info']
  *   @item-click="openLesson" />
  * ```
  *
- * @spec openspec/changes/week-grid/specs/week-grid/spec.md#requirement-a-week-grid-draws-days-as-columns-and-slots-as-rows
+ * @spec openspec/specs/week-grid/spec.md#requirement-a-week-grid-draws-days-as-columns-and-slots-as-rows
  */
 export default {
 	name: 'CnWeekGrid',
@@ -267,7 +267,7 @@ export default {
 		/**
 		 * The Monday the grid starts on.
 		 *
-		 * @spec openspec/changes/week-grid/specs/week-grid/spec.md#requirement-a-week-grid-draws-days-as-columns-and-slots-as-rows
+		 * @spec openspec/specs/week-grid/spec.md#requirement-a-week-grid-draws-days-as-columns-and-slots-as-rows
 		 * @return {Date}
 		 */
 		monday() {
@@ -286,7 +286,7 @@ export default {
 		/**
 		 * The day columns, Monday first.
 		 *
-		 * @spec openspec/changes/week-grid/specs/week-grid/spec.md#requirement-a-week-grid-draws-days-as-columns-and-slots-as-rows
+		 * @spec openspec/specs/week-grid/spec.md#requirement-a-week-grid-draws-days-as-columns-and-slots-as-rows
 		 * @return {Array<{key: string, label: string, today: boolean}>}
 		 */
 		dayColumns() {
@@ -305,7 +305,7 @@ export default {
 		/**
 		 * The rows with one cell per day, each holding the entries of that day and slot.
 		 *
-		 * @spec openspec/changes/week-grid/specs/week-grid/spec.md#requirement-a-week-grid-draws-days-as-columns-and-slots-as-rows
+		 * @spec openspec/specs/week-grid/spec.md#requirement-a-week-grid-draws-days-as-columns-and-slots-as-rows
 		 * @return {Array<{key: string, label: string, time: string, cells: Array<object>}>}
 		 */
 		gridRows() {
@@ -383,7 +383,7 @@ export default {
 		 * Ask for another week: -1 the previous, 1 the next, 0 the week of `now`.
 		 *
 		 * @param {number} step The number of weeks to move, or 0 for the current week.
-		 * @spec openspec/changes/week-grid/specs/week-grid/spec.md#requirement-the-week-grid-navigates-by-week
+		 * @spec openspec/specs/week-grid/spec.md#requirement-the-week-grid-navigates-by-week
 		 */
 		moveWeek(step) {
 			const base = step === 0 ? mondayOf(this.reference) : this.monday

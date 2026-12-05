@@ -5,7 +5,7 @@
  * useFileComments — read, add and delete Nextcloud file comments through the
  * comments DAV endpoint (the calls the Files sidebar's comments tab makes).
  *
- * @spec openspec/changes/notes-on-a-file/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-notes-on-a-file/tasks.md#task-1
  */
 import { unref } from 'vue'
 import { discardResponseBody } from '../utils/discardResponseBody.js'

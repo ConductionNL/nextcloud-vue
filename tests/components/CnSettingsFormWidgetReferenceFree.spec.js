@@ -5,7 +5,7 @@
  * A settings-form `reference` field with `free: true` also takes a typed value
  * (a URL) besides picking an object, so portaliq's logo can still be any URL.
  *
- * @spec openspec/changes/screens-settings-form-reference-free-value/specs/settings-form/spec.md#requirement-a-reference-field-can-also-take-a-typed-value
+ * @spec openspec/specs/settings-form/spec.md#requirement-a-reference-field-can-also-take-a-typed-value
  */
 var mockGet = jest.fn()
 var mockPatch = jest.fn()

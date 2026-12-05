@@ -7,7 +7,7 @@
  * the current route, and choosing another pushes it. Without the key, or
  * without a router, nothing renders there.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
  */
 import { mount } from '@vue/test-utils'
 import CnHeaderWidget from '../../src/components/CnHeaderWidget/CnHeaderWidget.vue'

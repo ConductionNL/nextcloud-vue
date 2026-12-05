@@ -7,7 +7,7 @@
  * Nextcloud's 1.5 leading and the card stood 9px taller. Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-card-sub-and-due-leading/specs/board-card-sub-and-due-leading/spec.md#requirement-a-kanban-cards-number-line-and-footer-read-at-normal-leading
+ * @spec openspec/specs/board-card-sub-and-due-leading/spec.md#requirement-a-kanban-cards-number-line-and-footer-read-at-normal-leading
  */
 const fs = require('fs')
 const path = require('path')

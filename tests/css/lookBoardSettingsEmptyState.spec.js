@@ -5,7 +5,7 @@
  * In the board look an empty state on a settings card is the board's 104px.
  * Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/board-settings-empty-state/specs/board-settings-empty-state/spec.md
+ * @spec openspec/specs/board-settings-empty-state/spec.md
  */
 const fs = require('fs')
 const path = require('path')

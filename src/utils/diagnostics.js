@@ -13,7 +13,7 @@
  * memory.
  *
  * @module utils/diagnostics
- * @spec openspec/changes/app-diagnostics-channel/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-app-diagnostics-channel/tasks.md#task-1
  */
 
 const listeners = new Set()

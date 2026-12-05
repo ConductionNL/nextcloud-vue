@@ -26,7 +26,7 @@
   the key otherwise, keeping the persisted config minimal.
 -->
 <template>
-	<NcDialog size="normal" :name="t('nextcloud-vue', 'Page configuration')" @closing="$emit('close')">
+	<CnDialog size="normal" :name="t('nextcloud-vue', 'Page configuration')" @closing="$emit('close')">
 		<div class="cn-page-config">
 			<div class="cn-page-config__tabs">
 				<NcButton v-for="tab in tabs"
@@ -554,12 +554,13 @@
 				{{ saving ? t('nextcloud-vue', 'Saving…') : t('nextcloud-vue', 'Done') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
 import manifestModalDoneMixin from '../mixins/manifestModalDoneMixin.js'
 
@@ -657,7 +658,7 @@ const JSON_FIELDS = [
 export default {
 	name: 'CnPageConfigModal',
 
-	components: { NcDialog, NcButton, NcTextField, NcSelect, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, CnIconBrowser },
+	components: { CnDialog, NcButton, NcTextField, NcSelect, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, CnIconBrowser },
 
 	mixins: [manifestModalDoneMixin],
 
@@ -1407,9 +1408,8 @@ export default {
 	flex-direction: column;
 	gap: 20px;
 	min-height: 220px;
-	max-height: 55vh;
-	overflow-y: auto;
-	/* room so the scrollbar + each field's floating notch-label don't clip */
+	/* No own scroll area: the dialog body is the one scroll (dialog-shell
+	   REQ-DG-024). The padding keeps each field's floating notch-label clear. */
 	padding: 4px 4px 0;
 }
 

@@ -126,7 +126,7 @@ export default {
 	},
 
 	/**
-	 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+	 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 	 */
 	provide() {
 		// A card inside this one does not draw the widget's header actions again.
@@ -230,7 +230,7 @@ export default {
 		 * The notices this card draws: its own, then the detail host's.
 		 *
 		 * @return {{list: Array<object>, object: object|null, objectId: string|number}} The notices and their record.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		cardNotices() {
 			const provided = this.cnWidgetNotices
@@ -244,7 +244,7 @@ export default {
 		 * The collapse button's name for the state it would change to.
 		 *
 		 * @return {string} "Expand" or "Collapse", translated.
-		 * @spec openspec/changes/detail-card-leading-chevron/specs/detail-card/spec.md#requirement-a-collapsible-card-can-lead-with-its-chevron
+		 * @spec openspec/specs/detail-card/spec.md#requirement-a-collapsible-card-can-lead-with-its-chevron
 		 */
 		collapseLabel() {
 			return this.isCollapsed ? t('nextcloud-vue', 'Expand') : t('nextcloud-vue', 'Collapse')
@@ -254,7 +254,7 @@ export default {
 		 * The provided header actions, unwrapped.
 		 *
 		 * @return {Array<object>} The buttons, or none.
-		 * @spec openspec/changes/widget-header-actions/specs/widget-header-actions/spec.md#requirement-the-card-that-titles-a-widget-draws-its-header-actions
+		 * @spec openspec/specs/widget-header-actions/spec.md#requirement-the-card-that-titles-a-widget-draws-its-header-actions
 		 */
 		declaredHeaderActions() {
 			const provided = this.cnWidgetHeaderActions
@@ -274,7 +274,7 @@ export default {
 		 * A notice was closed: tell the host and the parent.
 		 *
 		 * @param {object} notice The closed notice.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		onNoticeDismiss(notice) {
 			const provided = this.cnWidgetNotices

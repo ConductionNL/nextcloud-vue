@@ -11,7 +11,7 @@
  * steps, "Received, Check, Decision"), null when there is none.
  *
  * @module utils/rowAggregate
- * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
  */
 
 import axios from '@nextcloud/axios'
@@ -40,7 +40,7 @@ export const LIST_AGGREGATE_LIMIT = 500
  * @param {object} agg The declaration `{ field, sort?, separator? }`.
  * @param {Array<object>} objects The related objects.
  * @return {string|null} The line, or null when there is nothing to show.
- * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
+ * @spec openspec/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
  */
 export function listLine(agg, objects) {
 	const sorted = [...(Array.isArray(objects) ? objects : [])]
@@ -90,7 +90,7 @@ function listParams(agg, filter) {
  * @param {Array<object>} rows The rows.
  * @param {(row: object, path: string) => unknown} readValue How a path is read off a row.
  * @return {Promise<Array<{value: string|null}|{error: unknown}>>} One outcome per row, in order.
- * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
+ * @spec openspec/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
  */
 async function fetchRowLists(agg, rows, readValue) {
 	const url = generateUrl(`/apps/openregister/api/objects/${agg.register}/${agg.schema}`)
@@ -217,7 +217,7 @@ function holdsToken(filter) {
  * @param {Array<object>} rows The rows.
  * @param {Function} [readValue] How a path is read off a row.
  * @return {Promise<Array<{value: unknown}|{error: unknown}>>} One outcome per row, in order.
- * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
  */
 export async function fetchRowAggregates(agg, rows, readValue = readPath) {
 	const list = Array.isArray(rows) ? rows : []

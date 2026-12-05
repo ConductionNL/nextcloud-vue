@@ -118,6 +118,83 @@ All new widget components (CnKpiWidget, CnInfoWidget, CnTableWidget, CnChartWidg
 
 ---
 
+### Requirement: A notepad widget is typed into in place
+
+The widget registry SHALL carry a `notepad` type whose card is editable
+in view mode. Text SHALL be saved after the reader stops typing and on
+blur, a "Saved" message SHALL confirm a successful write, and a failed
+write SHALL keep the text and say it was not saved. When the card is not
+focused its markdown SHALL render.
+
+#### Scenario: A clerk notes a phone number
+
+- GIVEN a start page with a notepad card
+- WHEN the clerk clicks in the card, types "Terugbellen mevrouw Jansen 06 12345678" and clicks elsewhere
+- THEN the card says Saved
+- AND after a reload the line is still there
+
+#### Scenario: A failed save keeps the text
+
+- GIVEN the preferences endpoint answers 500
+- WHEN the clerk types a line
+- THEN the line stays in the card and the card says it was not saved
+
+### Requirement: A note belongs to the person who wrote it
+
+The notepad text SHALL be stored in the reader's user preferences under a
+key naming the dashboard and the widget, and SHALL NOT be stored in the
+dashboard layout. Two readers of the same dashboard SHALL each see only
+their own note in the same card.
+
+#### Scenario: Two colleagues, one team dashboard
+
+- GIVEN a team dashboard with one notepad card
+- WHEN Anna writes "Offerte nakijken" and Bram opens the dashboard
+- THEN Bram's card is empty
+- AND Anna's card shows her line
+
+### Requirement: A user may add a notepad to their own dashboard
+
+The `notepad` type SHALL declare `userAddable: true`, so a user can add
+it from the add-widget list without naming a register or a schema.
+
+#### Scenario: Adding a notepad
+
+- GIVEN a dashboard with `userLayout` enabled
+- WHEN the reader opens Add widget
+- THEN Notepad is offered and adding it needs no configuration
+
+### Requirement: CnWidgetGrid supports an edit-aware draggable body mode
+
+`CnWidgetGrid` SHALL accept an `editable` boolean prop (default `false`). When `editable` is `false` it MUST render the existing CSS grid unchanged, preserving all current behaviour. When `editable` is `true` for the `body` slot, it SHALL mount a GridStack-backed draggable/resizable grid (the same engine used by `CnDashboardGrid`) configured with a column count equal to `resolveSlotColumns(slotName, cnSlotColumns, columns)`, and exactly one layout engine (CSS grid OR GridStack) SHALL be live at a time. The CSS-grid and GridStack render paths MUST be mutually exclusive (`v-if`/`v-else`) so the two layout systems never run simultaneously.
+
+> @e2e exclude grid edit mode — covered by jest mount tests; drag e2e lands in a consuming app's suite
+
+#### Scenario: Default render path is unchanged when not editable
+- **WHEN** `CnWidgetGrid` is rendered with `editable` defaulting to `false`
+- **THEN** it SHALL render the existing CSS grid
+- **AND** no GridStack instance SHALL be created
+
+#### Scenario: Editable body slot mounts GridStack with resolved columns
+- **WHEN** `CnWidgetGrid` renders the `body` slot with `editable` set to `true`
+- **THEN** it SHALL mount a GridStack instance with column count equal to `resolveSlotColumns(slotName, cnSlotColumns, columns)`
+- **AND** the CSS-grid render path SHALL NOT also be present
+
+### Requirement: Drag and resize write geometry back to the working widget entries
+
+When `editable` is `true`, dragging or resizing a widget SHALL write the new `gridX`, `gridY`, `gridWidth`, and `gridHeight` values back into the corresponding widget entry of the editor's working copy, matching the entry by `widget.id` when present and falling back to array index for id-less entries. The written geometry MUST respect the resolved column count so a widget cannot be positioned beyond `resolveSlotColumns(...)`.
+
+> @e2e exclude grid geometry write-back — unit-tested via jest with a GridStack change event
+
+#### Scenario: Resizing a widget updates the working entry by id
+- **WHEN** a widget with `id` `"revenue-kpi"` is resized in editable mode
+- **THEN** the matching `working` body widget entry's `gridWidth`/`gridHeight` SHALL be updated to the new size
+- **AND** the change SHALL be matched by `widget.id`, not by array position
+
+#### Scenario: Geometry stays within the resolved column bound
+- **WHEN** a widget is dragged in a `body` slot whose resolved column count is `8`
+- **THEN** the written `gridX + gridWidth` SHALL NOT exceed `8`
+
 ## Implementation Reality Notes (Added 2026-03-16)
 
 ### Current Behavior: How dashboards render today

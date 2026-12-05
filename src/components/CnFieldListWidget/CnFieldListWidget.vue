@@ -732,7 +732,7 @@ export default {
 		/**
 		 * The line above the rows, filled from the object.
 		 *
-		 * @spec openspec/changes/field-list-links-lead-after-save/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
 		 * @return {string}
 		 */
 		lead() {
@@ -860,7 +860,7 @@ export default {
 		 * string part a literal and an object part a value off the entry
 		 * (`{ path, map? }`), the filled parts joined with ", " ("E-mail, privé").
 		 *
-		 * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-draws-its-entries-as-label-and-value-pairs
+		 * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-draws-its-entries-as-label-and-value-pairs
 		 * @param {object} entry The entry.
 		 * @param {string|Array|undefined} label The `row.label` config.
 		 * @return {string}
@@ -890,7 +890,7 @@ export default {
 		 * The plain field `mirror` keeps in step with the list: the `path` of the
 		 * entry flagged `prefer`, else of the first entry, else ''.
 		 *
-		 * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-keeps-a-plain-field-in-step-with-its-preferred-entry
+		 * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-keeps-a-plain-field-in-step-with-its-preferred-entry
 		 * @param {Array} list The list about to be saved.
 		 * @return {object} `{ [mirror.field]: value }`, or `{}` without a mirror.
 		 */
@@ -1102,7 +1102,7 @@ export default {
 		 * @param {string|Array<string>} templates The template or templates, in order.
 		 * @param {object} entry The entry.
 		 * @return {string}
-		 * @spec openspec/changes/organisation-page-template/specs/field-list/spec.md#requirement-a-table-column-can-be-a-template
+		 * @spec openspec/specs/field-list/spec.md
 		 */
 		fillFirst(templates, entry) {
 			for (const template of (Array.isArray(templates) ? templates : [templates])) {
@@ -1318,7 +1318,7 @@ export default {
 		 * Call `afterSave` once a save went through. A failure leaves the save
 		 * standing and shows `failureText`.
 		 *
-		 * @spec openspec/changes/field-list-links-lead-after-save/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
 		 * @param {object} axios The HTTP client.
 		 * @return {Promise<void>}
 		 */
@@ -1406,7 +1406,7 @@ export default {
 		 * @param {Array<object>} list The list to save.
 		 * @param {number} index The entry just added or edited.
 		 * @return {Array<object>} The list.
-		 * @spec openspec/changes/field-list-edit/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
 		 */
 		withExclusive(list, index) {
 			const flags = Array.isArray(this.content.add?.exclusive) ? this.content.add.exclusive : []
@@ -1433,7 +1433,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {void}
-		 * @spec openspec/changes/field-list-edit/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
 		 */
 		startEdit(row) {
 			const draft = {}
@@ -1461,7 +1461,7 @@ export default {
 		 * first add field itself (a list of strings such as `enumValues`).
 		 *
 		 * @return {object|string} The entry.
-		 * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md#requirement-a-field-list-adds-plain-values
+		 * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-field-list-adds-plain-values
 		 */
 		newEntry() {
 			const add = this.content.add || {}

@@ -19,24 +19,34 @@
 ### Task 1.3: One scroll area
 - **spec_ref**: `#requirement-req-dg-024-the-body-is-the-dialogs-one-scroll-area`
 - **files**: `src/css/dialog.css`, the library's dialog styles, `tests/css/dialogShellScroll.spec.js` (new)
-- [ ] Column layout, body `overflow-y: auto`, height capped at viewport minus 32 px; remove `max-height` and `overflow` from content inside dialog bodies, except fixed-height lists named in a comment
+- [x] Column layout, body `overflow-y: auto`, height capped at viewport minus 32 px; remove `max-height` and `overflow` from content inside dialog bodies, except fixed-height lists named in a comment
+  - 5 Dec (or-11): `src/css/dialog.css` shell rules (container capped at 100dvh - 32px in the Nextcloud look, the board look keeps its top-offset cap; container `overflow: hidden`; body `overflow-y: auto`; footer `flex: none`). CnPageConfigModal's section lost its 55vh scroll; the mass delete/copy lists and CnUserSettingsDialog carry `@dialog-shell fixed-height list`. `tests/css/dialogShellScroll.spec.js`.
 
 ### Task 1.4: Footer and danger variant
 - **spec_ref**: `#requirement-req-dg-025-the-footer-cancel-then-the-primary-action-right-aligned`, `#requirement-req-dg-026-the-danger-variant-for-destructive-confirms`
 - **files**: `src/components/CnDialog/CnDialog.vue`, `src/components/CnDialogActions/CnDialogActions.vue`, `src/dialogs/CnConfirmDialog.vue`, `src/components/CnDeleteDialog/CnDeleteDialog.vue`, `src/components/CnMassActionDialog/CnMassActionDialog.vue`, `src/dialogs/CnFilesWidgetDeleteDialog.vue`
-- [ ] `CnDialogActions` as the default footer; tertiary actions at the start
+- [x] `CnDialogActions` as the default footer; tertiary actions at the start
+  - 5 Dec (or-11): the built-in footer already draws CnDialogActions' order (Cancel, then the primary with its named loading icon); with built-in buttons the `actions` slot now goes into `.cn-dialog__tertiary` (`margin-inline-end: auto`), at the start of the footer.
 - [x] `variant` (`default`, `danger`, `error` read as `danger`); initial focus on Cancel for `danger`
-- [ ] Unit tests: order, loading, danger fill class, initial focus
+- [x] Unit tests: order, loading, danger fill class, initial focus
+  - 5 Dec (or-11): `tests/components/CnDialogShell.spec.js` (tertiary block, Cancel then primary, danger -> error fill + `cn-dialog--danger` + Cancel marked `data-cn-dialog-cancel`, restore keeps the default fill; loading case already there). 9 of the new assertions fail on development without this change.
 
 ## 2. Library dialogs onto the shell (design D4)
 
-- [ ] 2.1 CnConfirmDialog and CnWriteConfirmDialog
-- [ ] 2.2 CnAddWidgetModal, CnWidgetStyleEditorModal, CnWidgetVisibilityRulesModal, CnPageConfigModal (the ones launchpad opens)
-- [ ] 2.3 The nine `CnEdit*Modal`
-- [ ] 2.4 The six flow dialogs and CnRunNodeDialog
-- [ ] 2.5 CnJourneyDialog, CnObjectMetadataModal, CnTaskFormDialog, CnTaskDelegateDialog, CnAiHistoryDialog, CnRelationLinkModal, CnReplaceValuesDialog, CnSmartPasteDialog
-- [ ] 2.6 The integration pickers and create dialogs (`Cn*Picker`, `Cn*Create`, `CnFormPicker`, `CnFormCreate`)
-- [ ] 2.7 `tests/build/dialogShellAdoption.spec.js`: no `NcDialog` or `NcModal` outside `CnDialog` and the three exemptions
+- [x] 2.1 CnConfirmDialog and CnWriteConfirmDialog
+  - 5 Dec (or-11): CnConfirmDialog was already on CnDialog; CnWriteConfirmDialog moved from NcDialog onto CnDialog (confirm width, `error`/`danger` -> danger variant, focus on Cancel). `tests/components/CnWriteConfirmDialogShell.spec.js`.
+- [x] 2.2 CnAddWidgetModal, CnWidgetStyleEditorModal, CnWidgetVisibilityRulesModal, CnPageConfigModal (the ones launchpad opens)
+  - 5 Dec (or-11): CnAddWidgetModal was already on CnDialog; the other three moved from NcDialog onto CnDialog. Style editor footer: Delete and Reset (tertiary) at the start, then Cancel (secondary, `data-cn-dialog-cancel`), then Save; visibility rules: Cancel secondary, then Save. `tests/dialogs/dialogShellLaunchpadDialogs.spec.js` (5 of 6 fail on development).
+- [x] 2.3 The nine `CnEdit*Modal`
+  - 5 Dec (or-11): all nine moved from NcDialog onto CnDialog; the "Add …" button of seven is a tertiary action at the start of the footer, Done stays the primary at the end, its loading icon is named "Loading …"; CnEditDataModal ends in one Close. `tests/dialogs/dialogShellEditModals.spec.js` (the old CnEditMenuModal fails 3 of its assertions).
+- [x] 2.4 The six flow dialogs and CnRunNodeDialog
+  - 5 Dec (or-11): CnFlowEdgeEditModal (confirm width), CnFlowNodeEditModal, CnFlowPublishDialog, CnFlowSettingsModal, CnFlowStepPickerModal (browse width) and CnRunNodeDialog moved from NcDialog onto CnDialog; Remove connection / Remove step are tertiary at the start of the footer, Cancel carries `data-cn-dialog-cancel`, loading icons named. CnFlowEditModal (size full, deprecated) is a full-screen editor and carries `@dialog-shell exclude`; its discard confirm is a danger CnDialog. `tests/dialogs/dialogShellFlowDialogs.spec.js` (12 of 16 fail on development).
+- [x] 2.5 CnJourneyDialog, CnObjectMetadataModal, CnTaskFormDialog, CnTaskDelegateDialog, CnAiHistoryDialog, CnRelationLinkModal, CnReplaceValuesDialog, CnSmartPasteDialog
+  - 5 Dec (or-11): all eight moved from NcDialog onto CnDialog (small -> confirm width, large -> browse width; `open` / `update:open` still fall through to NcDialog); Cancel marked `data-cn-dialog-cancel`, loading icons named. `tests/dialogs/dialogShellMiscDialogs.spec.js` (15 of 21 fail on development); CnTaskFormDialog.spec stubs CnDialog as it stubbed NcDialog.
+- [x] 2.6 The integration pickers and create dialogs (`Cn*Picker`, `Cn*Create`, `CnFormPicker`, `CnFormCreate`)
+  - 5 Dec (or-11): all 33 (31 `Cn*Picker` / `Cn*Create` components plus CnFormPicker and CnFormCreate) moved from NcDialog onto CnDialog (small -> confirm, large -> browse width); Cancel marked `data-cn-dialog-cancel` in 27, loading icons named. 238 suites / 1942 tests green.
+- [x] 2.7 `tests/build/dialogShellAdoption.spec.js`: no `NcDialog` or `NcModal` outside `CnDialog` and the three exemptions
+  - 5 Dec (or-11): scans every `Cn*Dialog`, `Cn*Modal`, `Cn*Picker` and `Cn*Create` under `src/`: none mounts NcDialog/NcModal except CnDialog, CnCommandPalette, CnFilePreview, CnWalkthrough and files with a reason-bearing `@dialog-shell exclude` (CnFlowEditModal, a deprecated full-screen editor); none hides NcDialog's name with its own CSS. Reverting one picker to NcDialog fails it. CnFilesBrowser and CnLogsPage still mount NcDialog but are pages, not dialog components; left for the fleet pass.
 - [ ] Each group: its unit tests still pass, docs in `docs/components/` updated (kicker, variant, slots)
 
 ## 3. Launchpad migration (first consumer; launchpad's own change and PR)

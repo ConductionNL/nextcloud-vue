@@ -10,9 +10,9 @@
 // and the footer Help then Advanced at 40px, pushed to the bottom.
 // ScreensNavHarness.vue (?screensnav=1), with a control without the look.
 //
-// @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-the-navigation-takes-the-board-anatomy
-// @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-a-navigation-count-can-ask-for-attention
-// @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-the-navigation-footer-reads-help-then-advanced
+// @spec openspec/specs/layout-components/spec.md#requirement-the-navigation-takes-the-board-anatomy
+// @spec openspec/specs/layout-components/spec.md#requirement-a-navigation-count-can-ask-for-attention
+// @spec openspec/specs/layout-components/spec.md#requirement-the-navigation-footer-reads-help-then-advanced
 
 import { expect, test } from '@playwright/test'
 

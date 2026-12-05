@@ -9,7 +9,7 @@
  * buttons an app puts on the card stayed 34px, 12px in. jsdom draws no
  * layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-settings-section-buttons/specs/board-settings-section-buttons/spec.md#requirement-a-labelled-button-on-a-board-settings-card-is-40px
+ * @spec openspec/specs/board-settings-section-buttons/spec.md#requirement-a-labelled-button-on-a-board-settings-card-is-40px
  */
 const fs = require('fs')
 const path = require('path')

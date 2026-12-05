@@ -7,7 +7,7 @@
  * cnRenderMarkdown → DOMPurify with SAFE_MARKDOWN_DOMPURIFY_CONFIG) and (b) hydra
  * pipeline labels are filtered out by ROADMAP_LABEL_BLOCKLIST.
  *
- * @spec openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md
+ * @spec openspec/specs/features-roadmap-component/spec.md
  *       (requirement "CnRoadmapItem")
  */
 

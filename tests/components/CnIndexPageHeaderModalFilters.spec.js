@@ -5,7 +5,7 @@
  * A modal opened from an index page's header knows what the list shows: it
  * gets the active filters (the pipeline a board is narrowed to).
  *
- * @spec openspec/changes/pl4-board-card-actions/specs/pl4-board-card-actions/spec.md#requirement-a-header-modal-knows-the-lists-filters
+ * @spec openspec/specs/pl4-board-card-actions/spec.md#requirement-a-header-modal-knows-the-lists-filters
  */
 
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default

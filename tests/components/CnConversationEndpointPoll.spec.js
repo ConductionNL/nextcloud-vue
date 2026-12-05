@@ -10,7 +10,7 @@ import axios from '@nextcloud/axios'
  * chat that ended), stops when it is removed, and reads the endpoint again
  * after a reply. A url whose token has no value sends nothing.
  *
- * @spec openspec/changes/conversation-endpoint-poll/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
+ * @spec openspec/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnConversationWidget from '../../src/components/CnConversationThread/CnConversationWidget.vue'

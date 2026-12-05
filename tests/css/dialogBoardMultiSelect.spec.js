@@ -9,7 +9,7 @@
  * text colour; the outline ring of patches.css stays (WCAG 2.4.7). Checked on
  * :8080 with three chips. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-dialog-multiselect-field/specs/board-dialog-multiselect-field/spec.md
+ * @spec openspec/specs/board-dialog-multiselect-field/spec.md
  */
 const fs = require('fs')
 const path = require('path')

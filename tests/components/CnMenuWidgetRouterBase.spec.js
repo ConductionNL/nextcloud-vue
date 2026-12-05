@@ -7,7 +7,7 @@
  * path in the app: its href carries the base once, a click routes to the path
  * below the base, and the open page is the active item.
  *
- * @spec openspec/changes/menu-widget-links-under-router-base/specs/menu-widget-links-under-router-base/spec.md#requirement-a-menu-url-that-carries-the-apps-base-is-a-path-in-the-app
+ * @spec openspec/specs/menu-widget-links-under-router-base/spec.md#requirement-a-menu-url-that-carries-the-apps-base-is-a-path-in-the-app
  */
 import { mount } from '@vue/test-utils'
 import { createRouter, createWebHistory } from 'vue-router'
@@ -75,7 +75,7 @@ describe('CnMenuWidget under a router base', () => {
 })
 
 /**
- * @spec openspec/changes/menu-widget-links-under-router-base/specs/menu-widget-links-under-router-base/spec.md#requirement-the-open-page-is-the-active-item-under-a-router-base
+ * @spec openspec/specs/menu-widget-links-under-router-base/spec.md#requirement-the-open-page-is-the-active-item-under-a-router-base
  */
 describe('menuActive under a router base', () => {
 	const location = { pathname: `${BASE}/settings/catalogue` }

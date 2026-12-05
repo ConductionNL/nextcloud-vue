@@ -9,7 +9,7 @@
   Isolated NcDialog file per ADR-004. Every NcSelect carries an `inputLabel`.
 -->
 <template>
-	<NcDialog size="normal" :name="t('nextcloud-vue', 'Edit actions')" @closing="$emit('close')">
+	<CnDialog size="normal" :name="t('nextcloud-vue', 'Edit actions')" @closing="$emit('close')">
 		<NcEmptyContent
 			v-if="!page"
 			:name="t('nextcloud-vue', 'No editable page')" />
@@ -89,31 +89,35 @@
 		</template>
 
 		<template #actions>
-			<NcButton variant="secondary" @click="add">
-				<template #icon>
-					<Plus :size="20" />
-				</template>
-				{{ t('nextcloud-vue', 'Add action') }}
-			</NcButton>
+			<!-- Shell footer order (REQ-DG-025): the add action is tertiary, at the start. -->
+			<div class="cn-dialog__tertiary">
+				<NcButton variant="secondary" @click="add">
+					<template #icon>
+						<Plus :size="20" />
+					</template>
+					{{ t('nextcloud-vue', 'Add action') }}
+				</NcButton>
+			</div>
 			<NcButton variant="primary" :disabled="saving" @click="onDone">
 				<template #icon>
-					<NcLoadingIcon v-if="saving" :size="20" />
+					<NcLoadingIcon v-if="saving" :size="20" :name="t('nextcloud-vue', 'Loading …')" />
 					<ContentSaveOutline v-else :size="20" />
 				</template>
 				{{ saving ? t('nextcloud-vue', 'Saving…') : t('nextcloud-vue', 'Done') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import ArrowDown from 'vue-material-design-icons/ArrowDown.vue'
 import ArrowUp from 'vue-material-design-icons/ArrowUp.vue'
 import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
 import manifestModalDoneMixin from '../mixins/manifestModalDoneMixin.js'
 
@@ -122,7 +126,7 @@ const ACTION_TYPES = ['open-page', 'navigate', 'open-modal', 'handler']
 export default {
 	name: 'CnEditActionsModal',
 
-	components: { NcDialog, NcButton, NcTextField, NcSelect, NcEmptyContent, NcLoadingIcon, NcNoteCard, CnIconBrowser, Plus, Delete, ArrowUp, ArrowDown, ContentSaveOutline },
+	components: { CnDialog, NcButton, NcTextField, NcSelect, NcEmptyContent, NcLoadingIcon, NcNoteCard, CnIconBrowser, Plus, Delete, ArrowUp, ArrowDown, ContentSaveOutline },
 
 	mixins: [manifestModalDoneMixin],
 

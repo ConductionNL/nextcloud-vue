@@ -15,7 +15,7 @@
 
 /* The nldesign theme sets a dialog's radius with `!important` through its
    dialog radius token, so the board's 12px goes to that token.
-   @spec openspec/changes/board-dialog-theme/specs/board-dialog-theme/spec.md#requirement-a-board-dialog-keeps-its-frame-and-inset-under-a-theme */
+   @spec openspec/specs/board-dialog-theme/spec.md#requirement-a-board-dialog-keeps-its-frame-and-inset-under-a-theme */
 .cn-dialog-board {
 	--nldesign-component-dialog-border-radius: var(--cn-board-card-radius, 12px);
 	--cn-dialog-width: 640px;
@@ -33,7 +33,7 @@
 /* Any modal of a board-look app (an app's own NcDialog or NcModal, not
    opened through CnDialog) dims the page the same way. A page that takes the
    Nextcloud look keeps Nextcloud's backdrop.
-   @spec openspec/changes/board-modal-backdrop/specs/board-modal-backdrop/spec.md#requirement-every-modal-in-a-board-app-dims-the-page-as-the-boards-do */
+   @spec openspec/specs/board-modal-backdrop/spec.md#requirement-every-modal-in-a-board-app-dims-the-page-as-the-boards-do */
 html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	background-color: color-mix(in srgb, var(--color-main-text) 45%, transparent);
 }
@@ -93,7 +93,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    (DqPersoonlijkeInstellingen "Sluiten"); NcButton draws 34px with radius 8.
    The radius is a length, not 50%: an icon-only NcButton pads itself with
    --button-radius. The mask's classes raise the rule above NcButton's own.
-   @spec openspec/changes/board-user-settings-close-round/specs/board-user-settings-close-round/spec.md */
+   @spec openspec/specs/board-user-settings-close-round/spec.md */
 .modal-mask.cn-dialog-board.cn-user-settings-dialog .cn-user-settings-dialog__close.button-vue {
 	--button-size: 44px;
 	--button-radius: 22px;
@@ -110,7 +110,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 /* A section's labelled buttons are text-only at the 40px control height, 16px
    in (DqPersoonlijkeInstellingen "Waarneming registreren", "Opnieuw
    beginnen"); NcButton drew 34px with an icon.
-   @spec openspec/changes/board-user-settings-section-buttons/specs/board-user-settings-section-buttons/spec.md#requirement-a-user-settings-section-button-is-a-40px-text-button */
+   @spec openspec/specs/board-user-settings-section-buttons/spec.md#requirement-a-user-settings-section-button-is-a-40px-text-button */
 .cn-look-board.cn-dialog-board.cn-user-settings-dialog .app-settings-section__content .button-vue:has(> .button-vue__wrapper > .button-vue__text:not(:empty)) {
 	--button-size: var(--cn-board-control-height);
 	--button-padding: 16px;
@@ -126,7 +126,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 
 /* A labelled link keeps its 16px icon before the text (DqPersoonlijkeInstellingen
    "Verwerkingsactiviteiten (AVG)", open-in-new).
-   @spec openspec/changes/board-user-settings-section-buttons/specs/board-user-settings-section-buttons/spec.md#requirement-a-user-settings-section-link-keeps-its-icon */
+   @spec openspec/specs/board-user-settings-section-buttons/spec.md#requirement-a-user-settings-section-link-keeps-its-icon */
 .cn-look-board.cn-dialog-board.cn-user-settings-dialog .app-settings-section__content a.button-vue:has(> .button-vue__wrapper > .button-vue__text:not(:empty)) .button-vue__icon {
 	display: flex;
 	width: 16px;
@@ -136,7 +136,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 
 /* The close button is the board's 44px round button, no edge
    (DqPersoonlijkeInstellingen "Sluiten").
-   @spec openspec/changes/user-settings-close-button/specs/user-settings-close-button/spec.md#requirement-the-user-settings-close-button-sits-in-the-corner */
+   @spec openspec/specs/user-settings-close-button/spec.md#requirement-the-user-settings-close-button-sits-in-the-corner */
 .cn-look-board.cn-dialog-board.cn-user-settings-dialog .cn-user-settings-dialog__close {
 	--button-size: 44px;
 	border: 0;
@@ -237,7 +237,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    A note under the checkbox lines up with its label through
    --cn-dialog-check-label-inset (the 20px box and the gap). A radio sits the
    same way (PqAanvraagOmzetten "Klant", 7px in on live).
-   @spec openspec/changes/board-dialog-radio-flush/specs/board-dialog-radio-flush/spec.md */
+   @spec openspec/specs/board-dialog-radio-flush/spec.md */
 .cn-dialog-board {
 	--cn-dialog-check-label-inset: 30px;
 }
@@ -253,7 +253,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    margin of its own: the dialog's gap spaces it. DqZaakSamenwerken "Alleen een
    deel van de zaakvelden delen" and its note sat 25px lower than drawn (r32;
    probed with these rules: field to note 50, as drawn).
-   @spec openspec/changes/board-dialog-checkbox-24-note-flush/specs/board-dialog-checkbox-24-note-flush/spec.md#requirement-a-board-dialogs-checkbox-is-24px-and-its-notes-add-no-margin */
+   @spec openspec/specs/board-dialog-checkbox-24-note-flush/spec.md#requirement-a-board-dialogs-checkbox-is-24px-and-its-notes-add-no-margin */
 .cn-dialog-board .dialog__content .checkbox-radio-switch-checkbox:not(.checkbox-radio-switch--button-variant) .checkbox-content,
 .cn-dialog-board .dialog__content .checkbox-radio-switch-checkbox:not(.checkbox-radio-switch--button-variant) .checkbox-radio-switch__input,
 .cn-dialog-board .dialog__content .checkbox-radio-switch-radio:not(.checkbox-radio-switch--button-variant) .checkbox-content,
@@ -270,7 +270,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    its options (DqDocumentGenereren, DqVolgendeStap, DqInstellen,
    DqZaakSamenwerken); CnChoiceCards sets 8 (r32 Genereren rows 3 and 4 4-5px
    high).
-   @spec openspec/changes/board-dialog-choice-rows-10/specs/board-dialog-choice-rows-10/spec.md#requirement-a-board-dialogs-choice-rows-stand-10px-apart */
+   @spec openspec/specs/board-dialog-choice-rows-10/spec.md#requirement-a-board-dialogs-choice-rows-stand-10px-apart */
 .cn-dialog-board .cn-choice-cards .cn-choice-cards__rows {
 	gap: 10px;
 }
@@ -355,6 +355,44 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	background-color: var(--color-main-background);
 }
 
+/* The dialog's one scroll area, in both looks (dialog-shell REQ-DG-024):
+   the container is a column capped at the viewport minus 32px and does not
+   scroll itself (NcModal gives it `overflow: auto`, a second scroll area);
+   the body scrolls and the footer keeps its height. The board look caps its
+   height from its top offset further down; a phone keeps NcModal's sheet.
+   @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-024-the-body-is-the-dialogs-one-scroll-area */
+@media (min-width: 513px) and (min-height: 401px) {
+	.modal-mask.cn-dialog--shell:not(.cn-dialog-board) .modal-wrapper:not(.modal-wrapper--full) > .modal-container {
+		max-height: calc(100vh - 32px);
+		max-height: calc(100dvh - 32px);
+	}
+}
+
+.modal-mask.cn-dialog--shell .modal-wrapper .modal-container {
+	overflow: hidden;
+}
+
+.cn-dialog--shell .dialog .dialog__content {
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+}
+
+.cn-dialog--shell .dialog .dialog__actions {
+	flex: none;
+}
+
+/* Footer order (REQ-DG-025): the `actions` slot's tertiary buttons stand at
+   the start, Cancel and the primary at the end.
+   @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-025-the-footer-cancel-then-the-primary-action-right-aligned */
+.cn-dialog__tertiary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-inline-end: auto;
+}
+
 /* On the board the body pads 22px on top; the head takes that padding into
    its own box, so it sticks with the title where it started. The body starts
    22px under the header, as most dialog boards draw it (DqBerichtVersturen,
@@ -402,7 +440,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    class outrank NcButton's text-only rule, `.button-vue[data-v-…]:has(…:empty)`
    (four classes, in a stylesheet a spawned dialog loads later), and the board
    look's general icon-and-label rule.
-   @spec openspec/changes/board-dialog-controls/specs/board-dialog-controls/spec.md#requirement-a-board-dialog-draws-its-controls-as-the-boards-do */
+   @spec openspec/specs/board-dialog-controls/spec.md#requirement-a-board-dialog-draws-its-controls-as-the-boards-do */
 .modal-mask.cn-dialog-board .dialog__actions .button-vue.button-vue {
 	--button-padding: 16px;
 	font-size: 14px;
@@ -436,7 +474,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 /* A destructive primary is filled with the danger colour, the error colour
    a fifth darker (#a30000 on #cc0000, DqFilterVerwijderen), with white text
    and no line round it.
-   @spec openspec/changes/board-side-panel-rhythm/specs/board-side-panel-rhythm/spec.md */
+   @spec openspec/specs/board-side-panel-rhythm/spec.md */
 .cn-dialog-board .dialog__actions .button-vue--vue-error,
 .cn-dialog-board .dialog__actions .button-vue--error {
 	border-width: 0;
@@ -482,7 +520,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    own margin rules win over the field's, so the raised label rose over what
    stood above (DqZaakLocatie "Locatie toevoegen", DqZaakSamenwerken). The
    select makes the label's room instead.
-   @spec openspec/changes/board-dialog-select-label-room/specs/board-dialog-select-label-room/spec.md#requirement-a-board-dialog-select-makes-room-for-its-raised-label */
+   @spec openspec/specs/board-dialog-select-label-room/spec.md#requirement-a-board-dialog-select-makes-room-for-its-raised-label */
 .cn-dialog-board .dialog__content .v-select:has(.input-field__label) {
 	margin-block-start: 21px;
 }
@@ -498,7 +536,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 
 /* So does a search select (DqNieuweZaak "Aanvrager"): its 6px top margin set
    it 6px below "Intakekanaal" beside it, and its suggestions with it.
-   @spec openspec/changes/board-dialog-field-rhythm/specs/board-dialog-field-rhythm/spec.md#requirement-a-board-dialog-field-row-follows-the-board-rhythm */
+   @spec openspec/specs/board-dialog-field-rhythm/spec.md#requirement-a-board-dialog-field-row-follows-the-board-rhythm */
 .cn-dialog-board .dialog__content .cn-form-dialog__party-wrapper .cn-search-select > .v-select.select:not(:has(.input-field__label)) {
 	margin-block: 0;
 }
@@ -506,7 +544,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 /* A field's label and its help line stand on the font's own leading, as the
    boards set them: the body's 1.5 leading added 4px over each label and 4px
    under each help line, so every row of DqNieuweZaak sat 4 to 8px lower.
-   @spec openspec/changes/board-dialog-field-rhythm/specs/board-dialog-field-rhythm/spec.md#requirement-a-board-dialog-field-row-follows-the-board-rhythm */
+   @spec openspec/specs/board-dialog-field-rhythm/spec.md#requirement-a-board-dialog-field-row-follows-the-board-rhythm */
 .cn-dialog-board .dialog__content .cn-form-field__label,
 .cn-dialog-board .dialog__content .cn-form-field__optional,
 .cn-dialog-board .dialog__content .cn-form-dialog__helper {
@@ -519,7 +557,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    draws no edge of its own. NcSelect drew the toggle with a ring. Focus darkens
    the edge to the text colour, as NcSelect's own focus does, and keeps the
    ring patches.css puts on the toggle (WCAG 2.4.7).
-   @spec openspec/changes/board-dialog-multiselect-field/specs/board-dialog-multiselect-field/spec.md */
+   @spec openspec/specs/board-dialog-multiselect-field/spec.md */
 .cn-dialog-board .dialog__content .v-select.select.vs--multiple .vs__dropdown-toggle {
 	box-sizing: border-box;
 	min-height: var(--cn-field-height, 40px);
@@ -567,7 +605,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    filled), which would pin the label's top as well and squash it. A select
    that holds a value has a heavier rule of NcSelect's own, so it gets the
    heavier selector (DqPersoonlijkeInstellingen "Meldingsdomein").
-   @spec openspec/changes/board-filled-select-label/specs/board-filled-select-label/spec.md */
+   @spec openspec/specs/board-filled-select-label/spec.md */
 .cn-dialog-board .dialog__content .input-field__input + .input-field__label.input-field__label,
 .cn-dialog-board .dialog__content .nc-select.v-select.select .vs__selected-options:has(.vs__selected) .vs__search .input-field__input + .input-field__label.input-field__label,
 .cn-dialog-board .dialog__content .textarea__input + .textarea__label.textarea__label {
@@ -632,8 +670,8 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    (PtUitnodigen "De uitnodiging met een eenmalige code gaat naar dit adres.",
    PtAccountUitgeven, DqZaakLocatie). The ink carries `!important` against a
    theme that colours every span and p (thematiq).
-   @spec openspec/changes/board-dialog-field-help/specs/board-dialog-field-help/spec.md#requirement-a-board-dialog-fields-help-line-is-13px-muted-under-the-control
-   @spec openspec/changes/board-dialog-help-normal-leading/specs/board-dialog-help-normal-leading/spec.md#requirement-a-board-dialog-fields-help-line-stands-on-the-fonts-own-leading */
+   @spec openspec/specs/board-dialog-field-help/spec.md#requirement-a-board-dialog-fields-help-line-is-13px-muted-under-the-control
+   @spec openspec/specs/board-dialog-help-normal-leading/spec.md#requirement-a-board-dialog-fields-help-line-stands-on-the-fonts-own-leading */
 .cn-dialog-board .dialog__content .input-field__helper-text-message,
 .cn-dialog-board .dialog__content .textarea__helper-text-message {
 	padding: 4px 0 0;
@@ -731,7 +769,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 
 /* A choice legend in a board dialog is 14px/600 on the normal line height, as
    the dialog boards draw it (DqDocumentGenereren "Sjabloon").
-   @spec openspec/changes/board-choice-legend-type/specs/board-choice-legend-type/spec.md#requirement-a-board-dialogs-choice-legend-is-14px-600-on-the-normal-line-height */
+   @spec openspec/specs/board-choice-legend-type/spec.md#requirement-a-board-dialogs-choice-legend-is-14px-600-on-the-normal-line-height */
 .cn-dialog-board .cn-choice-cards__legend {
 	font-size: 14px;
 	font-weight: 600;
@@ -756,7 +794,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    the normal line, as DqVolgendeStap draws "Opschorten": the row's 12px
    bottom padding plus the cell's 8px gap and a 21px label line put them
    11.6px lower (r31).
-   @spec openspec/changes/board-choice-card-fields-under-the-text/specs/dialog/spec.md */
+   @spec openspec/specs/dialog/spec.md */
 .cn-dialog-board .cn-choice-cards .cn-choice-cards__cell--with-details {
 	gap: 12px;
 }
@@ -797,7 +835,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 /* A setup step's parts are 16px apart, as the boards draw them (DqInstellen:
    intro, choices and note sat 11 to 26px apart), and a note inside it adds no
    margin of its own.
-   @spec openspec/changes/board-wizard-step/specs/setup-wizard/spec.md */
+   @spec openspec/specs/setup-wizard/spec.md */
 .cn-dialog-board .cn-wizard-dialog__step-body .cn-setup-step {
 	gap: 16px;
 }
@@ -811,7 +849,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    a white tick once checked (DqZaakSamenwerken "Alleen een deel van de
    zaakvelden delen" drew NcCheckboxRadioSwitch's primary outline glyph, r32).
    The glyph keeps its place but is hidden.
-   @spec openspec/changes/board-dialog-checkbox-native-box/specs/dialog/spec.md */
+   @spec openspec/specs/dialog/spec.md */
 .cn-dialog-board .dialog__content .checkbox-radio-switch-checkbox:not(.checkbox-radio-switch--button-variant) .checkbox-content__icon {
 	position: relative;
 	flex: none;
@@ -850,7 +888,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    in, the icon 10px before 14px text on a 1.45 line. The 4px ink edge stays,
    as DqNieuweZaakDubbel draws its warning. NcNoteCard paints its ground, ink
    and text with `!important`. The duplicate warning below is bolder.
-   @spec openspec/changes/board-dialog-warning-note/specs/board-dialog-warning-note/spec.md#requirement-a-board-dialogs-warning-note-takes-the-status-warning-look */
+   @spec openspec/specs/board-dialog-warning-note/spec.md#requirement-a-board-dialogs-warning-note-takes-the-status-warning-look */
 .cn-dialog-board .dialog__content .notecard.notecard--warning {
 	--note-theme: var(--nldesign-component-status-badge-warning-color, var(--color-warning-text));
 	gap: 10px;
@@ -874,7 +912,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    ground and ink with `!important`. A match card stacks its title and facts
    3px apart, 12px 14px in, the facts at 13px; the small print is 13px. The
    note, the matches and the reason field stand 14px apart.
-   @spec openspec/changes/board-duplicate-warning-text/specs/board-duplicate-warning-text/spec.md#requirement-a-board-duplicate-warning-is-drawn-as-the-board */
+   @spec openspec/specs/board-duplicate-warning-text/spec.md#requirement-a-board-duplicate-warning-is-drawn-as-the-board */
 .cn-dialog-board .dialog__content .cn-duplicate-warning {
 	gap: 14px;
 }

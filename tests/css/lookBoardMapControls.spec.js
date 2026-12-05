@@ -6,7 +6,7 @@
  * 6px apart and 12px from the corner, as DqZakenKaart draws it. jsdom draws no
  * layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-map-controls/specs/board-map-controls/spec.md#requirement-the-board-maps-buttons-are-36px-edged-squares
+ * @spec openspec/specs/board-map-controls/spec.md#requirement-the-board-maps-buttons-are-36px-edged-squares
  */
 const fs = require('fs')
 const path = require('path')

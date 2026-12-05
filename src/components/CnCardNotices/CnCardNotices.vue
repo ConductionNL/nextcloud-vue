@@ -57,7 +57,7 @@ export default {
 		 * The notices, in order.
 		 *
 		 * @type {Array<object>}
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		notices: {
 			type: Array,
@@ -67,7 +67,7 @@ export default {
 		/**
 		 * The card's record: `visibleWhen` fields and `{path}` text placeholders read it.
 		 *
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		objectData: {
 			type: Object,
@@ -97,7 +97,7 @@ export default {
 		/**
 		 * @return {Array<{key: string, notice: object}>} The well-formed notices with a stable key.
 		 *
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		entries() {
 			return (Array.isArray(this.notices) ? this.notices : [])
@@ -108,7 +108,7 @@ export default {
 		/**
 		 * @return {Array<{key: string, notice: object}>} The notices to draw.
 		 *
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		shown() {
 			return this.entries.filter((entry) => !this.dismissedKeys.includes(entry.key)
@@ -119,7 +119,7 @@ export default {
 
 	watch: {
 		/**
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		notices() {
 			this.dismissedKeys = []
@@ -127,7 +127,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		objectData() {
 			this.evaluate()
@@ -143,7 +143,7 @@ export default {
 		 * Decide every conditional notice against the card's record.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		async evaluate() {
 			const context = { objectId: this.objectId, object: this.objectData || {} }
@@ -166,7 +166,7 @@ export default {
 		 *
 		 * @param {{key: string, notice: object}} entry The notice.
 		 * @return {object} The notice content.
-		 * @spec openspec/changes/notice-text-from-endpoint/specs/card-state-notices/spec.md#requirement-a-notices-text-can-come-from-an-endpoint
+		 * @spec openspec/specs/card-state-notices/spec.md
 		 */
 		contentOf(entry) {
 			if (!hasTextFrom(entry.notice)) {
@@ -178,7 +178,7 @@ export default {
 
 		/**
 		 * @param {{key: string, notice: object}} entry The closed notice.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		onDismiss(entry) {
 			this.dismissedKeys = [...this.dismissedKeys, entry.key]

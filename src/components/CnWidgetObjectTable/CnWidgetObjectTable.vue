@@ -15,7 +15,7 @@
   plus widget-scoped `object-op` create affordances in the footer.
 
   Spec: REQ-MVR-006 (manifest-v2-renderer) — built-in widget: object-table
-  Spec: openspec/changes/list-widget-enrichment/specs/manifest-v2-renderer/spec.md
+  Spec: openspec/specs/manifest-v2-renderer/spec.md
 -->
 <template>
 	<!-- `refreshing` mirrors the endpoint fetch so the chrome's Refresh
@@ -387,7 +387,7 @@ export default {
 		 * ellipsis so the trailing columns stay visible. On by default; pass
 		 * `false` for the table's own auto layout. Forwarded to CnDataTable.
 		 *
-		 * @spec openspec/changes/narrow-object-table-widgets/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
+		 * @spec openspec/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
 		 */
 		fitWidth: {
 			type: Boolean,
@@ -440,7 +440,7 @@ export default {
 		 * `rowIdField: "case"`). Empty (the default) uses the row's own id; a
 		 * row whose field is empty does not link.
 		 *
-		 * @spec openspec/changes/object-table-row-id-field/specs/object-table/spec.md#requirement-a-row-can-link-to-the-record-a-field-names
+		 * @spec openspec/specs/object-table/spec.md#requirement-a-row-can-link-to-the-record-a-field-names
 		 */
 		rowIdField: {
 			type: String,
@@ -468,7 +468,7 @@ export default {
 		 * (OpenRegister's default page otherwise). 0 (the default) shows no
 		 * pager.
 		 *
-		 * @spec openspec/changes/object-table-pager/specs/object-table/spec.md#requirement-an-object-table-can-page-its-rows
+		 * @spec openspec/specs/object-table/spec.md#requirement-an-object-table-can-page-its-rows
 		 */
 		pageSize: {
 			type: Number,
@@ -504,7 +504,7 @@ export default {
 		 * or `<reason>`. Forwarded to CnDataTable, which shows the library's
 		 * object-neutral text without it.
 		 *
-		 * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
+		 * @spec openspec/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
 		 */
 		lensReasonTexts: {
 			type: Object,
@@ -548,7 +548,7 @@ export default {
 		 * A muted line under the table (DqTermijnen Ingebrekestellingen
 		 * "Een ingebrekestelling telt pas ..."), through the host translate.
 		 *
-		 * @spec openspec/changes/object-table-footnote/specs/object-table-footnote/spec.md#requirement-an-object-table-can-carry-a-footnote
+		 * @spec openspec/specs/object-table-footnote/spec.md#requirement-an-object-table-can-carry-a-footnote
 		 */
 		footnote: {
 			type: String,
@@ -808,7 +808,7 @@ export default {
 		 * (`labelField` or `resolve`) and draw no cell widget of their own.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/dashboard-table-reference-labels/specs/dashboard-page/spec.md#requirement-a-dashboard-table-shows-a-referenced-objects-label
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-table-shows-a-referenced-objects-label
 		 */
 		refLabelColumns() {
 			return (this.columns || []).filter((col) => col && typeof col === 'object' && !col.widget
@@ -820,7 +820,7 @@ export default {
 		 * known renders as an `fkResolve` cell; every other column as given.
 		 *
 		 * @return {Array<object|string>}
-		 * @spec openspec/changes/dashboard-table-reference-labels/specs/dashboard-page/spec.md#requirement-a-dashboard-table-shows-a-referenced-objects-label
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-table-shows-a-referenced-objects-label
 		 */
 		renderedColumns() {
 			if (this.refLabelColumns.length === 0) {
@@ -1060,7 +1060,7 @@ export default {
 		 *
 		 * @param {{key: string|null, order: string|null}} payload CnDataTable's sort.
 		 * @return {void}
-		 * @spec openspec/changes/table-widget-header-controls/specs/table-widget-header-controls/spec.md
+		 * @spec openspec/specs/table-widget-header-controls/spec.md
 		 */
 		onHeaderSort(payload) {
 			const key = payload && payload.key
@@ -1072,7 +1072,7 @@ export default {
 		 *
 		 * @param {{key: string, params: object}} payload CnDataTable's column-filter.
 		 * @return {void}
-		 * @spec openspec/changes/table-widget-header-controls/specs/table-widget-header-controls/spec.md
+		 * @spec openspec/specs/table-widget-header-controls/spec.md
 		 */
 		onHeaderFilter(payload) {
 			this.headerFilters = nextHeaderFilters(this.headerFilters, payload)
@@ -1279,7 +1279,7 @@ export default {
 		 * failed or missing schema leaves those columns showing raw values.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dashboard-table-reference-labels/specs/dashboard-page/spec.md#requirement-a-dashboard-table-shows-a-referenced-objects-label
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-table-shows-a-referenced-objects-label
 		 */
 		async loadRefTargets() {
 			const keys = this.schemaRefKeys

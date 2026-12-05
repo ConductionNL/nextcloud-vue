@@ -8,7 +8,7 @@
  * read, the view is not offered. When that leaves one view, the page draws
  * no switch.
  *
- * @spec openspec/changes/view-visible-when/specs/view-switch-containers/spec.md#requirement-a-view-is-offered-only-to-the-readers-its-condition-names
+ * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-view-is-offered-only-to-the-readers-its-condition-names
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })

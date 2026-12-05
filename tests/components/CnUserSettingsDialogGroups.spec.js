@@ -6,7 +6,7 @@
  * Nextcloud's own personal settings first, as links, then one entry named
  * after the app that holds its sections (board DqPersoonlijkeInstellingen).
  *
- * @spec openspec/changes/user-settings-nav-groups/specs/user-settings-board-dialog/spec.md
+ * @spec openspec/specs/user-settings-board-dialog/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { h, inject, onMounted } from 'vue'

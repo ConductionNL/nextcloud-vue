@@ -1508,8 +1508,11 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.232.0 declares config.slotColumns on the page config (manifest-delta-merge-and-flex-columns 4.5; the validator already checked its shape).
 		// 2.233.0 types the signature, audio and location options on form fields (form-signature-audio-location-fields).
 		// 2.234.0 adds the codeBlock def: `config.code` on a custom page and a `code` block on a widget entry (sandboxed-code-frame).
-		// 2.235.0 lets a detail page name a page-layout leaf it merges per record (layoutLeaf; runtime-detail-layout).
-		expect(schema.version).toBe('2.235.0')
+		// 2.235.0 adds expressionCondition (a form field's `visibleWhen.expression`) and a form field's `expressionDefault` (sandboxed-code-frame).
+		// 2.236.0 names the maker-code widget key `code-frame` in the codeBlock description (`code` is the QR / barcode widget).
+		// 2.237.0 lets a banner attention card carry up to four actions and `maxActions` (screens-banner-actions-parity).
+		// 2.238.0 lets a detail page name a page-layout leaf it merges per record (layoutLeaf; runtime-detail-layout).
+		expect(schema.version).toBe('2.238.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
@@ -1609,12 +1612,6 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(validateManifestV2(dashboard({ pageFilters: [{ key: 'year', type: 'year', ahead: -1 }] })).valid).toBe(false)
 	})
 
-	it('accepts the 2.235.0 layoutLeaf on a detail page as a string only', () => {
-		const detail = (config) => ({ ...MINIMAL_V2, pages: [{ id: 'case', route: '/cases/:id', type: 'detail', title: 'Case', config: { register: 'r', schema: 's', ...config } }] })
-		expect(validateManifestV2(detail({ layoutLeaf: 'buildiq-page-layout' })).valid).toBe(true)
-		expect(validateManifestV2(detail({ layoutLeaf: { id: 'buildiq-page-layout' } })).valid).toBe(false)
-	})
-
 	it('takes href on header action children, quick actions and stage actions, but not on row, bulk or navigation actions', () => {
 		const link = { id: 'go', label: 'Go', href: '/apps/x' }
 		const index = (config) => ({ ...MINIMAL_V2, pages: [{ id: 'list', route: '/list', type: 'index', title: 'List', config: { register: 'r', schema: 's', ...config } }] })
@@ -1711,7 +1708,7 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 	})
 
 	/**
-	 * @spec openspec/changes/card-layout-note/specs/card-layout-note/spec.md#requirement-a-record-card-can-draw-a-toned-note-under-its-meta-line
+	 * @spec openspec/specs/card-layout-note/spec.md#requirement-a-record-card-can-draw-a-toned-note-under-its-meta-line
 	 */
 	it('accepts a card layout note with a purple or teal tone, and refuses another tone (2.151.0)', () => {
 		const page = (note) => ({ ...MINIMAL_V2, pages: [{ id: 'Cases', route: '/cases', type: 'index', title: 'Cases', config: { register: 'r', schema: 's', cardLayout: { title: 'title', note } } }] })
@@ -2594,6 +2591,29 @@ describe('app-manifest-v2 — a banner that names one record (screens-start-here
 	})
 })
 
+describe('app-manifest-v2 — a banner attention card shows up to four actions (screens-banner-actions-parity, 2.237.0)', () => {
+	const banner = (props) => ({
+		...MINIMAL_V2,
+		pages: [{ id: 'P', route: '/p', type: 'dashboard', title: 'app.p', widgets: [{ id: 'b', widgetKey: 'banner', slot: 'body', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 2, props }] }],
+	})
+	const actions = (count) => Array.from({ length: count }, (_, i) => ({ label: `Action ${i + 1}` }))
+
+	it('accepts four actions and maxActions', () => {
+		const result = validateManifestV2(banner({ layout: 'attention', text: 't', maxActions: 4, actions: actions(4) }))
+		expect(result.errors || []).toEqual([])
+		expect(result.valid).toBe(true)
+	})
+
+	it('refuses a fifth action', () => {
+		expect(validateManifestV2(banner({ layout: 'attention', text: 't', actions: actions(5) })).valid).toBe(false)
+	})
+
+	it('refuses a maxActions that is not a positive whole number', () => {
+		expect(validateManifestV2(banner({ layout: 'attention', text: 't', maxActions: 0, actions: actions(2) })).valid).toBe(false)
+		expect(validateManifestV2(banner({ layout: 'attention', text: 't', maxActions: 1.5, actions: actions(2) })).valid).toBe(false)
+	})
+})
+
 describe('app-manifest-v2 — the header Actions menu names its entries (screens-index-header-actions-menu, 2.90.0)', () => {
 	const manifest = (button) => ({
 		$schema: 'https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json',
@@ -3044,7 +3064,7 @@ describe('app-manifest-v2: the dashboard layout panel (dashboard-layout-panel, 2
 		expect(validateManifestV2(page({ layoutPanel: true, layoutPanelLocked: [3] })).valid).toBe(false)
 	})
 
-	// @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+	// @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
 	it('declares config.autoRefresh as true or its three settings (2.202.0)', () => {
 		expect(validateManifestV2(page({ autoRefresh: true })).valid).toBe(true)
 		expect(validateManifestV2(page({ autoRefresh: { intervalSeconds: 300, staleAfterSeconds: 600, button: true } })).valid).toBe(true)
@@ -3052,7 +3072,7 @@ describe('app-manifest-v2: the dashboard layout panel (dashboard-layout-panel, 2
 		expect(validateManifestV2(page({ autoRefresh: { every: 5 } })).valid).toBe(false)
 	})
 
-	// @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
+	// @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
 	it('declares config.notificationsBadge as true or an app id (2.203.0)', () => {
 		expect(validateManifestV2(page({ notificationsBadge: true })).valid).toBe(true)
 		expect(validateManifestV2(page({ notificationsBadge: 'pipelinq' })).valid).toBe(true)

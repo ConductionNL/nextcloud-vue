@@ -9,7 +9,7 @@ const { mount } = require('@vue/test-utils')
  * layout, so the rules are read from the stylesheet text. And the section
  * header holds the card's action at the end of the title row.
  *
- * @spec openspec/changes/settings-section-board-fields/specs/settings-board-look/spec.md#requirement-a-settings-card-labels-its-text-fields-above-the-control
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-a-settings-card-labels-its-text-fields-above-the-control
  */
 const fs = require('fs')
 const path = require('path')

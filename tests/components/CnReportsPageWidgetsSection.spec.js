@@ -7,7 +7,7 @@
  * DqRapportages draws the KCC report with its team, channel and employee
  * filters and its Excel and PDF exports (reports-page-widgets-section).
  *
- * @spec openspec/changes/reports-page-widgets-section/specs/reports-page/spec.md#requirement-the-widgets-under-the-cards-can-carry-their-own-header-and-filters
+ * @spec openspec/specs/reports-page/spec.md#requirement-the-widgets-under-the-cards-can-carry-their-own-header-and-filters
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnReportsPage from '../../src/components/CnReportsPage/CnReportsPage.vue'

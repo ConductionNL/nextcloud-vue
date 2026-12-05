@@ -8,7 +8,7 @@
  * while that move is blocked, and asks for a reason (and the move's own
  * inputs) before it moves.
  *
- * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md
+ * @spec openspec/specs/transition-header-action/spec.md
  */
 import { showError } from '@nextcloud/dialogs'
 import { mount } from '@vue/test-utils'

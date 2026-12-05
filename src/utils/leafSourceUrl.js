@@ -28,7 +28,7 @@ const SOURCE_PATHS = Object.freeze({
  * @param {string|number} [options.objectId] The page's record id.
  * @param {string} leaf The leaf: `notes`, `events` or `audit`.
  * @return {string|null} The URL, '' when the anchor has no id yet, or null when the card reads its object.
- * @spec openspec/changes/leaf-cards-read-a-source/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
+ * @spec openspec/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
  */
 export function leafSourceUrl({ source = null, endpoint = '', apiBase = '/apps/openregister/api', objectId = '' } = {}, leaf) {
 	const id = sourceId(source, objectId)

@@ -7,7 +7,7 @@
  * CnWidgetWrapper or CnDetailCard below it draws them in its title row. A
  * bare widget in a tab panel gets them in the panel's heading row.
  *
- * @spec openspec/changes/widget-header-actions/specs/widget-header-actions/spec.md#requirement-the-card-that-titles-a-widget-draws-its-header-actions
+ * @spec openspec/specs/widget-header-actions/spec.md#requirement-the-card-that-titles-a-widget-draws-its-header-actions
  */
 import { mount } from '@vue/test-utils'
 import { computed, h } from 'vue'

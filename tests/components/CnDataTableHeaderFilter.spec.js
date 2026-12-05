@@ -111,7 +111,7 @@ describe('CnDataTable header filters', () => {
 		wrapper.unmount()
 	})
 
-	// @spec openspec/changes/header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
+	// @spec openspec/changes/archive/2026-12-05-header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
 	it('a text filter says Contains and applies as title[like]', async () => {
 		const wrapper = mountTable()
 		await headerFor(wrapper, 'Title').find('[data-testid="cn-table-header-filter"]').trigger('click')
@@ -159,7 +159,7 @@ describe('CnDataTable header filters', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/index-table-filter-chips-once/specs/cn-data-table/spec.md#requirement-a-host-that-lists-the-active-filters-itself-turns-the-table-chips-off
+	 * @spec openspec/specs/cn-data-table/spec.md#requirement-a-host-that-lists-the-active-filters-itself-turns-the-table-chips-off
 	 */
 	it('draws no chips of its own with filterChips false, and keeps the header mark', () => {
 		const wrapper = mountTable({ activeFilters: { status: ['open'] }, filterChips: false })

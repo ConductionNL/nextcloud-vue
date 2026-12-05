@@ -7,7 +7,7 @@
  * (DqBeheerGeavanceerd "KCC-werkplek-integratie", "Financiële integratie").
  * jsdom draws no layout, so the board look's rules are read from the source.
  *
- * @spec openspec/changes/admin-settings-plain-notes/specs/admin-settings-plain-notes/spec.md
+ * @spec openspec/specs/admin-settings-plain-notes/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))

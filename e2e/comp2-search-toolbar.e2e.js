@@ -7,7 +7,7 @@
 //
 // WHY PLAYWRIGHT: the claim is the rendered row.
 //
-// @spec openspec/changes/index-search-on-toolbar/specs/index-page/spec.md#requirement-the-search-field-can-sit-on-the-toolbar-row
+// @spec openspec/changes/archive/2026-12-05-index-search-on-toolbar/specs/index-page/spec.md#requirement-the-search-field-can-sit-on-the-toolbar-row
 
 import { expect, test } from '@playwright/test'
 

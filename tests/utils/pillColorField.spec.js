@@ -5,8 +5,8 @@ import { getSemanticIconComponent } from '../../src/components/CnIcon/semanticIc
  *
  * Pills and menu entries take their tone and icon from the record they point at.
  *
- * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-pill-takes-its-tone-and-icon-from-the-referenced-record
- * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-saved-view-s-icon-shows-in-the-my-views-menu
+ * @spec openspec/specs/pill-color-field/spec.md#requirement-a-pill-takes-its-tone-and-icon-from-the-referenced-record
+ * @spec openspec/specs/pill-color-field/spec.md#requirement-a-saved-view-s-icon-shows-in-the-my-views-menu
  */
 import { pillLook } from '../../src/utils/detailActionModel.js'
 import { variantForColor } from '../../src/utils/headerFieldChips.js'

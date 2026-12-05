@@ -99,7 +99,225 @@ CnIndexSidebar MUST provide a sidebar with search, faceted filters, and column v
 
 ---
 
-## Requirements
+### Requirement: A filtered menu count follows changed objects
+
+A menu entry whose `count` is `{ register, schema, filter }` MUST be read again when the app signals that objects of that register and schema changed (`cn:objects-changed`, `dispatchObjectsChanged`), without a page reload. Entries counting another register or schema MUST NOT be read again for that signal. A signal that names no register or schema MUST read every filtered count again. The shell MUST stop listening when it unmounts.
+
+#### Scenario: The queue badge drops after a claim
+- **GIVEN** a menu entry "Team queue" counting the unclaimed cases, showing 2
+- **WHEN** a handler claims one of them and the app dispatches `cn:objects-changed` for that register and schema
+- **THEN** the badge MUST read 1
+- **AND** an entry counting another schema MUST NOT be requested again
+
+### Requirement: The board look draws the brand block in the Nextcloud header
+
+Under the board look, when a brand is declared (`CnAppRoot` prop `brand`, else
+`manifest.nav.brand`), its `placement` is not `"nav"` and Nextcloud's `#header`
+exists, `CnAppRoot` SHALL render a `CnBrandBar` that places a block at the
+start of `#header`, before Nextcloud's own content. The block SHALL be a 237px
+brand link followed, 12px on, by a 1px by 28px divider (250px in all), as
+`dossiq/DqKop` draws it. The brand link SHALL have
+padding 0 6px, radius 8px and 10px between the emblem and the text, and be at
+least 48px high. The emblem SHALL be 34px high. The organisation (`caption`)
+SHALL be 13px above the app name (`name`), which SHALL be 18px at weight 700.
+The library SHALL add exactly one node of its own to the header and SHALL NOT
+move, edit or remove a node Nextcloud drew. When Nextcloud re-renders the
+header the library SHALL put its same node back and SHALL NOT add a second.
+When `#header` is absent, or disappears, the bar SHALL NOT render and
+`CnAppNav` SHALL draw the brand block. Without the board look, or without a
+brand, `CnAppRoot` SHALL render exactly as before.
+
+#### Scenario: An app without CnAppNav gets the block
+
+- **GIVEN** an app under the board look that declares `nav.brand` with an emblem, a caption and a name and replaces the navigation through the `menu` slot
+- **WHEN** it renders in a page with a Nextcloud header
+- **THEN** the start of the header shows the block with the emblem, the organisation and the app name
+
+#### Scenario: Nextcloud re-renders its header
+
+- **GIVEN** the block in the header
+- **WHEN** Nextcloud replaces the header's children
+- **THEN** exactly one block is in the header again, at its start
+
+#### Scenario: No header
+
+- **GIVEN** the board look and a page without `#header`
+- **WHEN** the shell renders
+- **THEN** the navigation draws the brand block and nothing else does
+
+#### Scenario: Without the board look nothing moves
+
+- **GIVEN** the same manifest without `look: "board"`
+- **WHEN** it renders
+- **THEN** the header is untouched and `CnAppNav` draws the brand block as before
+
+#### Scenario: The block's width
+
+- **GIVEN** the brand block in the header
+- **WHEN** it renders
+- **THEN** the brand link is 237px wide and the divider starts 12px after it
+
+@e2e include Measure the brand link width (237px), the divider 12px after it and emblem height (34px) in the header against dossiq/DqKop.
+
+### Requirement: The navigation does not draw a brand block the header already draws
+
+`CnAppNav` SHALL NOT render its brand block while `CnAppRoot` provides
+`cnBrandInHeader` as true. The `brand` slot of `CnAppNav` SHALL still render
+when the host fills it.
+
+#### Scenario: One block, not two
+
+- **GIVEN** the board look with a declared brand and the default placement
+- **WHEN** the shell renders
+- **THEN** exactly one brand block exists, in the header
+
+### Requirement: An app can keep the brand block in the navigation
+
+The manifest v2 schema SHALL accept `nav.brand.placement` as `"top-bar"` or
+`"nav"`. Under the board look, `"nav"` SHALL keep the block in `CnAppNav` and
+render no bar for it. Omitted, the placement SHALL be `"header"` under the
+board look and `"nav"` otherwise.
+
+#### Scenario: An app keeps the old position
+
+- **GIVEN** the board look and `nav.brand.placement: "nav"`
+- **WHEN** the shell renders
+- **THEN** the header is untouched and the navigation draws the block
+
+### Requirement: Under thematiq's light layout the top bar brand is thematiq's
+
+When the page's root carries `--thematiq-light-layout: 1` (thematiq's light
+layout, which draws the brand at the start of Nextcloud's top bar on every
+page), `CnAppRoot` SHALL NOT render `CnBrandBar`. When the brand's placement is
+not `"nav"`, `CnAppRoot` SHALL provide `cnBrandInHeader` as true, so `CnAppNav`
+does not draw the block either and the shell is the one every other page has.
+With placement `"nav"`, `CnAppNav` SHALL draw the block as before.
+
+#### Scenario: A board-look app under thematiq
+
+- **GIVEN** the board look, a declared brand with the default placement, a `#header` and `--thematiq-light-layout: 1` on the root
+- **WHEN** the shell renders
+- **THEN** no `CnBrandBar` renders and the navigation draws no brand block
+
+#### Scenario: Without thematiq nothing changes
+
+- **GIVEN** the same page without `--thematiq-light-layout: 1`
+- **WHEN** the shell renders
+- **THEN** `CnBrandBar` draws the block in the header as before
+
+### Requirement: The board look names what the header search finds
+
+Under the board look, when the manifest declares `nav.searchPlaceholder` and
+Nextcloud's `#header` exists, `CnAppRoot` SHALL show the translated line as
+the text of the resting search field's label (`.unified-search-input__label`).
+The library SHALL change only that text: it SHALL NOT add, move or remove an
+element Nextcloud drew, and SHALL keep Nextcloud's text node where there is
+one. When Nextcloud re-renders the field, the line SHALL be shown again. On
+unmount Nextcloud's own line SHALL be restored. Without the board look,
+without the key, or without `#header`, the field SHALL keep Nextcloud's line.
+
+#### Scenario: dossiq's line
+
+- **GIVEN** dossiq under the board look with `nav.searchPlaceholder: "Search cases, documents or contacts"` and a Dutch translation "Zoek zaken, documenten of contacten"
+- **WHEN** a dossiq page renders for a Dutch user
+- **THEN** the top bar's search field reads "Zoek zaken, documenten of contacten"
+
+#### Scenario: Nextcloud re-renders the field
+
+- **GIVEN** the app's line on the field
+- **WHEN** Nextcloud replaces the field
+- **THEN** the new field shows the app's line again
+
+#### Scenario: Leaving the app
+
+- **GIVEN** the app's line on the field
+- **WHEN** the app root unmounts
+- **THEN** the field shows Nextcloud's own line
+
+@e2e exclude Jest drives a Nextcloud 34 header fixture (tests/components/CnHeaderSearchLabel.spec.js); the live check is the DqZaken top-bar pixel diff.
+
+### Requirement: The navigation takes the board anatomy
+
+Under the board look `CnAppNav` SHALL render 264px wide, with padding 20px
+14px and 20px between its groups (primary action, each menu section, the
+card, the footer). A menu entry SHALL be at least 42px high, padding 0 10px,
+radius 8px, gap 12px between icon and label, label 15px at weight 500 in
+`--color-main-text`. The active entry SHALL take background
+`--color-primary-element-light`, text `--color-primary-element-light-text`
+and weight 600, with no other active marker. A section caption
+(`type: "caption"`) SHALL be 12px, weight 600, letter-spacing 0.06em,
+uppercase, `--color-text-maxcontrast`, padding 0 10px 6px. The navigation
+SHALL have a white surface and a 1px `--color-border` line on its end side.
+The primary action (`zuiddrecht-pixel-gaps`, solid) SHALL be 42px high,
+radius 8px, label 15px weight 600.
+
+#### Scenario: The dossiq sidebar
+
+- **GIVEN** the dossiq navigation under the board look with a primary action, an unlabelled group of three entries, the sections Cases and Relations, a card and a footer
+- **WHEN** it renders in a browser at 1440px
+- **THEN** the navigation is 264px wide, every entry is 42px high, the captions read in uppercase 12px, and the groups are 20px apart
+
+@e2e include Measure width, entry height and group gap of the navigation against werkplek/AppZijbalk.
+
+### Requirement: A navigation count can ask for attention
+
+A menu entry counter SHALL accept `counterVariant`: `"default"` or
+`"attention"`. Under the board look a default counter SHALL be a 22px high
+pill (min-width 22px, padding 0 6px, radius 11px, 12px weight 700) on
+`--color-border` with `--color-main-text`; an attention counter SHALL be the
+same pill filled `--color-error` with white text. Without the board look the
+counter SHALL render as Nextcloud's counter bubble, as before, and
+`counterVariant: "attention"` SHALL map to the bubble's highlighted state.
+
+#### Scenario: Unread work
+
+- **GIVEN** "My work" with `counter: 6, counterVariant: "attention"` under the board look
+- **WHEN** the navigation renders
+- **THEN** the count is a 22px red pill with a white 6 at the end of the entry
+
+### Requirement: The navigation footer reads Help, then Advanced
+
+Under the board look the footer (`nav.footer`) SHALL render its entries 40px
+high, 15px, in the order Help, then Advanced, whatever order the manifest
+declares; module pages SHALL open from the Advanced foldout. The navigation
+SHALL NOT render a "More" group. The card above the footer
+(`zuiddrecht-pixel-gaps`) SHALL have radius 12px, padding 16px, background
+`--color-background-hover`, a 15px bold title, a 14px muted text at line
+height 1.4 and a 14px weight 600 link, 8px apart, pushed down by
+`margin-top: auto`.
+
+#### Scenario: A manifest lists Advanced first
+
+- **GIVEN** `nav.footer` with Advanced before Help, under the board look
+- **WHEN** the navigation renders
+- **THEN** Help is the first footer entry and Advanced the second
+
+@e2e include Assert footer order and the card's margin-top: auto against werkplek/AppZijbalk.
+
+### Requirement: The buildiq square is one square everywhere
+
+`CnBuildiqEditButton` SHALL fill its trigger with `--cn-buildiq-color`
+(default `#f36c21`, the ADR-041 brand exception, unchanged). Under the board
+look the trigger SHALL be 40px by 40px, radius 8px, with a 20px white glyph,
+and SHALL sit in the page header: on an index page directly before the primary
+header button, on a detail page between Edit and More, on a dashboard and a
+settings page directly before the primary button or last when there is none.
+An index page under the board look SHALL NOT render a second buildiq button
+in its actions bar.
+
+#### Scenario: Index header order
+
+- **GIVEN** an index page under the board look with header buttons Download, Actions and New case (primary)
+- **WHEN** it renders
+- **THEN** the header reads Download, Actions, the buildiq square, New case, and the actions bar has no buildiq button
+
+#### Scenario: The theme colour
+
+- **GIVEN** a theme that sets `--cn-buildiq-color: #e2611a`
+- **WHEN** the square renders
+- **THEN** its background is `#e2611a`
+
+@e2e include Assert the square's size, colour and DOM position on an index, a detail and a settings page.
 
 ### REQ-LC-004: CnPageHeader — Icon Slot Override and Sizing
 
@@ -460,8 +678,6 @@ The index page passes `objects` as the rows currently loaded, which on a paged l
 - WHEN the folders are derived from them
 - THEN the counts MUST be kept, because for a complete set the tally IS the total
 - AND no partial notice MUST be shown
-
----
 
 ## Current Implementation Status
 

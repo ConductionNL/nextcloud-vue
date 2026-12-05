@@ -7,7 +7,7 @@
  * reads references: board DqCaseTypes draws "Meegeleverd · Omgevingsvergunning
  * · 19 lopende zaken" under a case type.
  *
- * @spec openspec/changes/secondary-line-counts-on-the-row/specs/data-table/spec.md
+ * @spec openspec/specs/data-table/spec.md
  */
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }))

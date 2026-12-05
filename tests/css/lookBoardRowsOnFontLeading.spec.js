@@ -6,7 +6,7 @@
  * (58 high, r32 67), and the calendar and Deck cards' rows (56 high, r32 72
  * and a boxed Deck card), each ruled only above.
  *
- * @spec openspec/changes/board-deck-calendar-rows/specs/integrations/spec.md
+ * @spec openspec/specs/integrations/spec.md
  */
 const fs = require('fs')
 const path = require('path')

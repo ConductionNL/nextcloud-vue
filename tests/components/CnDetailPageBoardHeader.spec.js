@@ -6,7 +6,7 @@
  * as an h1 with the buttons on row 1; the pills, the breadcrumb, a middle dot
  * and the meta line on row 2. Without the look nothing changes.
  *
- * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
  */
 import { mount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

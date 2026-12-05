@@ -6,7 +6,7 @@
  * op zaak of verzoeker" (DqWerkbord), the map "Filter op zaak of aanvrager"
  * (DqZakenKaart), the table the page's own placeholder.
  *
- * @spec openspec/changes/search-placeholder-per-view/specs/index-page/spec.md#requirement-the-search-placeholder-can-differ-per-view
+ * @spec openspec/changes/archive/2026-12-05-search-placeholder-per-view/specs/index-page/spec.md#requirement-the-search-placeholder-can-differ-per-view
  */
 
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default

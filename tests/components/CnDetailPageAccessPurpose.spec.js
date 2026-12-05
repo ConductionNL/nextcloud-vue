@@ -8,7 +8,7 @@
  * refusal keeps the record closed, and the same record is not asked again in
  * the session.
  *
- * @spec openspec/changes/detail-access-purpose/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
+ * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
  */
 const mockPost = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: (...a) => mockPost(...a), get: jest.fn(() => Promise.resolve({ data: {} })) } }))

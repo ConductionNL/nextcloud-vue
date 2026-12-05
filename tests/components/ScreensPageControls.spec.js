@@ -5,7 +5,7 @@
  * screens-page-controls: a switch and a select that the page's lists listen
  * to ("Toon afgerond", "Sortering"), and a bar that holds them with the chips.
  *
- * @spec openspec/changes/screens-page-controls/specs/page-controls/spec.md
+ * @spec openspec/specs/page-controls/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

@@ -90,7 +90,7 @@
    input's lower border. NcSelect grows with its content, which is why only
    plain inputs showed it. The wrapper now takes the field height plus its
    padding ring, so the input fits and the help line starts below it.
-   @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-help-text-starts-below-every-input */
+   @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-help-text-starts-below-every-input */
 .cn-look-board .cn-form-dialog__field .input-field__main-wrapper,
 .cn-look-board .cn-form-page__field .input-field__main-wrapper {
 	height: calc(var(--cn-field-height) + 2 * var(--border-width-input-focused, 2px));
@@ -206,7 +206,7 @@
    notes field read "Een notitie toevoegen" over "Wat heb je gevonden, wie heb
    je gebeld?". Under the board look the placeholder stays hidden at rest, as
    Nextcloud intends; a field with its label outside keeps its placeholder.
-   @spec openspec/changes/board-field-label-over-placeholder/specs/form-field-board-look/spec.md#requirement-a-field-label-and-its-placeholder-are-never-drawn-over-each-other */
+   @spec openspec/specs/form-field-board-look/spec.md#requirement-a-field-label-and-its-placeholder-are-never-drawn-over-each-other */
 .cn-look-board .textarea__input:not(:focus, .textarea__input--label-outside)::placeholder,
 .cn-look-board .input-field:not(.input-field--label-outside) .input-field__input:not(:focus)::placeholder {
 	opacity: 0 !important;

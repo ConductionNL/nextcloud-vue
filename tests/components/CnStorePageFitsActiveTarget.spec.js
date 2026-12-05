@@ -5,7 +5,7 @@
  * The store list narrows to the items that fit the active target, as larpinq's
  * store draws "Past bij: De Zuiderlanden", and an install starts on that target.
  *
- * @spec openspec/changes/store-fits-active-target/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
+ * @spec openspec/specs/store-page/spec.md#requirement-the-list-narrows-to-the-items-that-fit-the-active-target
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnStorePage from '../../src/components/CnStorePage/CnStorePage.vue'

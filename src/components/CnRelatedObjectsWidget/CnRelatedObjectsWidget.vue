@@ -682,7 +682,7 @@ export default {
 		 * "Wacht op"), through the host translate. A row without one stays in
 		 * Objects.
 		 *
-		 * @spec openspec/changes/related-groups-by-relation/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-relation-type-under-headings
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-relation-type-under-headings
 		 */
 		groupByRelation: {
 			type: Boolean,
@@ -698,7 +698,7 @@ export default {
 		 * emits `group-action`.
 		 *
 		 * @type {Record<string, object>}
-		 * @spec openspec/changes/related-groups-by-relation/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-relation-type-under-headings
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-relation-type-under-headings
 		 */
 		groupActions: {
 			type: Object,
@@ -822,7 +822,7 @@ export default {
 		 * not all fill is left out. `href` (a URL or an instance path) or
 		 * `route` (`{ name, params }`) is where the row leads.
 		 *
-		 * @spec openspec/changes/related-links-and-early-sections/specs/related-objects/spec.md#requirement-related-objects-can-start-with-configured-link-rows
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-start-with-configured-link-rows
 		 * @type {Array<object>}
 		 */
 		links: {
@@ -850,7 +850,7 @@ export default {
 		 * left out keeps its declared place after the named ones.
 		 *
 		 * @type {string[]}
-		 * @spec openspec/changes/related-links-layout/specs/related-objects/spec.md#requirement-related-records-can-be-a-plain-list-of-links
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-records-can-be-a-plain-list-of-links
 		 */
 		sectionOrder: {
 			type: Array,
@@ -1034,7 +1034,7 @@ export default {
 		 * The host's sections and the ones the widget read itself.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
 		 */
 		allExtraSections() {
 			return [...(this.extraSections || []), ...this.sourcedSections]
@@ -1122,7 +1122,7 @@ export default {
 		 * the reader asks for everything.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/related-links-layout/specs/related-objects/spec.md#requirement-related-records-can-be-a-plain-list-of-links
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-records-can-be-a-plain-list-of-links
 		 */
 		linksCompact() {
 			return this.layout === 'links' && !this.linksExpanded
@@ -1134,7 +1134,7 @@ export default {
 		 * related objects.
 		 *
 		 * @return {Array<{group: object, item: object}>}
-		 * @spec openspec/changes/related-links-layout/specs/related-objects/spec.md#requirement-related-records-can-be-a-plain-list-of-links
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-records-can-be-a-plain-list-of-links
 		 */
 		linkItems() {
 			const extra = this.extraGroups
@@ -1205,7 +1205,7 @@ export default {
 		 * Whether a section of the current load has answered, so the card
 		 * names what is still loading instead of saying "Loading …".
 		 *
-		 * @spec openspec/changes/related-links-and-early-sections/specs/related-objects/spec.md#requirement-a-related-section-shows-once-its-own-request-answered
+		 * @spec openspec/specs/related-objects/spec.md#requirement-a-related-section-shows-once-its-own-request-answered
 		 * @return {boolean}
 		 */
 		anySectionAnswered() {
@@ -1215,7 +1215,7 @@ export default {
 		/**
 		 * The link rows that can be drawn: their labels filled, their target resolved.
 		 *
-		 * @spec openspec/changes/related-links-and-early-sections/specs/related-objects/spec.md#requirement-related-objects-can-start-with-configured-link-rows
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-start-with-configured-link-rows
 		 * @return {Array<{label: string, href: string, icon: string, external: boolean}>}
 		 */
 		shownLinks() {
@@ -1589,7 +1589,7 @@ export default {
 		 * `relation.displayLabel`, in the order they first appear; rows
 		 * without a label stay in an Objects group.
 		 *
-		 * @spec openspec/changes/related-groups-by-relation/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-relation-type-under-headings
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-relation-type-under-headings
 		 * @param {object} group The Objects group.
 		 * @return {Array<object>} The groups.
 		 */
@@ -1628,7 +1628,7 @@ export default {
 		 * Run a group's heading action through the page's dispatcher, and say
 		 * so with `group-action`.
 		 *
-		 * @spec openspec/changes/related-groups-by-relation/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-relation-type-under-headings
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-relation-type-under-headings
 		 * @param {object} group The group.
 		 * @return {void}
 		 */
@@ -1652,7 +1652,7 @@ export default {
 		 *
 		 * @param {object} item The row.
 		 * @return {string}
-		 * @spec openspec/changes/related-links-layout/specs/related-objects/spec.md#requirement-related-records-can-be-a-plain-list-of-links
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-records-can-be-a-plain-list-of-links
 		 */
 		linkText(item) {
 			return [item.label, item.meta].filter((part) => typeof part === 'string' && part.trim() !== '').join(', ')
@@ -2089,7 +2089,7 @@ export default {
 		 * reorders or hides a fast one. A section still in flight is named in
 		 * `pendingSections`; one whose request failed in `failedSections`.
 		 *
-		 * @spec openspec/changes/r4-object-lock-url-and-credentials-copy/specs/related-objects-progressive/spec.md
+		 * @spec openspec/specs/related-objects-progressive/spec.md
 		 * @return {Promise<void>}
 		 */
 		async loadTabs() {
@@ -2402,7 +2402,7 @@ export default {
 		/**
 		 * Read the answers the `links` rows fill their labels from, once per endpoint.
 		 *
-		 * @spec openspec/changes/related-links-and-early-sections/specs/related-objects/spec.md#requirement-related-objects-can-start-with-configured-link-rows
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-start-with-configured-link-rows
 		 * @return {Promise<void>}
 		 */
 		async loadLinks() {
@@ -2429,7 +2429,7 @@ export default {
 		 * around it stays.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
 		 */
 		async loadSources() {
 			const sources = Array.isArray(this.extraSources) ? this.extraSources : []
@@ -2593,7 +2593,7 @@ export default {
 		 * @param {object} action The action.
 		 * @param {object} raw The row's section item.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-related-objects-can-read-extra-sections-from-endpoints
 		 */
 		async runSourceAction(action, raw) {
 			const row = raw && raw.row ? raw.row : raw

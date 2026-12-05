@@ -297,6 +297,7 @@ import { NcEmptyContent } from '@nextcloud/vue'
 import { computed, defineAsyncComponent, getCurrentInstance, h, markRaw, nextTick, ref } from 'vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import ShapeOutline from 'vue-material-design-icons/ShapeOutline.vue'
+import CnCodeFrameWidget from '../CnCodeFrameWidget/CnCodeFrameWidget.vue'
 import CnDependencyMissing from '../CnDependencyMissing/CnDependencyMissing.vue'
 import { useListNavigation } from '../../composables/useListNavigation.js'
 import { useObjectSubscription } from '../../composables/useObjectSubscription.js'
@@ -1066,7 +1067,7 @@ export default {
 		 * page's translated title and the title Nextcloud rendered.
 		 *
 		 * @return {{record: string, page: string, base: string}} The parts.
-		 * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
+		 * @spec openspec/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
 		 */
 		documentTitleParts() {
 			const page = this.currentPage
@@ -1083,7 +1084,7 @@ export default {
 		 * Page definition matching the current route name, or null.
 		 *
 		 * @return {object|null} The manifest page entry.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		currentPage() {
 			// `meta.cnPageId` first, the route name second. The split route
@@ -1104,7 +1105,7 @@ export default {
 		 * split route.
 		 *
 		 * @return {string|null} The record id.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		currentSplitId() {
 			return splitIdForRoute(this.$route)
@@ -1228,7 +1229,7 @@ export default {
 		 * first thing to drift is always the thing only one of them has.
 		 *
 		 * @return {object|null} The manifest page entry, or null when the index has no detail page.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitDetailPage() {
 			const page = this.currentPage
@@ -1246,7 +1247,7 @@ export default {
 		 * The component the split pane renders.
 		 *
 		 * @return {object|null} The page component, or null.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitPaneComponent() {
 			const detail = this.splitDetailPage
@@ -1267,7 +1268,7 @@ export default {
 		 * names.
 		 *
 		 * @return {object} The prop bag.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitPaneProps() {
 			const detail = this.splitDetailPage
@@ -1302,6 +1303,10 @@ export default {
 			const page = this.currentPage
 			if (!page) {
 				return null
+			}
+			if (page.type === 'custom' && !page.component && page.config && typeof page.config === 'object' && page.config.code) {
+				// Maker code (sandboxed-code-frame): the page body is the frame.
+				return CnCodeFrameWidget
 			}
 			if (page.type === 'custom') {
 				// Two authoring styles for a custom page body:
@@ -1351,10 +1356,15 @@ export default {
 		 *
 		 * Per-type prop validation lives on the target components.
 		 *
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		resolvedProps() {
 			const page = this.currentPage
+			if (page?.type === 'custom' && !page.component && page.config && typeof page.config === 'object' && page.config.code) {
+				// A code page gets its code block and id only: nothing else of the
+				// config falls through onto the frame.
+				return { code: page.config.code, pageId: String(page.id || ''), title: typeof page.title === 'string' ? this.tr(page.title) : '' }
+			}
 			// Normalise to a plain object: an empty `config: {}` round-trips
 			// through PHP/JSON as `[]`, and spreading an array would silently
 			// contribute no config keys (register/schema/columns) to the page.
@@ -1757,7 +1767,7 @@ export default {
 		 * names none and does not hide its sidebar.
 		 *
 		 * @return {object|null} The resolved Vue component, or null.
-		 * @spec openspec/changes/pl4-roadmap-flow/specs/pl4-roadmap-flow/spec.md#requirement-a-flow-page-mounts-the-flow-sidebar-by-default
+		 * @spec openspec/specs/pl4-roadmap-flow/spec.md#requirement-a-flow-page-mounts-the-flow-sidebar-by-default
 		 */
 		currentPageSidebarComponent() {
 			const page = this.currentPage
@@ -1806,7 +1816,7 @@ export default {
 		/**
 		 * Name the page in the tab title on every route (WCAG 2.4.2).
 		 *
-		 * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
+		 * @spec openspec/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
 		 */
 		documentTitleParts: {
 			immediate: true,
@@ -1961,7 +1971,7 @@ export default {
 	/**
 	 * Put back the tab title the renderer found (REQ-PGT-001).
 	 *
-	 * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
+	 * @spec openspec/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
 	 */
 	beforeUnmount() {
 		applyDocumentTitle({ base: this.documentTitleBase })
@@ -2004,7 +2014,7 @@ export default {
 		 *
 		 * @param {object|null} overrides The view's overrides.
 		 * @return {void}
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
 		 */
 		onViewOverrides(overrides) {
 			this.viewOverrides = overrides && typeof overrides === 'object' ? overrides : null
@@ -2033,7 +2043,7 @@ export default {
 		 *
 		 * @param {object} params The API params `useListNavigation` built.
 		 * @return {Promise<Array<object>>} The list's rows.
-		 * @spec openspec/changes/detail-list-navigation-wired/specs/detail-list-navigation-wired/spec.md#requirement-a-manifest-detail-page-offers-next-and-previous-within-its-list
+		 * @spec openspec/specs/detail-list-navigation-wired/spec.md#requirement-a-manifest-detail-page-offers-next-and-previous-within-its-list
 		 */
 		fetchListForNavigation(params) {
 			const page = this.currentPage
@@ -2053,7 +2063,7 @@ export default {
 		 * the list it was opened from.
 		 *
 		 * @return {object} `{ listNavigation, previousTo, nextTo }`, or `{}`.
-		 * @spec openspec/changes/detail-list-navigation-wired/specs/detail-list-navigation-wired/spec.md#requirement-a-manifest-detail-page-offers-next-and-previous-within-its-list
+		 * @spec openspec/specs/detail-list-navigation-wired/spec.md#requirement-a-manifest-detail-page-offers-next-and-previous-within-its-list
 		 */
 		listNavigationProps() {
 			const nav = this.listNav
@@ -2105,7 +2115,7 @@ export default {
 		 * @param {object} action The export action.
 		 * @param {{entity?: string}} payload The dialog's confirm payload.
 		 * @return {{register: string, schema: string, filter: object}|null}
-		 * @spec openspec/changes/pl4-export-action/specs/pl4-export-action/spec.md#requirement-an-export-action-can-export-openregister-objects
+		 * @spec openspec/specs/pl4-export-action/spec.md#requirement-an-export-action-can-export-openregister-objects
 		 */
 		exportObjectSource(action, payload) {
 			if (!action) {
@@ -2133,7 +2143,7 @@ export default {
 		 *
 		 * @param {{format: string, entity?: string}} payload The dialog's confirm payload.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/pl4-export-action/specs/pl4-export-action/spec.md#requirement-an-export-action-can-export-openregister-objects
+		 * @spec openspec/specs/pl4-export-action/spec.md#requirement-an-export-action-can-export-openregister-objects
 		 */
 		async onExportConfirm(payload) {
 			const action = this.exportAction
@@ -2179,7 +2189,7 @@ export default {
 		 * @param {object} row The clicked / viewed row object.
 		 * @param {MouseEvent} [event] The originating click/auxclick event, when there is one.
 		 * @return {void}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onRowOpen(row, event) {
 			// Only a native event can ask for a new tab.
@@ -2284,7 +2294,7 @@ export default {
 		 * already holds its search, its sort and its filters.
 		 *
 		 * @return {object} The query for the record's route.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		rowOpenQuery() {
 			const page = this.currentPage
@@ -2507,7 +2517,7 @@ export default {
 		 * waiting for the object body; the getters go non-null the moment
 		 * the fetches populate the cache — no re-publish needed.
 		 *
-		 * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-a-detail-page-can-read-the-records-rights
+		 * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-a-detail-page-can-read-the-records-rights
 		 */
 		async loadDetailObject() {
 			const ctx = this.detailLoadContext

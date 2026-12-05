@@ -29,7 +29,7 @@ function stringOr(value) {
  * @param {unknown} raw The `notice` of a response body.
  * @param {string} fallbackVariant The variant when the answer names none.
  * @return {object|null} The notice, or null.
- * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
+ * @spec openspec/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
  */
 export function normalizeNotice(raw, fallbackVariant) {
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -74,7 +74,7 @@ function outcomeBody(outcome) {
  * @param {{ok: boolean, data?: unknown, error?: unknown}} outcome The call outcome.
  * @param {{successText?: string, errorText?: string}} [texts] The texts the toast would have shown.
  * @return {object|null} The notice.
- * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
+ * @spec openspec/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
  */
 export function noticeFromOutcome(action, outcome, texts = {}) {
 	const ok = Boolean(outcome && outcome.ok)

@@ -9,7 +9,7 @@
  * of the component: a rendered-DOM assertion could not tell a stripe that
  * reads the tokens from one that hard-codes a colour.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-brand-stripe
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-brand-stripe
  * @spec openspec/changes/brand-motif-token/specs/brand-motif-token/spec.md
  */
 

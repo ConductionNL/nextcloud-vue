@@ -28,7 +28,7 @@
  * Team werkplekken, Alles). One button is pressed; pressing another emits its
  * index. The labels arrive translated. Styles in css/segment-switch.css.
  *
- * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+ * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
  */
 export default {
 	name: 'CnIndexSegmentSwitch',

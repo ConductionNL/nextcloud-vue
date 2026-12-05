@@ -5,7 +5,7 @@
  * CnIndexPage handlers for shared saved views: the audience travels on save,
  * a writer's save never sends sharedWith or owner, a read-only view is copied.
  *
- * @spec openspec/changes/saved-views-shared-by-role/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-saved-views-shared-by-role/tasks.md#task-3
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

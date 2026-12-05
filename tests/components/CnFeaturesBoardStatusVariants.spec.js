@@ -6,7 +6,7 @@
  * draws a planned feature neutral, "Gepland, 2027"); a status it does not
  * name keeps the library's tone. Passes through the page's board config.
  *
- * @spec openspec/changes/features-board-status-variants/specs/features-board-status-variants/spec.md
+ * @spec openspec/specs/features-board-status-variants/spec.md
  */
 jest.mock('../../src/utils/roadmapIssues.js', () => ({
 	...jest.requireActual('../../src/utils/roadmapIssues.js'),

@@ -11,7 +11,7 @@
  * table cells, built on the relative date (`formatRelativeDate`).
  *
  * @module utils/dueText
- * @spec openspec/changes/screens-due-text/specs/due-text/spec.md#requirement-a-due-date-reads-as-text-with-a-tone
+ * @spec openspec/specs/due-text/spec.md#requirement-a-due-date-reads-as-text-with-a-tone
  */
 
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
@@ -57,7 +57,7 @@ import { indicatorApplies } from './rowIndicators.js'
  * @param {Date} [now] The reference moment.
  * @param {object} [row] The row the date belongs to, for `activeWhen`.
  * @return {{text: string, tone: string}|null} The text and tone, or null when there is nothing to show.
- * @spec openspec/changes/pl4-cell-rules/specs/pl4-cell-rules/spec.md#requirement-a-due-date-is-due-only-while-a-row-condition-holds
+ * @spec openspec/specs/pl4-cell-rules/spec.md#requirement-a-due-date-is-due-only-while-a-row-condition-holds
  * @spec openspec/specs/due-text/spec.md
  */
 export function resolveDue(value, config, translate = (text) => text, now = new Date(), row = null) {
@@ -101,7 +101,7 @@ export function resolveDue(value, config, translate = (text) => text, now = new 
  * @param {Date} date The date.
  * @param {Date} now The reference moment.
  * @return {string} The label with the date.
- * @spec openspec/changes/date-cell-dot-longdate/specs/date-cell-dot-longdate/spec.md#requirement-a-due-label-can-write-the-month-out
+ * @spec openspec/specs/date-cell-dot-longdate/spec.md#requirement-a-due-label-can-write-the-month-out
  */
 function withDate(text, date, now) {
 	let out = text
@@ -122,7 +122,7 @@ function withDate(text, date, now) {
  * @param {(text: string) => string} translate The host's translate.
  * @param {Date} now The reference moment.
  * @return {{text: string, tone: string}|null} The text in the muted tone, or null.
- * @spec openspec/changes/due-text-done-and-date/specs/due-text/spec.md#requirement-a-due-text-names-the-date-and-a-done-row
+ * @spec openspec/specs/due-text/spec.md#requirement-a-due-text-names-the-date-and-a-done-row
  */
 function doneText(cfg, row, translate, now) {
 	if (typeof cfg.doneField !== 'string' || cfg.doneField === '' || !row || typeof row !== 'object') {
@@ -201,7 +201,7 @@ function capitalise(text) {
  * @param {number} left Whole days left, 0 for today.
  * @param {object} cfg The `due` config.
  * @return {{text: string, tone: string, soon?: boolean}} The result, with `soon: true` when it is due soon.
- * @spec openspec/changes/due-text-soon/specs/due-text-soon/spec.md#requirement-a-due-date-within-a-few-days-reads-as-soon
+ * @spec openspec/specs/due-text-soon/spec.md#requirement-a-due-date-within-a-few-days-reads-as-soon
  */
 function withSoon(result, left, cfg) {
 	const within = Number(cfg.soonWithin)
@@ -215,7 +215,7 @@ function withSoon(result, left, cfg) {
  * @param {object} cfg The `due` config.
  * @param {(text: string) => string} translate The host's translate.
  * @return {string|null} The text, or null.
- * @spec openspec/changes/due-text-upcoming-count/specs/due-text-upcoming-count/spec.md#requirement-a-due-date-to-come-can-read-as-the-time-left
+ * @spec openspec/specs/due-text-upcoming-count/spec.md#requirement-a-due-date-to-come-can-read-as-the-time-left
  */
 function upcomingText(left, cfg, translate) {
 	const from = Number(cfg.upcomingWeeksFrom)

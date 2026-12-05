@@ -351,13 +351,13 @@ export default {
 		 * The row of actions above the groups (`content.actions`).
 		 *
 		 * @return {Array<object>} The actions.
-		 * @spec openspec/changes/grouped-cards-actions/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-widget-can-carry-a-row-of-actions-above-its-groups
+		 * @spec openspec/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-widget-can-carry-a-row-of-actions-above-its-groups
 		 */
 		/**
 		 * Whether each card's actions sit in one "···" menu (`content.itemActionsMenu`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/grouped-cards-item-menu/specs/grouped-cards-item-menu/spec.md#requirement-a-cards-actions-can-sit-in-one-menu
+		 * @spec openspec/specs/grouped-cards-item-menu/spec.md#requirement-a-cards-actions-can-sit-in-one-menu
 		 */
 		itemActionsMenu() {
 			return this.content?.itemActionsMenu === true
@@ -378,7 +378,7 @@ export default {
 		 * The groups ready to draw.
 		 *
 		 * @return {Array<{key: string, headingId: string, title: string, count: string, items: Array<object>}>} The groups.
-		 * @spec openspec/changes/grouped-cards-widget/specs/grouped-cards-widget/spec.md#requirement-a-widget-draws-groups-of-cards-from-an-endpoint
+		 * @spec openspec/specs/grouped-cards-widget/spec.md#requirement-a-widget-draws-groups-of-cards-from-an-endpoint
 		 */
 		groups() {
 			const c = this.content || {}
@@ -428,7 +428,7 @@ export default {
 		 * The closing box of entries available everywhere, or null.
 		 *
 		 * @return {{headingId: string, title: string, text: string}|null} The box.
-		 * @spec openspec/changes/grouped-cards-widget/specs/grouped-cards-widget/spec.md#requirement-a-widget-draws-groups-of-cards-from-an-endpoint
+		 * @spec openspec/specs/grouped-cards-widget/spec.md#requirement-a-widget-draws-groups-of-cards-from-an-endpoint
 		 */
 		extra() {
 			const spec = this.content?.extraGroup
@@ -457,7 +457,7 @@ export default {
 		 * payload is read.
 		 *
 		 * @return {string} The line, '' without a declaration or a payload.
-		 * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-card-can-say-its-counts-under-its-title
+		 * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-card-can-say-its-counts-under-its-title
 		 */
 		headerSubtitleText() {
 			const spec = this.content?.headerSubtitle
@@ -536,7 +536,7 @@ export default {
 			immediate: true,
 			/**
 			 * @param {string} subtitle The line, or ''.
-			 * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-card-can-say-its-counts-under-its-title
+			 * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-a-grouped-cards-card-can-say-its-counts-under-its-title
 			 */
 			handler(subtitle) {
 				if (this.content?.headerSubtitle) {
@@ -556,7 +556,7 @@ export default {
 		 *
 		 * @param {object} raw The group as read.
 		 * @return {{label: string, variant: string}|null} The pill, or null.
-		 * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-groups-and-cards-can-carry-a-status-pill
+		 * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-groups-and-cards-can-carry-a-status-pill
 		 */
 		groupPillOf(raw) {
 			const spec = this.content?.groupPill
@@ -569,7 +569,7 @@ export default {
 		 *
 		 * @param {object} rawItem The card as read.
 		 * @return {{label: string, variant: string}|null} The pill, or null.
-		 * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-groups-and-cards-can-carry-a-status-pill
+		 * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md#requirement-groups-and-cards-can-carry-a-status-pill
 		 */
 		itemPillOf(rawItem) {
 			const spec = this.content?.itemPill
@@ -591,7 +591,7 @@ export default {
 		 * @param {object} raw The group as read.
 		 * @param {number} index The group's position.
 		 * @return {object|null} The action.
-		 * @spec openspec/changes/grouped-cards-group-action/specs/grouped-cards-group-action/spec.md#requirement-every-group-can-carry-an-action
+		 * @spec openspec/specs/grouped-cards-group-action/spec.md#requirement-every-group-can-carry-an-action
 		 */
 		groupActionFor(raw, index) {
 			const action = this.content?.groupAction
@@ -657,7 +657,7 @@ export default {
 		 * @param {object} [rawGroup] Their group as read, for `@group` tokens.
 		 * @param {object} [spec] `{ title, meta, actions }` for a second list, in place of the card settings.
 		 * @return {Array<{key: string, title: string, meta: string, flag: string}>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
 		 */
 		itemsOf(list, rawGroup = {}, spec = {}) {
 			const c = this.content || {}
@@ -701,7 +701,7 @@ export default {
 		 *
 		 * @param {object} item The drawn card.
 		 * @return {string}
-		 * @spec openspec/changes/grouped-cards-item-menu/specs/grouped-cards-item-menu/spec.md#requirement-a-cards-actions-can-sit-in-one-menu
+		 * @spec openspec/specs/grouped-cards-item-menu/spec.md#requirement-a-cards-actions-can-sit-in-one-menu
 		 */
 		itemMenuLabel(item) {
 			return t('nextcloud-vue', 'Actions for {row}', { row: item.title || '' })
@@ -797,7 +797,7 @@ export default {
 		 * @param {object} group The group's row.
 		 * @param {object} [raw] The group as read, for a line's `when`.
 		 * @return {Array<string>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-grouped-cards-can-join-a-flat-list-and-flag-a-card
 		 */
 		linesOf(group, raw = {}) {
 			const spec = this.content?.groupLines

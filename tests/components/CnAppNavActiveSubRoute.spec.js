@@ -13,7 +13,7 @@
  * had active on that list, else the first in menu order. Marking all of them
  * is the defect the query rule ended, so every test here also counts.
  *
- * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+ * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
  */
 import { mount } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'

@@ -8,7 +8,7 @@
  * sidebar published to `cnIndexSidebarConfig` for CnAppRoot to mount at
  * NcContent level (same mechanism CnIndexPage uses for CnIndexSidebar).
  *
- * @spec openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md
+ * @spec openspec/specs/features-roadmap-component/spec.md
  *       (requirement "CnFeaturesAndRoadmapView")
  */
 

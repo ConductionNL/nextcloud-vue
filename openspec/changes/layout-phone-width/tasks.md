@@ -50,6 +50,7 @@
   - The dialog asks for full size at phone width; Save stays in view; the detail grid and tabs stack
   - Verify: jest; the phone check
 - [ ] Implement
+  - Part done (thematiq lane, 5 Dec): CnFormDialog asks for `size: full` at 640px window width or less (matchMedia, follows a resize; jest tests/components/CnFormDialogNarrow.spec.js 4/4). Open: the board look, where CnDialog pins `normal`, and the detail grid and tabs stacking in detail-page.css.
 - [ ] Test
 
 ### Task 6: Docs

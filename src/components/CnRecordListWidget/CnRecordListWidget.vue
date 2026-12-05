@@ -1044,7 +1044,7 @@ export default {
 
 	/**
 	 * @param {object} props The component props.
-	 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer
+	 * @spec openspec/specs/record-list/spec.md
 	 */
 	setup(props) {
 		const objectCtxRaw = inject('cnObjectContext', null)
@@ -1188,7 +1188,7 @@ export default {
 		 * goes to the last section only, so it ends the card once.
 		 *
 		 * @return {Array<object>} The section configs, [] for a single-source list.
-		 * @spec openspec/changes/record-list-sections-and-grant-rows/specs/record-list/spec.md#requirement-a-record-list-card-can-draw-several-sources-as-sections
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-card-can-draw-several-sources-as-sections
 		 */
 		sections() {
 			const declared = this.content?.sections
@@ -1215,7 +1215,7 @@ export default {
 		 * Whether the row dot is the small list marker (`dot.size: 10`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-dot-flags/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-colour-dot-and-flag-text
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-colour-dot-and-flag-text
 		 */
 		dotSmall() {
 			const dot = this.content?.dot
@@ -1226,7 +1226,7 @@ export default {
 		 * Whether the avatar is the 32px circle (`avatar.size: 32`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-avatar-size/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-be-the-small-circle
+		 * @spec openspec/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-be-the-small-circle
 		 */
 		avatarSmall() {
 			const avatar = this.content?.avatar
@@ -1239,7 +1239,7 @@ export default {
 		 * draw a main contact (DqOrganisatie, PqOrganisatie "Hoofdcontact").
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-person-avatar/specs/record-list-avatar/spec.md
+		 * @spec openspec/specs/record-list-avatar/spec.md
 		 */
 		avatarPerson() {
 			const avatar = this.content?.avatar
@@ -1251,7 +1251,7 @@ export default {
 		 * "primary"`), as DqZaakGerelateerd draws a related case's type initials.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-avatar-tone/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-carry-the-primary-tint
+		 * @spec openspec/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-carry-the-primary-tint
 		 */
 		avatarPrimary() {
 			const avatar = this.content?.avatar
@@ -1268,7 +1268,7 @@ export default {
 		 * its text under it (`headLine: true`, DqDagAfsluiten "Vandaag vastgelegd").
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-headline-rows/specs/record-list/spec.md#requirement-a-row-can-put-its-pill-title-and-meta-on-one-line
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-row-can-put-its-pill-title-and-meta-on-one-line
 		 */
 		headLine() {
 			return this.presentation === 'rows' && this.content?.headLine === true
@@ -1278,7 +1278,7 @@ export default {
 		 * Whether a `rows` row draws its pill at its end.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-headline-rows/specs/record-list/spec.md#requirement-a-row-can-put-its-pill-title-and-meta-on-one-line
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-row-can-put-its-pill-title-and-meta-on-one-line
 		 */
 		pillAside() {
 			return !this.pillFirst && !this.headLine
@@ -1289,7 +1289,7 @@ export default {
 		 * ..., disabledWhen?, disabledReason? }`), labels through the host
 		 * translate, or null without a label.
 		 *
-		 * @spec openspec/changes/record-list-footer-action/specs/record-list/spec.md#requirement-a-record-list-can-end-with-an-action-that-says-why-it-is-disabled
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-end-with-an-action-that-says-why-it-is-disabled
 		 * @return {{label: string, icon: string, reason: string, action: object}|null}
 		 */
 		footerAction() {
@@ -1314,7 +1314,7 @@ export default {
 		 * whose `visibleWhen` (a local condition over the page's record) holds;
 		 * an entry without one always holds.
 		 *
-		 * @spec openspec/changes/record-list-pill-cases-footer-choice/specs/record-list/spec.md#requirement-a-record-lists-footer-action-can-depend-on-the-record
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-lists-footer-action-can-depend-on-the-record
 		 * @return {object|null} The entry, or null when none holds.
 		 */
 		footerActionConfig() {
@@ -1328,7 +1328,7 @@ export default {
 		 * The group value `footerAction.group` puts the action in, with
 		 * `groupBy`; '' when the action stands under the list.
 		 *
-		 * @spec openspec/changes/record-list-group-action/specs/record-list/spec.md#requirement-a-record-lists-action-can-end-a-group-heading-as-a-tonal-pill
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-lists-action-can-end-a-group-heading-as-a-tonal-pill
 		 * @return {string}
 		 */
 		footerGroup() {
@@ -1378,7 +1378,7 @@ export default {
 		 * The tone of a `notice` list (`content.variant`): info, warning or error.
 		 *
 		 * @return {string} The variant, `info` when unset or unknown.
-		 * @spec openspec/changes/record-list-string-rows/specs/record-list-string-rows/spec.md#requirement-a-record-list-draws-rows-that-are-plain-strings
+		 * @spec openspec/specs/record-list-string-rows/spec.md#requirement-a-record-list-draws-rows-that-are-plain-strings
 		 */
 		noticeVariant() {
 			const value = this.content?.variant
@@ -1395,7 +1395,7 @@ export default {
 		 * sentences, after the optional `lead` with `{total}` filled in.
 		 *
 		 * @return {string} The text.
-		 * @spec openspec/changes/record-list-string-rows/specs/record-list-string-rows/spec.md#requirement-a-record-list-draws-rows-that-are-plain-strings
+		 * @spec openspec/specs/record-list-string-rows/spec.md#requirement-a-record-list-draws-rows-that-are-plain-strings
 		 */
 		noticeText() {
 			return [this.noticeLead, this.noticeTitles].filter(Boolean).join(' ')
@@ -1425,7 +1425,7 @@ export default {
 		 * "No consent for sharing data with …", then why the meeting goes on).
 		 *
 		 * @return {boolean} Whether the lead follows the titles.
-		 * @spec openspec/changes/notice-lead-after/specs/record-list/spec.md#requirement-a-notice-can-put-its-explanation-under-its-title
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-notice-can-put-its-explanation-under-its-title
 		 */
 		noticeLeadAfter() {
 			return this.content?.leadAfter === true && this.noticeTitles !== ''
@@ -1441,7 +1441,7 @@ export default {
 		 * (`iconTile: true` beside `icon`), as DqZaakTaken draws "Wat hierna komt".
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-row-icon-tile/specs/record-list/spec.md#requirement-a-record-list-row-can-lead-with-an-icon-tile
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-lead-with-an-icon-tile
 		 */
 		iconTiles() {
 			const tile = this.content?.iconTile
@@ -1452,7 +1452,7 @@ export default {
 		 * The icon tile's size in px (`iconTile: { size }`), or 0 for the default 36px.
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/record-list-headline-rows/specs/record-list/spec.md#requirement-a-rows-icon-tile-can-take-a-size-and-a-tone
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-rows-icon-tile-can-take-a-size-and-a-tone
 		 */
 		iconTileSize() {
 			const size = Number(this.content?.iconTile?.size)
@@ -1463,7 +1463,7 @@ export default {
 		 * The icon tile's tone (`iconTile: { tone }`), or '' for the sunken ground.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/record-list-headline-rows/specs/record-list/spec.md#requirement-a-rows-icon-tile-can-take-a-size-and-a-tone
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-rows-icon-tile-can-take-a-size-and-a-tone
 		 */
 		iconTileTone() {
 			const tone = this.content?.iconTile?.tone
@@ -1475,7 +1475,7 @@ export default {
 		 * list declares `icon`, so a card without one has no placeholder.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-cards/specs/record-list-cards/spec.md#requirement-a-record-list-can-draw-its-rows-as-cards
+		 * @spec openspec/specs/record-list-cards/spec.md#requirement-a-record-list-can-draw-its-rows-as-cards
 		 */
 		cardIcons() {
 			const icon = this.content?.icon
@@ -1514,7 +1514,7 @@ export default {
 		 * `currency` is the reporting currency of a `{path|currency}` token.
 		 *
 		 * @return {{config: object}} The template context.
-		 * @spec openspec/changes/screens-currency-format/specs/currency-format/spec.md#requirement-a-money-value-reads-in-its-currency
+		 * @spec openspec/specs/currency-format/spec.md#requirement-a-money-value-reads-in-its-currency
 		 */
 		templateContext() {
 			return { config: unwrapAppConfig(this.cnAppConfig) }
@@ -1524,7 +1524,7 @@ export default {
 		 * Whether the rows come from `endpointSource` rather than OpenRegister.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/endpoint-source-card-grid-record-list/specs/dashboard-page/spec.md#requirement-a-record-list-and-a-card-grid-can-read-an-endpoint
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-record-list-and-a-card-grid-can-read-an-endpoint
 		 */
 		endpointActive() {
 			const source = this.content?.endpointSource
@@ -1535,7 +1535,7 @@ export default {
 		 * Whether the rows come from the page's own record (`objectRows`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-object-rows/specs/record-list/spec.md#requirement-a-record-list-can-list-rows-the-page-record-holds
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		objectRowsActive() {
 			return isObjectRowsSpec(this.content?.objectRows)
@@ -1656,7 +1656,7 @@ export default {
 		 * the scroll area while its rows scroll under it, until the next
 		 * group's heading takes its place (PqMobiel, REQ-MW-170).
 		 *
-		 * @spec openspec/changes/record-list-group-headings/specs/record-list/spec.md#requirement-a-record-list-can-group-its-rows-under-headings
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-group-its-rows-under-headings
 		 * @return {Array<{key: string, value: string, label: string, headingId: string, items: Array<object>}>} The groups.
 		 */
 		itemGroups() {
@@ -1707,8 +1707,8 @@ export default {
 		 * first that fills is shown (a row that holds only some fields).
 		 *
 		 * @return {Array<object>} The columns with a key and a translated label.
-		 * @spec openspec/changes/record-list-table/specs/record-list-table/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-small-table
-		 * @spec openspec/changes/record-list-table-column-candidates/specs/record-list-table/spec.md#requirement-a-table-column-can-name-candidate-templates
+		 * @spec openspec/specs/record-list-table/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-small-table
+		 * @spec openspec/specs/record-list-table/spec.md
 		 */
 		tableColumns() {
 			const columns = Array.isArray(this.content?.columns) ? this.content.columns : []
@@ -1731,7 +1731,7 @@ export default {
 		 * The `table` presentation's rows: one cell per column.
 		 *
 		 * @return {Array<object>} `{ key, cells: [{ key, text, align, alert }] }`.
-		 * @spec openspec/changes/record-list-table/specs/record-list-table/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-small-table
+		 * @spec openspec/specs/record-list-table/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-small-table
 		 */
 		tableRows() {
 			const rows = this.tableAllRows.filter((row) => Object.entries(this.tableFilters).every(([key, values]) => {
@@ -1782,7 +1782,7 @@ export default {
 		 * trailing figure (`bar.placement: "middle"`), not under the row.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/supervision-plan-board-gaps/specs/supervision-plan-board-gaps/spec.md#requirement-a-record-list-row-can-draw-its-bar-between-its-title-and-its-figure
+		 * @spec openspec/specs/supervision-plan-board-gaps/spec.md#requirement-a-record-list-row-can-draw-its-bar-between-its-title-and-its-figure
 		 */
 		barMiddle() {
 			return this.presentation === 'rows' && this.content?.bar?.placement === 'middle'
@@ -1793,7 +1793,7 @@ export default {
 		 * "below"`) instead of at its end.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-due-below/specs/record-list-due-below/spec.md#requirement-a-rows-due-text-can-sit-under-its-title
+		 * @spec openspec/specs/record-list-due-below/spec.md#requirement-a-rows-due-text-can-sit-under-its-title
 		 */
 		dueBelow() {
 			return this.content?.duePlacement === 'below'
@@ -1804,7 +1804,7 @@ export default {
 		 * `path` of the list's own answer, translated, while the list has no rows.
 		 *
 		 * @return {string} The note, or ''.
-		 * @spec openspec/changes/record-list-footer-prompt/specs/record-list/spec.md#requirement-a-record-lists-footer-can-be-a-row-with-a-lead-and-a-prompt-from-the-answer
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-lists-footer-can-be-a-row-with-a-lead-and-a-prompt-from-the-answer
 		 */
 		footerNoteText() {
 			const action = this.footerAction
@@ -1820,7 +1820,7 @@ export default {
 
 		/**
 		 * @return {string} The note under the list (`footnote`), translated.
-		 * @spec openspec/changes/record-list-footnote-compact/specs/record-list/spec.md#requirement-a-toned-footnote-can-be-compact
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-toned-footnote-can-be-compact
 		 */
 		footnote() {
 			const note = this.content?.footnote
@@ -1855,7 +1855,7 @@ export default {
 		 * muted line.
 		 *
 		 * @return {string} The tone, or ''.
-		 * @spec openspec/changes/record-list-data-table-and-notice-footnote/specs/record-list/spec.md#requirement-a-record-list-footnote-can-be-a-toned-notice
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-footnote-can-be-a-toned-notice
 		 */
 		footnoteTone() {
 			const tone = this.content?.footnoteVariant
@@ -1877,7 +1877,7 @@ export default {
 		 * `bar` without `maxField`. 0 without a `bar`.
 		 *
 		 * @return {number} The largest value.
-		 * @spec openspec/changes/record-list-row-bar/specs/record-list-row-bar/spec.md#requirement-a-record-list-row-can-carry-a-bar
+		 * @spec openspec/specs/record-list-row-bar/spec.md#requirement-a-record-list-row-can-carry-a-bar
 		 */
 		barScale() {
 			const field = this.content?.bar?.valueField
@@ -1897,7 +1897,7 @@ export default {
 		 * link is, as a router location or an href; null without rows.
 		 *
 		 * @return {{label: string, to?: object, href?: string}|null}
-		 * @spec openspec/changes/record-list-footer-link/specs/record-list-footer-link/spec.md#requirement-a-record-list-can-end-with-a-text-link
+		 * @spec openspec/specs/record-list-footer-link/spec.md#requirement-a-record-list-can-end-with-a-text-link
 		 */
 		footerLink() {
 			const link = this.resolveLink(this.content?.footerLink)
@@ -1921,7 +1921,7 @@ export default {
 		 * The checklist's columns (`content.columns`, 1 to 4, default 3).
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/record-list-checklist/specs/record-list/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-checklist
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-checklist
 		 */
 		checklistColumns() {
 			const value = Number(this.content?.columns)
@@ -1932,7 +1932,7 @@ export default {
 		 * How many checklist rows are done.
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/record-list-checklist/specs/record-list/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-checklist
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-checklist
 		 */
 		checklistDone() {
 			return this.items.filter((item) => this.isChecked(item.row)).length
@@ -1942,7 +1942,7 @@ export default {
 		 * The done share of the checklist, in whole percent.
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/record-list-checklist/specs/record-list/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-checklist
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-checklist
 		 */
 		checklistPercent() {
 			return this.items.length > 0 ? Math.round((this.checklistDone / this.items.length) * 100) : 0
@@ -1953,7 +1953,7 @@ export default {
 		 * (`content.metaAt: "end"`) rather than under its title.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-checklist-row-can-say-where-it-comes-from
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		checklistMetaAtEnd() {
 			return this.content?.metaAt === 'end'
@@ -1962,7 +1962,7 @@ export default {
 		/**
 		 * @return {string} What an open checklist row reads in place of its meta (`content.missingText`).
 		 *
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-checklist-row-can-say-where-it-comes-from
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		checklistMissingText() {
 			const text = this.content?.missingText
@@ -1976,7 +1976,7 @@ export default {
 		 * hold left out. The first is primary unless it says otherwise.
 		 *
 		 * @return {Array<{key: string, label: string, icon: string, variant: string, action: object}>}
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-list-can-end-with-several-actions-side-by-side
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		footerActionList() {
 			const declared = this.content?.footerActions
@@ -2002,7 +2002,7 @@ export default {
 		 * such as `incomplete` reading "Nog niet ontvankelijk" in the warning tone.
 		 *
 		 * @return {{label: string, variant: string}|null} The pill, or null.
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		headerPill() {
 			const spec = this.content?.headerPillFrom
@@ -2035,7 +2035,7 @@ export default {
 		 * keyed `<lens>.<reason>` or `<reason>`.
 		 *
 		 * @return {string} The explanation, or ''.
-		 * @spec openspec/changes/screens-record-list-lens-reason/specs/record-list-lens-reason/spec.md#requirement-a-record-list-says-why-a-lens-is-empty
+		 * @spec openspec/specs/record-list-lens-reason/spec.md#requirement-a-record-list-says-why-a-lens-is-empty
 		 */
 		lensReasonText() {
 			if (this.rows.length > 0) {
@@ -2050,7 +2050,7 @@ export default {
 		 * `noteAction` with its labels through the host translate, or null
 		 * (`presentation: "notes"`).
 		 *
-		 * @spec openspec/changes/record-list-notes/specs/record-list-notes/spec.md#requirement-a-record-list-can-collect-and-record-a-note-per-row
+		 * @spec openspec/specs/record-list-notes/spec.md#requirement-a-record-list-can-collect-and-record-a-note-per-row
 		 * @return {object|null}
 		 */
 		noteAction() {
@@ -2097,7 +2097,7 @@ export default {
 		 * list then says so (`absentText`) instead of reading anything.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
 		 */
 		absent() {
 			const app = this.content?.requiresApp
@@ -2113,7 +2113,7 @@ export default {
 		 * Whether the intro is drawn as a group heading (`content.introAsHeading`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-section-intro-heading/specs/record-list/spec.md#requirement-a-sections-intro-can-be-its-group-heading
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		introAsHeading() {
 			return this.content?.introAsHeading === true
@@ -2124,7 +2124,7 @@ export default {
 		 * nothing about it (`emptyText: ""`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-section-intro-heading/specs/record-list/spec.md#requirement-a-sections-intro-can-be-its-group-heading
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		introHidden() {
 			return this.content?.emptyText === '' && !this.loading && !this.error && this.rows.length === 0
@@ -2142,7 +2142,7 @@ export default {
 		 * an app URL called for the row.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
 		 */
 		rowActions() {
 			const list = Array.isArray(this.content?.rowActions) ? this.content.rowActions : []
@@ -2154,7 +2154,7 @@ export default {
 		/**
 		 * The `set-field` row actions, drawn as a button on each row.
 		 *
-		 * @spec openspec/changes/record-list-set-field/specs/record-list/spec.md#requirement-a-row-can-set-a-field-of-the-page-record
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-row-can-set-a-field-of-the-page-record
 		 * @return {Array<object>}
 		 */
 		setFieldActions() {
@@ -2171,7 +2171,7 @@ export default {
 		 * The heading of the `table` presentation's actions column.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/record-list-table-row-actions/specs/record-list-table/spec.md#requirement-a-table-row-can-carry-a-second-line-and-an-actions-menu
+		 * @spec openspec/specs/record-list-table/spec.md#requirement-a-table-row-can-carry-a-second-line-and-an-actions-menu
 		 */
 		/**
 		 * Whether the row action is drawn as an outlined button sized to its
@@ -2179,7 +2179,7 @@ export default {
 		 * of the 150px pill (DcMijnActies "Stem uitbrengen").
 		 *
 		 * @return {boolean} True for the outlined variant.
-		 * @spec openspec/changes/board-row-action-outlined/specs/board-row-action-outlined/spec.md#requirement-a-dashboard-rows-action-is-an-outlined-button
+		 * @spec openspec/specs/board-row-action-outlined/spec.md#requirement-a-dashboard-rows-action-is-an-outlined-button
 		 */
 		rowActionOutlined() {
 			return this.content?.rowAction?.variant === 'outlined'
@@ -2189,7 +2189,7 @@ export default {
 		 * Whether a row's actions are buttons on the row (`rowActionsInline`), as
 		 * board DqZaakBesluiten draws "Goedkeuren" and "Afwijzen", not a menu.
 		 *
-		 * @spec openspec/changes/record-list-inline-row-actions/specs/record-list-inline-row-actions/spec.md#requirement-row-actions-can-be-buttons-on-the-row
+		 * @spec openspec/specs/record-list-inline-row-actions/spec.md#requirement-row-actions-can-be-buttons-on-the-row
 		 * @return {boolean}
 		 */
 		rowActionsInline() {
@@ -2250,9 +2250,9 @@ export default {
 		 * in the server's own words, through the app's catalogue; any other
 		 * failure as `errorText`, else the default.
 		 *
-		 * @spec openspec/changes/record-list-sections-and-grant-rows/specs/record-list/spec.md#requirement-a-refused-section-can-say-why-in-the-apps-words
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-refused-section-can-say-why-in-the-apps-words
 		 * @return {string} The error line.
-		 * @spec openspec/changes/record-list-endpoint-refusal/specs/record-list/spec.md#requirement-a-refused-endpoint-read-says-why
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-refused-endpoint-read-says-why
 		 */
 		errorLabel() {
 			if (this.endpointActive && this.epRefusal) {
@@ -2276,7 +2276,7 @@ export default {
 		/**
 		 * The header pill read from the answer arrives after the rows.
 		 *
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		headerPill() {
 			this.emitHeader()
@@ -2362,7 +2362,7 @@ export default {
 		 * the field's colour, or its value through `colorMap`. Only a hex
 		 * colour, an `rgb()`/`hsl()` colour or a `var(--…)` token is drawn.
 		 *
-		 * @spec openspec/changes/record-list-dot-flags/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-colour-dot-and-flag-text
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-colour-dot-and-flag-text
 		 * @param {object} row The row.
 		 * @return {string} The colour, or ''.
 		 */
@@ -2392,7 +2392,7 @@ export default {
 		 * labels of the flags whose field is set (or equals `value`), through
 		 * the host translate and joined with " · " ("Start", "End").
 		 *
-		 * @spec openspec/changes/record-list-dot-flags/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-colour-dot-and-flag-text
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-colour-dot-and-flag-text
 		 * @param {object} row The row.
 		 * @return {string} The text, or ''.
 		 */
@@ -2413,7 +2413,7 @@ export default {
 		 * visibleWhen condition read against the page's record (`field`), the
 		 * workspace, an endpoint or a source; `total` is the list's total.
 		 *
-		 * @spec openspec/changes/record-list-footer-action/specs/record-list/spec.md#requirement-a-record-list-can-end-with-an-action-that-says-why-it-is-disabled
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-end-with-an-action-that-says-why-it-is-disabled
 		 * @return {Promise<void>}
 		 */
 		/**
@@ -2422,7 +2422,7 @@ export default {
 		 * one reason ("Everything you opened today has a note" or "You have not
 		 * opened anything today"). `emptyText` stays the fallback.
 		 *
-		 * @spec openspec/changes/record-list-notes/specs/record-list-notes/spec.md#requirement-a-record-list-can-say-why-it-is-empty
+		 * @spec openspec/specs/record-list-notes/spec.md#requirement-a-record-list-can-say-why-it-is-empty
 		 * @return {Promise<void>}
 		 */
 		async evaluateEmptyTexts() {
@@ -2466,7 +2466,7 @@ export default {
 		 * Run the footer action through the page's dispatcher, with the page's
 		 * record as the token context.
 		 *
-		 * @spec openspec/changes/record-list-footer-action/specs/record-list/spec.md#requirement-a-record-list-can-end-with-an-action-that-says-why-it-is-disabled
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-end-with-an-action-that-says-why-it-is-disabled
 		 * @return {unknown} What the dispatcher returns.
 		 */
 		runFooterAction() {
@@ -2483,7 +2483,7 @@ export default {
 		 *
 		 * @param {object} declared The declared action.
 		 * @return {unknown} What the dispatcher returns.
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-list-can-end-with-several-actions-side-by-side
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		runListAction(declared) {
 			const { disabledWhen, disabledReason, group, variant, visibleWhen, note, wide, ...action } = declared
@@ -2499,7 +2499,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {unknown} What the dispatcher returns.
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-checklist-can-mark-the-next-step
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		runCheckNextAction(row) {
 			const action = readPath(row, 'action')
@@ -2513,7 +2513,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {{label: string, action: ({label: string, href: string}|null)}|null}
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-checklist-can-mark-the-next-step
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		checkNextOf(row) {
 			const next = this.content?.next
@@ -2535,7 +2535,7 @@ export default {
 		 *
 		 * @param {object} item The drawn row.
 		 * @return {string} The line, or ''.
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-checklist-row-can-say-where-it-comes-from
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		checkMetaOf(item) {
 			if (!this.isChecked(item.row) && this.checklistMissingText !== '') {
@@ -2552,7 +2552,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {number} scale The largest value over the rows shown.
 		 * @return {{value: number, max: number, share: number, over: boolean}|null} The bar.
-		 * @spec openspec/changes/record-list-row-bar/specs/record-list-row-bar/spec.md#requirement-a-record-list-row-can-carry-a-bar
+		 * @spec openspec/specs/record-list-row-bar/spec.md#requirement-a-record-list-row-can-carry-a-bar
 		 */
 		barOf(row, scale) {
 			const bar = this.content?.bar
@@ -2595,7 +2595,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {string} An icon name, or ''.
-		 * @spec openspec/changes/record-list-sections-and-grant-rows/specs/record-list/spec.md#requirement-a-row-avatar-can-show-an-icon-by-the-row
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-row-avatar-can-show-an-icon-by-the-row
 		 */
 		avatarIconFor(row) {
 			const icon = this.content?.avatar?.icon
@@ -2613,8 +2613,8 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {string} The letters.
-		 * @spec openspec/changes/screens-record-list-avatar/specs/record-list-avatar/spec.md#requirement-a-record-list-row-can-carry-an-avatar
-		 * @spec openspec/changes/record-list-avatar-letters/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-draw-two-letters-for-one-word
+		 * @spec openspec/specs/record-list-avatar/spec.md#requirement-a-record-list-row-can-carry-an-avatar
+		 * @spec openspec/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-draw-two-letters-for-one-word
 		 */
 		initialsFor(row) {
 			const avatar = this.content?.avatar
@@ -2647,7 +2647,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {object} The row, or a shallow copy with labelled fields.
-		 * @spec openspec/changes/screens-record-list-value-labels/specs/record-list-value-labels/spec.md#requirement-a-record-list-template-can-show-a-label-for-a-stored-value
+		 * @spec openspec/specs/record-list-value-labels/spec.md#requirement-a-record-list-template-can-show-a-label-for-a-stored-value
 		 */
 		labelledRow(row) {
 			const map = this.content?.valueLabels
@@ -2732,11 +2732,11 @@ export default {
 		 * dispatches. Null without the key or a label. A button with
 		 * `iconOnly: true` and an `icon` shows the icon alone.
 		 *
-		 * @spec openspec/changes/record-list-icon-row-action/specs/record-list/spec.md#requirement-a-rows-one-action-can-be-an-icon-button
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-rows-one-action-can-be-an-icon-button
 		 *
 		 * @param {object} row The row.
 		 * @return {{label: string, tag: string, attrs: object}|null}
-		 * @spec openspec/changes/screens-record-list-row-action/specs/record-list/spec.md
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		rowActionOf(row) {
 			const action = this.content?.rowAction
@@ -2783,7 +2783,7 @@ export default {
 		 * @param {object} action The declared row action.
 		 * @param {object} row The row.
 		 * @return {{href: string, to: (string|object|null), external: boolean}|null}
-		 * @spec openspec/changes/screens-record-list-row-action/specs/record-list/spec.md
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		rowActionLink(action, row) {
 			if (action.confirm) {
@@ -2841,8 +2841,8 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {unknown} What the dispatcher returns.
-		 * @spec openspec/changes/screens-record-list-row-action/specs/record-list/spec.md
-		 * @spec openspec/changes/record-list-row-action-endpoint/specs/record-list/spec.md#requirement-a-rows-one-action-can-call-an-app-endpoint-for-that-row
+		 * @spec openspec/specs/record-list/spec.md
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-rows-one-action-can-call-an-app-endpoint-for-that-row
 		 */
 		runRowAction(row) {
 			const action = this.content?.rowAction
@@ -2872,7 +2872,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {string} The URL, or ''.
-		 * @spec openspec/changes/record-list-row-href/specs/record-list/spec.md#requirement-a-record-list-row-can-open-a-page-outside-the-app
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-open-a-page-outside-the-app
 		 */
 		rowHref(row) {
 			const field = this.content?.rowHrefField
@@ -2890,7 +2890,7 @@ export default {
 		 *
 		 * @param {{name: string, params: {id: string}}} link The row's route.
 		 * @return {{recordId: string, register: string, schema: string, to: object}|null}
-		 * @spec openspec/changes/reference-preview-from-page/specs/reference-preview-from-page/spec.md#requirement-a-page-can-turn-on-reference-previews
+		 * @spec openspec/specs/reference-preview-from-page/spec.md#requirement-a-page-can-turn-on-reference-previews
 		 */
 		previewOf(link) {
 			const preview = this.cnReferencePreview
@@ -2929,7 +2929,7 @@ export default {
 		 * @param {string} key The row's key.
 		 * @param {object|null} row The row, or null when there is none to choose.
 		 * @return {void}
-		 * @spec openspec/changes/list-chooses-the-record-beside-it/specs/record-list/spec.md#requirement-a-record-list-can-choose-the-record-the-cards-beside-it-show
+		 * @spec openspec/changes/archive/2026-12-05-list-chooses-the-record-beside-it/specs/record-list/spec.md#requirement-a-record-list-can-choose-the-record-the-cards-beside-it-show
 		 */
 		chooseRow(key, row) {
 			this.selectedKey = row ? String(key) : ''
@@ -2982,7 +2982,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {{text: string, tone: string}|null} The text and tone, or null.
-		 * @spec openspec/changes/screens-due-text/specs/due-text/spec.md#requirement-a-due-date-reads-as-text-with-a-tone
+		 * @spec openspec/specs/due-text/spec.md#requirement-a-due-date-reads-as-text-with-a-tone
 		 */
 		dueOf(row) {
 			const due = this.content?.due
@@ -2999,7 +2999,7 @@ export default {
 		 * column does. A failed figure is left out; a stale batch is dropped.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
 		 */
 		async loadAggregates() {
 			const declared = this.content?.aggregates
@@ -3039,7 +3039,7 @@ export default {
 		 *
 		 * @param {unknown} text The declared sentence.
 		 * @return {string|object} The sentence, or its translated forms.
-		 * @spec openspec/changes/record-all-counted-sentence/specs/record-list-notes/spec.md
+		 * @spec openspec/specs/record-list-notes/spec.md
 		 */
 		recordAllText(text) {
 			if (typeof text === 'string') {
@@ -3064,7 +3064,7 @@ export default {
 		 * @param {object} agg The aggregate declaration.
 		 * @param {unknown} value The figure.
 		 * @return {unknown} The text, or the figure.
-		 * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
 		 */
 		aggregateText(agg, value) {
 			const forms = agg && agg.text
@@ -3081,7 +3081,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {object} The row, its figures added when it has any.
-		 * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
 		 */
 		withAggregates(row) {
 			if (!row || typeof row !== 'object') {
@@ -3097,7 +3097,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {boolean}
-		 * @spec openspec/changes/record-list-checklist/specs/record-list/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-checklist
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-checklist
 		 */
 		isChecked(row) {
 			const done = this.content?.done
@@ -3113,7 +3113,7 @@ export default {
 		 * @param {{field: string, one?: string, other?: string, variant?: string}} badge The declaration.
 		 * @param {number} index The badge's place, for its key.
 		 * @return {object|null} The badge.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
 		 */
 		countBadgeOf(row, badge, index) {
 			const raw = readPath(row, badge.field)
@@ -3145,7 +3145,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {string} text The cell text.
 		 * @return {string} A badge variant, or '' for a plain cell.
-		 * @spec openspec/changes/record-list-table-shape/specs/record-list-table-shape/spec.md#requirement-a-record-list-table-takes-its-shape-from-the-rows
+		 * @spec openspec/specs/record-list-table-shape/spec.md#requirement-a-record-list-table-takes-its-shape-from-the-rows
 		 */
 		cellToneOf(col, row, text) {
 			const tone = col.tone
@@ -3177,7 +3177,7 @@ export default {
 		 * Sort the `table` by a column: ascending first, then descending.
 		 *
 		 * @param {string} key The column key.
-		 * @spec openspec/changes/record-list-table-shape/specs/record-list-table-shape/spec.md#requirement-a-record-list-table-takes-its-shape-from-the-rows
+		 * @spec openspec/specs/record-list-table-shape/spec.md#requirement-a-record-list-table-takes-its-shape-from-the-rows
 		 */
 		toggleTableSort(key) {
 			const dir = this.tableSort.key === key && this.tableSort.dir === 'ascending' ? 'descending' : 'ascending'
@@ -3227,7 +3227,7 @@ export default {
 		 *
 		 * @param {Array<object>} records The rows read.
 		 * @return {Array<object>} The rows to draw.
-		 * @spec openspec/changes/record-list-sections-and-grant-rows/specs/record-list/spec.md#requirement-a-record-list-can-hide-rows-by-a-condition
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-hide-rows-by-a-condition
 		 */
 		withoutHidden(records) {
 			const hide = this.content?.hideWhen
@@ -3245,7 +3245,7 @@ export default {
 		 *
 		 * @param {Array<object>} records The records read.
 		 * @return {Array<object>} The rows.
-		 * @spec openspec/changes/record-list-table-shape/specs/record-list-table-shape/spec.md#requirement-a-record-list-table-takes-its-shape-from-the-rows
+		 * @spec openspec/specs/record-list-table-shape/spec.md#requirement-a-record-list-table-takes-its-shape-from-the-rows
 		 */
 		flattenRows(records) {
 			const path = this.content?.flattenPath
@@ -3268,7 +3268,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Array<{action: object, index: number, href: string, external: boolean}>} The visible actions, with their place in `rowActions`.
-		 * @spec openspec/changes/record-list-row-rules/specs/record-list-row-rules/spec.md#requirement-a-row-action-can-depend-on-the-row
+		 * @spec openspec/specs/record-list-row-rules/spec.md#requirement-a-row-action-can-depend-on-the-row
 		 */
 		rowActionsOf(row) {
 			const shown = []
@@ -3299,7 +3299,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Array<{id: string, label: string, to: (object|null)}>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
 		 */
 		linksOf(row) {
 			const spec = this.content?.links
@@ -3332,7 +3332,7 @@ export default {
 		 * leaves the row without it.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/record-list-row-refs/specs/record-list/spec.md#requirement-object-rows-can-read-the-records-they-name
+		 * @spec openspec/specs/record-list/spec.md#requirement-object-rows-can-read-the-records-they-name
 		 */
 		async loadRowRefs() {
 			const refs = (Array.isArray(this.content?.objectRows?.refs) ? this.content.objectRows.refs : [])
@@ -3436,7 +3436,7 @@ export default {
 		 * Write one field of the page's record from a row with one PATCH, hand
 		 * the saved record to the page, and read the list again.
 		 *
-		 * @spec openspec/changes/record-list-set-field/specs/record-list/spec.md#requirement-a-row-can-set-a-field-of-the-page-record
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-row-can-set-a-field-of-the-page-record
 		 * @param {object} action The `set-field` action.
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
@@ -3483,7 +3483,7 @@ export default {
 		 * @param {object} action The entry.
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
 		 */
 		async runRowActionEntry(action, row) {
 			this.actionError = ''
@@ -3532,8 +3532,8 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Array<{key: string, kind: string, label: string, variant: string, look?: string}>} The badges that apply.
-		 * @spec openspec/changes/screens-record-list-badges/specs/record-list-badges/spec.md#requirement-a-record-list-row-can-carry-badges
-		 * @spec openspec/changes/record-list-board-chevron-and-text-badges/specs/record-list/spec.md
+		 * @spec openspec/specs/record-list-badges/spec.md#requirement-a-record-list-row-can-carry-badges
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		badgesOf(row) {
 			const declared = Array.isArray(this.content?.badges) ? this.content.badges : []
@@ -3584,8 +3584,8 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {string} The meta line, '' when nothing fills.
-		 * @spec openspec/changes/record-list-sections-and-grant-rows/specs/record-list/spec.md#requirement-a-meta-line-can-depend-on-the-row
-		 * @spec openspec/changes/screens-record-list-meta-parts/specs/record-list-meta-parts/spec.md#requirement-a-meta-line-of-parts-skips-the-empty-ones
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-meta-line-can-depend-on-the-row
+		 * @spec openspec/specs/record-list-meta-parts/spec.md#requirement-a-meta-line-of-parts-skips-the-empty-ones
 		 */
 		metaOf(row) {
 			const meta = this.content?.meta
@@ -3613,7 +3613,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {object} [config] A pill config; the widget's `pill` by default.
 		 * @return {{label: string, variant: string}|null} The pill, or null.
-		 * @spec openspec/changes/record-list-pill-cases-footer-choice/specs/record-list/spec.md#requirement-a-record-list-row-pill-can-read-a-state-from-several-fields
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-pill-can-read-a-state-from-several-fields
 		 */
 		pillOf(row, config) {
 			return fieldPill(row, config || this.content?.pill, {
@@ -3649,7 +3649,7 @@ export default {
 		/**
 		 * Tell the card around this list what its header shows.
 		 *
-		 * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		emitHeader() {
 			const header = { link: this.headerLink, note: this.headerNote }
@@ -3678,7 +3678,7 @@ export default {
 		 *
 		 * @param {object|null} sort The effective sort.
 		 * @return {Array<string>|null} The values in rank order.
-		 * @spec openspec/changes/screens-enum-rank-sort/specs/enum-rank-sort/spec.md#requirement-a-record-list-can-sort-by-the-rank-of-an-enum-value
+		 * @spec openspec/specs/enum-rank-sort/spec.md#requirement-a-record-list-can-sort-by-the-rank-of-an-enum-value
 		 */
 		rankOf(sort) {
 			if (!sort || typeof sort !== 'object' || !sort.field || !Array.isArray(sort.rank)) {
@@ -3705,7 +3705,7 @@ export default {
 		 * @param {{field: string, then?: {field: string, dir?: string}}} sort The sort.
 		 * @param {Array<string>} rank The values in rank order.
 		 * @return {Promise<{rows: Array<object>, total: number}>} The page and the total.
-		 * @spec openspec/changes/screens-enum-rank-sort/specs/enum-rank-sort/spec.md#requirement-a-record-list-can-sort-by-the-rank-of-an-enum-value
+		 * @spec openspec/specs/enum-rank-sort/spec.md#requirement-a-record-list-can-sort-by-the-rank-of-an-enum-value
 		 */
 		async fetchRanked(get, base, sort, rank) {
 			const order = {}
@@ -3751,7 +3751,7 @@ export default {
 		 * Copy the endpoint read into the list: its payload must be an array of
 		 * rows (anything else is an empty list), and a failed read is an error.
 		 *
-		 * @spec openspec/changes/endpoint-source-card-grid-record-list/specs/dashboard-page/spec.md#requirement-a-record-list-and-a-card-grid-can-read-an-endpoint
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-record-list-and-a-card-grid-can-read-an-endpoint
 		 */
 		takeEndpointRows() {
 			this.rows = this.withoutHidden(this.flattenRows(Array.isArray(this.epData) ? this.epData : []))
@@ -4019,7 +4019,7 @@ export default {
 
 /* `stickyGroupHeadings`: a group's heading stays at the top of the scroll
    area while its rows pass under it (PqMobiel's My work on a phone).
-   @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/record-list/spec.md#requirement-a-grouped-record-list-can-keep-its-group-heading-in-view */
+   @spec openspec/specs/record-list/spec.md#requirement-a-grouped-record-list-can-keep-its-group-heading-in-view */
 .cn-record-list--sticky-headings .cn-record-list__group-heading {
 	position: sticky;
 	z-index: 1;

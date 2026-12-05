@@ -174,7 +174,7 @@
    as a 34px tinted pill with a 3px margin, which outranked a single class and
    turned each title into a blue block (DqZakenKaart rows 111px against 89).
    Three classes outrank it, and the box properties it sets are reset.
-   @spec openspec/changes/map-list-title-button/specs/map-list-title-button/spec.md#requirement-a-map-list-title-reads-as-text-not-as-a-button */
+   @spec openspec/specs/map-list-title-button/spec.md#requirement-a-map-list-title-reads-as-text-not-as-a-button */
 .cn-index-page__map-list .cn-index-page__map-item .cn-index-page__map-title {
 	width: auto;
 	height: auto;
@@ -825,4 +825,22 @@
 .cn-index-page__jobs-running a {
 	color: var(--color-primary-element);
 	text-decoration: underline;
+}
+
+/* A `countFrom` column: the row's count as a pill ("Lopende zaken 3"); "None" quieter. */
+.cn-index-page__row-count {
+	display: inline-block;
+	min-width: 24px;
+	padding: 0 8px;
+	border-radius: var(--border-radius-pill);
+	background-color: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+	font-size: 0.9em;
+	line-height: 22px;
+	text-align: center;
+}
+
+.cn-index-page__row-count--none {
+	background-color: transparent;
+	color: var(--color-text-maxcontrast);
 }

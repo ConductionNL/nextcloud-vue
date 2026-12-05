@@ -33,7 +33,7 @@ import { resolveFilterTokens } from './resolveFilterTokens.js'
  *
  * @param {object} filter A filter map.
  * @return {boolean} True when any value is an array.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
 export function hasListValue(filter) {
 	if (!filter || typeof filter !== 'object') {
@@ -80,7 +80,7 @@ const OPERATOR_KEY = /\[[A-Za-z_]+\]$/
  *
  * @param {object} filter A filter map.
  * @return {boolean} True when any key ends in `[op]`.
- * @spec openspec/changes/screens-operator-key-lens-counts/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-screens-operator-key-lens-counts/specs/index-page/spec.md
  */
 export function hasOperatorKey(filter) {
 	if (!filter || typeof filter !== 'object' || Array.isArray(filter)) {
@@ -96,7 +96,7 @@ export function hasOperatorKey(filter) {
  *
  * @param {object} filter A filter map.
  * @return {boolean} True when the filter needs the list endpoint.
- * @spec openspec/changes/screens-operator-key-lens-counts/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-screens-operator-key-lens-counts/specs/index-page/spec.md
  */
 export function needsListEndpoint(filter) {
 	return hasListValue(filter) || hasNullTest(filter) || hasOperatorKey(filter)
@@ -113,7 +113,7 @@ export function needsListEndpoint(filter) {
  * @param {object} filter The filter map.
  * @param {object} [ctx] Token-resolution context for the filter.
  * @return {Promise<number|null>} The total, or null when the response carries none.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
 export async function fetchListTotal(register, schema, filter, ctx) {
 	const qs = listCountQuery(filter, ctx)
@@ -138,7 +138,7 @@ export async function fetchListTotal(register, schema, filter, ctx) {
  * @param {{field: string, dir?: string}|undefined} sort The order to take the first of.
  * @param {object} [ctx] Token-resolution context for the filter.
  * @return {Promise<object|null>} The record, or null.
- * @spec openspec/changes/facts-part-first-record/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
  */
 export async function fetchFirstRecord(register, schema, filter, sort, ctx) {
 	let qs = listCountQuery(filter, ctx)
@@ -162,7 +162,7 @@ export async function fetchFirstRecord(register, schema, filter, sort, ctx) {
  * @param {object} filter The filter map.
  * @param {object} [ctx] Token-resolution context for the filter.
  * @return {string} The query string, with its leading `?`.
- * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 function listCountQuery(filter, ctx) {
 	const resolved = resolveFilterTokens(filter || {}, ctx || {})
@@ -191,7 +191,7 @@ function listCountQuery(filter, ctx) {
  *
  * @param {string} qs The query string, with or without its leading `?`.
  * @return {object} The parameters.
- * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 export function parsePhpQuery(qs) {
 	const out = {}
@@ -222,7 +222,7 @@ export function parsePhpQuery(qs) {
  * @param {object} filter The filter map.
  * @param {object} [ctx] Token-resolution context for the filter.
  * @return {object} The filter parameters.
- * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 export function countFilterParams(filter, ctx) {
 	const params = parsePhpQuery(listCountQuery(filter, ctx))
@@ -240,7 +240,7 @@ export function countFilterParams(filter, ctx) {
  * @param {Array<{register: string, schema: string, filter: object}>} lists The lists to count.
  * @param {object} [ctx] Token-resolution context for the filters.
  * @return {Promise<Array<number|null>>} The total per list, in order; null when a count failed.
- * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
  */
 export async function fetchListTotals(lists, ctx) {
 	if (!Array.isArray(lists) || lists.length === 0) {
@@ -283,7 +283,7 @@ export async function fetchListTotals(lists, ctx) {
  *
  * @param {object} filter A filter map.
  * @return {{field: string, value: string}|null} The field and the value it must equal.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
 export function singleEqualityOf(filter) {
 	if (!filter || typeof filter !== 'object' || Array.isArray(filter)) {
@@ -317,8 +317,8 @@ export function singleEqualityOf(filter) {
  * @param {string} [options.via] `'list'` counts every entry through the list endpoint, the request a list sends, so a
  *   count beside a list cannot disagree with it; else the aggregation endpoints where they apply.
  * @return {Promise<{[key: string]: number}>} The count per entry key. An entry whose count failed is left out.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
- * @spec openspec/changes/index-counts-read-the-list-endpoint/specs/index-page/spec.md#requirement-an-index-pages-counts-come-from-the-list-request
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/changes/archive/2026-12-05-index-counts-read-the-list-endpoint/specs/index-page/spec.md#requirement-an-index-pages-counts-come-from-the-list-request
  */
 export async function fetchFilterCounts({ register, schema, entries, baseFilter, ctx, via = '' } = {}) {
 	const counts = {}

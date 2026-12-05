@@ -10,7 +10,7 @@
  * `button:not(.button-vue, ...)` rule (0,1,1) outranked the one-class pill
  * rules. Read from the stylesheet text.
  *
- * @spec openspec/changes/filter-strip-board-pills/specs/index-filter-strip/spec.md#requirement-the-filter-strip-stands-under-the-toolbar-in-the-boards-pills
+ * @spec openspec/specs/index-filter-strip/spec.md#requirement-the-filter-strip-stands-under-the-toolbar-in-the-boards-pills
  */
 const fs = require('fs')
 const path = require('path')

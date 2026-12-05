@@ -68,12 +68,12 @@ describe('CnMailTab', () => {
 		expect(mockGet).toHaveBeenCalledWith('/index.php/apps/app/api/types/t1/email-templates', { params: {} })
 		expect(wrapper.find('.cn-mail-tab__title').text()).toBe('Email')
 		expect(wrapper.find('.cn-mail-tab__subtitle').text()).toBe('Mail linked to this case')
-		// @spec openspec/changes/mail-tab-subtitle-not-a-paragraph/specs/mail-tab-subtitle-not-a-paragraph/spec.md#requirement-the-mail-tab-description-keeps-its-size-under-a-paragraph-theme
+		// @spec openspec/specs/mail-tab-subtitle-not-a-paragraph/spec.md#requirement-the-mail-tab-description-keeps-its-size-under-a-paragraph-theme
 		expect(wrapper.find('.cn-mail-tab__subtitle').element.tagName).toBe('DIV')
 		expect(wrapper.find('.cn-mail-tab__hint').text()).toBe('You send it from Mail.')
 		expect(wrapper.vm.templates).toEqual([{ id: 'tpl-1', name: 'Receipt' }])
 		expect(wrapper.find('[data-testid="cn-mail-tab-draft-template"]').exists()).toBe(true)
-		// @spec openspec/changes/mail-template-actions-board/specs/mail-template-actions-board/spec.md#requirement-the-draft-buttons-stand-together-the-template-one-with-its-icon
+		// @spec openspec/specs/mail-template-actions-board/spec.md#requirement-the-draft-buttons-stand-together-the-template-one-with-its-icon
 		expect(wrapper.find('.cn-mail-tab__template-actions [data-testid="cn-mail-tab-draft-template"]').exists()).toBe(true)
 		expect(wrapper.findComponent({ name: 'OpenInNewIcon' }).exists()).toBe(true)
 		expect(wrapper.find('.linked-mail-stub').exists()).toBe(false)
@@ -192,7 +192,7 @@ describe('CnMailTab', () => {
 			})
 		}
 
-		// @spec openspec/changes/mail-tab-attaches-record-documents/specs/mail-tab-attaches-record-documents/spec.md#requirement-the-mail-tab-lets-the-writer-pick-the-records-documents-for-the-draft
+		// @spec openspec/specs/mail-tab/spec.md
 		it('lists the record\'s documents and posts the picked ids with the draft', async () => {
 			answer({ results: FILES })
 			mockPost.mockResolvedValue({ data: {} })

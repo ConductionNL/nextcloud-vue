@@ -370,7 +370,7 @@ export default {
 		 * the "Begin hier" card of PqMijnWerk (16px title, the action under the
 		 * reason). Falls back to the `content` blob.
 		 *
-		 * @spec openspec/changes/screens-start-here-banner/specs/start-here-banner/spec.md#requirement-a-card-can-stack-its-action-under-the-text
+		 * @spec openspec/specs/start-here-banner/spec.md#requirement-a-card-can-stack-its-action-under-the-text
 		 */
 		stacked: {
 			type: Boolean,
@@ -436,7 +436,7 @@ export default {
 	 * and whether the request for it failed.
 	 *
 	 * @return {object} The state.
-	 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
+	 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
 	 */
 	data() {
 		return {
@@ -470,7 +470,7 @@ export default {
 		 * The page record's id, so the condition is asked again once it is known.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/notice-scoped-to-the-record/specs/notice-scoped-to-the-record/spec.md#requirement-a-banners-source-may-be-scoped-to-the-pages-record
+		 * @spec openspec/specs/notice-scoped-to-the-record/spec.md#requirement-a-banners-source-may-be-scoped-to-the-pages-record
 		 */
 		tokenContextKey() {
 			const ctx = this.tokenContext()
@@ -545,7 +545,7 @@ export default {
 		 * with no `endpoint` or `source`), which is then the card's subject.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-banner-can-read-the-pages-record
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-banner-can-read-the-pages-record
 		 */
 		isLocalCondition() {
 			const cond = this.resolvedVisibleWhen
@@ -577,7 +577,7 @@ export default {
 		 * sense on a conditional banner, which stays hidden until its
 		 * predicate (and therefore its value) resolves.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
 		 */
 		displayText() {
 			return this.withFallback(this.fillValue(this.resolvedText), this.resolvedText, 'fallbackText')
@@ -592,7 +592,7 @@ export default {
 		 * Whether the attention card renders instead of the note card.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
 		 */
 		isAttention() {
 			return (this.layout || (this.content && this.content.layout) || 'banner') === 'attention'
@@ -611,7 +611,7 @@ export default {
 		 * The attention card's kicker (prop, else content).
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
 		 */
 		resolvedKicker() {
 			const kicker = this.kicker || (this.content && this.content.kicker) || ''
@@ -622,7 +622,7 @@ export default {
 		 * The title as written: the `title` prop, else `content.title`, else ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
 		 */
 		rawTitle() {
 			return this.title || (this.content && this.content.title) || ''
@@ -632,7 +632,7 @@ export default {
 		 * The attention card's title: `title`, else `text`, with `{value}` filled in.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
 		 */
 		displayTitle() {
 			const title = this.rawTitle
@@ -644,7 +644,7 @@ export default {
 		 * `text`, the text is not repeated here.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
 		 */
 		displayReason() {
 			const reason = this.reason || (this.content && this.content.reason) || ''
@@ -662,7 +662,7 @@ export default {
 		 * with its href and whether it is the primary one.
 		 *
 		 * @return {Array<{key: string, id: (string|undefined), label: string, href: string, target: (object|null), primary: boolean, index: number}>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
 		 */
 		/**
 		 * How many actions the attention card shows: `maxActions` (prop, then
@@ -683,7 +683,7 @@ export default {
 		 * The actions that have a label, as written.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-a-banner-action-can-run-a-declared-action-on-the-record
+		 * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-a-banner-action-can-run-a-declared-action-on-the-record
 		 */
 		labelledActions() {
 			const raw = this.actions || (this.content && this.content.actions) || []
@@ -696,7 +696,7 @@ export default {
 		 * The page's record, for a declared action.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-a-banner-action-can-run-a-declared-action-on-the-record
+		 * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-a-banner-action-can-run-a-declared-action-on-the-record
 		 */
 		actionRecord() {
 			const ctx = this.tokenContext()
@@ -708,7 +708,7 @@ export default {
 		 * so the banner has nothing the reader can do.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-a-banner-action-can-run-a-declared-action-on-the-record
+		 * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-a-banner-action-can-run-a-declared-action-on-the-record
 		 */
 		declaredActionsWithheld() {
 			const all = this.labelledActions
@@ -720,7 +720,7 @@ export default {
 		 * record grants it, at most `actionCap`, each with its target or dispatch.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-a-banner-action-can-run-a-declared-action-on-the-record
+		 * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-a-banner-action-can-run-a-declared-action-on-the-record
 		 */
 		resolvedActions() {
 			const usable = this.labelledActions
@@ -754,7 +754,7 @@ export default {
 		/**
 		 * Whether the banner renders: no condition = always; else the evaluated outcome.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
 		 */
 		visible() {
 			if (!this.connectionAllows) {
@@ -783,7 +783,7 @@ export default {
 		 * hidden on failure, as it always did.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
 		 */
 		checkFailed() {
 			const title = this.rawTitle
@@ -798,7 +798,7 @@ export default {
 		 * title, unless the title needs the value that could not be read.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
 		 */
 		uncheckedText() {
 			const title = this.title || (this.content && this.content.title) || this.resolvedText
@@ -814,7 +814,7 @@ export default {
 		 * technology.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
 		 */
 		failureTooltip() {
 			if (!this.conditionFailureReason) {
@@ -880,7 +880,7 @@ export default {
 		 * The injected object context, unwrapped when it is a ref.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/notice-scoped-to-the-record/specs/notice-scoped-to-the-record/spec.md#requirement-a-banners-source-may-be-scoped-to-the-pages-record
+		 * @spec openspec/specs/notice-scoped-to-the-record/spec.md#requirement-a-banners-source-may-be-scoped-to-the-pages-record
 		 */
 		pageObjectContext() {
 			const raw = this.cnObjectContext
@@ -909,7 +909,7 @@ export default {
 		 *
 		 * @param {string} text The text.
 		 * @return {string} The text with the value filled in.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
 		 */
 		fillValue(text) {
 			let out = text
@@ -928,7 +928,7 @@ export default {
 		 * @param {string} written The text as written.
 		 * @param {string} key The content key holding the fallback.
 		 * @return {string} The text to show.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-banner-can-read-the-pages-record
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-banner-can-read-the-pages-record
 		 */
 		withFallback(filled, written, key) {
 			if (filled !== '' || !written) {
@@ -945,7 +945,7 @@ export default {
 		 *
 		 * @param {string} text The text.
 		 * @return {string} The filled text.
-		 * @spec openspec/changes/screens-start-here-banner/specs/start-here-banner/spec.md#requirement-a-banner-can-name-the-first-row-of-a-query
+		 * @spec openspec/specs/start-here-banner/spec.md#requirement-a-banner-can-name-the-first-row-of-a-query
 		 */
 		fillSubject(text) {
 			if (typeof text !== 'string' || !text.includes('{subject.')) {
@@ -963,7 +963,7 @@ export default {
 		 *
 		 * @param {unknown} node A route name, location or any nested part of one.
 		 * @return {unknown} The same shape with the tokens resolved.
-		 * @spec openspec/changes/screens-start-here-banner/specs/start-here-banner/spec.md#requirement-a-banner-can-name-the-first-row-of-a-query
+		 * @spec openspec/specs/start-here-banner/spec.md#requirement-a-banner-can-name-the-first-row-of-a-query
 		 */
 		resolveSubject(node) {
 			if (typeof node === 'string') {
@@ -990,7 +990,7 @@ export default {
 		 * @param {object|null} target Its route target.
 		 * @param {string} href Its href.
 		 * @return {object|null}
-		 * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-a-banner-action-can-run-a-declared-action-on-the-record
+		 * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-a-banner-action-can-run-a-declared-action-on-the-record
 		 */
 		actionDispatch(action, target, href) {
 			if (target || href) {
@@ -1011,8 +1011,8 @@ export default {
 		 * @param {MouseEvent} event The click.
 		 * @param {object} action The resolved action.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
-		 * @spec openspec/changes/banner-action-dispatch/specs/banner-action-dispatch/spec.md#requirement-a-banner-action-can-be-a-manifest-action-on-the-subject
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+		 * @spec openspec/specs/banner-action-dispatch/spec.md#requirement-a-banner-action-can-be-a-manifest-action-on-the-subject
 		 */
 		onActionClick(event, action) {
 			if (action.target) {
@@ -1033,7 +1033,7 @@ export default {
 		 * detail page's record, when the banner sits on one.
 		 *
 		 * @return {{objectId?: string, object?: object}|undefined}
-		 * @spec openspec/changes/notice-scoped-to-the-record/specs/notice-scoped-to-the-record/spec.md#requirement-a-banners-source-may-be-scoped-to-the-pages-record
+		 * @spec openspec/specs/notice-scoped-to-the-record/spec.md#requirement-a-banners-source-may-be-scoped-to-the-pages-record
 		 */
 		tokenContext() {
 			const ctx = this.pageObjectContext()
@@ -1062,7 +1062,7 @@ export default {
 		 * attention card can say it could not check.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
 		 */
 		async evaluateCondition() {
 			const outcome = this.resolvedConditionOutcome
@@ -1131,7 +1131,7 @@ export default {
 /* Doubled: NcNoteCard's own `.notecard` margin (15px above and below) is as
    strong as one scoped class and loads later, so the card kept it and stood
    15px under its grid cell's top (DqDashboard info line, r33).
-   @spec openspec/changes/banner-card-no-margin/specs/banner-card-no-margin/spec.md#requirement-a-banner-card-draws-no-margin-of-its-own */
+   @spec openspec/specs/banner-card-no-margin/spec.md#requirement-a-banner-card-draws-no-margin-of-its-own */
 .cn-banner-widget__card.cn-banner-widget__card {
 	margin: 0;
 }

@@ -116,7 +116,7 @@ describe('CnIndexPage header meta counts', () => {
 })
 
 /**
- * @spec openspec/changes/board-count-line-show-count/specs/index-page/spec.md#requirement-a-board-page-can-leave-out-its-count-line
+ * @spec openspec/specs/index-page/spec.md#requirement-a-board-page-can-leave-out-its-count-line
  */
 describe('CnIndexPage board count line and showCount', () => {
 	it('leaves the default count line out when the page sets showCount false', () => {

@@ -133,7 +133,7 @@ export default {
 		 * Draw the `actions` slot in the title row, beside the heading, as
 		 * the boards do, instead of floating it right above the content.
 		 *
-		 * @spec openspec/changes/settings-section-title-actions/specs/settings-section-title-actions/spec.md#requirement-a-settings-section-can-draw-its-actions-in-its-title-row
+		 * @spec openspec/specs/settings-section-title-actions/spec.md#requirement-a-settings-section-can-draw-its-actions-in-its-title-row
 		 */
 		actionsInTitle: {
 			type: Boolean,
@@ -157,7 +157,7 @@ export default {
 		 * the board look draws a grid; elsewhere the section is full width
 		 * anyway.
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-settings-sections-are-cards-in-a-grid
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-settings-sections-are-cards-in-a-grid
 		 */
 		wide: {
 			type: Boolean,
@@ -229,7 +229,7 @@ export default {
 		 * `{ label, href }`, the label already translated. Drawn only with
 		 * both and a safe href.
 		 *
-		 * @spec openspec/changes/settings-section-footer-link/specs/settings-section-footer-link/spec.md#requirement-a-settings-section-can-end-with-a-link
+		 * @spec openspec/specs/settings-section-footer-link/spec.md#requirement-a-settings-section-can-end-with-a-link
 		 */
 		footerLink: {
 			type: Object,
@@ -243,7 +243,7 @@ export default {
 		 * place of its description (DqInstellingen "Kadaster (BRK) en WOZ").
 		 * Empty: the card is always shown.
 		 *
-		 * @spec openspec/changes/settings-section-opened-from-row/specs/settings-section-opened-from-row/spec.md#requirement-a-settings-card-can-be-opened-from-a-row
+		 * @spec openspec/specs/settings-section-opened-from-row/spec.md#requirement-a-settings-card-can-be-opened-from-a-row
 		 */
 		openedFrom: {
 			type: String,

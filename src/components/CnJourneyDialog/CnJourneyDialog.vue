@@ -3,8 +3,8 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog
-		v-if="open"
+	<CnDialog v-if="open"
+		defaultWidth="browse"
 		:name="journey.title || t('nextcloud-vue', 'Journey')"
 		size="large"
 		@closing="onClosing">
@@ -16,12 +16,12 @@
 			@runStarted="$emit('run-started', $event)"
 			@step="$emit('step', $event)"
 			@submitted="onSubmitted" />
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcDialog } from '@nextcloud/vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import CnJourney from '../CnJourney/CnJourney.vue'
 import { createJourneyRunStore } from '../../store/journeyRun.js'
 
@@ -42,7 +42,7 @@ import { createJourneyRunStore } from '../../store/journeyRun.js'
 export default {
 	name: 'CnJourneyDialog',
 
-	components: { CnJourney, NcDialog },
+	components: { CnJourney, CnDialog },
 
 	props: {
 		/**

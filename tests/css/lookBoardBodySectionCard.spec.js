@@ -7,7 +7,7 @@
  * rule under it, and its labelled buttons at the 40px control height
  * (PqKlant and PqOrganisatie "Contactmoment registreren" and "Berichten").
  *
- * @spec openspec/changes/board-body-section-card/specs/board-body-section-card/spec.md
+ * @spec openspec/specs/board-body-section-card/spec.md
  */
 import fs from 'fs'
 import path from 'path'

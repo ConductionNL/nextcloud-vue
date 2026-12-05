@@ -6,7 +6,7 @@
  * look: the same CnActionsBar layout and the same board-variant CnPagination,
  * with only the area between them replaced.
  *
- * @spec openspec/changes/screens-card-parity/specs/card-board-look/spec.md#requirement-the-cards-view-keeps-the-list-toolbar-and-footer
+ * @spec openspec/specs/card-board-look/spec.md#requirement-the-cards-view-keeps-the-list-toolbar-and-footer
  */
 import { mount } from '@vue/test-utils'
 import CnActionsBar from '../../src/components/CnActionsBar/CnActionsBar.vue'

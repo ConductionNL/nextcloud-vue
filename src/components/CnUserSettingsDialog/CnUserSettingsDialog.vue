@@ -101,7 +101,7 @@ const LEGACY_DESIGN_KEY = Symbol.for('NcAppSettingsDialog:legacy')
  * `NcAppSettingsDialog`, with its name and order. CnAppRoot renders this
  * dialog instead of `NcAppSettingsDialog` under the board look.
  *
- * @spec openspec/changes/user-settings-board-dialog/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
+ * @spec openspec/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
  * @spec openspec/specs/user-settings-dialog/spec.md#requirement-the-user-settings-dialog-follows-the-dq-board
  *
  * @event update:open Emitted with `false` when the dialog closes.
@@ -167,7 +167,7 @@ export default {
 		/**
 		 * The Nextcloud links with their URL.
 		 *
-		 * @spec openspec/changes/user-settings-nav-groups/specs/user-settings-board-dialog/spec.md#requirement-the-board-user-settings-navigation-can-list-nextclouds-own-sections-first
+		 * @spec openspec/specs/user-settings-board-dialog/spec.md#requirement-the-board-user-settings-navigation-can-list-nextclouds-own-sections-first
 		 * @return {Array<{key: string, label: string, href: string, icon: string}>}
 		 */
 		ncLinks() {
@@ -285,6 +285,8 @@ export default {
    title on top, the sections on a white pane beside it, and the close icon
    in the corner. The dialog's frame (900px, its tint, no padding) is in
    dialog.css, on the teleported container. */
+/* @dialog-shell fixed-height list: a headless dialog whose navigation and
+   sections scroll side by side (DqPersoonlijkeInstellingen). */
 .cn-user-settings-dialog__body {
 	position: relative;
 	display: flex;

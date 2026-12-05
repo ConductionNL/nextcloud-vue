@@ -13,7 +13,6 @@ supplies the object schemas (`validateManifest(manifest, { schemas })`).
 
 ## Requirements
 
-
 ### Requirement: A tab may declare a visibility condition
 
 The manifest v2 schema SHALL accept `visibleWhen` on a `tabs` widget tab
@@ -77,3 +76,40 @@ SHALL fall back to the first visible tab without an error.
 - **THEN** the first visible tab is active and no error is logged
 
 @e2e include Navigate to a case detail with `#participants` while the tab is hidden; assert the first tab is active.
+
+### Requirement: A laid-out card alone in its row fills it
+
+In a gridded tab stack, a widget whose width comes from `layout` and that is alone in its row SHALL span the whole
+row. Widgets sharing a row SHALL keep their `layout` widths; a `columns` share SHALL be left as it is.
+
+#### Scenario: DqZaakLocatie
+
+- **GIVEN** a case whose type hides the Priority card
+- **THEN** the Locations card spans the whole Overview row
+
+#### Scenario: DqZaak
+
+- **GIVEN** a case that shows both Priority and Locations
+- **THEN** they share the row at half width each
+
+### Requirement: A widget in a tab stack follows the page controls
+
+On a dashboard page, a widget in a tab's stack (`widgetIds`) whose
+`visibleWhen` is a workspace condition (`{ workspace, op?, value? }`) on the
+widget, its content or its props SHALL draw only while that condition holds
+against the page workspace, and SHALL follow a change of the workspace value
+without a reload. Without a page workspace, every widget of the stack SHALL
+draw. The tab's count SHALL keep reading the first widget of the stack that
+has a list.
+
+#### Scenario: Chips switch the list in a tab
+
+- **GIVEN** a tab with the stack chips, an "all" list shown for `round in ["all"]` and a "paused" list shown for `round = paused`
+- **WHEN** the chips write `round = paused`
+- **THEN** the tab shows the chips and the paused list, and not the "all" list
+
+#### Scenario: The same stack off a dashboard
+
+- **GIVEN** the same stack on a detail page, which has no workspace
+- **WHEN** the tab opens
+- **THEN** every widget of the stack draws

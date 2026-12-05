@@ -6,7 +6,7 @@
  * indicator with its verdict, the blocking ones also as notes. Ported from
  * dossiq's CasePartiesWidget specs (partyCorrespondence, pipelinqCaseSurfaces).
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 var mockGet = jest.fn()
 var mockPost = jest.fn()
@@ -137,7 +137,7 @@ describe('CnObjectPartiesWidget', () => {
 		expect(other.find('[data-testid="cn-object-parties-not-accepted"]').exists()).toBe(false)
 	})
 
-	/** @spec openspec/changes/parties-accepted-kinds-by-shape/specs/object-parties/spec.md#requirement-a-party-is-checked-against-the-accepted-kinds-in-one-vocabulary */
+	/** @spec openspec/specs/object-parties/spec.md#requirement-a-party-is-checked-against-the-accepted-kinds-in-one-vocabulary */
 	it('checks a person against role kinds by identity shape, not by code', async () => {
 		serve({
 			'/apps/openregister/api/objects/x/item/r-1/parties': { ...LISTING, kinds: [{ key: 'person', label: 'Person', identityShapes: ['naturalPerson'] }] },

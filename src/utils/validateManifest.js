@@ -136,8 +136,8 @@ const CHART_VALUE_AXIS_BASELINES = ['auto', 'zero', 'fit']
  *  - A `"builtin:<id>"` placeholder whose built-in the manifest's toggles turn off
  *  - The built-in Delete enabled but not the last entry of the rendered row action order
  *
- * @spec openspec/changes/manifest-v2-schema/specs/manifest-v2-schema/spec.md
- * @spec openspec/changes/row-action-builtin-placement/specs/index-page/spec.md
+ * @spec openspec/specs/manifest-v2-schema/spec.md
+ * @spec openspec/specs/index-page/spec.md
  * With `options.schemas`, a local-mode `visibleWhen` on a `tabs` widget tab must name a
  * property of the page's schema (tabs-widget-visible-if); without it that check is skipped,
  * since the manifest itself does not carry the object schema.
@@ -274,8 +274,9 @@ export function validateManifestV2(manifest, options = {}) {
 	}
 
 	// 2a. Maker code (sandboxed-code-frame D1): `config.code` only on a custom
-	//     page without `component`; a `code` block only on `widgetKey: "code"`,
-	//     which then carries the block and an `id` the host serves it by.
+	//     page without `component`; a `code` block only on `widgetKey:
+	//     "code-frame"`, which then carries the block and an `id` the host serves
+	//     it by. (`code` is the QR / barcode widget of scan-and-generate-codes.)
 	if (Array.isArray(clone.pages)) {
 		clone.pages.forEach((page, pIndex) => {
 			if (!page || typeof page !== 'object') {
@@ -289,6 +290,15 @@ export function validateManifestV2(manifest, options = {}) {
 					errors.push(`pages[${pIndex}]/config/code: page "${page.id}" declares both component and code; choose one`)
 				}
 			}
+			// An expression column computes its value in the evaluator frame: the
+			// expression is text, never anything else.
+			if (config && Array.isArray(config.columns)) {
+				config.columns.forEach((column, cIndex) => {
+					if (isPlainObject(column) && column.expression !== undefined && (typeof column.expression !== 'string' || column.expression.trim() === '')) {
+						errors.push(`pages[${pIndex}]/config/columns[${cIndex}]/expression: column "${column.key || cIndex}" on page "${page.id}" needs its expression as non-empty text`)
+					}
+				})
+			}
 			const lists = [['widgets', page.widgets], ['config/widgets', config && config.widgets]]
 			for (const [where, list] of lists) {
 				if (!Array.isArray(list)) {
@@ -299,10 +309,10 @@ export function validateManifestV2(manifest, options = {}) {
 						return
 					}
 					const here = `pages[${pIndex}]/${where}[${wIndex}]`
-					if (widget.code !== undefined && widget.widgetKey !== 'code') {
-						errors.push(`${here}/code: widget "${widget.id || widget.widgetKey}" on page "${page.id}" is widgetKey "${widget.widgetKey}"; a code block needs widgetKey "code"`)
+					if (widget.code !== undefined && widget.widgetKey !== 'code-frame') {
+						errors.push(`${here}/code: widget "${widget.id || widget.widgetKey}" on page "${page.id}" is widgetKey "${widget.widgetKey}"; a code block needs widgetKey "code-frame"`)
 					}
-					if (widget.widgetKey === 'code') {
+					if (widget.widgetKey === 'code-frame') {
 						if (typeof widget.id !== 'string' || widget.id === '') {
 							errors.push(`${here}/id: the code widget on page "${page.id}" needs an id, so the host can serve its document by name`)
 						}
@@ -970,7 +980,7 @@ export function validateManifestV2(manifest, options = {}) {
 /**
  * The post-schema checks of the `offline` block (manifest-offline-block D1, D2).
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
  * @param {object} manifest The (cloned) manifest.
  * @param {string[]} errors Collected errors, appended to.
  * @return {void}
@@ -1410,7 +1420,7 @@ function isPlainObject(value) {
 // and the form-page set, which also accepts `file` and the three device
 // fields (see validateFieldsArray).
 const FORM_FIELD_TYPES = ['boolean', 'number', 'string', 'enum', 'password', 'json']
-const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', ...DEVICE_FIELD_TYPES]
+const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', ...DEVICE_FIELD_TYPES]
 
 /**
  * Validate a page's `config` object against per-type rules for the
@@ -2685,6 +2695,11 @@ function validateDeviceField(field, fieldPath, errors) {
 		}
 		if (field.maxSize !== undefined && (!Number.isInteger(field.maxSize) || field.maxSize < 1)) {
 			errors.push(`${fieldPath}/maxSize: must be a positive whole number`)
+		}
+	}
+	if (field.type === 'scan' && field.formats !== undefined) {
+		if (!Array.isArray(field.formats) || field.formats.some((f) => !['qr', 'code128', 'ean13'].includes(f))) {
+			errors.push(`${fieldPath}/formats: must be a list of qr, code128, ean13`)
 		}
 	}
 	if (field.type === 'location') {

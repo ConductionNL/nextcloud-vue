@@ -4,7 +4,7 @@
  *
  * A held-back detail grid cell mounts on the first Tab key press.
  *
- * @spec openspec/changes/properties-table-by-keyboard/specs/properties-table-by-keyboard/spec.md#requirement-a-detail-page-s-widgets-are-in-the-tab-order
+ * @spec openspec/specs/properties-table-by-keyboard/spec.md#requirement-a-detail-page-s-widgets-are-in-the-tab-order
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

@@ -6,7 +6,7 @@
  * PqZRapport): enum labels, a user's display name, a long date, and an empty
  * token that drops itself and its separator.
  *
- * @spec openspec/changes/screens-header-meta-tokens/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
  */
 jest.mock('@nextcloud/l10n', () => ({
 	getLanguage: () => 'nl',

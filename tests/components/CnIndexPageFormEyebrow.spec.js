@@ -5,7 +5,7 @@
  * The built-in Add/Edit form takes an eyebrow and a subtitle from the page
  * (learniq boards draw "Nieuwe cursus" over the title and a muted line under it).
  *
- * @spec openspec/changes/index-form-eyebrow-subtitle/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-index-form-eyebrow-subtitle/specs/index-page/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

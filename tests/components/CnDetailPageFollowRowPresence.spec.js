@@ -6,7 +6,7 @@
  * initials, before "Volgen", and draws no follower count
  * (`followRow: { presence: true, count: false }`).
  *
- * @spec openspec/changes/follow-row-presence/specs/board-follow-row/spec.md#requirement-the-follow-row-can-say-who-else-is-looking
+ * @spec openspec/specs/board-follow-row/spec.md#requirement-the-follow-row-can-say-who-else-is-looking
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive, ref } from 'vue'

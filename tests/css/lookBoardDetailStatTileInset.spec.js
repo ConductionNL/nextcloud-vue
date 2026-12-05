@@ -5,7 +5,7 @@
  * A board stat tile in a detail page's body grid or band sits on the board's
  * 16px 18px inset (PqProduct "Op deals", PqProject "Voortgang").
  *
- * @spec openspec/changes/board-detail-stat-tile-inset/specs/board-detail-stat-tile-inset/spec.md#requirement-a-board-stat-tile-on-a-detail-page-body-sits-on-the-boards-inset
+ * @spec openspec/specs/board-detail-stat-tile-inset/spec.md#requirement-a-board-stat-tile-on-a-detail-page-body-sits-on-the-boards-inset
  */
 const fs = require('fs')
 const path = require('path')

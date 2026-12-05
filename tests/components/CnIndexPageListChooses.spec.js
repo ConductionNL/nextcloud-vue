@@ -5,9 +5,9 @@
  * A list after an index list chooses the record the cards beside it show
  * (board DqContracts: Leverancierslijst, Kwalificatie: <supplier>, Prestaties: <supplier>).
  *
- * @spec openspec/changes/list-chooses-the-record-beside-it/specs/record-list/spec.md#requirement-a-record-list-can-choose-the-record-the-cards-beside-it-show
- * @spec openspec/changes/list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-a-card-after-the-list-can-show-the-record-a-list-beside-it-chose
- * @spec openspec/changes/list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-the-cards-after-the-list-can-form-a-headed-section-of-columns
+ * @spec openspec/changes/archive/2026-12-05-list-chooses-the-record-beside-it/specs/record-list/spec.md#requirement-a-record-list-can-choose-the-record-the-cards-beside-it-show
+ * @spec openspec/changes/archive/2026-12-05-list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-a-card-after-the-list-can-show-the-record-a-list-beside-it-chose
+ * @spec openspec/changes/archive/2026-12-05-list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-the-cards-after-the-list-can-form-a-headed-section-of-columns
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

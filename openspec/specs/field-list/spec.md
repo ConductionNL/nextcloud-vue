@@ -89,3 +89,53 @@ note and a failure as an error note.
 
 - **WHEN** the user clicks "Check again" on an unverified domain
 - **THEN** the widget POSTs `{ portal: <slug>, hostname: <host> }` to the configured url and re-reads the live state
+
+### Requirement: A field list's add button can sit in the card title row
+
+A field list with `add.trigger: "button"` and `add.placement: "title"` SHALL report its add button on its `header`
+event for the card's title row and draw no add button in its body; pressing it SHALL open the add form above the rows,
+and pressing it again SHALL close it. A read-only list reports no button.
+
+#### Scenario: A case type's variants
+
+- **GIVEN** the Varianten card with `add.placement: "title"`
+- **THEN** "Variant toevoegen" sits beside the card title, and pressing it opens the name and description fields above the variants
+
+### Requirement: A field list entry can be edited, and one entry can be the primary
+
+With `edit`, each row SHALL offer an Edit button named after the row that opens the form prefilled with the entry; saving SHALL replace that entry with one PATCH of the field. A `checkbox` field SHALL store `true` or `false`. A flag in `add.exclusive` that an added or edited entry holds SHALL be cleared on every other entry in the same save. `row.href: { path, scheme }` SHALL link the title to `mailto:` or `tel:` with the value.
+
+#### Scenario: Make the second email the primary
+- **GIVEN** two emails, the first primary
+- **WHEN** the user edits the second and ticks Primary
+- **THEN** one PATCH saves the second as primary and the first as not
+
+### Requirement: A field list links its rows, leads with the object and calls after a save
+
+A field list's `row.href` SHALL make the row title a link when the value at that path is an http(s) or root-relative link, opening an absolute link in a new tab with `noopener noreferrer`, and SHALL draw the title as text otherwise. `lead` SHALL draw a line above the rows, translated, with `{path}` placeholders filled from the object. `afterSave` SHALL be called after every save that went through, with `@objectId` and `@object.<field>` tokens resolved; when it fails, the save SHALL stand and `failureText` SHALL show.
+
+#### Scenario: A dossier's documents link to their publication
+- **GIVEN** a read-only list over `subjectReference.items` with `row.href: "url"`
+- **THEN** each document with an http(s) url is a link that opens in a new tab
+- **AND** a document with a `javascript:` url shows as text
+
+### Requirement: A field list edits list values with choices read from an endpoint
+
+An add field of `type: "multiselect"` SHALL hold a list and SHALL save an emptied list as empty. An add field with `optionsSource` SHALL offer, after its static options, the items read from that endpoint as `{ value: valuePath, label: labelPath }`, each value once, with `@objectId` and `@object.<field>` filled in; a source that cannot be read SHALL leave the static options. A table column SHALL show a list value as its items joined, worded through `map` or the option labels of the add field it names in `labelsFrom`.
+
+#### Scenario: The statuses of a rights row
+- **GIVEN** a rights row with statuses `st-1` and `st-2`, and a statuses field whose source reads the case type's statuses
+- **THEN** the table shows "Ontvangen, In behandeling"
+- **AND** editing the row and clearing the statuses saves `statuses: []`
+
+### Requirement: A table column can be a template
+
+A `field-list` column (or row field) MAY carry `template`: a field template, or a list of them. The cell SHALL show the
+first template whose tokens all have a value, and nothing when none does. A column with a template needs no `path`.
+
+#### Scenario: an address on one line, falling back to the place
+
+- **GIVEN** a column `template: ["{address.street} {address.houseNumber}, {address.postcode} {address.place}", "{address.place}"]`
+- **WHEN** one entry has a full address and another only a place
+- **THEN** the first row reads "Polderweg 5, 8021PD Zwolle" and the second "Kampen"
+- @e2e exclude {covered by tests/components/CnFieldListWidgetTemplateColumn.spec.js}

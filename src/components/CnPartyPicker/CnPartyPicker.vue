@@ -215,7 +215,7 @@ export default {
 	computed: {
 		/**
 		 * @return {Array<{value: string, label: string}>} One segment per source.
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		kindOptions() {
 			return (this.sources || [])
@@ -225,7 +225,7 @@ export default {
 
 		/**
 		 * @return {boolean} Whether the switch shows: it has sources to switch and no party is chosen.
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		showKinds() {
 			const value = this.modelValue
@@ -235,7 +235,7 @@ export default {
 		/**
 		 * @return {string} The chosen source id: the picked one, else the first.
 		 *
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		activeSourceId() {
 			const ids = this.kindOptions.map((option) => option.value)
@@ -245,7 +245,7 @@ export default {
 		/**
 		 * @return {string} The switch's accessible name.
 		 *
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		kindSwitchLabel() {
 			const label = this.kindSwitch && this.kindSwitch.label
@@ -254,7 +254,7 @@ export default {
 
 		/**
 		 * @return {Array<object>} The sources a search asks: the chosen one with a kind switch, else all.
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		searchedSources() {
 			const sources = this.sources || []
@@ -267,7 +267,7 @@ export default {
 		 * The option for `modelValue`: in the list, else the known choice,
 		 * else one named by `selectedLabel`.
 		 *
-		 * @spec openspec/changes/party-picker/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
+		 * @spec openspec/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
 		 * @return {object|null}
 		 */
 		selectedOption() {
@@ -309,7 +309,7 @@ export default {
 		 * last term.
 		 *
 		 * @param {string} id The chosen source id.
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		onKind(id) {
 			this.chosenSource = String(id)
@@ -382,7 +382,7 @@ export default {
 		 * under the field in its words; a source that could not be searched at
 		 * all is named, so an empty list never hides a missing source.
 		 *
-		 * @spec openspec/changes/party-picker/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
+		 * @spec openspec/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
 		 * @param {string} term The search term.
 		 * @return {Promise<void>}
 		 */
@@ -444,7 +444,7 @@ export default {
 		 * @param {object} source The source.
 		 * @param {string} term The typed term.
 		 * @return {boolean}
-		 * @spec openspec/changes/party-picker-exact-lookup/specs/party-picker/spec.md#requirement-a-party-source-can-look-a-term-up-exactly
+		 * @spec openspec/specs/party-picker/spec.md
 		 */
 		isExactLookup(source, term) {
 			const lookup = source && source.lookup

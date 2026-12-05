@@ -8,7 +8,7 @@
  * every button `margin: 3px 3px 3px 0` at (0,2,1), which outranked the
  * scoped `margin: 0`. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-timeline-title-and-header-gap/specs/board-timeline-title-and-header-gap/spec.md
+ * @spec openspec/specs/board-timeline-title-and-header-gap/spec.md
  */
 const fs = require('fs')
 const path = require('path')

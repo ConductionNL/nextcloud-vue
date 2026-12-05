@@ -111,4 +111,11 @@ describe('device fields on form pages', () => {
 		expect(result.valid).toBe(false)
 		expect(errorsAt(result, '/fields/0/allowTyped').length).toBeGreaterThan(0)
 	})
+	it('accepts a scan field with formats on a form page and refuses an unknown format', () => {
+		const scan = { key: 'serienummer', label: 'Serienummer', type: 'scan', formats: ['code128', 'ean13'] }
+		expect(validateManifestV2(formManifest([scan])).valid).toBe(true)
+		const bad = validateManifestV2(formManifest([{ ...scan, formats: ['pdf417'] }]))
+		expect(bad.valid).toBe(false)
+		expect(errorsAt(bad, '/fields/0/formats').length).toBeGreaterThan(0)
+	})
 })

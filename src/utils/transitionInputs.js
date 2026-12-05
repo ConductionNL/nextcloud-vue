@@ -11,7 +11,7 @@
  * differently whether a form may be confirmed.
  *
  * @module utils/transitionInputs
- * @spec openspec/changes/dq-abstract-forms/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 
 import { formatDateForDisplay } from './dateDisplay.js'
@@ -71,7 +71,7 @@ export function declaredOptions(options) {
  *
  * @param {unknown} declared The declared `inputs`.
  * @return {Array<object>} The inputs.
- * @spec openspec/changes/transition-inputs-dotted-field/specs/transition-inputs/spec.md#requirement-an-input-can-name-a-sub-field-by-a-dotted-path
+ * @spec openspec/specs/transition-inputs/spec.md#requirement-an-input-can-name-a-sub-field-by-a-dotted-path
  */
 export function normaliseInputs(declared) {
 	return groupDottedInputs(normaliseEachInput(declared))
@@ -281,7 +281,7 @@ function daysAfter(days, now) {
  * @param {unknown} days Whole days, 1 or more.
  * @param {Date} [now] What counts as today.
  * @return {string} `yyyy-mm-dd`, '' without a positive whole number.
- * @spec openspec/changes/days-input-as-date/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 export function dayAfterIso(days, now = new Date()) {
 	const date = daysAfter(days, now)
@@ -298,7 +298,7 @@ export function dayAfterIso(days, now = new Date()) {
  * @param {unknown} iso A `yyyy-mm-dd` date.
  * @param {Date} [now] What counts as today.
  * @return {string} The days, '' without a date.
- * @spec openspec/changes/days-input-as-date/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 export function daysUntilIso(iso, now = new Date()) {
 	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? '').trim())
@@ -562,7 +562,7 @@ export function applyTemplateText(values, target, option) {
  * @param {object} values The values, keyed by field.
  * @param {object} [options] `{ schema, register, context, now }`, as for `resolveInputFields`.
  * @return {{complete: boolean, data: object}}
- * @spec openspec/changes/dq-abstract-forms/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 export function readTransitionInputs(declared, values, options = {}) {
 	const current = values || {}

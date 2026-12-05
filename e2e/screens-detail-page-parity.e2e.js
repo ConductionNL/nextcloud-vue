@@ -7,7 +7,7 @@
 // (ScreensDetailHarness.vue, ?screensdetail=tabs), with a control without the
 // board look (`&plain=1`).
 //
-// @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-tabs-and-their-panel-take-the-body-column
+// @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-tabs-and-their-panel-take-the-body-column
 
 import { expect, test } from '@playwright/test'
 

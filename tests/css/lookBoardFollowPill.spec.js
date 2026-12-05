@@ -5,7 +5,7 @@
  * In the board look the follow control on a detail page is the board's 28px
  * pill. jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-follow-pill/specs/board-follow-pill/spec.md#requirement-the-board-follow-control-is-a-pill
+ * @spec openspec/specs/board-follow-pill/spec.md#requirement-the-board-follow-control-is-a-pill
  */
 const fs = require('fs')
 const path = require('path')

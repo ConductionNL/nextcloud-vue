@@ -6,7 +6,7 @@
  * minimum and the chips row stays inside its card (WCAG 1.4.10, pipelinq
  * issue 4426).
  *
- * @spec openspec/changes/filter-widget-reflows/specs/filter-widget-reflows/spec.md#requirement-the-workspace-filter-widget-fits-a-320px-viewport-req-fwr-001
+ * @spec openspec/specs/filter-widget-reflows/spec.md#requirement-the-workspace-filter-widget-fits-a-320px-viewport-req-fwr-001
  */
 
 const { readFileSync } = require('fs')

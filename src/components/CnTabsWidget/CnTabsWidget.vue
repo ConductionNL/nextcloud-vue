@@ -551,7 +551,7 @@ export default {
 		 * whole menu, the open panel's own items included, for a board that
 		 * draws none. Manifest: `content.showActions` on the tabs widget.
 		 *
-		 * @spec openspec/changes/tabs-widget-actions-off/specs/tabs-widget-actions-off/spec.md#requirement-a-manifest-can-turn-off-the-tab-strips-actions-menu
+		 * @spec openspec/specs/tabs-widget-actions-off/spec.md#requirement-a-manifest-can-turn-off-the-tab-strips-actions-menu
 		 */
 		showActions: {
 			type: Boolean,
@@ -626,7 +626,7 @@ export default {
 		 * the record, or one of those records, is not there yet.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
+		 * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
 		 */
 		conditionData() {
 			if (!this.objectData) {
@@ -664,7 +664,7 @@ export default {
 		 * Empty outside the board look, where CnTabs draws "More".
 		 *
 		 * @return {object[]} Resolved tabs, in strip order.
-		 * @spec openspec/changes/board-tabs-overflow-in-actions/specs/board-tabs-overflow-in-actions/spec.md#requirement-board-tabs-list-their-overflow-in-the-actions-menu
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-board-tabs-list-their-overflow-in-the-actions-menu
 		 */
 		menuTabs() {
 			if (!this.isBoard) {
@@ -684,8 +684,8 @@ export default {
 		 * activity (History) tab always stays in the strip.
 		 *
 		 * @return {object[]} `{ key, widgetId, label, icon, widget, count, overflow }` per tab.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
-		 * @spec openspec/changes/board-tabs-overflow-in-actions/specs/board-tabs-overflow-in-actions/spec.md#requirement-board-tabs-list-their-overflow-in-the-actions-menu
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-board-tabs-list-their-overflow-in-the-actions-menu
 		 */
 		resolvedTabs() {
 			const authored = Array.isArray(this.content?.tabs) ? this.content.tabs : []
@@ -782,7 +782,7 @@ export default {
 		 * mark that part read when it is opened (`content.badgeSource: 'readState'`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
 		 */
 		readStateBadges() {
 			return this.content?.badgeSource === 'readState'
@@ -793,7 +793,7 @@ export default {
 		 * read-state parts this page has already marked read.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
 		 */
 		countObject() {
 			const record = this.objectData
@@ -840,7 +840,7 @@ export default {
 		 * they ask, as one key: a change asks them again.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/tab-stack-child-visible-when/specs/tab-stack-child-visible-when/spec.md#requirement-a-widget-in-a-tab-stack-on-a-detail-page-follows-its-own-condition
+		 * @spec openspec/specs/tab-stack-child-visible-when/spec.md#requirement-a-widget-in-a-tab-stack-on-a-detail-page-follows-its-own-condition
 		 */
 		stackConditionsKey() {
 			if (!this.objectData) {
@@ -860,7 +860,7 @@ export default {
 		 * Name of the menu that holds the tabs that are not in the strip.
 		 *
 		 * @return {string|undefined} The configured label, or undefined for the default.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
 		 */
 		moreLabel() {
 			const label = this.content?.moreLabel
@@ -912,7 +912,7 @@ export default {
 		 * definition, or in its content), or null. For a stack, the first
 		 * widget's.
 		 *
-		 * @spec openspec/changes/tabs-widget-header-link/specs/tabs-widget-header-link/spec.md#requirement-the-tab-strip-draws-the-open-panels-header-link
+		 * @spec openspec/specs/tabs-widget-header-link/spec.md#requirement-the-tab-strip-draws-the-open-panels-header-link
 		 * @return {object|null}
 		 */
 		activeHeaderLink() {
@@ -923,7 +923,7 @@ export default {
 		 * How to draw the open panel's header link: a router link for a
 		 * route, an anchor for an href, nothing otherwise.
 		 *
-		 * @spec openspec/changes/tabs-widget-header-link/specs/tabs-widget-header-link/spec.md#requirement-the-tab-strip-draws-the-open-panels-header-link
+		 * @spec openspec/specs/tabs-widget-header-link/spec.md#requirement-the-tab-strip-draws-the-open-panels-header-link
 		 * @return {{tag: string, attrs: object}}
 		 */
 		activeHeaderLinkTarget() {
@@ -943,7 +943,7 @@ export default {
 		 * The strip's look: `segmented` when the content asks for it, else
 		 * CnTabs' default `line`. An unknown value falls back to `line`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-tabs-widget-renders-a-segmented-strip
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-tabs-widget-renders-a-segmented-strip
 		 * @return {('line'|'segmented')} The CnTabs variant.
 		 */
 		stripVariant() {
@@ -990,7 +990,7 @@ export default {
 		 * Whether the strip is drawn in the board look.
 		 *
 		 * @return {boolean} True in the board look.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-folder-tabs-take-the-board-strip
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-folder-tabs-take-the-board-strip
 		 */
 		isBoard() {
 			return normalizeLook(this.cnLook) === 'board'
@@ -1069,7 +1069,7 @@ export default {
 			this.syncHash()
 		},
 
-		/** @spec openspec/changes/tab-stack-child-visible-when/specs/tab-stack-child-visible-when/spec.md#requirement-a-widget-in-a-tab-stack-on-a-detail-page-follows-its-own-condition */
+		/** @spec openspec/specs/tab-stack-child-visible-when/spec.md#requirement-a-widget-in-a-tab-stack-on-a-detail-page-follows-its-own-condition */
 		objectId() {
 			this.sourceVisibility = {}
 			this.refreshSourceVisibility()
@@ -1087,7 +1087,7 @@ export default {
 			this.refreshSourceVisibility()
 		},
 
-		/** @spec openspec/changes/tab-stack-child-visible-when/specs/tab-stack-child-visible-when/spec.md#requirement-a-widget-in-a-tab-stack-on-a-detail-page-follows-its-own-condition */
+		/** @spec openspec/specs/tab-stack-child-visible-when/spec.md#requirement-a-widget-in-a-tab-stack-on-a-detail-page-follows-its-own-condition */
 		stackConditionsKey() {
 			this.refreshStackConditions()
 		},
@@ -1098,7 +1098,7 @@ export default {
 	 * the strip. Tab 0 is not enough: when tab 0 sits under "More" the strip
 	 * would open on a tab the author chose to tuck away.
 	 *
-	 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
+	 * @spec openspec/specs/detail-action-model/spec.md#requirement-tab-counts-and-overflow
 	 */
 	created() {
 		// A route hash naming a tab opens that tab. One naming a hidden tab is
@@ -1154,7 +1154,7 @@ export default {
 		 * Open the tab with this id; one still pending opens once it appears,
 		 * and an unknown or hidden id changes nothing.
 		 *
-		 * @spec openspec/changes/header-link-switches-tab/specs/header-link/spec.md#requirement-a-header-link-can-open-another-tab-of-the-page
+		 * @spec openspec/specs/header-link/spec.md#requirement-a-header-link-can-open-another-tab-of-the-page
 		 * @param {string} id The tab id.
 		 * @return {void}
 		 */
@@ -1193,7 +1193,7 @@ export default {
 		 * @param {object|string} tab The tab declaration.
 		 * @param {string} widgetId The tab's widget id.
 		 * @return {string} The label, or '' when nothing is new.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
 		 */
 		unreadLabelOf(tab, widgetId) {
 			if (!this.readStateBadges || (tab && typeof tab === 'object' && (typeof tab.count === 'number' || tab.countField || tab.countObjectRows))) {
@@ -1214,7 +1214,7 @@ export default {
 		 * the count: an unseen part that stays marked is the safe direction.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-opening-a-tab-marks-its-part-read
 		 */
 		async markActiveTabRead() {
 			const tab = this.activeTab
@@ -1240,7 +1240,7 @@ export default {
 		 *
 		 * @param {object} widget The widget definition.
 		 * @return {boolean} True when the widget must not draw.
-		 * @spec openspec/changes/tabs-stack-follows-page-controls/specs/tabs-widget/spec.md#requirement-a-widget-in-a-tab-stack-follows-the-page-controls
+		 * @spec openspec/specs/tabs-widget/spec.md#requirement-a-widget-in-a-tab-stack-follows-the-page-controls
 		 */
 		hiddenByWorkspace(widget) {
 			const cond = widget.visibleWhen || widget.content?.visibleWhen || widget.props?.visibleWhen || null
@@ -1265,7 +1265,7 @@ export default {
 		 *
 		 * @param {object} widget The widget definition.
 		 * @return {boolean} True when the widget must not draw.
-		 * @spec openspec/changes/tab-stack-child-visible-when/specs/tab-stack-child-visible-when/spec.md#requirement-a-widget-in-a-tab-stack-on-a-detail-page-follows-its-own-condition
+		 * @spec openspec/specs/tab-stack-child-visible-when/spec.md#requirement-a-widget-in-a-tab-stack-on-a-detail-page-follows-its-own-condition
 		 */
 		hiddenByRecord(widget) {
 			const cond = widget.visibleWhen
@@ -1280,7 +1280,7 @@ export default {
 		 * per record. Each is fail-safe: an error hides the widget.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/tab-stack-child-visible-when/specs/tab-stack-child-visible-when/spec.md#requirement-a-widget-in-a-tab-stack-on-a-detail-page-follows-its-own-condition
+		 * @spec openspec/specs/tab-stack-child-visible-when/spec.md#requirement-a-widget-in-a-tab-stack-on-a-detail-page-follows-its-own-condition
 		 */
 		async refreshStackConditions() {
 			const seq = ++this.stackConditionSeq
@@ -1386,7 +1386,7 @@ export default {
 		 *
 		 * @param {object|string} tab The `content.tabs[]` entry.
 		 * @return {string[]} The ids.
-		 * @spec openspec/changes/tab-stack-order-from/specs/tab-stack-order-from/spec.md#requirement-a-stack-can-follow-the-order-of-a-list-on-the-record
+		 * @spec openspec/specs/tab-stack-order-from/spec.md#requirement-a-stack-can-follow-the-order-of-a-list-on-the-record
 		 */
 		orderedTabWidgetIds(tab) {
 			const ids = this.tabWidgetIds(tab)
@@ -1415,7 +1415,7 @@ export default {
 		 *
 		 * @param {object} entry A resolved tab.
 		 * @return {Array<object>} The buttons.
-		 * @spec openspec/changes/widget-header-actions/specs/widget-header-actions/spec.md#requirement-the-card-that-titles-a-widget-draws-its-header-actions
+		 * @spec openspec/specs/widget-header-actions/spec.md#requirement-the-card-that-titles-a-widget-draws-its-header-actions
 		 */
 		panelHeaderActions(entry) {
 			const translate = typeof this.cnTranslate === 'function' ? this.cnTranslate : (key) => key
@@ -1433,7 +1433,7 @@ export default {
 		 * What a showTitle panel's widget reported for its title row, with
 		 * nothing for any other panel.
 		 *
-		 * @spec openspec/changes/list-add-in-panel-heading/specs/object-list/spec.md#requirement-a-tab-panel-heading-carries-what-its-widget-reports
+		 * @spec openspec/specs/object-list/spec.md#requirement-a-tab-panel-heading-carries-what-its-widget-reports
 		 * @param {object} entry A resolved tab.
 		 * @return {{subtitle: string, actions: Array<object>}}
 		 */
@@ -1484,7 +1484,7 @@ export default {
 		 *
 		 * @param {object} entry A resolved tab.
 		 * @return {{title: string, subtitle: string}|null} The heading, or null.
-		 * @spec openspec/changes/tab-panel-shows-widget-title/specs/tab-panel-shows-widget-title/spec.md#requirement-a-tab-can-show-its-single-widgets-title
+		 * @spec openspec/specs/tab-panel-shows-widget-title/spec.md#requirement-a-tab-can-show-its-single-widgets-title
 		 */
 		panelHeading(entry) {
 			const widget = entry && entry.widget
@@ -1721,7 +1721,7 @@ export default {
 		 *
 		 * @param {{excludeActions: Array<string>, excludeActors: Array<string>}} source What to leave out.
 		 * @return {Promise<number|null>} The count.
-		 * @spec openspec/changes/tab-count-audit-trail/specs/tab-counts/spec.md#requirement-a-history-tab-can-count-the-records-changes
+		 * @spec openspec/specs/tab-counts/spec.md#requirement-a-history-tab-can-count-the-records-changes
 		 */
 		async countAuditTrail(source) {
 			const register = typeof this.register === 'object' && this.register ? (this.register.slug || this.register.id) : this.register
@@ -1868,7 +1868,7 @@ export default {
 		 *
 		 * @param {object} entry The resolved tab.
 		 * @return {void}
-		 * @spec openspec/changes/board-tabs-overflow-in-actions/specs/board-tabs-overflow-in-actions/spec.md#requirement-board-tabs-list-their-overflow-in-the-actions-menu
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-board-tabs-list-their-overflow-in-the-actions-menu
 		 */
 		openMenuTab(entry) {
 			const index = this.resolvedTabs.indexOf(entry)

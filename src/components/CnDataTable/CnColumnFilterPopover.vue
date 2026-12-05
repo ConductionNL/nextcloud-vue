@@ -138,7 +138,7 @@ let popoverSeq = 0
  * Internal to CnDataTable. It emits a state object; CnDataTable turns that
  * into query parameters with `columnFilterParams`.
  *
- * @spec openspec/changes/table-header-sort-and-filter/specs/cn-data-table/spec.md#requirement-every-backed-column-filters-from-its-header
+ * @spec openspec/specs/cn-data-table/spec.md#requirement-every-backed-column-filters-from-its-header
  */
 export default {
 	name: 'CnColumnFilterPopover',
@@ -271,7 +271,7 @@ export default {
 		 * Label of the text box: the text filter matches on contains.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
+		 * @spec openspec/changes/archive/2026-12-05-header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
 		 */
 		containsLabel() {
 			return t('nextcloud-vue', 'Contains')

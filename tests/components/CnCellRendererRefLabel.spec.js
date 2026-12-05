@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/index-ref-column-labels/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-index-ref-column-labels/tasks.md#task-2
  */
 import { mount } from '@vue/test-utils'
 import CnCellRenderer from '../../src/components/CnCellRenderer/CnCellRenderer.vue'

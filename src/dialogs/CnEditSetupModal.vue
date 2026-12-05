@@ -7,7 +7,7 @@
   useManifestEditor (manifestModalDoneMixin). Isolated NcModal per ADR-004.
 -->
 <template>
-	<NcDialog size="normal" :name="t('nextcloud-vue', 'Edit setup wizard')" @closing="$emit('close')">
+	<CnDialog size="normal" :name="t('nextcloud-vue', 'Edit setup wizard')" @closing="$emit('close')">
 		<div class="cn-edit-setup">
 			<p class="cn-edit-setup__intro">
 				{{ t('nextcloud-vue', 'A setup wizard runs the first time a user opens the app. Required steps must be completed before the app opens.') }}
@@ -57,33 +57,37 @@
 		</div>
 
 		<template #actions>
-			<NcButton variant="secondary" @click="add">
-				<template #icon>
-					<Plus :size="20" />
-				</template>
-				{{ t('nextcloud-vue', 'Add step') }}
-			</NcButton>
+			<!-- Shell footer order (REQ-DG-025): the add action is tertiary, at the start. -->
+			<div class="cn-dialog__tertiary">
+				<NcButton variant="secondary" @click="add">
+					<template #icon>
+						<Plus :size="20" />
+					</template>
+					{{ t('nextcloud-vue', 'Add step') }}
+				</NcButton>
+			</div>
 			<NcButton variant="primary" :disabled="saving" @click="onDone">
 				<template v-if="saving" #icon>
-					<NcLoadingIcon :size="20" />
+					<NcLoadingIcon :size="20" :name="t('nextcloud-vue', 'Loading …')" />
 				</template>
 				{{ saving ? t('nextcloud-vue', 'Saving…') : t('nextcloud-vue', 'Done') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import manifestModalDoneMixin from '../mixins/manifestModalDoneMixin.js'
 
 export default {
 	name: 'CnEditSetupModal',
 
-	components: { NcDialog, NcButton, NcLoadingIcon, NcTextField, NcTextArea, NcCheckboxRadioSwitch, NcSelect, Plus, Delete },
+	components: { CnDialog, NcButton, NcLoadingIcon, NcTextField, NcTextArea, NcCheckboxRadioSwitch, NcSelect, Plus, Delete },
 
 	mixins: [manifestModalDoneMixin],
 

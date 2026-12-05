@@ -409,7 +409,7 @@ export default {
 		 * The look the page is drawn in: `board` or `nextcloud`. Empty follows
 		 * the `cnLook` that CnAppRoot (or the page's `config.look`) provides.
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/app-look/spec.md#requirement-an-app-can-take-the-board-look
+		 * @spec openspec/specs/app-look/spec.md#requirement-an-app-can-take-the-board-look
 		 */
 		look: {
 			type: String,
@@ -422,7 +422,7 @@ export default {
 		 * last header button and a Changes card, and empty keeps the save bar
 		 * under the last section. Never both a section and a page save.
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-a-settings-page-saves-in-one-declared-place
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-settings-page-saves-in-one-declared-place
 		 * @type {'section'|'page'|''}
 		 */
 		saveMode: {
@@ -435,7 +435,7 @@ export default {
 		 * The page saves on change (`config.autosave`): no save button at all,
 		 * and the description ends with "Changes are saved automatically."
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-a-settings-page-saves-in-one-declared-place
+		 * @spec openspec/specs/settings-board-look/spec.md#requirement-a-settings-page-saves-in-one-declared-place
 		 */
 		autosave: {
 			type: Boolean,
@@ -455,7 +455,7 @@ export default {
 		 * header's breadcrumb row. Null (the default) draws none.
 		 *
 		 * @type {object|Array<object>|null}
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 */
 		breadcrumb: {
 			type: [Object, Array],
@@ -465,7 +465,7 @@ export default {
 		/**
 		 * A note after the breadcrumb and a middle dot (manifest `config.headerMeta`).
 		 *
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 */
 		headerMeta: {
 			type: String,

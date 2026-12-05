@@ -162,7 +162,7 @@ describe('CnFilesBrowser review surfaces', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/files-browser-second-line-size-type/specs/files-browser-second-line-size-type/spec.md#requirement-a-files-second-line-can-name-its-type-and-size
+	 * @spec openspec/specs/files-browser-second-line-size-type/spec.md#requirement-a-files-second-line-can-name-its-type-and-size
 	 */
 	it('offers the file\'s type and size to the second line (DqZaakDocumenten "PDF · 1,2 MB")', async () => {
 		const wrapper = mountBrowser({ nameSecondary: '{type} · {size}' })

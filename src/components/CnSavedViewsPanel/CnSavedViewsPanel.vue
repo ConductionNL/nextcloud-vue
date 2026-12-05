@@ -238,7 +238,7 @@ import { VIEW_GROUPS } from '../../utils/buildViewTree.js'
  * @event {object} copy-request — Save a copy of a view.
  * @event {object} menu-toggle — Add the view to the app menu, or remove it.
  * @event {object} delete-request — Delete an own view (after confirmation).
- * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-6
  */
 export default {
 	name: 'CnSavedViewsPanel',
@@ -354,7 +354,7 @@ export default {
 		 *
 		 * @param {{key: string, rows: Array<object>}} section The section.
 		 * @return {Array<object>}
-		 * @spec openspec/changes/default-views-secondary/specs/default-views-secondary/spec.md#requirement-a-default-view-can-wait-behind-more-default-views
+		 * @spec openspec/specs/default-views-secondary/spec.md#requirement-a-default-view-can-wait-behind-more-default-views
 		 */
 		secondaryRows(section) {
 			return section.key === 'seeded' ? section.rows.filter((row) => row.view.secondary === true) : []
@@ -366,7 +366,7 @@ export default {
 		 *
 		 * @param {{key: string, rows: Array<object>}} section The section.
 		 * @return {Array<object>}
-		 * @spec openspec/changes/default-views-secondary/specs/default-views-secondary/spec.md#requirement-a-default-view-can-wait-behind-more-default-views
+		 * @spec openspec/specs/default-views-secondary/spec.md#requirement-a-default-view-can-wait-behind-more-default-views
 		 */
 		shownRows(section) {
 			const secondary = this.secondaryRows(section)
@@ -393,7 +393,7 @@ export default {
 		 * @param {object} row The row from buildViewTree().
 		 * @param {'edit'|'share'|'update'|'copy'|'delete'} entry The entry.
 		 * @return {boolean}
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-2
 		 */
 		can(row, entry) {
 			if (row.group === VIEW_GROUPS.SEEDED) {

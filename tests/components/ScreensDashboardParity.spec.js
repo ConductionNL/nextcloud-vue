@@ -6,7 +6,7 @@
  * group, the compact segmented control, the board KPI tile and the KPI row.
  * Every board rule is opt-in; the same mounts without `cnLook` render as before.
  *
- * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md
+ * @spec openspec/specs/dashboard-page/spec.md
  */
 
 import axios from '@nextcloud/axios'
@@ -194,6 +194,12 @@ describe('CnDashboardPage: board header', () => {
 		const w = mountPage({ title: 'Dashboard', allowEdit: true, headerActions }, board)
 		const order = w.findAll('.cn-dashboard-page__header-actions > *').map((el) => el.text().trim())
 		expect(order).toEqual(['View website', 'Edit', 'Actions', 'buildiq', 'New notice'])
+	})
+
+	it('draws the buildiq square last when the header has no primary action (screens-chrome-parity)', () => {
+		const w = mountPage({ title: 'Dashboard', allowEdit: true, headerActions: [{ id: 'site', label: 'View website' }] }, board)
+		const order = w.findAll('.cn-dashboard-page__header-actions > *').map((el) => el.text().trim())
+		expect(order).toEqual(['View website', 'Edit', 'Actions', 'buildiq'])
 	})
 
 	it('keeps the declared order of the header actions without the board look', () => {

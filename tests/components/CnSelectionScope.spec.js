@@ -6,7 +6,7 @@
  * SENTENCE and about widening being a SEPARATE act: a correct payload behind a
  * sentence that says the wrong number is exactly the failure this prevents.
  *
- * @spec openspec/changes/dq-abstract-forms/specs/bulk-job-progress/spec.md
+ * @spec openspec/specs/bulk-job-progress/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnSelectionScope, { canOfferWholeResult } from '../../src/components/CnSelectionScope/CnSelectionScope.vue'

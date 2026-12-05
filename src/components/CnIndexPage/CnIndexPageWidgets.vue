@@ -160,7 +160,7 @@ export default {
 		 * (`selectionFrom`) waits until that list has chosen one.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-a-card-after-the-list-can-show-the-record-a-list-beside-it-chose
+		 * @spec openspec/changes/archive/2026-12-05-list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-a-card-after-the-list-can-show-the-record-a-list-beside-it-chose
 		 */
 		shownEntries() {
 			return this.entries.filter((entry) => entry.selectionFrom === '' || Boolean(this.chosen[entry.selectionFrom]))
@@ -278,7 +278,7 @@ export default {
 		 * @param {string} id The widget id.
 		 * @param {object} header `{ note?, link? }` from the widget.
 		 * @return {void}
-		 * @spec openspec/changes/side-panel-header-note/specs/side-panel-header-note/spec.md#requirement-a-side-panel-card-shows-the-note-its-widget-reports
+		 * @spec openspec/specs/side-panel-header-note/spec.md#requirement-a-side-panel-card-shows-the-note-its-widget-reports
 		 */
 		onHeader(id, header) {
 			const note = header && typeof header === 'object' && typeof header.note === 'string' ? header.note : ''
@@ -295,7 +295,7 @@ export default {
 		 *
 		 * @param {{ renderer: object, content: object, type?: string, id: string }} entry A resolved entry.
 		 * @return {object} The declared content keys.
-		 * @spec openspec/changes/declared-props-detail-index-sidebar/specs/widget-hosts/spec.md#requirement-a-widget-host-passes-only-the-keys-a-widget-declares
+		 * @spec openspec/specs/widget-hosts/spec.md#requirement-a-widget-host-passes-only-the-keys-a-widget-declares
 		 */
 		declaredContent(entry) {
 			return pickDeclaredProps(entry.renderer, entry.content, entry.type || entry.id)

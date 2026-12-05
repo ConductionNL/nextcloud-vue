@@ -92,7 +92,7 @@ const SPREAD_RE = /^\{\{\s*\.\.\.\s*([^}]+?)\s*\}\}$/
  * @return {{ manifest: object, pages: object[], expandedCount: number, errors: string[] }}
  *   `manifest` is the new manifest with instantiations materialised into
  *   `pages[]`; `errors` is the (possibly empty) list of named expansion errors.
- * @spec openspec/changes/organisation-page-template/specs/page-templates/spec.md#requirement-an-instantiation-may-name-a-library-template
+ * @spec openspec/specs/page-templates/spec.md
  */
 export function expandPageTemplates(manifest, options = {}) {
 	const { throwOnError = false, stripTemplates = false } = options
@@ -192,7 +192,7 @@ export function expandPageTemplates(manifest, options = {}) {
  * @param {string[]} errors Accumulator for named errors.
  * @param {string} label Instantiation label for error messages.
  * @return {unknown} Substituted value, or the DROP sentinel.
- * @spec openspec/changes/organisation-page-template/specs/page-templates/spec.md#requirement-a-list-parameter-spreads-into-an-array
+ * @spec openspec/specs/page-templates/spec.md
  */
 function substitute(node, params, declared, sets, _sets, errors, label) {
 	if (typeof node === 'string') {

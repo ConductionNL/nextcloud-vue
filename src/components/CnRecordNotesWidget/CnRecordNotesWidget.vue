@@ -131,7 +131,7 @@ let instances = 0
  * somebody else made to another key stays. Without a record id, register and
  * schema the fields are read-only: a save would have nowhere to go.
  *
- * @spec openspec/changes/record-notes-widget/specs/record-notes-widget/spec.md#requirement-a-text-field-saves-as-you-type
+ * @spec openspec/specs/record-notes-widget/spec.md#requirement-a-text-field-saves-as-you-type
  */
 export default {
 	name: 'CnRecordNotesWidget',
@@ -229,7 +229,7 @@ export default {
 		 * record as soon as a value is chosen. A value the record holds that is
 		 * not among the options stays selectable, so nothing is hidden.
 		 *
-		 * @spec openspec/changes/record-notes-pickers/specs/record-notes-widget/spec.md#requirement-pickers-above-the-text-save-on-choice
+		 * @spec openspec/specs/record-notes-widget/spec.md#requirement-pickers-above-the-text-save-on-choice
 		 * @return {Array<{field: string, label: string, placeholder: string, options: Array<{value: string, label: string}>}>}
 		 */
 		pickers() {
@@ -256,7 +256,7 @@ export default {
 		/**
 		 * The buttons that send the text, labels translated.
 		 *
-		 * @spec openspec/changes/record-notes-actions/specs/record-notes-widget/spec.md#requirement-a-notes-field-can-send-its-text-with-an-action
+		 * @spec openspec/specs/record-notes-widget/spec.md#requirement-a-notes-field-can-send-its-text-with-an-action
 		 * @return {Array<object>}
 		 */
 		actions() {
@@ -373,7 +373,7 @@ export default {
 		/**
 		 * Send the text with an action, then clear it and refresh the page.
 		 *
-		 * @spec openspec/changes/record-notes-actions/specs/record-notes-widget/spec.md#requirement-a-notes-field-can-send-its-text-with-an-action
+		 * @spec openspec/specs/record-notes-widget/spec.md#requirement-a-notes-field-can-send-its-text-with-an-action
 		 * @param {object} action The action.
 		 * @return {Promise<boolean>} Whether the endpoint took it.
 		 */
@@ -428,7 +428,7 @@ export default {
 		/**
 		 * Write a picker's choice to the record at once.
 		 *
-		 * @spec openspec/changes/record-notes-pickers/specs/record-notes-widget/spec.md#requirement-pickers-above-the-text-save-on-choice
+		 * @spec openspec/specs/record-notes-widget/spec.md#requirement-pickers-above-the-text-save-on-choice
 		 * @param {string} field The picker's field.
 		 * @param {string} value The chosen value, '' to clear it.
 		 * @return {Promise<boolean>} Whether the record took it.

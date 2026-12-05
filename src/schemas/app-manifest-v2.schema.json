@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.235.0",
+	"version": "2.238.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -708,10 +708,19 @@
 		}
 	},
 	"$defs": {
+		"expressionCondition": {
+			"type": "object",
+			"required": ["expression"],
+			"additionalProperties": false,
+			"description": "sandboxed-code-frame: a form field's visibility from an expression over `values`, `user` and `route`, evaluated in the page's sandboxed evaluator frame. A failed evaluation hides the field. Only a form field's `visibleWhen` takes it; everywhere else `visibleWhen` refuses `expression`.",
+			"properties": {
+				"expression": { "type": "string", "minLength": 1 }
+			}
+		},
 		"codeBlock": {
 			"type": "object",
 			"additionalProperties": false,
-			"description": "Maker code that runs only in a sandboxed frame (sandboxed-code-frame). `html`, `css` and `js` are the document's parts; the host serves the document (CnAppRoot codeFrameUrl), the library never writes it. `inputs` names what the page posts into the frame, a subset of object, rows, route and user. On a page it lives in `config.code` of a `type: custom` page without `component`; on a widget it sits beside `widgetKey: \"code\"`, which then needs an `id`.",
+			"description": "Maker code that runs only in a sandboxed frame (sandboxed-code-frame). `html`, `css` and `js` are the document's parts; the host serves the document (CnAppRoot codeFrameUrl), the library never writes it. `inputs` names what the page posts into the frame, a subset of object, rows, route and user. On a page it lives in `config.code` of a `type: custom` page without `component`; on a widget it sits beside `widgetKey: \"code-frame\"`, which then needs an `id` (`code` is the QR / barcode widget).",
 			"properties": {
 				"html": { "type": "string" },
 				"css": { "type": "string" },
@@ -2623,10 +2632,15 @@
 										"type": "string",
 										"description": "Attention card: the line that says why this needs attention. `{value}` is replaced by the value visibleWhen read."
 									},
+									"maxActions": {
+										"type": "integer",
+										"minimum": 1,
+										"description": "Attention card: how many actions it shows. Default two, four under the board look (screens-banner-actions-parity, 2.237.0)."
+									},
 									"actions": {
 										"type": "array",
-										"maxItems": 2,
-										"description": "Attention card: at most two actions. The first is the primary one unless an action sets `primary: true`.",
+										"maxItems": 4,
+										"description": "Attention card: up to four actions; it shows `maxActions` of them (default two, four under the board look). The first is the primary one unless an action sets `primary: true`.",
 										"items": {
 											"type": "object",
 											"required": ["label"],
@@ -4896,9 +4910,10 @@
 								"additionalProperties": true,
 								"properties": {
 									"visibleWhen": {
-										"$ref": "#/$defs/visibleWhen",
+										"oneOf": [{ "$ref": "#/$defs/expressionCondition" }, { "$ref": "#/$defs/visibleWhen" }],
 										"description": "manifest-form-logic: optional conditional-visibility predicate. LOCAL mode (neither `endpoint` nor `source`) resolves `field` as a dot-path into the live form data — the first dot-segment MUST match a declared `config.fields[].key` (validateManifestV2 post-schema check). `endpoint` / `source` modes keep their existing fail-safe, evaluated-once-at-mount semantics."
 									},
+									"expressionDefault": { "type": "string", "minLength": 1, "description": "sandboxed-code-frame: the field's starting value from an expression over `values`, `user` and `route`, evaluated in the page's sandboxed evaluator frame. A timeout or error leaves the field empty." },
 									"validation": {
 										"$ref": "#/$defs/fieldValidation",
 										"description": "manifest-form-logic: optional per-field validation rules, enforced client-side by CnFormPage before dispatch. See `$defs/fieldValidation` for the per-type semantics table."

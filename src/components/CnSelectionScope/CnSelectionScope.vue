@@ -66,7 +66,7 @@ export function canOfferWholeResult({ pageCount, total }) {
  *   @update:scope="scope = $event" />
  * ```
  *
- * @spec openspec/changes/dq-abstract-forms/specs/bulk-job-progress/spec.md
+ * @spec openspec/specs/bulk-job-progress/spec.md
  */
 export default {
 	name: 'CnSelectionScope',
