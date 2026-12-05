@@ -765,7 +765,7 @@ function tasksSource() {
 		 * Open tasks come before finished ones (`openFirst`), each in that order.
 		 *
 		 * @return {{sort: string, openFirst: boolean}|null} The parameters, or null for a column the inbox cannot sort by.
-		 * @spec openspec/changes/tasks-source-sorts-on-server/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
+		 * @spec openspec/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
 		 * @spec openspec/changes/tasks-source-open-first/specs/index-sources/spec.md#requirement-a-sorted-task-list-puts-open-tasks-first
 		 */
 		sortParam: (key, order) => {
