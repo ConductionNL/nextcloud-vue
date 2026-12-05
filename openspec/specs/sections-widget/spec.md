@@ -66,3 +66,14 @@ its open panel, so a container widget inside a tab can resolve sibling ids.
 - **GIVEN** a tab whose widget is a `sections` widget naming siblings by id
 - **WHEN** the tab opens
 - **THEN** the sections resolve
+
+### Requirement: Plain sections can set the space between them
+
+A sections widget with `dividers: false` and a numeric `gap` SHALL stack its sections that many pixels apart. Without a
+numeric `gap` the space SHALL stay 8px.
+
+#### Scenario: Board PqJourney
+
+- **GIVEN** the journey's facts and steps as plain sections with `gap: 14`
+- **WHEN** the card is drawn
+- **THEN** the steps stand 14px under the facts

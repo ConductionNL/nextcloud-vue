@@ -6,7 +6,7 @@
  * secondary line ("2026-4853") 14px and muted, 2px under the value, at a
  * normal line height. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-main-contact-lines/specs/parties/spec.md#requirement-a-wrapping-columns-secondary-line-is-14px-2px-under-its-value-in-the-board-look
+ * @spec openspec/specs/parties/spec.md#requirement-a-wrapping-columns-secondary-line-is-14px-2px-under-its-value-in-the-board-look
  */
 const fs = require('fs')
 const path = require('path')

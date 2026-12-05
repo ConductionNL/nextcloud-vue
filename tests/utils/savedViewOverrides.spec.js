@@ -8,7 +8,7 @@ import { normalizeSavedViewMenu, syncSavedViewMenu, toggleSavedViewMenuEntry, wi
  * A saved view's page config overrides: one generic merge per key, the slot
  * overlay, the menu badge's count source, and the badge on a menu entry.
  *
- * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
+ * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
  */
 import { applySavedViewOverrides, applySavedViewSlots, SAVED_VIEW_CONFIG_KEYS, SAVED_VIEW_OVERRIDE_KEYS, savedViewBadge, savedViewOverrides } from '../../src/utils/savedViewOverrides.js'
 import RESTORE from '../fixtures/saved-view-overrides-restore.json'

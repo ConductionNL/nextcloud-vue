@@ -7,7 +7,7 @@
  * rings, and the toggle draws no ring of its own. jsdom draws no layout, so
  * the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-share-field-focus-edge/specs/board-share-field-focus-edge/spec.md#requirement-the-share-field-keeps-the-field-focus-edge
+ * @spec openspec/specs/board-share-field-focus-edge/spec.md#requirement-the-share-field-keeps-the-field-focus-edge
  */
 const fs = require('fs')
 const path = require('path')

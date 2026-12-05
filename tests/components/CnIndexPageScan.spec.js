@@ -6,7 +6,7 @@
  * filtered on the code's field, a single match opens with `onMatch: open`,
  * none says so (buildiq pages-qr-and-barcodes D1).
  *
- * @spec openspec/changes/index-scan/specs/index-scan/spec.md
+ * @spec openspec/specs/index-scan/spec.md
  */
 import { shallowMount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

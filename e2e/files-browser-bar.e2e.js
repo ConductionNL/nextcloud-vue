@@ -6,7 +6,7 @@
 // uuid and the primary button was cut to "Bestanden...". Text cutting only
 // exists in a real browser.
 //
-// @spec openspec/changes/dutch-library-strings-and-files-crumb/specs/dutch-library-strings-and-files-crumb/spec.md#requirement-the-files-browser-keeps-its-button-labels-whole
+// @spec openspec/specs/dutch-library-strings-and-files-crumb/spec.md#requirement-the-files-browser-keeps-its-button-labels-whole
 
 import { expect, test } from '@playwright/test'
 

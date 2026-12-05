@@ -858,7 +858,7 @@ export default {
 		 *
 		 * @param {object} entry The action entry.
 		 * @return {string} The variant.
-		 * @spec openspec/changes/action-error-outline/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
+		 * @spec openspec/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
 		 */
 		buttonVariant(entry) {
 			if (!entry.variant || entry.variant === 'error-outline' || entry.variant === 'outline') {
@@ -877,7 +877,7 @@ export default {
 		 *
 		 * @param {object} entry The action entry.
 		 * @return {object} The class map.
-		 * @spec openspec/changes/action-error-outline/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
+		 * @spec openspec/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
 		 */
 		buttonClass(entry) {
 			return {
@@ -964,7 +964,7 @@ export default {
 		 *
 		 * @param {object} entry The action.
 		 * @return {boolean}
-		 * @spec openspec/changes/action-disabled-when/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
+		 * @spec openspec/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
 		 */
 		isDisabled(entry) {
 			return Boolean(this.actionPending[entry.id]) || this.disabledByCondition[entry.id] === true
@@ -978,7 +978,7 @@ export default {
 		 *
 		 * @param {object} entry The action.
 		 * @return {string}
-		 * @spec openspec/changes/action-disabled-when/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
+		 * @spec openspec/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
 		 */
 		disabledReason(entry) {
 			if (this.denied[entry.id]) {
@@ -1003,7 +1003,7 @@ export default {
 		 * @param {object} action The transition action.
 		 * @param {Map<string, Promise<unknown>>} reads The record's remote reads.
 		 * @return {Promise<boolean>} Whether the action is offered.
-		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
+		 * @spec openspec/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
 		 */
 		async offersTransition(action, reads) {
 			const objectId = this.objectCtx.objectId
@@ -1032,7 +1032,7 @@ export default {
 		 *
 		 * @param {object} entry The transition action.
 		 * @return {Promise<{ok: boolean}|undefined>} The outcome, or undefined while the dialog is open.
-		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-transition-action-can-ask-for-a-reason
+		 * @spec openspec/specs/transition-header-action/spec.md#requirement-a-transition-action-can-ask-for-a-reason
 		 */
 		async startTransition(entry) {
 			const move = this.transitionMoves[entry.id]
@@ -1068,7 +1068,7 @@ export default {
 		 * @param {object} move The move.
 		 * @param {object} [data] The collected inputs.
 		 * @return {Promise<{ok: boolean, error?: unknown}>} The outcome.
-		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
+		 * @spec openspec/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
 		 */
 		async runTransition(entry, move, data) {
 			this.actionPending[entry.id] = true
@@ -1426,7 +1426,7 @@ export default {
 		 *
 		 * @param {object} action The action.
 		 * @return {Promise<boolean>} False when the action should be hidden.
-		 * @spec openspec/changes/screens-action-resolve/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
+		 * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
 		 */
 		/**
 		 * Check an action's `requires` block. Refused, the action is hidden
@@ -1436,7 +1436,7 @@ export default {
 		 * @param {object} action The action.
 		 * @param {{force?: boolean, onPress?: boolean}} [options] `force` skips the cache; `onPress` reports a refusal.
 		 * @return {Promise<boolean>} False when the action should be hidden, or, on a press, must not run.
-		 * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
+		 * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
 		 */
 		async permitFor(action, { force = false, onPress = false } = {}) {
 			const declared = actionRequirement(action)
@@ -1478,7 +1478,7 @@ export default {
 		 *
 		 * @param {object} entry The action.
 		 * @return {string} The label.
-		 * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-label-can-name-the-looked-up-record
+		 * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-label-can-name-the-looked-up-record
 		 */
 		labelOf(entry) {
 			const label = this.tr(entry.label)
@@ -1592,7 +1592,7 @@ export default {
 		 *
 		 * @param {object} entry The open-form action with `endpoint` and `formProperties`.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/open-form-endpoint/specs/open-form-endpoint/spec.md#requirement-an-open-form-action-can-edit-a-record-through-an-endpoint
+		 * @spec openspec/specs/open-form-endpoint/spec.md#requirement-an-open-form-action-can-edit-a-record-through-an-endpoint
 		 */
 		async openEndpointForm(entry) {
 			const properties = entry.formProperties && typeof entry.formProperties === 'object' && !Array.isArray(entry.formProperties) ? entry.formProperties : {}
@@ -1623,7 +1623,7 @@ export default {
 		 * @param {object} entry The open-form action.
 		 * @param {object} formData The form's values.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/open-form-endpoint/specs/open-form-endpoint/spec.md#requirement-an-open-form-action-can-edit-a-record-through-an-endpoint
+		 * @spec openspec/specs/open-form-endpoint/spec.md#requirement-an-open-form-action-can-edit-a-record-through-an-endpoint
 		 */
 		async saveEndpointForm(entry, formData) {
 			const dialog = this.$refs.formDialog
@@ -1668,7 +1668,7 @@ export default {
 		 * @param {object} entry The run-node action (`flowId`, `nodeId`, ...).
 		 * @return {Promise<void>}
 		 *
-		 * @spec openspec/changes/manifest-run-node-action/specs/manifest-run-node-action/spec.md#requirement-the-nodes-own-config-form-drives-the-dialog-not-a-new-token
+		 * @spec openspec/specs/manifest-run-node-action/spec.md#requirement-the-nodes-own-config-form-drives-the-dialog-not-a-new-token
 		 */
 		async openRunNode(entry) {
 			const flowId = entry.flowId
@@ -1722,7 +1722,7 @@ export default {
 		 * @param {object} config The dialog's collected field values.
 		 * @return {Promise<void>}
 		 *
-		 * @spec openspec/changes/manifest-run-node-action/specs/manifest-run-node-action/spec.md#requirement-a-run-node-action-invokes-one-flow-node-against-the-page-object
+		 * @spec openspec/specs/manifest-run-node-action/spec.md#requirement-a-run-node-action-invokes-one-flow-node-against-the-page-object
 		 */
 		async onRunNodeConfirm(config) {
 			const entry = this.runNodeEntry

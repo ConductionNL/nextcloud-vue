@@ -9,7 +9,7 @@
  * failed read counts as refused, because the check exists to stop a write.
  *
  * @module utils/actionPermission
- * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
  */
 
 const SCOPE_ACTIONS = ['create', 'read', 'update', 'delete', 'list']
@@ -24,7 +24,7 @@ const cache = new Map()
  *
  * @param {object} action The manifest action.
  * @return {{register: string, schema: string, action: string, whenDenied: string}|null} The requirement, or null when there is none.
- * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
  */
 export function actionRequirement(action) {
 	if (!action || !action.requires) {
@@ -76,7 +76,7 @@ async function readScopes(register, schema) {
  * @param {{register: string, schema: string, action: string}} requirement From `actionRequirement`.
  * @param {{force?: boolean}} [options] `force` skips the cache (a press).
  * @return {Promise<boolean>} True when held; false when not, or when the scopes cannot be read.
- * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
  */
 export async function checkActionPermission(requirement, { force = false } = {}) {
 	if (!requirement) {

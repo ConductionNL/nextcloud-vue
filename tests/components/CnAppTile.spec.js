@@ -5,7 +5,7 @@
  * CnAppTile and the `app-tile` widget type: one app as one square, coloured
  * tile with a white icon and no visible text.
  *
- * @spec openspec/changes/app-tile/specs/app-tile/spec.md
+ * @spec openspec/specs/app-tile/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

@@ -267,7 +267,7 @@ export default {
 		 * The option for `modelValue`: in the list, else the known choice,
 		 * else one named by `selectedLabel`.
 		 *
-		 * @spec openspec/changes/party-picker/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
+		 * @spec openspec/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
 		 * @return {object|null}
 		 */
 		selectedOption() {
@@ -382,7 +382,7 @@ export default {
 		 * under the field in its words; a source that could not be searched at
 		 * all is named, so an empty list never hides a missing source.
 		 *
-		 * @spec openspec/changes/party-picker/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
+		 * @spec openspec/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
 		 * @param {string} term The search term.
 		 * @return {Promise<void>}
 		 */

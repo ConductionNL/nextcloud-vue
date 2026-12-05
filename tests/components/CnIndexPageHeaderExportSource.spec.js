@@ -9,7 +9,7 @@
  * without either, a CSV of the rows the source holds (DqTaken, DqPostvak).
  *
  * @spec openspec/changes/index-header-export-source/specs/index-page/spec.md#requirement-a-header-export-is-drawn-only-when-it-can-export
- * @spec openspec/changes/index-named-source-export/specs/index-named-source-export/spec.md#requirement-a-named-source-list-downloads-its-rows
+ * @spec openspec/specs/index-named-source-export/spec.md#requirement-a-named-source-list-downloads-its-rows
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(() => Promise.resolve({ data: { results: [] } })), post: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: (p) => p, generateOcsUrl: (p) => p }))

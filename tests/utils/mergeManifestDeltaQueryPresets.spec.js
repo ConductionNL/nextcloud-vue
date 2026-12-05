@@ -5,7 +5,7 @@
  * An index page's query presets merge by `id`: an install's delta retitles one
  * preset without resending the columns and lenses of every preset the page ships.
  *
- * @spec openspec/changes/delta-query-presets-by-id/specs/manifest-delta-merge/spec.md
+ * @spec openspec/specs/manifest-delta-merge/spec.md
  */
 const { KEYED_ARRAYS, mergeManifestDelta } = require('../../src/utils/mergeManifestDelta.js')
 

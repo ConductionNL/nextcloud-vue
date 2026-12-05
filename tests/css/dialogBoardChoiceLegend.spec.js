@@ -5,7 +5,7 @@
  * A board dialog sets its choice legend at 14px/600 on the normal line height
  * (DqDocumentGenereren "Sjabloon"). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-choice-legend-type/specs/board-choice-legend-type/spec.md
+ * @spec openspec/specs/board-choice-legend-type/spec.md
  */
 const fs = require('fs')
 const path = require('path')

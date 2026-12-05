@@ -877,7 +877,7 @@ export default {
 		 * The host sits in a body grid cell, which draws its own card: an
 		 * app's own widget then stays bare, as it always has.
 		 *
-		 * @spec openspec/changes/detail-consumer-widget-card/specs/detail-page/spec.md#requirement-a-consumer-widget-on-a-card-surface-gets-the-titled-card
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-consumer-widget-on-a-card-surface-gets-the-titled-card
 		 */
 		inGridCell: {
 			type: Boolean,
@@ -984,7 +984,7 @@ export default {
 		 * is drawn beside the tab strip. CnTabsWidget turns it on for the
 		 * cards after the first in a stack, whose links had no place.
 		 *
-		 * @spec openspec/changes/stack-card-header-link/specs/stack-card-header-link/spec.md#requirement-a-stacked-card-draws-its-own-header-link
+		 * @spec openspec/specs/stack-card-header-link/spec.md#requirement-a-stacked-card-draws-its-own-header-link
 		 */
 		showHeaderLink: {
 			type: Boolean,
@@ -999,7 +999,7 @@ export default {
 		 * `showActions: false` drops it whatever this says. True by default,
 		 * which is the menu every card had.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-detail-page-can-drop-the-widget-actions-menu
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-detail-page-can-drop-the-widget-actions-menu
 		 */
 		showActions: {
 			type: Boolean,
@@ -1073,7 +1073,7 @@ export default {
 		 * fold, and a widget without `collapsible` is drawn open as before.
 		 *
 		 * @return {object} `{ collapsible, collapsed }`, or an empty object.
-		 * @spec openspec/changes/detail-card-folds/specs/detail-page/spec.md#requirement-a-detail-card-can-fold-to-its-header
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-card-can-fold-to-its-header
 		 */
 		cardFold() {
 			if (this.isBare || this.widget?.collapsible !== true) {
@@ -1107,7 +1107,7 @@ export default {
 		 * card), those whose `visibleWhen` holds against the record.
 		 *
 		 * @return {object[]}
-		 * @spec openspec/changes/widget-lead-widgets-in-card/specs/widget-lead-widgets/spec.md#requirement-a-card-can-lead-with-other-widgets
+		 * @spec openspec/specs/widget-lead-widgets/spec.md#requirement-a-card-can-lead-with-other-widgets
 		 */
 		leadWidgets() {
 			return this.widgetsNamed(this.content && this.content.leadWidgetIds)
@@ -1119,7 +1119,7 @@ export default {
 		 * those whose `visibleWhen` holds against the record.
 		 *
 		 * @return {object[]}
-		 * @spec openspec/changes/widget-trail-widgets-in-card/specs/widget-lead-widgets/spec.md#requirement-a-card-can-end-with-other-widgets
+		 * @spec openspec/specs/widget-lead-widgets/spec.md#requirement-a-card-can-end-with-other-widgets
 		 */
 		trailWidgets() {
 			return this.widgetsNamed(this.content && this.content.trailWidgetIds)
@@ -1135,7 +1135,7 @@ export default {
 		 * The card header's link: the one the renderer reports, else, with
 		 * `showHeaderLink`, the one the manifest declares for the widget.
 		 *
-		 * @spec openspec/changes/stack-card-header-link/specs/stack-card-header-link/spec.md#requirement-a-stacked-card-draws-its-own-header-link
+		 * @spec openspec/specs/stack-card-header-link/spec.md#requirement-a-stacked-card-draws-its-own-header-link
 		 * @return {object|null} `{ label, route?, params?, query?, href? }` or null.
 		 */
 		cardHeaderLink() {
@@ -1152,7 +1152,7 @@ export default {
 		 * that is installed but disabled, which showed an empty list ("No
 		 * meetings") where the set-up state belongs.
 		 *
-		 * @spec openspec/changes/integration-widget-mounts-leaves/specs/integration-widget-mounts-leaves/spec.md#requirement-an-absent-leaf-says-it-is-not-available
+		 * @spec openspec/specs/integration-widget-mounts-leaves/spec.md#requirement-an-absent-leaf-says-it-is-not-available
 		 * @return {string} A Nextcloud app id, or ''.
 		 */
 		requiredApp() {
@@ -1284,7 +1284,7 @@ export default {
 		 * app widgets already draw their own card.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/detail-consumer-widget-card/specs/detail-page/spec.md#requirement-a-consumer-widget-on-a-card-surface-gets-the-titled-card
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-consumer-widget-on-a-card-surface-gets-the-titled-card
 		 */
 		wrapsConsumerWidget() {
 			if (this.isBare || this.inGridCell || !this.widget || !this.widget.type || this.isContentOnly || this.isCard) {
@@ -1303,7 +1303,7 @@ export default {
 		 * registry entry owns its title and asks for the card.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/retention-card-in-tab-stack/specs/detail-page/spec.md
+		 * @spec openspec/specs/detail-page/spec.md
 		 */
 		wrapsSelfTitledWidget() {
 			if (this.isBare || this.inGridCell || !this.widget || !this.widget.type || this.isContentOnly || this.isCard || this.wrapsConsumerWidget) {
@@ -1320,7 +1320,7 @@ export default {
 		 * above the widget's title (PqKlant Activiteit).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/self-titled-widget-header-actions/specs/widget-header-actions/spec.md#requirement-a-self-titled-widget-draws-its-header-actions-beside-its-title
+		 * @spec openspec/specs/widget-header-actions/spec.md#requirement-a-self-titled-widget-draws-its-header-actions-beside-its-title
 		 */
 		rendererDrawsHeaderActions() {
 			if (!this.wrapsSelfTitledWidget || !this.renderer) {
@@ -1382,7 +1382,7 @@ export default {
 		 * hold. Only asked when the host can look leaves up at all.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/integration-widget-mounts-leaves/specs/integration-widget-mounts-leaves/spec.md#requirement-an-absent-leaf-says-it-is-not-available
+		 * @spec openspec/specs/integration-widget-mounts-leaves/spec.md#requirement-an-absent-leaf-says-it-is-not-available
 		 */
 		integrationAbsent() {
 			return this.isIntegration && typeof this.getRegistryProvider === 'function' && !this.integrationProvider
@@ -1452,7 +1452,7 @@ export default {
 		 * side card in the board look.
 		 *
 		 * @return {string} `side`, or ''.
-		 * @spec openspec/changes/widget-side-title-tone/specs/widget-side-title-tone/spec.md#requirement-a-widget-can-be-titled-as-a-side-card
+		 * @spec openspec/specs/widget-side-title-tone/spec.md#requirement-a-widget-can-be-titled-as-a-side-card
 		 */
 		widgetTitleTone() {
 			return this.widget && this.widget.titleTone === 'side' ? 'side' : ''
@@ -1468,7 +1468,7 @@ export default {
 		 * record, dispatched through the page's dispatcher.
 		 *
 		 * @return {Array<object>} The buttons.
-		 * @spec openspec/changes/widget-header-actions/specs/widget-header-actions/spec.md#requirement-a-widget-declares-buttons-for-its-card-header
+		 * @spec openspec/specs/widget-header-actions/spec.md#requirement-a-widget-declares-buttons-for-its-card-header
 		 */
 		declaredHeaderActions() {
 			return resolveWidgetHeaderActions(this.widget, this.actionContext)
@@ -1686,7 +1686,7 @@ export default {
 		 * leaf keeps that default.
 		 *
 		 * @return {{titleLabel?: string}} The prop, or nothing.
-		 * @spec openspec/changes/leaf-card-widget-title/specs/leaf-card-widget-title/spec.md#requirement-a-leaf-card-carries-the-widgets-title
+		 * @spec openspec/specs/leaf-card-widget-title/spec.md#requirement-a-leaf-card-carries-the-widgets-title
 		 */
 		leafTitleLabel() {
 			const title = this.translateLabel(this.widget?.title || '')
@@ -1699,8 +1699,8 @@ export default {
 		 * the host app's words.
 		 *
 		 * @return {object} Prop name to translated text or map.
-		 * @spec openspec/changes/leaf-labels-in-the-host-language/specs/leaf-labels-in-the-host-language/spec.md#requirement-an-integration-widget-gives-its-leaf-labels-in-the-hosts-language
-		 * @spec openspec/changes/parties-role-line-from-the-role-record/specs/record-widgets/spec.md#requirement-a-board-contact-row-can-lead-with-the-word-for-its-kind
+		 * @spec openspec/specs/leaf-labels-in-the-host-language/spec.md#requirement-an-integration-widget-gives-its-leaf-labels-in-the-hosts-language
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-board-contact-row-can-lead-with-the-word-for-its-kind
 		 */
 		leafLabels() {
 			const labels = this.widget?.labels
@@ -1821,7 +1821,7 @@ export default {
 		 * `@content.<path>` tokens. A token that does not resolve is left out,
 		 * so the component's own default holds; only declared props pass.
 		 *
-		 * @spec openspec/changes/consumer-widget-props/specs/detail-page/spec.md#requirement-an-app-widget-takes-its-props-from-the-manifest
+		 * @spec openspec/specs/detail-page/spec.md#requirement-an-app-widget-takes-its-props-from-the-manifest
 		 * @return {object} The prop bag, `{}` for any other widget.
 		 */
 		consumerWidgetProps() {
@@ -1845,7 +1845,7 @@ export default {
 		/**
 		 * Whether an app widget that asks for `@objectId` has none yet.
 		 *
-		 * @spec openspec/changes/consumer-widget-props/specs/detail-page/spec.md#requirement-an-app-widget-takes-its-props-from-the-manifest
+		 * @spec openspec/specs/detail-page/spec.md#requirement-an-app-widget-takes-its-props-from-the-manifest
 		 * @return {boolean} true while the widget must not mount.
 		 */
 		consumerWidgetWaiting() {
@@ -1867,8 +1867,8 @@ export default {
 		 * dispatcher reads it, so a chart placed on a detail page draws.
 		 *
 		 * @return {object} The declared content keys.
-		 * @spec openspec/changes/declared-props-detail-index-sidebar/specs/widget-hosts/spec.md#requirement-a-widget-host-passes-only-the-keys-a-widget-declares
-		 * @spec openspec/changes/detail-chart-kind/specs/widget-hosts/spec.md#requirement-a-detail-chart-reads-chartkind-as-its-type
+		 * @spec openspec/specs/widget-hosts/spec.md#requirement-a-widget-host-passes-only-the-keys-a-widget-declares
+		 * @spec openspec/specs/widget-hosts/spec.md#requirement-a-detail-chart-reads-chartkind-as-its-type
 		 */
 		declaredContent() {
 			let bindings = this.content
@@ -1946,7 +1946,7 @@ export default {
 		 * look draws it there, right-aligned, instead of in the Actions menu and
 		 * the list's footer bar.
 		 *
-		 * @spec openspec/changes/board-object-list-add-button/specs/board-object-list-add-button/spec.md#requirement-the-board-look-draws-a-cards-add-as-a-title-row-button
+		 * @spec openspec/specs/board-object-list-add-button/spec.md#requirement-the-board-look-draws-a-cards-add-as-a-title-row-button
 		 * @return {boolean} true when the header button renders.
 		 */
 		catalogAddInHeader() {
@@ -1957,7 +1957,7 @@ export default {
 		 * Whether the title-row Add is the board's tonal pill
 		 * (`content.addVariant: "tonal"`, board PqLead "Product toevoegen").
 		 *
-		 * @spec openspec/changes/board-tonal-card-actions/specs/board-tonal-card-actions/spec.md#requirement-an-object-list-add-can-be-the-tonal-pill
+		 * @spec openspec/specs/board-tonal-card-actions/spec.md#requirement-an-object-list-add-can-be-the-tonal-pill
 		 * @return {boolean}
 		 */
 		catalogAddTonal() {
@@ -1968,7 +1968,7 @@ export default {
 		 * Whether the catalog Add is an item of the card's Actions menu, as
 		 * ADR-062 places it in the Nextcloud look.
 		 *
-		 * @spec openspec/changes/board-object-list-add-button/specs/board-object-list-add-button/spec.md#requirement-the-board-look-draws-a-cards-add-as-a-title-row-button
+		 * @spec openspec/specs/board-object-list-add-button/spec.md#requirement-the-board-look-draws-a-cards-add-as-a-title-row-button
 		 * @return {boolean} true when the menu item renders.
 		 */
 		catalogAddInMenu() {
@@ -1980,7 +1980,7 @@ export default {
 		 * Add wherever it stands; none while a declared `createAction` replaces
 		 * the list's create form.
 		 *
-		 * @spec openspec/changes/object-list-add-actions/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
+		 * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
 		 * @return {Array<{label: string, icon: string, createDefaults: object|null}>}
 		 */
 		catalogAddActions() {
@@ -1992,7 +1992,7 @@ export default {
 		 * own `showActions` when it is a boolean, else the surface's
 		 * `showActions`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-detail-page-can-drop-the-widget-actions-menu
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-detail-page-can-drop-the-widget-actions-menu
 		 * @return {boolean} true when the menu renders.
 		 */
 		actionsShown() {
@@ -2071,7 +2071,7 @@ export default {
 			 * A new definition that says otherwise folds or opens the card again.
 			 *
 			 * @param {boolean|undefined} collapsed The definition's `collapsed`.
-			 * @spec openspec/changes/detail-card-folds/specs/detail-page/spec.md#requirement-a-detail-card-can-fold-to-its-header
+			 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-card-can-fold-to-its-header
 			 */
 			handler(collapsed) {
 				this.cardFolded = collapsed === true
@@ -2104,7 +2104,7 @@ export default {
 		 * The card's fold chevron was clicked.
 		 *
 		 * @param {boolean} folded Whether the card is now folded.
-		 * @spec openspec/changes/detail-card-folds/specs/detail-page/spec.md#requirement-a-detail-card-can-fold-to-its-header
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-card-can-fold-to-its-header
 		 */
 		onCardFold(folded) {
 			this.cardFolded = folded === true

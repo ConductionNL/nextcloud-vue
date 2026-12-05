@@ -10,7 +10,7 @@
  * (`--cn-board-pager-gap`, 12px by default; the dossiq boards draw 20).
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-card-grid-flush/specs/board-card-grid-flush/spec.md
+ * @spec openspec/specs/board-card-grid-flush/spec.md
  */
 const fs = require('fs')
 const path = require('path')

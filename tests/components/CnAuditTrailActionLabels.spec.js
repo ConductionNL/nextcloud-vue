@@ -5,7 +5,7 @@
  * A trail can say what happened in words (`actionLabels`): DqTaak reads
  * "Task picked up by Pieter Jansen" where the engine wrote `claim (active)`.
  *
- * @spec openspec/changes/audit-trail-action-labels/specs/audit-trail/spec.md#requirement-a-trail-can-say-what-happened-in-words
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-trail-can-say-what-happened-in-words
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnAuditTrailCard from '../../src/components/CnAuditTrailCard/CnAuditTrailCard.vue'

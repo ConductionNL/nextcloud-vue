@@ -9,7 +9,9 @@ status: reviewed
 `CnDashboardPage` is a top-level dashboard page component that assembles a header, a `CnDashboardGrid`, and widget rendering with automatic widget type detection. It is the dashboard equivalent of `CnIndexPage` — a single component that handles the full dashboard page lifecycle.
 
 ---
+
 ## Requirements
+
 ### Requirement: page header rendering
 
 CnDashboardPage SHALL render a page header containing a title, an optional description, optional header action slots, and an optional edit toggle button.
@@ -504,6 +506,810 @@ Its text SHALL change at most once every 2 seconds. No widget SHALL announce its
 - WHEN the widgets load
 - THEN she hears "Widgets are loading" and later "All widgets loaded", once each
 - AND no placeholder is read
+
+### Requirement: A dashboard reads its widgets again on a timer
+
+A dashboard page with `autoRefresh` SHALL fire `cn:page:refresh` every `intervalSeconds` (default 300) while it is
+mounted and SHALL stop when it unmounts. The widgets read again in place: the page MUST NOT reload and the scroll
+position MUST stay. With `button` (default true) the header SHALL offer a refresh button that fires it at once and is
+busy (spinning, disabled) until the reads handed to `waitUntil` land, 15 seconds at most. A page without `autoRefresh`
+SHALL add no timer and no button.
+
+#### Scenario: New work arrives on its own
+- **GIVEN** My work with `autoRefresh: true` open
+- **WHEN** 5 minutes pass
+- **THEN** every data widget reads again, and the page is not reloaded
+
+#### Scenario: Refresh now
+- **GIVEN** My work with `autoRefresh: true`
+- **WHEN** the user clicks the refresh button
+- **THEN** the widgets read at once and the button spins until they answer
+
+### Requirement: A dashboard says when its data may be outdated
+
+A page refresh SHALL count as failed when a read handed to `waitUntil` answers `false`, rejects, or does not land
+within 15 seconds; otherwise its time SHALL become the last good read. When the last refresh failed and the last good
+read is older than `staleAfterSeconds` (default 600), the page SHALL show "Data may be outdated. Last updated: <time>"
+with a Retry button; the widgets stay as they are. A good read SHALL remove the warning.
+
+#### Scenario: The connection dropped
+- **GIVEN** the reads have failed for 11 minutes
+- **WHEN** the user looks at My work
+- **THEN** the warning names the time of the last good read and offers "Retry"
+
+### Requirement: The board dashboard header keeps its actions on the title row
+
+Under the board look CnDashboardPage SHALL draw its header actions on the title's row, right-aligned, and its breadcrumb trail and description (with a period group or page filters on that line) under both, at the header's full width. The title column SHALL NOT shrink below its longest word; the actions SHALL wrap their buttons first. Without the board look the header SHALL render as before.
+
+#### Scenario: Termijnen at 860px
+
+- **GIVEN** a board dashboard "Termijnbewaking" with two header actions and the description "Week 41 · alle teams" followed by a segmented period group
+- **WHEN** it renders 860px wide
+- **THEN** the actions sit on the title's row, and the description and the period group sit on one line under them, as wide as the header
+
+### Requirement: A board KPI row tile has the board's inset
+
+Under the board look a stacked stat tile in the `kpiRow` SHALL sit 18px 20px inside its card, with no further padding from the card-fit cell. Tiles in the grid SHALL keep the card-fit padding.
+
+#### Scenario: Lopende termijnen
+
+- **GIVEN** a board dashboard whose `kpiRow` holds the stacked stat tile "Lopende termijnen"
+- **WHEN** it renders
+- **THEN** the label sits at most 24px from the tile's top and between 18px and 24px from its left edge
+
+### Requirement: A page filter as a segmented group on the description line
+
+A page filter with `control: "segmented"` SHALL render as a compact CnSegmentedControl, its option labels and its name through the host translate, and SHALL write the picked value into the workspace context as a select does. With `placement: "description"` the group SHALL sit on the description line, after the description and any period group; without it, or when the header is hidden, it SHALL sit in the filter row. An endpoint source's `responsePath` SHALL resolve `@workspace.<key>` tokens, and a token without a value SHALL block the read.
+
+#### Scenario: Mean or median
+
+- **GIVEN** a dashboard with the description "Alle zaaktypen", a page filter `measure` (Gemiddeld, Mediaan; `control: "segmented"`, `placement: "description"`) and a matrix whose `responsePath` is `phaseDays.@workspace.measure`
+- **WHEN** the user presses Mediaan
+- **THEN** the matrix reads `phaseDays.median` from the same response, without a second request
+
+### Requirement: A dashboard card header action dispatches through the page
+
+A dashboard card's header action SHALL run through the page's provided action dispatcher when there is one, so an
+`open-modal` action opens the app's registry dialog, and SHALL dispatch with the page's router when there is none.
+
+#### Scenario: DqCatalogus
+
+- **GIVEN** the Marketplace card with `headerActions: [{ label: "Import", action: { type: "open-modal", target: "CaseTypeImportDialog" } }]`
+- **WHEN** the person clicks Importeren
+- **THEN** the case type import dialog opens
+
+### Requirement: A dashboard widget receives only the content keys it declares
+
+CnDashboardPage SHALL bind a registry widget's content keys as props only when the widget's renderer declares them,
+and SHALL always pass the whole content as `content`. A renderer with `inheritAttrs: false` SHALL keep receiving every
+key. An undeclared key SHALL NOT reach the renderer's root. When the renderer declares neither the key nor `content`, the
+page SHALL warn once per widget type and key outside production.
+
+#### Scenario: An undeclared key cannot override a computed value
+
+- **GIVEN** a widget whose root component gets a label the widget computes
+- **AND** the widget's content carries a `label` the widget does not declare
+- **THEN** the root shows the computed label
+
+#### Scenario: A key that reaches nothing is warned about
+
+- **GIVEN** a widget that declares neither `content` nor `label`
+- **AND** its content carries a `label`
+- **THEN** the console warns once, outside production, that `label` is not passed to that widget type
+
+#### Scenario: A declared key still arrives
+
+- **GIVEN** a tabs widget whose content sets `showActions: false` and `ariaLabel: "Bank"`
+- **THEN** the widget's `showActions` prop is false and its `content` holds both keys
+- **AND** the tab strip is named "Bank" and the widget's root element carries no aria-label
+
+#### Scenario: A widget that forwards its attributes
+
+- **GIVEN** a widget with `inheritAttrs: false`
+- **THEN** it receives every content key, as before
+
+### Requirement: The header subtitle can lead with a label or the date
+
+With `greeting: { label }` CnDashboardPage SHALL render the subtitle as the label through the host translate function,
+today's date written out in the user's locale and the translated description when set, joined by " · ". With
+`greeting: "date"` it SHALL lead with the date, its first letter upper case, followed by the description. A label
+object with an empty label SHALL leave the description alone, as without `greeting`.
+
+#### Scenario: A label in place of the greeting
+
+- **GIVEN** `greeting: { label: "Customer contact" }`, a translation "Klantcontact" and the description "available for calls"
+- **WHEN** the page renders
+- **THEN** the subtitle reads "Klantcontact · <date> · available for calls" and holds no greeting
+
+#### Scenario: The date alone
+
+- **GIVEN** `greeting: "date"` and the description "nine items are with you"
+- **WHEN** the page renders
+- **THEN** the subtitle starts with the capitalised date and ends with " · nine items are with you"
+
+### Requirement: Board cards line up with the page edge
+
+Under the board look CnDashboardPage SHALL offset its grid by the grid margin on both inline sides, so the left edge of
+the leftmost card equals the left edge of the KPI row and the right edge of the rightmost card equals its right edge,
+at desktop and phone widths. Without the board look the grid SHALL keep its position.
+
+#### Scenario: Desktop
+
+- **GIVEN** the board look, a KPI row and two side-by-side cards at 1280px
+- **WHEN** the page renders
+- **THEN** the first card starts at the KPI row's left edge and the last ends at its right edge
+
+### Requirement: A user arranges the page in a side panel
+
+With `layoutPanel: true` CnDashboardPage SHALL draw an "Arrange page" header button that opens and closes a side
+panel listing the grid's sections (the KPI row left out) in reading order, each with a checkbox (shown or hidden) and a
+handle that moves it by drag or by the arrow keys. "Save layout" SHALL store the order and the hidden sections per user
+through the user layout store and close the panel; the n-th section in the new order takes the column, row and width of
+the n-th section in the old order. A hidden section SHALL NOT be drawn. "Back to default" SHALL reset the user layout.
+Without the key the page SHALL draw no button and make no layout request.
+
+#### Scenario: Reorder and hide
+
+- **GIVEN** `layoutPanel: true` and the sections Urgent (0,0), Appointments (8,0) and Waiting on me (0,3)
+- **WHEN** the user saves Waiting on me, Urgent, then Appointments hidden
+- **THEN** Waiting on me is stored at (0,0), Urgent at (8,0), Appointments with `hidden: true`, and the grid draws Waiting on me and Urgent only
+
+### Requirement: A section the page locks stays shown
+
+A dashboard page with `layoutPanel` SHALL accept `layoutPanelLocked`, a list of widget ids. The layout panel SHALL list
+those sections with their checkbox checked and disabled and the state "Always shown"; the user MAY still move them.
+Saving SHALL NOT store a locked section as hidden, and the page SHALL draw a locked section even when the user's stored
+layout marks it hidden. A page without `layoutPanelLocked` SHALL behave as before.
+
+#### Scenario: The work list cannot be switched off
+- **GIVEN** My work with `layoutPanel: true` and `layoutPanelLocked: ["my-answer-today"]`
+- **WHEN** the user opens Arrange page
+- **THEN** "Answer today" reads "Always shown" and its checkbox cannot be cleared
+- **AND** the user can still move it up or down
+
+#### Scenario: An older record that hid a locked section
+- **GIVEN** a stored layout that marks `my-answer-today` hidden, saved before the page locked it
+- **WHEN** the page renders
+- **THEN** "Answer today" is drawn
+
+### Requirement: Per-user layout opt-in
+
+When a dashboard page declares `config.userLayout: true`, `CnDashboardPage`
+SHALL load the current user's stored layout for that page before the first
+grid render and SHALL merge it over the manifest layout. A page without the
+key SHALL make no layout request and SHALL behave as before.
+
+#### Scenario: Stored layout wins over manifest geometry
+
+- **GIVEN** a page with `userLayout: true` and a stored record moving widget `kpis` to `x: 6`
+- **WHEN** the page renders
+- **THEN** `kpis` renders at `x: 6` and every widget without a stored entry renders at its manifest position
+
+#### Scenario: Admin removal wins over the user record
+
+- **GIVEN** a stored record for widget `old` that the manifest no longer declares
+- **WHEN** the page renders
+- **THEN** `old` does not render and no fallback wrapper appears for it
+
+#### Scenario: Opt-out is inert
+
+- **GIVEN** a dashboard page without `userLayout`
+- **WHEN** it renders
+- **THEN** no request to the user layout endpoint is made
+
+@e2e include Render a dashboard page with `userLayout: true` and a seeded user record; assert the moved widget's grid position; render the same page without the key; assert no layout request.
+
+### Requirement: User layout saved and reset
+
+Leaving edit mode SHALL save the layout once for the current user. Dragging
+SHALL NOT save. A "Reset layout" action in edit mode SHALL delete the user's
+record and re-render the manifest layout.
+
+#### Scenario: One save per edit session
+
+- **GIVEN** edit mode with three drags
+- **WHEN** the user leaves edit mode
+- **THEN** exactly one PUT carries the final geometry
+
+#### Scenario: Reset returns to the manifest
+
+- **GIVEN** a stored user record
+- **WHEN** the user chooses "Reset layout"
+- **THEN** the record is deleted and the grid shows the manifest layout
+
+@e2e include Enter edit mode, drag a widget twice, leave edit mode; assert one PUT; choose Reset layout; assert the manifest geometry.
+
+### Requirement: User picks from the catalog and presets
+
+In edit mode with `userLayout: true`, the add-widget picker SHALL list the
+registered widget kinds marked `userAddable: true` and the presets declared in
+`config.userWidgets[]`. A saved-view preset SHALL list the user's saved views
+and bind the chosen one to an `object-list` widget. A tasks preset SHALL add an
+`object-list` filtered to `assignee: @me`.
+
+#### Scenario: Saved view becomes a widget
+
+- **GIVEN** the picker and a user with a saved view "Overdue, my desk"
+- **WHEN** the user adds the saved-view preset and picks that view
+- **THEN** an `object-list` widget bound to that view's query and columns is added to the grid
+
+#### Scenario: Non-addable kinds stay hidden
+
+- **GIVEN** a registry kind without `userAddable`
+- **WHEN** the picker opens
+- **THEN** that kind is not listed
+
+@e2e include Open the picker in edit mode; add the saved-view preset bound to a fixture view; assert the new widget lists that view's rows.
+
+### Requirement: A dashboard header counts the user's unread notifications of the app
+
+A dashboard page with `notificationsBadge` (`true` for its own app, or an app id) SHALL show in its header the number of
+the signed-in user's unread Nextcloud notifications of that app, read from the notifications OCS API. Clicking the badge
+SHALL list them, newest first, each with its icon, summary, relative time and link. With no unread notification of the
+app, or without the notifications app, the page SHALL show no badge. A page refresh SHALL read the count again.
+
+#### Scenario: Two unread assignments
+- **GIVEN** two pipelinq notifications and one files notification are unread for the agent
+- **WHEN** the agent opens My work with `notificationsBadge: true`
+- **THEN** the header badge shows 2
+
+#### Scenario: Nothing unread
+- **GIVEN** the agent has no unread pipelinq notification
+- **WHEN** the agent opens My work
+- **THEN** no badge is shown
+
+### Requirement: Opening a notification marks it read
+
+Opening a notification from the list SHALL dismiss it through the notifications OCS API, lower the count, and open its
+link. When the dismissal fails the link SHALL still open.
+
+#### Scenario: Reading one lowers the count
+- **GIVEN** the badge shows 2
+- **WHEN** the agent opens the list and clicks one notification
+- **THEN** its item opens, the notification is dismissed, and the badge shows 1
+
+### Requirement: A dashboard table shows a referenced object's label
+
+An `object-table` column with `labelField` or `resolve` and no cell `widget` SHALL show the label of the object its
+value references: `resolve.labelField`, else `labelField`, else `name`, then the store's usual fallbacks. The target
+SHALL be `resolve.register` / `resolve.schema` when given, else the register and schema the source schema's `$ref` names
+for that property. Without a target the column SHALL show the raw value. Any other column SHALL render as before.
+
+#### Scenario: The customer named by resolve
+
+- **GIVEN** a column `{ "key": "customerId", "labelField": "legalName", "resolve": { "register": "shillinq", "schema": "CustomerMaster" } }`
+- **WHEN** an invoice row holds a customer id
+- **THEN** the cell reads the customer's `legalName`, not the id
+
+#### Scenario: The target read off the schema
+
+- **GIVEN** a column `{ "key": "payerId", "labelField": "legalName" }` and the invoice schema's `payerId` has a `$ref`
+- **WHEN** the table renders
+- **THEN** the cell reads the referenced object's `legalName`
+
+### Requirement: A tabs widget on a dashboard renders the widgets its tabs name
+
+A dashboard page SHALL give a container widget (registry `container: true`) the page's widget definitions, those of
+the chosen view included, the consumer registry and the page's surface. Each tab SHALL render the widget its
+`widgetId` names, and every widget of a `widgetIds` stack. A tab with `countFrom: "widget"` SHALL count the child's
+list, read from `content.register` / `content.schema` / `content.filter` or from `content.source`. A child SHALL
+resolve its renderer as the dashboard grid does (the type as written before its alias). A leaf widget SHALL receive
+none of these bindings.
+
+#### Scenario: Two tabs over two tables
+
+- **GIVEN** a dashboard with a `tabs` widget whose tabs name the `object-table` widgets `accounts` and `statements`
+- **WHEN** the page renders
+- **THEN** the first tab shows the accounts table, and opening the second shows the statements table
+- **AND** no tab reads "No widget found"
+
+#### Scenario: A count on the tab
+
+- **GIVEN** the tab declares `countFrom: "widget"` and its table has `content.source` `{ register, schema, filter }`
+- **WHEN** the list holds 4 rows
+- **THEN** the tab shows the count 4
+
+### Requirement: The widget catalog is registered when a dashboard page loads
+
+`CnDashboardPage` SHALL import the built-in dashboard widget catalog so every
+registered kind resolves on its first render. The catalog modules SHALL be
+declared as side effects of the package so a consumer's production build keeps
+the import. A consuming app SHALL NOT need to call
+`registerBuiltinDashboardWidgets()` for a built-in kind to render.
+
+#### Scenario: Stat tile on a fresh load
+
+- **GIVEN** a consumer build that imports `CnDashboardPage` and never imports `CnDetailPage`, and a layout item of `type: stat`
+- **WHEN** the dashboard renders as the first page of the session
+- **THEN** `CnStatWidget` renders and no `unavailableLabel` wrapper appears
+
+#### Scenario: Survives a production build
+
+- **GIVEN** the built fixture of a consumer app with tree-shaking on
+- **WHEN** its dashboard chunk is inspected
+- **THEN** the catalog registration module is present
+
+@e2e include Load the app's dashboard as the first navigation in a fresh browser context; assert every `stat` tile shows a value and no tile reads "Widget not available".
+
+### Requirement: Registration runs once
+
+`registerBuiltinDashboardWidgets()` and the catalog import SHALL register each
+kind at most once. A second call SHALL change nothing and SHALL log nothing.
+
+#### Scenario: App still calls the helper
+
+- **GIVEN** an app whose `main.js` calls `registerBuiltinDashboardWidgets()` and a dashboard page that imported the catalog
+- **WHEN** both have run
+- **THEN** the registry holds one entry per kind and no warning was logged
+
+@e2e exclude registry bookkeeping, unit-tested via jest, no browser surface beyond the scenario above.
+
+### Requirement: A record list and a card grid can read an endpoint
+
+A record list with `content.endpointSource` (with a `url`) SHALL read its rows from that endpoint through the shared
+endpoint engine and SHALL NOT request OpenRegister. The rows SHALL be the payload at `responsePath`; a payload that is not
+an array SHALL be an empty list; a failed read SHALL show the error text. The templates, pill, row route and header
+count SHALL apply as for OpenRegister rows. A card grid with an `endpointSource` and no `objects` SHALL draw a card per
+object in the payload at `responsePath`; given `objects` SHALL win and no request SHALL be made.
+
+#### Scenario: Bank accounts with balances
+
+- **GIVEN** a record list with `endpointSource` `{ "url": "/apps/shillinq/api/v1/cash-position", "responsePath": "accounts" }` and `title` `{name}`
+- **WHEN** the endpoint returns two accounts
+- **THEN** the list shows both accounts by name, and the header count reads 2
+
+#### Scenario: A card grid fed by the endpoint
+
+- **GIVEN** a card grid with the same `endpointSource` and no `objects`
+- **WHEN** the endpoint returns two accounts
+- **THEN** the grid draws two cards
+
+### Requirement: A greeting band carries figures
+
+The header widget SHALL draw each entry of `content.figures` as a stat tile at the right of the band, its value above its caption, and SHALL draw nothing there without the key.
+
+#### Scenario: Four figures beside the greeting
+- **GIVEN** a header widget with `greeting: true` and four figures, each a stat widget content with a source and a caption
+- **WHEN** the dashboard renders it
+- **THEN** the greeting SHALL sit at the left and four tiles at the right of the same band, each showing its count above its caption
+
+#### Scenario: A malformed entry is skipped
+- **GIVEN** `figures` holding an object, `null` and a string
+- **WHEN** the widget renders
+- **THEN** it SHALL draw one tile
+
+#### Scenario: No figures, no change
+- **GIVEN** a header widget without `figures`
+- **WHEN** it renders
+- **THEN** its layout SHALL be as before
+
+@e2e exclude Asserted in tests/components/CnHeaderWidgetFigures.spec.js; the look is measured with compdiff on the KvK start page board.
+
+### Requirement: The KPI row starts at its remembered height
+
+Outside edit mode, CnDashboardPage SHALL remember the height its KPI row settled at (in the browser, per user, app, page and viewport width in 100 px steps). On the next visit it SHALL start the KPI row at that height as its minimum, and SHALL hold it until every KPI cell has drawn its widget, or 4 s after mount at the latest. Once released, the row SHALL take its own height, and that height SHALL be remembered. Storage that is blocked or full SHALL leave the row as it was without this.
+
+#### Scenario: pipelinq My work, a returning reader
+
+- **GIVEN** the reader opened My work before and its KPI row (a lazily loaded workspace filter) settled at 128 px
+- **WHEN** the reader opens My work again
+- **THEN** the KPI row is 128 px tall before its widget has loaded
+- **AND** the grid under it does not move down when the widget draws
+
+### Requirement: chart widget detection
+
+CnDashboardPage SHALL resolve a widget as a chart widget when the
+widget definition has `type: 'chart'` AND no `#widget-{id}` scoped slot
+is provided for that widget id. Detection runs after tile detection and
+custom-slot detection, before NC Dashboard API detection.
+
+#### Scenario: chart widget detected
+
+- GIVEN a layout item with `widgetId: 'sla-trend'` and the matching
+  widget definition has `type: 'chart'` AND `props: { chartKind:
+  'line', series: [{ name: 'SLA %', data: [80, 85, 90] }],
+  categories: ['Jan', 'Feb', 'Mar'] }`
+- AND no `#widget-sla-trend` scoped slot is provided
+- WHEN the grid renders that item
+- THEN `CnChartWidget` is rendered inside a `CnWidgetWrapper`
+- AND CnChartWidget receives `type: 'line'` (mapped from `chartKind`),
+  the same `series`, and the same `categories`
+
+#### Scenario: tile widget still wins
+
+- GIVEN a widget definition with `type: 'tile'` (not 'chart')
+- WHEN the grid renders the item
+- THEN `CnTileWidget` is rendered (tile branch wins over chart branch)
+
+#### Scenario: custom slot beats chart branch
+
+- GIVEN a widget definition with `type: 'chart'` AND
+  `#widget-{widgetId}` scoped slot is provided
+- WHEN the grid renders the item
+- THEN the scoped slot content is rendered (custom slot wins)
+- AND CnChartWidget is NOT mounted
+
+#### Scenario: NC Dashboard API still triggers when type is not chart
+
+- GIVEN a widget definition with `type: 'calendar'` and
+  `itemApiVersions: [1, 2]`
+- WHEN the grid renders the item
+- THEN `CnWidgetRenderer` is rendered (chart branch is skipped because
+  `type !== 'chart'`)
+
+---
+
+### Requirement: chart widget prop forwarding
+
+CnDashboardPage SHALL forward chart-relevant entries from
+`widgetDef.props` to the mounted `CnChartWidget`, translating
+`chartKind` into apexcharts' `type` to avoid colliding with
+`widgetDef.type`'s dispatcher meaning.
+
+#### Scenario: chartKind translates to type
+
+- GIVEN `widgetDef.props.chartKind` is `'donut'`
+- WHEN CnChartWidget is mounted
+- THEN it receives `type: 'donut'` (NOT `chartKind: 'donut'`)
+
+#### Scenario: series and categories pass through
+
+- GIVEN `widgetDef.props.series` is `[{ name: 'A', data: [1, 2] }]` and
+  `widgetDef.props.categories` is `['x', 'y']`
+- WHEN CnChartWidget is mounted
+- THEN it receives the same `series` array and `categories` array
+
+#### Scenario: pie/donut labels pass through
+
+- GIVEN `widgetDef.props.labels` is `['Active', 'Closed']` and
+  `widgetDef.props.chartKind` is `'donut'`
+- WHEN CnChartWidget is mounted
+- THEN it receives `labels: ['Active', 'Closed']` and `type: 'donut'`
+
+#### Scenario: options deep-merge preserved
+
+- GIVEN `widgetDef.props.options` is `{ stroke: { width: 3 } }`
+- WHEN CnChartWidget is mounted
+- THEN it receives `options: { stroke: { width: 3 } }` (CnChartWidget
+  itself deep-merges with its built-in defaults)
+
+#### Scenario: dataSource is round-tripped but not read
+
+- GIVEN `widgetDef.props.dataSource` is `{ url: '/api/charts/sla' }`
+- WHEN CnChartWidget is mounted
+- THEN no fetch is initiated by the dispatcher
+- AND `widgetDef.props.series` (if provided) is the source of truth for
+  the chart contents
+
+---
+
+### Requirement: declarative chart manifest contract
+
+CnDashboardPage SHALL accept a manifest dashboard whose `widgets[]`
+includes one or more `type: 'chart'` entries with no consumer-side slot
+overrides.
+
+#### Scenario: declarative-only dashboard renders
+
+- GIVEN `pages[]` contains `{ type: 'dashboard', config: { widgets:
+  [{ id: 'w1', type: 'chart', title: 'app.t.trend', props: { chartKind:
+  'line', series: [{ data: [1, 2, 3] }] } }], layout: [{ id: 1,
+  widgetId: 'w1', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 4 }] }
+  }`
+- AND no `#widget-w1` slot is provided
+- WHEN the page renders
+- THEN one chart widget appears in the grid
+- AND CnChartWidget is mounted with `type: 'line'` and the supplied
+  series
+
+---
+
+### Requirement: chartKind closed-enum delegated to CnChartWidget
+
+CnDashboardPage SHALL pass `chartKind` through to CnChartWidget without
+its own validation. CnChartWidget already validates its `type` prop
+against the closed enum `['area', 'line', 'bar', 'pie', 'donut',
+'radialBar']`; the dispatcher does not duplicate that check.
+
+#### Scenario: invalid chartKind triggers CnChartWidget validator
+
+- GIVEN `widgetDef.props.chartKind` is `'sankey'` (not in the apex enum)
+- WHEN CnChartWidget is mounted
+- THEN Vue logs the prop validator warning from CnChartWidget
+- AND the dispatcher itself emits no error
+
+### Requirement: A page filter can read its options
+
+A page filter with `optionsFrom` and no `options` SHALL read its options from `{ register, schema, filter? }` (OpenRegister objects) or `{ url, params?, responsePath? }` (an app endpoint), taking each option's value from `valueField` (default the id) and label from `labelField` (default `title`, else `name`), dropping rows without a value. With `clearable: true` the select SHALL offer a clear that writes `null` to the workspace key, SHALL show `placeholder` while empty, and SHALL seed nothing on mount; otherwise the first option read SHALL seed the key when it has no value.
+
+#### Scenario: Filter by case type
+
+- **GIVEN** a dashboard page filter `caseType` with `optionsFrom: { register: "dossiq", schema: "caseType" }`, `clearable: true` and `placeholder: "All case types"`
+- **WHEN** the page loads and the reader picks Bezwaar, then clears the select
+- **THEN** the options are the case types, the workspace `caseType` becomes Bezwaar's id, then null
+
+### Requirement: The board dashboard header
+
+In the board look CnDashboardPage SHALL render its title as an `h1` of
+28px/700 with line height 1.2 and its description as 15px text in
+`--color-text-maxcontrast` on its own line under the title, 6px below it.
+The header actions SHALL render in this order, left to right: the view
+switch, the edit-layout toggle (secondary, outlined), the Actions menu
+(labelled), the buildiq square, and the manifest's header actions with the
+primary rightmost. The buttons SHALL be 40px high with a 10px gap. Without
+the board look the header SHALL render as before (h2 of 20px, actions in
+today's order).
+
+#### Scenario: The primary ends the row
+
+- **GIVEN** a board dashboard with a primary header action "New publication" and edit enabled
+- **WHEN** the header renders
+- **THEN** the buttons read Edit layout, Actions, buildiq, New publication, left to right
+
+#### Scenario: The greeting goes in the subtitle
+
+- **GIVEN** a board dashboard titled "Dashboard" with description "Good morning, Pieter · Wednesday 7 October 2026"
+- **WHEN** it renders
+- **THEN** the h1 reads "Dashboard" at 28px and the greeting sits under it at 15px
+
+### Requirement: The period as a segmented group
+
+CnDashboardPage SHALL accept `dateRange.control: "segmented"`. It SHALL
+render the presets as one CnSegmentedControl of `size="compact"` with an
+accessible name ("Period"), each preset a segment with `aria-pressed`, in a
+row of its own between the header and the KPI row. Picking a segment SHALL
+run the same range change as a pill does (persistence, `date-range-change`,
+`cnDashboardDateRange`). A custom range, when offered, SHALL be the last
+segment and SHALL open the from/to popover. The `"pills"` and default
+controls SHALL keep working unchanged.
+
+#### Scenario: Picking a quarter
+
+- **GIVEN** a dashboard with `dateRange.control: "segmented"` and presets last-30 and quarter
+- **WHEN** the user presses Quarter
+- **THEN** Quarter has `aria-pressed="true"`, the others false, and `date-range-change` fires once with the quarter range
+
+### Requirement: A compact segmented control
+
+CnSegmentedControl SHALL take `size` (`"normal"` default, or `"compact"`).
+Compact SHALL draw a track with 3px padding, a 2px gap, radius 8px and
+`--color-background-dark` ground, and segments 34px high with 0 12px
+padding, radius 6px and 14px/600 text; the pressed segment SHALL take
+`--color-main-background` with a 1px 2px shadow. An icon-only segment SHALL
+be 40px wide. Normal SHALL render as before.
+
+#### Scenario: Compact height
+
+- **GIVEN** a compact segmented control with four text segments
+- **WHEN** it renders in a browser
+- **THEN** the track is 40px high and each segment 34px
+
+### Requirement: The board KPI tile
+
+In the board look CnStatWidget in the stacked layout and CnStatsBlock with
+`layout="stacked"` (both draw `cn-kpi-card--stacked`) SHALL draw a 14px label
+in `--color-text-maxcontrast`, the value at 28px/700 with line height 1.1 in
+the main text colour, and a note at 13px/400, with a 6px gap and the card's
+padding at 18px 20px. The tile SHALL show its icon (18px, before the label)
+only when the tile has a link, and no icon circle. A caption variant
+(`captionVariant` or `captionVariantWhen`) SHALL colour the note only for
+the warning, error or danger tone. Without the board look
+the stacked layout SHALL keep today's 34px value.
+
+#### Scenario: A link tile shows its icon
+
+- **GIVEN** two board KPI tiles with an icon, one with `content.link` and one without
+- **WHEN** they render
+- **THEN** only the linked tile shows the icon, before its label
+
+#### Scenario: Success is not coloured
+
+- **GIVEN** a board KPI tile whose `captionVariantWhen` yields the success variant
+- **WHEN** it renders
+- **THEN** the note is grey
+
+### Requirement: A KPI row above the grid
+
+CnDashboardPage SHALL read `config.kpiRow` (a list of widget ids, default
+empty). The named widgets SHALL render above the grid, in the listed order,
+inside a CnKpiGrid with `columns="auto"`, and SHALL NOT be placed in the
+GridStack grid. CnKpiGrid SHALL accept `columns: "auto"` and SHALL then lay
+its tiles out as `repeat(auto-fit, minmax(200px, 1fr))` with a 16px gap. An
+id in `kpiRow` that names no widget SHALL be skipped with a development
+warning. Without `kpiRow` the page SHALL render as before.
+
+#### Scenario: Four tiles on a wide screen, two on a narrow one
+
+- **GIVEN** `kpiRow` with four stat widgets
+- **WHEN** the page renders at 1240px content width and then at 700px
+- **THEN** the tiles sit four in a row, then two per row, each at least 200px wide
+
+#### Scenario: Edit mode leaves the row alone
+
+- **GIVEN** a page with `kpiRow` in edit mode
+- **WHEN** the user drags widgets in the grid
+- **THEN** the KPI row neither moves nor appears in the emitted layout
+
+### Requirement: A dashboard card shows the header its widget reports
+
+When a registry widget on a dashboard page emits `header` with `{ link, note, action }`, the page SHALL draw the link,
+the note and the action in that widget's card header. A `headerLink` on the placement or on the widget definition
+SHALL win over the reported link. A widget that reports nothing SHALL keep the link its content asks for.
+
+#### Scenario: A counted record list
+
+- **GIVEN** a `record-list` widget with `headerLink.label` "Alle {total} verzoeken" and `headerNote` "{total} in totaal"
+- **AND** the list's total is 7
+- **WHEN** the dashboard renders
+- **THEN** the card header reads "Alle 7 verzoeken" as a link and "7 in totaal" as a note
+
+#### Scenario: A widget that reports nothing
+
+- **WHEN** a widget emits no `header` event
+- **THEN** no note is drawn and the link is the one its content asks for
+
+### Requirement: A metric prefix and suffix are translated
+
+When a stat, stats-block entry, delta or gauge formats its value with a `format.prefix` or `format.suffix` that is a
+literal string, the library SHALL run that string through the host app's translate function (`cnTranslate`, or the
+widget's `translate` prop) before it joins the value. A prefix or suffix that is a `@config.<key>` or
+`@object.<field>` token SHALL be resolved as before and SHALL NOT be translated. Without a translate function the
+affix SHALL render as written.
+
+#### Scenario: A Dutch suffix
+
+- **GIVEN** a stat with `format: { style: "decimal", decimals: 1, suffix: " days" }` and a host translate that maps
+  " days" to " dagen"
+- **WHEN** the value 1.5 renders in the nl locale
+- **THEN** the tile reads "1,5 dagen"
+
+### Requirement: A stats-block entry formats its value
+
+A stats-block entry SHALL accept `format`, either a style name (`number`,
+`currency`, `percent`, `decimal`, `duration-hours`) or an object `{ style,
+currency, currencyField, decimals, prefix, suffix }`, and SHALL show its
+resolved value formatted that way. A `currency` or `currencyField` on the entry
+itself SHALL fill the same keys and imply `style: "currency"`. An entry with
+none of the three SHALL show the plain localized count, as before. The
+single-source stats block SHALL accept the same shape as its `format` prop.
+Numbers SHALL be formatted with Intl in the user's Nextcloud locale, else the
+browser's.
+
+#### Scenario: "format": "currency" is honoured
+
+- **GIVEN** a stats-block entry with `metric: "sum"`, `format: "currency"` and an app config whose `currency` is `CHF`
+- **WHEN** the entry resolves to 1250
+- **THEN** it shows 1250 formatted as CHF, not the bare number
+
+#### Scenario: An entry without a format is unchanged
+
+- **GIVEN** a stats-block entry with `metric: "count"` and no format
+- **WHEN** it resolves to 1250
+- **THEN** it shows the localized count
+
+#### Scenario: The user's locale
+
+- **GIVEN** a user whose Nextcloud locale is `nl-NL`
+- **WHEN** a currency entry resolves to 1250 USD
+- **THEN** it is formatted with the `nl-NL` conventions
+
+### Requirement: A money value is shown in the currency the entry names
+
+The currency of a money value SHALL be taken, in order, from the detail page
+object's `currencyField` (dot-path allowed), from `currency` (a code, or a
+`@config.<key>` or `@object.<field>` token), from the app's reporting currency
+(`currency` in the page's app config), else `EUR`. A step whose value is not a
+three-letter code SHALL be skipped. The stat widget's `content.format` SHALL
+follow the same order.
+
+#### Scenario: A contract in dollars
+
+- **GIVEN** a detail page for a sales contract whose `currency` is `USD`, an app reporting currency of `EUR`, and a stats-block entry with `currencyField: "currency"`
+- **WHEN** the entry resolves to 1250
+- **THEN** it shows 1250 in USD
+
+#### Scenario: The object has no currency
+
+- **GIVEN** the same entry on an object whose `currency` is empty and an app reporting currency of `GBP`
+- **WHEN** the entry resolves
+- **THEN** it shows the amount in GBP
+
+#### Scenario: A stat widget reads the object's currency
+
+- **GIVEN** a stat widget with `format: { style: "currency", currencyField: "currency" }` on a record whose `currency` is `USD`
+- **WHEN** it renders
+- **THEN** the value is shown in USD
+
+### Requirement: A widget can fold to its header
+
+A dashboard widget whose definition or layout entry says `collapsible: true` SHALL draw a button in its card header that
+folds the card to its header and opens it again. The button MUST carry `aria-expanded` and `aria-controls` naming the
+card body, and a label "Collapse {title}" or "Expand {title}". A folded card MUST NOT show its body or footer. A widget
+without `collapsible` SHALL behave as before.
+
+#### Scenario: Folding a side section
+- **GIVEN** My work with the widget "Recent activity" declared `collapsible: true`
+- **WHEN** the user clicks "Collapse Recent activity"
+- **THEN** only the card's header shows, and the button reads "Expand Recent activity"
+
+### Requirement: A folded widget stays folded for that user
+
+On a dashboard page that keeps a per-user layout (`userLayout` or `layoutPanel`), folding or opening a collapsible
+widget SHALL be stored with that user's layout record, and the page SHALL draw the widget folded when the record says
+so. "Back to default" SHALL open every folded widget again. On a page without a per-user layout the fold SHALL last for
+the visit only.
+
+#### Scenario: Collapsed stays collapsed
+- **GIVEN** the user folded "Recent activity" on My work
+- **WHEN** the user reloads My work
+- **THEN** "Recent activity" is still folded
+
+#### Scenario: Back to default
+- **GIVEN** the user folded "Recent activity"
+- **WHEN** the user chooses Back to default
+- **THEN** "Recent activity" is open again
+
+### Requirement: A KPI row can have a fixed number of columns
+
+A dashboard's `config.kpiColumns` SHALL set the columns of its KPI row at full width to 2, 3 or 4; without it the row
+stays an auto-fit grid of 200px columns.
+
+#### Scenario: PqLoyaliteit eight tiles
+
+- **GIVEN** a `kpiRow` of eight tiles and `kpiColumns: 4`
+- **THEN** the tiles sit in two rows of four
+
+### Requirement: A widget card can carry a line above its title
+
+A dashboard widget definition with `eyebrow` SHALL show that text, through the host translate, on a line above the
+card's title: 13px, in the muted text colour, aligned with the title. A widget without `eyebrow` SHALL render its header
+as before.
+
+#### Scenario: The forecast card
+
+- **GIVEN** a widget `{ "title": "Prognose 13 weken", "eyebrow": "Saldo per week" }` on a dashboard
+- **WHEN** the page renders
+- **THEN** "Saldo per week" stands above "Prognose 13 weken" in the card header, smaller and muted
+
+### Requirement: A page's workspace switch holds its value before its widgets read
+
+The dashboard page SHALL start its workspace with the value each workspace switch (`style: "toggle"`) on it writes when
+it is created: its `urlKey` address value when that equals its on or off value, else its scalar `default`, else its off
+value. A switch gated by `visibleWhen` SHALL seed only when its content sets `seedDefault: true`.
+
+#### Scenario: pipelinq My Work with "Show completed"
+- **GIVEN** a page with a switch writing `@workspace.showDone` (no default, off value `false`) and lists plus their `visibleWhen` conditions reading `done=@workspace.showDone`
+- **WHEN** the page loads without `done` in the address
+- **THEN** the workspace SHALL hold `showDone: false` before any widget mounts
+- **AND** each list's URL SHALL be read once, with `done=false`
+- @e2e exclude {request order; covered by tests/utils/workspaceDefaults.spec.js and the perf measurement in the PR}
+<!-- synced from screens-dashboard-i18n (archived 2026-12-05) -->
+
+### Requirement: Date-range preset labels are translated
+
+CnDashboardPage and CnDateRangePicker SHALL draw every preset label through
+the host translate function, and, when the app has no translation, through
+the library's own translation for the default labels ("Last 8 hours", "Last
+24 hours", "Today", "Last 7 days", "Last 30 days", "Last 90 days", "Custom
+range"). Any other label SHALL be drawn as written.
+
+#### Scenario: A Dutch reader
+
+- **GIVEN** a dashboard with the default presets and a Dutch user
+- **WHEN** the period pills render
+- **THEN** the pill reads "Laatste 30 dagen", not "Last 30 days"
+
+### Requirement: Chart view labels and series names are translated
+
+CnChartWidget SHALL draw a view's `label` and pass each series `name` to
+the chart through the host translate function. A view's `series` filter SHALL
+match the names as written.
+
+#### Scenario: A view over a named series
+
+- **GIVEN** series "Revenue" and "Margin", a view "By month" showing "Revenue", and a host translation to Dutch
+- **WHEN** the view is active
+- **THEN** the pill reads "Per maand" and the chart plots one series named "Omzet"
 
 ## Current Implementation Status
 

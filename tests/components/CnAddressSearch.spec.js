@@ -6,7 +6,7 @@
  * PDOK proxy app (dossiq's AddressSearch, used by its LocationPicker and
  * CaseLocationDialog).
  *
- * @spec openspec/changes/address-search/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
+ * @spec openspec/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

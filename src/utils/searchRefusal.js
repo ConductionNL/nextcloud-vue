@@ -34,7 +34,7 @@ function positionOf(error) {
  * A search refusal, or null when this failure is not one: not a 400, no term
  * typed, or no position to point at (then it is a plain failed fetch).
  *
- * @spec openspec/changes/index-search-refusal/specs/index-search-refusal/spec.md#requirement-a-refused-search-is-said-where-it-was-typed
+ * @spec openspec/specs/index-search-refusal/spec.md#requirement-a-refused-search-is-said-where-it-was-typed
  * @param {object|null} error The ApiError the store recorded.
  * @param {string} term The term the user typed.
  * @return {{message: string, position: number, term: string, before: string, at: string, after: string}|null}

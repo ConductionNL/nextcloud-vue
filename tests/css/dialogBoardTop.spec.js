@@ -8,7 +8,7 @@
  * container's top moved from 328 to 88. jsdom lays nothing out, so the rule is
  * asserted on the stylesheet.
  *
- * @spec openspec/changes/board-dialog-top/specs/dialog-system/spec.md#requirement-a-board-dialog-is-top-aligned-above-a-phone
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-board-dialog-is-top-aligned-above-a-phone
  */
 const fs = require('fs')
 const path = require('path')

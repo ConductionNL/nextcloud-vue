@@ -6,9 +6,9 @@
 // scroll, the card shows no form control at rest, and a middle click on the
 // title still reaches the host. Controls run the board without the look.
 //
-// @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-the-board-column-grid
-// @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-the-card-shows-no-form-controls-at-rest
-// @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-a-long-column-is-cut-with-a-show-more-button
+// @spec openspec/specs/board-view/spec.md#requirement-the-board-column-grid
+// @spec openspec/specs/board-view/spec.md#requirement-the-card-shows-no-form-controls-at-rest
+// @spec openspec/specs/board-view/spec.md#requirement-a-long-column-is-cut-with-a-show-more-button
 
 import { expect, test } from '@playwright/test'
 

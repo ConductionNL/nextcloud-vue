@@ -5,7 +5,7 @@
  * The `mail` widget draws its own title row and stands in an untitled card on
  * a card surface (DqZaakEmail "E-mail"); bare in a grid cell and bare chrome.
  *
- * @spec openspec/changes/mail-widget-card/specs/mail-widget-card/spec.md
+ * @spec openspec/specs/mail-widget-card/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'

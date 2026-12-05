@@ -173,7 +173,7 @@ export default {
 		 * minus the names CnFormWidgetBase takes as props, which the widget
 		 * sets itself.
 		 *
-		 * @spec openspec/changes/interaction-form-fits-and-reads-dutch/specs/interaction-form-widget/spec.md#requirement-the-interaction-form-fits-its-card-and-reads-in-the-readers-language
+		 * @spec openspec/specs/interaction-form-widget/spec.md#requirement-the-interaction-form-fits-its-card-and-reads-in-the-readers-language
 		 * @return {object} The attributes to bind.
 		 */
 		rootAttrs() {
@@ -298,7 +298,7 @@ export default {
 		/**
 		 * The summary textarea's height in rows: `content.summaryRows`, else 4.
 		 *
-		 * @spec openspec/changes/interaction-form-summary-rows/specs/interaction-form-summary-rows/spec.md#requirement-the-summary-textarea-takes-its-rows-from-the-content
+		 * @spec openspec/specs/interaction-form-summary-rows/spec.md#requirement-the-summary-textarea-takes-its-rows-from-the-content
 		 * @return {number}
 		 */
 		summaryRows() {
@@ -399,7 +399,7 @@ export default {
 		 * label only reached the app's translate, so pipelinq showed "Phone"
 		 * and "Save contact moment" in English to a Dutch reader.
 		 *
-		 * @spec openspec/changes/interaction-form-fits-and-reads-dutch/specs/interaction-form-widget/spec.md#requirement-the-interaction-form-fits-its-card-and-reads-in-the-readers-language
+		 * @spec openspec/specs/interaction-form-widget/spec.md#requirement-the-interaction-form-fits-its-card-and-reads-in-the-readers-language
 		 * @param {string} key The label as the manifest writes it.
 		 * @return {string} The translated label.
 		 */

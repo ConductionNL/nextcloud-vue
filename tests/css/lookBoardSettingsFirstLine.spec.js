@@ -5,7 +5,7 @@
  * A board settings card's first line sits where the boards draw it (r31
  * DqBeheerinstellingen, DqBeheerGeavanceerd). Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/board-settings-first-line/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

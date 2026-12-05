@@ -5,7 +5,7 @@
  * A table can stack its rows on a phone (`stackOnPhone`): each cell carries
  * its column name for the stacked layout (larpinq admin-phone-friendly-pages 1.2).
  *
- * @spec openspec/changes/data-table-stack-on-phone/specs/data-table-stack-on-phone/spec.md
+ * @spec openspec/specs/data-table-stack-on-phone/spec.md
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

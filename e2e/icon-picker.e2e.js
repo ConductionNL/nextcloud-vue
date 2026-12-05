@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 // SPDX-License-Identifier: EUPL-1.2
 //
-// @spec openspec/changes/enrich-icon-picker-and-markdown-wysiwyg/specs/icon-picker/spec.md
+// @spec openspec/specs/icon-picker/spec.md
 //   Covers scenarios: Searchable icon grid, MDI default with optional-dependency
 //   fallback, Multi-source icon selection, Custom SVG authoring, Icon placement,
 //   Backward-compatible additions.

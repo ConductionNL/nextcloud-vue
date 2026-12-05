@@ -9,7 +9,7 @@
  * by the interactions store plugin and by the toggles, so a toggle works with
  * or without the plugin installed.
  *
- * @spec openspec/changes/record-favourite-and-follow/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-record-favourite-and-follow/tasks.md#task-1
  */
 import { parseResponseError } from './errors.js'
 import { buildHeaders, prefixUrl } from './headers.js'
@@ -95,7 +95,7 @@ export function setFavourite(register, schema, id, on) {
  * @param {object}  [options]        Options.
  * @param {boolean} [options.notify] The notifications switch.
  * @return {Promise<object>} The outcome (see `call`).
- * @spec openspec/changes/one-follow-control/specs/record-follow/spec.md#requirement-one-follow-control-with-a-notifications-switch
+ * @spec openspec/specs/record-follow/spec.md#requirement-one-follow-control-with-a-notifications-switch
  */
 export function setWatching(register, schema, id, on, options = {}) {
 	const body = on && options && typeof options.notify === 'boolean' ? { notify: options.notify } : null

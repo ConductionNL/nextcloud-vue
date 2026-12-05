@@ -5,7 +5,7 @@
  * The roadmap page links to the app's comparison on its public site
  * (`compareUrl`, `compareLabel`), so an app needs no wrapper page for one link.
  *
- * @spec openspec/changes/pl4-roadmap-flow/specs/pl4-roadmap-flow/spec.md#requirement-the-roadmap-page-links-to-the-app-comparison
+ * @spec openspec/specs/pl4-roadmap-flow/spec.md#requirement-the-roadmap-page-links-to-the-app-comparison
  */
 
 import { mount } from '@vue/test-utils'

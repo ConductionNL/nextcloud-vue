@@ -173,7 +173,7 @@ export function compareVisibleWhen(actual, op, expected, ctx) {
  * @param {string[]} listed The condition's `readerGroups`.
  * @param {string[]|null} groups The reader's group ids, or null while loading.
  * @return {boolean} Whether one listed group is the reader's.
- * @spec openspec/changes/visible-when-reader-groups/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
+ * @spec openspec/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
  */
 export function readerInGroups(listed, groups) {
 	return Array.isArray(groups) && listed.some((id) => typeof id === 'string' && groups.includes(id))
@@ -199,7 +199,7 @@ function isReaderGroupsOnly(cond) {
  *
  * @param {object|null} cond The visibleWhen condition.
  * @return {boolean} True for a workspace-mode condition.
- * @spec openspec/changes/screens-page-lenses/specs/page-lenses/spec.md#requirement-a-widget-can-be-shown-by-a-workspace-value
+ * @spec openspec/specs/page-lenses/spec.md#requirement-a-widget-can-be-shown-by-a-workspace-value
  */
 export function isWorkspaceCondition(cond) {
 	return Boolean(cond) && typeof cond === 'object' && typeof cond.workspace === 'string' && cond.workspace !== ''
@@ -213,7 +213,7 @@ export function isWorkspaceCondition(cond) {
  * @param {{workspace: string, op?: string, value?: unknown}} cond The condition.
  * @param {object} [workspace] The plain workspace bag.
  * @return {boolean} Whether the guarded element shows.
- * @spec openspec/changes/screens-page-lenses/specs/page-lenses/spec.md#requirement-a-widget-can-be-shown-by-a-workspace-value
+ * @spec openspec/specs/page-lenses/spec.md#requirement-a-widget-can-be-shown-by-a-workspace-value
  */
 export function evaluateWorkspaceCondition(cond, workspace) {
 	const bag = workspace && typeof workspace === 'object' ? workspace : {}
@@ -316,7 +316,7 @@ function inFlightRead(url, kind) {
  * @param {{objectId?: (string|number), object?: object, workspace?: object, config?: object}} [ctx] The caller's token / object context.
  * @param {{row?: object}} [sink] Receives the first result of a `source` query as `row`.
  * @return {Promise<unknown>} The value `field` points at.
- * @spec openspec/changes/screens-start-here-banner/specs/start-here-banner/spec.md#requirement-a-banner-can-name-the-first-row-of-a-query
+ * @spec openspec/specs/start-here-banner/spec.md#requirement-a-banner-can-name-the-first-row-of-a-query
  */
 export async function readVisibleWhenValue(cond, ctx, sink) {
 	if (cond.endpoint) {
@@ -439,7 +439,7 @@ function evaluateCompositionLocal(cond, data) {
  * @param {object} cond The condition.
  * @param {string[]|null} groups The reader's groups, null without `readerGroups`.
  * @return {boolean|null} The verdict, null for none.
- * @spec openspec/changes/visible-when-reader-groups/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
+ * @spec openspec/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
  */
 function readerGroupsVerdict(cond, groups) {
 	if (Array.isArray(cond.readerGroups) !== true) {
@@ -456,7 +456,7 @@ function readerGroupsVerdict(cond, groups) {
  *
  * @param {object} cond The condition.
  * @return {boolean}
- * @spec openspec/changes/feature-toggles/specs/feature-toggles/spec.md#requirement-a-page-widget-or-action-can-follow-a-feature-toggle
+ * @spec openspec/specs/feature-toggles/spec.md#requirement-a-page-widget-or-action-can-follow-a-feature-toggle
  */
 function featureVerdict(cond) {
 	return !(typeof cond.feature === 'string' && cond.feature !== '' && !featureEnabled(cond.feature))
@@ -482,7 +482,7 @@ function isFeatureOnly(cond) {
  * @param {{endpoint?: string, source?: object, field?: string, op?: string, value?: unknown}|null} cond The condition (or null).
  * @param {{objectId?: (string|number), object?: object, workspace?: object, config?: object}} [ctx] The caller's token / object context.
  * @return {Promise<boolean>} Whether the guarded element should show.
- * @spec openspec/changes/visible-when-reader-groups/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
+ * @spec openspec/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
  */
 export async function evaluateVisibleWhen(cond, ctx) {
 	if (!cond) {
@@ -552,7 +552,7 @@ export async function evaluateVisibleWhen(cond, ctx) {
  * @param {{field?: string, op?: string, value?: unknown}|null} cond The LOCAL visibleWhen condition (or null).
  * @param {object} data The live data object `field` dot-paths into (e.g. formData).
  * @return {boolean} Whether the guarded element should show.
- * @spec openspec/changes/visible-when-reader-groups/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
+ * @spec openspec/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
  */
 export function evaluateVisibleWhenLocal(cond, data) {
 	if (cond === null || cond === undefined) {

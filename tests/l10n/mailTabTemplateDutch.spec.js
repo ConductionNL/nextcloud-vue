@@ -8,7 +8,7 @@
  * DqZaakEmail draws it and as every board words a template action ("Document
  * maken uit sjabloon", "Toevoegen uit sjabloon"); the catalogue said "vanuit".
  *
- * @spec openspec/changes/mail-tab-template-uit-sjabloon/specs/mail-tab-template-uit-sjabloon/spec.md#requirement-the-template-button-reads-uit-sjabloon
+ * @spec openspec/specs/mail-tab-template-uit-sjabloon/spec.md#requirement-the-template-button-reads-uit-sjabloon
  */
 const fs = require('fs')
 const path = require('path')

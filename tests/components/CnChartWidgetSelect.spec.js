@@ -6,7 +6,7 @@
  * the grouped field and the raw key, so a dashboard can filter its other
  * widgets on it (launchpad drill-down-cross-widget-filter).
  *
- * @spec openspec/changes/chart-widget-select-event/specs/chart-widget-select-event/spec.md
+ * @spec openspec/specs/chart-widget-select-event/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: jest.fn((p) => `/nc${p}`) }))

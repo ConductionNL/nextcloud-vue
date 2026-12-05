@@ -11,7 +11,7 @@
  * cases"); the count fills in on its own. Every change goes to CnAppRoot's
  * menu holder, which stores the list.
  *
- * @spec openspec/changes/saved-view-menu-settings/specs/saved-view-menu-settings/spec.md#requirement-a-user-orders-and-picks-the-views-in-their-menu
+ * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-a-user-orders-and-picks-the-views-in-their-menu
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnOrderedListField from '../../src/components/CnOrderedListField/CnOrderedListField.vue'
@@ -206,7 +206,7 @@ describe('CnSavedViewMenuSettings', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/saved-view-summary-match-field-labels/specs/saved-view-menu-settings/spec.md#requirement-a-filter-on-a-records-identifier-reads-as-the-records-name
+	 * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-a-filter-on-a-records-identifier-reads-as-the-records-name
 	 */
 	it('names a record a filter identifies by another field, as the page\'s filterLabels says', async () => {
 		const manifest = {

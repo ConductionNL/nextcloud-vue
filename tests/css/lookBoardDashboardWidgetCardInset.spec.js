@@ -11,7 +11,7 @@
  * contactmoment"). A related side card's link rows read at the normal leading.
  * Every rule sits under the board look, so the Nextcloud look is unchanged.
  *
- * @spec openspec/changes/board-dashboard-widget-inset/specs/board-dashboard-widget-inset/spec.md#requirement-a-board-dashboard-widget-keeps-the-cards-side-inset
+ * @spec openspec/specs/board-dashboard-widget-inset/spec.md#requirement-a-board-dashboard-widget-keeps-the-cards-side-inset
  */
 const fs = require('fs')
 const path = require('path')

@@ -6,7 +6,7 @@
  * read like a `visibleWhen` field): a case type keeps its own stage texts and
  * checklist, and the manifest's `stages` stay for a case type without them.
  *
- * @spec openspec/changes/detail-next-step-from-record/specs/detail-page/spec.md#requirement-the-next-step-stages-can-come-from-the-record
+ * @spec openspec/specs/detail-page/spec.md#requirement-the-next-step-stages-can-come-from-the-record
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

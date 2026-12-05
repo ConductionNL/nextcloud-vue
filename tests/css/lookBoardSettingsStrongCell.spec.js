@@ -5,7 +5,7 @@
  * A strong cell's name in a board settings card reads 15px bold (r29
  * DqInstellingen Koppelingen: 14px 500 live). Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/board-settings-strong-cell-name/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

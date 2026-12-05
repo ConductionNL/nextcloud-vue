@@ -7,7 +7,7 @@
  * zaaktype") and `matrix` (DqProcesanalyse "Dagen per fase"), including the
  * endpointSource `rowsPath` mapping that feeds a matrix.
  *
- * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md
+ * @spec openspec/specs/chart-bar-list-and-matrix/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

@@ -8,7 +8,7 @@
  * top (live 19). Without buttons the margin stays. jsdom
  * draws no layout, so the rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-description-gap/specs/board-dashboard-description-gap/spec.md#requirement-the-board-dashboard-description-adds-no-margin-of-its-own-above-it
+ * @spec openspec/specs/board-dashboard-description-gap/spec.md#requirement-the-board-dashboard-description-adds-no-margin-of-its-own-above-it
  */
 const fs = require('fs')
 const path = require('path')

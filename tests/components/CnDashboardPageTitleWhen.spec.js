@@ -5,7 +5,7 @@
  * A dashboard's title can follow a page control's value: PqWerkplekKlant
  * reads "Gesprek met Sanne de Vries" while a call is on, "Werkplek" otherwise.
  *
- * @spec openspec/changes/dashboard-title-from-workspace/specs/dashboard-title-from-workspace/spec.md#requirement-a-dashboard-title-can-follow-the-pages-workspace
+ * @spec openspec/specs/dashboard-title-from-workspace/spec.md#requirement-a-dashboard-title-can-follow-the-pages-workspace
  */
 import { mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'

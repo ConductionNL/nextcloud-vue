@@ -7,7 +7,7 @@
  * 1 overschrijding in contract C-2025-014", the contract of the supplier's
  * latest breached delivery.
  *
- * @spec openspec/changes/facts-part-first-record/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
  */
 const mockResolve = jest.fn()
 

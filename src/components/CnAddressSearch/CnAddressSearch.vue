@@ -254,7 +254,7 @@ export default {
 		 * unavailable and the fallback is on.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/address-search-manual-fallback/specs/address-search/spec.md#requirement-an-unavailable-address-search-falls-back-to-typed-fields
+		 * @spec openspec/specs/address-search/spec.md#requirement-an-unavailable-address-search-falls-back-to-typed-fields
 		 */
 		manualShown() {
 			return this.manual || (this.manualFallback && this.unavailable)
@@ -262,7 +262,7 @@ export default {
 
 		/**
 		 * @return {object} The stacked warning notice above the typed fields.
-		 * @spec openspec/changes/address-search-manual-fallback/specs/address-search/spec.md#requirement-an-unavailable-address-search-falls-back-to-typed-fields
+		 * @spec openspec/specs/address-search/spec.md#requirement-an-unavailable-address-search-falls-back-to-typed-fields
 		 */
 		unavailableNotice() {
 			return {
@@ -294,7 +294,7 @@ export default {
 		/**
 		 * The proxy's base URL.
 		 *
-		 * @spec openspec/changes/address-search/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
+		 * @spec openspec/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
 		 * @return {string}
 		 */
 		baseUrl() {
@@ -318,7 +318,7 @@ export default {
 		 * @param {string} key `street`, `postcode` or `city`.
 		 * @param {string} fallback The default label.
 		 * @return {string} The label.
-		 * @spec openspec/changes/address-search-manual-fallback/specs/address-search/spec.md#requirement-an-unavailable-address-search-falls-back-to-typed-fields
+		 * @spec openspec/specs/address-search/spec.md#requirement-an-unavailable-address-search-falls-back-to-typed-fields
 		 */
 		manualLabel(key, fallback) {
 			const label = this.manualLabels && this.manualLabels[key]
@@ -330,7 +330,7 @@ export default {
 		 *
 		 * @param {string} key `street`, `postcode` or `city`.
 		 * @param {string} value The typed text.
-		 * @spec openspec/changes/address-search-manual-fallback/specs/address-search/spec.md#requirement-an-unavailable-address-search-falls-back-to-typed-fields
+		 * @spec openspec/specs/address-search/spec.md#requirement-an-unavailable-address-search-falls-back-to-typed-fields
 		 */
 		setManual(key, value) {
 			this.typed = { ...this.typed, [key]: String(value ?? '') }
@@ -410,7 +410,7 @@ export default {
 		/**
 		 * Suggest addresses for the term; without suggestions, search free text.
 		 *
-		 * @spec openspec/changes/address-search/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
+		 * @spec openspec/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
 		 * @param {string} term The search term.
 		 * @return {Promise<void>}
 		 */
@@ -431,7 +431,7 @@ export default {
 		/**
 		 * Take the picked suggestion: look up the full document, then emit it.
 		 *
-		 * @spec openspec/changes/address-search/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
+		 * @spec openspec/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
 		 * @param {string|null} id The picked option's id.
 		 * @return {Promise<void>}
 		 */

@@ -5,7 +5,7 @@
  * A selectable record card heads with its checkbox on the left and its pill
  * on the right, on one row (DqZakenSorteren).
  *
- * @spec openspec/changes/board-record-card-select-in-head/specs/board-record-card-select-in-head/spec.md#requirement-a-selectable-board-record-card-heads-with-its-checkbox-and-its-pill-on-one-row
+ * @spec openspec/specs/board-record-card-select-in-head/spec.md#requirement-a-selectable-board-record-card-heads-with-its-checkbox-and-its-pill-on-one-row
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/record-favourite-and-follow/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-record-favourite-and-follow/tasks.md#task-1
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { interactionsPlugin } from '../../src/store/plugins/interactions.js'

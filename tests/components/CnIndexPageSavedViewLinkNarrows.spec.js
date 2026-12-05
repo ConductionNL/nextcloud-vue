@@ -7,7 +7,7 @@
  * /cases?savedView=default:team-queue&caseType=<id>). Applying the view used to
  * replace the whole filter set with the view's, so the link's case type was lost.
  *
- * @spec openspec/changes/saved-view-link-narrows/specs/saved-view-link-narrows/spec.md#requirement-a-links-own-filters-narrow-the-view-it-names
+ * @spec openspec/specs/saved-view-link-narrows/spec.md#requirement-a-links-own-filters-narrow-the-view-it-names
  */
 
 const mockStore = {

@@ -6,7 +6,7 @@
  * (`type: signature | audio | location`), the device asked only when the
  * person acts (buildiq forms-signature-audio-and-location T06).
  *
- * @spec openspec/changes/form-device-fields/specs/form-device-fields/spec.md
+ * @spec openspec/specs/form-device-fields/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnAudioCapture from '../../src/components/CnAudioCapture/CnAudioCapture.vue'

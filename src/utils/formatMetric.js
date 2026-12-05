@@ -121,7 +121,7 @@ function readPath(object, path) {
  * @param {object} configCtx The page-level app-config map.
  * @param {object|null} [object] The detail page's object.
  * @return {string} An upper-case three-letter code.
- * @spec openspec/changes/stat-currency-from-object/specs/dashboard-page/spec.md#requirement-a-money-value-is-shown-in-the-currency-the-entry-names
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-money-value-is-shown-in-the-currency-the-entry-names
  */
 export function resolveFormatCurrency(format, configCtx, object = null) {
 	const fmt = format || {}
@@ -151,7 +151,7 @@ export function resolveFormatCurrency(format, configCtx, object = null) {
  * @param {object|null} [row] The row `currencyField` reads from.
  * @param {object|null} [configCtx] The app config map; its `currency` (the reporting currency) is used when neither resolves.
  * @return {string} The text.
- * @spec openspec/changes/screens-currency-format/specs/currency-format/spec.md#requirement-a-money-value-reads-in-its-currency
+ * @spec openspec/specs/currency-format/spec.md#requirement-a-money-value-reads-in-its-currency
  */
 export function formatMoney(value, format = {}, row = null, configCtx = null) {
 	if (value === null || value === undefined || value === '' || typeof value === 'object') {
@@ -190,7 +190,7 @@ export function formatMoney(value, format = {}, row = null, configCtx = null) {
  *
  * @param {object} entry The declaration (`{ format?, currency?, currencyField? }`).
  * @return {object|null} The format spec, or null.
- * @spec openspec/changes/stat-currency-from-object/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
  */
 export function normalizeMetricFormat(entry) {
 	const source = entry && typeof entry === 'object' ? entry : {}
@@ -238,7 +238,7 @@ export function metricLocale() {
  * @param {object} format The `content.format` spec.
  * @param {((text: string) => string)|null} translate The host translate function.
  * @return {object} A copy of the spec (the same object when nothing changes).
- * @spec openspec/changes/screens-metric-affix-translate/specs/dashboard-page/spec.md#requirement-a-metric-prefix-and-suffix-are-translated
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-metric-prefix-and-suffix-are-translated
  */
 export function translateMetricAffixes(format, translate) {
 	const fmt = format || {}
@@ -294,8 +294,8 @@ export function translateMetricAffixes(format, translate) {
  * @param {object|null} [object] The detail page's object, for `currencyField` and `@object.<field>`.
  * @param {((text: string) => string)|null} [translate] The host app's translate function (`cnTranslate`).
  * @return {string} The formatted display string.
- * @spec openspec/changes/stat-currency-from-object/specs/dashboard-page/spec.md#requirement-a-money-value-is-shown-in-the-currency-the-entry-names
- * @spec openspec/changes/screens-metric-affix-translate/specs/dashboard-page/spec.md#requirement-a-metric-prefix-and-suffix-are-translated
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-money-value-is-shown-in-the-currency-the-entry-names
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-metric-prefix-and-suffix-are-translated
  */
 /**
  * A moment as a day and short month in the reader's locale ("4 okt"); the

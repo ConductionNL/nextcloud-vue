@@ -7,7 +7,7 @@
  * not the switch tiles of the Nextcloud look, and a cell writes the row's
  * channels back to OpenRegister.
  *
- * @spec openspec/changes/notification-preferences-board-matrix/specs/notification-preferences-board-matrix/spec.md
+ * @spec openspec/specs/notification-preferences-board-matrix/spec.md
  */
 
 jest.mock('@nextcloud/l10n', () => ({

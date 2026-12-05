@@ -5,7 +5,7 @@
  * CnWeekStripWidget: a cap per day and the "+N more" control
  * (screens-week-strip-max-per-day).
  *
- * @spec openspec/changes/screens-week-strip-max-per-day/specs/week-strip-max-per-day/spec.md
+ * @spec openspec/specs/week-strip-max-per-day/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnWeekStripWidget from '../../src/components/CnWeekStripWidget/CnWeekStripWidget.vue'

@@ -150,7 +150,7 @@ function ymd(d) {
  * @param {string} token The token.
  * @param {object} [ctx] The token context.
  * @return {string} The token with the config values in.
- * @spec openspec/changes/pl4-cell-rules/specs/pl4-cell-rules/spec.md#requirement-a-token-can-take-a-config-value
+ * @spec openspec/specs/pl4-cell-rules/spec.md#requirement-a-token-can-take-a-config-value
  */
 function fillConfigInToken(token, ctx) {
 	const config = (ctx && ctx.config) || {}
@@ -202,7 +202,7 @@ export function resolveFilterValue(v, ctx) {
 		return v
 	}
 	if (v.startsWith('@context.')) {
-		// @spec openspec/changes/files-second-line-fields/specs/files-second-line-fields/spec.md#requirement-widget-props-can-read-the-detail-pages-context-records
+		// @spec openspec/specs/files-second-line-fields/spec.md#requirement-widget-props-can-read-the-detail-pages-context-records
 		const found = ctx && ctx.context ? readPath(ctx.context, v.slice('@context.'.length)) : undefined
 		return found === undefined ? v : found
 	}

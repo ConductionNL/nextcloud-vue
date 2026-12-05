@@ -8,7 +8,7 @@
  * pinned views, or one line saying how to add one, so the section can be
  * found. It replaces app-specific groups such as dossiq's "My case types".
  *
- * @spec openspec/changes/my-views-menu-section/specs/app-nav/spec.md#requirement-every-app-menu-ends-with-my-views
+ * @spec openspec/specs/app-nav/spec.md#requirement-every-app-menu-ends-with-my-views
  */
 import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'

@@ -13,7 +13,7 @@
  * every key CnDataTable translates from its source, so a string added later
  * without Dutch fails here too.
  *
- * @spec openspec/changes/dutch-table-selection-labels/specs/dutch-table-selection-labels/spec.md#requirement-a-dutch-reader-meets-the-data-tables-own-strings-in-dutch
+ * @spec openspec/specs/dutch-table-selection-labels/spec.md#requirement-a-dutch-reader-meets-the-data-tables-own-strings-in-dutch
  */
 
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'

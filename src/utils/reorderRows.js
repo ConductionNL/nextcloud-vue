@@ -7,7 +7,7 @@
  * rows whose number changed.
  *
  * @module utils/reorderRows
- * @spec openspec/changes/list-reorder-order-field/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
+ * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
  */
 
 /**

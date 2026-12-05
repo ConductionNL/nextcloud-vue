@@ -5,7 +5,7 @@
  * CnRecordListWidget `presentation: "table"` with a second line per cell and
  * an actions menu per row: board OrArchivering's destruction lists.
  *
- * @spec openspec/changes/record-list-table-row-actions/specs/record-list-table/spec.md#requirement-a-table-row-can-carry-a-second-line-and-an-actions-menu
+ * @spec openspec/specs/record-list-table/spec.md#requirement-a-table-row-can-carry-a-second-line-and-an-actions-menu
  */
 var mockGet = jest.fn()
 var mockRequest = jest.fn()

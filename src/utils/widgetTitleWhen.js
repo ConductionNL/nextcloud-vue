@@ -21,7 +21,7 @@ const cache = new WeakMap()
  * @param {object|null|undefined} def The widget definition.
  * @param {object|null} data The record, with `@context` when the page loads it.
  * @return {object|null|undefined} The definition to hand on.
- * @spec openspec/changes/widget-title-when/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
+ * @spec openspec/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
  */
 export function withTitleWhen(def, data) {
 	if (!def || typeof def !== 'object' || !Array.isArray(def.titleWhen)) {
@@ -47,7 +47,7 @@ export function withTitleWhen(def, data) {
  * @param {Array<object>|null|undefined} defs The definitions.
  * @param {object|null} data The record, with `@context`.
  * @return {Array<object>} The definitions to hand on.
- * @spec openspec/changes/widget-title-when/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
+ * @spec openspec/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
  */
 export function withTitlesWhen(defs, data) {
 	if (!Array.isArray(defs)) {

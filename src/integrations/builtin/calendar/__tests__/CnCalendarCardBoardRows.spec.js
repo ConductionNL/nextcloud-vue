@@ -4,7 +4,7 @@
  * (when, where, who) and its status at the end, and "Open in Calendar" is a
  * link under the rows rather than a card footer.
  *
- * @spec openspec/changes/board-deck-calendar-rows/specs/integrations/spec.md
+ * @spec openspec/specs/integrations/spec.md
  */
 
 const { flushPromises, mount } = require('@vue/test-utils')

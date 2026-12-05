@@ -7,7 +7,7 @@
  * paragraph tokens set them 15px ink), the count line under a hairline, and
  * the note form card 12px under its heading. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-timeline-text/specs/timeline/spec.md
+ * @spec openspec/specs/timeline/spec.md
  */
 const fs = require('fs')
 const path = require('path')

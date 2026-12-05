@@ -46,7 +46,7 @@ only spot where Nextcloud's right-edge sidebar slot positions correctly.
 
 ## Reference
 
-- Spec: `openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md`
+- Spec: `openspec/specs/features-roadmap-component/spec.md`
   → Requirement "CnFeaturesAndRoadmapSidebar"
 - Implementation: [src/components/CnFeaturesAndRoadmapSidebar/CnFeaturesAndRoadmapSidebar.vue](../../src/components/CnFeaturesAndRoadmapSidebar/CnFeaturesAndRoadmapSidebar.vue)
 - Mounting view: [src/components/CnFeaturesAndRoadmapView/CnFeaturesAndRoadmapView.vue](../../src/components/CnFeaturesAndRoadmapView/CnFeaturesAndRoadmapView.vue) — see `publishHoistedSidebar()`

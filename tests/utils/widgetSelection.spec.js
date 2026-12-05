@@ -6,7 +6,7 @@
  * the Keuzelijst card shows the options of the field selected in the Velden
  * table, or of the first field that has a choice list).
  *
- * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md
+ * @spec openspec/specs/side-card-follows-row/spec.md
  */
 import { createWidgetSelection, followedRow } from '../../src/utils/widgetSelection.js'
 

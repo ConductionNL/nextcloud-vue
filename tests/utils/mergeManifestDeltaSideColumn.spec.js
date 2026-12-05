@@ -7,7 +7,7 @@ const { diffManifest } = require('../../src/utils/diffManifest.js')
  * one side card without resending the column. A delta column holding a bare
  * widget id replaces the column, as diffManifest emits it.
  *
- * @spec openspec/changes/delta-side-column-by-id/specs/manifest-delta-merge/spec.md
+ * @spec openspec/specs/manifest-delta-merge/spec.md
  */
 const { KEYED_ARRAYS, mergeManifestDelta } = require('../../src/utils/mergeManifestDelta.js')
 

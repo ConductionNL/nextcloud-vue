@@ -8,7 +8,7 @@
  * widget, a warning that does not block, a cross-field required rule,
  * create defaults from the page, and the server's refusal in the dialog.
  *
- * @spec openspec/changes/form-small-features/specs/form-dialog/spec.md#requirement-a-field-can-warn-without-blocking-the-save
+ * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-can-warn-without-blocking-the-save
  */
 import axios from '@nextcloud/axios'
 import { shallowMount } from '@vue/test-utils'

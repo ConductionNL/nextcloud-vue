@@ -11,7 +11,7 @@
  * steps, "Received, Check, Decision"), null when there is none.
  *
  * @module utils/rowAggregate
- * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
  */
 
 import axios from '@nextcloud/axios'
@@ -217,7 +217,7 @@ function holdsToken(filter) {
  * @param {Array<object>} rows The rows.
  * @param {Function} [readValue] How a path is read off a row.
  * @return {Promise<Array<{value: unknown}|{error: unknown}>>} One outcome per row, in order.
- * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
  */
 export async function fetchRowAggregates(agg, rows, readValue = readPath) {
 	const list = Array.isArray(rows) ? rows : []

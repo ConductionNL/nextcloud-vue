@@ -33,7 +33,7 @@ import { resolveFilterTokens } from './resolveFilterTokens.js'
  *
  * @param {object} filter A filter map.
  * @return {boolean} True when any value is an array.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
 export function hasListValue(filter) {
 	if (!filter || typeof filter !== 'object') {
@@ -113,7 +113,7 @@ export function needsListEndpoint(filter) {
  * @param {object} filter The filter map.
  * @param {object} [ctx] Token-resolution context for the filter.
  * @return {Promise<number|null>} The total, or null when the response carries none.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
 export async function fetchListTotal(register, schema, filter, ctx) {
 	const qs = listCountQuery(filter, ctx)
@@ -138,7 +138,7 @@ export async function fetchListTotal(register, schema, filter, ctx) {
  * @param {{field: string, dir?: string}|undefined} sort The order to take the first of.
  * @param {object} [ctx] Token-resolution context for the filter.
  * @return {Promise<object|null>} The record, or null.
- * @spec openspec/changes/facts-part-first-record/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
  */
 export async function fetchFirstRecord(register, schema, filter, sort, ctx) {
 	let qs = listCountQuery(filter, ctx)
@@ -283,7 +283,7 @@ export async function fetchListTotals(lists, ctx) {
  *
  * @param {object} filter A filter map.
  * @return {{field: string, value: string}|null} The field and the value it must equal.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
 export function singleEqualityOf(filter) {
 	if (!filter || typeof filter !== 'object' || Array.isArray(filter)) {
@@ -317,7 +317,7 @@ export function singleEqualityOf(filter) {
  * @param {string} [options.via] `'list'` counts every entry through the list endpoint, the request a list sends, so a
  *   count beside a list cannot disagree with it; else the aggregation endpoints where they apply.
  * @return {Promise<{[key: string]: number}>} The count per entry key. An entry whose count failed is left out.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  * @spec openspec/changes/index-counts-read-the-list-endpoint/specs/index-page/spec.md#requirement-an-index-pages-counts-come-from-the-list-request
  */
 export async function fetchFilterCounts({ register, schema, entries, baseFilter, ctx, via = '' } = {}) {

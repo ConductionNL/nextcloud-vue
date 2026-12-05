@@ -433,7 +433,7 @@ export default {
 		 * any, so a decimal value (0.8) is not invalid to the browser.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/settings-number-decimal-step/specs/settings-fields/spec.md#requirement-a-number-setting-steps-as-it-is-declared
+		 * @spec openspec/specs/settings-fields/spec.md#requirement-a-number-setting-steps-as-it-is-declared
 		 */
 		numberStep() {
 			if (typeof this.field.step === 'number' || (typeof this.field.step === 'string' && this.field.step !== '')) {
@@ -595,7 +595,7 @@ export default {
 		 *
 		 * @param {File|undefined} file The chosen file.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-an-image-field-uploads-at-once
+		 * @spec openspec/specs/settings-fields-section/spec.md#requirement-an-image-field-uploads-at-once
 		 */
 		async upload(file) {
 			if (!file || !this.field.uploadUrl) {

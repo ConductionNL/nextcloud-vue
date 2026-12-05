@@ -5,7 +5,7 @@
  * A board side card that opens on a list starts its first row 10px below the
  * title box (DqZaaktypeRegels, DqZaaktypeStatussen "Versies").
  *
- * @spec openspec/changes/board-side-list-gap/specs/board-side-list-gap/spec.md#requirement-a-board-side-cards-list-starts-10px-below-its-title
+ * @spec openspec/specs/board-side-list-gap/spec.md#requirement-a-board-side-cards-list-starts-10px-below-its-title
  */
 const fs = require('fs')
 const path = require('path')

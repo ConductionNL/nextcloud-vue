@@ -19,7 +19,7 @@ import { userDisplayName } from './userDisplayName.js'
  * @param {'user'|'group'} kind What the id names.
  * @param {string} id The id.
  * @return {string} The display name, or '' while loading.
- * @spec openspec/changes/audit-change-from-to/specs/audit-trail/spec.md#requirement-a-change-label-can-say-from-what-to-what
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-change-label-can-say-from-what-to-what
  */
 export function auditValueName(kind, id) {
 	if (kind === 'user') {

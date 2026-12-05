@@ -6,7 +6,7 @@
  * "Log contact" header button hides while a call is on, and the call starts
  * after the page has mounted.
  *
- * @spec openspec/changes/action-visible-follows-workspace/specs/action-buttons/spec.md#requirement-an-actions-workspace-condition-follows-the-workspace
+ * @spec openspec/specs/action-buttons/spec.md#requirement-an-actions-workspace-condition-follows-the-workspace
  */
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'

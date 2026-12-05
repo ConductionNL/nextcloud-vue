@@ -11,7 +11,7 @@
  *
  * @param {object} filter The filter, its tokens resolved.
  * @return {object} The query params.
- * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+ * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
  */
 export function filterQueryParams(filter) {
 	const params = {}

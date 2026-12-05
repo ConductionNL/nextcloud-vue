@@ -84,7 +84,7 @@ let instanceCounter = 0
  * }
  * ```
  *
- * @spec openspec/changes/device-frames-widget/specs/device-frames-widget/spec.md#requirement-a-page-can-show-several-small-pages-as-phone-frames
+ * @spec openspec/specs/device-frames-widget/spec.md#requirement-a-page-can-show-several-small-pages-as-phone-frames
  */
 export default {
 	name: 'CnDeviceFramesWidget',

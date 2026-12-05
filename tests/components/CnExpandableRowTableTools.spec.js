@@ -7,7 +7,7 @@
  * Kans ... each with a sort chevron and a filter button, a drag handle per
  * stage).
  *
- * @spec openspec/changes/expandable-row-table-tools/specs/expandable-row-table-tools/spec.md
+ * @spec openspec/specs/expandable-row-table-tools/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnExpandableRow from '../../src/components/CnExpandableRow/CnExpandableRow.vue'

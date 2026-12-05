@@ -6,7 +6,7 @@
  * Save a copy on an own view, a separator before Delete, the refresh icon on
  * Update with current filters, and a pin before a view that is in the menu.
  *
- * @spec openspec/changes/board-saved-view-manage-menu/specs/board-saved-view-manage-menu/spec.md
+ * @spec openspec/specs/board-saved-view-manage-menu/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const CnSavedViewsPanel = require('../../src/components/CnSavedViewsPanel/CnSavedViewsPanel.vue').default

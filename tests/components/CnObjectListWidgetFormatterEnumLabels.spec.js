@@ -7,7 +7,7 @@
  * ("inProgress", "closed") because the column took no enum labels from the
  * schema once it named a formatter, so the formatter had none to read.
  *
- * @spec openspec/changes/formatter-column-takes-enum-labels/specs/object-list/spec.md
+ * @spec openspec/specs/object-list/spec.md
  */
 import { shallowMount } from '@vue/test-utils'
 import CnObjectListWidget from '../../src/components/CnObjectListWidget/CnObjectListWidget.vue'

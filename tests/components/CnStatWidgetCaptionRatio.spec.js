@@ -5,7 +5,7 @@
  * A stat tile's caption can show a share (`captionSource.kind: "ratio"`):
  * board ShDebiteurenbeheer's age tiles read "EUR 14.320,00, 15% van open".
  *
- * @spec openspec/changes/stat-caption-ratio/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
+ * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

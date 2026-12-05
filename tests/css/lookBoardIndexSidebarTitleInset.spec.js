@@ -8,7 +8,7 @@
  * top, so live drew it against the panel's edge (inset 1 against 21). jsdom
  * draws no layout, so the rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-index-sidebar-title-inset/specs/board-index-sidebar-title-inset/spec.md#requirement-the-index-side-panel-title-is-inset-as-the-board-draws-it
+ * @spec openspec/specs/board-index-sidebar-title-inset/spec.md#requirement-the-index-side-panel-title-is-inset-as-the-board-draws-it
  */
 const fs = require('fs')
 const path = require('path')

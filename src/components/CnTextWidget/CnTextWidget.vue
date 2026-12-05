@@ -233,7 +233,7 @@ export default {
 		 * content and is shown as written, because the translate function
 		 * sanitises with its own allow-list (which drops `target`).
 		 *
-		 * @spec openspec/changes/text-widget-monospace/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-text-widget-monospace/tasks.md#task-2
 		 */
 		text() {
 			const field = this.content?.textField
@@ -251,7 +251,7 @@ export default {
 		/**
 		 * Whether the text shows as typed, in a fixed-width font.
 		 *
-		 * @spec openspec/changes/text-widget-monospace/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-text-widget-monospace/tasks.md#task-1
 		 */
 		monospace() {
 			return this.content?.monospace === true

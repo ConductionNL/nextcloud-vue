@@ -8,7 +8,7 @@
  * prop and every switch would still read as the key split into words. This
  * asserts the provide from the CALLER, not the pane in isolation.
  *
- * @spec openspec/changes/notification-rule-labels-and-runtime-version/specs/notification-preferences/spec.md
+ * @spec openspec/specs/notification-preferences/spec.md
  */
 
 import { mount } from '@vue/test-utils'

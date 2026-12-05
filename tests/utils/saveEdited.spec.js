@@ -5,7 +5,7 @@
  * An edit writes only the keys it changed: the store's PATCH, the diff that
  * decides what to send, and the edit save sites that use it.
  *
- * @spec openspec/changes/forms-save-edited-keys/specs/object-store/spec.md#requirement-an-edit-writes-only-the-keys-it-changed
+ * @spec openspec/specs/object-store/spec.md#requirement-an-edit-writes-only-the-keys-it-changed
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { createSelfModeActions } from '../../src/components/CnIndexPage/selfModeActions.js'

@@ -14,7 +14,7 @@
  * only types and reads the draft back passes on the old code too; the defect
  * was the dialog writing when nobody typed.
  *
- * @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md
+ * @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md
  */
 
 jest.mock('@nextcloud/auth', () => ({
