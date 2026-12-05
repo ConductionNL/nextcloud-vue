@@ -7,7 +7,7 @@
  * DqFilterInMenu, DqZakenSorteren). The Filter + switch unit wrapped as one,
  * so Filter left row 1 (r29). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-filter-row-one-beside-side-panel/specs/board-filter-row-one-beside-side-panel/spec.md
+ * @spec openspec/specs/board-filter-row-one-beside-side-panel/spec.md
  */
 const fs = require('fs')
 const path = require('path')
