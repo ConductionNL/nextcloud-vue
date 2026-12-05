@@ -1385,7 +1385,7 @@ export default {
 		 * the main-background panel. For a dashboard app whose canvas is the
 		 * page; widgets keep their own surfaces. Off by default.
 		 *
-		 * @spec openspec/changes/app-root-page-ground/specs/app-root-page-ground/spec.md#requirement-an-app-root-can-draw-its-content-on-the-page-ground
+		 * @spec openspec/specs/app-root-page-ground/spec.md#requirement-an-app-root-can-draw-its-content-on-the-page-ground
 		 */
 		pageGround: {
 			type: Boolean,
