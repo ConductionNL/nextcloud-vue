@@ -339,6 +339,11 @@
 			<ApiReferenceHarness />
 		</template>
 
+		<!-- Map on an image layer (?mapimage=1). See MapImageHarness.vue. -->
+		<template v-else-if="showMapImage">
+			<MapImageHarness />
+		</template>
+
 		<!-- Board tabs that fit the width (?tabsfit=board). See TabsFitHarness.vue. -->
 		<template v-else-if="showTabsFit">
 			<TabsFitHarness />
@@ -785,6 +790,7 @@ import L4Harness from './L4Harness.vue'
 import L6Harness from './L6Harness.vue'
 import L7Harness from './L7Harness.vue'
 import L8Harness from './L8Harness.vue'
+import MapImageHarness from './MapImageHarness.vue'
 import NarrowTableHarness from './NarrowTableHarness.vue'
 import PageControlsHarness from './PageControlsHarness.vue'
 import PageLensesHarness from './PageLensesHarness.vue'
@@ -830,7 +836,7 @@ const ogSample = fromOpenGemeenten([
 
 export default {
 	name: 'App',
-	components: { CnCronField, CnFlowDetail, CnFlowSidebar, CnFlowViewSwitch, CnGraphCanvas, CnIconPicker, CnIconBrowser, CnMarkdownEditor, CnWalkthrough, CnFormDialog, CnFormPage, CnEditDataModal, CnSchemaFormDialog, CnDataTable, CnTabsWidget, CnActionButtons, CnDashboardPage, CnNavCardGrid, CnLinkCardsPage, CnInteractionFormWidget, CnTasksWidget, CnFlowRunsWidget, CnIndexPage, CnNcWidgetWidget, ApiReferenceHarness, CellLabelsHarness, FactsHarness, FieldHintHarness, FilesTabOrHarness, NarrowTableHarness, PixelGaps3Harness, PixelGapsHarness, PtAccountsHarness, PtDashboardHarness, RelationPagesHarness, ScreensChromeHarness, ScreensDetailHarness, ScreensFormHarness, ScreensIndexHarness, ScreensNavHarness, PageControlsHarness, PageLensesHarness, ScreensParityHarness, SectionsHarness, StagesHarness, StartCardHarness, DeviceFramesHarness, StartHereHarness, TabsBoardHarness, TabsFitHarness, NcDialog, NcSelect, ProgressCellHarness, FieldListHarness, SettingsWidgetsHarness, L4Harness, L6Harness, L7Harness, L8Harness },
+	components: { CnCronField, CnFlowDetail, CnFlowSidebar, CnFlowViewSwitch, CnGraphCanvas, CnIconPicker, CnIconBrowser, CnMarkdownEditor, CnWalkthrough, CnFormDialog, CnFormPage, CnEditDataModal, CnSchemaFormDialog, CnDataTable, CnTabsWidget, CnActionButtons, CnDashboardPage, CnNavCardGrid, CnLinkCardsPage, CnInteractionFormWidget, CnTasksWidget, CnFlowRunsWidget, CnIndexPage, CnNcWidgetWidget, ApiReferenceHarness, CellLabelsHarness, FactsHarness, FieldHintHarness, FilesTabOrHarness, NarrowTableHarness, PixelGaps3Harness, PixelGapsHarness, PtAccountsHarness, PtDashboardHarness, RelationPagesHarness, ScreensChromeHarness, ScreensDetailHarness, ScreensFormHarness, ScreensIndexHarness, ScreensNavHarness, PageControlsHarness, PageLensesHarness, ScreensParityHarness, SectionsHarness, StagesHarness, StartCardHarness, DeviceFramesHarness, StartHereHarness, TabsBoardHarness, TabsFitHarness, NcDialog, NcSelect, ProgressCellHarness, FieldListHarness, SettingsWidgetsHarness, L4Harness, L6Harness, L7Harness, L8Harness, MapImageHarness },
 	data() {
 		return {
 			// Dashboard layout harness (?dash=1) — see the template comment.
@@ -961,6 +967,7 @@ export default {
 			showScreensChrome: (typeof window !== 'undefined' && /[?&]screenschrome=/.test(window.location.search)),
 			// Tabs widget chrome harness (?tabswidget=1).
 			showApiRef: (typeof window !== 'undefined' && window.location.search.includes('apiref=1')),
+			showMapImage: (typeof window !== 'undefined' && window.location.search.includes('mapimage=1')),
 			showTabsFit: (typeof window !== 'undefined' && window.location.search.includes('tabsfit=board')),
 			showTabsBoard: (typeof window !== 'undefined' && window.location.search.includes('tabswidget=board')),
 			showTabsWidget: (typeof window !== 'undefined' && window.location.search.includes('tabswidget')),

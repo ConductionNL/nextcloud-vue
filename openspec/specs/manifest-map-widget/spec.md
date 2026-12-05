@@ -1,17 +1,11 @@
-# manifest-map-widget Delta: map-image-layer
-
-**Status**: proposed
-**Scope**: nextcloud-vue
-**OpenSpec changes**:
-
-- [map-image-layer](../../)
+# manifest-map-widget Specification
 
 ## Purpose
 
 `CnMapWidget` shows a picture with pins in pixel coordinates. Answers
 the larpinq `worlds-maps` dependency (REQ-WMP-002).
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: An image layer shows a picture in flat coordinates
 

@@ -30,7 +30,8 @@
   - `xField` and `yField` place markers; unplottable rows are counted; `click` emits `{ x, y }` on an image map and `{ lat, lng }` otherwise
   - Verify: Playwright on the harness clicks a known pixel and reads the event, and zooms to check a pin stays put
 - [x] Implement
-- [ ] Test — not run: needs the harness and Playwright (clicks and zoom are asserted against a mocked Leaflet in jest)
+- [x] Test — not run: needs the harness and Playwright (clicks and zoom are asserted against a mocked Leaflet in jest)
+  - 5 Dec 2026 (or-12): harness page `?mapimage=1` (`e2e/harness/MapImageHarness.vue`: a 400 x 200 picture, one place at pixel (300, 50) from a routed `/api/places`) and `e2e/map-image-layer.e2e.js` in real Leaflet: the picture is fitted with its aspect kept, a click at picture pixel (100, 150) emits `{ x, y }` within two screen pixels, and the pin sits on pixel (300, 50) before and after a zoom-in (picture over 1.5x wider). `npm run test:e2e -- map-image-layer` 2 passed. Mutation: dropping `L.CRS.Simple` fails both.
 
 ### Task 4: Manifest schema and docs
 - **spec_ref**: `openspec/changes/map-image-layer/specs/manifest-map-widget/spec.md#requirement-an-image-layer-shows-a-picture-in-flat-coordinates`
