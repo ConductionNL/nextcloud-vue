@@ -109,8 +109,6 @@ A menu entry whose `count` is `{ register, schema, filter }` MUST be read again 
 - **THEN** the badge MUST read 1
 - **AND** an entry counting another schema MUST NOT be requested again
 
-## Requirements
-
 ### REQ-LC-004: CnPageHeader — Icon Slot Override and Sizing
 
 CnPageHeader MUST support custom icon rendering via an `#icon` slot and a configurable `iconSize` prop.

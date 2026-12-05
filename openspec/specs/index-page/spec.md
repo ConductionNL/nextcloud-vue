@@ -840,115 +840,6 @@ when the map does not name it.
 - **GIVEN** a column with formatter `valueMap` and map `{ "Besloten Vennootschap": "BV" }`
 - **THEN** "Besloten Vennootschap" reads "BV" and "Stichting" reads "Stichting"
 
----
-
-## Complete Props Reference
-
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `title` | String | *required* | Page title |
-| `description` | String | `''` | Description below title |
-| `showTitle` | Boolean | `false` | Show inline page header (vs sidebar) |
-| `icon` | String | `''` | MDI icon name override |
-| `schema` | Object | `null` | JSON Schema for column/field generation |
-| `columns` | Array | `[]` | Manual column definitions (overrides schema) |
-| `objects` | Array | `[]` | Row/card data array |
-| `pagination` | Object | `null` | `{ page, pages, total, limit }` |
-| `loading` | Boolean | `false` | Shows loading indicator |
-| `selectable` | Boolean | `true` | Enable row/card selection |
-| `selectedIds` | Array | `[]` | Externally controlled selection |
-| `viewMode` | String | `'table'` | `'table'` or `'cards'` |
-| `sortKey` | String | `null` | Active sort column key |
-| `sortOrder` | String | `'asc'` | `'asc'` or `'desc'` |
-| `rowKey` | String | `'id'` | Unique row identifier property |
-| `excludeColumns` | Array | `[]` | Column keys to exclude |
-| `includeColumns` | Array | `null` | Column keys to include (whitelist) |
-| `columnOverrides` | Object | `{}` | Per-column config overrides |
-| `actions` | Array | `[]` | App-provided row action definitions |
-| `emptyText` | String | `'No items found'` | Text for empty state |
-| `rowClass` | Function | `null` | `(row) => string` for row CSS classes |
-| `addLabel` | String | `''` | Override Add button label |
-| `inlineActionCount` | Number | `2` | Max inline row action buttons |
-| `showMassImport` | Boolean | `true` | Show mass Import button |
-| `showMassExport` | Boolean | `true` | Show mass Export button |
-| `showMassCopy` | Boolean | `true` | Show mass Copy button |
-| `showMassDelete` | Boolean | `true` | Show mass Delete button |
-| `massActionNameField` | String | `'title'` | Property for item name display in dialogs |
-| `exportFormats` | Array | `[{ id: 'excel', label: 'Excel (.xlsx)' }, { id: 'csv', label: 'CSV (.csv)' }]` | Export format options |
-| `importOptions` | Array | `[]` | Import option definitions |
-| `showFormDialog` | Boolean | `true` | Enable built-in form dialog |
-| `useAdvancedFormDialog` | Boolean | `false` | Use CnAdvancedFormDialog instead of CnFormDialog |
-| `showEditAction` | Boolean | `true` | Show Edit row action |
-| `showCopyAction` | Boolean | `true` | Show Copy row action |
-| `showDeleteAction` | Boolean | `true` | Show Delete row action |
-| `excludeFields` | Array | `[]` | Field keys to exclude from form dialog |
-| `includeFields` | Array | `null` | Field keys to include in form (whitelist) |
-| `fieldOverrides` | Object | `{}` | Per-field config overrides for form dialog |
-| `showViewToggle` | Boolean | `true` | Show table/card view toggle |
-| `store` | Object | `null` | Pinia store for automatic save integration |
-| `objectType` | String | `''` | Object type slug for store integration |
-
-## Complete Events Reference
-
-| Event | Payload | Description |
-|-------|---------|-------------|
-| `@add` | `void` | Add button clicked (backward compat, only if listener attached) |
-| `@create` | `object` (formData) | Form dialog create confirmed |
-| `@edit` | `object` (formData with id) | Form dialog edit confirmed |
-| `@delete` | `string` (item ID) | Single delete confirmed |
-| `@copy` | `{ id, newName }` | Single copy confirmed |
-| `@mass-delete` | `string[]` (IDs) | Mass delete confirmed |
-| `@mass-copy` | `object` ({ ids, pattern }) | Mass copy confirmed |
-| `@mass-export` | `object` ({ ids, format }) | Mass export confirmed |
-| `@mass-import` | `object` (import data) | Mass import confirmed |
-| `@refresh` | `void` | Refresh button clicked |
-| `@row-click` | `object` (row) | Table row or card clicked |
-| `@sort` | `{ key, order }` | Column sort changed |
-| `@page-changed` | `number` (page) | Pagination page changed |
-| `@page-size-changed` | `number` (size) | Pagination page size changed |
-| `@select` | `string[]` (IDs) | Selection changed |
-| `@action` | `{ action, row }` | Row action triggered |
-| `@view-mode-change` | `string` (mode) | View mode toggled |
-
-## Complete Slots Reference
-
-| Slot | Scope | Description |
-|------|-------|-------------|
-| `#form-dialog` | `{ item, schema, close }` | Replace entire form dialog |
-| `#delete-dialog` | `{ item, close }` | Replace entire delete dialog |
-| `#copy-dialog` | `{ item, close }` | Replace entire copy dialog |
-| `#form-fields` | `{ fields, formData, errors, updateField }` | Replace form content inside CnFormDialog |
-| `#import-fields` | `{ file }` | Extra fields in import dialog |
-| `#empty` | -- | Custom empty state content |
-| `#card` | `{ object, selected }` | Custom card template for card view |
-| `#row-actions` | `{ row }` | Custom row actions (replaces CnRowActions) |
-| `#column-{key}` | `{ row, value }` | Custom cell renderer for a specific column |
-| `#mass-actions` | `{ count, selectedIds }` | Extra mass action buttons |
-| `#action-items` | -- | Extra action bar overflow menu items |
-| `#header-actions` | -- | Extra header action buttons |
-
-## Sub-Components Used
-
-CnPageHeader, CnActionsBar, CnIcon, CnDataTable, CnCardGrid, CnPagination, CnRowActions, CnMassDeleteDialog, CnMassCopyDialog, CnMassExportDialog, CnMassImportDialog, CnDeleteDialog, CnCopyDialog, CnFormDialog, CnAdvancedFormDialog
-
-## Consumer App Usage Patterns
-
-**OpenRegister (RegistersIndex):** Uses `#form-fields` for custom form, `#action-items` for Import/View APIs/Warmup Cache, `#card` for RegisterSchemaCard, `#column-*` for 4 custom columns, `#row-actions` for 8 custom actions including Publish/Depublish/Download OAS. Disables all built-in row actions and mass actions. Uses `rowClass` for managed register borders. Calls `openFormDialog(row)` programmatically from custom Edit action.
-
-**Pipelinq (ContactList):** Minimal usage with `useListView` composable. Uses `@add` for navigation-based creation. Single `#column-client` slot for linked client name. Sort and pagination wired via composable.
-
-**Dossiq (CaseList):** Uses `@add` to open custom CaseCreateDialog. Multiple `#column-*` slots for case ID, case type name resolution, QuickStatusDropdown, and deadline countdown. Uses `rowClass` for overdue case red borders. Composable-driven with `defaultSort`.
-
-## Standards & References
-
-- **Vue 2 Options API** -- Component uses standard Options API pattern
-- **Nextcloud Vue** -- Leverages NcButton, NcLoadingIcon, NcEmptyContent from `@nextcloud/vue`
-- **Schema-driven** -- Uses `columnsFromSchema()`, `fieldsFromSchema()` from `src/utils/schema.js`
-- **CSS** -- `cn-index-page` prefix, Nextcloud CSS variables, styles in `src/css/index-page.css`
-- **Translation** -- All user-visible text configurable via props with English defaults
-- **WCAG AA** -- Table headers via CnDataTable, keyboard-accessible row actions via CnRowActions, dialog focus management inherited from Nextcloud Vue's NcDialog
-- **Two-phase dialog pattern** -- All dialogs follow confirm-then-result pattern per `dialog-system/spec.md`
-
 ### Requirement: The index page offers a calendar view mode
 
 `CnIndexPage` SHALL accept `calendar` as a `viewMode` value, offered only
@@ -1064,3 +955,112 @@ remove the stored layout and show the page's own columns. A page with
 - GIVEN a user with a personal layout
 - WHEN she chooses Reset columns
 - THEN the table shows the page's columns in the page's order and nothing is pinned
+
+---
+
+## Complete Props Reference
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `title` | String | *required* | Page title |
+| `description` | String | `''` | Description below title |
+| `showTitle` | Boolean | `false` | Show inline page header (vs sidebar) |
+| `icon` | String | `''` | MDI icon name override |
+| `schema` | Object | `null` | JSON Schema for column/field generation |
+| `columns` | Array | `[]` | Manual column definitions (overrides schema) |
+| `objects` | Array | `[]` | Row/card data array |
+| `pagination` | Object | `null` | `{ page, pages, total, limit }` |
+| `loading` | Boolean | `false` | Shows loading indicator |
+| `selectable` | Boolean | `true` | Enable row/card selection |
+| `selectedIds` | Array | `[]` | Externally controlled selection |
+| `viewMode` | String | `'table'` | `'table'` or `'cards'` |
+| `sortKey` | String | `null` | Active sort column key |
+| `sortOrder` | String | `'asc'` | `'asc'` or `'desc'` |
+| `rowKey` | String | `'id'` | Unique row identifier property |
+| `excludeColumns` | Array | `[]` | Column keys to exclude |
+| `includeColumns` | Array | `null` | Column keys to include (whitelist) |
+| `columnOverrides` | Object | `{}` | Per-column config overrides |
+| `actions` | Array | `[]` | App-provided row action definitions |
+| `emptyText` | String | `'No items found'` | Text for empty state |
+| `rowClass` | Function | `null` | `(row) => string` for row CSS classes |
+| `addLabel` | String | `''` | Override Add button label |
+| `inlineActionCount` | Number | `2` | Max inline row action buttons |
+| `showMassImport` | Boolean | `true` | Show mass Import button |
+| `showMassExport` | Boolean | `true` | Show mass Export button |
+| `showMassCopy` | Boolean | `true` | Show mass Copy button |
+| `showMassDelete` | Boolean | `true` | Show mass Delete button |
+| `massActionNameField` | String | `'title'` | Property for item name display in dialogs |
+| `exportFormats` | Array | `[{ id: 'excel', label: 'Excel (.xlsx)' }, { id: 'csv', label: 'CSV (.csv)' }]` | Export format options |
+| `importOptions` | Array | `[]` | Import option definitions |
+| `showFormDialog` | Boolean | `true` | Enable built-in form dialog |
+| `useAdvancedFormDialog` | Boolean | `false` | Use CnAdvancedFormDialog instead of CnFormDialog |
+| `showEditAction` | Boolean | `true` | Show Edit row action |
+| `showCopyAction` | Boolean | `true` | Show Copy row action |
+| `showDeleteAction` | Boolean | `true` | Show Delete row action |
+| `excludeFields` | Array | `[]` | Field keys to exclude from form dialog |
+| `includeFields` | Array | `null` | Field keys to include in form (whitelist) |
+| `fieldOverrides` | Object | `{}` | Per-field config overrides for form dialog |
+| `showViewToggle` | Boolean | `true` | Show table/card view toggle |
+| `store` | Object | `null` | Pinia store for automatic save integration |
+| `objectType` | String | `''` | Object type slug for store integration |
+
+## Complete Events Reference
+
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `@add` | `void` | Add button clicked (backward compat, only if listener attached) |
+| `@create` | `object` (formData) | Form dialog create confirmed |
+| `@edit` | `object` (formData with id) | Form dialog edit confirmed |
+| `@delete` | `string` (item ID) | Single delete confirmed |
+| `@copy` | `{ id, newName }` | Single copy confirmed |
+| `@mass-delete` | `string[]` (IDs) | Mass delete confirmed |
+| `@mass-copy` | `object` ({ ids, pattern }) | Mass copy confirmed |
+| `@mass-export` | `object` ({ ids, format }) | Mass export confirmed |
+| `@mass-import` | `object` (import data) | Mass import confirmed |
+| `@refresh` | `void` | Refresh button clicked |
+| `@row-click` | `object` (row) | Table row or card clicked |
+| `@sort` | `{ key, order }` | Column sort changed |
+| `@page-changed` | `number` (page) | Pagination page changed |
+| `@page-size-changed` | `number` (size) | Pagination page size changed |
+| `@select` | `string[]` (IDs) | Selection changed |
+| `@action` | `{ action, row }` | Row action triggered |
+| `@view-mode-change` | `string` (mode) | View mode toggled |
+
+## Complete Slots Reference
+
+| Slot | Scope | Description |
+|------|-------|-------------|
+| `#form-dialog` | `{ item, schema, close }` | Replace entire form dialog |
+| `#delete-dialog` | `{ item, close }` | Replace entire delete dialog |
+| `#copy-dialog` | `{ item, close }` | Replace entire copy dialog |
+| `#form-fields` | `{ fields, formData, errors, updateField }` | Replace form content inside CnFormDialog |
+| `#import-fields` | `{ file }` | Extra fields in import dialog |
+| `#empty` | -- | Custom empty state content |
+| `#card` | `{ object, selected }` | Custom card template for card view |
+| `#row-actions` | `{ row }` | Custom row actions (replaces CnRowActions) |
+| `#column-{key}` | `{ row, value }` | Custom cell renderer for a specific column |
+| `#mass-actions` | `{ count, selectedIds }` | Extra mass action buttons |
+| `#action-items` | -- | Extra action bar overflow menu items |
+| `#header-actions` | -- | Extra header action buttons |
+
+## Sub-Components Used
+
+CnPageHeader, CnActionsBar, CnIcon, CnDataTable, CnCardGrid, CnPagination, CnRowActions, CnMassDeleteDialog, CnMassCopyDialog, CnMassExportDialog, CnMassImportDialog, CnDeleteDialog, CnCopyDialog, CnFormDialog, CnAdvancedFormDialog
+
+## Consumer App Usage Patterns
+
+**OpenRegister (RegistersIndex):** Uses `#form-fields` for custom form, `#action-items` for Import/View APIs/Warmup Cache, `#card` for RegisterSchemaCard, `#column-*` for 4 custom columns, `#row-actions` for 8 custom actions including Publish/Depublish/Download OAS. Disables all built-in row actions and mass actions. Uses `rowClass` for managed register borders. Calls `openFormDialog(row)` programmatically from custom Edit action.
+
+**Pipelinq (ContactList):** Minimal usage with `useListView` composable. Uses `@add` for navigation-based creation. Single `#column-client` slot for linked client name. Sort and pagination wired via composable.
+
+**Dossiq (CaseList):** Uses `@add` to open custom CaseCreateDialog. Multiple `#column-*` slots for case ID, case type name resolution, QuickStatusDropdown, and deadline countdown. Uses `rowClass` for overdue case red borders. Composable-driven with `defaultSort`.
+
+## Standards & References
+
+- **Vue 2 Options API** -- Component uses standard Options API pattern
+- **Nextcloud Vue** -- Leverages NcButton, NcLoadingIcon, NcEmptyContent from `@nextcloud/vue`
+- **Schema-driven** -- Uses `columnsFromSchema()`, `fieldsFromSchema()` from `src/utils/schema.js`
+- **CSS** -- `cn-index-page` prefix, Nextcloud CSS variables, styles in `src/css/index-page.css`
+- **Translation** -- All user-visible text configurable via props with English defaults
+- **WCAG AA** -- Table headers via CnDataTable, keyboard-accessible row actions via CnRowActions, dialog focus management inherited from Nextcloud Vue's NcDialog
+- **Two-phase dialog pattern** -- All dialogs follow confirm-then-result pattern per `dialog-system/spec.md`
