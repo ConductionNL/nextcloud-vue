@@ -51,3 +51,13 @@ SHALL keep the Save view button. Without the key the chips SHALL draw as before.
 
 - **GIVEN** dossiq's case list with `savedViewChips: false` and several saved views
 - **THEN** the toolbar shows "Weergave opslaan" and no view chips, and the views are listed in the side panel
+
+### Requirement: The saved-view dialogs are board dialogs
+
+The saved-view edit, share and presentation dialogs SHALL render through CnDialog, so that under the board look they draw
+the board dialog header with its round close button.
+
+#### Scenario: DqFilterBewerken
+
+- **GIVEN** the edit-view dialog in the board look
+- **THEN** its close control is the board's 36px round button
