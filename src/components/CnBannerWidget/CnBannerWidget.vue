@@ -1012,7 +1012,7 @@ export default {
 		 * @param {object} action The resolved action.
 		 * @return {void}
 		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
-		 * @spec openspec/changes/banner-action-dispatch/specs/banner-action-dispatch/spec.md#requirement-a-banner-action-can-be-a-manifest-action-on-the-subject
+		 * @spec openspec/specs/banner-action-dispatch/spec.md#requirement-a-banner-action-can-be-a-manifest-action-on-the-subject
 		 */
 		onActionClick(event, action) {
 			if (action.target) {
