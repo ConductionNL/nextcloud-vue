@@ -126,7 +126,7 @@ export default {
 		/**
 		 * The day counts on offer: working days or the whole week.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		dayOptions() {
 			return [5, 7]
@@ -137,7 +137,7 @@ export default {
 		 * items, the late rule) are carried over from the initial content.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		assembledContent() {
 			const source = {
@@ -177,7 +177,7 @@ export default {
 		 * Load the schema's field names for the pickers.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		async loadFields() {
 			this.availableFields = await fetchSchemaProperties(this.source.register, this.source.schema)
@@ -189,7 +189,7 @@ export default {
 		 * @param {string} field The data key to write.
 		 * @param {string|number} value The new value.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		updateField(field, value) {
 			this[field] = value
@@ -202,7 +202,7 @@ export default {
 		 * @param {'register'|'schema'} field The source key to write.
 		 * @param {string} value The chosen slug.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		updateSource(field, value) {
 			this.source[field] = value
@@ -214,7 +214,7 @@ export default {
 		 *
 		 * @param {Array<{key: string, op: string, value: string}>} rows The rows.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		onFilterRows(rows) {
 			this.filterRows = rows
@@ -225,7 +225,7 @@ export default {
 		 * Validate the form; an empty array means valid.
 		 *
 		 * @return {string[]} The validation errors.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		validate() {
 			const hasStaticItems = Array.isArray(this.initial.items) && this.initial.items.length > 0

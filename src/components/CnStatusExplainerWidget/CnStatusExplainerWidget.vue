@@ -192,7 +192,7 @@ export default {
 
 		/**
 		 * @return {Array<object>} The withheld moves that say why, none with `withheld: false`.
-		 * @spec openspec/changes/status-explainer-board/specs/record-widgets/spec.md#requirement-the-status-card-says-where-the-record-stands-as-the-board-draws-it
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-the-status-card-says-where-the-record-stands-as-the-board-draws-it
 		 */
 		withheld() {
 			if (this.content?.withheld === false) {

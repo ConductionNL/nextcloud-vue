@@ -7,7 +7,7 @@ import { mount } from '@vue/test-utils'
  * side cards 320px wide, the main column filling the rest), instead of a
  * share of twelve columns.
  *
- * @spec openspec/changes/dashboard-side-column-width/specs/dashboard-side-column-width/spec.md
+ * @spec openspec/specs/dashboard-side-column-width/spec.md
  */
 import fs from 'fs'
 import path from 'path'

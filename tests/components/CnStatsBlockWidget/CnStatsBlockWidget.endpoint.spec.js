@@ -7,7 +7,7 @@
  * request and each reads its own `valueField`; a failure or a non-number shows
  * no value; an entry without an endpoint still reads OpenRegister.
  *
- * @spec openspec/changes/stats-block-entry-endpoint/specs/stats-block/spec.md#requirement-a-stats-block-entry-can-read-its-value-from-an-endpoint
+ * @spec openspec/specs/stats-block/spec.md#requirement-a-stats-block-entry-can-read-its-value-from-an-endpoint
  */
 
 import { mount } from '@vue/test-utils'

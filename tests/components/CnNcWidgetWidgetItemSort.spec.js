@@ -4,7 +4,7 @@
  *
  * `content.itemSort: 'newest'`: items newest first by their numeric sinceId.
  *
- * @spec openspec/changes/nc-widget-item-sort/specs/nc-widget-item-sort/spec.md#requirement-a-nextcloud-widget-can-list-its-items-newest-first
+ * @spec openspec/specs/nc-widget-item-sort/spec.md#requirement-a-nextcloud-widget-can-list-its-items-newest-first
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

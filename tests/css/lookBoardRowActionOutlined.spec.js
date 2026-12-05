@@ -8,7 +8,7 @@
  * ink; without the variant the action keeps its 150px pill (DcMijnActies). jsdom draws no layout, so the rules are
  * read from the stylesheet.
  *
- * @spec openspec/changes/board-row-action-outlined/specs/board-row-action-outlined/spec.md#requirement-a-dashboard-rows-action-is-an-outlined-button
+ * @spec openspec/specs/board-row-action-outlined/spec.md#requirement-a-dashboard-rows-action-is-an-outlined-button
  */
 const fs = require('fs')
 const path = require('path')

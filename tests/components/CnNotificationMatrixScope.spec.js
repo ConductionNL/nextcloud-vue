@@ -12,7 +12,7 @@
  * could not wait. And a test send that reported nothing would read as proof
  * the channel works.
  *
- * @spec openspec/changes/notification-preferences-ui/specs/notification-preferences/spec.md
+ * @spec openspec/specs/notification-preferences/spec.md
  */
 
 jest.mock('@nextcloud/l10n', () => ({

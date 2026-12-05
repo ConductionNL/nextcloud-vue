@@ -1155,7 +1155,7 @@ export default {
 		 * holds the host's `headerActions` buttons and, with `uploadButton`,
 		 * the upload button (DqZaakDocumenten).
 		 *
-		 * @spec openspec/changes/files-browser-toolbar-actions/specs/files-browser/spec.md#requirement-the-host-chooses-whether-the-bar-has-a-new-menu
+		 * @spec openspec/specs/files-browser/spec.md#requirement-the-host-chooses-whether-the-bar-has-a-new-menu
 		 */
 		newMenu: {
 			type: Boolean,
@@ -1166,7 +1166,7 @@ export default {
 		 * Show New folder as a button in the bar, before the host's buttons.
 		 * With `newMenu: false` it keeps folder creation in reach.
 		 *
-		 * @spec openspec/changes/files-browser-toolbar-actions/specs/files-browser/spec.md#requirement-the-host-can-put-new-folder-in-the-bar-as-a-button
+		 * @spec openspec/specs/files-browser/spec.md#requirement-the-host-can-put-new-folder-in-the-bar-as-a-button
 		 */
 		folderButton: {
 			type: Boolean,
@@ -1203,7 +1203,7 @@ export default {
 		 * of files dragged when the browser can tell, and the line is left out
 		 * when it cannot. The overlay then also fills the panel.
 		 *
-		 * @spec openspec/changes/files-drop-panel/specs/files-browser/spec.md#requirement-the-drop-state-fills-the-panel-and-says-where-the-files-go
+		 * @spec openspec/specs/files-browser/spec.md#requirement-the-drop-state-fills-the-panel-and-says-where-the-files-go
 		 */
 		dropDetail: {
 			type: [String, Array],
@@ -1215,7 +1215,7 @@ export default {
 		 * number (`{ "case": "@object.identifier" }` in a detail page's props).
 		 * While a value is unknown the line is left out.
 		 *
-		 * @spec openspec/changes/files-drop-detail-values/specs/files-drop-detail-values/spec.md#requirement-the-drop-detail-line-can-name-the-record
+		 * @spec openspec/specs/files-drop-detail-values/spec.md#requirement-the-drop-detail-line-can-name-the-record
 		 */
 		dropDetailValues: {
 			type: Object,
@@ -1261,7 +1261,7 @@ export default {
 		 * whose `when` is `true`, or that has no `when`, is used (a case type
 		 * flag read through `@context`). Takes precedence over `nameSecondary`.
 		 *
-		 * @spec openspec/changes/files-second-line-fields/specs/files-second-line-fields/spec.md#requirement-a-files-second-line-is-a-list-of-fields
+		 * @spec openspec/specs/files-second-line-fields/spec.md#requirement-a-files-second-line-is-a-list-of-fields
 		 */
 		secondLine: {
 			type: Array,
@@ -1385,7 +1385,7 @@ export default {
 		 * ("{count} documents selected"); `selectionLabelOne` is used for one.
 		 * Empty reads "{count} selected".
 		 *
-		 * @spec openspec/changes/files-browser-side-cards/specs/files-browser/spec.md#requirement-the-bulk-bar-names-what-is-selected
+		 * @spec openspec/specs/files-browser/spec.md#requirement-the-bulk-bar-names-what-is-selected
 		 */
 		selectionLabel: {
 			type: String,
@@ -1414,7 +1414,7 @@ export default {
 		 * and run on that file. No side column while nothing is selected.
 		 *
 		 * @type {Array<{id: string, title: string, emptyText?: string, fields?: Array<object>, actions?: Array<object>}>}
-		 * @spec openspec/changes/files-browser-side-cards/specs/files-browser/spec.md#requirement-cards-beside-the-list-describe-the-selected-file
+		 * @spec openspec/specs/files-browser/spec.md#requirement-cards-beside-the-list-describe-the-selected-file
 		 */
 		sideCards: {
 			type: Array,
@@ -1576,7 +1576,7 @@ export default {
 		 * row menu needs more than the menu's 48px, measured from the first row.
 		 *
 		 * @return {object} The head cell's style.
-		 * @spec openspec/changes/files-actions-column-fits-row-button/specs/files-actions-column-fits-row-button/spec.md#requirement-the-actions-column-fits-a-row-button
+		 * @spec openspec/specs/files-actions-column-fits-row-button/spec.md#requirement-the-actions-column-fits-a-row-button
 		 */
 		actionsColumnStyle() {
 			return this.actionsColumnWidth ? { width: this.actionsColumnWidth + 'px' } : {}
@@ -1587,7 +1587,7 @@ export default {
 		 * `{ when, text }` whose `when` is `true` or that has none.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/files-drop-detail-values/specs/files-drop-detail-values/spec.md#requirement-the-drop-detail-line-can-name-the-record
+		 * @spec openspec/specs/files-drop-detail-values/spec.md#requirement-the-drop-detail-line-can-name-the-record
 		 */
 		dropDetailTemplate() {
 			if (typeof this.dropDetail === 'string') {
@@ -1602,7 +1602,7 @@ export default {
 		 * `dropDetail` through the host translate with `{count}` filled, '' when
 		 * there is none or the count it needs is unknown.
 		 *
-		 * @spec openspec/changes/files-drop-panel/specs/files-browser/spec.md#requirement-the-drop-state-fills-the-panel-and-says-where-the-files-go
+		 * @spec openspec/specs/files-browser/spec.md#requirement-the-drop-state-fills-the-panel-and-says-where-the-files-go
 		 * @return {string}
 		 */
 		dropDetailText() {
@@ -1613,7 +1613,7 @@ export default {
 			let text = this.cnTranslate(template)
 			// `dropDetailValues`: named values such as the case number; a value
 			// still unknown (an unresolved `@` token, or empty) leaves the line out.
-			// @spec openspec/changes/files-drop-detail-values/specs/files-drop-detail-values/spec.md#requirement-the-drop-detail-line-can-name-the-record
+			// @spec openspec/specs/files-drop-detail-values/spec.md#requirement-the-drop-detail-line-can-name-the-record
 			const values = this.dropDetailValues && typeof this.dropDetailValues === 'object' ? this.dropDetailValues : {}
 			for (const [name, value] of Object.entries(values)) {
 				const shown = value === null || value === undefined ? '' : String(value)
@@ -1656,7 +1656,7 @@ export default {
 		 * the root itself (the board look draws no trail there).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/board-files-root-crumb/specs/board-files-root-crumb/spec.md#requirement-the-board-files-bar-draws-no-trail-at-the-root
+		 * @spec openspec/specs/board-files-root-crumb/spec.md#requirement-the-board-files-bar-draws-no-trail-at-the-root
 		 */
 		atRoot() {
 			const root = stripTrailingSlashes(String(this.rootPath || '/')) || '/'
@@ -1690,7 +1690,7 @@ export default {
 		 * a column exists because the host declared it, in the host's order.
 		 *
 		 * @return {Array<object>} The declared columns.
-		 * @spec openspec/changes/files-browser-columns/specs/files-browser/spec.md
+		 * @spec openspec/specs/files-browser/spec.md
 		 */
 		declaredColumns() {
 			return normaliseFileColumns(this.columns)
@@ -1723,7 +1723,7 @@ export default {
 		 * different set was declared cannot bring an old column back.
 		 *
 		 * @return {Array<object>} The columns to render.
-		 * @spec openspec/changes/files-browser-columns/specs/files-browser/spec.md
+		 * @spec openspec/specs/files-browser/spec.md
 		 */
 		renderedColumns() {
 			return visibleFileColumns(this.declaredColumns, this.visibleColumnKeys)
@@ -1755,7 +1755,7 @@ export default {
 		 * Whether the host gave bulk actions, which turns on the selection.
 		 *
 		 * @return {boolean} True with at least one bulk action.
-		 * @spec openspec/changes/files-browser-hosts-a-documents-list/specs/files-browser/spec.md
+		 * @spec openspec/specs/files-browser/spec.md
 		 */
 		bulkEnabled() {
 			return (Array.isArray(this.bulkActions) && this.bulkActions.length > 0) || this.toolbarSelectionList.length > 0
@@ -1801,7 +1801,7 @@ export default {
 		 * Null without `secondLine` or a matching variant.
 		 *
 		 * @return {Array<string>|null}
-		 * @spec openspec/changes/files-second-line-fields/specs/files-second-line-fields/spec.md#requirement-a-files-second-line-is-a-list-of-fields
+		 * @spec openspec/specs/files-second-line-fields/spec.md#requirement-a-files-second-line-is-a-list-of-fields
 		 */
 		secondLineFields() {
 			const list = Array.isArray(this.secondLine) ? this.secondLine : []
@@ -1819,7 +1819,7 @@ export default {
 		 * The bulk bar's count text.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/files-browser-side-cards/specs/files-browser/spec.md#requirement-the-bulk-bar-names-what-is-selected
+		 * @spec openspec/specs/files-browser/spec.md#requirement-the-bulk-bar-names-what-is-selected
 		 */
 		selectionCountText() {
 			const count = this.selectedIds.length
@@ -1835,7 +1835,7 @@ export default {
 		 * without side cards or a selection.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/files-browser-side-cards/specs/files-browser/spec.md#requirement-cards-beside-the-list-describe-the-selected-file
+		 * @spec openspec/specs/files-browser/spec.md#requirement-cards-beside-the-list-describe-the-selected-file
 		 */
 		/** @return {boolean} Whether the side cards fill the page's side column now. */
 		sideClaimed() {
@@ -1899,7 +1899,7 @@ export default {
 		 * The chips: per facet column, the values in use with their counts.
 		 *
 		 * @return {Array<{key: string, label: string, values: Array<{value: string, count: number, active: boolean}>}>} The facets.
-		 * @spec openspec/changes/files-browser-hosts-a-documents-list/specs/files-browser/spec.md
+		 * @spec openspec/specs/files-browser/spec.md
 		 */
 		facetGroups() {
 			const keys = Array.isArray(this.facets) ? this.facets : []
@@ -1935,7 +1935,7 @@ export default {
 		 * under a heading per group when the host groups.
 		 *
 		 * @return {Array<{key: string, group?: object, node?: object}>} The rows.
-		 * @spec openspec/changes/files-browser-hosts-a-documents-list/specs/files-browser/spec.md
+		 * @spec openspec/specs/files-browser/spec.md
 		 */
 		displayRows() {
 			const rows = this.folderNodes.map((node) => ({ key: node.source, node }))
@@ -2076,7 +2076,7 @@ export default {
 		 * table does not push the button past its card. Without a row button
 		 * the column keeps its own width.
 		 *
-		 * @spec openspec/changes/files-actions-column-fits-row-button/specs/files-actions-column-fits-row-button/spec.md#requirement-the-actions-column-fits-a-row-button
+		 * @spec openspec/specs/files-actions-column-fits-row-button/spec.md#requirement-the-actions-column-fits-a-row-button
 		 */
 		measureActionsColumn() {
 			const cell = this.$el && this.$el.querySelector ? this.$el.querySelector('tbody .cn-files-browser__col-actions') : null
@@ -2454,7 +2454,7 @@ export default {
 		/**
 		 * A host action's label in the user's language.
 		 *
-		 * @spec openspec/changes/files-browser-hears-the-page/specs/files-browser/spec.md#requirement-a-declared-row-action-reads-in-the-users-language
+		 * @spec openspec/specs/files-browser/spec.md#requirement-a-declared-row-action-reads-in-the-users-language
 		 * @param {object} action The manifest-declared action.
 		 * @return {string} The label.
 		 */
@@ -2501,7 +2501,7 @@ export default {
 		 *
 		 * @param {object} node The file.
 		 * @return {string} The label, or ''.
-		 * @spec openspec/changes/files-browser-second-line-size-type/specs/files-browser-second-line-size-type/spec.md#requirement-a-files-second-line-can-name-its-type-and-size
+		 * @spec openspec/specs/files-browser-second-line-size-type/spec.md#requirement-a-files-second-line-can-name-its-type-and-size
 		 */
 		typeLabelOf(node) {
 			const mime = String(node?.mime || '')
@@ -2593,7 +2593,7 @@ export default {
 		 * of ten files answers ten `files:node:created`, and one PROPFIND
 		 * covers them all.
 		 *
-		 * @spec openspec/changes/files-browser-hears-the-page/specs/files-browser/spec.md#requirement-the-files-browser-re-reads-when-the-page-says-files-changed
+		 * @spec openspec/specs/files-browser/spec.md#requirement-the-files-browser-re-reads-when-the-page-says-files-changed
 		 * @return {void}
 		 */
 		onFolderChanged() {
@@ -2967,7 +2967,7 @@ export default {
 		 * request later.
 		 *
 		 * @return {string} The PROPFIND body.
-		 * @spec openspec/changes/files-browser-columns/specs/files-browser/spec.md
+		 * @spec openspec/specs/files-browser/spec.md
 		 */
 		propfindBody() {
 			const base = getDefaultPropfind()
@@ -3047,7 +3047,7 @@ export default {
 		 * @param {object} column A resolved column.
 		 * @param {object} node The node.
 		 * @return {string} The line, or ''.
-		 * @spec openspec/changes/files-column-subline/specs/files-column-subline/spec.md#requirement-a-declared-column-can-draw-a-second-line-under-its-value
+		 * @spec openspec/specs/files-column-subline/spec.md#requirement-a-declared-column-can-draw-a-second-line-under-its-value
 		 */
 		cellSubline(column, node) {
 			if (!column || typeof column.subline !== 'string' || column.subline === '') {
@@ -3064,7 +3064,7 @@ export default {
 		 * @param {object} column A resolved column or a side card field.
 		 * @param {object} node The node.
 		 * @return {string} A badge variant (`success`, `warning`, `error`, ...) or ''.
-		 * @spec openspec/changes/files-browser-side-cards/specs/files-browser/spec.md#requirement-a-row-column-can-draw-its-values-in-tones
+		 * @spec openspec/specs/files-browser/spec.md#requirement-a-row-column-can-draw-its-values-in-tones
 		 */
 		toneOf(column, node) {
 			const map = column && column.colorMap
@@ -3104,7 +3104,7 @@ export default {
 		 *
 		 * @param {object} node The node.
 		 * @return {Array<{id: string, title: string, fields: Array<object>, actions: Array<object>}>}
-		 * @spec openspec/changes/files-browser-side-cards/specs/files-browser/spec.md#requirement-cards-beside-the-list-describe-the-selected-file
+		 * @spec openspec/specs/files-browser/spec.md#requirement-cards-beside-the-list-describe-the-selected-file
 		 */
 		sideCardsFor(node) {
 			return this.sideCards
@@ -3154,7 +3154,7 @@ export default {
 		 *
 		 * @param {object} column The column being toggled.
 		 * @return {void}
-		 * @spec openspec/changes/files-browser-columns/specs/files-browser/spec.md
+		 * @spec openspec/specs/files-browser/spec.md
 		 */
 		toggleColumn(column) {
 			const next = this.declaredColumns
@@ -3377,7 +3377,7 @@ export default {
 		 *
 		 * @param {object} action The declared bulk action.
 		 * @return {void}
-		 * @spec openspec/changes/files-browser-hosts-a-documents-list/specs/files-browser/spec.md
+		 * @spec openspec/specs/files-browser/spec.md
 		 */
 		runBulkAction(action) {
 			if (!action || typeof action !== 'object') {
@@ -3447,7 +3447,7 @@ export default {
 		 *
 		 * @param {object} node The file.
 		 * @return {Array<object>} The actions to offer.
-		 * @spec openspec/changes/files-browser-hosts-a-documents-list/specs/files-browser/spec.md
+		 * @spec openspec/specs/files-browser/spec.md
 		 */
 		hostActionsFor(node) {
 			return this.rowActions.filter((action) => hostActionApplies(action, node, this.rowValueOf(node)))
@@ -3458,7 +3458,7 @@ export default {
 		 *
 		 * @param {object} node The file.
 		 * @return {(key: string) => unknown} `(key) => value` over the row the host gave for the file.
-		 * @spec openspec/changes/files-browser-action-visible-if-row/specs/files-browser/spec.md#requirement-a-host-action-can-be-offered-by-a-field-of-the-files-row
+		 * @spec openspec/specs/files-browser/spec.md#requirement-a-host-action-can-be-offered-by-a-field-of-the-files-row
 		 */
 		rowValueOf(node) {
 			return (key) => fileColumnValue({ key, source: 'row' }, node, this.resolvedRowData)
@@ -3505,7 +3505,7 @@ export default {
 		 * @param {object} action The declared action.
 		 * @param {object|null} node The file, or null for a New-menu entry.
 		 * @return {object} The props.
-		 * @spec openspec/changes/files-review-row-when/specs/files-review-row-when/spec.md#requirement-a-modal-action-can-carry-fields-of-the-clicked-files-row-data
+		 * @spec openspec/specs/files-review-row-when/spec.md#requirement-a-modal-action-can-carry-fields-of-the-clicked-files-row-data
 		 */
 		rowPropsOf(action, node) {
 			const wanted = action && action.rowProps
@@ -3743,7 +3743,7 @@ export default {
 }
 
 /* Core's apps.css draws every dt/dd inline-block with a fixed, end-aligned dt.
-   @spec openspec/changes/files-side-facts-core-dl/specs/files-side-facts-core-dl/spec.md#requirement-a-file-side-cards-facts-are-not-drawn-by-cores-dl-rules */
+   @spec openspec/specs/files-side-facts-core-dl/spec.md#requirement-a-file-side-cards-facts-are-not-drawn-by-cores-dl-rules */
 .cn-files-browser__side-facts dt,
 .cn-files-browser__side-facts dd {
 	display: block;
@@ -4027,7 +4027,7 @@ export default {
 
 /* The row button and the row menu stand side by side on one line, not
    stacked (DqZaakDocumenten: Beoordelen, then the menu, 14px apart).
-   @spec openspec/changes/files-row-button-gap-14/specs/files-row-button-gap-14/spec.md#requirement-the-row-button-and-menu-stand-14px-apart */
+   @spec openspec/specs/files-row-button-gap-14/spec.md#requirement-the-row-button-and-menu-stand-14px-apart */
 .cn-files-browser__col-actions > .cn-files-browser__row-button,
 .cn-files-browser__col-actions > .cn-files-browser__row-menu {
 	display: inline-flex;

@@ -4,7 +4,7 @@
  *
  * pivotCells: records that each hold one cell become matrix rows and columns.
  *
- * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md
+ * @spec openspec/specs/matrix-cell-records/spec.md
  */
 import { cellsFromRecord, pivotCells } from '../../src/utils/matrixCells.js'
 

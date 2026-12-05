@@ -5,7 +5,7 @@
  * A record list avatar can carry the primary tint (`avatar.tone: "primary"`),
  * as DqZaakGerelateerd draws a related case's type initials (r31: grey).
  *
- * @spec openspec/changes/record-list-avatar-tone/specs/record-list-avatar/spec.md
+ * @spec openspec/specs/record-list-avatar/spec.md
  */
 var mockGet = jest.fn()
 

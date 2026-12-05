@@ -13,7 +13,7 @@
  * `groupField` that groups the options, all dot-paths.
  *
  * @module utils/optionsFrom
- * @spec openspec/changes/form-field-options-from/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
+ * @spec openspec/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
  */
 
 import { fetchEndpointSource } from '../composables/useEndpointSource.js'
@@ -47,7 +47,7 @@ export function isOptionsFrom(from) {
  *
  * @param {object} from The `optionsFrom` block.
  * @return {boolean} True when `requiresApp` is set and that app is missing.
- * @spec openspec/changes/options-from-requires-app/specs/form-dialog/spec.md#requirement-a-source-from-a-missing-app-falls-back-to-a-text-field
+ * @spec openspec/specs/form-dialog/spec.md#requirement-a-source-from-a-missing-app-falls-back-to-a-text-field
  */
 export function optionsFromAppMissing(from) {
 	return isPlainObject(from) && typeof from.requiresApp === 'string' && from.requiresApp !== '' && !isAppInstalled(from.requiresApp)

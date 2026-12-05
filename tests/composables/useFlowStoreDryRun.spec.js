@@ -5,7 +5,7 @@
  * Trying a flow against a record asks OpenRegister's dry-run, which changes
  * and sends nothing, and keeps the per-step answer for the board to show.
  *
- * @spec openspec/changes/flow-test-with-a-record/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
+ * @spec openspec/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
  */
 
 import axios from '@nextcloud/axios'

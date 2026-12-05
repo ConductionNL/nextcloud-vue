@@ -7,7 +7,7 @@
  * text says so; without a limit there is no bar, because a bar against nothing
  * draws a proportion that does not exist.
  *
- * @spec openspec/changes/facts-meter-row/specs/facts-meter-row/spec.md#requirement-a-facts-entry-can-be-a-meter
+ * @spec openspec/specs/facts-meter-row/spec.md#requirement-a-facts-entry-can-be-a-meter
  */
 import { mount } from '@vue/test-utils'
 

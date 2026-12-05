@@ -21,7 +21,7 @@
  * `{ own: { self: true, counts: { openCases: { register: 'dossiq', schema: 'case',
  *                                             where: { caseType: '@self.id', isFinalStatus: false } } } } }`
  *
- * @spec openspec/changes/secondary-line-from-references/specs/data-table/spec.md
+ * @spec openspec/specs/data-table/spec.md
  */
 
 import axios from '@nextcloud/axios'

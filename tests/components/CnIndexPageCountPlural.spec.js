@@ -8,7 +8,7 @@ import { register } from '@nextcloud/l10n'
  * translation (the real @nextcloud/l10n, with a registered app bundle), or by
  * `total === 1` without an app id.
  *
- * @spec openspec/changes/index-count-plural/specs/index-header/spec.md#requirement-the-count-line-takes-a-singular-and-a-plural-form
+ * @spec openspec/specs/index-header/spec.md#requirement-the-count-line-takes-a-singular-and-a-plural-form
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

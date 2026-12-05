@@ -129,7 +129,7 @@ export default {
 		 *
 		 * @param {number} idx The step index.
 		 * @return {boolean} True for a finished or already reached step.
-		 * @spec openspec/changes/stepper-export-reachable/specs/wizard-dialog/spec.md#requirement-the-stepper-can-reach-ahead-to-a-step-already-filled-in
+		 * @spec openspec/specs/wizard-dialog/spec.md#requirement-the-stepper-can-reach-ahead-to-a-step-already-filled-in
 		 */
 		isJumpable(idx) {
 			if (!this.allowJumpBack || idx === this.currentIndex || this.isSkipped(idx)) {

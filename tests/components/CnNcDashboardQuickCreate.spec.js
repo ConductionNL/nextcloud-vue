@@ -5,7 +5,7 @@
  * A Nextcloud Dashboard quick-create form as configuration (pipelinq's
  * CreateLeadWidget and StartRequestWidget).
  *
- * @spec openspec/changes/pl4-nc-dashboard/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-widget-can-create-an-object
+ * @spec openspec/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-widget-can-create-an-object
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

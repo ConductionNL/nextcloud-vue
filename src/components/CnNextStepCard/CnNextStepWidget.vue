@@ -69,7 +69,7 @@ export default {
 		 * The record the card reads, with the source's answer under `@source`.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/next-step-checklist-tokens/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-checklist-item-can-name-record-fields-and-counts
+		 * @spec openspec/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-checklist-item-can-name-record-fields-and-counts
 		 */
 		record() {
 			return this.sourceAnswer === null ? this.objectData : { ...(this.objectData || {}), '@source': this.sourceAnswer }
@@ -90,7 +90,7 @@ export default {
 		 * The card for the record's stage.
 		 *
 		 * @return {object|null} The resolved card, or null when the stage declares none.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-next-step-card
 		 */
 		step() {
 			return resolveNextStep(this.content, this.record)
@@ -113,7 +113,7 @@ export default {
 		 *
 		 * @param {string|string[]} text The text or its candidates.
 		 * @return {string} The text.
-		 * @spec openspec/changes/next-step-title-tokens/specs/next-step-title-tokens/spec.md#requirement-a-what-now-title-can-name-record-fields
+		 * @spec openspec/specs/next-step-title-tokens/spec.md#requirement-a-what-now-title-can-name-record-fields
 		 */
 		filled(text) {
 			return firstFilled(text, this.record)
@@ -123,7 +123,7 @@ export default {
 		 * Read the stage's `source`; a failed read leaves the card on the record alone.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/next-step-checklist-tokens/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
+		 * @spec openspec/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
 		 */
 		async readSource() {
 			const seq = ++this.sourceSeq

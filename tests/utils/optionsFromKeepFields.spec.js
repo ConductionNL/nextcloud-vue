@@ -5,7 +5,7 @@
  * `optionsFrom.keepFields`: an option carries values of its row along, such as
  * the terms url a create form links to for the chosen programme.
  *
- * @spec openspec/changes/create-form-widget/specs/create-form-widget/spec.md#requirement-a-dashboard-card-can-create-an-object-from-declared-fields
+ * @spec openspec/specs/create-form-widget/spec.md#requirement-a-dashboard-card-can-create-an-object-from-declared-fields
  */
 import { optionFromRow } from '../../src/utils/optionsFrom.js'
 

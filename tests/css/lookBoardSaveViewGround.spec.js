@@ -9,7 +9,7 @@
  * page's value still holds. jsdom draws no layout, so the rules are read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-save-view-ground/specs/board-save-view-ground/spec.md#requirement-save-view-draws-on-the-pages-light-primary
+ * @spec openspec/specs/board-save-view-ground/spec.md#requirement-save-view-draws-on-the-pages-light-primary
  */
 const fs = require('fs')
 const path = require('path')

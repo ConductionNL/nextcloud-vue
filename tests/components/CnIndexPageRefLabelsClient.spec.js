@@ -8,7 +8,7 @@
  * labels of index-ref-column-labels already cover it: one request for every
  * client on the page, in the page's own register, no request per row.
  *
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-a-reference-column-shows-the-referenced-name-from-one-batched-request
+ * @spec openspec/specs/cell-date-age/spec.md#requirement-a-reference-column-shows-the-referenced-name-from-one-batched-request
  */
 import { flushPromises, mount } from '@vue/test-utils'
 

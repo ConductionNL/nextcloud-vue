@@ -7,8 +7,8 @@
  * "{App} not available" for a leaf nothing registered; a detail page's
  * integration widget says the same.
  *
- * @spec openspec/changes/integration-widget-mounts-leaves/specs/integration-widget-mounts-leaves/spec.md#requirement-a-single-integration-widget-mounts-a-mount-mode-leaf
- * @spec openspec/changes/integration-widget-mounts-leaves/specs/integration-widget-mounts-leaves/spec.md#requirement-an-absent-leaf-says-it-is-not-available
+ * @spec openspec/specs/integration-widget-mounts-leaves/spec.md#requirement-a-single-integration-widget-mounts-a-mount-mode-leaf
+ * @spec openspec/specs/integration-widget-mounts-leaves/spec.md#requirement-an-absent-leaf-says-it-is-not-available
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { h } from 'vue'

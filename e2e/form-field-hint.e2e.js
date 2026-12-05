@@ -11,7 +11,7 @@
 // board look makes inputs 40px tall inside NcTextField's 34px wrapper; the
 // help line follows the wrapper, not the input.
 //
-// @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-help-text-starts-below-every-input
+// @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-help-text-starts-below-every-input
 
 import { expect, test } from '@playwright/test'
 

@@ -6,7 +6,7 @@
  * own: DqTeamwachtrij's team queue (3 unassigned Woo cases) drew "Alle typen
  * 18 / Omgevingsvergunning 5 / ..." from every case under the page filter.
  *
- * @spec openspec/changes/quick-filters-from-active-scope/specs/quick-filters-from-active-scope/spec.md#requirement-generated-quick-filters-count-within-the-active-filters
+ * @spec openspec/specs/quick-filters-from-active-scope/spec.md#requirement-generated-quick-filters-count-within-the-active-filters
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

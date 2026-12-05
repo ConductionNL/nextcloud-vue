@@ -6,7 +6,7 @@
  * stackiq's applications copy unpublished: through the copy endpoint and
  * through the fields-only copy alike, the new name winning on its field.
  *
- * @spec openspec/changes/index-copy-overrides/specs/index-copy-overrides/spec.md
+ * @spec openspec/specs/index-copy-overrides/spec.md
  */
 import { createSelfModeActions } from '../../src/components/CnIndexPage/selfModeActions.js'
 import { cloneObjectForCopy, copyOverrideValues } from '../../src/components/CnIndexPage/selfModeIO.js'

@@ -5,7 +5,7 @@
  * PqContactmoment "Onderwerp": a row shows the call's own subject, else the
  * request's category (`firstOf` on a row, as on a lead's title or subtitle).
  *
- * @spec openspec/changes/facts-row-first-of/specs/facts-row-first-of/spec.md#requirement-a-facts-row-can-show-the-first-value-that-gives-text
+ * @spec openspec/specs/facts-row-first-of/spec.md#requirement-a-facts-row-can-show-the-first-value-that-gives-text
  */
 import { mount } from '@vue/test-utils'
 

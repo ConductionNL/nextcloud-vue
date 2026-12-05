@@ -5,7 +5,7 @@
  * A tab stack whose first widget renders nothing (DqZaakEmail) starts with
  * the next card, joined to the open tab. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-tab-stack-empty-first/specs/board-tab-stack-empty-first/spec.md#requirement-a-board-tab-stack-skips-a-first-widget-that-renders-nothing
+ * @spec openspec/specs/board-tab-stack-empty-first/spec.md#requirement-a-board-tab-stack-skips-a-first-widget-that-renders-nothing
  */
 const fs = require('fs')
 const path = require('path')

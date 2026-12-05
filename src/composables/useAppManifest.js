@@ -206,7 +206,7 @@ function loadInMemory(input) {
  * @param {object} options Configuration options (endpoint / fetcher /
  *   getAppConfigValue overrides).
  * @return {{ manifest: import('vue').Ref<object>, isLoading: import('vue').Ref<boolean>, validationErrors: import('vue').Ref<string[]|null>, unresolvedSentinels: import('vue').Ref<string[]> }}
- * @spec openspec/changes/manifest-validator-self-contained/specs/manifest-validator-self-contained/spec.md#requirement-a-backend-manifest-delta-reaches-the-navigation
+ * @spec openspec/specs/manifest-validator-self-contained/spec.md#requirement-a-backend-manifest-delta-reaches-the-navigation
  */
 function loadFromBackend(appId, bundledManifest, options) {
 	// Shallow by default (manifest-shallow-reactivity-by-default) — see

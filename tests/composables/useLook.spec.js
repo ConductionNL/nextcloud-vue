@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/screens-dialog-parity/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-screens-dialog-parity/tasks.md#task-1
  */
 import { mount } from '@vue/test-utils'
 import { computed, h } from 'vue'

@@ -11,7 +11,7 @@
  * Each test drives the real preference helpers over a fake HTTP server, so a
  * key that the read and the write spell differently fails here.
  *
- * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md
+ * @spec openspec/specs/view-switch-containers/spec.md
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })

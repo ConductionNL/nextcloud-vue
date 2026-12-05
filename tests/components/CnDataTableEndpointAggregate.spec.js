@@ -7,7 +7,7 @@
  * pipelinq through dossiq by each organisation's master entity. The column
  * hides when the app behind it is absent, or when the endpoint says so.
  *
- * @spec openspec/changes/aggregate-from-endpoint/specs/cn-data-table/spec.md
+ * @spec openspec/specs/cn-data-table/spec.md
  */
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))

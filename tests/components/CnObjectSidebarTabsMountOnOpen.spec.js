@@ -8,7 +8,7 @@
  * mounted on open, so audit trail, shares, access links, permissions and grants
  * were read before anything was clicked. NcAppSidebarTab renders its content
  * whether or not it is the active tab, so the sidebar decides what mounts.
- * @spec openspec/changes/sidebar-tab-mounts-on-open/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-mounts-its-content-when-first-opened
+ * @spec openspec/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-mounts-its-content-when-first-opened
  */
 
 import { mount } from '@vue/test-utils'

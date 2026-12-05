@@ -7,7 +7,7 @@
  * the shown value (enum label, formatter) and its tone the raw value's entry
  * in `variantMap`. Without the key the value stays text.
  *
- * @spec openspec/changes/data-widget-value-pill/specs/object-data-widget/spec.md#requirement-a-field-can-show-its-value-as-a-pill
+ * @spec openspec/specs/object-data-widget/spec.md#requirement-a-field-can-show-its-value-as-a-pill
  */
 
 import { mount } from '@vue/test-utils'

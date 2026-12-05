@@ -4,7 +4,7 @@
  *
  * CnTreeView `reorderable`: rows move among their siblings by drag or by button.
  *
- * @spec openspec/changes/tree-view-reorder/specs/tree-view-reorder/spec.md
+ * @spec openspec/specs/tree-view-reorder/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

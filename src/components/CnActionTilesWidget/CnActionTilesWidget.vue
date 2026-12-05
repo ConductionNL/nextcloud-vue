@@ -40,7 +40,7 @@ import { evaluateWorkspaceCondition, isWorkspaceCondition } from '../../utils/vi
  * has the `headerActions` shape and its `@workspace.<key>` / `@objectId` /
  * `@object.<field>` tokens are resolved at click time.
  *
- * @spec openspec/changes/dashboard-action-tiles/specs/dashboard-action-tiles/spec.md#requirement-a-dashboard-can-draw-a-row-of-action-tiles
+ * @spec openspec/specs/dashboard-action-tiles/spec.md#requirement-a-dashboard-can-draw-a-row-of-action-tiles
  */
 export default {
 	name: 'CnActionTilesWidget',
@@ -83,7 +83,7 @@ export default {
 		 * holding, its action resolved, and disabled while a required token is open.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/dashboard-action-tiles/specs/dashboard-action-tiles/spec.md#requirement-a-dashboard-can-draw-a-row-of-action-tiles
+		 * @spec openspec/specs/dashboard-action-tiles/spec.md#requirement-a-dashboard-can-draw-a-row-of-action-tiles
 		 */
 		shownTiles() {
 			const tiles = Array.isArray(this.content?.tiles) ? this.content.tiles : []
@@ -111,7 +111,7 @@ export default {
 		 *
 		 * @param {object} tile A shown tile.
 		 * @return {unknown}
-		 * @spec openspec/changes/dashboard-action-tiles/specs/dashboard-action-tiles/spec.md#requirement-a-dashboard-can-draw-a-row-of-action-tiles
+		 * @spec openspec/specs/dashboard-action-tiles/spec.md#requirement-a-dashboard-can-draw-a-row-of-action-tiles
 		 */
 		run(tile) {
 			if (tile.disabled) {

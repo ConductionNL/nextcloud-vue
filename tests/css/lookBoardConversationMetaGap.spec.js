@@ -6,7 +6,7 @@
  * the bubble keeps 6px between it and the text (DqZaakContact). Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-conversation-bubble-meta-gap/specs/board-conversation-bubble-meta-gap/spec.md
+ * @spec openspec/specs/board-conversation-bubble-meta-gap/spec.md
  */
 const fs = require('fs')
 const path = require('path')

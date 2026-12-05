@@ -97,7 +97,7 @@ describe('CnConnectionsPanel', () => {
 /**
  * The board look the panel draws (PqIntegrations), read from its stylesheet.
  *
- * @spec openspec/changes/connections-panel-board-look/specs/connections-panel/spec.md#requirement-the-connections-panel-draws-the-boards-cards
+ * @spec openspec/specs/connections-panel/spec.md#requirement-the-connections-panel-draws-the-boards-cards
  */
 describe('CnConnectionsPanel board look', () => {
 	const sfc = fs.readFileSync(path.join(__dirname, '../../src/components/CnConnectionsPanel/CnConnectionsPanel.vue'), 'utf8')

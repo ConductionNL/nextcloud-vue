@@ -55,7 +55,7 @@ export function isBatchableFilter(filter) {
  *
  * @param {object} result One entry of the batch answer's `results`.
  * @return {number|symbol|undefined} The figure.
- * @spec openspec/changes/withheld-count-settles-the-tile/specs/stat-widget/spec.md#requirement-a-count-the-batch-withholds-is-not-asked-again
+ * @spec openspec/specs/stat-widget/spec.md#requirement-a-count-the-batch-withholds-is-not-asked-again
  */
 function figureOf(result) {
 	if (result && typeof result.count === 'number') {
@@ -69,7 +69,7 @@ function figureOf(result) {
  *
  * @param {Array<{entry: object, resolve: Function, reject: Function}>} batch The collected counts.
  * @return {Promise<void>}
- * @spec openspec/changes/withheld-count-settles-the-tile/specs/stat-widget/spec.md#requirement-a-count-the-batch-withholds-is-not-asked-again
+ * @spec openspec/specs/stat-widget/spec.md#requirement-a-count-the-batch-withholds-is-not-asked-again
  */
 async function flush(batch) {
 	if (batch.length < 2) {
@@ -127,7 +127,7 @@ async function flush(batch) {
  * @param {string|number} schema The schema (slug or id).
  * @param {object} filter The resolved filter map (see `isBatchableFilter`).
  * @return {Promise<number|undefined>} The count, or undefined when the caller must read it itself; rejects when the endpoint withholds it.
- * @spec openspec/changes/withheld-count-settles-the-tile/specs/stat-widget/spec.md#requirement-a-count-the-batch-withholds-is-not-asked-again
+ * @spec openspec/specs/stat-widget/spec.md#requirement-a-count-the-batch-withholds-is-not-asked-again
  */
 export function batchedListCount(register, schema, filter) {
 	if (!register || !schema || !isBatchableFilter(filter)) {

@@ -6,7 +6,7 @@
  * the overflow tabs are listed at the top of the Actions menu beside it, and
  * an opened overflow tab joins the strip just before the last tab.
  *
- * @spec openspec/changes/board-tabs-overflow-in-actions/specs/board-tabs-overflow-in-actions/spec.md
+ * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

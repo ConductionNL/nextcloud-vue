@@ -5,7 +5,7 @@
  * The manage timeline can show who read the record behind a footer switch,
  * off by default (board DqZaakHistorie, "Ook wie de zaak las").
  *
- * @spec openspec/changes/timeline-reads-toggle/specs/timeline/spec.md
+ * @spec openspec/specs/timeline/spec.md
  */
 
 jest.mock('@nextcloud/axios', () => ({

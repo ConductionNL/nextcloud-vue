@@ -5,7 +5,7 @@
  * `{n|words:...}` in a template: a small number as a word, the words in the
  * template (board DqTender "Twee van de drie beoordelaars hebben hun scores ingevuld").
  *
- * @spec openspec/changes/template-number-words/specs/record-widgets/spec.md#requirement-a-template-can-write-a-small-number-as-a-word
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-template-can-write-a-small-number-as-a-word
  */
 import { fillTemplate } from '../../src/utils/fillTemplate.js'
 

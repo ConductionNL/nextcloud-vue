@@ -54,7 +54,7 @@ const PANEL_MENU_ITEMS = [
  * lens and search narrows further. The list writes nothing to the address;
  * the address belongs to the detail page (PqEvenement's Aanmeldingen tab).
  *
- * @spec openspec/changes/index-list-widget/specs/index-list-widget/spec.md
+ * @spec openspec/specs/index-list-widget/spec.md
  */
 export default {
 	name: 'CnIndexListWidget',
@@ -91,7 +91,7 @@ export default {
 		 * With `content.rowRoute` a row opens its own page: the row links there
 		 * and a click on it goes there.
 		 *
-		 * @spec openspec/changes/notice-list-in-a-tab/specs/index-list-widget/spec.md#requirement-a-list-in-a-detail-page-opens-its-rows-on-their-page
+		 * @spec openspec/specs/index-list-widget/spec.md#requirement-a-list-in-a-detail-page-opens-its-rows-on-their-page
 		 * @return {object} The props, empty without a row route.
 		 */
 		rowRouteProps() {
@@ -105,7 +105,7 @@ export default {
 		 * The page a row opens on (`content.rowRoute`, a route name taking the
 		 * row's `id`), or '' when rows open nowhere.
 		 *
-		 * @spec openspec/changes/notice-list-in-a-tab/specs/index-list-widget/spec.md#requirement-a-list-in-a-detail-page-opens-its-rows-on-their-page
+		 * @spec openspec/specs/index-list-widget/spec.md#requirement-a-list-in-a-detail-page-opens-its-rows-on-their-page
 		 * @return {string} The route name.
 		 */
 		rowRoute() {
@@ -117,7 +117,7 @@ export default {
 		 * In a tab panel the list draws no Actions menu: its entries stand in
 		 * the tab strip's menu, beside the tabs (PtMededelingenActies).
 		 *
-		 * @spec openspec/changes/notice-list-in-a-tab/specs/index-list-widget/spec.md#requirement-a-list-in-a-tab-hands-its-actions-menu-to-the-tab-strip
+		 * @spec openspec/specs/index-list-widget/spec.md#requirement-a-list-in-a-tab-hands-its-actions-menu-to-the-tab-strip
 		 * @return {object} The props, empty outside a tab panel.
 		 */
 		panelMenuProps() {
@@ -174,7 +174,7 @@ export default {
 	/**
 	 * Keep the tab strip's menu in step with this list's entries.
 	 *
-	 * @spec openspec/changes/notice-list-in-a-tab/specs/index-list-widget/spec.md#requirement-a-list-in-a-tab-hands-its-actions-menu-to-the-tab-strip
+	 * @spec openspec/specs/index-list-widget/spec.md#requirement-a-list-in-a-tab-hands-its-actions-menu-to-the-tab-strip
 	 */
 	mounted() {
 		if (this.panelActionSink) {
@@ -185,7 +185,7 @@ export default {
 	/**
 	 * Take this list's entries back out of the tab strip's menu.
 	 *
-	 * @spec openspec/changes/notice-list-in-a-tab/specs/index-list-widget/spec.md#requirement-a-list-in-a-tab-hands-its-actions-menu-to-the-tab-strip
+	 * @spec openspec/specs/index-list-widget/spec.md#requirement-a-list-in-a-tab-hands-its-actions-menu-to-the-tab-strip
 	 */
 	beforeUnmount() {
 		if (this.panelActionSink) {
@@ -197,7 +197,7 @@ export default {
 		/**
 		 * The location a row opens: `content.rowRoute` with the row's id.
 		 *
-		 * @spec openspec/changes/notice-list-in-a-tab/specs/index-list-widget/spec.md#requirement-a-list-in-a-detail-page-opens-its-rows-on-their-page
+		 * @spec openspec/specs/index-list-widget/spec.md#requirement-a-list-in-a-detail-page-opens-its-rows-on-their-page
 		 * @param {object} row The row.
 		 * @return {object|null} The router location, null for a row without an id.
 		 */
@@ -210,7 +210,7 @@ export default {
 		/**
 		 * Open a clicked row on its page, in a new tab for a modified click.
 		 *
-		 * @spec openspec/changes/notice-list-in-a-tab/specs/index-list-widget/spec.md#requirement-a-list-in-a-detail-page-opens-its-rows-on-their-page
+		 * @spec openspec/specs/index-list-widget/spec.md#requirement-a-list-in-a-detail-page-opens-its-rows-on-their-page
 		 * @param {object} row The row.
 		 * @param {Event} [event] The click.
 		 */
@@ -223,7 +223,7 @@ export default {
 		/**
 		 * Publish the list's menu entries to the tab strip, now and when they change.
 		 *
-		 * @spec openspec/changes/notice-list-in-a-tab/specs/index-list-widget/spec.md#requirement-a-list-in-a-tab-hands-its-actions-menu-to-the-tab-strip
+		 * @spec openspec/specs/index-list-widget/spec.md#requirement-a-list-in-a-tab-hands-its-actions-menu-to-the-tab-strip
 		 */
 		watchPanelMenu() {
 			this.$watch(() => this.panelMenuItems(), (items) => this.panelActionSink.set(items), { immediate: true })
@@ -234,7 +234,7 @@ export default {
 		 * Copy selected and Delete selected, less those the list turns off. Each
 		 * runs on the list, so its dialogs and selection stay the list's own.
 		 *
-		 * @spec openspec/changes/notice-list-in-a-tab/specs/index-list-widget/spec.md#requirement-a-list-in-a-tab-hands-its-actions-menu-to-the-tab-strip
+		 * @spec openspec/specs/index-list-widget/spec.md#requirement-a-list-in-a-tab-hands-its-actions-menu-to-the-tab-strip
 		 * @return {Array<{key: string, label: string, icon: string, disabled: boolean, run: () => void}>}
 		 */
 		panelMenuItems() {

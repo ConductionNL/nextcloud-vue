@@ -8,7 +8,7 @@
 // WHY PLAYWRIGHT: "one line, in this order" is layout, which only a browser
 // computes.
 //
-// @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md
+// @spec openspec/specs/page-header/spec.md
 
 import { expect, test } from '@playwright/test'
 

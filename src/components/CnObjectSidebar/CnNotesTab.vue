@@ -325,7 +325,7 @@ export default {
 		 * "Notities") and closes it again once the note is saved. A reply or
 		 * an edit opens it either way.
 		 *
-		 * @spec openspec/changes/notes-tab-composer-button/specs/notes-tab-composer-button/spec.md#requirement-the-notes-tab-can-keep-its-composer-behind-a-button
+		 * @spec openspec/specs/notes-tab-composer-button/spec.md#requirement-the-notes-tab-can-keep-its-composer-behind-a-button
 		 */
 		composer: {
 			type: String,
@@ -339,7 +339,7 @@ export default {
 		 * author's initials, the text bold as the first line and
 		 * "author · time" under it (DqZaakEmail "Notities"). The actions stay.
 		 *
-		 * @spec openspec/changes/notes-tab-authored-rows/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
+		 * @spec openspec/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
 		 */
 		noteRows: {
 			type: String,
@@ -857,7 +857,7 @@ export default {
 		 *
 		 * @param {object} note The note.
 		 * @return {string} The time, or '' when the note has none.
-		 * @spec openspec/changes/notes-tab-authored-rows/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
+		 * @spec openspec/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
 		 */
 		authoredTime(note) {
 			const value = noteCreatedAt(note)

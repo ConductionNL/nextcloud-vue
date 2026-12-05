@@ -7,7 +7,7 @@
  * board shows only "Instellingen" and "Hulp en uitleg". Without the key the
  * footer is today's: help, every footer entry, then the foldout.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
  */
 import { mount } from '@vue/test-utils'
 import CnAppNav from '../../src/components/CnAppNav/CnAppNav.vue'

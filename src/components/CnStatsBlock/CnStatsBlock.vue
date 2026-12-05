@@ -165,7 +165,7 @@ export default {
 		/**
 		 * The look the app is drawn in, provided by CnAppRoot.
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile
 		 */
 		cnLook: { default: 'nextcloud' },
 		/**
@@ -283,7 +283,7 @@ export default {
 		 * "stacked"`: no icon circle, a 14px muted title, the number at
 		 * 34px/700 in the text colour. Empty (the default) keeps the KPI card.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stats-block-can-take-the-stacked-board-look
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stats-block-can-take-the-stacked-board-look
 		 */
 		layout: {
 			type: String,
@@ -419,7 +419,7 @@ export default {
 		/**
 		 * Whether the block takes the stacked board look (`layout`).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stats-block-can-take-the-stacked-board-look
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stats-block-can-take-the-stacked-board-look
 		 * @return {boolean}
 		 */
 		isStacked() {

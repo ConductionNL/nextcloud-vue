@@ -6,7 +6,7 @@
  * PqWachtrij draws "Oudste eerst. Een ticket verlaat de wachtrij zodra iemand
  * het in behandeling neemt." with no count and no "1 Volgende".
  *
- * @spec openspec/changes/index-footer-note-on-one-page/specs/index-list-board-look/spec.md#requirement-a-board-list-on-one-page-can-end-in-its-note-alone
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-board-list-on-one-page-can-end-in-its-note-alone
  */
 import { mount } from '@vue/test-utils'
 import CnPagination from '../../src/components/CnPagination/CnPagination.vue'

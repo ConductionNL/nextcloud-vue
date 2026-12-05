@@ -7,7 +7,7 @@
  * on or off (`{ field: "caseType.overviewCards", op: "contains", value:
  * "tender-lots" }`).
  *
- * @spec openspec/changes/visible-when-contains/specs/visible-when/spec.md#requirement-a-condition-can-ask-whether-a-list-holds-a-value
+ * @spec openspec/specs/visible-when/spec.md#requirement-a-condition-can-ask-whether-a-list-holds-a-value
  */
 import { compareVisibleWhen, evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../src/utils/visibleWhen.js'
 

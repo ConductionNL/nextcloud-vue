@@ -6,7 +6,7 @@
  * configured register and schema, and the form stores its reference in the
  * configured format, in the form's one Save.
  *
- * @spec openspec/changes/screens-settings-form-reference/specs/settings-form/spec.md#requirement-a-settings-form-field-can-pick-an-object
+ * @spec openspec/specs/settings-form/spec.md#requirement-a-settings-form-field-can-pick-an-object
  */
 var mockGet = jest.fn()
 var mockPatch = jest.fn()

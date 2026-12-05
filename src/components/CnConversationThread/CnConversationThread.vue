@@ -377,7 +377,7 @@ export default {
 		 * The messages, with author, side, time and initials resolved.
 		 *
 		 * @return {Array<{key: string, author: string, initials: string, side: string, text: string, timeLabel: string, datetime: string, channel: string, directionLabel: string, directionWord: string, note: string}>} The rows.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-conversation-thread
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-conversation-thread
 		 */
 		rows() {
 			return (Array.isArray(this.messages) ? this.messages : [])
@@ -439,7 +439,7 @@ export default {
 		 * Whether the reply option renders: it has a label and a key.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/conversation-reply-option/specs/conversation-source/spec.md#requirement-a-reply-can-carry-a-hint-and-an-option
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-reply-can-carry-a-hint-and-an-option
 		 */
 		optionShown() {
 			const option = this.replyOption
@@ -450,7 +450,7 @@ export default {
 		 * What travels with the reply besides its text.
 		 *
 		 * @return {object} `{ [key]: state }`, or {} without an option.
-		 * @spec openspec/changes/conversation-reply-option/specs/conversation-source/spec.md#requirement-a-reply-can-carry-a-hint-and-an-option
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-reply-can-carry-a-hint-and-an-option
 		 */
 		replyExtras() {
 			return this.optionShown ? { [this.replyOption.key]: this.optionOn === true } : {}
@@ -461,7 +461,7 @@ export default {
 		 * ("Alles"), then the library's.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/conversation-all-chip-host-word/specs/conversation-source/spec.md#requirement-the-all-chip-reads-the-hosts-word
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-the-all-chip-reads-the-hosts-word
 		 */
 		allLabel() {
 			const host = typeof this.cnTranslate === 'function' ? this.cnTranslate('All') : 'All'
@@ -486,7 +486,7 @@ export default {
 		 * Whether there is something to send and nothing in flight.
 		 *
 		 * @return {boolean} True when Send is enabled.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-conversation-thread
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-conversation-thread
 		 */
 		canSend() {
 			return !this.sending && this.draft.trim() !== ''
@@ -496,7 +496,7 @@ export default {
 		 * Accessible name for a thread without a title.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-conversation-thread
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-conversation-thread
 		 */
 		fallbackLabel() {
 			return t('nextcloud-vue', 'Conversation')
@@ -534,7 +534,7 @@ export default {
 		 *
 		 * @param {string} name The author.
 		 * @return {string} The initials, upper case.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-conversation-thread
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-conversation-thread
 		 */
 		initialsOf(name) {
 			const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
@@ -551,7 +551,7 @@ export default {
 		 *
 		 * @param {unknown} value An ISO date, a Date, or text to show as is.
 		 * @return {{label: string, datetime: string}} The visible label and the machine value.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-conversation-thread
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-conversation-thread
 		 */
 		formatTime(value) {
 			if (value === null || value === undefined || value === '') {
@@ -574,7 +574,7 @@ export default {
 		 * a refused reply is still there to try again.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-conversation-thread
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-conversation-thread
 		 */
 		async onSend() {
 			if (!this.canSend) {

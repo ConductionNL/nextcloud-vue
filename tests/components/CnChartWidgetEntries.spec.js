@@ -7,7 +7,7 @@
  * draws one category per key (board DqRapportages "Contact volume per
  * channel").
  *
- * @spec openspec/changes/reports-page-widgets-section/specs/reports-page/spec.md#requirement-a-chart-reads-an-object-of-label-value-pairs
+ * @spec openspec/specs/reports-page/spec.md#requirement-a-chart-reads-an-object-of-label-value-pairs
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

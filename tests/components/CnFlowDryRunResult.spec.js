@@ -6,7 +6,7 @@
  * it did or would do, the fields it would change and the messages it would
  * send, and that nothing was changed or sent.
  *
- * @spec openspec/changes/flow-test-with-a-record/specs/flow-test-with-a-record/spec.md#requirement-the-result-shows-each-step-beside-the-canvas
+ * @spec openspec/specs/flow-test-with-a-record/spec.md#requirement-the-result-shows-each-step-beside-the-canvas
  */
 const { mount } = require('@vue/test-utils')
 const CnFlowDryRunResult = require('../../src/components/CnFlowDetail/CnFlowDryRunResult.vue').default

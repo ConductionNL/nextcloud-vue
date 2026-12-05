@@ -9,7 +9,7 @@
  * `chips: false` (CnIndexPage `savedViewChips: false`) the toolbar keeps only
  * Save view.
  *
- * @spec openspec/changes/saved-view-chips-switch/specs/saved-views/spec.md#requirement-an-index-page-can-leave-the-saved-view-chips-out-of-the-toolbar
+ * @spec openspec/specs/saved-views/spec.md#requirement-an-index-page-can-leave-the-saved-view-chips-out-of-the-toolbar
  */
 
 jest.mock('@nextcloud/l10n', () => ({

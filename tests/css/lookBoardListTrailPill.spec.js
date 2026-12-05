@@ -7,7 +7,7 @@
  * in a trailing cell keeps to the cell's width and ends in an ellipsis. jsdom
  * draws no layout, so the rules are read as text.
  *
- * @spec openspec/changes/board-list-trail-pill-ellipsis/specs/board-list-trail-pill-ellipsis/spec.md#requirement-a-pill-in-a-list-rows-trailing-cell-stays-inside-the-cell
+ * @spec openspec/specs/board-list-trail-pill-ellipsis/spec.md#requirement-a-pill-in-a-list-rows-trailing-cell-stays-inside-the-cell
  */
 const fs = require('fs')
 const path = require('path')

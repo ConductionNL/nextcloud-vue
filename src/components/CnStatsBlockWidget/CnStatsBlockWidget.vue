@@ -278,7 +278,7 @@ export default {
 		 * Used instead of `dataSource` / `entries`.
 		 *
 		 * @type {Array<object>}
-		 * @spec openspec/changes/screens-stats-block-grid/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
+		 * @spec openspec/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
 		 */
 		stats: {
 			type: Array,
@@ -288,7 +288,7 @@ export default {
 		/**
 		 * Columns of the grid layout (1 to 4, default 2).
 		 *
-		 * @spec openspec/changes/screens-stats-block-grid/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
+		 * @spec openspec/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
 		 */
 		columns: {
 			type: Number,
@@ -303,7 +303,7 @@ export default {
 		 * (board PqMijnWerk "Je week tot nu toe").
 		 *
 		 * @type {'box'|null}
-		 * @spec openspec/changes/screens-stats-block-tile-box/specs/stats-block-grid/spec.md#requirement-a-stats-block-grid-can-box-its-tiles
+		 * @spec openspec/specs/stats-block-grid/spec.md#requirement-a-stats-block-grid-can-box-its-tiles
 		 */
 		tiles: {
 			type: String,
@@ -373,7 +373,7 @@ export default {
 		 * label a link when the entry has a `route`. Empty (the default) keeps
 		 * the KPI card.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stats-block-can-take-the-stacked-board-look
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stats-block-can-take-the-stacked-board-look
 		 */
 		layout: {
 			type: String,
@@ -474,7 +474,7 @@ export default {
 		 * (`layout: "grid"` with at least one stat).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/screens-stats-block-grid/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
+		 * @spec openspec/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
 		 */
 		isGrid() {
 			return this.layout === 'grid' && Array.isArray(this.stats) && this.stats.length > 0
@@ -484,7 +484,7 @@ export default {
 		 * The grid's column count, clamped to 1-4.
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/screens-stats-block-grid/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
+		 * @spec openspec/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
 		 */
 		gridColumns() {
 			const n = Math.floor(Number(this.columns))
@@ -581,7 +581,7 @@ export default {
 		 * the plain count.
 		 *
 		 * @return {string|null}
-		 * @spec openspec/changes/stat-currency-from-object/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
 		 */
 		formattedSingle() {
 			const fmt = normalizeMetricFormat({ format: this.format })
@@ -609,7 +609,7 @@ export default {
 		 * whose resolved count is 0 omitted.
 		 *
 		 * @return {Array<{entry: object, key: string, count: number, loading: boolean, formatted: (string|null)}>}
-		 * @spec openspec/changes/stat-currency-from-object/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
 		 */
 		entryViews() {
 			return (this.entries || [])
@@ -684,7 +684,7 @@ export default {
 		 * source, or every entry's count; null until a count is known.
 		 *
 		 * @return {{count: number}|{counts: Array<number|null>}|null}
-		 * @spec openspec/changes/widget-data-event/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
+		 * @spec openspec/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
 		 */
 		widgetData() {
 			if (this.hasEntries) {
@@ -868,7 +868,7 @@ export default {
 		 *
 		 * @param {{endpointSource: object, valueField?: string}} entry The entry.
 		 * @return {Promise<number|null>} The value, or null.
-		 * @spec openspec/changes/stats-block-entry-endpoint/specs/stats-block/spec.md#requirement-a-stats-block-entry-can-read-its-value-from-an-endpoint
+		 * @spec openspec/specs/stats-block/spec.md#requirement-a-stats-block-entry-can-read-its-value-from-an-endpoint
 		 */
 		async fetchEntryEndpoint(entry) {
 			const request = resolveEndpointRequest(entry.endpointSource, this.tokenCtx)

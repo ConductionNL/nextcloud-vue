@@ -404,7 +404,7 @@ export default {
 		 * the property's `x-options-from`) renders a select over them.
 		 *
 		 * @return {Record<string, {optionsFrom: object, widget: string, selectMultiple: boolean}>}
-		 * @spec openspec/changes/form-field-options-from/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
 		 */
 		propertyOverrides() {
 			const out = {}

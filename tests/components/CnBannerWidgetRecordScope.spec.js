@@ -5,7 +5,7 @@
  * On a record's page a banner's `visibleWhen.source` is scoped to that record
  * (`@objectId`), and a count condition keeps the first row as the subject.
  *
- * @spec openspec/changes/notice-scoped-to-the-record/specs/notice-scoped-to-the-record/spec.md#requirement-a-banners-source-may-be-scoped-to-the-pages-record
+ * @spec openspec/specs/notice-scoped-to-the-record/spec.md#requirement-a-banners-source-may-be-scoped-to-the-pages-record
  */
 
 import { mount } from '@vue/test-utils'

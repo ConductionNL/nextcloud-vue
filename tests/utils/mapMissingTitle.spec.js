@@ -7,7 +7,7 @@
  * DqZakenKaart "8 zaken zonder adres". Without it the card keeps the
  * library's "8 without an address".
  *
- * @spec openspec/changes/map-missing-title-names-the-rows/specs/map-missing-title-names-the-rows/spec.md
+ * @spec openspec/specs/map-missing-title-names-the-rows/spec.md
  */
 import { mapMissingTitleText } from '../../src/utils/mapList.js'
 

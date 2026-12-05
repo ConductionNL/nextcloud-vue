@@ -6,7 +6,7 @@
  * the view switch starts row 2. jsdom draws no layout, so the rules are read
  * from the stylesheet text.
  *
- * @spec openspec/changes/board-toolbar-save-stays-on-row-one/specs/board-toolbar-save-stays-on-row-one/spec.md#requirement-save-view-stays-on-row-1-beside-the-chips
+ * @spec openspec/specs/board-toolbar-save-stays-on-row-one/spec.md#requirement-save-view-stays-on-row-1-beside-the-chips
  */
 const fs = require('fs')
 const path = require('path')

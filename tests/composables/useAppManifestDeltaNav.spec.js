@@ -13,8 +13,8 @@
  * dropped, so validation threw, a silent catch kept the bundled manifest, and
  * the nav showed the static caption only.
  *
- * @spec openspec/changes/manifest-validator-self-contained/specs/manifest-validator-self-contained/spec.md#requirement-a-backend-manifest-delta-reaches-the-navigation
- * @spec openspec/changes/manifest-validator-self-contained/specs/manifest-validator-self-contained/spec.md#requirement-the-compiled-validator-needs-no-runtime-module
+ * @spec openspec/specs/manifest-validator-self-contained/spec.md#requirement-a-backend-manifest-delta-reaches-the-navigation
+ * @spec openspec/specs/manifest-validator-self-contained/spec.md#requirement-the-compiled-validator-needs-no-runtime-module
  */
 
 import { mount } from '@vue/test-utils'

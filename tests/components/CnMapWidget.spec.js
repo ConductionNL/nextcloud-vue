@@ -762,7 +762,7 @@ describe('CnMapWidget — controls', () => {
 })
 
 /**
- * @spec openspec/changes/board-map-controls/specs/board-map-controls/spec.md#requirement-the-board-map-draws-its-buttons-as-one-column-in-the-top-right
+ * @spec openspec/specs/board-map-controls/spec.md#requirement-the-board-map-draws-its-buttons-as-one-column-in-the-top-right
  */
 describe('CnMapWidget — board look controls (DqZakenKaart)', () => {
 	const controlBarOf = (L) => (L.__lastMap.current._controls || []).find((c) => c._container && c._container.className.includes('cn-map-widget__controls'))

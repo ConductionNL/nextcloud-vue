@@ -6,7 +6,7 @@
  * OpenRegister's `/api/record-templates`), leaving out and naming the values
  * that no longer fit (openregister records-saved-templates 2.3).
  *
- * @spec openspec/changes/form-start-from-template/specs/form-dialog/spec.md
+ * @spec openspec/specs/form-dialog/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: (p) => p }))

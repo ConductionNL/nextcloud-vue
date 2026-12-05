@@ -6,7 +6,7 @@
  * (`placement: "title"`): DqDashboard draws "Alles bekijken" under
  * "Vastgelopen zaken", "Zaken die u volgt" and "Recent geopend".
  *
- * @spec openspec/changes/header-link-under-title/specs/header-link-under-title/spec.md
+ * @spec openspec/specs/header-link-under-title/spec.md
  */
 import { mount } from '@vue/test-utils'
 

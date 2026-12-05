@@ -7,7 +7,7 @@
  * DqFilterInMenu "Beheer Termijn deze week"). jsdom draws no layout, so the
  * rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-open-manage-toggle-clear/specs/board-open-manage-toggle-clear/spec.md
+ * @spec openspec/specs/board-open-manage-toggle-clear/spec.md
  */
 const fs = require('fs')
 const path = require('path')

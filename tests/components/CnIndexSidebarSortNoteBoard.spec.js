@@ -6,7 +6,7 @@
  * termijn, oplopend. De sortering bewaart u mee in een weergave." The
  * Nextcloud look keeps "Current order: Deadline, ascending".
  *
- * @spec openspec/changes/board-sort-note-reads-as-board/specs/index-sidebar/spec.md#requirement-the-board-look-writes-the-current-order-as-the-board-does
+ * @spec openspec/specs/index-sidebar/spec.md#requirement-the-board-look-writes-the-current-order-as-the-board-does
  */
 
 import { mount } from '@vue/test-utils'

@@ -423,7 +423,7 @@ export default {
 		 * A muted line under the title, such as the period a chart covers.
 		 * Run through the host translate function. Empty draws none.
 		 *
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-dashboard-widget-card-can-carry-a-line-under-its-title
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-dashboard-widget-card-can-carry-a-line-under-its-title
 		 */
 		subtitle: {
 			type: String,
@@ -583,7 +583,7 @@ export default {
 		 * board look (a 15px muted heading), for a card in a page's right
 		 * column. Manifest: `titleTone` on the widget definition.
 		 *
-		 * @spec openspec/changes/widget-side-title-tone/specs/widget-side-title-tone/spec.md#requirement-a-widget-can-be-titled-as-a-side-card
+		 * @spec openspec/specs/widget-side-title-tone/spec.md#requirement-a-widget-can-be-titled-as-a-side-card
 		 */
 		titleTone: {
 			type: String,
@@ -595,7 +595,7 @@ export default {
 		 * from a host that draws several cards and cannot provide them per
 		 * card (CnDashboardPage). A detail host's provided list wins.
 		 *
-		 * @spec openspec/changes/dashboard-widget-header-actions/specs/dashboard-widget-header-actions/spec.md#requirement-a-dashboard-card-draws-its-widgets-header-actions
+		 * @spec openspec/specs/dashboard-widget-header-actions/spec.md#requirement-a-dashboard-card-draws-its-widgets-header-actions
 		 */
 		headerActions: {
 			type: Array,
@@ -911,7 +911,7 @@ export default {
 		 * (widget definition `collapsible: true`). The host owns the state:
 		 * it passes `collapsed` and hears `toggle-collapse`.
 		 *
-		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
 		 * @type {boolean}
 		 */
 		collapsible: {
@@ -923,7 +923,7 @@ export default {
 		 * Whether a `collapsible` card is folded: only its header shows.
 		 * Ignored without `collapsible`.
 		 *
-		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
 		 * @type {boolean}
 		 */
 		collapsed: {
@@ -986,7 +986,7 @@ export default {
 		 * The provided header actions, unwrapped.
 		 *
 		 * @return {Array<object>} The buttons, or none.
-		 * @spec openspec/changes/widget-header-actions/specs/widget-header-actions/spec.md#requirement-the-card-that-titles-a-widget-draws-its-header-actions
+		 * @spec openspec/specs/widget-header-actions/spec.md#requirement-the-card-that-titles-a-widget-draws-its-header-actions
 		 */
 		/**
 		 * The notices this card draws: its own, then the detail host's.
@@ -1107,7 +1107,7 @@ export default {
 		 * The eyebrow through the host translate, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/widget-title-eyebrow/specs/dashboard-page/spec.md#requirement-a-widget-card-can-carry-a-line-above-its-title
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-card-can-carry-a-line-above-its-title
 		 */
 		resolvedEyebrow() {
 			return this.eyebrow ? this.effectiveTranslate(this.eyebrow) : ''
@@ -1127,7 +1127,7 @@ export default {
 		 * rather than among the header's actions.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/header-link-under-title/specs/header-link-under-title/spec.md#requirement-a-header-link-can-sit-under-the-title
+		 * @spec openspec/specs/header-link-under-title/spec.md#requirement-a-header-link-can-sit-under-the-title
 		 */
 		headerLinkUnderTitle() {
 			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'title'
@@ -1138,7 +1138,7 @@ export default {
 		 * (`placement: "footer"`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 * @spec openspec/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
 		 */
 		headerLinkInFooter() {
 			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'footer'
@@ -1149,7 +1149,7 @@ export default {
 		 * link without a placement elsewhere.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 * @spec openspec/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
 		 */
 		headerLinkInActions() {
 			return Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle && !this.headerLinkInFooter
@@ -1193,7 +1193,7 @@ export default {
 		/**
 		 * Whether the card is folded to its header right now.
 		 *
-		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
 		 * @return {boolean}
 		 */
 		isCollapsed() {
@@ -1470,7 +1470,7 @@ export default {
 		/**
 		 * The chevron was clicked: tell the host the state it asks for.
 		 *
-		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
 		 * @return {void}
 		 */
 		onToggleCollapse() {

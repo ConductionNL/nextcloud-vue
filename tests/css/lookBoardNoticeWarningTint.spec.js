@@ -8,7 +8,7 @@
  * `--color-warning-light`, so the old chain always fell to its own #fdf1d6.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-notice-warning-tint/specs/board-notice-warning-tint/spec.md
+ * @spec openspec/specs/board-notice-warning-tint/spec.md
  */
 const fs = require('fs')
 const path = require('path')

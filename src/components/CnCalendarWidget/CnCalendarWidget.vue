@@ -286,7 +286,7 @@ export default {
 		/**
 		 * Whether the "Calendar" sub-heading renders (`content.showTitle`).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-agenda-placement-can-drop-the-calendar-chrome
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-agenda-placement-can-drop-the-calendar-chrome
 		 * @return {boolean}
 		 */
 		showsTitle() {
@@ -297,7 +297,7 @@ export default {
 		 * Whether the Month / Week / Agenda buttons render
 		 * (`content.showViewModes`).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-agenda-placement-can-drop-the-calendar-chrome
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-agenda-placement-can-drop-the-calendar-chrome
 		 * @return {boolean}
 		 */
 		showsViewModes() {

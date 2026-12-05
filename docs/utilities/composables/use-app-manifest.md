@@ -216,7 +216,7 @@ The lib never directly queries a register or schema. ADR-022 (apps consume OR ab
 
 ### What is NOT supported
 
-A `dynamicSource: \{ register, schema, labelField, routeTemplate \}` field on `menu[]` items — the rejected "Option B" design — is **not** part of the schema. The runtime FE validator is intentionally narrow and does not enforce `additionalProperties: false`, so a misconfigured backend response carrying such a field passes through silently at runtime. The build-time `npm run check:manifest` step (using Ajv against the canonical schema) is the canonical gate that rejects unknown fields. See `openspec/changes/manifest-dynamic-menu/design.md` for the trade-off analysis.
+A `dynamicSource: \{ register, schema, labelField, routeTemplate \}` field on `menu[]` items — the rejected "Option B" design — is **not** part of the schema. The runtime FE validator is intentionally narrow and does not enforce `additionalProperties: false`, so a misconfigured backend response carrying such a field passes through silently at runtime. The build-time `npm run check:manifest` step (using Ajv against the canonical schema) is the canonical gate that rejects unknown fields. See `openspec/changes/archive/2026-12-05-manifest-dynamic-menu/design.md` for the trade-off analysis.
 
 ## Notes
 

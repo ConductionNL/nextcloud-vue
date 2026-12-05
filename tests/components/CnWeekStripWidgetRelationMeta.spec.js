@@ -5,7 +5,7 @@
  * CnWeekStripWidget: the source can extend a relation, and a meta field can
  * name alternatives, so an item reads "2026-4837 · Woo" from its case type.
  *
- * @spec openspec/changes/week-strip-meta-through-relation/specs/week-strip-meta-through-relation/spec.md#requirement-a-week-strip-item-can-name-a-field-of-a-related-record
+ * @spec openspec/specs/week-strip-meta-through-relation/spec.md#requirement-a-week-strip-item-can-name-a-field-of-a-related-record
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

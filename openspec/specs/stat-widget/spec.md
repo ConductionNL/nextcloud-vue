@@ -1,0 +1,155 @@
+# stat-widget Specification
+
+## Purpose
+
+The line under a KPI number can count something else than the number does.
+
+## Requirements
+
+### Requirement: A stat tile's caption can carry its own count
+
+When `content.captionSource` is set, the stat tile SHALL read that count, fill `{count}` in the caption with it and
+test `captionVariantWhen` against it. While the count is zero the caption SHALL be left out, or read
+`captionSource.zeroText` when set. When the count cannot be read the caption SHALL be left out and the tile's value
+SHALL still show. A tile without `captionSource` SHALL render as before.
+
+#### Scenario: Requests that wait too long
+
+- **GIVEN** a tile counting 3 pending requests, with caption "{count} wacht al lang" and a `captionSource` whose filter matches 1
+- **WHEN** the tile renders
+- **THEN** it shows 3, and under it "1 wacht al lang" in the colour of the matching `captionVariantWhen` rule
+
+#### Scenario: Nothing waits
+
+- **GIVEN** the caption's count is 0 and `zeroText` is "Niemand wacht lang"
+- **WHEN** the tile renders
+- **THEN** the caption reads "Niemand wacht lang" without the rule's colour
+
+### Requirement: A caption count is written in the reader's locale
+
+The `{count}` token of a stat caption with its own count (`content.captionSource`) SHALL be formatted with the reader's locale.
+
+#### Scenario: A Dutch reader sees grouped thousands
+- **GIVEN** a stat tile with `caption: "{count} messages"` and a `captionSource` that reads 3912
+- **WHEN** the reader's locale is nl-NL
+- **THEN** the caption SHALL read "3.912 messages"
+
+@e2e exclude A formatting rule; the unit test mounts the tile with the locale mocked.
+
+### Requirement: A stat caption token can carry a format
+
+A stat tile's caption token SHALL accept a template format (`{path|format}` or `{path|format:arg}`) and SHALL fill it from the endpoint payload as a template token is filled. A token without a format SHALL keep its current behaviour.
+
+#### Scenario: PqContract recurring value
+
+- **GIVEN** the payload `{ monthlyValue: 3500, annualValue: 42000 }` and the caption `per month, from {annualValue|currency} a year`
+- **THEN** the caption reads "per maand, uit € 42.000,00 per jaar" in Dutch
+
+### Requirement: A stat caption can take a singular and a plural form
+
+A stat tile whose `caption` is `{ singular, plural }` SHALL show the singular when the count is one and the plural
+otherwise. The count SHALL be the caption's own count when the tile has a `captionSource`, else the tile's number. The
+chosen form SHALL be translated on its own and then filled as a string caption is. `zeroText` SHALL still apply at
+zero. A string caption SHALL work as before.
+
+#### Scenario: One case ends today
+
+- **GIVEN** a tile with `caption: { singular: "{count} ends today", plural: "{count} end today" }` and a caption source counting one case
+- **WHEN** the tile renders in Dutch
+- **THEN** the caption reads "1 loopt vandaag af"
+
+#### Scenario: Two cases end today
+
+- **GIVEN** the same tile with a caption source counting two cases
+- **WHEN** the tile renders in Dutch
+- **THEN** the caption reads "2 lopen vandaag af"
+
+### Requirement: A stat tile's caption can show a share
+
+A stat tile with `captionSource.kind: "ratio"` SHALL read the `denominator` part, and the `numerator` part when one is
+named, each with its own `metric`, `field`, `filter` and `via`, against the caption source's register and schema (by
+default the tile's). The share SHALL be the numerator (the tile's own value when no numerator is named) over the
+denominator, times 100. `{ratio}` and `{count}` in the caption SHALL read the share with `decimals` fraction digits (0 by
+default) in the reader's locale. A zero or unread denominator SHALL leave the caption out. A `captionSource` without
+`kind` SHALL count as before.
+
+#### Scenario: An age bucket's share of the open total
+
+- **GIVEN** a tile summing `grossAmount` of the invoices 1 to 30 days late (EUR 14.320) with `caption: "{ratio}% van open"` and a ratio caption source whose denominator sums `grossAmount` of all open invoices (EUR 96.410)
+- **WHEN** the tile renders
+- **THEN** the caption under the amount reads "15% van open"
+
+#### Scenario: No total
+
+- **GIVEN** the denominator reads 0
+- **WHEN** the tile renders
+- **THEN** no caption is shown
+
+### Requirement: A caption token can take the tile's own number format
+
+A stat caption token written `{path|tile}` SHALL be replaced by the value at `path` in the endpoint payload, formatted with the tile's `content.format`, and by nothing when the payload holds no value there.
+
+#### Scenario: A comparison tile names the previous period's rate
+- **GIVEN** a stat tile with `format: { style: "percent", decimals: 1 }`, an endpoint payload `{ rate: 11.1, previousPeriod: { rate: 21.5 } }` and `caption: "was {previousPeriod.rate|tile} in the period before"`
+- **WHEN** the reader's locale is nl-NL
+- **THEN** the caption SHALL read "was 21,5% in the period before"
+
+#### Scenario: A missing value leaves the token empty
+- **GIVEN** the same tile with `caption: "was {previousPeriod.missing|tile}"`
+- **THEN** the caption SHALL read "was"
+
+@e2e exclude A formatting rule; the unit test mounts the tile with the locale mocked.
+
+### Requirement: A stat tile can read its limit as a count and show "value of limit"
+
+A stat tile MAY declare `limitSource`, a count of its own (register and schema default to the tile's source). Its
+result SHALL be the tile's limit, and a failed read SHALL leave the limit out. A tile MAY declare `limitStyle: "of"`;
+the value and the limit SHALL then draw as one headline, "{value} of {limit}", and reaching the limit SHALL NOT tint
+the tile.
+
+#### Scenario: Board PqWachtrij
+
+- **WHEN** the queue's tile counts the open unassigned tickets within their deadline (9), with `limitSource` counting
+  all open unassigned tickets (12) and `limitStyle: "of"`
+- **THEN** the tile reads "Binnen de termijn" over "9 van 12"
+- **AND** no "/ 12" and no amber tint
+
+### Requirement: Stat tile counts that load together go out as one request
+
+When two or more stat tiles (or a tile and its caption) read a `count` in the same task, the widget SHALL send those
+counts as one request to OpenRegister's batch count endpoint, each filter with its tokens resolved and in the form the
+list request sends it, and SHALL read a count its own way (aggregation `value`, or the list endpoint's total) when it
+is alone, when its filter still holds an unresolved token, when the endpoint withholds it, or when the batch fails.
+
+#### Scenario: dossiq My work count tiles
+
+- GIVEN My work with count tiles filtered on `assignee: @me`
+- WHEN the page loads
+- THEN their counts arrive in one `POST /apps/openregister/api/objects/counts`
+- AND no tile sends its own `aggregations/.../value` request
+- AND each number equals the list's total for that filter
+
+#### Scenario: An OpenRegister without the batch endpoint
+
+- GIVEN the batch request answers 404
+- THEN every tile reads its count with its own request, as before
+
+### Requirement: A count the batch withholds is not asked again
+
+When OpenRegister's batch count endpoint answers a count with `count: null` (the register or schema is unknown or not
+readable for the reader), the widget SHALL settle that count as a failed read at once and SHALL NOT send its own
+aggregation or list request for it. A count that is alone, a result without a `count` and every count of a failed
+batch SHALL still be read the widget's own way.
+
+#### Scenario: A board tile on an app that is not installed
+
+- GIVEN two count tiles on `dossiq/case` and no dossiq register on the server
+- WHEN the board loads
+- THEN their counts go out in one `POST /apps/openregister/api/objects/counts`, which answers `count: null` for both
+- AND no tile sends an `aggregations/dossiq/case/value` or `objects/dossiq/case` request
+- AND each tile shows its error state, not a zero
+
+#### Scenario: The batch endpoint fails
+
+- GIVEN the batch request answers 404 or a short result list
+- THEN every tile reads its count with its own request, as before

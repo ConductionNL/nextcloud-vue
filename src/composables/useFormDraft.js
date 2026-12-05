@@ -73,7 +73,7 @@ export function draftKey({ appId = '', schema = '', objectId = '', userId = '' }
  *
  * @param {string} [explicit] The id the host passed (`draftUserId`).
  * @return {string} The user id, or '' when nobody is signed in.
- * @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
+ * @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
  */
 export function resolveDraftUserId(explicit = '') {
 	if (explicit) {
@@ -97,7 +97,7 @@ export function resolveDraftUserId(explicit = '') {
  * form next.
  *
  * @return {number} How many drafts were removed.
- * @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
+ * @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
  */
 export function clearAnonymousDrafts() {
 	let removed = 0
@@ -168,7 +168,7 @@ export function sameDraftValue(a, b) {
  * @param {object} baseline The values the form opened with.
  * @param {string[]} editedKeys The fields a person edited.
  * @return {boolean} True when there is something worth keeping.
- * @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-is-written-only-after-a-person-changes-a-field
+ * @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-is-written-only-after-a-person-changes-a-field
  */
 export function hasDraftChanges(values, baseline, editedKeys) {
 	const now = values || {}
@@ -255,7 +255,7 @@ export function readDraft(key, { objectUpdated = '', now = Date.now() } = {}) {
  * @param {number} [now] The current epoch ms, for testing.
  * @param {{saveFailed?: boolean}} [options] `saveFailed`: the form shows a failed save.
  * @return {string} The text, or '' when it says nothing.
- * @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
+ * @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
  */
 export function draftIndicatorText(state, savedAt = 0, now = Date.now(), options = {}) {
 	if (options && options.saveFailed === true) {
@@ -382,7 +382,7 @@ export function formDraftMixin() {
 			 *
 			 * @param {string} key The storage key.
 			 * @return {void}
-			 * @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-is-written-only-after-a-person-changes-a-field
+			 * @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-is-written-only-after-a-person-changes-a-field
 			 */
 			settleUnchangedDraft(key) {
 				if (this.draftTimeout) {
