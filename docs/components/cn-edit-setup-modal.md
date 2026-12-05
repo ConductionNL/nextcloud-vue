@@ -1,6 +1,6 @@
 # CnEditSetupModal
 
-Isolated `NcDialog` (ADR-004 modal isolation) that edits the **first-run setup
+Isolated `CnDialog` (ADR-004 modal isolation, on the dialog shell) that edits the **first-run setup
 wizard** in the working manifest copy (ADR-041): the steps an administrator
 walks through the first time an app is opened. All edits mutate the passed
 `working` copy **only**.

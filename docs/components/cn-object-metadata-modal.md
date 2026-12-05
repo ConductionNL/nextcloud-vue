@@ -1,6 +1,6 @@
 # CnObjectMetadataModal
 
-Read-only object metadata (`@self` / system fields: id, uuid, uri, register, schema, created, updated, owner, …) in a small `NcDialog`. A thin wrapper around [`CnObjectMetadataWidget`](./cn-object-metadata-widget.md) with the card header suppressed, since the dialog supplies the title.
+Read-only object metadata (`@self` / system fields: id, uuid, uri, register, schema, created, updated, owner, …) in a `CnDialog` (the dialog shell, browse width). A thin wrapper around [`CnObjectMetadataWidget`](./cn-object-metadata-widget.md) with the card header suppressed, since the dialog supplies the title.
 
 Surfaced on demand — e.g. from the **Metadata** item in [`CnObjectDataWidget`](./cn-object-data-widget.md)'s overflow Actions menu — instead of taking up permanent space on the detail page.
 

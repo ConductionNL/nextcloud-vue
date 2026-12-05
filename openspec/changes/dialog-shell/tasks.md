@@ -47,7 +47,8 @@
   - 5 Dec (or-11): all 33 (31 `Cn*Picker` / `Cn*Create` components plus CnFormPicker and CnFormCreate) moved from NcDialog onto CnDialog (small -> confirm, large -> browse width); Cancel marked `data-cn-dialog-cancel` in 27, loading icons named. 238 suites / 1942 tests green.
 - [x] 2.7 `tests/build/dialogShellAdoption.spec.js`: no `NcDialog` or `NcModal` outside `CnDialog` and the three exemptions
   - 5 Dec (or-11): scans every `Cn*Dialog`, `Cn*Modal`, `Cn*Picker` and `Cn*Create` under `src/`: none mounts NcDialog/NcModal except CnDialog, CnCommandPalette, CnFilePreview, CnWalkthrough and files with a reason-bearing `@dialog-shell exclude` (CnFlowEditModal, a deprecated full-screen editor); none hides NcDialog's name with its own CSS. Reverting one picker to NcDialog fails it. CnFilesBrowser and CnLogsPage still mount NcDialog but are pages, not dialog components; left for the fleet pass.
-- [ ] Each group: its unit tests still pass, docs in `docs/components/` updated (kicker, variant, slots)
+- [x] Each group: its unit tests still pass, docs in `docs/components/` updated (kicker, variant, slots)
+  - 5 Dec (or-11): each group's suites green in its PR (#2980 #2987 #2991 #2996 #3000 #3010); cn-dialog.md gained the tertiary-actions and one-scroll-area text, six component docs say CnDialog instead of NcDialog.
 
 ## 3. Launchpad migration (first consumer; launchpad's own change and PR)
 
@@ -68,6 +69,7 @@
 ## 5. Verification
 
 - [ ] 5.1 `npm test` and `npm run build`; a11y suite green
+  - 5 Dec 2026 ~20:55Z (or-11), development after #3010: `npm run build` exit 0; full jest 3313/3315 suites, 24655/24657 tests. Two reds, neither in a dialog file: `tests/utils/validateManifest.workplacePrimitives.spec.js` (banner "rejects a third action": the schema accepts three actions) and `tests/l10n/catalogueCoversSource.spec.js` (baseline still lists "Drop files here", which now has Dutch: drop it from the baseline). Tick once both are fixed.
 - [ ] 5.2 Pixel check of CnConfirmDialog (default and danger) and CnAddWidgetModal against the boards, result in the PR
 - [ ] 5.3 e2e (`e2e/dialog-shell.e2e.js`): the scenarios tagged `@e2e` in the delta
 
