@@ -3099,7 +3099,7 @@
 /* The contacts tab inside a detail card (DqZaakBetrokkenen "Partijen") takes
    the card's padding instead of its own, and its buttons start at the card's
    edge under the subtitle.
-   @spec openspec/changes/board-contacts-in-card/specs/contacts/spec.md */
+   @spec openspec/specs/contacts/spec.md */
 .cn-look-board .cn-detail-page__leaf-card .cn-contacts-tab {
 	padding: 0;
 }
