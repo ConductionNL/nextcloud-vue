@@ -166,7 +166,7 @@ let uid = 0
  * editing a field back to the value the page loaded with, after a save, still
  * counts as a change (comparing against the loaded object skipped that PATCH).
  *
- * @spec openspec/changes/abstract-settings-form/specs/settings-form/spec.md
+ * @spec openspec/specs/settings-form/spec.md
  */
 export default {
 	name: 'CnSettingsFormWidget',
@@ -620,7 +620,7 @@ export default {
 		 * Save: PATCH the fields that differ from the last saved values.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-settings-form/specs/settings-form/spec.md#requirement-a-settings-form-saves-only-what-changed
+		 * @spec openspec/specs/settings-form/spec.md#requirement-a-settings-form-saves-only-what-changed
 		 */
 		async save() {
 			this.errors = this.validate()
