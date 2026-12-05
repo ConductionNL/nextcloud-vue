@@ -6,7 +6,7 @@
  * and a chart's view labels and series names read in the user's language
  * (PqVerkoopoverzicht printed them in English).
  *
- * @spec openspec/changes/screens-dashboard-i18n/specs/dashboard-page/spec.md
+ * @spec openspec/specs/dashboard-page/spec.md
  */
 jest.mock('@nextcloud/l10n', () => {
 	const actual = jest.requireActual('@nextcloud/l10n')

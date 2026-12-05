@@ -1508,7 +1508,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.232.0 declares config.slotColumns on the page config (manifest-delta-merge-and-flex-columns 4.5; the validator already checked its shape).
 		// 2.233.0 types the signature, audio and location options on form fields (form-signature-audio-location-fields).
 		// 2.234.0 adds the codeBlock def: `config.code` on a custom page and a `code` block on a widget entry (sandboxed-code-frame).
-		expect(schema.version).toBe('2.234.0')
+		// 2.235.0 adds expressionCondition (a form field's `visibleWhen.expression`) and a form field's `expressionDefault` (sandboxed-code-frame).
+		expect(schema.version).toBe('2.235.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {

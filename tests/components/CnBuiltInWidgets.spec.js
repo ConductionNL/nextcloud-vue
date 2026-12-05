@@ -177,7 +177,7 @@ describe('CnWidgetCardGrid', () => {
 	})
 })
 
-// openspec/changes/cn-nav-card-grid — "prove the manifest-only path end to
+// openspec/changes/archive/2026-12-05-cn-nav-card-grid — "prove the manifest-only path end to
 // end": a nav-card-grid widget declared PURELY in a v2 manifest renders
 // through CnWidgetGrid's normal widgetKey resolution, with NO consumer
 // `registry` prop and NO consuming app shipping any Vue file. If this test

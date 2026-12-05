@@ -84,6 +84,7 @@ export {
 	CnChoiceCards,
 	CnChoiceMatrix,
 	CnChoicePickerWidget,
+	CnCodeFrame,
 	CnCodeWidget,
 	CnColorPicker,
 	CnCommandPalette,

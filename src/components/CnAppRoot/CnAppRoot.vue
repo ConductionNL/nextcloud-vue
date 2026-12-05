@@ -920,6 +920,10 @@ export default {
 		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		const self = this
 		return {
+			// Maker code (sandboxed-code-frame): CnCodeFrame asks the host for the
+			// document URL through this; '' when the host gives no resolver.
+			cnCodeFrameUrl: (args) => (typeof self.codeFrameUrl === 'function' ? self.codeFrameUrl(args) : ''),
+
 			// In-app editing (ADR-041): descendants read the editor's `source`
 			// — the working copy while editing, the live manifest otherwise. A
 			// getter so it stays reactive despite provide() running once; when
@@ -1260,6 +1264,18 @@ export default {
 	},
 
 	props: {
+		/**
+		 * Resolves the document URL of maker code (sandboxed-code-frame):
+		 * `({ appId, pageId, widgetId, kind }) => string`, `kind` being
+		 * `component` or `evaluator`. The host serves the document; without a
+		 * resolver a code page or code widget shows a placeholder.
+		 * @type {Function|null}
+		 */
+		codeFrameUrl: {
+			type: Function,
+			default: null,
+		},
+
 		/**
 		 * Reactive manifest object (from useAppManifest). The renderer
 		 * reads `manifest.dependencies`, `manifest.menu`, and is
@@ -3660,7 +3676,7 @@ export default {
 		 *
 		 * @param {boolean} available Whether Buildiq editing is available.
 		 * @return {void}
-		 * @spec openspec/changes/admin-buildiq-square/specs/admin-buildiq-square/spec.md#requirement-the-app-opens-in-edit-mode-from-the-admin-square
+		 * @spec openspec/specs/admin-buildiq-square/spec.md#requirement-the-app-opens-in-edit-mode-from-the-admin-square
 		 */
 		enterEditFromUrl(available) {
 			if (!available || !this.manifestEditor || typeof window === 'undefined') {
