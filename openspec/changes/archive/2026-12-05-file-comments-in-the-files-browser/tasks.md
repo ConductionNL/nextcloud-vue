@@ -53,8 +53,10 @@ Kind: code. Row 4.18 of the dossiq gap scan.
 - [x] 4.2 Mutation check: make an unreachable comments service render the
   empty state, and assert the "a failed read is not an empty one" test
   reddens on its own assertion rather than on a setup line.
-- [ ] 4.3 `docs/components/_generated/CnFilesBrowser.md` regenerates with
+- [x] 4.3 `docs/components/_generated/CnFilesBrowser.md` regenerates with
   the new prop.
+  - Done in #2906 (0f74958e): the partial carries `comments`, and
+    `_generated/CnFileComments.md` exists (checked on development, 5 Dec).
   - Open (or-11, 5 Dec): the hand-written `docs/components/cn-files-browser.md`
     carries the prop and a section; the generated partial needs the docusaurus
     dependencies, which this lane's sandbox does not install. The next
