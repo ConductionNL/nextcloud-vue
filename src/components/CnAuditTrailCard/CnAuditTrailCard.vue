@@ -125,7 +125,7 @@ export default {
 		/**
 		 * A muted line under the trail, inside the card ("Kenmerk ZT-OMV-REG").
 		 *
-		 * @spec openspec/changes/audit-trail-footnote/specs/audit-trail/spec.md#requirement-a-history-card-can-end-in-a-line-about-the-record
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-end-in-a-line-about-the-record
 		 */
 		footnote: { type: String, default: '' },
 		/** OpenRegister register id (slug or uuid). Optional for `scope: "app"`. */

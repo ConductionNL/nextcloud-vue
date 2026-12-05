@@ -218,7 +218,7 @@ export default {
 		 * fields filled in ("Reference {identifier}"); '' when a field is empty.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/audit-trail-footnote/specs/audit-trail/spec.md#requirement-a-history-card-can-end-in-a-line-about-the-record
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-end-in-a-line-about-the-record
 		 */
 		footnote() {
 			const note = this.content.footnote
