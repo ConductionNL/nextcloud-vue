@@ -68,8 +68,10 @@
   - Picking a property, operator and value writes the annotation; clearing removes the key
   - The controls carry `inputLabel` (hydra NcSelect gate)
   - Verify: jest; `npm run check:a11y`
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+  5 Dec, hermiq: CnSchemaPropertyActions gains Show when / Required when (property select over the other properties by title, operator equals / does not equal / is empty / is not empty, value input, Clear condition); writes `x-openregister-visible-when` / `x-openregister-required-when` as `{ field, op, value }` (value dropped for empty / not empty); clearing the property or Clear removes the key. nl strings added.
+- [x] Test
+  tests/components/CnSchemaPropertyConditions.spec.js 4 green: annotation written and read back by fieldsFromSchema, value dropped for notEmpty, clear removes the key, every condition select carries `inputLabel`. Mutation (writing under another key) reddens 3 of 4 (seen). l10n catalogue tests green. `npm run check:a11y` not run for this dialog (no CnSchemaFormDialog a11y spec yet; the inputLabel gate is asserted in jest).
 
 ### Task 7: Root export and docs
 - **spec_ref**: `openspec/changes/form-conditions-from-schema/specs/dialog-system/spec.md#requirement-the-local-predicate-is-exported-from-the-package-root`

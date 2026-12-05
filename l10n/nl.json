@@ -3965,7 +3965,15 @@
     "Delete comment": "Reactie verwijderen",
     "The comment could not be saved": "De reactie kon niet worden opgeslagen",
     "You cannot delete this comment": "Je kunt deze reactie niet verwijderen",
-    "The comment could not be deleted": "De reactie kon niet worden verwijderd"
+    "The comment could not be deleted": "De reactie kon niet worden verwijderd",
+    "Show when": "Tonen als",
+    "Required when": "Verplicht als",
+    "{condition}: property": "{condition}: eigenschap",
+    "{condition}: operator": "{condition}: vergelijking",
+    "Clear {condition}": "{condition} wissen",
+    "Clear condition": "Voorwaarde wissen",
+    "is empty": "is leeg",
+    "is not empty": "is niet leeg"
   },
   "plurals": {
     "{count} member": [
