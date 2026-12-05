@@ -115,3 +115,13 @@ record changes the resolved query the list SHALL be read again, and never twice 
 - **GIVEN** `filter: { "organisation": "@object.organisation" }` and a record without `organisation`
 - **WHEN** the record gains `organisation: "org-7"`
 - **THEN** the list is read once with `organisation=org-7`
+
+### Requirement: A settings form's field is 40px tall under Nextcloud's core input rule
+
+A CnSettingsFormWidget text field or select SHALL be as tall as `--cn-board-control-height` (40px), also where
+Nextcloud's core stylesheet sets a text input's height.
+
+#### Scenario: PtPortalInstellingen
+
+- **GIVEN** the portal settings form
+- **THEN** "Naam van de portal" is 40px tall
