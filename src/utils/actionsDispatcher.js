@@ -157,7 +157,7 @@ export function isInstancePageTarget(target) {
  * objects API for a schema that does not exist and 404s (pipelinq review,
  * round two).
  *
- * @spec openspec/changes/review-round-two/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  *
  * A title is not always registered under its kebab form: learniq holds
  * `LearniqSettings` and `SubjectTeacherAssignment` as written. So a type
