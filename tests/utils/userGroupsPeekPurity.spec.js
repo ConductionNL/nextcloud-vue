@@ -9,7 +9,7 @@
  * the request token. The group peek now lives in `userGroupsPeek.js`, which
  * imports no `@nextcloud/*` package and loads `widgetVisibility.js` lazily.
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/schema-utilities/spec.md#requirement-mygroups-resolves-to-the-current-users-group-ids
+ * @spec openspec/specs/schema-utilities/spec.md
  */
 const fs = require('fs')
 const path = require('path')

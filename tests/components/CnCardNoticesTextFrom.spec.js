@@ -6,7 +6,7 @@
  * sources endpoint says is unavailable, and it shows only while that is a
  * non-empty string, on the team-queue saved view only.
  *
- * @spec openspec/changes/notice-text-from-endpoint/specs/card-state-notices/spec.md
+ * @spec openspec/specs/card-state-notices/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnCardNotices from '../../src/components/CnCardNotices/CnCardNotices.vue'
