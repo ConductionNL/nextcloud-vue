@@ -597,7 +597,7 @@ export default {
 		 *
 		 * @param {object} entry The entry.
 		 * @return {string} The date, or '' without one.
-		 * @spec openspec/changes/audit-card-dated-layout/specs/audit-trail/spec.md#requirement-an-audit-list-can-put-the-date-beside-what-happened
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-an-audit-list-can-put-the-date-beside-what-happened
 		 */
 		shortDate(entry) {
 			return formatBoardDate(entry.creationDateTime || entry.created || entry.timestamp)
