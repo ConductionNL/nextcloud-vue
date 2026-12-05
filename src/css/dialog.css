@@ -632,7 +632,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    (PtUitnodigen "De uitnodiging met een eenmalige code gaat naar dit adres.",
    PtAccountUitgeven, DqZaakLocatie). The ink carries `!important` against a
    theme that colours every span and p (thematiq).
-   @spec openspec/changes/board-dialog-field-help/specs/board-dialog-field-help/spec.md#requirement-a-board-dialog-fields-help-line-is-13px-muted-under-the-control
+   @spec openspec/specs/board-dialog-field-help/spec.md#requirement-a-board-dialog-fields-help-line-is-13px-muted-under-the-control
    @spec openspec/changes/board-dialog-help-normal-leading/specs/board-dialog-help-normal-leading/spec.md#requirement-a-board-dialog-fields-help-line-stands-on-the-fonts-own-leading */
 .cn-dialog-board .dialog__content .input-field__helper-text-message,
 .cn-dialog-board .dialog__content .textarea__helper-text-message {
