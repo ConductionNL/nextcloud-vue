@@ -1,0 +1,68 @@
+# settings-form
+
+**Status**: implemented
+**Scope**: nextcloud-vue
+**Archived changes**: [abstract-settings-form-file](../../changes/archive/2026-12-05-abstract-settings-form-file/), [abstract-settings-form](../../changes/archive/2026-12-05-abstract-settings-form/)
+
+## Purpose
+
+Let a settings form take a file reference from Nextcloud's file picker.
+
+## Requirements
+
+### Requirement: A file field takes a file from the Nextcloud picker
+
+A `settings-form` field with `type: "file"` SHALL show the name of the stored file (or its `placeholder`) beside a
+button that opens Nextcloud's file picker, filtered by `picker.mimeTypes` and started at `picker.startAt`, and SHALL
+write the chosen file to the field through `picker.valueTemplate` (`{path}`, `{fileid}`, `{name}`; default `{path}`).
+A closed picker SHALL change nothing.
+
+#### Scenario: Logo kiezen uit media
+
+- **GIVEN** a logo field limited to SVG and PNG
+- **WHEN** the person chooses `/Media/nieuw.png`
+- **THEN** the field shows "nieuw.png" and the form's next save sends the reference
+
+### Requirement: A file field can be emptied
+
+A file field with a value SHALL show a remove button; removing SHALL empty the value, and the form's save SHALL send
+null for it.
+
+#### Scenario: Logo verwijderen
+
+- **WHEN** the person removes the logo and saves
+- **THEN** the PATCH carries `logo: null`
+
+### Requirement: A settings form draws the configured fields of the current object
+
+The `settings-form` widget SHALL draw one control per `content.fields` entry, valued from `objectData[key]`, in a grid
+of `content.columns` (1 or 2, default 2) with a label and an optional hint under the control. Field types SHALL be
+text, textarea, select, switch and number; an unknown type SHALL draw as text.
+
+#### Scenario: A portal's details
+
+- **GIVEN** fields title, tagline, slug (with a hint) and kind (a select)
+- **WHEN** the widget renders
+- **THEN** title and tagline share a row, the slug hint shows under its input, and the select holds the stored kind
+
+### Requirement: A settings form saves only what changed
+
+A save SHALL PATCH only the fields whose value differs from the last saved values, SHALL send numbers as numbers and an
+emptied value as null, and SHALL move the last saved values forward on success. With nothing changed it SHALL send no
+request. A refused PATCH SHALL show the server's message and keep what was typed.
+
+#### Scenario: Back to the loaded value
+
+- **GIVEN** the title was changed and saved
+- **WHEN** the person edits it back to the value the page loaded with and saves
+- **THEN** a PATCH with the title is sent
+
+### Requirement: A settings form validates before any write
+
+`required`, `min`, `max`, `pattern` SHALL be checked before any request; a failing field SHALL show its message and no
+request SHALL be sent.
+
+#### Scenario: A bad address
+
+- **WHEN** the slug does not match its pattern
+- **THEN** the patternMessage shows under the field and nothing is written
