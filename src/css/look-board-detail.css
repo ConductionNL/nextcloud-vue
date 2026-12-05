@@ -903,7 +903,7 @@
    above it, 10px between its parts, the field 10px 12px at 15px on the
    normal line, two lines high (58px) and growing with its text, the option
    at 14px.
-   @spec openspec/changes/board-conversation-reply-box/specs/board-conversation-reply-box/spec.md#requirement-the-board-reply-box */
+   @spec openspec/specs/board-conversation-reply-box/spec.md#requirement-the-board-reply-box */
 .cn-look-board .cn-conversation-thread__reply:not(.cn-look-nextcloud *) {
 	gap: 10px;
 	padding-top: 16px;
