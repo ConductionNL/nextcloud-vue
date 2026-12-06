@@ -88,7 +88,7 @@ function compare(a, b) {
 
 /** Rules from every installed NcButton stylesheet, as `{selector, body}`. */
 function ncButtonRules() {
-	const files = readdirSync(ASSETS).filter((name) => /^NcButton-.*\.css$/.test(name))
+	const files = readdirSync(ASSETS).filter((name) => /^NcButton(-[^.]*)?\.css$/.test(name))
 	expect(files.length).toBeGreaterThan(0)
 	return files
 		.flatMap((name) => readFileSync(join(ASSETS, name), 'utf8').split('}'))
