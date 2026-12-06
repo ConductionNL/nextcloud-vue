@@ -258,6 +258,7 @@ import { normalizeLook } from '../../composables/useLook.js'
 import innerHeading from '../../mixins/innerHeading.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { conditionalLine } from '../../utils/conditionalLine.js'
+import { fillCountLabel } from '../../utils/fillCountLabel.js'
 import { initialsOf } from '../../utils/initials.js'
 import {
 	boardMetaLine,
@@ -548,7 +549,13 @@ export default {
 			return this.cnTranslate(roleLabel(key, this.listing?.roles, {}))
 		},
 
-		/** @return {{label: string, href: string}|null} The primary presentation's foot link; none without parties. */
+		/**
+		 * The primary presentation's foot link; none without parties. `{total}`
+		 * takes the word forms of a list header (`{total|contact person|contact persons}`).
+		 *
+		 * @spec openspec/specs/list-header-word-forms/spec.md#requirement-a-list-header-count-can-pick-its-word-form
+		 * @return {{label: string, href: string}|null} The link.
+		 */
 		footLink() {
 			const link = this.content?.link
 			const total = Number(this.listing?.total ?? (this.listing?.results || []).length)
@@ -559,7 +566,7 @@ export default {
 			if (href === '') {
 				return null
 			}
-			return { label: this.cnTranslate(link.label).replaceAll('{total}', String(total)), href }
+			return { label: fillCountLabel(this.cnTranslate(link.label), total, []), href }
 		},
 
 		/** @return {string|null} The primary party's uuid. */

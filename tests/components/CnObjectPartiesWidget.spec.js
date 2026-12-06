@@ -277,6 +277,15 @@ describe('CnObjectPartiesWidget presentation "primary"', () => {
 		expect(w.find('[data-testid="cn-object-parties-main-link"]').text()).toBe('Alle 2 contactpersonen')
 	})
 
+	it('says one party in the singular when the link label carries word forms', async () => {
+		serveOrg({ ...ORG_LISTING, total: 1, results: ORG_LISTING.results.slice(1) })
+		const w = await mountParties({ ...PRIMARY, link: { label: '{total||Alle }{total} {total|contactpersoon|contactpersonen}', tab: 'contact-persons' } })
+		expect(w.find('[data-testid="cn-object-parties-main-link"]').text()).toBe('1 contactpersoon')
+		serveOrg(ORG_LISTING)
+		const two = await mountParties({ ...PRIMARY, link: { label: '{total||Alle }{total} {total|contactpersoon|contactpersonen}', tab: 'contact-persons' } })
+		expect(two.find('[data-testid="cn-object-parties-main-link"]').text()).toBe('Alle 2 contactpersonen')
+	})
+
 	it('draws no foot link when the record has no parties', async () => {
 		serveOrg({ primary: null, total: 0, byRole: {}, results: [], roles: [] })
 		const w = await mountParties(PRIMARY)
