@@ -145,6 +145,19 @@
 									v-if="untilPillFor(party)"
 									class="cn-status-badge cn-status-badge--warning"
 									data-testid="cn-object-parties-until">{{ untilPillFor(party) }}</span>
+								<span
+									v-if="primaryAsPill && isPrimary(party)"
+									class="cn-status-badge cn-status-badge--primary"
+									data-testid="cn-object-parties-primary">{{ label('primary') }}</span>
+								<NcButton
+									v-if="canMakePrimary && party.partyUuid && !isPrimary(party)"
+									class="cn-object-parties__make-primary"
+									variant="tertiary"
+									:disabled="savingPrimary"
+									data-testid="cn-object-parties-make-primary"
+									@click="makePrimary(party, group)">
+									{{ manageWord('makePrimary', 'label', t('nextcloud-vue', 'Make primary party')) }}
+								</NcButton>
 								<NcButton
 									v-if="canRemove && party.partyUuid"
 									class="cn-object-parties__remove"
@@ -330,10 +343,16 @@ function defaultLabels() {
  * register, schema, label?, fields, compose? }`, see `newPartyRecord`), choose
  * a role and optionally make them the primary party; `remove` (`{ title?,
  * message?, confirmLabel? }`, `{name}` and `{role}` in the message) takes a
- * party off in one role. Both are hidden when OpenRegister says the reader
+ * party off in one role; `makePrimary` (`{ label? }`) gives every other party a
+ * text button that makes it the primary party in its role (the primary route).
+ * All three are hidden when OpenRegister says the reader
  * may not update the schema; a refusal is shown, never swallowed. With
  * `add.placement: "title"` the add button is reported to the card's title
  * row (the `header` event) instead of drawn above the parties.
+ *
+ * `primaryPill: true` (board look) draws the primary mark as a pill at the end
+ * of the primary party's row instead of leading its meta line, as a contact
+ * persons list does (DqOrganisation Contactpersonen).
  *
  * `presentation: "primary"` draws only the primary party, as a side card
  * does: initials, name and role label, its correspondence e-mail, and
@@ -436,6 +455,7 @@ export default {
 			adding: false,
 			removing: null,
 			manageError: '',
+			savingPrimary: false,
 		}
 	},
 
@@ -480,6 +500,16 @@ export default {
 				this.adding = true
 			}
 			return [{ key: 'add', label: this.manageWord('add', 'label', t('nextcloud-vue', 'Add a party')), icon: 'Plus', variant: 'secondary', run }]
+		},
+
+		/** @return {boolean} Whether the primary mark is a pill at the row's end instead of the meta line's lead (board look). */
+		primaryAsPill() {
+			return this.content?.primaryPill === true
+		},
+
+		/** @return {boolean} Whether a party that is not the primary one offers to become it (board look). */
+		canMakePrimary() {
+			return Boolean(this.manage.makePrimary) && this.mayUpdate && !this.isPrimaryPresentation
 		},
 
 		/** @return {boolean} Whether each party offers its remove button. */
@@ -759,6 +789,36 @@ export default {
 				this.changed()
 			} catch (error) {
 				this.$refs.addDialog?.fail(error?.response ? this.refusalOf(error) : (error?.message || this.refusalOf(error)))
+			}
+		},
+
+		/**
+		 * Whether the row is the record's primary party.
+		 *
+		 * @param {object} party The listing row.
+		 * @return {boolean}
+		 */
+		isPrimary(party) {
+			return Boolean(this.primary) && party?.partyUuid === this.primary
+		},
+
+		/**
+		 * Make a party the primary one in the role it holds, through the
+		 * primary route, which records the replacement.
+		 *
+		 * @param {object} party The listing row.
+		 * @param {object} group The role group the row is in.
+		 * @return {Promise<void>}
+		 */
+		async makePrimary(party, group) {
+			this.savingPrimary = true
+			try {
+				await axios.put(generateUrl(`${this.partiesUrl()}/primary`), { partyUuid: party.partyUuid, role: group.key })
+				this.changed()
+			} catch (error) {
+				this.manageError = this.refusalOf(error)
+			} finally {
+				this.savingPrimary = false
 			}
 		},
 
@@ -1077,7 +1137,7 @@ export default {
 			}
 			extras.push(...this.extraLinesOf(party), party.email, this.correspondenceOf(party))
 			return boardMetaLine({
-				primary: this.primary && party.partyUuid === this.primary ? this.label('primary') : '',
+				primary: !this.primaryAsPill && this.isPrimary(party) ? this.label('primary') : '',
 				role: group.label,
 				note,
 				extras,
