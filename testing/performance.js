@@ -387,7 +387,7 @@ const PAINT_RECORDER = `(() => {
  *
  * @param {string|Array} readySelector Ready selector, or `[readySelector, cutoffMs]`.
  * @return {{firstContentMs: number|null, firstContentSource?: string, mainLcpMs?: number|null, lcpMs: number|null, fcpMs: number|null}}
- * @spec openspec/changes/first-content-frame-callback-time/specs/performance-budget/spec.md
+ * @spec openspec/specs/performance-budget/spec.md#requirement-first-useful-content-is-the-first-frame-after-the-main-regions-largest-element-is-attached
  */
 function readPaintsInPage(readySelector) {
 	const [selector, cutoff] = Array.isArray(readySelector) ? readySelector : [readySelector, null]
@@ -473,7 +473,7 @@ async function recordPaints(page) {
  * @param {string} ready Ready selector.
  * @param {number|null} [cutoffMs] When the page became usable, in ms from navigation start: later content does not count.
  * @return {Promise<{firstContentMs: number|null, mainLcpMs?: number|null, lcpMs: number|null, fcpMs: number|null}>}
- * @spec openspec/changes/first-content-frame-after-attach/specs/performance-budget/spec.md#requirement-first-useful-content-is-the-first-frame-after-the-main-regions-largest-element-is-attached
+ * @spec openspec/specs/performance-budget/spec.md#requirement-first-useful-content-is-the-first-frame-after-the-main-regions-largest-element-is-attached
  */
 async function readPaints(page, ready, cutoffMs = null) {
 	const none = { firstContentMs: null, lcpMs: null, fcpMs: null }

@@ -5,7 +5,7 @@
  * A board-look shell whose panels cover the content area drops NcContent's
  * backdrop blur (it cannot show, and a covered blur still costs every frame).
  *
- * @spec openspec/changes/board-shell-no-backdrop-blur/specs/app-root/spec.md
+ * @spec openspec/specs/app-root/spec.md#requirement-a-board-look-shell-draws-no-backdrop-blur-it-cannot-show
  */
 import { mount } from '@vue/test-utils'
 
