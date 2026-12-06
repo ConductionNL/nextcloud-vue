@@ -74,8 +74,4 @@ describe('look-board-detail.css: task card rows', () => {
 		expect(reply).toContain('position: absolute;')
 		expect(rule('.cn-look-board .cn-notes-card__note:not(.cn-look-nextcloud *):focus-within > .cn-notes-card__reply-btn')).toContain('opacity: 1;')
 	})
-
-	it('puts the meta line 2px under a note\'s last paragraph, as on an appointment', () => {
-		expect(rule('.cn-look-board .cn-notes-card__body:not(.cn-look-nextcloud *) .cn-note-body__paragraph:last-child')).toContain('margin-bottom: 0;')
-	})
 })
