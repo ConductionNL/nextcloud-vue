@@ -482,6 +482,16 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	color: #fff;
 }
 
+/* A destructive act that is not the primary (LpDiscardChanges: Discard beside
+   a filled Keep editing) is a white button outlined and lettered in the danger
+   colour. Put the class on that NcButton in the actions slot.
+   @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md */
+.cn-dialog-board .dialog__actions .cn-dialog__danger-outline {
+	border: 1px solid var(--cn-dialog-danger);
+	background-color: var(--color-main-background);
+	color: var(--cn-dialog-danger);
+}
+
 /* The consequence sentence and the warning note under it. */
 .cn-dialog-board .cn-dialog__sentence {
 	margin: 0;

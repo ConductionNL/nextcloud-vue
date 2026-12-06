@@ -90,4 +90,14 @@ describe('dialog.css', () => {
 	it('holds a type-to-confirm button at 45% opacity', () => {
 		expect(css).toMatch(/\.cn-dialog__confirm-pending\s*\{[^}]*opacity:\s*0\.45/)
 	})
+
+	// LpDiscardChanges: Discard is white, outlined and lettered #a30000 beside a filled Keep editing.
+	it('draws a danger-outline button for a destructive act that is not the primary', () => {
+		const at = css.indexOf('.cn-dialog-board .dialog__actions .cn-dialog__danger-outline {')
+		expect(at).toBeGreaterThan(-1)
+		const rule = css.slice(at, css.indexOf('}', at))
+		expect(rule).toContain('border: 1px solid var(--cn-dialog-danger)')
+		expect(rule).toContain('background-color: var(--color-main-background)')
+		expect(rule).toContain('color: var(--cn-dialog-danger)')
+	})
 })
