@@ -18,6 +18,8 @@ An item can show a count at the end of its row with `countFrom`: `{ register, sc
   "countFrom": { "url": "/apps/dossiq/api/catalogue/object-types", "responsePath": "results" } }
 ```
 
+An item can carry its own `expanded` (`true` or `false`), which opens or closes that group at mount over `expandedByDefault`: an open tree with one closed group, as board LpToday's Intranet menu draws Organisation.
+
 In the board look a tree with `expandedByDefault` draws no carets, and its second level as sub-folders: 28px in, 14px, in the muted ink.
 
 Part of the dashboard widget library (v2). Registered with the dashboard widget registry and consumed by LaunchPad's widget grid. See [the widget library overview](./cn-widget-grid.md) and `docs/architecture/cards-and-widgets.md`.
