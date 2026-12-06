@@ -24,6 +24,7 @@ import {
 	measurePage,
 	median,
 	pageLimit,
+	readPaintsInPage,
 	validateBudget,
 	withinLimits,
 } from '../../testing/performance.js'
@@ -319,6 +320,81 @@ describe('measureLoad paint times', () => {
 		const { page, clock } = scriptedPage({ 0: { ready: true } })
 		const result = await measureLoad(page, '/x', { clock, quietMs: 100 })
 		expect(result.firstContentMs).toBeNull()
+	})
+})
+
+describe('first useful content: the first frame after the main region\'s largest element is attached', () => {
+	let main
+	let outside
+	const ownGetEntriesByName = performance.getEntriesByName
+	beforeAll(() => {
+		performance.getEntriesByName = () => []
+	})
+	afterAll(() => {
+		performance.getEntriesByName = ownGetEntriesByName
+	})
+	beforeEach(() => {
+		document.body.innerHTML = '<div id="outside"><p>Header</p></div><main id="main"><section><h2>Schemas</h2></section></main>'
+		main = document.getElementById('main')
+		main.getBoundingClientRect = () => ({ width: 800, height: 600 })
+		outside = document.querySelector('#outside p')
+	})
+	afterEach(() => {
+		delete window.__cnPerfPaint
+	})
+
+	it('times the frame after the change that attached the element, with its LCP beside it', () => {
+		const heading = main.querySelector('h2')
+		const attached = new WeakMap([[main.querySelector('section'), { frame: 181.6 }]])
+		window.__cnPerfPaint = { lcp: [{ t: 300, el: outside }, { t: 433.2, el: heading }], attached }
+		expect(readPaintsInPage('#main')).toMatchObject({ firstContentMs: 182, firstContentSource: 'main frame', mainLcpMs: 433, lcpMs: 433 })
+	})
+
+	it('takes the later frame when the element\'s text arrived after the element', () => {
+		const heading = main.querySelector('h2')
+		const attached = new WeakMap([[heading, { frame: 120 }], [heading.firstChild, { frame: 260 }]])
+		window.__cnPerfPaint = { lcp: [{ t: 400, el: heading }], attached }
+		expect(readPaintsInPage('#main').firstContentMs).toBe(260)
+	})
+
+	it('falls back to the LCP time when no attach was recorded for the element', () => {
+		const heading = main.querySelector('h2')
+		window.__cnPerfPaint = { lcp: [{ t: 410.4, el: heading }], attached: new WeakMap() }
+		expect(readPaintsInPage('#main')).toMatchObject({ firstContentMs: 410, firstContentSource: 'main lcp', mainLcpMs: 410 })
+	})
+
+	it('ignores a change whose frame has not run', () => {
+		const heading = main.querySelector('h2')
+		window.__cnPerfPaint = { lcp: [{ t: 410, el: heading }], attached: new WeakMap([[heading, { frame: null }]]) }
+		expect(readPaintsInPage('#main').firstContentSource).toBe('main lcp')
+	})
+
+	it('uses the page\'s largest element when the main region has no LCP candidate', () => {
+		const attached = new WeakMap([[outside, { frame: 90 }]])
+		window.__cnPerfPaint = { lcp: [{ t: 150, el: outside }], attached }
+		expect(readPaintsInPage('#main')).toMatchObject({ firstContentMs: 90, firstContentSource: 'page frame', lcpMs: 150 })
+	})
+
+	it('reports nothing without the recorder or an LCP', () => {
+		expect(readPaintsInPage('#main')).toMatchObject({ firstContentMs: null, lcpMs: null })
+		window.__cnPerfPaint = { lcp: [], attached: new WeakMap() }
+		expect(readPaintsInPage('#main').firstContentMs).toBeNull()
+	})
+
+	it('records the frame after a node is put into the document', async () => {
+		const { page, clock } = scriptedPage({ 0: { ready: true } })
+		const scripts = []
+		page.addInitScript = async (script) => {
+			scripts.push(script)
+		}
+		page.evaluate = async () => ({ ready: true, busy: false })
+		await measureLoad(page, '/x', { clock, quietMs: 100 })
+		// eslint-disable-next-line no-eval
+		window.eval(scripts[0])
+		const node = document.createElement('div')
+		document.body.appendChild(node)
+		await new Promise((resolve) => setTimeout(resolve, 60))
+		expect(Number.isFinite(window.__cnPerfPaint.attached.get(node).frame)).toBe(true)
 	})
 })
 
