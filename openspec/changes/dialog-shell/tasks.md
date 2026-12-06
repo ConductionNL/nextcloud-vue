@@ -86,3 +86,4 @@
 ## 6. Gate (hydra)
 
 - [ ] 6.1 A shell check beside the modal-isolation gate (design D6): a dialog file that mounts `NcDialog` or `NcModal` directly or hides `.modal-header__name` is a finding unless it carries `@dialog-shell exclude {reason}`; fixture tests in hydra
+  - Built 6 Dec 2026 (or-x8): gate 125 `dialog-shell` in conduction/hydra-gates (ConductionNL/.github#1030, `scripts/lib/check_dialog_shell.py`; the gates moved from hydra to .github). It checks the rendered template (a multi-line `<NcDialog`, never `<NcDialogButton>`, commented-out markup or prose in `<script>`) and `<style>` without its CSS comments; a marker without a reason is a finding. Tests: `test_check_dialog_shell.py` 13/13, `test_gate125_dialog_shell.sh` 8/8 through the real runner. On dossiq development: 93 dialog files checked, none flagged. Skill `hydra-gate-dialog-shell` merged in hydra#819. Tick once .github#1030 is on main (coordinator merge).
