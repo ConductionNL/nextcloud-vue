@@ -144,7 +144,7 @@ export const MAX_STATUS_READS = 100
  * @param {string[]} [userIds] The people to read one by one when the list answers nothing.
  * @return {Promise<Record<string, object>>}
  * @spec openspec/changes/archive/2026-12-05-index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
- * @spec openspec/changes/people-presence-per-user-fallback/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+ * @spec openspec/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
  */
 export async function fetchStatuses(axios, userIds = []) {
 	let byUser
@@ -169,7 +169,7 @@ export async function fetchStatuses(axios, userIds = []) {
  * @param {object} axios The axios instance.
  * @param {string[]} userIds The user ids.
  * @return {Promise<Record<string, object>>}
- * @spec openspec/changes/people-presence-per-user-fallback/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+ * @spec openspec/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
  */
 export async function fetchStatusesOf(axios, userIds) {
 	const wanted = [...new Set((Array.isArray(userIds) ? userIds : []).filter((uid) => typeof uid === 'string' && uid !== ''))].slice(0, MAX_STATUS_READS)

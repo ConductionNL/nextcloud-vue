@@ -5,7 +5,7 @@
  * A people list can end each row with the day of the person's next birthday
  * (`layout: 'list'`, `birthdayDay: true`).
  *
- * @spec openspec/changes/people-birthday-day/specs/people-widget/spec.md#requirement-a-people-list-can-end-each-row-with-the-day-of-the-next-birthday
+ * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-end-each-row-with-the-day-of-the-next-birthday
  */
 import { mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'

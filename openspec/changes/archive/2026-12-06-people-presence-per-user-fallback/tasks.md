@@ -1,7 +1,7 @@
 - [x] `fetchUserStatusesOf` in peopleStatus.js (per user, 60 s cache, max 100)
 - [x] CnPeopleWidget reads one by one when the list answers nothing, also when the people arrive after the list
 - [x] jest tests/components/CnPeopleWidgetPresenceOneByOne.spec.js
-- [ ] checked live on a launchpad team lead page with `shareapi_restrict_user_enumeration_to_group=yes`
+- [x] checked live on a launchpad team lead page with `shareapi_restrict_user_enumeration_to_group=yes` (or-x3, 6 Dec 2026, NC 34.0.6 + PostgreSQL 16, launchpad development 61ab472 on nextcloud-vue 2.312.0-dev.24, OR main cd13b3cd, dossiq development 1e941977 + kvk example set): statuses list answered [] ; the widget then read 11 users one by one (7x 200, 4x 404) and "Team today" shows Thuis / Aanwezig / Aanwezig / Verlof for the four with a status, Offline for the rest
 - [x] `fetchStatusesOf` / `fetchStatuses(axios, userIds)` in utils/nextcloudDirectory.js (max 100, nobody one by one when the list read fails)
 - [x] CnTeamWorkloadWidget and the `users` index source read one by one when the list answers nothing
 - [x] jest tests/utils/nextcloudDirectoryStatuses.spec.js, CnTeamWorkloadWidget.spec.js, indexSourcesUsers.spec.js (new cases fail on the old code)

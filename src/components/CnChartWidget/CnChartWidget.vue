@@ -595,7 +595,7 @@ export default {
 		 * and the footnote under a rule at the card's foot. False, the
 		 * default, keeps the compact list.
 		 *
-		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-be-drawn-as-a-filter-list
+		 * @spec openspec/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-be-drawn-as-a-filter-list
 		 */
 		barListFilter: {
 			type: Boolean,
@@ -609,7 +609,7 @@ export default {
 		 * group: the list is cut after the read. Empty, the default, draws
 		 * no line.
 		 *
-		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
+		 * @spec openspec/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
 		 */
 		barListTotal: {
 			type: String,
@@ -626,7 +626,7 @@ export default {
 		 * draws no mark on the tracks. Null, the default, draws no norm.
 		 *
 		 * @type {{value?: number, valuePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error', mark?: boolean}|null}
-		 * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
+		 * @spec openspec/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
 		 */
 		barNorm: {
 			type: Object,
@@ -1872,7 +1872,7 @@ export default {
 		 * `valuePath`; null when there is no usable norm.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
+		 * @spec openspec/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
 		 */
 		barNormValue() {
 			if (!this.barNorm || typeof this.barNorm !== 'object') {
@@ -1933,7 +1933,7 @@ export default {
 		 * there is no line or nothing to sum.
 		 *
 		 * @return {{before: string, value: string, after: string}|null}
-		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
+		 * @spec openspec/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
 		 */
 		barListTotalParts() {
 			if (!this.barListTotal) {
