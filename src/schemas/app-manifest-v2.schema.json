@@ -3611,6 +3611,25 @@
 					"type": "string",
 					"description": "confirm: true: a CnIcon name drawn on the confirm button, e.g. 'Check'. Absent: no icon."
 				},
+				"confirmCounts": {
+					"type": "object",
+					"additionalProperties": {
+						"type": "object",
+						"properties": {
+							"register": { "type": "string" },
+							"schema": { "type": "string" },
+							"filter": { "type": "object", "additionalProperties": true },
+							"url": { "type": "string" },
+							"params": { "type": "object", "additionalProperties": true }
+						},
+						"additionalProperties": false
+					},
+					"description": "confirm: true: what the act touches, counted when the confirmation opens. Key to an OpenRegister list ({ register, schema, filter }) or an endpoint ({ url, params }); filter and params run the action token grammar. Each count fills {count.<key>} in confirmMessage; {object.<path>} fills from the page's record."
+				},
+				"confirmMessageWithoutCounts": {
+					"type": "string",
+					"description": "confirm: true with confirmCounts: the message shown when a count cannot be known, so the reader never sees a raw token or a guessed number. Through the host translate."
+				},
 				"target": {
 					"type": "string",
 					"description": "Destination for open-modal (modal id), open-page (route name), or navigate (URL). Ignored for handler type."

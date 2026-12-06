@@ -61,6 +61,27 @@ is translated. Without a record the token SHALL be left out.
 - WHEN the actions render
 - THEN the button reads `Note on case HR-2026-0388`
 
+### Requirement: A confirmation can name what the act touches
+
+A `confirm: true` action with `confirmCounts` SHALL count each declared source when the confirmation opens (an
+OpenRegister list `{ register, schema, filter }`, read by its `total`, or an endpoint `{ url, params }`, read by its
+`total` or its rows), with filter and params resolved by the action token grammar, and SHALL fill `{count.<key>}` and
+`{object.<path>}` in the translated `confirmMessage`. When a count or a field cannot be known the confirmation SHALL
+show `confirmMessageWithoutCounts` instead, so the reader never sees a raw token or a guessed number.
+
+#### Scenario: Delete a contact that cases hang on
+
+- GIVEN a contact named Sanne de Vries that 8 cases and 4 tickets reference, and an action whose message reads
+  `{object.fullName} is on {count.cases} cases and {count.tickets} tickets.`
+- WHEN the reader presses it
+- THEN the confirmation reads `Sanne de Vries is on 8 cases and 4 tickets.`
+
+#### Scenario: A count cannot be read
+
+- GIVEN the tickets endpoint answers 503
+- WHEN the reader presses the action
+- THEN the confirmation shows `confirmMessageWithoutCounts`
+
 ### Requirement: An action can name a looked-up record
 
 An `api-call` or `navigate` action with `resolve: { register, schema, filter }` SHALL look up the first OpenRegister
