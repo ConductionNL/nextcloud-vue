@@ -1,0 +1,6 @@
+# Tasks: record-list-header-href-params
+
+- [x] 1.1 Test: the href is filled, encoded and made a Nextcloud URL; no link without the value; a plain href unchanged (`tests/components/CnRecordListWidgetHeaderHref.spec.js`, red on development).
+- [x] 1.2 `filledHref`.
+- [x] 1.3 Live: DqContact "Alle 2 tickets bekijken" opens pipelinq on the party's tickets (dossiq Tickets card).
+  - Live 6 Dec 2026 (or-x5): NC 34.0.6 + PostgreSQL 16.16 (php -S), OpenRegister main f97b6e6f, dossiq development a14a8859 (nextcloud-vue 2.312.0-dev.23 as locked), pipelinq development 0d43e61, opencatalogi development, Zuiddrecht example set, reader language nl. DqContact Sanne de Vries (master entity `0f5e0000-0000-4000-8000-000000000012`): the Tickets card heads "Alle 3 tickets bekijken" linking `/index.php/apps/pipelinq/tickets/party/0f5e0000-0000-4000-8000-000000000012`; a click lands on pipelinq Vragen en meldingen filtered on her client (`?client=4b6c8752-...`), every row hers (PQ-2026-0413, -0417, -0351, plus -0399 Omgezet), no ticket of another party (Klacht over een late betaling, master entity ...0002, absent). Note: the card counts 3 (dossiq's open-tickets list leaves out a ticket converted to a case), pipelinq's list shows 4; the link and filter are right, the count difference is dossiq's choice of rows.
