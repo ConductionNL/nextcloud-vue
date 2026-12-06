@@ -14,7 +14,7 @@
  * `scroll` events, so leaving the page reads no layout.
  *
  * @module utils/leanWebHistory
- * @spec openspec/changes/lean-web-history/specs/lean-web-history/spec.md
+ * @spec openspec/specs/lean-web-history/spec.md
  */
 
 /**
@@ -65,7 +65,7 @@ function captureUnloadListeners(create) {
  * @param {(base?: string) => object} createWebHistory vue-router's `createWebHistory`.
  * @param {string} [base] The router base.
  * @return {object} The router history.
- * @spec openspec/changes/lean-web-history/specs/lean-web-history/spec.md#requirement-leaving-a-page-reads-no-layout
+ * @spec openspec/specs/lean-web-history/spec.md#requirement-leaving-a-page-reads-no-layout
  */
 export function createLeanWebHistory(createWebHistory, base) {
 	if (typeof createWebHistory !== 'function') {

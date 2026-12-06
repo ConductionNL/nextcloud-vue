@@ -7,7 +7,7 @@
  * being left. The lean history saves the same `scroll` from the position the
  * window reported on its `scroll` events.
  *
- * @spec openspec/changes/lean-web-history/specs/lean-web-history/spec.md
+ * @spec openspec/specs/lean-web-history/spec.md
  */
 const { createWebHistory } = require('vue-router')
 const { createLeanWebHistory } = require('../../src/utils/leanWebHistory.js')
