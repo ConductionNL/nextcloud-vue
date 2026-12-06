@@ -725,7 +725,7 @@ export default {
 		 * one that declares none is not asked; otherwise v2 first, then v1 for
 		 * a widget that only v1 serves.
 		 *
-		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
+		 * @spec openspec/specs/nc-widget-v1-items/spec.md
 		 * @spec openspec/specs/nc-widget-v1-items/spec.md
 		 * @return {Promise<void>}
 		 */
@@ -820,7 +820,7 @@ export default {
 		 * Fetch one version of the OCS Dashboard widget-items endpoint for
 		 * this widget.
 		 *
-		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
+		 * @spec openspec/specs/nc-widget-v1-items/spec.md
 		 * @param {1|2} version the widget-items API version.
 		 * @return {Promise<object|Array|null>} the OCS `data` payload, or null when the response is malformed.
 		 */

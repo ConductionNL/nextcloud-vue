@@ -53,7 +53,7 @@
 		<CnColumnFilterPopover
 			v-if="openFilterColumn"
 			:key="openFilterKey"
-			:def="filterDefFor(openFilterColumn)"
+			:def="translatedFilterDef(openFilterColumn)"
 			:state="columnFilterStateFor(openFilterColumn)"
 			:label="translateLabel(openFilterColumn.label)"
 			:anchorRect="filterAnchorRect"
@@ -1225,7 +1225,7 @@ export default {
 		 * the table. A `fitWidth` table keeps its fitted layout.
 		 *
 		 * @type {boolean}
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
 		 */
 		stackOnNarrow: {
 			type: Boolean,
@@ -1358,7 +1358,7 @@ export default {
 		 * filters through other fields than the rows' own (a named source's
 		 * search fields) hands them here. Null: the header filters read `schema`.
 		 *
-		 * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
 		 */
 		filterSchema: {
 			type: Object,
@@ -2327,7 +2327,7 @@ export default {
 		 * cannot flip back and forth.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
 		 */
 		measureNarrow() {
 			const el = this.$refs.scrollEl
@@ -3436,6 +3436,21 @@ export default {
 				return null
 			}
 			return columnFilterDef(col, this.filterSchema || this.schema)
+		},
+
+		/**
+		 * The filter definition the panel shows: enum option labels in the
+		 * reader's language (they come from the schema in English, as the cells' do).
+		 *
+		 * @param {object} col The column.
+		 * @return {object|null}
+		 */
+		translatedFilterDef(col) {
+			const def = this.filterDefFor(col)
+			if (!def || def.kind !== 'enum') {
+				return def
+			}
+			return { ...def, options: (def.options || []).map((o) => ({ ...o, label: this.translateLabel(o.label) })) }
 		},
 
 		columnFilterStateFor(col) {

@@ -1,4 +1,0 @@
-- [x] `nextAction` built-in in CnCellRenderer
-- [x] docs section in docs/components/cn-cell-renderer.md
-- [x] jest tests/components/CnCellRendererNextAction.spec.js
-- [ ] checked live on a launchpad team lead page

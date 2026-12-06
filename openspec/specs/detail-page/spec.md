@@ -732,6 +732,28 @@ A detail page SHALL draw the stage's primary action as a header button only besi
 - **WHEN** the handler opens the AI oversight tab
 - **THEN** the header SHALL not show "Next step"
 
+### Requirement: A detail header can draw labelled facts under the name
+
+A detail page with `headerFacts` SHALL draw, under the record's name, each fact as a muted label and a bold value, side by side and wrapping, in the declared order. A fact's `text` SHALL be filled from the record as `headerLine` is, including `{path|postcode}` for a Dutch postcode with its space. A fact whose `when` does not hold, or whose template fills no token, SHALL be left out, and a page without facts SHALL draw no list.
+
+#### Scenario: A company's facts
+- **GIVEN** a company page with `headerFacts` for KVK-nummer `{kvkNumber}`, Hoofdvestiging `{establishments.0.identifier}` and Bezoekadres `{address.streetName} {address.houseNumber}, {address.postcode|postcode} {address.place}`
+- **WHEN** it renders Groenwerk Van Dijk B.V.
+- **THEN** the header SHALL read "KVK-nummer 90733105", "Hoofdvestiging 990000733101" and "Bezoekadres Veenbloemweg 5, 3812 ZX Amersfoort" under the name, as kvk/DqCompany draws it
+
+### Requirement: A detail header can draw its fields as one plain line
+
+A detail page with `headerFieldsPlain: true` SHALL draw its header fields as one line of muted text with a middle dot between the values and no chip frames. A header field with a `text` template SHALL show that template filled from the record, as `headerMeta` fills it, and SHALL show nothing when no token has a value. A steps field whose `widgetProps.text` is set SHALL show that template with `{current}`, `{total}` and `{name}` filled as its visible label, while the screen-reader sentence keeps the full facts. Both templates SHALL go through the page's translate function.
+
+#### Scenario: The KVK case header line
+- **GIVEN** a case page with `headerFieldsPlain: true` and `headerFields: ["identifier", { key: "step", format: "steps", widgetProps: { ..., text: "stap {current} van {total}" } }, { key: "assignee", text: "behandelaar {assignee|user}" }]`
+- **WHEN** it renders case HR-2026-0349 on step 4 of 5, assigned to Lotte de Graaf
+- **THEN** the pills row SHALL read "HR-2026-0349 · stap 4 van 5 · behandelaar Lotte de Graaf" as kvk/DqCaseAnnualAccounts draws it
+
+#### Scenario: Nothing declared
+- **GIVEN** a detail page without `headerFieldsPlain` and without `text` on its fields
+- **THEN** the header fields SHALL render as chips, as before
+
 ### Requirement: A header action can gate on the page's context records
 
 A detail page's header action SHALL be able to gate its `visibleWhen` on `@context.<name>.<path>`: the records the page's

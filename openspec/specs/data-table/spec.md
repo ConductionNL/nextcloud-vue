@@ -274,6 +274,39 @@ SHALL NOT format that line again.
 - **AND** a contact moment at 09:42 today
 - **THEN** the cell reads "vandaag, 09:42", not "—" and not a date in 2001
 
+### Requirement: An empty avatar cell can name the row's group
+
+An `avatar` cell with `widgetProps.groupField` that holds no person SHALL show the display name of the first group id
+in that row field, with the group name's initials in the circle, written into `groupLabel` at `{group}` when that is
+set. While the name is looked up it SHALL show the id. A cell holding a person, or a row without a group, SHALL render
+as before.
+
+#### Scenario: A pooled task
+
+- **GIVEN** a column `{ key: "assignee", widget: "avatar", widgetProps: { user: true, groupField: "candidateGroups", groupLabel: "{group}, unclaimed" } }`
+- **AND** a task without assignee whose `candidateGroups` is `["woo-team"]`, display name "Team Woo"
+- **THEN** the cell shows "TW" and "Team Woo, niet geclaimd"
+
+### Requirement: A board table row marked overdue has a red leading edge
+
+In the board look, a table row carrying the class `cn-row--overdue` SHALL show a 4px edge in the error colour on its
+leading side. Rows without the class SHALL be drawn as before.
+
+#### Scenario: DqTaken
+
+- **GIVEN** the Tasks list with `rowClass: [{ when: { field: "dueAt", op: "lte", value: "@today" }, class: "cn-row--overdue" }]`
+- **THEN** a task due yesterday or today shows a red edge at the start of its row
+
+### Requirement: A linked row keeps the checkbox switch's input out of the flow
+
+A table row with a route SHALL lift its controls above the row link without moving a checkbox switch's hidden input
+into the flow, so a selection column does not change the row's height.
+
+#### Scenario: The case types list
+
+- **GIVEN** the case types table with a selection column and rows that open the case type
+- **THEN** a two-line row is 66px, as DqZaaktypen draws it
+
 ### Requirement: A board person chip row is 66px
 
 In the board look, a table cell holding a grey person chip with a second line SHALL have 14px of padding above and below.

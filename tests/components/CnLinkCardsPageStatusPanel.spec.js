@@ -6,8 +6,8 @@
  * PqGeavanceerdHub): a status filled from counts and the runtime, a tone per
  * status, and a panel with a badge, a link and facts gated by visibleIf.
  *
- * @spec openspec/changes/link-cards-status-and-panel/specs/link-cards-page/spec.md#requirement-a-link-card-can-carry-a-status
- * @spec openspec/changes/link-cards-status-and-panel/specs/link-cards-page/spec.md#requirement-a-links-page-can-close-with-a-panel
+ * @spec openspec/specs/link-cards-page/spec.md#requirement-a-link-card-can-carry-a-status
+ * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-can-close-with-a-panel
  */
 jest.mock('@nextcloud/capabilities', () => ({ getCapabilities: jest.fn(() => ({})) }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (url) => '/index.php' + url }))

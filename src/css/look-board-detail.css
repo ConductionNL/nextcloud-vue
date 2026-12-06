@@ -3388,7 +3388,7 @@
 
 /* Reply stays on the row as Delete does: at its end, shown on hover and on
    keyboard focus, so the row keeps the board's two lines.
-   @spec openspec/changes/board-note-rows-tile-room/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines */
+   @spec openspec/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines */
 .cn-look-board .cn-notes-card__note:not(.cn-look-nextcloud *) > .cn-notes-card__reply-btn {
 	position: absolute;
 	top: 8px;
