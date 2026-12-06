@@ -20,7 +20,7 @@
  * exactly as before.
  *
  * @module utils/batchedAggregation
- * @spec openspec/changes/aggregation-reads-in-one-request/specs/aggregation-reads/spec.md#requirement-aggregation-reads-asked-together-go-out-as-one-request
+ * @spec openspec/specs/aggregation-reads/spec.md#requirement-aggregation-reads-asked-together-go-out-as-one-request
  */
 
 import { getCapabilities } from '@nextcloud/capabilities'
