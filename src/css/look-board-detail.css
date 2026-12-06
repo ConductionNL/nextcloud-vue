@@ -3129,8 +3129,8 @@
 	padding-top: 12px;
 }
 
-/* A checklist (DqTaak): each item an 18-20px box at the card's own inset, the
-   label 10px after it in weight 600, 12px between items, the list 2px below
+/* A checklist (DqTaak): each item an 18px box at the card's own inset, the
+   label 12px after it (at 53) in weight 600, 12px between items, the list 2px below
    the title block. Nextcloud's checkbox pads its box 7px in and makes every row
    34px tall, which put the list 7px right and 2px apart too far per item.
    @spec openspec/changes/board-checklist-rows/specs/checklist-widget/spec.md#requirement-a-board-checklist-sits-at-the-card-inset */
@@ -3143,7 +3143,7 @@
 
 .cn-look-board .cn-checklist-widget__item .checkbox-content {
 	padding: 0;
-	gap: 10px;
+	gap: 12px;
 	min-height: 20px;
 }
 
@@ -3409,6 +3409,13 @@
 
 .cn-look-board .cn-notes-card__body:not(.cn-look-nextcloud *) {
 	order: -1;
+}
+
+/* The note's last paragraph drops its 4px bottom margin, so the meta line
+   sits 2px under the title as on an appointment row (DqTaak: 66 -> 62 tall).
+   @spec openspec/changes/board-task-cards-rows/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line */
+.cn-look-board .cn-notes-card__body:not(.cn-look-nextcloud *) .cn-note-body__paragraph:last-child {
+	margin-bottom: 0;
 }
 
 .cn-look-board .cn-notes-card__note-header:not(.cn-look-nextcloud *) {

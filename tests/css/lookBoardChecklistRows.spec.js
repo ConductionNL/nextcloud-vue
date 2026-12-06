@@ -34,6 +34,10 @@ describe('look-board-detail.css: checklist rows', () => {
 		expect(content).toContain('min-height: 20px;')
 	})
 
+	it('starts the label 12px after the 18px box (board label at 53)', () => {
+		expect(rule('.cn-look-board .cn-checklist-widget__item .checkbox-content')).toContain('gap: 12px;')
+	})
+
 	it('writes the label in weight 600', () => {
 		expect(rule('.cn-look-board .cn-checklist-widget__item .checkbox-content__text')).toContain('font-weight: 600;')
 	})
