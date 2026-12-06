@@ -3665,7 +3665,7 @@ export default {
 		 * costs a software compositor 110-195 ms per frame. A method, not a
 		 * computed: `$slots` is not reactive.
 		 *
-		 * @spec openspec/changes/board-shell-no-backdrop-blur/specs/app-root/spec.md
+		 * @spec openspec/specs/app-root/spec.md#requirement-a-board-look-shell-draws-no-backdrop-blur-it-cannot-show
 		 * @return {boolean} True when the root may drop the blur.
 		 */
 		isOpaqueShell() {
