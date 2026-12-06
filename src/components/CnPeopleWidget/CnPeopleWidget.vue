@@ -265,6 +265,9 @@ function clampDays(value, fallback, min, max) {
  * layout `content.fieldsOnOneLine: true` puts the role, organisation and start
  * label on one line joined by " · " ("Permits adviser · Permits team") instead
  * of one line each; email and phone lines are then left out.
+ * `showFields.starts: false` leaves out a new colleague's start label
+ * ("Starts Monday"), which otherwise shows, also when `showFields` lists
+ * other keys.
  * `content.birthdayDay: true` (list layout) ends each row with the day of
  * the person's next birthday from their `birthdate`: "Today" (drawn in
  * `--cn-people-day-today-bg` / `-fg`), "Tomorrow", the weekday within a week,
@@ -1180,13 +1183,18 @@ export default {
 		},
 
 		/**
-		 * "Starts Monday" for a new colleague who has not started yet, else ''.
+		 * "Starts Monday" for a new colleague who has not started yet, else ''
+		 * (also '' when `showFields.starts` is `false`).
 		 *
 		 * @spec openspec/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
+		 * @spec openspec/changes/people-starts-label-optional/specs/people-widget/spec.md#requirement-a-people-placement-can-leave-out-the-start-label
 		 * @param {object} user The person (`starts`, `startDate` YYYY-MM-DD).
 		 * @return {string}
 		 */
 		startsLabel(user) {
+			if (this.showFields && this.showFields.starts === false) {
+				return ''
+			}
 			if (!this.isNewMode || user?.starts !== true || typeof user.startDate !== 'string') {
 				return ''
 			}

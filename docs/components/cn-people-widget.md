@@ -37,6 +37,8 @@ With `layout: 'list'`, `listAvatar: 'initials'` starts each row with a filled in
 { "type": "people", "content": { "layout": "list", "selectionMode": "new", "fieldsOnOneLine": true, "showFields": { "role": true, "organisation": true } } }
 ```
 
+`showFields.starts: false` leaves out the start label ("Starts Monday") of a new colleague who has not started yet, on its own line and in the joined line. Unlike role, organisation, email and phone it shows unless switched off, so a `showFields` without a `starts` key keeps it.
+
 `birthdayDay: true` (list layout only) ends each row with the day of the person's next birthday, read from their `birthdate`: "Today", "Tomorrow", the weekday up to six days ahead, else day and month, in the user's language. Today's chip uses `--cn-people-day-today-bg` / `-fg` (primary element light), the others `--cn-people-day-bg` / `-fg`; `--cn-people-day-padding` (2px 10px) and `--cn-people-day-radius` (12px). Pair it with `sortBy: 'birthday'`:
 
 ```json
