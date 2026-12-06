@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change settings-reads-seeded-from-the-page. Update Purpose after archive.
+A settings page can hand its sections the answers to their first reads, delivered with the page itself, so the sections render without sending those reads again.
 
 ## Requirements
 

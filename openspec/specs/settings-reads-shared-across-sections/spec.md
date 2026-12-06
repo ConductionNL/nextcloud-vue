@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change settings-reads-shared-across-sections. Update Purpose after archive.
+Settings sections that read the same URL at the same moment share one request, so a settings page sends each read once.
 
 ## Requirements
 
