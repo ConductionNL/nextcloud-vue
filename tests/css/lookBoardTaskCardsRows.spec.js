@@ -35,6 +35,10 @@ describe('look-board-detail.css: task card rows', () => {
 		expect(row).toContain('border-bottom: none;')
 	})
 
+	it('drops the last note paragraph\'s bottom margin, so a one-line row is 61px', () => {
+		expect(rule('.cn-look-board .cn-notes-card__body .cn-note-body__paragraph:last-child:not(.cn-look-nextcloud *)')).toContain('margin-bottom: 0;')
+	})
+
 	it('shows a 32px round tile', () => {
 		const tile = rule('.cn-look-board .cn-notes-card__initials:not(.cn-look-nextcloud *)')
 		expect(rule('.cn-look-board .cn-events-card__day:not(.cn-look-nextcloud *)')).toContain('width: 32px;')
@@ -57,14 +61,14 @@ describe('look-board-detail.css: task card rows', () => {
 		selectors.forEach((one) => expect(one).toContain(':not(.cn-look-nextcloud *)'))
 	})
 
-	/** @spec openspec/changes/board-note-rows-tile-room/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines */
+	/** @spec openspec/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines */
 	it('keeps the tile\'s 44px for a note that is the last in its thread', () => {
 		const last = '.cn-look-board .cn-notes-card__note:not(.cn-look-nextcloud *):last-child'
 		expect(rule(last)).toContain('padding-inline: 44px 0;')
 		expect(rule(last)).not.toMatch(/padding:\s/)
 	})
 
-	/** @spec openspec/changes/board-note-rows-tile-room/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines */
+	/** @spec openspec/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines */
 	it('takes Reply out of the flow, shown on hover and focus', () => {
 		const reply = rule('.cn-look-board .cn-notes-card__note:not(.cn-look-nextcloud *) > .cn-notes-card__reply-btn')
 		expect(reply).toContain('position: absolute;')

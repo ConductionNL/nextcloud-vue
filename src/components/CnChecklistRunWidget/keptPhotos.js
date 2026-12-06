@@ -10,7 +10,7 @@
  * refuses, so a run without it still keeps its photos for as long as the
  * page stays open.
  *
- * @spec openspec/changes/checklist-run-keeps-answers-offline/specs/checklist-run-widget/spec.md
+ * @spec openspec/specs/checklist-run-widget/spec.md
  */
 
 const DB_NAME = 'cn-checklist-run'

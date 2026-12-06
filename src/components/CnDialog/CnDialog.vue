@@ -382,6 +382,7 @@ export default {
 		// Not reactive: the one-shot focus-on-Cancel state of a danger dialog.
 		this.cancelFocusArmed = false
 		this.cancelFocusCleanup = null
+		this.focusReturnTarget = null
 	},
 
 	mounted() {
@@ -398,6 +399,10 @@ export default {
 		if (this.cancelFocusCleanup) {
 			this.cancelFocusCleanup()
 		}
+	},
+
+	unmounted() {
+		this.returnFocusToTrigger()
 	},
 
 	methods: {
@@ -488,6 +493,8 @@ export default {
 					return
 				}
 				this.cancelFocusArmed = true
+				const before = document.activeElement
+				this.focusReturnTarget = before && before !== document.body && !modal.contains(before) ? before : null
 				const focusCancel = () => {
 					const button = cancel()
 					if (button && document.activeElement !== button) {
@@ -513,6 +520,30 @@ export default {
 				this.cancelFocusCleanup = cleanup
 				focusCancel()
 			})
+		},
+
+		/**
+		 * Give the focus back to the element that opened a danger dialog
+		 * (dialog-system, focus returns to the trigger). NcModal's focus trap
+		 * returns it to what was focused when the trap started, which is
+		 * Cancel once `focusCancelOnOpen` moved it there, and Cancel is gone.
+		 * Leaves the focus alone when something else already took it.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-015-accessibility-focus-trap-aria-and-dismissal-prevention-during-loading
+		 */
+		returnFocusToTrigger() {
+			const target = this.focusReturnTarget
+			this.focusReturnTarget = null
+			if (!target || typeof document === 'undefined') {
+				return
+			}
+			setTimeout(() => {
+				const active = document.activeElement
+				if (target.isConnected && (!active || active === document.body)) {
+					target.focus()
+				}
+			}, 0)
 		},
 
 		/**

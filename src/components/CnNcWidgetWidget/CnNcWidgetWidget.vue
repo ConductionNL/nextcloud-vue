@@ -60,8 +60,13 @@
 					:title="itemTitleOf(item)">
 					<span v-if="isMarked" class="cn-nc-widget-widget__item-mark" data-testid="nc-widget-item-mark" />
 					<span v-else class="cn-nc-widget-widget__item-icon-wrap">
+						<span
+							v-if="showsInitials"
+							class="cn-nc-widget-widget__item-initials"
+							data-testid="nc-widget-item-initials"
+							aria-hidden="true">{{ initialsOfItem(item) }}</span>
 						<img
-							v-if="item.iconUrl"
+							v-else-if="item.iconUrl"
 							class="cn-nc-widget-widget__item-icon"
 							:src="item.iconUrl"
 							alt="">
@@ -95,6 +100,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateOcsUrl } from '@nextcloud/router'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { firstFilled } from '../../utils/fillTemplate.js'
+import { initialsOf } from '../../utils/initials.js'
 
 /** The tones `content.itemTones` may give an item. */
 const ITEM_TONES = ['success', 'info', 'neutral', 'warning', 'error']
@@ -352,6 +358,17 @@ export default {
 		},
 
 		/**
+		 * `content.itemIcon: 'initials'`: each row shows a tile with the initials
+		 * of its title instead of the item's icon or avatar image.
+		 *
+		 * @spec openspec/changes/nc-widget-initials-icons/specs/nc-widget-initials-icons/spec.md#requirement-a-nextcloud-widget-can-draw-initials-instead-of-item-icons
+		 * @return {boolean}
+		 */
+		showsInitials() {
+			return Boolean(this.content && this.content.itemIcon === 'initials')
+		},
+
+		/**
 		 * `content.itemSort: 'newest'`: the items newest first by the moment of
 		 * their numeric `sinceId`, whatever order the providing app sent.
 		 *
@@ -538,6 +555,18 @@ export default {
 		},
 
 		/**
+		 * The initials an item's tile shows with `content.itemIcon: 'initials'`:
+		 * the first letters of the first and last word of its title, or two
+		 * letters of a one-word title.
+		 *
+		 * @param {object} item A widget item.
+		 * @return {string} The initials.
+		 */
+		initialsOfItem(item) {
+			return initialsOf(this.itemTitleOf(item), 2)
+		},
+
+		/**
 		 * The item's grey line: `content.itemMeta` filled ('' when it does not
 		 * fill), else the item's subtitle.
 		 *
@@ -572,8 +601,9 @@ export default {
 			// as many items as it likes. Its fallback to native stays.
 			// Leaving items out works on the API list only, so it skips native too.
 			// So does the marked row layout: the native markup cannot take it.
+			// Nor can it take initials tiles instead of the item icons.
 			// Item templates write the API list's rows, so they skip native too.
-			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked && !this.hasItemTemplates && !this.sortsNewest) {
+			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked && !this.showsInitials && !this.hasItemTemplates && !this.sortsNewest) {
 				const callback = this.resolveNativeCallback()
 				if (typeof callback === 'function') {
 					this.mountNative(callback)
@@ -582,7 +612,7 @@ export default {
 			}
 			this.mode = 'api'
 			this.loadApiItems()
-			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked) {
+			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked && !this.showsInitials) {
 				this.startCallbackPoll()
 			}
 		},
@@ -695,7 +725,7 @@ export default {
 		 * one that declares none is not asked; otherwise v2 first, then v1 for
 		 * a widget that only v1 serves.
 		 *
-		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
+		 * @spec openspec/specs/nc-widget-v1-items/spec.md
 		 * @spec openspec/specs/nc-widget-v1-items/spec.md
 		 * @return {Promise<void>}
 		 */
@@ -790,7 +820,7 @@ export default {
 		 * Fetch one version of the OCS Dashboard widget-items endpoint for
 		 * this widget.
 		 *
-		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
+		 * @spec openspec/specs/nc-widget-v1-items/spec.md
 		 * @param {1|2} version the widget-items API version.
 		 * @return {Promise<object|Array|null>} the OCS `data` payload, or null when the response is malformed.
 		 */
@@ -1018,6 +1048,23 @@ export default {
 .cn-nc-widget-widget__item--horizontal .cn-nc-widget-widget__item-icon {
 	width: 44px;
 	height: 44px;
+}
+
+/* `content.itemIcon: 'initials'`: a tile with the title's initials in the
+   icon's place. Square by default; a theme sets its look with the variables. */
+.cn-nc-widget-widget__item-initials {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	border-radius: var(--cn-nc-widget-initials-radius, 0);
+	background: var(--cn-nc-widget-initials-bg, var(--color-background-dark));
+	color: var(--cn-nc-widget-initials-color, var(--color-main-text));
+	font-size: var(--cn-nc-widget-initials-font-size, 11px);
+	font-weight: var(--cn-nc-widget-initials-font-weight, 700);
+	line-height: 1;
 }
 
 .cn-nc-widget-widget__item-overlay {

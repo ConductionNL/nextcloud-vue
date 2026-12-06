@@ -1,0 +1,10 @@
+- [x] `showFields.status` and `presenceSummary` on CnPeopleWidget
+- [x] `peopleStatus.js`: one cached read of the user_status list
+- [x] nl strings (Present, Away, Do not disturb, Busy, Offline, {present} of {total} present)
+- [x] docs section in docs/components/cn-people-widget.md
+- [x] jest tests/components/CnPeopleWidgetPresence.spec.js
+- [x] the two switches in CnPeopleWidgetForm (configurable through JSON until then)
+  - Done 5 Dec (or-06): Show presence sets `showFields.status`, Show how many are present sets `presenceSummary`; stored `presenceSummaryText`/`presenceSummaryPlacement` travel through. jest tests/components/CnPeopleWidgetFormPresence.spec.js 5/5, one mutation caught.
+- [x] checked live on a launchpad team lead page
+  - Verified live 6 Dec 2026 (pipelinq overflow) on NC 34.0.6 + PostgreSQL 16, OpenRegister main e669b32a, dossiq development (kvk packages + kvk example set), launchpad development 6bcc4eb on nextcloud-vue 2.312.0-dev.27, launchpad kvk-boards seed, Dutch, 1440 wide: kvk/LpTeamLead as ruud.hofstede, "Team vandaag" reads "10 van 11 aanwezig" in the header and each row ends in the person's own status message from one GET user_status/api/v1/statuses (Sanne "Aanwezig, balie 2", Yusuf "Thuis", Lotte "Verlof tot 9 dec", Thomas away "Verlof" muted rgb(107,107,107)), dots coloured per the seed's statusTones.
+  - Open (5 Dec, or-06): needs launchpad on a -dev.N of nextcloud-vue that carries this form and a team lead page placing the people widget; for the launchpad lane after the next -dev publish.

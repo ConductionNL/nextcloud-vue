@@ -8,7 +8,7 @@
  * ink, meta muted, no underline (DqContact / DqOrganisatie "Zaken"). The row
  * hands the theme the values its rules read. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-record-list-row-link-ink/specs/record-widgets/spec.md#requirement-a-board-list-row-that-is-a-link-draws-no-link-ink
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-board-list-row-that-is-a-link-draws-no-link-ink
  */
 const fs = require('fs')
 const path = require('path')

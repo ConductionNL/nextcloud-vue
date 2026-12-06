@@ -22,6 +22,14 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 { "id": "files", "type": "nc-widget", "content": { "widgetId": "recommendations", "limit": 3, "itemLayout": "marked" } }
 ```
 
+## Initials instead of icons (`itemIcon: 'initials'`)
+
+`itemIcon: 'initials'` draws a tile with the initials of each item's title (first letters of its first and last word, two letters of a one-word title) in place of the item's icon or avatar image. The tile is square on `--color-background-dark` with the main text colour, 11px bold; a theme or placement changes it with `--cn-nc-widget-initials-bg`, `--cn-nc-widget-initials-color`, `--cn-nc-widget-initials-radius`, `--cn-nc-widget-initials-font-size` and `--cn-nc-widget-initials-font-weight`. The list then comes from the items API, never the native rendering. Without the option nothing changes.
+
+```json
+{ "id": "mail", "type": "nc-widget", "content": { "widgetId": "mail-unread", "itemIcon": "initials" } }
+```
+
 ## Item lines from templates (`itemTitle`, `itemMeta`)
 
 `itemTitle` and `itemMeta` write an item's title line and grey line from templates (a string, or a list of fallbacks where the first that fills wins), with the same tokens and formats as a table column template. `{since}` is the moment of the item's numeric `sinceId` (Unix seconds), which Mail and Recommendations set. A title template that does not fill falls back to the item's title; a meta template that does not fill leaves the grey line out. The list then comes from the items API. Without the options nothing changes.

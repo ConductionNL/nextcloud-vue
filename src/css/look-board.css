@@ -3085,7 +3085,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
    tokens). The boards draw it as a list row: the title in the main ink, the
    meta muted, no underline (DqContact, DqOrganisatie "Zaken"); the row hands
    the theme the values its rules read. Hover still underlines the title.
-   @spec openspec/changes/board-record-list-row-link-ink/specs/record-widgets/spec.md#requirement-a-board-list-row-that-is-a-link-draws-no-link-ink */
+   @spec openspec/specs/record-widgets/spec.md#requirement-a-board-list-row-that-is-a-link-draws-no-link-ink */
 .cn-look-board a.cn-record-list__row--link:not(.cn-look-nextcloud *) {
 	--nldesign-color-on-surface: var(--color-main-text);
 	--nldesign-component-link-color: var(--color-main-text);

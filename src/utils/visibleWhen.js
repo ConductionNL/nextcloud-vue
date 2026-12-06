@@ -247,7 +247,7 @@ export function evaluateWorkspaceCondition(cond, workspace) {
  * @param {string} url The app-relative url; it is prefixed here.
  * @param {string} kind `endpoint` or `source`, for the error.
  * @return {Promise<unknown>} The parsed body.
- * @spec openspec/changes/remote-conditions-read-once-per-record/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
+ * @spec openspec/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
  */
 function rememberedRead(ctx, url, kind) {
 	const memo = ctx && ctx.remoteReads instanceof Map ? ctx.remoteReads : null

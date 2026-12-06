@@ -355,7 +355,7 @@ function hasInputFields(inputs) {
  * @param {object} objectCtx The merged object token context.
  * @param {Array} actions The actions.
  * @return {string} The key.
- * @spec openspec/changes/remote-conditions-read-once-per-record/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
+ * @spec openspec/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
  */
 function recordReadKey(objectCtx, actions) {
 	const object = objectCtx && objectCtx.object && typeof objectCtx.object === 'object' ? { ...objectCtx.object } : null
@@ -908,7 +908,7 @@ export default {
 		 * the record's lock and the page's visibility rows do not.
 		 *
 		 * @return {Map<string, Promise<unknown>>}
-		 * @spec openspec/changes/remote-conditions-read-once-per-record/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
+		 * @spec openspec/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
 		 */
 		remoteReadsForRecord() {
 			const key = recordReadKey(this.objectCtx, this.actions)

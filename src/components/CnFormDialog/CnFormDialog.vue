@@ -2766,7 +2766,7 @@ export default {
 		/**
 		 * Follow the phone breakpoint, so the dialog asks for its full size on a phone.
 		 *
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-forms-are-full-screen-at-phone-width
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-forms-are-full-screen-at-phone-width
 		 */
 		watchPhoneWidth() {
 			const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
