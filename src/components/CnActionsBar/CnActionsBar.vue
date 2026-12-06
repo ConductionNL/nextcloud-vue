@@ -806,7 +806,7 @@ export default {
 		 * board and map). Ignored without the board look.
 		 *
 		 * @type {Array<string>}
-		 * @spec openspec/changes/screens-view-switch-parity/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
 		 */
 		disabledViewModes: {
 			type: Array,
