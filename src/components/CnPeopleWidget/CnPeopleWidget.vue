@@ -552,7 +552,7 @@ export default {
 		 * `content.birthdayDay: true`, list layout only.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/people-birthday-day/specs/people-widget/spec.md#requirement-a-people-list-can-end-each-row-with-the-day-of-the-next-birthday
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-end-each-row-with-the-day-of-the-next-birthday
 		 */
 		showBirthdayDay() {
 			return this.layout === 'list' && this.content?.birthdayDay === true
@@ -564,7 +564,7 @@ export default {
 		 * default each shows on its own line. List layout only.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/people-fields-one-line/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
 		 */
 		fieldsOnOneLine() {
 			return this.layout === 'list' && this.content?.fieldsOnOneLine === true
@@ -850,7 +850,7 @@ export default {
 		 *
 		 * @param {object} user the user record.
 		 * @return {string} the line, '' when there is nothing to show.
-		 * @spec openspec/changes/people-fields-one-line/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
 		 */
 		oneLineOf(user) {
 			const parts = []
@@ -877,7 +877,7 @@ export default {
 		 * @param {object} user the user record.
 		 * @param {Date} [now] today, for tests.
 		 * @return {{days: number, label: string}|null} null without a birthdate.
-		 * @spec openspec/changes/people-birthday-day/specs/people-widget/spec.md#requirement-a-people-list-can-end-each-row-with-the-day-of-the-next-birthday
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-end-each-row-with-the-day-of-the-next-birthday
 		 */
 		birthdayDayOf(user, now = new Date()) {
 			const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(user?.birthdate || ''))

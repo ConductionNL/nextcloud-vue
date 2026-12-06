@@ -89,7 +89,7 @@ describe('users index source', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/people-presence-per-user-fallback/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+	 * @spec openspec/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
 	 */
 	it('reads each member\'s status one by one when the status list answers nothing (enumeration limited)', async () => {
 		const base = mockGet.getMockImplementation()
