@@ -1358,7 +1358,7 @@ export default {
 		 * filters through other fields than the rows' own (a named source's
 		 * search fields) hands them here. Null: the header filters read `schema`.
 		 *
-		 * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
 		 */
 		filterSchema: {
 			type: Object,

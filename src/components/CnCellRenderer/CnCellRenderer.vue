@@ -1029,7 +1029,7 @@ export default {
 		 * the first id in the row field `widgetProps.groupField`, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/avatar-cell-group-fallback/specs/data-table/spec.md#requirement-an-empty-avatar-cell-can-name-the-rows-group
+		 * @spec openspec/specs/data-table/spec.md#requirement-an-empty-avatar-cell-can-name-the-rows-group
 		 */
 		avatarGroupId() {
 			const props = this.widgetProps || {}
