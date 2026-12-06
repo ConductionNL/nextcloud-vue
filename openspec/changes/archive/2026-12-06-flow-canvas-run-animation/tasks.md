@@ -35,6 +35,17 @@
 - [x] Unit tests — watcher lifecycle (start/stop/visibility/terminal),
       index-diffing across a suspend/resume, burst catch-up ordering,
       unknown-node skip, reduced-motion class output.
-- [ ] Live verification against openregister on :8080 — run a real multi-step
+- [x] Live verification against openregister on :8080 — run a real multi-step
       flow from the editor and a replay of a stored run; confirm no polling
-      survives navigating away (network tab). — not run: needs a live instance
+      survives navigating away (network tab).
+      Done 6 Dec 2026 (pipelinq overflow), NC 34 + PostgreSQL 16, OpenRegister
+      main 3b245e37 on nextcloud-vue 2.312.0-dev.21, Chromium: flow
+      aut-live-two-steps (manual trigger, two notification steps, compiled by
+      buildiq). Run from the editor: POST /flows/{id}/run, then one
+      GET /flow-runs/{uuid} every 3.0 s while queued, stopping at the terminal
+      read (3.2 s when the worker ran at once, 24.3 s when it ran later); the
+      trigger holds the active pulse while the log is empty, then trigger done,
+      edge tracing, step active, and all nodes done with the edges traced.
+      Replay on the canvas (run sidebar, Logs) on a completed run plays the same
+      sequence and ends with the edges taken; a queued run offers no Replay.
+      After leaving for Registers in-app, no flow-runs request in 12 s.
