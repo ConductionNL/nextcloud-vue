@@ -117,7 +117,7 @@ describe('CnFlowCard', () => {
 		expect(wrapper.findAll('.cn-flow-card__enabled--on').length).toBe(2)
 		expect(wrapper.text()).toContain('File')
 		expect(wrapper.text()).toContain('tag')
-		expect(wrapper.text()).toContain('1 conditions')
+		expect(wrapper.text()).toMatch(/(^|\D)1 condition(?!s)/)
 		wrapper.unmount()
 	})
 
