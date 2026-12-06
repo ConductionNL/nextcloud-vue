@@ -250,7 +250,7 @@
 }
 
 .cn-schema-form__property-chip.cn-schema-form__chip-info {
-  background: var(--color-info);
+  background: var(--color-element-info, var(--color-info));
   color: var(--color-primary-text);
 }
 
@@ -379,7 +379,7 @@
 }
 
 .cn-schema-form__group-badge.cn-schema-form__public {
-  background: var(--color-info);
+  background: var(--color-element-info, var(--color-info));
   color: var(--color-primary-text);
 }
 

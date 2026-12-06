@@ -485,7 +485,7 @@ export default {
 }
 
 .cn-cospend-card__chip-pill--bill {
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 }
 
