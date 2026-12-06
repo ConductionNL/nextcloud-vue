@@ -40,3 +40,12 @@ describe('CnFormDialog announcedLabel', () => {
 		expect(announcedLabel.call(context({ board: false }), { key: 'dueAt', label: 'Due at', required: false })).toBe('Due at')
 	})
 })
+
+describe('CnFormDialog date field', () => {
+	it('passes required to the date picker, like the text fields', () => {
+		const source = require('fs').readFileSync(require('path').resolve(__dirname, '../../src/components/CnFormDialog/CnFormDialog.vue'), 'utf8')
+		const picker = source.slice(source.indexOf('<NcDateTimePickerNative'), source.indexOf('/>', source.indexOf('<NcDateTimePickerNative')))
+		expect(picker).toContain(':label="announcedLabel(field)"')
+		expect(picker).toContain(':required="!!field.required"')
+	})
+})
