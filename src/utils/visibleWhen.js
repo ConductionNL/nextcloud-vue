@@ -282,7 +282,7 @@ const IN_FLIGHT_READS = new Map()
  * @param {string} url The app-relative url; it is prefixed here.
  * @param {string} kind `endpoint` or `source`, for the error.
  * @return {Promise<unknown>} The parsed body.
- * @spec openspec/changes/visible-when-reads-shared-in-flight/specs/visible-when-reads/spec.md#requirement-identical-condition-reads-that-run-at-the-same-time-are-asked-once
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-identical-condition-reads-that-run-at-the-same-time-are-asked-once
  */
 function inFlightRead(url, kind) {
 	if (IN_FLIGHT_READS.has(url)) {

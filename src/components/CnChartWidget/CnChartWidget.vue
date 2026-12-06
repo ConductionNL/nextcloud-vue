@@ -3325,7 +3325,7 @@ export default {
 		 * @param {string|null} type  The store's object type for the referenced schema.
 		 * @param {string[]}    keys  The raw group keys ('' entries skip).
 		 * @return {Promise<Map<string, object>>} Row by id.
-		 * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-06-ref-labels-batched-per-tick/tasks.md#task-3
 		 */
 		async readAggregateRefsBatched(store, type, keys) {
 			const rows = new Map()
