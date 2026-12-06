@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change index-page-keeps-its-place-on-back. Update Purpose after archive.
+An index page keeps the reader's place in its list: coming back to it with the browser's back step scrolls the list to where the reader left it.
 
 ## Requirements
 
