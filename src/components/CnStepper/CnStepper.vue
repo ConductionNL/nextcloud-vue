@@ -345,14 +345,14 @@ button.cn-stepper__step {
 }
 
 .cn-stepper--board .cn-stepper__connector--done {
-	background: var(--color-success);
+	background: var(--color-element-success, var(--color-success));
 }
 
 /* Done: filled success circle without an edge, 16px white check, label in
    the main text. */
 .cn-stepper--board .cn-stepper__item--done .cn-stepper__dot {
 	border-width: 0;
-	background: var(--color-success);
+	background: var(--color-element-success, var(--color-success));
 	/* A white check on the green, as the board draws it (DqInstellen); the
 	   theme's success text tone is a dark green meant for a light ground. */
 	color: var(--color-primary-element-text, #fff);

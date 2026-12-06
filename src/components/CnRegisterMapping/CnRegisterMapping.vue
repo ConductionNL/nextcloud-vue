@@ -1325,11 +1325,11 @@ export default {
 }
 
 .cn-register-mapping__status-dot--configured {
-	background-color: var(--color-success);
+	background-color: var(--color-element-success, var(--color-success));
 }
 
 .cn-register-mapping__status-dot--unconfigured {
-	background-color: var(--color-warning);
+	background-color: var(--color-element-warning, var(--color-warning));
 }
 
 .cn-register-mapping__type-detail {
