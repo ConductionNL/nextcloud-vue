@@ -670,6 +670,7 @@
 									:type="field.widget === 'datetime' ? 'datetime-local' : 'date'"
 									:label="announcedLabel(field)"
 									:hideLabel="true"
+									:required="!!field.required"
 									:modelValue="dateValueFor(field)"
 									:disabled="field.readOnly"
 									@update:modelValue="date => onDateFieldInput(field, date)" />
