@@ -37,7 +37,7 @@
  * @param {Document} [doc] The document (defaults to the global one).
  * @param {string} [boardCss] The board-look rules, kept switched off until the board look is used.
  * @return {'added'|'replaced'|'kept'|'none'} What happened to the library sheet.
- * @spec openspec/changes/board-look-sheet-on-demand/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
  */
 export function installLibraryStyle(css, built, doc, boardCss) {
 	const target = doc || (typeof document !== 'undefined' ? document : null)
@@ -91,7 +91,7 @@ export function installLibraryStyle(css, built, doc, boardCss) {
  *
  * @param {string} css The whole extracted stylesheet.
  * @return {{base: string, board: string}|null} The sheet without the block (a `cn-board-look-slot` comment in its place), and the block; null without the markers.
- * @spec openspec/changes/board-look-sheet-on-demand/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
  */
 export function splitBoardLook(css) {
 	const match = /\/\*!\s*cn-board-look-start\s*\*\/([\s\S]*?)\/\*!\s*cn-board-look-end\s*\*\//.exec(css)

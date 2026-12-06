@@ -20,6 +20,24 @@ that resolves the board look SHALL switch those rules on before its first render
 after that SHALL be active at once. The published `nextcloud-vue.css` files SHALL keep every rule; `css/index.css`
 SHALL carry every rule except the board-look block.
 
+#### Scenario: An app in the default look
+
+- **GIVEN** a page whose apps all draw the Nextcloud look
+- **WHEN** the library stylesheet is installed
+- **THEN** the board-look stylesheet is on the page with `media="not all"`
+
+#### Scenario: An app in the board look
+
+- **GIVEN** an app whose manifest sets `look: "board"`
+- **WHEN** CnAppRoot renders for the first time
+- **THEN** the board-look stylesheet has no `media` attribute and `<html>` carries `data-cn-board-look`
+
+#### Scenario: A newer build after the board look is in use
+
+- **GIVEN** a page where the board look is in use
+- **WHEN** a newer library build installs its board-look stylesheet
+- **THEN** that stylesheet replaces the old one in place and is active
+
 #### Scenario: A board-look app shows no unstyled frame
 
 - **GIVEN** an app whose manifest sets `look: "board"`

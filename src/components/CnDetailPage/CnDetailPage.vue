@@ -7245,7 +7245,7 @@ export default {
 		/**
 		 * Switch the board-look rules on before the first render in the board look.
 		 *
-		 * @spec openspec/changes/board-look-sheet-on-demand/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
+		 * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
 		 */
 		isBoard: {
 			immediate: true,

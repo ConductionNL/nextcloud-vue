@@ -86,7 +86,7 @@ export default {
 	},
 
 	props: {
-		/** Single menu item `{label, url, icon, children}`. */
+		/** Single menu item `{label, url, icon, children, expanded?}`; `expanded` opens or closes this group at mount, over `expandedByDefault`. */
 		item: {
 			type: Object,
 			required: true,
@@ -151,7 +151,8 @@ export default {
 
 	data() {
 		return {
-			expanded: this.expandedByDefault,
+			// An item's own `expanded` (a closed group in an otherwise open tree) wins over the tree default.
+			expanded: typeof this.item.expanded === 'boolean' ? this.item.expanded : this.expandedByDefault,
 		}
 	},
 

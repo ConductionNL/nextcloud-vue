@@ -1,6 +1,0 @@
-# Tasks: board-notice-slotted-icon
-
-- [x] 1.1 Test (red first): `tests/css/lookBoardNoticeSlottedIcon.spec.js`.
-- [x] 1.2 Board-look CSS, probed headless (48 -> 44).
-- [x] 1.3 Next measurement of DqSociaalDomein.
-  Seen live 2026-12-06 on NC34+PG16, OpenRegister main 125805e2, dossiq development fdafd835 (nextcloud-vue 2.312.0-dev.23), Zuiddrecht set, compared with the board on design-system main rendered at 1440: notice "Bijzondere persoonsgegevens" text at 44 and 16 down, icon 18px at 16, notice 300 wide; board identical.
