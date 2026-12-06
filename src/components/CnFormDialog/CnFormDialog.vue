@@ -668,7 +668,7 @@
 								<NcDateTimePickerNative
 									:id="'cn-form-' + field.key"
 									:type="field.widget === 'datetime' ? 'datetime-local' : 'date'"
-									:label="field.label"
+									:label="announcedLabel(field)"
 									:hideLabel="true"
 									:modelValue="dateValueFor(field)"
 									:disabled="field.readOnly"
@@ -3994,6 +3994,24 @@ export default {
 		 */
 		fieldLabelText(field) {
 			return field.label + this.requiredSuffix(field)
+		},
+
+		/**
+		 * The name a control announces itself by when it carries its own
+		 * aria-label (NcDateTimePickerNative with a hidden label), which a
+		 * screen reader reads instead of the board label above it. In the board
+		 * look that label says "(optional)" for an optional field, so the
+		 * announced name says it too (WCAG 3.3.2, 2.5.3).
+		 *
+		 * @param {object} field The field definition.
+		 * @return {string} The name.
+		 * @spec openspec/specs/dialog-system/spec.md
+		 */
+		announcedLabel(field) {
+			if (this.showsOuterLabel(field) && !field.required) {
+				return field.label + ' (' + this.optionalLabel + ')'
+			}
+			return this.fieldLabelText(field)
 		},
 
 		/**
