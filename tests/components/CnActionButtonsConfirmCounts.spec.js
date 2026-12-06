@@ -47,6 +47,16 @@ describe('confirmCounts', () => {
 		expect(await fetchConfirmCounts({ tickets: { url: '/apps/x/list' } }, ctx)).toEqual({})
 	})
 
+	it('counts a missing key or a 404 as zero when the source says so', async () => {
+		global.fetch.mockImplementation(() => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}), body: null }))
+		const counts = await fetchConfirmCounts({
+			gone: { url: '/apps/x/list', params: { key: '@object.masterEntityRef' }, zeroWhenMissing: true },
+			unset: { url: '/apps/x/list', params: { key: '@object.nothing' }, zeroWhenMissing: true },
+			strict: { url: '/apps/x/list', params: { key: '@object.masterEntityRef' } },
+		}, ctx)
+		expect(counts).toEqual({ gone: 0, unset: 0 })
+	})
+
 	it('fills the counts and the record into the message', () => {
 		expect(fillConfirmMessage('{object.fullName} is on {count.cases} cases and {count.tickets} tickets.', { cases: 8, tickets: 4 }, ctx))
 			.toBe('Sanne de Vries is on 8 cases and 4 tickets.')

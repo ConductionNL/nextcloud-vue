@@ -53,7 +53,7 @@ A `confirm: true` action opens `CnConfirmDialog` **before** dispatching
 or an endpoint (`{ url, params }`). Each is counted when the confirmation opens
 and fills `{count.<key>}` in `confirmMessage`; `{object.<path>}` fills from the
 page's record. When a count cannot be read the dialog shows
-`confirmMessageWithoutCounts`, never a raw token.
+`confirmMessageWithoutCounts`, never a raw token. A source with `zeroWhenMissing: true` counts an unresolved token or a 404 as 0.
 
 ```json
 { "id": "contact-delete", "type": "api-call", "method": "DELETE", "confirm": true,
@@ -61,7 +61,7 @@ page's record. When a count cannot be read the dialog shows
   "confirmMessageWithoutCounts": "Delete this contact?",
   "confirmCounts": {
     "cases": { "register": "dossiq", "schema": "case", "filter": { "requester": "@objectId" } },
-    "tickets": { "url": "/apps/dossiq/api/parties/open-tickets/list", "params": { "key": "@object.masterEntityRef" } }
+    "tickets": { "url": "/apps/dossiq/api/parties/open-tickets/list", "params": { "key": "@object.masterEntityRef" }, "zeroWhenMissing": true }
   } }
 ```
 

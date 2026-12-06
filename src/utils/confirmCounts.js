@@ -67,7 +67,7 @@ export function countOfAnswer(data) {
 /**
  * Count one declared source.
  *
- * @param {object} source `{ register, schema, filter }` or `{ url, params }`.
+ * @param {object} source `{ register, schema, filter }` or `{ url, params }`; `zeroWhenMissing: true` counts an unresolved token or a 404 as 0 (nothing can point to a record that has no such key).
  * @param {object} tokenCtx The action token context.
  * @return {Promise<number|null>} The count, or null when it cannot be known.
  */
@@ -75,11 +75,12 @@ async function countOne(source, tokenCtx) {
 	if (!source || typeof source !== 'object') {
 		return null
 	}
+	const missing = source.zeroWhenMissing === true ? 0 : null
 	let url
 	if (source.register && source.schema) {
 		const params = queryOf(source.filter, tokenCtx)
 		if (!params) {
-			return null
+			return missing
 		}
 		params._limit = 1
 		url = `/apps/openregister/api/objects/${encodeURIComponent(source.register)}/${encodeURIComponent(source.schema)}${buildQueryString(params)}`
@@ -87,7 +88,7 @@ async function countOne(source, tokenCtx) {
 		const params = queryOf(source.params, tokenCtx)
 		const path = interpolateActionTarget(source.url, tokenCtx)
 		if (!params || !path || path.includes('@')) {
-			return null
+			return missing
 		}
 		url = `${path}${buildQueryString(params)}`
 	} else {
@@ -97,7 +98,7 @@ async function countOne(source, tokenCtx) {
 		const response = await fetch(prefixUrl(url), { headers: buildHeaders() })
 		if (!response.ok) {
 			discardResponseBody(response)
-			return null
+			return response.status === 404 ? missing : null
 		}
 		return countOfAnswer(await response.json())
 	} catch {

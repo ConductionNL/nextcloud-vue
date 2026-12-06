@@ -3620,7 +3620,8 @@
 							"schema": { "type": "string" },
 							"filter": { "type": "object", "additionalProperties": true },
 							"url": { "type": "string" },
-							"params": { "type": "object", "additionalProperties": true }
+							"params": { "type": "object", "additionalProperties": true },
+							"zeroWhenMissing": { "type": "boolean", "default": false, "description": "Count an unresolved filter token or a 404 answer as 0: nothing can point to a record that has no such key." }
 						},
 						"additionalProperties": false
 					},
