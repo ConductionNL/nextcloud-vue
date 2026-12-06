@@ -53,7 +53,7 @@
 		<CnColumnFilterPopover
 			v-if="openFilterColumn"
 			:key="openFilterKey"
-			:def="filterDefFor(openFilterColumn)"
+			:def="translatedFilterDef(openFilterColumn)"
 			:state="columnFilterStateFor(openFilterColumn)"
 			:label="translateLabel(openFilterColumn.label)"
 			:anchorRect="filterAnchorRect"
@@ -3436,6 +3436,21 @@ export default {
 				return null
 			}
 			return columnFilterDef(col, this.filterSchema || this.schema)
+		},
+
+		/**
+		 * The filter definition the panel shows: enum option labels in the
+		 * reader's language (they come from the schema in English, as the cells' do).
+		 *
+		 * @param {object} col The column.
+		 * @return {object|null}
+		 */
+		translatedFilterDef(col) {
+			const def = this.filterDefFor(col)
+			if (!def || def.kind !== 'enum') {
+				return def
+			}
+			return { ...def, options: (def.options || []).map((o) => ({ ...o, label: this.translateLabel(o.label) })) }
 		},
 
 		columnFilterStateFor(col) {
