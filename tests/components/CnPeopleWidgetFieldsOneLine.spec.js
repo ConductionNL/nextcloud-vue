@@ -5,7 +5,7 @@
  * A people list can put a person's role, organisation and start label on one
  * line (`layout: 'list'`, `fieldsOnOneLine: true`).
  *
- * @spec openspec/changes/people-fields-one-line/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
+ * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
  */
 import { mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'
