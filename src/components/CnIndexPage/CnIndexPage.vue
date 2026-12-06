@@ -1774,6 +1774,28 @@ const RUNNING_JOBS_POLL_MS = 3000
 /** Rows fetched for one month in calendar mode. */
 const CALENDAR_PAGE_SIZE = 200
 
+/** The longest a named source's tab counts wait for its first page, in ms. */
+const NAMED_COUNTS_WAIT_CAP_MS = 1500
+
+/**
+ * Settles when `first` settles, or after `capMs`, whichever comes first.
+ *
+ * @param {Promise<unknown>|null|undefined} first The first load, or nothing to wait for.
+ * @param {number} capMs The cap in ms.
+ * @return {Promise<void>}
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-named-source-counts-its-quick-filters
+ */
+function firstLoadOrCap(first, capMs) {
+	if (!first || typeof first.then !== 'function') {
+		return Promise.resolve()
+	}
+	let timer = null
+	const cap = new Promise((resolve) => {
+		timer = setTimeout(resolve, capMs)
+	})
+	return Promise.race([first.then(() => undefined, () => undefined), cap]).finally(() => clearTimeout(timer))
+}
+
 /**
  * The separator a date-range filter uses in the URL: `2026-09-21..2026-09-25`.
  *
@@ -5522,6 +5544,7 @@ export default {
 			namedLoading,
 			namedQuickFilters,
 			namedReload,
+			namedFirstLoad,
 		} = useNamedSource(props, { activeQuickFilterIndex, activeFilters: namedActiveFilters, paging: namedPaging, searchTerm: namedSearchTerm, sort: namedSort })
 
 		return {
@@ -5537,6 +5560,7 @@ export default {
 			namedLoading,
 			namedQuickFilters,
 			namedReload,
+			namedFirstLoad,
 			namedActiveFilters,
 			namedPaging,
 			namedSearchTerm,
@@ -12563,6 +12587,12 @@ export default {
 			if (requestKey === '' || typeof count !== 'function') {
 				this.tabCounts = null
 				this.savedViewCounts = null
+				return
+			}
+			// The rows first: one count request per tab beside the first page
+			// slows the page's own read (dossiq Tasks: six beside one).
+			await firstLoadOrCap(this.namedFirstLoad, NAMED_COUNTS_WAIT_CAP_MS)
+			if (requestKey !== this.countRequestKey) {
 				return
 			}
 			const params = (this.$route && this.$route.params) || {}

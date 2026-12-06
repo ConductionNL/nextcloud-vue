@@ -116,7 +116,7 @@ export function declaredSearchFields(source, configSearchFields) {
  *   term. A source that names a `searchParam` gets it as that argument, so the
  *   server searches; a new term reloads from the first page.
  *
- * @return {object} { isNamedSource, namedSource, namedRows, namedLoading, namedQuickFilters }
+ * @return {object} { isNamedSource, namedSource, namedRows, namedLoading, namedQuickFilters, namedReload, namedFirstLoad }
  */
 export function useNamedSource(props, options = {}) {
 	const objectsProvided = !!(props.objects && props.objects.length > 0)
@@ -130,6 +130,7 @@ export function useNamedSource(props, options = {}) {
 			namedLoading: computed(() => false),
 			namedQuickFilters: null,
 			namedReload: () => {},
+			namedFirstLoad: Promise.resolve(),
 		}
 	}
 
@@ -148,6 +149,7 @@ export function useNamedSource(props, options = {}) {
 			namedLoading: computed(() => false),
 			namedQuickFilters: null,
 			namedReload: () => {},
+			namedFirstLoad: Promise.resolve(),
 		}
 	}
 
@@ -256,7 +258,13 @@ export function useNamedSource(props, options = {}) {
 		}
 	}
 
-	onMounted(loadActive)
+	// Settles when the mount's load has: the tab counts wait for it, so the
+	// rows are not read beside one count request per tab.
+	let firstLoadSettled
+	const firstLoad = new Promise((resolve) => {
+		firstLoadSettled = resolve
+	})
+	onMounted(() => loadActive().finally(firstLoadSettled))
 
 	// A dialog that acted on a row (CnActionDialog, CnAssignDialog) signals
 	// `cn:page:refresh`; the rows it changed are read again.
@@ -327,6 +335,7 @@ export function useNamedSource(props, options = {}) {
 		namedSource: source,
 		namedRows: computed(() => source.rows() || []),
 		namedLoading: computed(() => source.loading()),
+		namedFirstLoad: firstLoad,
 		// The tabs the page should RENDER: the manifest's when it declared
 		// any (the strip then also drives self-authored filters), else the
 		// source's own. Null when neither exists.
