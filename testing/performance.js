@@ -341,6 +341,11 @@ function isTracked(request) {
  * put its content on screen rather than when the browser presented the frame
  * (a software-composited headless browser takes 90-150 ms per frame to present
  * a 1920x1080 page, time a GPU browser does not spend).
+ *
+ * The frame is timed with `performance.now()` when its callback runs, not with
+ * the callback's timestamp argument: that is the time the frame was begun,
+ * which after a long task lies before the change itself (dossiq My work: page
+ * attached at 435-645 ms, argument 251-459 ms, callback 512-834 ms).
  */
 const PAINT_RECORDER = `(() => {
 	if (window.__cnPerfPaint) return
@@ -353,7 +358,7 @@ const PAINT_RECORDER = `(() => {
 	try {
 		new MutationObserver((records) => {
 			const change = { frame: null }
-			requestAnimationFrame((time) => { change.frame = time })
+			requestAnimationFrame(() => { change.frame = performance.now() })
 			for (const record of records) {
 				if (record.type === 'characterData') {
 					store.attached.set(record.target, change)
@@ -985,6 +990,7 @@ module.exports = {
 	measureLoad,
 	measurePage,
 	readPaintsInPage,
+	PAINT_RECORDER,
 	measureFloor,
 	withinLimits,
 	formatSummary,

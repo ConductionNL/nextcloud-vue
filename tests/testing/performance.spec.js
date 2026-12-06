@@ -19,6 +19,7 @@ import {
 	formatSummary,
 	isTracked,
 	loadBudget,
+	PAINT_RECORDER,
 	measureFloor,
 	measureLoad,
 	measurePage,
@@ -626,5 +627,59 @@ describe('a restyled core page judged without its app (Ruben, 28 Nov 2026)', () 
 		}
 		await measureFloor(page, { env: {}, runs: 1, floorPath: '/index.php/apps/files-y/', withoutApp: 'thematiq' }).catch(() => {})
 		expect(calls).toEqual(['off', 'on'])
+	})
+})
+
+describe('PAINT_RECORDER', () => {
+	let frames
+	let now
+	const ownRaf = window.requestAnimationFrame
+	const ownNow = performance.now
+	// Every recorder installed by earlier evals still observes the document; run what they queued.
+	const runFrames = (time) => frames.splice(0).forEach((cb) => cb(time))
+
+	beforeEach(async () => {
+		frames = []
+		now = 0
+		window.requestAnimationFrame = (cb) => { frames.push(cb); return frames.length }
+		performance.now = () => now
+		delete window.__cnPerfPaint
+		document.body.innerHTML = '<main id="main"></main>'
+		// eslint-disable-next-line no-eval
+		window.eval(PAINT_RECORDER)
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		frames = []
+	})
+	afterEach(() => {
+		window.requestAnimationFrame = ownRaf
+		performance.now = ownNow
+		delete window.__cnPerfPaint
+	})
+
+	it('times the frame after an attach when its callback runs, not by the frame timestamp a long task left behind', async () => {
+		const section = document.createElement('section')
+		now = 470
+		document.getElementById('main').appendChild(section)
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(frames.length).toBeGreaterThan(0)
+		// The frame was begun at 291 ms, before a long task; its callback runs at 555 ms, after the attach at 470.
+		now = 555
+		runFrames(291)
+		expect(window.__cnPerfPaint.attached.get(section).frame).toBe(555)
+	})
+
+	it('records text changes to an attached node', async () => {
+		const p = document.createElement('p')
+		p.textContent = 'one'
+		document.getElementById('main').appendChild(p)
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		now = 100
+		runFrames(90)
+		p.firstChild.data = 'two'
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		now = 260
+		runFrames(240)
+		expect(window.__cnPerfPaint.attached.get(p).frame).toBe(100)
+		expect(window.__cnPerfPaint.attached.get(p.firstChild).frame).toBe(260)
 	})
 })
