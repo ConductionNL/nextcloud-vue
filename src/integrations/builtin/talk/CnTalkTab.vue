@@ -137,7 +137,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActionLink, NcAvatar, NcButton, NcCounterBubble, NcDateTime, NcListItem, NcLoadingIcon } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ChatOutline from 'vue-material-design-icons/ChatOutline.vue'
@@ -286,7 +286,7 @@ export default {
 			}
 			const participants = Number(room.participantCount ?? room.numParticipants ?? 0)
 			if (Number.isFinite(participants) && participants > 0) {
-				return t('nextcloud-vue', '{n} participants', { n: participants })
+				return n('nextcloud-vue', '{n} participant', '{n} participants', participants, { n: participants })
 			}
 			return ''
 		},
