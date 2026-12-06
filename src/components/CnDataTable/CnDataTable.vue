@@ -128,10 +128,21 @@
 					<tr>
 						<th v-if="selectable" scope="col" />
 						<th v-if="rowIcon" scope="col" />
-						<th v-for="col in effectiveColumns" :key="col.key" scope="col">
+						<!-- The hidden row still sets the column widths: under a fixed
+						     layout the first row decides them, so a column's `width`
+						     and the measured actions width live here too (pipelinq
+						     queue: without them every column got the same share and
+						     the Take it on button was cut). -->
+						<th v-for="col in effectiveColumns"
+							:key="col.key"
+							scope="col"
+							:style="col.width ? { width: col.width } : null">
 							<span class="hidden-visually">{{ translateLabel(col.label) }}</span>
 						</th>
-						<th v-if="$slots['row-actions']" scope="col">
+						<th v-if="$slots['row-actions']"
+							scope="col"
+							class="cn-table-col--actions"
+							:style="actionsColumnStyle">
 							<span class="hidden-visually">{{ actionsColumnLabel }}</span>
 						</th>
 					</tr>
