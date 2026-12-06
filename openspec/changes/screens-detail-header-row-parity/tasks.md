@@ -10,3 +10,4 @@
 
 ### Task 2: Live check
 - [ ] Pixel diff PtAccount and DqZaak on :8080 after a release (not run: the apps run the released package)
+  - DqZaak half done: Verified live 6 Dec 2026 (or-x3) on Nextcloud 34 + PostgreSQL 16, OpenRegister main ba3ac234, dossiq development c8425a1c (+ dossiq#8465 for the dialog keys), nextcloud-vue 2.312.0-dev.23, user language nl, 1440x900: row 2 is one line at y 180: pills x300 w286, breadcrumb "Alle zaken / 2026-4833" x594 w165 h19, chips x767 (8px gaps), crumbs 14px with padding 0, the record crumb muted rgb(107,107,107). PtAccount half open: needs portaliq on a stack.

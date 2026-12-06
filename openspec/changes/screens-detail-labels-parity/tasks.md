@@ -16,3 +16,4 @@
 
 ### Task 3: Live check
 - [ ] Read DqZaak and PtAccount on :8080 after a release (not run: the apps run the released package)
+  - DqZaak half done: Verified live 6 Dec 2026 (or-x3) on Nextcloud 34 + PostgreSQL 16, OpenRegister main ba3ac234, dossiq development c8425a1c (+ dossiq#8465 for the dialog keys), nextcloud-vue 2.312.0-dev.23, user language nl, 1440x900: the case tab strip reads Overzicht, Onderzoek, Indicatie, Overleg, Meer and the side cards Status, Toestemming in Dutch. PtAccount half open: needs portaliq on a stack (portaliq lane).
