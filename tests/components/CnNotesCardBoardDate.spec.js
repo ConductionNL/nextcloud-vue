@@ -6,7 +6,7 @@
  * write it, "6 okt 11:10", without this year's year; the Nextcloud look keeps
  * its full date.
  *
- * @spec openspec/changes/board-r31-chip-ink-notes-date/specs/board-r31-chip-ink-notes-date/spec.md#requirement-a-board-note-writes-its-moment-as-the-boards-do
+ * @spec openspec/specs/board-r31-chip-ink-notes-date/spec.md#requirement-a-board-note-writes-its-moment-as-the-boards-do
  */
 import { mount } from '@vue/test-utils'
 import CnNotesCard from '../../src/components/CnNotesCard/CnNotesCard.vue'
