@@ -1483,6 +1483,8 @@ export default {
 				map: { label: this.mapLabel || t('nextcloud-vue', 'Map'), icon: this.mapIcon, fallback: MapMarkerOutline },
 				calendar: { label: t('nextcloud-vue', 'Calendar'), icon: '', fallback: CalendarMonthOutline },
 				tree: { label: t('nextcloud-vue', 'Tree'), icon: '', fallback: FileTreeOutline },
+				// In both looks: a page that offers its board needs a segment to reach it.
+				board: { label: t('nextcloud-vue', 'Board'), icon: '', fallback: ViewColumnOutline },
 				...this.customSegmentDefs,
 			}
 			const modes = [...this.availableViewModes]
@@ -1493,7 +1495,6 @@ export default {
 				// The board look's fixed order: table, cards, board, map, each
 				// only when the page offers it. A mode the board switch does not
 				// name (list, calendar) follows, so it is never lost.
-				defs.board = { label: t('nextcloud-vue', 'Board'), icon: '', fallback: ViewColumnOutline }
 				// The board's list icon: plain bullets, not the boxed ones.
 				defs.table.boardFallback = FormatListBulleted
 				// A mode that opens another page: a link, unless the page offers it in place.
