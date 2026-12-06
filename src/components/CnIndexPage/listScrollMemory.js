@@ -11,7 +11,7 @@
  * sessionStorage and put back only on a history step (Back or forward),
  * never on a fresh visit from the menu.
  *
- * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+ * @spec openspec/specs/index-page-keeps-its-place-on-back/spec.md
  */
 
 const PREFIX = 'cn-list-scroll:'

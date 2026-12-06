@@ -12613,7 +12613,7 @@ export default {
 		 * already names the record being opened.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+		 * @spec openspec/specs/index-page-keeps-its-place-on-back/spec.md
 		 */
 		startScrollMemory() {
 			const route = this.$route
@@ -12637,7 +12637,7 @@ export default {
 		 * Keep where the list is scrolled to for the way back.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+		 * @spec openspec/specs/index-page-keeps-its-place-on-back/spec.md
 		 */
 		keepScrollForBack() {
 			if (typeof this.stopScrollRestore === 'function') {
