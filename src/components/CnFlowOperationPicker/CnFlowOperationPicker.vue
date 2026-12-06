@@ -117,7 +117,7 @@
  * @see ADR-019 (pluggable integrations), ADR-022 (sidebar tabs),
  *      ADR-023 (action authorisation)
  */
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import RobotOutline from 'vue-material-design-icons/RobotOutline.vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
@@ -252,11 +252,11 @@ export default {
 			}
 			const events = Array.isArray(op.events) ? op.events.length : 0
 			if (events > 0) {
-				parts.push(t('nextcloud-vue', '{n} triggers', { n: events }))
+				parts.push(n('nextcloud-vue', '{n} trigger', '{n} triggers', events, { n: events }))
 			}
 			const checks = Array.isArray(op.checks) ? op.checks.length : 0
 			if (checks > 0) {
-				parts.push(t('nextcloud-vue', '{n} conditions', { n: checks }))
+				parts.push(n('nextcloud-vue', '{n} condition', '{n} conditions', checks, { n: checks }))
 			}
 			return parts.join(' · ')
 		},

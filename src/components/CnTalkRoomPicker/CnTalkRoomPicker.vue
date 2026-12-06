@@ -93,7 +93,7 @@
  *
  * @see ADR-019 (pluggable integrations) and ADR-022 (sidebar tabs)
  */
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import ChatOutline from 'vue-material-design-icons/ChatOutline.vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
@@ -150,7 +150,7 @@ export default {
 		},
 
 		participantLabel(count) {
-			return t('nextcloud-vue', '{n} participants', { n: count })
+			return n('nextcloud-vue', '{n} participant', '{n} participants', count, { n: count })
 		},
 
 		onSearchInput() {

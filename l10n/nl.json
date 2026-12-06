@@ -1016,7 +1016,6 @@
     "NC Talk is currently unavailable.": "NC Talk is momenteel niet beschikbaar.",
     "Could not load conversations.": "Kan gesprekken niet laden.",
     "{n} unread": "{n} ongelezen",
-    "{n} participants": "{n} deelnemers",
     "Link existing room": "Bestaande ruimte koppelen",
     "Create new room": "Nieuwe ruimte aanmaken",
     "Link an existing Talk room": "Een bestaande Talk-ruimte koppelen",
@@ -1213,8 +1212,6 @@
     "Flow operations are configured by administrators. You can view existing automations but cannot link new ones.": "Flow-bewerkingen worden door beheerders geconfigureerd. Je kunt bestaande automatiseringen bekijken, maar geen nieuwe koppelen.",
     "Entity: {entity}": "Entiteit: {entity}",
     "Operation: {op}": "Bewerking: {op}",
-    "{n} triggers": "{n} triggers",
-    "{n} conditions": "{n} voorwaarden",
     "Search bookmarks": "Bladwijzers zoeken",
     "No bookmarks available": "Geen bladwijzers beschikbaar",
     "Add a bookmark in NC Bookmarks first, or use the create dialog.": "Voeg eerst een bladwijzer toe in NC Bladwijzers, of gebruik het aanmaakvenster.",
@@ -1888,7 +1885,6 @@
     "Steps": "Stappen",
     "Succeeded": "Geslaagd",
     "The flow cannot run as it is. See the messages on the canvas.": "De flow kan zo niet draaien. Zie de meldingen op het canvas.",
-    "The flow is valid, with {count} warnings.": "Flow is geldig, met {count} waarschuwingen.",
     "The flow is valid.": "Flow is geldig",
     "The schedule": "Het schema",
     "This step": "Deze stap",
@@ -4310,6 +4306,22 @@
     "%n comment": [
       "%n reactie",
       "%n reacties"
+    ],
+    "The flow is valid, with {count} warning.": [
+      "Flow is geldig, met {count} waarschuwing.",
+      "Flow is geldig, met {count} waarschuwingen."
+    ],
+    "{n} trigger": [
+      "{n} trigger",
+      "{n} triggers"
+    ],
+    "{n} condition": [
+      "{n} voorwaarde",
+      "{n} voorwaarden"
+    ],
+    "{n} participant": [
+      "{n} deelnemer",
+      "{n} deelnemers"
     ]
   }
 }

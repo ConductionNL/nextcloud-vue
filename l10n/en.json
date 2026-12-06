@@ -985,7 +985,6 @@
     "NC Talk is currently unavailable.": "NC Talk is currently unavailable.",
     "Could not load conversations.": "Could not load conversations.",
     "{n} unread": "{n} unread",
-    "{n} participants": "{n} participants",
     "Link existing room": "Link existing room",
     "Create new room": "Create new room",
     "Link an existing Talk room": "Link an existing Talk room",
@@ -1182,8 +1181,6 @@
     "Flow operations are configured by administrators. You can view existing automations but cannot link new ones.": "Flow operations are configured by administrators. You can view existing automations but cannot link new ones.",
     "Entity: {entity}": "Entity: {entity}",
     "Operation: {op}": "Operation: {op}",
-    "{n} triggers": "{n} triggers",
-    "{n} conditions": "{n} conditions",
     "Search bookmarks": "Search bookmarks",
     "No bookmarks available": "No bookmarks available",
     "Add a bookmark in NC Bookmarks first, or use the create dialog.": "Add a bookmark in NC Bookmarks first, or use the create dialog.",
@@ -1692,7 +1689,6 @@
     "Steps": "Steps",
     "Succeeded": "Succeeded",
     "The flow cannot run as it is. See the messages on the canvas.": "The flow cannot run as it is. See the messages on the canvas.",
-    "The flow is valid, with {count} warnings.": "The flow is valid, with {count} warnings.",
     "The flow is valid.": "The flow is valid.",
     "The schedule": "The schedule",
     "This step": "This step",
@@ -3461,6 +3457,22 @@
     "%n comment": [
       "%n comment",
       "%n comments"
+    ],
+    "The flow is valid, with {count} warning.": [
+      "The flow is valid, with {count} warning.",
+      "The flow is valid, with {count} warnings."
+    ],
+    "{n} trigger": [
+      "{n} trigger",
+      "{n} triggers"
+    ],
+    "{n} condition": [
+      "{n} condition",
+      "{n} conditions"
+    ],
+    "{n} participant": [
+      "{n} participant",
+      "{n} participants"
     ]
   }
 }
