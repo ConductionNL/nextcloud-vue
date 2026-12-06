@@ -99,7 +99,7 @@ describe('CnFlowTab', () => {
 		global.fetch.mockReturnValueOnce(resolveOnce(envelope([makeOp()], false)))
 		const wrapper = mount(CnFlowTab, { propsData: { ...DEFAULT_PROPS } })
 		await flushPromises()
-		expect(wrapper.text()).toContain('1 conditions')
+		expect(wrapper.text()).toContain('1 condition')
 		wrapper.unmount()
 	})
 
