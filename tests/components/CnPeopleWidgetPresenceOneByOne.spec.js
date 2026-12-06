@@ -6,7 +6,7 @@
  * phone book, or off): the user_status list then answers nothing, so the
  * people widget reads each listed person's status one by one.
  *
- * @spec openspec/changes/people-presence-per-user-fallback/specs/people-presence/spec.md
+ * @spec openspec/specs/people-presence/spec.md
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))
