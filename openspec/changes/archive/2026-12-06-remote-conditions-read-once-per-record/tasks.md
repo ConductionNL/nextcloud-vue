@@ -15,4 +15,5 @@
 - [x] Test: same spec file, the three other cases (control: the first reads 3 times on the old source)
 
 ### Task 3: Live
-- [ ] Measure the dossiq Edit case dialog open: `/lifecycle` asked once (runs with the consuming app's live pass)
+- [x] Measure the dossiq Edit case dialog open: `/lifecycle` asked once (runs with the consuming app's live pass)
+  - Live 6 Dec 2026 (app lane pipelinq overflow): NC 34.0.6 + PostgreSQL 16 (php -S), OpenRegister main 4c3b8a1b, dossiq development fdafd835 (demo seed) on nextcloud-vue development 69de2776, case 2026-4833. Opened Edit case three times after a fresh load (Playwright, dialog 'Edit case' on screen): `GET /apps/dossiq/api/case/{id}/lifecycle` asked once per open (1, 1, 1), 12-14 API requests per open.
