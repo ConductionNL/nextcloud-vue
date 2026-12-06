@@ -2311,7 +2311,7 @@
 
 	/* On a phone the panel covers the list, as NcAppSidebar does by itself
 	   below 512px (the board's 360px would beat it).
-	   @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone */
+	   @spec openspec/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone */
 	@media (max-width: 512px) {
 		.cn-look-board:has(.cn-index-page) > .app-sidebar {
 			--app-sidebar-width: 100vw;

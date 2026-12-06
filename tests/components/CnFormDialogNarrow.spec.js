@@ -4,7 +4,7 @@
  *
  * layout-phone-width task 5: at phone width the form dialog asks for its full size.
  *
- * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-forms-are-full-screen-at-phone-width
+ * @spec openspec/specs/phone-width-layout/spec.md#requirement-forms-are-full-screen-at-phone-width
  */
 import { mount } from '@vue/test-utils'
 import CnFormDialog from '@/components/CnFormDialog/CnFormDialog.vue'

@@ -3484,7 +3484,7 @@ export default {
 		 * 600px (manifest `config.stackOnNarrow`): on a phone, or in a narrow
 		 * split pane. On by default; `false` keeps the table at every width.
 		 *
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
 		 */
 		stackOnNarrow: {
 			type: Boolean,
