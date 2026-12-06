@@ -5,7 +5,7 @@
  * A people placement can leave out a new colleague's start label
  * (`showFields.starts: false`); board LpToday draws none, LpIntranet does.
  *
- * @spec openspec/changes/people-starts-label-optional/specs/people-widget/spec.md#requirement-a-people-placement-can-leave-out-the-start-label
+ * @spec openspec/specs/people-widget/spec.md#requirement-a-people-placement-can-leave-out-the-start-label
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'
