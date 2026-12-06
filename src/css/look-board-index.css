@@ -1399,7 +1399,7 @@
 
 /* The grey person chip with a second line (DqContacten): 14px above and
    under, the name 2px above a 14px address on its normal line, a 66px row.
-   @spec openspec/changes/board-person-chip-row-height/specs/data-table/spec.md#requirement-a-board-person-chip-row-is-66px */
+   @spec openspec/specs/data-table/spec.md#requirement-a-board-person-chip-row-is-66px */
 .cn-look-board .cn-table-container--board .cn-data-table td:has(.cn-cell-renderer__avatar-initials--neutral + .cn-cell-renderer__avatar-text .cn-cell-renderer__avatar-secondary) {
 	padding-block: 14px;
 }

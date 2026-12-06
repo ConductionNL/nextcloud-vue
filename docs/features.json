@@ -28,6 +28,27 @@
     "docsUrl": "openspec/specs/board-facts-columns-plain/spec.md"
   },
   {
+    "slug": "board-notice-slotted-icon",
+    "title": "Board notice slotted icon",
+    "summary": "How a side notice's slotted icon draws in the board look.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-notice-slotted-icon/spec.md"
+  },
+  {
+    "slug": "board-r30-facts-gap-person-tile",
+    "title": "Board r30 facts gap person tile",
+    "summary": "How facts cards and person tiles draw in the board look.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-r30-facts-gap-person-tile/spec.md"
+  },
+  {
+    "slug": "board-r31-chip-ink-notes-date",
+    "title": "Board R31 Chip Ink Notes Date",
+    "summary": "The grey person chip's ink and a note's moment in the board look, as the DqContacten and DqTaak boards draw them.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-r31-chip-ink-notes-date/spec.md"
+  },
+  {
     "slug": "board-ruled-list-card-start",
     "title": "Board ruled list card start",
     "summary": "A board ruled list in a page card starts 12px under the title.",
@@ -61,6 +82,13 @@
     "summary": "A run can open where the inspector last answered.",
     "status": "stable",
     "docsUrl": "openspec/specs/checklist-run-resumes-at-last-answer/spec.md"
+  },
+  {
+    "slug": "checklist-widget",
+    "title": "Checklist widget",
+    "summary": "How the checklist widget draws in the board look.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/checklist-widget/spec.md"
   },
   {
     "slug": "component-library",

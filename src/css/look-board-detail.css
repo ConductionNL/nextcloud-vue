@@ -1803,7 +1803,7 @@
    "Bijzondere persoonsgegevens") as a bare 22px material icon without the
    `notecard__icon` wrapper; it takes the same 18px box on the first line, so
    the text starts 44px in.
-   @spec openspec/changes/board-notice-slotted-icon/specs/board-notice-slotted-icon/spec.md#requirement-a-side-notices-slotted-icon-is-18px */
+   @spec openspec/specs/board-notice-slotted-icon/spec.md#requirement-a-side-notices-slotted-icon-is-18px */
 .cn-look-board .cn-detail-page__side-item--notice .cn-banner-widget__card > .material-design-icon:not(.cn-look-nextcloud *) {
 	align-self: flex-start;
 	color: var(--cn-board-notice-ink);
@@ -3133,7 +3133,7 @@
    label 12px after it (at 53) in weight 600, 12px between items, the list 2px below
    the title block. Nextcloud's checkbox pads its box 7px in and makes every row
    34px tall, which put the list 7px right and 2px apart too far per item.
-   @spec openspec/changes/board-checklist-rows/specs/checklist-widget/spec.md#requirement-a-board-checklist-sits-at-the-card-inset */
+   @spec openspec/specs/checklist-widget/spec.md#requirement-a-board-checklist-sits-at-the-card-inset */
 .cn-look-board .cn-checklist-widget__items {
 	display: flex;
 	flex-direction: column;
