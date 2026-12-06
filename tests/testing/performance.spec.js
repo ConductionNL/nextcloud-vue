@@ -376,6 +376,25 @@ describe('first useful content: the first frame after the main region\'s largest
 		expect(readPaintsInPage('#main')).toMatchObject({ firstContentMs: 90, firstContentSource: 'page frame', lcpMs: 150 })
 	})
 
+	it('with a cutoff, counts only candidates attached by the time the page was usable', () => {
+		const section = main.querySelector('section')
+		const late = document.createElement('p')
+		late.textContent = 'A late, larger line'
+		main.appendChild(late)
+		const attached = new WeakMap([[section, { frame: 180 }], [late, { frame: 900 }]])
+		window.__cnPerfPaint = { lcp: [{ t: 433, el: section }, { t: 1010, el: late }], attached }
+		expect(readPaintsInPage('#main')).toMatchObject({ firstContentMs: 900, mainLcpMs: 1010 })
+		expect(readPaintsInPage(['#main', 600])).toMatchObject({ firstContentMs: 180, firstContentSource: 'main frame', mainLcpMs: 433, lcpMs: 433 })
+	})
+
+	it('with a cutoff, keeps the last candidate attached in time even when its LCP entry is presented after it', () => {
+		const section = main.querySelector('section')
+		const heading = main.querySelector('h2')
+		const attached = new WeakMap([[section, { frame: 180 }], [heading.firstChild, { frame: 540 }]])
+		window.__cnPerfPaint = { lcp: [{ t: 433, el: section }, { t: 760, el: heading }], attached }
+		expect(readPaintsInPage(['#main', 600])).toMatchObject({ firstContentMs: 540, mainLcpMs: 760 })
+	})
+
 	it('reports nothing without the recorder or an LCP', () => {
 		expect(readPaintsInPage('#main')).toMatchObject({ firstContentMs: null, lcpMs: null })
 		window.__cnPerfPaint = { lcp: [], attached: new WeakMap() }

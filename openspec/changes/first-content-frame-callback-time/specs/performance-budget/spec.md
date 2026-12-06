@@ -10,8 +10,12 @@ candidate inside the visible ready root, else the page's) was put into the
 document, or its text last changed, in ms from navigation start. The frame
 SHALL be timed when its animation-frame callback runs, never by the frame's
 begin timestamp, so a frame begun before a long task is not timed before the
-change it follows. When no such change was recorded for the element it SHALL
-use the element's LCP time. The element's LCP time SHALL be reported beside it
+change it follows. Before reading, the spec SHALL let the frames in flight be
+presented (three more frames and 100 ms, at most 1.5 s), so a candidate painted
+before the page became usable is not missed because its entry is delivered
+late, and it SHALL count only candidates attached by the time the page became
+usable. When no such change was recorded for the element it SHALL use the
+element's LCP time. The element's LCP time SHALL be reported beside it
 (`mainLcpMs`, and in the summary line). The 300 ms target and its scaling are
 unchanged.
 
@@ -20,6 +24,18 @@ unchanged.
 - **GIVEN** the main region is attached at 470 ms by a long task, and the next frame was begun at 291 ms but its callback runs at 555 ms
 - **WHEN** the page is measured
 - **THEN** the attach is timed at 555 ms, not 291 ms
+
+#### Scenario: The largest candidate is presented after the page settles
+
+- **GIVEN** a software-composited browser that presents each frame 100-200 ms after painting it, and the main region's largest element attached at 850 ms in a page usable at 950 ms
+- **WHEN** the page is measured
+- **THEN** first useful content is that element's frame, not an earlier, smaller candidate's
+
+#### Scenario: Content put in after the page was usable
+
+- **GIVEN** a larger line attached at 900 ms in a page usable at 600 ms
+- **WHEN** the page is measured
+- **THEN** it does not count; first useful content is the last candidate attached by 600 ms
 
 #### Scenario: Content attached before it is presented
 
