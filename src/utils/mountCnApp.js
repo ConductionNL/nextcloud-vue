@@ -79,7 +79,7 @@ export function appRouterBase(appId, pathname = (typeof window !== 'undefined' ?
  * @param {string} host `'nextcloud'` or `'public'`.
  * @param {string|Element} target Where the app mounts.
  * @throws {Error} When the host is unknown or its needs are not met.
- * @spec openspec/changes/public-manifest-runtime/tasks.md#task-1-host-mode-in-mountcnapp
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-mountcnapp-must-accept-a-host-mode-and-default-to-nextcloud
  */
 export function assertCnHost(host, target) {
 	if (!CN_HOSTS.includes(host)) {
@@ -118,7 +118,7 @@ export function assertCnHost(host, target) {
  * @param {string} [options.routerBase] Public host: the router base (default `/`).
  * @return {{app: object, router: object}} The mounted app and its router.
  * @spec openspec/specs/mount-cn-app/spec.md#requirement-a-manifest-app-boots-in-one-call
- * @spec openspec/changes/public-manifest-runtime/tasks.md#task-1-host-mode-in-mountcnapp
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-mountcnapp-must-accept-a-host-mode-and-default-to-nextcloud
  */
 export function mountCnApp(target, { appId, manifest, registry = {}, pageTypes = defaultPageTypes, icons = null, router = null, vueRouter = null, plugins = [], rootComponent = null, rootProps = {}, host = 'nextcloud', baseUrl = '', credential = null, routerBase = '/' } = {}) {
 	if (!appId || !manifest) {

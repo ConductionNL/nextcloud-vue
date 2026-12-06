@@ -565,6 +565,10 @@ export default defineComponent({
 		const moreTabId = `cn-tabs-more-${Math.random().toString(36).slice(2, 10)}`
 		let navGap = 4
 		const BOLD_ALLOWANCE = 1.08
+		// Space kept free under the More menu, and the least height it gets
+		// when the tab sits near the window's bottom edge (about three items).
+		const FIT_MENU_EDGE = 8
+		const FIT_MENU_MIN_HEIGHT = 120
 
 		/**
 		 * Which tabs stay in the strip and which are hidden under the last
@@ -716,7 +720,11 @@ export default defineComponent({
 
 		/**
 		 * Open the hidden sections' menu under the last tab, left-aligned with
-		 * it, and focus its first item.
+		 * it, and focus its first item. The menu is fixed, so a page scroll
+		 * does not bring its lower items into view: it is held to the room
+		 * between the tab and the window's bottom edge and scrolls inside
+		 * that, so a long list (a lead hides twelve sections) stays reachable
+		 * on a short window.
 		 *
 		 * @return {void}
 		 */
@@ -725,7 +733,13 @@ export default defineComponent({
 				return
 			}
 			const rect = moreTab.value.getBoundingClientRect()
-			fitMenuStyle.value = { top: `${Math.round(rect.bottom + 4)}px`, left: `${Math.round(rect.left)}px` }
+			const top = Math.round(rect.bottom + 4)
+			const room = (window.innerHeight || 0) - top - FIT_MENU_EDGE
+			fitMenuStyle.value = {
+				top: `${top}px`,
+				left: `${Math.round(rect.left)}px`,
+				maxHeight: `${Math.max(room, FIT_MENU_MIN_HEIGHT)}px`,
+			}
 			fitMenuOpen.value = true
 			nextTick(() => moveFitMenuFocus(0))
 		}

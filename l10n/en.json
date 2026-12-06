@@ -3173,7 +3173,8 @@
     "Could not compute this value": "Could not compute this value",
     "Drop files here": "Drop files here",
     "Or use the button below.": "Or use the button below.",
-    "Picture of {name}": "Picture of {name}"
+    "Picture of {name}": "Picture of {name}",
+    "Make primary party": "Make primary party"
   },
   "plurals": {
     "{count} member": [

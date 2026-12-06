@@ -3977,7 +3977,8 @@
     "Could not compute this value": "Deze waarde kon niet worden berekend",
     "Drop files here": "Sleep bestanden hierheen",
     "Or use the button below.": "Of gebruik de knop hieronder.",
-    "Picture of {name}": "Foto van {name}"
+    "Picture of {name}": "Foto van {name}",
+    "Make primary party": "Maak hoofdbetrokkene"
   },
   "plurals": {
     "{count} member": [
