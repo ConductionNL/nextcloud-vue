@@ -168,6 +168,13 @@
     "docsUrl": "openspec/specs/facts-widget/spec.md"
   },
   {
+    "slug": "flow-canvas-run-animation",
+    "title": "Flow Canvas Run Animation",
+    "summary": "How the flow canvas follows a run it started, and replays a stored one, from the run's real steps.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/flow-canvas-run-animation/spec.md"
+  },
+  {
     "slug": "getting-started-guide",
     "title": "Getting Started Guide",
     "summary": "Provides a quick-start guide for building a new Nextcloud app using @conduction/nextcloud-vue.",
