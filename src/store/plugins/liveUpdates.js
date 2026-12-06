@@ -102,7 +102,7 @@ function collectionDedupKey(type, params) {
  * @param {string} id Object ID
  * @param {object} [options] The fetchObject options (`extend`)
  * @return {string}
- * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-the-live-updates-read-keeps-the-callers-read-options
+ * @spec openspec/specs/detail-page-record-read/spec.md#requirement-the-live-updates-read-keeps-the-callers-read-options
  */
 function objectDedupKey(type, id, options) {
 	const extend = options && Array.isArray(options.extend) ? options.extend.filter((e) => typeof e === 'string' && e !== '') : []

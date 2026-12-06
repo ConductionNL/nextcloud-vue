@@ -6,7 +6,7 @@
  * page's first read: same store, type, id and `_extend[]` values, within the
  * time window. Everything else reads afresh.
  *
- * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-the-detail-page-takes-the-renderers-read-of-its-record
+ * @spec openspec/specs/detail-page-record-read/spec.md#requirement-the-detail-page-takes-the-renderers-read-of-its-record
  */
 import { DETAIL_WARM_READ_MS, readDetailRecord, rememberDetailRead, takeDetailRead } from '../../src/utils/detailWarmRead.js'
 

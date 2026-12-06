@@ -102,7 +102,7 @@ export function createRefLabelResolver(getStore) {
 	 * @param {string[]} ids    Ids to read.
 	 * @param {string[]} fields Top-level fields the caller needs.
 	 * @return {Promise<Map<string, object>>} Row by id; empty when the read fails.
-	 * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-12-06-ref-labels-batched-per-tick/tasks.md#task-1
 	 */
 	const readBatched = (store, type, ids, fields) => {
 		if (!pending.has(store)) {
@@ -162,7 +162,7 @@ export function createRefLabelResolver(getStore) {
 		 * @param {{strict?: boolean}} [options] `strict`: read exactly that field, with no
 		 *   fallback to the title or name (a colour or an icon name).
 		 * @return {Promise<Object<string, string|null>>} Label by id.
-		 * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-06-ref-labels-batched-per-tick/tasks.md#task-1
 		 */
 		async resolve(register, schema, ids, labelField, options = {}) {
 			const strict = options.strict === true

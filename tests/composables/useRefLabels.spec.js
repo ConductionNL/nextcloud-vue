@@ -58,7 +58,7 @@ describe('createRefLabelResolver', () => {
 })
 
 describe('createRefLabelResolver per-tick batch', () => {
-	/** @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-1 */
+	/** @spec openspec/changes/archive/2026-12-06-ref-labels-batched-per-tick/tasks.md#task-1 */
 	const statuses = [{ id: 's1', title: 'Open', colour: 'green' }, { id: 's2', name: 'Closed', colour: 'red' }]
 
 	it('reads a label and a strict field made in the same tick with one request', async () => {
