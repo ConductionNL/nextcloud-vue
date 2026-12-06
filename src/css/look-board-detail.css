@@ -3296,7 +3296,7 @@
    title 15/600 and one 13px muted meta line joined with " · ". Every
    selector carries :not(.cn-look-nextcloud *) to outrank the cards' scoped
    rules, which tie with a two-class selector and load later.
-   @spec openspec/changes/board-task-cards-rows/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line */
+   @spec openspec/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line */
 .cn-look-board .cn-events-card__list:not(.cn-look-nextcloud *) {
 	gap: 0;
 }

@@ -6,7 +6,7 @@
  * a 32px round tile, the title 15/600 and a 13px meta line joined with " · ".
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-task-cards-rows/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line
+ * @spec openspec/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line
  */
 const fs = require('fs')
 const path = require('path')
