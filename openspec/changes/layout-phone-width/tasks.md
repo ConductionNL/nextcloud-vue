@@ -44,9 +44,11 @@
 - **acceptance_criteria**:
   - Add and search stay; other actions fold into one menu; the sidebar is a full-width panel with close
   - Verify: jest; `npm run check:a11y`; the phone check
-- [ ] Implement
+- [x] Implement
   - Part done (opencatalogi lane, 5 Dec, nextcloud-vue PR below): at 640px window width or less CnActionsBar passes `inline: 0` to its Actions menu, so the inline actions fold into the one menu and return when the window widens (jest `tests/components/CnActionsBarNarrow.spec.js` 4/4). The board look's index sidebar no longer keeps its 360px below 512px: it takes 100vw, as NcAppSidebar does by itself (checked in Chromium: computed `--app-sidebar-width` 100vw at 360px, 360px at 1024px); NcAppSidebar brings the close button. Open: the page's own `#actions` slot buttons and the sort select stay in the bar (a slot cannot be moved into NcActions; needs a declared-actions route), the board look's row-1 chips, and `npm run check:a11y` plus the phone check (task 1).
-- [ ] Test
+  - Rest (dossiq-1 lane, 6 Dec): the sort select folds too. At 640px window width or less, with an Actions menu present, CnActionsBar drops its sort NcSelect from the bar and lists the sort options in the Actions menu as one radio group under a "Sort by" caption (NcActionCaption + NcActionRadio, the current choice checked, a pick emits `sort-change` as before); it returns to the bar when the window widens, and stays a select on a page with `showActionsMenu: false`. So on a phone the bar keeps Add, search, the view switch and the one menu. The page's own `#actions` slot buttons are the host's markup and stay where the host put them: an action that should fold on a phone is declared as a header action (`headerActions` / manifest `config.headerActions`), which already lives in the Actions menu. The board look's row-1 chips are filters, not actions, and stay as the board draws them.
+- [x] Test
+  - jest `tests/components/CnActionsBarNarrow.spec.js` 8/8 (4 new: sort stays in the bar wide, folds into the menu on a phone with the current option checked and emits `sort-change`, comes back on widen, stays a select without a menu); all 20 CnActionsBar suites 108/108; `npm run check:a11y` 37 suites / 176 tests green; Playwright `e2e/phone-width.e2e.js` + `e2e/data-table-narrow-cards.e2e.js` 7/7 in Chromium.
 
 ### Task 5: Full-screen forms and the detail page
 - **spec_ref**: `openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-forms-are-full-screen-at-phone-width`

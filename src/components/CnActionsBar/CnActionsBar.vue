@@ -205,7 +205,7 @@
 			     headers. A leading sort icon replaces a visible "Sort by"
 			     label so the control stays on one line; the label is kept as
 			     the combobox's accessible name. -->
-			<div v-if="showSortSelect && sortOptions.length" class="cn-actions-bar__sort">
+			<div v-if="showSortSelect && sortOptions.length && !sortInMenu" class="cn-actions-bar__sort">
 				<SortVariant :size="20" class="cn-actions-bar__sort-icon" :aria-label="sortLabel" />
 				<NcSelect
 					class="cn-actions-bar__sort-select"
@@ -338,6 +338,22 @@
 					@description Additional NcActionButton-family items rendered inside the overflow menu, between the built-in Refresh entry and the mass-actions separator. Use for app-level page actions.
 				-->
 				<slot name="action-items" />
+
+				<!-- On a phone the sort select folds into this menu as one radio group. -->
+				<template v-if="sortInMenu">
+					<NcActionSeparator />
+					<NcActionCaption :name="sortLabel" />
+					<NcActionRadio
+						v-for="opt in sortOptions"
+						:key="'sort-' + opt.value"
+						:value="opt.value"
+						name="cn-actions-bar-sort"
+						:modelValue="sortValue"
+						class="cn-actions-bar__sort-option"
+						@update:modelValue="onSortChange">
+						{{ opt.label }}
+					</NcActionRadio>
+				</template>
 
 				<!-- Separator between primary and mass actions. Hidden when the
 				     inline-action-count hoists every pre-separator item out of the
@@ -665,7 +681,7 @@
 
 <script>
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionLink, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { NcActionButton, NcActionCaption, NcActionLink, NcActionRadio, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import BookOpenVariantOutline from 'vue-material-design-icons/BookOpenVariantOutline.vue'
 import CalendarMonthOutline from 'vue-material-design-icons/CalendarMonthOutline.vue'
 import Close from 'vue-material-design-icons/Close.vue'
@@ -712,7 +728,9 @@ export default {
 		CnBuildiqEditButton,
 		NcActions,
 		NcActionButton,
+		NcActionCaption,
 		NcActionLink,
+		NcActionRadio,
 		NcActionSeparator,
 		NcButton,
 		NcLoadingIcon,
@@ -1561,6 +1579,17 @@ export default {
 		 */
 		viewOverflowActive() {
 			return this.viewOverflow.find((entry) => entry.mode === this.viewMode) || null
+		},
+
+		/**
+		 * On a phone the sort select becomes a radio group in the Actions menu, so
+		 * only Add and search stay in the bar. Without a menu it stays a select.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
+		 */
+		sortInMenu() {
+			return this.phoneWidth && this.showActionsMenu && this.showSortSelect && this.sortOptions.length > 0
 		},
 
 		/** The full sort option object matching `sortValue` (for NcSelect). */
