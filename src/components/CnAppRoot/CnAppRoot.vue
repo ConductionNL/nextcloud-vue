@@ -62,7 +62,7 @@
 	<NcContent
 		:appName="appDisplayName || (manifest && manifest.name) || appId"
 		:data-nldesign-theme-scope="appId"
-		:class="{ 'cn-app-root--with-environment': environmentName, 'cn-look-board': resolvedLook === 'board', 'cn-app-root--page-ground': pageGround, 'cn-app-root--opaque-shell': isOpaqueShell() }"
+		:class="{ 'cn-app-root--with-environment': environmentName, 'cn-look-board': resolvedLook === 'board', 'cn-app-root--page-ground': pageGround, 'cn-app-root--opaque-shell': isOpaqueShell(), 'cn-app-root--nav-blur': isNavBlurShell() }"
 		data-testid="cn-app-root">
 		<!-- Names a development, test or acceptance environment on every screen; cannot be dismissed. Production shows nothing. -->
 		<CnEnvironmentBanner
@@ -226,7 +226,8 @@
 				:isOwner="isOwner"
 				:isAdmin="isAdmin"
 				:appId="appId">
-				<CnAppNav :manifest="menuManifest"
+				<CnAppNav class="cn-app-root__nav"
+					:manifest="menuManifest"
 					:permissions="permissions"
 					:isOwner="isOwner"
 					:isAdmin="isAdmin"
@@ -3677,6 +3678,25 @@ export default {
 		},
 
 		/**
+		 * Whether a default-look shell blurs its navigation only: NcContent
+		 * blurs the whole content area, but only the see-through CnAppNav
+		 * shows it (NcAppContent and the sidebars are opaque). Same picture,
+		 * about a third of the software compositor's per-frame cost. A
+		 * `#menu` override keeps NcContent's blur.
+		 *
+		 * @spec openspec/changes/default-look-nav-blur/specs/app-root/spec.md
+		 * @return {boolean} True when the blur moves to the navigation.
+		 */
+		isNavBlurShell() {
+			return this.resolvedLook !== 'board'
+				&& !this.capabilitiesLoading
+				&& this.missingApps.length === 0
+				&& this.phase === 'shell'
+				&& !this.hideMenu
+				&& !this.$slots.menu
+		},
+
+		/**
 		 * Feature toggles: the manifest's declarations and the server's merged
 		 * map, from initial state `features` or else the manifest's
 		 * `runtime.features` (OpenRegister's manifest endpoint adds it).
@@ -4904,6 +4924,18 @@ export default {
 #content-vue.cn-app-root--opaque-shell {
 	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
+}
+
+/* A default-look shell keeps NcContent's tint but blurs only the see-through
+   navigation; the rest of the content area is covered by opaque panels. */
+#content-vue.cn-app-root--nav-blur {
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+
+#content-vue.cn-app-root--nav-blur .cn-app-root__nav {
+	-webkit-backdrop-filter: var(--filter-background-blur, none);
+	backdrop-filter: var(--filter-background-blur, none);
 }
 
 /* The environment banner runs along the top of the shell and cannot scroll away; the shell makes room for it. */
