@@ -3179,7 +3179,8 @@
     "You cannot change this record.": "You cannot change this record.",
     "Could not compute this value": "Could not compute this value",
     "Drop files here": "Drop files here",
-    "Or use the button below.": "Or use the button below."
+    "Or use the button below.": "Or use the button below.",
+    "Picture of {name}": "Picture of {name}"
   },
   "plurals": {
     "{count} member": [

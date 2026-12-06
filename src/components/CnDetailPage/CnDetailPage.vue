@@ -517,6 +517,7 @@
 									:data-testid="entry.testid"
 									:disabled="entry.disabled"
 									:title="entry.disabledReason || undefined"
+									:description="(entry.disabled && entry.disabledReason) || undefined"
 									:aria-pressed="entry.pressed === null ? null : String(entry.pressed)"
 									:closeAfterClick="true"
 									:data-cn-admin-tag="adminTagFor(group)"
@@ -1700,6 +1701,38 @@ function isDefaultColumnOpts(opts) {
  */
 const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
 const OBJECT_ACTION_NEXT_CHANNEL = 'cn:object-action:next'
+
+/**
+ * The declared header actions plus the actions OpenRegister lists. A declared
+ * `object-action` entry for a listed key takes the listing's availability,
+ * reason and inputs, and the listing adds no second entry for that key.
+ *
+ * @param {Array<object>} declared The page's own header actions.
+ * @param {Array<object>} listed The object-action entries `actionsFrom` lists.
+ * @return {Array<object>} The actions in menu order.
+ * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+ */
+function withListedObjectActions(declared, listed) {
+	if (listed.length === 0) {
+		return declared
+	}
+	const byKey = new Map(listed.map((entry) => [entry.action, entry]))
+	const taken = new Set()
+	const merged = declared.map((action) => {
+		const entry = action && action.type === 'object-action' ? byKey.get(action.action) : undefined
+		if (!entry) {
+			return action
+		}
+		taken.add(entry.action)
+		return {
+			inputsSchema: entry.inputsSchema,
+			...action,
+			available: entry.available,
+			disabledReason: action.disabledReason || entry.disabledReason,
+		}
+	})
+	return [...merged, ...listed.filter((entry) => !taken.has(entry.action))]
+}
 
 /** Header-action roles that change the record, off while the record refuses updates. */
 const EDIT_ROLES = ['edit', 'update']
@@ -5947,8 +5980,7 @@ export default {
 		 * @return {Array<object>} The action descriptors.
 		 */
 		effectiveHeaderActions() {
-			const headerDeclared = this.declaredHeaderActions
-			const authored = this.objectActionEntries.length > 0 ? [...headerDeclared, ...this.objectActionEntries] : headerDeclared
+			const authored = withListedObjectActions(this.declaredHeaderActions, this.objectActionEntries)
 			// Inline pinned actions (a stage's primary action, a quick action
 			// written out in place) join the list CnActionButtons dispatches,
 			// so they get the same dialogs, toasts and `visibleWhen` gating as
