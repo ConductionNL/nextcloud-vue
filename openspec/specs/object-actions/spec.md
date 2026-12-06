@@ -25,6 +25,11 @@ page. A manifest `object-action` SHALL run the named action on the page's object
 - **WHEN** the reader chooses Publish in the Actions menu
 - **THEN** a dialog asks for the date, and confirming posts `{ inputs: { from } }` to `.../actions/publish`
 
+#### Scenario: an unavailable action says why in the menu
+- **GIVEN** a record for which OpenRegister lists `assign-to-me` as not available, with the reason "Someone else already took this on."
+- **WHEN** the reader opens the page's Actions menu
+- **THEN** the Assign to me item is disabled and shows the reason as visible text under its name, not only as a tooltip (a disabled item gets no hover)
+
 ### Requirement: A selection can run an action OpenRegister offers in bulk
 
 An index page with `actionsFrom: "openregister"` SHALL add to its selection strip every action OpenRegister lists for

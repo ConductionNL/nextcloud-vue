@@ -517,6 +517,7 @@
 									:data-testid="entry.testid"
 									:disabled="entry.disabled"
 									:title="entry.disabledReason || undefined"
+									:description="(entry.disabled && entry.disabledReason) || undefined"
 									:aria-pressed="entry.pressed === null ? null : String(entry.pressed)"
 									:closeAfterClick="true"
 									:data-cn-admin-tag="adminTagFor(group)"
