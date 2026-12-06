@@ -34,11 +34,12 @@ const COLUMNS = [
 	{ key: 'assignee', label: 'Handler' },
 ]
 
-function mountPage(extra = {}) {
+function mountPage(extra = {}, provide = undefined) {
 	const replace = jest.fn(() => Promise.resolve())
 	const route = { query: {}, params: {}, path: '/tasks' }
 	return mount(CnIndexPage, {
 		propsData: { title: 'Tasks', entitySource: 'tasks', columns: COLUMNS, sidebar: { enabled: true, fields: FIELDS }, ...extra },
+		...(provide ? { provide } : {}),
 		global: { mocks: { $route: route, $router: { replace } } },
 		mocks: { $route: route, $router: { replace } },
 		stubs: { CnDataTable: true, CnCardGrid: true, CnPagination: true, CnActionsBar: true, CnContextMenu: true, CnIndexSidebar: true },
@@ -95,5 +96,15 @@ describe('header filters on the task list (DqTaken)', () => {
 		const w = mountPage()
 		w.vm.onColumnFilterEvent({ params: { 'dueAt[gte]': ['2026-10-01'], 'dueAt[lte]': ['2026-10-31'] } })
 		expect(w.vm.tableActiveFilters).toMatchObject({ 'dueAt[gte]': '2026-10-01', 'dueAt[lte]': '2026-10-31' })
+	})
+
+	it('names a funnel\'s options in the page\'s language, as the sidebar and the chips do', () => {
+		const nl = { 'Ready to claim': 'Klaar om op te pakken', 'In execution': 'In uitvoering' }
+		const w = mountPage({}, { cnTranslate: (key) => nl[key] || key })
+		expect(defFor(w.vm, 'state').options).toEqual([
+			{ value: 'enabled', label: 'Klaar om op te pakken' },
+			{ value: 'active', label: 'In uitvoering' },
+		])
+		expect(FIELDS.state.enumLabels).toEqual({ enabled: 'Ready to claim', active: 'In execution' })
 	})
 })

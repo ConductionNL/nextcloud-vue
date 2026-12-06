@@ -8275,7 +8275,7 @@ export default {
 				const options = field.optionsSource
 				properties[key] = (field.inputControl === 'reference' && options && typeof options.schema === 'string')
 					? { ...field, $ref: options.schema, 'x-external-register': options.register || '' }
-					: field
+					: this.withTranslatedEnumLabels(field)
 			}
 			return { properties }
 		},
@@ -14347,6 +14347,25 @@ export default {
 		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
 		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-page-names-its-filters
 		 */
+		/**
+		 * A sidebar field with its `enumLabels` in the page's language, so a
+		 * header funnel names its options as the sidebar and the chips do.
+		 *
+		 * @param {object} field The sidebar field.
+		 * @return {object} The field, or a copy with translated labels.
+		 */
+		withTranslatedEnumLabels(field) {
+			const labels = field.enumLabels
+			if (!labels || typeof labels !== 'object' || Array.isArray(labels)) {
+				return field
+			}
+			const translated = {}
+			for (const [value, label] of Object.entries(labels)) {
+				translated[value] = typeof label === 'string' && label !== '' ? this.cnTranslate(label) : label
+			}
+			return { ...field, enumLabels: translated }
+		},
+
 		/**
 		 * Whether a filter holds Nextcloud group ids: its column draws the
 		 * group cell, or its schema property marks a group.
