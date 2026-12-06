@@ -7,7 +7,7 @@
  * dossiq's case panels moved from the sidebar into a body strip
  * (REQ-CDV-16), and the case page's tab left the address with them.
  *
- * @spec openspec/changes/body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
+ * @spec openspec/changes/archive/2026-12-06-body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'

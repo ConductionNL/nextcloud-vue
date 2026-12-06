@@ -5,7 +5,7 @@
  * A board table row marked overdue carries a 4px red edge on its leading side
  * (DqTaken: the tasks past or at their deadline). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-overdue-row-edge/specs/data-table/spec.md#requirement-a-board-table-row-marked-overdue-has-a-red-leading-edge
+ * @spec openspec/changes/archive/2026-12-05-board-overdue-row-edge/specs/data-table/spec.md#requirement-a-board-table-row-marked-overdue-has-a-red-leading-edge
  */
 const fs = require('fs')
 const path = require('path')

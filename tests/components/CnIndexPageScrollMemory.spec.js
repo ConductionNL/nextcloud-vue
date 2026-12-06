@@ -5,7 +5,7 @@
  * An index page keeps its place for the way back: the offset of the element
  * that scrolls the page is kept per address and put back on Back only.
  *
- * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+ * @spec openspec/changes/archive/2026-12-06-index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
  */
 import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from '../../src/components/CnIndexPage/listScrollMemory.js'
 

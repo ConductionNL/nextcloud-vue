@@ -881,7 +881,7 @@ export default {
 		 * on a detail page that declares `tabInAddress`.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
+		 * @spec openspec/changes/archive/2026-12-06-body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
 		 */
 		keepsTabInAddress() {
 			return Boolean(this.cnDetailTabAddress && this.cnDetailTabAddress.enabled)
@@ -891,7 +891,7 @@ export default {
 		 * The tab the address names (`_tab`), or null.
 		 *
 		 * @return {string|null}
-		 * @spec openspec/changes/body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
+		 * @spec openspec/changes/archive/2026-12-06-body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
 		 */
 		addressTab() {
 			return this.keepsTabInAddress ? this.cnDetailTabAddress.requested() : null
@@ -1851,7 +1851,7 @@ export default {
 		 *
 		 * @param {number} index The tab's index.
 		 * @return {void}
-		 * @spec openspec/changes/body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
+		 * @spec openspec/changes/archive/2026-12-06-body-tabs-in-the-address/specs/body-tabs-in-the-address/spec.md
 		 */
 		chooseTab(index) {
 			this.activeIndex = index
