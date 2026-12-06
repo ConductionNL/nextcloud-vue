@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change checklist-question-board-type. Update Purpose after archive.
+How a checklist run draws its questions: the type sizes of the question, its options, its help text and the section heading, as the board draws them. The widget itself is specified in checklist-run-widget.
 
 ## Requirements
 
