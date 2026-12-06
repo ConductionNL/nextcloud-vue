@@ -163,7 +163,7 @@
 			v-if="confirmEntry"
 			ref="confirmDialog"
 			:dialogTitle="tr(confirmEntry.confirmTitle || confirmEntry.label)"
-			:message="tr(confirmEntry.confirmMessage) || defaultConfirmMessage"
+			:message="confirmMessageText"
 			:variant="confirmEntry.variant === 'error' ? 'error' : 'primary'"
 			v-bind="confirmButtonProps"
 			@confirm="onConfirmProceed"
@@ -258,6 +258,7 @@ import { useObjectStore } from '../../store/useObjectStore.js'
 import { actionRequirement, checkActionPermission } from '../../utils/actionPermission.js'
 import { actionNeedsResolve, fillResolvedLabel, resolveActionRecord } from '../../utils/actionResolve.js'
 import { actionLink, buildOnSuccessRoute, dispatchAction, interpolateActionTarget, isExternalActionTarget, postRunNode, resolveCreateOverrideHandler, resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { fetchConfirmCounts, fillConfirmMessage } from '../../utils/confirmCounts.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { answersByArrayKey, mergeValueArray, usesArrayValues, valueRecordsFor } from '../../utils/dynamicProperties.js'
 import { followLinkClick } from '../../utils/linkNavigation.js'
@@ -549,6 +550,8 @@ export default {
 			actionPending: {},
 			/** The action awaiting confirmation (null = no dialog). */
 			confirmEntry: null,
+			/** What the pending confirmation's `confirmCounts` counted, key to number. */
+			confirmCounts: {},
 			/** The open-form action currently showing its dialog (null = closed). */
 			formEntry: null,
 			/** The object action whose inputs dialog is open, or null. */
@@ -575,6 +578,22 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The pending confirmation's message: translated, then `{count.<key>}`
+		 * and `{object.<path>}` filled; a missing count shows
+		 * `confirmMessageWithoutCounts` instead.
+		 *
+		 * @return {string}
+		 */
+		confirmMessageText() {
+			const entry = this.confirmEntry || {}
+			const message = this.tr(entry.confirmMessage)
+			if (!message) {
+				return this.defaultConfirmMessage
+			}
+			return fillConfirmMessage(message, this.confirmCounts, this.tokenCtx, this.tr(entry.confirmMessageWithoutCounts) || '')
+		},
+
 		/**
 		 * The confirm button's words and icon from the action
 		 * (`confirmLabel`, `confirmIcon`); none set leaves the dialog's own.
@@ -1341,6 +1360,10 @@ export default {
 			// the next evaluation asks again.
 			this._remoteReads = null
 			if (entry.confirm === true) {
+				// Counted afresh on every press, so the numbers are today's.
+				this.confirmCounts = entry.confirmCounts && typeof entry.confirmCounts === 'object'
+					? await fetchConfirmCounts(entry.confirmCounts, this.tokenCtx)
+					: {}
 				this.confirmEntry = entry
 				return
 			}
