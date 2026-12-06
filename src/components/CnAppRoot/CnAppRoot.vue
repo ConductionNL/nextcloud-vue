@@ -62,7 +62,7 @@
 	<NcContent
 		:appName="appDisplayName || (manifest && manifest.name) || appId"
 		:data-nldesign-theme-scope="appId"
-		:class="{ 'cn-app-root--with-environment': environmentName, 'cn-look-board': resolvedLook === 'board', 'cn-app-root--page-ground': pageGround }"
+		:class="{ 'cn-app-root--with-environment': environmentName, 'cn-look-board': resolvedLook === 'board', 'cn-app-root--page-ground': pageGround, 'cn-app-root--opaque-shell': isOpaqueShell() }"
 		data-testid="cn-app-root">
 		<!-- Names a development, test or acceptance environment on every screen; cannot be dismissed. Production shows nothing. -->
 		<CnEnvironmentBanner
@@ -3658,6 +3658,25 @@ export default {
 
 	methods: {
 		/**
+		 * Whether the shell's panels cover the whole content area, so the
+		 * backdrop blur NcContent puts behind them cannot show: the board look
+		 * (it paints CnAppNav opaque), the shell phase, and the library's own
+		 * navigation or none. Chromium blurs a covered backdrop anyway, which
+		 * costs a software compositor 110-195 ms per frame. A method, not a
+		 * computed: `$slots` is not reactive.
+		 *
+		 * @spec openspec/changes/board-shell-no-backdrop-blur/specs/app-root/spec.md
+		 * @return {boolean} True when the root may drop the blur.
+		 */
+		isOpaqueShell() {
+			return this.resolvedLook === 'board'
+				&& !this.capabilitiesLoading
+				&& this.missingApps.length === 0
+				&& this.phase === 'shell'
+				&& (this.hideMenu || !this.$slots.menu)
+		},
+
+		/**
 		 * Feature toggles: the manifest's declarations and the server's merged
 		 * map, from initial state `features` or else the manifest's
 		 * `runtime.features` (OpenRegister's manifest endpoint adds it).
@@ -4877,6 +4896,14 @@ export default {
    NcAppContent's id outranks its scoped rule. */
 .cn-app-root--page-ground #app-content-vue {
 	background-color: var(--nldesign-component-content-surface-background-color, var(--color-background-hover));
+}
+
+/* A board-look shell's panels are opaque, so NcContent's backdrop blur
+   behind them cannot show; drop it (a covered blur still costs every frame).
+   The id outranks NcContent's scoped rule. */
+#content-vue.cn-app-root--opaque-shell {
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
 }
 
 /* The environment banner runs along the top of the shell and cannot scroll away; the shell makes room for it. */
