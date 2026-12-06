@@ -11,6 +11,6 @@
 
 ## 2. Measured
 
-- [ ] 2.1 Reference stack before/after (PR body): compositor draw per frame,
+- [x] 2.1 Reference stack before/after (PR body): compositor draw per frame,
       first useful content and total on OpenRegister pages; before/after
       screenshots and a pixel comparison of the OR dashboard.
