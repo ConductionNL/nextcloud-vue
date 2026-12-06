@@ -593,6 +593,7 @@ export default {
 		return {
 			grid: null,
 			contentObserver: null,
+			contentSwapObserver: null,
 			scrollObserver: null,
 			/** True while the grid moves an item to where the layout put it. */
 			applyingLayout: false,
@@ -2467,11 +2468,44 @@ export default {
 			})
 
 			const cells = this.$refs.gridContainer.querySelectorAll('.grid-stack-item[gs-size-to-content]')
+			const contents = []
 			for (const cell of cells) {
-				const measured = cell.querySelector('.grid-stack-item-content')?.firstElementChild
+				const content = cell.querySelector('.grid-stack-item-content')
+				const measured = content?.firstElementChild
 				if (measured) {
 					this.contentObserver.observe(measured)
 				}
+				if (content) {
+					contents.push(content)
+				}
+			}
+
+			// A widget that swaps its root element (a loading wrapper replaced by
+			// the loaded one, as a banner does once its subject arrives) leaves the
+			// observer on the detached element, so the cell keeps the height of the
+			// first one. Observe the new child when it comes: the ResizeObserver
+			// reports a newly observed box once, which re-fits the cell.
+			if (typeof MutationObserver === 'undefined') {
+				return
+			}
+			this.contentSwapObserver = new MutationObserver((records) => {
+				if (!this.contentObserver) {
+					return
+				}
+				for (const record of records) {
+					for (const gone of record.removedNodes) {
+						if (gone.nodeType === 1) {
+							this.contentObserver.unobserve(gone)
+						}
+					}
+					const child = record.target.firstElementChild
+					if (child) {
+						this.contentObserver.observe(child)
+					}
+				}
+			})
+			for (const content of contents) {
+				this.contentSwapObserver.observe(content, { childList: true })
 			}
 		},
 
@@ -2525,6 +2559,10 @@ export default {
 			if (this.contentObserver) {
 				this.contentObserver.disconnect()
 				this.contentObserver = null
+			}
+			if (this.contentSwapObserver) {
+				this.contentSwapObserver.disconnect()
+				this.contentSwapObserver = null
 			}
 		},
 
