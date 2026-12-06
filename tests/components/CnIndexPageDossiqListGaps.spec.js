@@ -97,6 +97,8 @@ describe('CnIndexPage: a named source counts its quick filters', () => {
 			selfFetchTokenCtx: () => ({}),
 			tabCounts: null,
 			savedViewCounts: null,
+			countKeyCarried: null,
+			countAnswersCurrentKey: CnIndexPage.methods.countAnswersCurrentKey,
 		}
 	}
 
