@@ -7024,7 +7024,7 @@ export default {
 					states: declared.map((state) => ({ ...state, label: this.cnTranslate(state.label) })),
 				}
 			}
-			return property
+			return this.translatedStatusProperty(property)
 		},
 
 		/**
@@ -11683,6 +11683,33 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The status property with its column names in the reader's language:
+		 * `enumLabels` / `x-enum-labels` and lifecycle `states` labels come
+		 * from the schema in English, as the cells' labels do.
+		 *
+		 * @param {object|null} property The schema property.
+		 * @return {object|null} A translated copy, or the input when it has nothing to translate.
+		 */
+		translatedStatusProperty(property) {
+			if (!property || typeof property !== 'object') {
+				return property
+			}
+			const translateMap = (map) => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, typeof v === 'string' ? this.cnTranslate(v) : v]))
+			const out = { ...property }
+			for (const key of ['enumLabels', 'x-enum-labels']) {
+				if (property[key] && typeof property[key] === 'object' && !Array.isArray(property[key])) {
+					out[key] = translateMap(property[key])
+				}
+			}
+			if (Array.isArray(property.states)) {
+				out.states = property.states.map((state) => (state && typeof state === 'object' && typeof state.label === 'string' && state.label !== ''
+					? { ...state, label: this.cnTranslate(state.label) }
+					: state))
+			}
+			return out
+		},
+
 		/**
 		 * The key of one row in `rowCounts`.
 		 *
