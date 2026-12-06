@@ -70,6 +70,7 @@
   - Progress 6 Dec 2026 04:40Z (or-x8): all of the above merged (dossiq#8480, portaliq#3805, shillinq#3634, learniq#3152, planninq#1471, integriq#4377). integriq#4378 (the last 6 `NcDialog` editors) and integriq#4379 (the last 20 `NcModal` dialogs: h2 to `name`, footer rows to `#actions`) merged, vitest 2684/2684 and build each. integriq now mounts no `NcDialog`/`NcModal` directly.
   - filinq#2688 merged (31 `NcDialog` + 15 `NcModal` dialogs, on its pinned 2.270.0 which already ships CnDialog; jest 805/805, vitest, build). filinq mounts no `NcDialog`/`NcModal` directly. Left (code search, default branches): decidiq, buildiq, keepiq, hermiq, stackiq, larpinq, versioniq.
   - versioniq#962 merged (17 `NcDialog` dialogs; import and tag only, `:buttons` footers fall through to NcDialog).
+  - larpinq#1236 merged (10 `NcDialog` dialogs). Left: decidiq, buildiq, keepiq, hermiq, stackiq.
 - [ ] 4.3 Each app: dialogs onto the shell, own header CSS removed, e2e for one confirm and one form dialog
 
 ## 5. Verification
