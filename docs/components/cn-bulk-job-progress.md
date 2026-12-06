@@ -50,7 +50,7 @@ A run the host drives (keepiq's bulk dialogs):
 
 ## Labels
 
-Every string is a template; `{total}`, `{processed}` and `{count}` are filled in. The library says "items"; pass your own noun in your own translated words.
+Every string is a template; `{total}`, `{processed}` and `{count}` are filled in. The library says "items"; pass your own noun in your own translated words. A placeholder followed by word forms reads the form for its number: `'Apply to {total} {total|case|cases}'` says "Apply to 1 case" and "Apply to 2 cases".
 
 `statePreviewed`, `stateRunning`, `stateCancelling`, `stateCancelled`, `stateFailed`, `stateCompleted`, `countApplied`, `countSkipped`, `countRefused`, `countFailed` (with `{count}`), `empty`, `noReason`, `more`, `commit` (with `{total}`), `cancel`, `retry` (with `{count}`), `download`, `pollFailed`, `rowsFailed`, `moreFailed`, `commitFailed`, `cancelFailed`, `retryFailed`.
 

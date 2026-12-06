@@ -65,3 +65,35 @@ export function fillCountLabel(label, total, rows) {
 		return count === 1 ? one : other
 	})
 }
+
+const NAMED = /\{(\w+)((?:\|[^|}]*){2,3})?\}/g
+
+/**
+ * Fill a template's named placeholders (`{count}`, `{total}`, ...) from
+ * `vars`, where a placeholder followed by word forms reads the form for its
+ * number instead of the number: `{total|case|cases}` (one, other) or
+ * `{total|no cases|case|cases}` (zero, one, other), the forms a list header
+ * takes. A name without a value stays as written.
+ *
+ * @param {string} template The template, already translated.
+ * @param {object} vars The values by name.
+ * @return {string} The text.
+ * @spec openspec/specs/list-header-word-forms/spec.md#requirement-a-list-header-count-can-pick-its-word-form
+ */
+export function fillWordForms(template, vars) {
+	return String(template).replace(NAMED, (match, name, forms) => {
+		if (!vars || !(name in vars)) {
+			return match
+		}
+		if (!forms) {
+			return String(vars[name])
+		}
+		const count = Number(vars[name])
+		const words = forms.slice(1).split('|')
+		const [zero, one, other] = words.length === 3 ? words : [null, ...words]
+		if (count === 0 && zero !== null) {
+			return zero
+		}
+		return count === 1 ? one : other
+	})
+}
