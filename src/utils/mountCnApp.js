@@ -10,6 +10,13 @@
  * The library does not depend on vue-router, so the host hands over its own
  * `createRouter` and `createWebHistory` (`vueRouter`), or a ready router.
  *
+ * `host` says where the page runs. `'nextcloud'` (the default) is the boot apps
+ * have always had. `'public'` boots at a public origin with no Nextcloud behind
+ * it: it mounts the element the caller hands over, takes the router base from
+ * `routerBase`, and points `cnFetch` at `baseUrl` with a bearer credential and
+ * no `requesttoken` (ADR-084). Only boot, URLs, transport and router base
+ * differ; no component is told the host.
+ *
  * @module utils/mountCnApp
  * @spec openspec/specs/mount-cn-app/spec.md
  */
@@ -22,6 +29,7 @@ import { registerIcons } from '../components/CnIcon/CnIcon.vue'
 import CnPageRenderer from '../components/CnPageRenderer/CnPageRenderer.vue'
 import { defaultPageTypes } from '../components/CnPageRenderer/pageTypes.js'
 import { registerTranslations } from '../l10n/index.js'
+import { CN_HOSTS, configureCnFetch } from './cnFetch.js'
 import { createLeanWebHistory } from './leanWebHistory.js'
 
 /**
@@ -61,6 +69,35 @@ export function appRouterBase(appId, pathname = (typeof window !== 'undefined' ?
 }
 
 /**
+ * Check the host a boot asks for and what that host needs, before anything is
+ * built. An unrecognised host throws, naming the accepted values; it never
+ * falls back to either mode (ADR-005). A public boot needs the element it
+ * mounts into. A Nextcloud boot needs the page globals Nextcloud serves (`OC`):
+ * without them it is not running inside Nextcloud, and it says so rather than
+ * rendering a page that cannot reach its server.
+ *
+ * @param {string} host `'nextcloud'` or `'public'`.
+ * @param {string|Element} target Where the app mounts.
+ * @throws {Error} When the host is unknown or its needs are not met.
+ * @spec openspec/changes/public-manifest-runtime/tasks.md#task-1-host-mode-in-mountcnapp
+ */
+export function assertCnHost(host, target) {
+	if (!CN_HOSTS.includes(host)) {
+		throw new Error(`mountCnApp: unknown host "${String(host)}". Accepted values: ${CN_HOSTS.join(', ')}.`)
+	}
+	if (host === 'public') {
+		const isElement = typeof Element !== 'undefined' && target instanceof Element
+		if (!isElement && !(typeof target === 'string' && target !== '')) {
+			throw new Error('mountCnApp: host "public" needs the element to mount into.')
+		}
+		return
+	}
+	if (typeof window !== 'undefined' && !window.OC) {
+		throw new Error('mountCnApp: host "nextcloud" needs the Nextcloud page globals (OC); outside Nextcloud, boot with host "public".')
+	}
+}
+
+/**
  * Create and mount a manifest app on CnAppRoot.
  *
  * @param {string|Element} target Where to mount (`#content` or an element).
@@ -75,12 +112,22 @@ export function appRouterBase(appId, pathname = (typeof window !== 'undefined' ?
  * @param {Array<object>} [options.plugins] Plugins to install (pinia, ...).
  * @param {object} [options.rootComponent] The root (default CnAppRoot); a host App.vue that wraps CnAppRoot.
  * @param {object} [options.rootProps] More props for the root (`customComponents`, `translate`, ...).
+ * @param {string} [options.host] `'nextcloud'` (default) or `'public'`.
+ * @param {string} [options.baseUrl] Public host: the API base `cnFetch` resolves URLs from.
+ * @param {string|(() => string)} [options.credential] Public host: the bearer credential, or a function returning it.
+ * @param {string} [options.routerBase] Public host: the router base (default `/`).
  * @return {{app: object, router: object}} The mounted app and its router.
  * @spec openspec/specs/mount-cn-app/spec.md#requirement-a-manifest-app-boots-in-one-call
+ * @spec openspec/changes/public-manifest-runtime/tasks.md#task-1-host-mode-in-mountcnapp
  */
-export function mountCnApp(target, { appId, manifest, registry = {}, pageTypes = defaultPageTypes, icons = null, router = null, vueRouter = null, plugins = [], rootComponent = null, rootProps = {} } = {}) {
+export function mountCnApp(target, { appId, manifest, registry = {}, pageTypes = defaultPageTypes, icons = null, router = null, vueRouter = null, plugins = [], rootComponent = null, rootProps = {}, host = 'nextcloud', baseUrl = '', credential = null, routerBase = '/' } = {}) {
 	if (!appId || !manifest) {
 		throw new Error('mountCnApp needs an appId and a manifest')
+	}
+	assertCnHost(host, target)
+	if (host === 'public') {
+		// The one transport switch: cnFetch now resolves from baseUrl with the bearer credential.
+		configureCnFetch({ host, baseUrl, credential })
 	}
 	let appRouter = router
 	if (!appRouter) {
@@ -88,7 +135,8 @@ export function mountCnApp(target, { appId, manifest, registry = {}, pageTypes =
 			throw new Error('mountCnApp needs a router, or vueRouter: { createRouter, createWebHistory }')
 		}
 		// Lean history: leaving the page saves the scroll without a forced layout read.
-		appRouter = vueRouter.createRouter({ history: createLeanWebHistory(vueRouter.createWebHistory, appRouterBase(appId)), routes: routesFromManifest(manifest) })
+		const base = host === 'public' ? (routerBase || '/') : appRouterBase(appId)
+		appRouter = vueRouter.createRouter({ history: createLeanWebHistory(vueRouter.createWebHistory, base), routes: routesFromManifest(manifest) })
 	}
 	if (icons) {
 		registerIcons(icons)

@@ -6,7 +6,7 @@ kind: code
 
 ## Summary
 
-Give `bootstrapCnApp()` a `host: 'nextcloud' | 'public'` option so a manifest-v2
+Give `mountCnApp()` (the library's boot; the first draft called it `bootstrapCnApp()`) a `host: 'nextcloud' | 'public'` option so a manifest-v2
 app can boot at a public origin — outside Nextcloud, with no `requesttoken`, no
 `generateUrl` and no `OC*` globals. Confined to boot, URL resolution, transport
 auth and router base. **No `Cn*` component changes and no component takes a
@@ -32,7 +32,7 @@ frontend runtime).
 
 ## Affected Projects
 
-- [ ] `nextcloud-vue` — `bootstrapCnApp()` gains `host`; `cnFetch` gains a
+- [ ] `nextcloud-vue` — `mountCnApp()` gains `host`; `cnFetch` gains a
       bearer credential path and a configurable base; router base resolution
       moves behind the same option.
 
