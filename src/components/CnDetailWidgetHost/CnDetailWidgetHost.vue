@@ -1226,7 +1226,7 @@ export default {
 		missingAppDescription() {
 			return this.widgetTitle
 				? t('nextcloud-vue', '{title} needs the {app} app. Install and enable it to see this.', {
-						title: this.widgetTitle,
+						title: this.translateLabel(this.widgetTitle),
 						app: this.requiredAppLabel,
 					})
 				: t('nextcloud-vue', 'Install and enable the {app} app to see this.', {
