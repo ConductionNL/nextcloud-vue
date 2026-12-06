@@ -71,6 +71,7 @@
   - filinq#2688 merged (31 `NcDialog` + 15 `NcModal` dialogs, on its pinned 2.270.0 which already ships CnDialog; jest 805/805, vitest, build). filinq mounts no `NcDialog`/`NcModal` directly. Left (code search, default branches): decidiq, buildiq, keepiq, hermiq, stackiq, larpinq, versioniq.
   - versioniq#962 merged (17 `NcDialog` dialogs; import and tag only, `:buttons` footers fall through to NcDialog).
   - larpinq#1236 merged (10 `NcDialog` dialogs). Left: decidiq, buildiq, keepiq, hermiq, stackiq.
+  - keepiq#2040 merged (48 `NcDialog` dialogs, vitest 7584/7584). Left: decidiq, buildiq, hermiq, stackiq.
 - [ ] 4.3 Each app: dialogs onto the shell, own header CSS removed, e2e for one confirm and one form dialog
 
 ## 5. Verification
