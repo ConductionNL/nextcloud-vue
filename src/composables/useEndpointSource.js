@@ -227,7 +227,7 @@ export function invalidateEndpointSourceCache() {
  * @param {string} url The app-relative url, as the endpointSource writes it (tokens resolved, no params).
  * @param {unknown} body The parsed JSON answer.
  * @return {void}
- * @spec openspec/changes/condition-reads-shared-with-endpoint-sources/specs/visible-when-reads/spec.md#requirement-a-condition-read-serves-the-same-endpoint-source-read
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-read-serves-the-same-endpoint-source-read
  */
 export function rememberEndpointResponse(url, body) {
 	if (typeof url !== 'string' || url === '') {

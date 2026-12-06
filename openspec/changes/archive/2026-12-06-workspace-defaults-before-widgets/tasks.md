@@ -1,0 +1,7 @@
+# Tasks
+
+- [x] 1.1 `src/utils/workspaceDefaults.js`: the values a page's workspace filters start with (defaults, checkable address values, bar controls, `seedDefault` for gated filters).
+- [x] 1.2 `CnDashboardPage` starts its workspace with them; `CnWorkspaceFilterWidget` does not rewrite an address value the workspace already holds.
+- [x] 2.1 `tests/utils/workspaceDefaults.spec.js`, `tests/components/CnDashboardPageWorkspaceDefaults.spec.js`.
+- [x] 2.2 Live before/after on the sandbox reference stack (pipelinq My work with `seedDefault` on its scope filter), in the PR body.
+  - Live 6 Dec 2026 (app lane pipelinq overflow), NC 34.0.6 + PostgreSQL 16 (php -S), OpenRegister main 4c3b8a1b, pipelinq development 6bd0e15a with demo seed, admin user (scopes mine + organisation). Both sides built from nextcloud-vue development 69de2776; before = the same tree with #2565, #2567 and #2761 reverted. Five warm loads of /apps/pipelinq/my-work each, Playwright request log + CDP CPU profile (100 us sampling). Isolated against the build that keeps #2565 and #2761 but reverts #2567: app API requests 29.4 -> 21 per load. Gone: the three worklist reads with an empty scope (`scope=&lens=&sort=`) and `week-stats?scope=` that went out before the scope filter (`seedDefault: true`) wrote `mine`; every list now reads once with `scope=mine` on its first fetch. All three together: 29.4 -> 18 requests, 4.4 -> 0 repeated urls, `my-work/team` 3 -> 1, last API request start 2838 -> 2169 ms.

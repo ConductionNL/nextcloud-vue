@@ -6,7 +6,7 @@
  * url: a filter gated by `visibleWhen: { endpoint: '/team' }` that lists its
  * options from `endpointSource: { url: '/team' }` read /team twice per load.
  *
- * @spec openspec/changes/condition-reads-shared-with-endpoint-sources/specs/visible-when-reads/spec.md#requirement-a-condition-read-serves-the-same-endpoint-source-read
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-read-serves-the-same-endpoint-source-read
  */
 
 const mockGet = jest.fn()
