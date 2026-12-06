@@ -82,6 +82,17 @@ show `confirmMessageWithoutCounts` instead, so the reader never sees a raw token
 - WHEN the reader presses the action
 - THEN the confirmation shows `confirmMessageWithoutCounts`
 
+### Requirement: An api-call that ends the page's record leaves the page
+
+An `api-call` action with `onSuccessRoute` SHALL navigate to that route after a successful call instead of
+refreshing the page, so a DELETE of the page's own record does not reload a record that is gone.
+
+#### Scenario: Delete a contact from its page
+
+- GIVEN a contact page with a `DELETE` action whose `onSuccessRoute` is `Contacts`
+- WHEN the delete succeeds
+- THEN the reader lands on the contacts list and the deleted contact's page does not reload
+
 ### Requirement: An action can name a looked-up record
 
 An `api-call` or `navigate` action with `resolve: { register, schema, filter }` SHALL look up the first OpenRegister

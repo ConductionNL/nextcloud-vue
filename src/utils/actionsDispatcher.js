@@ -562,8 +562,15 @@ async function executeApiCall(action, context) {
 		}
 		const outcome = { ok: true, data: res && res.data }
 		reportOutcome(action, context, { ...outcome, text: translateMessage(action.successMessage, context) || t('nextcloud-vue', 'Action completed.') }, dialogs)
+		// A call that ends the page's record (a DELETE) leaves for
+		// `onSuccessRoute` instead of refreshing a page that is gone.
+		const leaveTo = !isDownload && action.onSuccessRoute && context.router && typeof context.router.push === 'function'
+			? buildOnSuccessRoute(action.onSuccessRoute, null)
+			: null
 		const shouldRefresh = isDownload ? action.refresh === true : action.refresh !== false
-		if (shouldRefresh) {
+		if (leaveTo) {
+			context.router.push(leaveTo)
+		} else if (shouldRefresh) {
 			emit(PAGE_REFRESH_CHANNEL, {})
 		}
 		if (!isDownload && action.openResponse) {
