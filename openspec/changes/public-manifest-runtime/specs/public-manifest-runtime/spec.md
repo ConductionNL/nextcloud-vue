@@ -16,16 +16,16 @@ Related: ADR-071 (nc-vue owns the frontend runtime), ADR-005 (fail-closed).
 
 ## ADDED Requirements
 
-### Requirement: bootstrapCnApp MUST accept a host mode and default to nextcloud
+### Requirement: mountCnApp MUST accept a host mode and default to nextcloud
 
-`bootstrapCnApp()` SHALL accept `host: 'nextcloud' | 'public'`, defaulting to
+`mountCnApp()` (the library's boot, `openspec/specs/mount-cn-app`) SHALL accept `host: 'nextcloud' | 'public'`, defaulting to
 `'nextcloud'`. Under `'public'` it SHALL mount a caller-supplied element,
 resolve URLs from a runtime-configured base, use bearer authentication in
 `cnFetch`, and take the router base from configuration.
 
 #### Scenario: An existing app booting without the option is unchanged
 
-- **GIVEN** an app calling `bootstrapCnApp()` with no `host`
+- **GIVEN** an app calling `mountCnApp()` with no `host`
 - **WHEN** it boots
 - **THEN** its mount, URL resolution, transport and router base are byte-for-byte
   what they were before this change
@@ -39,7 +39,7 @@ resolve URLs from a runtime-configured base, use bearer authentication in
 #### Scenario: An unrecognised host value is refused
 
 - **GIVEN** `host: 'portal'`
-- **WHEN** `bootstrapCnApp()` is called
+- **WHEN** `mountCnApp()` is called
 - **THEN** it throws, naming the accepted values — it does not silently fall
   back to either mode
 

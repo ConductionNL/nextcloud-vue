@@ -5,15 +5,15 @@
 
 ## Implementation Tasks
 
-### Task 1: Host mode in bootstrapCnApp
-- **spec_ref**: `openspec/changes/public-manifest-runtime/specs/public-manifest-runtime/spec.md#requirement-bootstrapcnapp-must-accept-a-host-mode-and-default-to-nextcloud`
-- **files**: `src/bootstrap/bootstrapCnApp.js`, `src/bootstrap/__tests__/bootstrapCnApp.spec.js`
+### Task 1: Host mode in mountCnApp
+- **spec_ref**: `openspec/changes/public-manifest-runtime/specs/public-manifest-runtime/spec.md#requirement-mountcnapp-must-accept-a-host-mode-and-default-to-nextcloud`
+- **files**: `src/utils/mountCnApp.js`, `tests/utils/mountCnApp.host.spec.js`, `docs/utilities/mount-cn-app.md`
 - **acceptance_criteria**:
   - `host` defaults to `'nextcloud'`; an app calling without it boots byte-identically to before — asserted against a recorded pre-change boot, not by inspection
   - `'public'` mounts the caller-supplied element and never looks for `#app-content`
   - An unrecognised value throws naming the accepted set; it does NOT fall back to either mode
-- [ ] Implement — not run: `bootstrapCnApp()` is not in this repository (apps boot themselves from `main.js`); the host choice is available on the transport as `configureCnFetch({ host })`, which refuses an unrecognised value
-- [ ] Test — the host validation is tested in `tests/utils/cnFetch.public.spec.js`; the boot tests are not run: needs the repo that owns `bootstrapCnApp`
+- [x] Implement — the library's boot is `mountCnApp()` (`openspec/specs/mount-cn-app`); the first draft named it `bootstrapCnApp()`, which never existed, so the spec now names `mountCnApp`. `host`, `baseUrl`, `credential`, `routerBase`: a public boot mounts the given element, takes `routerBase` and calls `configureCnFetch({ host: 'public', ... })`; `assertCnHost()` refuses an unknown host by name, a public boot without an element, and a Nextcloud boot on a page without `OC` (the positive control task 3 relies on).
+- [x] Test — `tests/utils/mountCnApp.host.spec.js`: the no-host boot equals the boot recorded on development d1dc0577 (router base, routes, mounted markup, first request URL and `requesttoken`), checked by running the same test against the pre-change file; public boot (own element, no `#app-content` lookup, router base, no `generateUrl`, bearer and no `requesttoken`, credential not in the URL); unknown host, missing element and missing `OC` refused.
 
 ### Task 2: Public transport in cnFetch
 - **spec_ref**: `openspec/changes/public-manifest-runtime/specs/public-manifest-runtime/spec.md#requirement-public-transport-must-use-a-bearer-credential-and-must-not-leak-it`
@@ -33,5 +33,5 @@
   - The control runs FIRST: the same manifest booted with `host: 'nextcloud'` in that environment must FAIL, and that failure is asserted — otherwise a green public-mode test proves only that the environment supplied the globals anyway
   - A component reaching for a Nextcloud global fails the test by name; the fix goes into the component, and a `host` prop is not added
   - The test covers at least one page of each type the portal will serve, so the pass is not a single-page result generalised
-- [ ] Implement — not run: needs `bootstrapCnApp` and a decision on which page types the portal serves
+- [ ] Implement — the boot is there (task 1) and the page types are decided (coordinator, 6 Dec 2026 09:53Z: index and detail only, read-only, over widgets and schemas marked public); next
 - [ ] Test — not run: same reason; no Cn* component was changed
