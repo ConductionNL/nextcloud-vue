@@ -1240,7 +1240,7 @@ export function fieldsFromSchema(schema, options = {}) {
  * @param {object} override The per-key override.
  * @param {(text: string) => string} tr The translate function (identity when none).
  * @return {void}
- * @spec openspec/changes/screens-form-override-labels-parity/specs/form-override-labels/spec.md#requirement-override-text-reads-in-the-users-language
+ * @spec openspec/specs/form-override-labels/spec.md#requirement-override-text-reads-in-the-users-language
  */
 function translateOverrideText(field, override, tr) {
 	for (const name of ['label', 'description', 'placeholder']) {
