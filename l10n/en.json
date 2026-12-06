@@ -2151,6 +2151,7 @@
     "Add a party to record who this is for and who acts on it.": "Add a party to record who this is for and who acts on it.",
     "Accepted kinds": "Accepted kinds",
     "Primary party": "Primary party",
+    "Make primary party": "Make primary party",
     "Kind not accepted here": "Kind not accepted here",
     "Represented by": "Represented by",
     "{sent} sent, {received} received": "{sent} sent, {received} received",

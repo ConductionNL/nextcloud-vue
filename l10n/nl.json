@@ -2404,6 +2404,7 @@
     "Add a party to record who this is for and who acts on it.": "Voeg een partij toe om vast te leggen voor wie dit is en wie erop handelt.",
     "Accepted kinds": "Toegestane soorten",
     "Primary party": "Hoofdbetrokkene",
+    "Make primary party": "Maak hoofdbetrokkene",
     "Kind not accepted here": "Soort hier niet toegestaan",
     "Represented by": "Namens",
     "{sent} sent, {received} received": "{sent} verstuurd, {received} ontvangen",
