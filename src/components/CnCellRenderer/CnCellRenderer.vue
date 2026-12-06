@@ -1753,7 +1753,7 @@ export default {
 		 * win over the cell's own. Null when nothing names an action.
 		 *
 		 * @return {{label: string, to: (object|null), href: (string|null)}|null}
-		 * @spec openspec/changes/cell-next-action/specs/cell-next-action/spec.md#requirement-a-cell-can-show-the-rows-next-action
+		 * @spec openspec/specs/cell-next-action/spec.md#requirement-a-cell-can-show-the-rows-next-action
 		 */
 		nextAction() {
 			if (this.widget !== 'nextAction') {

@@ -6,7 +6,7 @@
  * Show how many are present sets `presenceSummary`; stored summary wording and
  * placement travel through untouched.
  *
- * @spec openspec/changes/people-presence/specs/people-presence/spec.md
+ * @spec openspec/specs/people-presence/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnPeopleWidgetForm from '@/components/CnPeopleWidgetForm/CnPeopleWidgetForm.vue'

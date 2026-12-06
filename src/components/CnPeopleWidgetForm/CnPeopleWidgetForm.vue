@@ -413,7 +413,7 @@ export default {
 		/**
 		 * Switch one `showFields` entry and notify the parent.
 		 *
-		 * @spec openspec/changes/people-presence/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+		 * @spec openspec/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
 		 * @param {string} key the field key, e.g. `status`.
 		 * @param {boolean} on whether it shows.
 		 * @return {void}

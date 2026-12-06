@@ -398,7 +398,7 @@ export default {
 		 * `showFields.status: true`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/people-presence/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+		 * @spec openspec/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
 		 */
 		showStatus() {
 			return Boolean(this.showFields && this.showFields.status === true)
@@ -418,7 +418,7 @@ export default {
 		 * known yet.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/people-presence/specs/people-presence/spec.md#requirement-the-people-widget-can-count-who-is-present
+		 * @spec openspec/specs/people-presence/spec.md#requirement-the-people-widget-can-count-who-is-present
 		 */
 		presenceLine() {
 			if (this.content?.presenceSummary !== true || this.statuses === null || this.displayedUsers.length === 0) {
