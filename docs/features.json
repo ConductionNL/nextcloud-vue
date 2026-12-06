@@ -35,6 +35,13 @@
     "docsUrl": "openspec/specs/board-notice-slotted-icon/spec.md"
   },
   {
+    "slug": "board-r30-facts-gap-person-tile",
+    "title": "Board r30 facts gap person tile",
+    "summary": "How facts cards and person tiles draw in the board look.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-r30-facts-gap-person-tile/spec.md"
+  },
+  {
     "slug": "board-ruled-list-card-start",
     "title": "Board ruled list card start",
     "summary": "A board ruled list in a page card starts 12px under the title.",
