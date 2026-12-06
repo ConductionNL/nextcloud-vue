@@ -2001,7 +2001,7 @@ function namedFilterToQuery(values) {
  *
  * @param {object} filters The active filters.
  * @return {object} The filters as a header filter reads them.
- * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+ * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
  */
 function rangesAsBounds(filters) {
 	const out = {}
@@ -2026,7 +2026,7 @@ function rangesAsBounds(filters) {
  *
  * @param {object} params The header filter's params, `{ key: values[] }`.
  * @return {object} `{ key: values[] | { from, to } }`.
- * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+ * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
  */
 function boundsAsRanges(params) {
 	const out = {}
@@ -8259,7 +8259,7 @@ export default {
 		 * field pointed at its `optionsSource`. Null otherwise.
 		 *
 		 * @return {{properties: object}|null}
-		 * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
 		 */
 		headerFilterSchema() {
 			if (!this.isNamedSource || !this.namedSource || this.namedSource.headerFilters !== 'searchFields') {
