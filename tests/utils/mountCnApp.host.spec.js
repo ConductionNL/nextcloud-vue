@@ -6,7 +6,7 @@
  * boots at a public origin (its own element, its own router base, cnFetch on
  * a bearer credential), and anything else is refused.
  *
- * @spec openspec/changes/public-manifest-runtime/tasks.md#task-1-host-mode-in-mountcnapp
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-mountcnapp-must-accept-a-host-mode-and-default-to-nextcloud
  */
 const mockGenerateUrl = jest.fn((p) => `/index.php${p}`)
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: (...a) => mockGenerateUrl(...a) }))

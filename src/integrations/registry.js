@@ -437,7 +437,7 @@ export function installIntegrationRegistry(globalRef) {
  *
  * @param {object} [globalRef] Global to read. Defaults to `window`.
  * @return {object|null} The installed shared registry, or null.
- * @spec openspec/changes/public-manifest-runtime/tasks.md#task-3-globals-free-integration-test-with-a-positive-control
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
  */
 export function sharedRegistryIfInstalled(globalRef) {
 	const target = globalRef || (typeof window !== 'undefined' ? window : null)

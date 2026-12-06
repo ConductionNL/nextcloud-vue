@@ -12,7 +12,7 @@
  * explained by the environment quietly supplying the globals. Every read of
  * a deleted global is trapped and reported by the component that made it.
  *
- * @spec openspec/changes/public-manifest-runtime/tasks.md#task-3-globals-free-integration-test-with-a-positive-control
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
  */
 const { flushPromises } = require('@vue/test-utils')
 const { h } = require('vue')

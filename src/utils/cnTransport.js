@@ -10,7 +10,7 @@
  * carries a Nextcloud dependency it should not have.
  *
  * @module utils/cnTransport
- * @spec openspec/changes/public-manifest-runtime/tasks.md#task-2-public-transport-in-cnfetch
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-public-transport-must-use-a-bearer-credential-and-must-not-leak-it
  */
 
 /** The hosts the runtime can boot under. */
