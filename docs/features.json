@@ -56,6 +56,13 @@
     "docsUrl": "openspec/specs/checklist-run-resumes-at-last-answer/spec.md"
   },
   {
+    "slug": "checklist-widget",
+    "title": "Checklist widget",
+    "summary": "How the checklist widget draws in the board look.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/checklist-widget/spec.md"
+  },
+  {
     "slug": "component-library",
     "title": "Component Library",
     "summary": "Defines the foundational conventions all components in @conduction/nextcloud-vue MUST follow.",
@@ -152,6 +159,13 @@
     "summary": "A named source can sort on the server.",
     "status": "stable",
     "docsUrl": "openspec/specs/index-sources/spec.md"
+  },
+  {
+    "slug": "index-table-fit",
+    "title": "Index Table Fit",
+    "summary": "The index table inside its card at 1440px, as the PqTickets board draws it.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/index-table-fit/spec.md"
   },
   {
     "slug": "integration-cards",

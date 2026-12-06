@@ -273,3 +273,13 @@ SHALL NOT format that line again.
 - **GIVEN** the column `{ key: "occurredAt", template: "{occurredAt|relativetime}" }` over a `date-time` property
 - **AND** a contact moment at 09:42 today
 - **THEN** the cell reads "vandaag, 09:42", not "—" and not a date in 2001
+
+### Requirement: A board person chip row is 66px
+
+In the board look, a table cell holding a grey person chip with a second line SHALL have 14px of padding above and below.
+The name SHALL sit 2px above the second line, which SHALL be 14px on the normal line height.
+
+#### Scenario: DqContacten
+
+- **GIVEN** the contacts list
+- **THEN** each row is 66px tall

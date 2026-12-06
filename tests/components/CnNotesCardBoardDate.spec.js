@@ -49,6 +49,8 @@ describe('CnNotesCard: the note moment', () => {
 		expect(time).toContain('6')
 		expect(time).toContain('11:10')
 		expect(time).not.toContain(String(new Date().getFullYear()))
+		// The DqTask board writes a note's moment with a space, not the comma an appointment carries.
+		expect(time).not.toContain(',')
 	})
 
 	it('keeps the year in the Nextcloud look', async () => {
