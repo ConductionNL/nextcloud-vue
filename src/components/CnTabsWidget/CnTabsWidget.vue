@@ -1520,7 +1520,7 @@ export default {
 		 * @param {object|null} widget The widget definition it names.
 		 * @param {string} widgetId The widget id.
 		 * @return {string} The label.
-		 * @spec openspec/changes/screens-detail-labels-parity/specs/detail-labels-board-look/spec.md#requirement-detail-labels-read-in-the-users-language
+		 * @spec openspec/specs/detail-labels-board-look/spec.md#requirement-detail-labels-read-in-the-users-language
 		 */
 		tabLabel(tab, widget, widgetId) {
 			const translate = typeof this.cnTranslate === 'function' ? this.cnTranslate : (key) => key
@@ -1596,7 +1596,7 @@ export default {
 		 *
 		 * @param {object|string} tab The `content.tabs[]` entry.
 		 * @return {{register: string, schema: string, filter: object}|{endpoint: string, field: string}|null} The list, or the endpoint to count.
-		 * @spec openspec/changes/screens-tab-counts-parity/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
+		 * @spec openspec/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
 		 */
 		countSourceOf(tab) {
 			// A tab shown only with another app installed counts nothing without it:
@@ -1644,7 +1644,7 @@ export default {
 		 * @param {object|string} tab   The `content.tabs[]` entry.
 		 * @param {number}        index Its index in `content.tabs`.
 		 * @return {object|null} The count source, or null.
-		 * @spec openspec/changes/screens-tab-counts-parity/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
+		 * @spec openspec/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
 		 */
 		shownCountSourceOf(tab, index) {
 			const cond = tab && typeof tab === 'object' ? tab.visibleWhen : null
@@ -1661,7 +1661,7 @@ export default {
 		 * its way; a failed count shows none.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/screens-tab-counts-parity/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
+		 * @spec openspec/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
 		 */
 		refreshWidgetCounts() {
 			if (!this._countsQueued) {
@@ -1679,7 +1679,7 @@ export default {
 		 * their own.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/screens-tab-counts-parity/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
+		 * @spec openspec/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
 		 */
 		async countTabs() {
 			const tabs = Array.isArray(this.content?.tabs) ? this.content.tabs : []
@@ -1751,7 +1751,7 @@ export default {
 		 * @param {{endpoint: string, field: string}} source The endpoint and the path to read.
 		 * @param {object} ctx The record context its tokens resolve against.
 		 * @return {Promise<number|null>} The count.
-		 * @spec openspec/changes/screens-tab-counts-parity/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
+		 * @spec openspec/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
 		 */
 		async countEndpoint(source, ctx) {
 			try {
