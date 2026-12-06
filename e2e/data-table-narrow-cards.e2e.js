@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 // SPDX-License-Identifier: EUPL-1.2
 //
-// @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+// @spec openspec/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
 //
 // A table narrower than 600px of its own box draws its rows as cards and does
 // not scroll sideways; the naming cell is the heading, the other cells are

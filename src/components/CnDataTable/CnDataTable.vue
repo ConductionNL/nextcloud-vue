@@ -1225,7 +1225,7 @@ export default {
 		 * the table. A `fitWidth` table keeps its fitted layout.
 		 *
 		 * @type {boolean}
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
 		 */
 		stackOnNarrow: {
 			type: Boolean,
@@ -2327,7 +2327,7 @@ export default {
 		 * cannot flip back and forth.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
 		 */
 		measureNarrow() {
 			const el = this.$refs.scrollEl

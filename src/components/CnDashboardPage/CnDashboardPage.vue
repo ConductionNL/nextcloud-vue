@@ -3366,7 +3366,7 @@ export default {
 		 * `columnOpts` wins; `responsive: false` keeps fixed columns.
 		 *
 		 * @return {object|null} GridStack `columnOpts`, or null.
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-dashboard-reflows-to-one-column-at-phone-width
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-dashboard-reflows-to-one-column-at-phone-width
 		 */
 		gridColumnOpts() {
 			if (this.columnOpts !== undefined) {

@@ -1586,7 +1586,7 @@ export default {
 		 * only Add and search stay in the bar. Without a menu it stays a select.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
 		 */
 		sortInMenu() {
 			return this.phoneWidth && this.showActionsMenu && this.showSortSelect && this.sortOptions.length > 0
@@ -1655,7 +1655,7 @@ export default {
 		/**
 		 * Follow the phone breakpoint, so the inline actions fold into the menu on a phone.
 		 *
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
 		 */
 		watchPhoneWidth() {
 			const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function'

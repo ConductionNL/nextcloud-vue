@@ -7,7 +7,7 @@
  * back when the window widens. The board look's index sidebar covers the list
  * below 512px instead of keeping its 360px.
  *
- * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
+ * @spec openspec/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
  */
 
 import { mount } from '@vue/test-utils'
