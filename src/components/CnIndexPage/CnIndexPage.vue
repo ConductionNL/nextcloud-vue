@@ -12590,9 +12590,10 @@ export default {
 				return
 			}
 			// The rows first: one count request per tab beside the first page
-			// slows the page's own read (dossiq Tasks: six beside one).
+			// slows the page's own read (dossiq Tasks: six beside one). The
+			// first page's total moves the key; that move keeps these counts.
 			await firstLoadOrCap(this.namedFirstLoad, NAMED_COUNTS_WAIT_CAP_MS)
-			if (requestKey !== this.countRequestKey) {
+			if (!this.countAnswersCurrentKey(requestKey)) {
 				return
 			}
 			const params = (this.$route && this.$route.params) || {}
@@ -12611,7 +12612,7 @@ export default {
 						// No number for this tab.
 					}
 				}))
-			if (requestKey !== this.countRequestKey) {
+			if (!this.countAnswersCurrentKey(requestKey)) {
 				return
 			}
 			this.tabCounts = tabCounts

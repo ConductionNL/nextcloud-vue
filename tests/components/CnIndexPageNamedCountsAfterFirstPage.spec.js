@@ -35,6 +35,8 @@ function host(count, namedFirstLoad) {
 		selfFetchTokenCtx: () => ({}),
 		tabCounts: null,
 		savedViewCounts: null,
+		countKeyCarried: null,
+		countAnswersCurrentKey: CnIndexPage.methods.countAnswersCurrentKey,
 	}
 }
 
@@ -92,6 +94,20 @@ describe('CnIndexPage: a named source counts its tabs after its first page', () 
 		await done
 		expect(count).not.toHaveBeenCalled()
 		expect(self.tabCounts).toBeNull()
+	})
+
+	it('keeps the counts when only the first page\'s total moved the key', async () => {
+		const first = deferred()
+		const count = jest.fn(() => Promise.resolve(6))
+		const self = host(count, first.promise)
+		const done = CnIndexPage.methods.loadNamedSourceCounts.call(self, 'k')
+		// The first page's total arrives: the countRequestKey watcher carries the old key.
+		self.countRequestKey = 'k-with-total'
+		self.countKeyCarried = { from: 'k', to: 'k-with-total' }
+		first.resolve()
+		await done
+		expect(count).toHaveBeenCalledTimes(2)
+		expect(self.tabCounts).toEqual({ 0: 6, 1: 6 })
 	})
 
 	it('counts at once on a page without a first-load promise', async () => {
