@@ -238,6 +238,13 @@
     "docsUrl": "openspec/specs/store/spec.md"
   },
   {
+    "slug": "task-cards",
+    "title": "Task Cards",
+    "summary": "How the task page's cards (notes, appointments) draw their rows in the board look, as the DqTaak board draws them.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/task-cards/spec.md"
+  },
+  {
     "slug": "tile-widget",
     "title": "CnTileWidget",
     "summary": "CnTileWidget renders a quick-access tile with an icon and a link.",
