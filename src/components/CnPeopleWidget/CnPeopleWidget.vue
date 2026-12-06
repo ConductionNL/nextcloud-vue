@@ -86,8 +86,11 @@
 					<span
 						v-if="showAvatar && listInitials"
 						class="cn-people-widget__list-initials"
+						:class="{ 'cn-people-widget__list-initials--picture': listPicture }"
 						data-testid="cn-people-list-initials"
-						aria-hidden="true">{{ initialsOf(user) }}</span>
+						:role="listPicture ? 'img' : null"
+						:aria-label="listPicture ? t('nextcloud-vue', 'Picture of {name}', { name: user.displayName || user.uid }) : null"
+						:aria-hidden="listPicture ? null : 'true'">{{ initialsOf(user) }}</span>
 					<img
 						v-else-if="showAvatar && user.avatarUrl"
 						:src="user.avatarUrl"
@@ -227,6 +230,14 @@ function clampDays(value, fallback, min, max) {
  * (10px 0), `--cn-people-list-name-size` (15px), `--cn-people-list-name-weight`
  * (700) and `--cn-people-list-sub-size` (13px); the defaults are the
  * current look.
+ *
+ * List picture: `content.listAvatar: 'picture'` draws the same initials as a
+ * stand-in for the person's picture: the badge is an image named "Picture of
+ * <name>" (role img) instead of hidden decoration, and it reads a frame from
+ * `--cn-people-list-picture-border` (none), `--cn-people-list-picture-ring`
+ * (a box shadow, none) and `--cn-people-list-picture-radius` (50%); the frame
+ * sits outside the badge size. Without these variables it looks like
+ * `'initials'`.
  *
  * Status look: `content.statusMarker: 'dot'` draws a dot in the status
  * colour before each status (`--cn-people-status-dot-size`, 8px);
@@ -543,7 +554,19 @@ export default {
 		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-start-each-row-with-initials
 		 */
 		listInitials() {
-			return this.layout === 'list' && this.content?.listAvatar === 'initials'
+			return this.layout === 'list' && ['initials', 'picture'].includes(this.content?.listAvatar)
+		},
+
+		/**
+		 * Whether the list's initials stand in for the person's picture
+		 * (`content.listAvatar: 'picture'`): an image named after the person,
+		 * with a frame from CSS variables.
+		 *
+		 * @return {boolean} true when the initials are drawn as a picture.
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-draw-its-initials-as-a-picture
+		 */
+		listPicture() {
+			return this.listInitials && this.content?.listAvatar === 'picture'
 		},
 
 		/**
@@ -1347,6 +1370,13 @@ export default {
 	font-size: var(--cn-people-list-initials-font-size, 12px);
 	font-weight: 700;
 	line-height: 1;
+}
+
+.cn-people-widget__list-initials--picture {
+	box-sizing: content-box;
+	border: var(--cn-people-list-picture-border, 0 none);
+	border-radius: var(--cn-people-list-picture-radius, 50%);
+	box-shadow: var(--cn-people-list-picture-ring, none);
 }
 
 .cn-people-widget--card .cn-people-widget__link,

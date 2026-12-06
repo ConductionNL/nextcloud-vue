@@ -3983,7 +3983,8 @@
     "You cannot change this record.": "Je kunt dit record niet wijzigen.",
     "Could not compute this value": "Deze waarde kon niet worden berekend",
     "Drop files here": "Sleep bestanden hierheen",
-    "Or use the button below.": "Of gebruik de knop hieronder."
+    "Or use the button below.": "Of gebruik de knop hieronder.",
+    "Picture of {name}": "Foto van {name}"
   },
   "plurals": {
     "{count} member": [
