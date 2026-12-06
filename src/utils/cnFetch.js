@@ -44,7 +44,7 @@ export { CN_HOSTS, stripTrailingSlashes }
  * `requesttoken`, and the credential is stripped from any error `cnFetchJson`
  * throws. An unrecognised host throws; it never falls back to either mode.
  *
- * @spec openspec/changes/public-manifest-runtime/tasks.md#task-2
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-public-transport-must-use-a-bearer-credential-and-must-not-leak-it
  * @param {object} [config]                 The transport.
  * @param {string} [config.host]            `'nextcloud'` (default) or `'public'`.
  * @param {string} [config.baseUrl]         Public mode: the API base, e.g. `https://portal.example/api`.

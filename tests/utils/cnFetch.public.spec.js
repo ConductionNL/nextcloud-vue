@@ -5,7 +5,7 @@
  * cnFetch under `host: 'public'`: bearer auth, a configured base, no
  * requesttoken, no generateUrl, and no credential in anything that escapes.
  *
- * @spec openspec/changes/public-manifest-runtime/tasks.md#task-2
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-public-transport-must-use-a-bearer-credential-and-must-not-leak-it
  */
 const mockGenerateUrl = jest.fn((p) => `/index.php${p}`)
 jest.mock('@nextcloud/router', () => ({ generateUrl: (...a) => mockGenerateUrl(...a) }))

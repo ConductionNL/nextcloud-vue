@@ -1737,7 +1737,7 @@ export default {
 		 * @param {string} groupKey - The group key (files, contacts, deck, …).
 		 * @param {object} raw - The leaf/file record.
 		 * @return {string} A Nextcloud URL, or '' when unresolved.
-		 * @spec openspec/changes/public-manifest-runtime/tasks.md#task-3-globals-free-integration-test-with-a-positive-control
+		 * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
 		 */
 		resolveItemHref(groupKey, raw) {
 			// A record may carry its own absolute owning-app link.
@@ -1833,7 +1833,7 @@ export default {
 		 *
 		 * @param {string} suffix - The sub-resource (e.g. 'relations', 'uses', 'files').
 		 * @return {string} The fully-qualified API URL.
-		 * @spec openspec/changes/public-manifest-runtime/tasks.md#task-3-globals-free-integration-test-with-a-positive-control
+		 * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
 		 */
 		relatedUrl(suffix) {
 			// Through the transport's prefix, so a public host resolves it from its own base.
@@ -1975,7 +1975,7 @@ export default {
 		 *
 		 * @param {string} id - The numeric schema id.
 		 * @return {Promise<string>}
-		 * @spec openspec/changes/public-manifest-runtime/tasks.md#task-3-globals-free-integration-test-with-a-positive-control
+		 * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
 		 */
 		async fetchSchemaTitle(id) {
 			try {

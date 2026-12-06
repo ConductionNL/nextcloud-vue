@@ -42,7 +42,7 @@ export function prefixUrl(path) {
  *
  * @param {string} path URL path
  * @return {string} The path as the instance routes it
- * @spec openspec/changes/public-manifest-runtime/tasks.md#task-3-globals-free-integration-test-with-a-positive-control
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
  */
 export function prefixAppPath(path) {
 	if (typeof path !== 'string' || path === '') {
@@ -100,7 +100,7 @@ export function prefixAppPath(path) {
  * @param {string} [opts.organisationUuid] Active organisation UUID for the request
  * @param {string} [opts.targetLanguage] BCP-47 target language for translation writes
  * @return {object} Headers object for use with fetch()
- * @spec openspec/changes/public-manifest-runtime/tasks.md#task-3-globals-free-integration-test-with-a-positive-control
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
  */
 export function buildHeaders(opts = 'application/json') {
 	let contentType = 'application/json'
