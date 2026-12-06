@@ -1,0 +1,6 @@
+- [x] `barNorm` prop: over-norm rows in the tone colour, norm mark on the track
+- [x] `endpointSource.series[].scale`
+- [x] CnDashboardPage pass-through
+- [x] docs (component md)
+- [x] jest tests/components/CnChartWidgetBarListNorm.spec.js
+- [x] checked live on a launchpad team lead page (or-x3, 6 Dec 2026, NC 34.0.6 + PostgreSQL 16, launchpad development 61ab472 on nextcloud-vue 2.312.0-dev.24, OR main cd13b3cd, dossiq development 1e941977 + kvk example set): kvk/LpTeamLead "Lead time per case type" draws 7 rows from /apps/dossiq/api/doorlooptijd/metrics; the one over the 5-day norm ("Buitenlandse rechtspersoon 6.5") carries cn-chart-widget__bar-row--over-norm with its bar in the warning tone rgb(191,121,0); no norm marks because the seed sets `mark: false`

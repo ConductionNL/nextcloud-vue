@@ -96,3 +96,36 @@ layout SHALL render as before.
 - **GIVEN** a people widget without `layout`
 - **WHEN** it renders
 - **THEN** it renders the `grid` layout
+
+### Requirement: A people list can end each row with the day of the next birthday
+A people placement in the list layout with `content.birthdayDay: true` MUST end the row of every person with a
+`birthdate` with the day of their next birthday in the user's language: "Today" for today, "Tomorrow" for tomorrow,
+the weekday for two to six days ahead and day and month beyond. Today's label MUST be marked as today. Without the
+option no label shows.
+
+#### Scenario: Birthdays on the Today page
+- GIVEN Sanne's birthday is today, Kees's tomorrow and Fatima's in three days
+- WHEN the Birthdays list renders with `birthdayDay: true`
+- THEN Sanne's row ends with "Today", marked as today
+- AND Kees's row ends with "Tomorrow"
+- AND Fatima's row ends with that day's weekday
+
+#### Scenario: Default
+- GIVEN a list placement without `birthdayDay`
+- THEN no row shows a birthday day
+
+### Requirement: A people list can put a person's fields on one line
+A people placement in the list layout with `content.fieldsOnOneLine: true` MUST show the person's role, organisation
+and start label, each only when it would show on its own line, as one line joined by " · ". Without the option, or in
+another layout, each field MUST keep its own line.
+
+#### Scenario: A new colleague with role and team
+- GIVEN a list placement with `fieldsOnOneLine: true` and `showFields: {role: true, organisation: true}`
+- AND Yasmina's role is "Permits adviser" and her organisation "Permits team"
+- WHEN the widget renders
+- THEN her row shows one line "Permits adviser · Permits team" under her name
+
+#### Scenario: The default keeps one line per field
+- GIVEN a list placement without `fieldsOnOneLine`
+- WHEN the widget renders
+- THEN the role and the organisation each show on their own line
