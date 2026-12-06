@@ -109,7 +109,7 @@ export function watchBoardOverlays(target) {
  *
  * @param {Document} [doc] The document (defaults to the global one).
  * @return {boolean} True when the call switched the rules on, false when they already were or there is no document.
- * @spec openspec/changes/board-look-sheet-on-demand/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
  */
 export function enableBoardLookStyle(doc) {
 	const target = doc || (typeof document !== 'undefined' ? document : null)
@@ -147,7 +147,7 @@ export const BOARD_LOOK_SLOT = '/*! cn-board-look-slot */'
  * @param {string} css The board-look rules.
  * @param {string} built The build time of those rules.
  * @return {HTMLStyleElement} The added sheet.
- * @spec openspec/changes/board-look-sheet-in-app-bundles/specs/library-stylesheet/spec.md#requirement-an-app-bundle-carries-the-board-look-rules-switched-off
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-an-app-bundle-carries-the-board-look-rules-switched-off
  */
 export function addBoardSheet(target, css, built) {
 	const board = target.createElement('style')
