@@ -2328,7 +2328,7 @@ export default {
 		 * @param {string} href The href, `/apps/<app>/...` with placeholders.
 		 * @param {object} params The placeholder values or tokens.
 		 * @return {string|null} The URL, or null.
-		 * @spec openspec/changes/record-list-header-href-params/specs/record-widgets/spec.md#requirement-a-record-list-header-link-can-fill-its-url-from-the-record
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-header-link-can-fill-its-url-from-the-record
 		 */
 		filledHref(href, params) {
 			const values = resolveFilterTokens(params, this.tokenCtx)
