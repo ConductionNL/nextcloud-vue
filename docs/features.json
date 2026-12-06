@@ -245,6 +245,13 @@
     "docsUrl": "openspec/specs/pages-editor-data-sources/spec.md"
   },
   {
+    "slug": "performance-budget",
+    "title": "Performance Budget",
+    "summary": "How the library's perf spec (testing/performance.js) times a page's first useful content against the 300 ms target.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/performance-budget/spec.md"
+  },
+  {
     "slug": "record-widgets",
     "title": "Record widgets",
     "summary": "A facts link can open a sidebar tab.",
