@@ -2147,7 +2147,6 @@
     "Add a party to record who this is for and who acts on it.": "Add a party to record who this is for and who acts on it.",
     "Accepted kinds": "Accepted kinds",
     "Primary party": "Primary party",
-    "Make primary party": "Make primary party",
     "Kind not accepted here": "Kind not accepted here",
     "Represented by": "Represented by",
     "{sent} sent, {received} received": "{sent} sent, {received} received",
@@ -2305,7 +2304,6 @@
     "Unpin": "Unpin",
     "Pin": "Pin",
     "Mark as answered": "Mark as answered",
-    "{shown} of {total} events": "{shown} of {total} events",
     "Goes on the timeline above, internal unless you make it visible": "Goes on the timeline above, internal unless you make it visible",
     "Standard note": "Standard note",
     "Write your own": "Write your own",
@@ -2501,7 +2499,6 @@
     "{type} from {app}": "{type} from {app}",
     "Start step": "Start step",
     "Also who read it": "Also who read it",
-    "{shown} of {total} events, changes only": "{shown} of {total} events, changes only",
     "Opened the record": "Opened the record",
     "Viewed": "Viewed",
     "w{week}": "w{week}",
@@ -2810,7 +2807,6 @@
     "Close tour": "Close tour",
     "Step {current} of {total}": "Step {current} of {total}",
     "Readiness": "Readiness",
-    "{count} packages · {installed} installed": "{count} packages · {installed} installed",
     "Package": "Package",
     "Version {version} · shipped with {app}": "Version {version} · shipped with {app}",
     "The packages could not be read.": "The packages could not be read.",
@@ -3177,7 +3173,8 @@
     "Could not compute this value": "Could not compute this value",
     "Drop files here": "Drop files here",
     "Or use the button below.": "Or use the button below.",
-    "Picture of {name}": "Picture of {name}"
+    "Picture of {name}": "Picture of {name}",
+    "Make primary party": "Make primary party"
   },
   "plurals": {
     "{count} member": [
@@ -3474,6 +3471,46 @@
     "{n} participant": [
       "{n} participant",
       "{n} participants"
+    ],
+    "{count} record": [
+      "{count} record",
+      "{count} records"
+    ],
+    "Show the {count} record on {date}": [
+      "Show the {count} record on {date}",
+      "Show all {count} records on {date}"
+    ],
+    "Showing {count} row": [
+      "Showing {count} row",
+      "Showing all {count} rows"
+    ],
+    "Showing the first {shown} row": [
+      "Showing the first {shown} row",
+      "Showing the first {shown} rows"
+    ],
+    "{shown} of {total} event, changes only": [
+      "{shown} of {total} event, changes only",
+      "{shown} of {total} events, changes only"
+    ],
+    "{shown} of {total} event": [
+      "{shown} of {total} event",
+      "{shown} of {total} events"
+    ],
+    "Showing {shown} of {total} row. Edit the rest on the list page.": [
+      "Showing {shown} of {total} row. Edit the rest on the list page.",
+      "Showing {shown} of {total} rows. Edit the rest on the list page."
+    ],
+    "{count} place has no position": [
+      "{count} place has no position",
+      "{count} places have no position"
+    ],
+    "{shown} of {total} call": [
+      "{shown} of {total} call",
+      "{shown} of {total} calls"
+    ],
+    "{count} package · {installed} installed": [
+      "{count} package · {installed} installed",
+      "{count} packages · {installed} installed"
     ]
   }
 }
