@@ -118,7 +118,7 @@ Close. While loading, both buttons MUST be disabled and the primary MUST show a 
 
 `CnDialog` and every dialog that renders through it MUST take `variant` (`"default"` or `"danger"`; `"error"` is read
 as `"danger"`). With `danger` the primary MUST be filled with `--cn-dialog-danger` (default `var(--color-error)`) with
-white text and MUST name the destructive act ("Delete dashboard", "Remove widget", "Discard changes"); Cancel MUST
+white text and MUST name the destructive act ("Delete dashboard", "Remove widget"); Cancel MUST
 keep its secondary look and MUST receive the focus when the dialog opens, so Enter on open never destroys anything.
 CnConfirmDialog, CnDeleteDialog, CnMassDeleteDialog and CnFilesWidgetDeleteDialog MUST default to `danger` where they
 default to `error` today.
@@ -130,10 +130,12 @@ default to `error` today.
 
 @e2e opening the delete dashboard confirm puts the focus on Cancel and shows Delete dashboard in the danger fill
 
-#### Scenario: Discard changes is destructive too
-- GIVEN an edited dashboard and the leave-without-saving confirm (board LpWijzigingenWeggooien, being drawn)
-- WHEN it opens
-- THEN the primary reads "Discard changes" in the danger fill
+#### Scenario: Discard changes keeps the safe act as the primary
+- GIVEN an edited dashboard and the leave-without-saving confirm (board LpWijzigingenWeggooien, alias LpDiscardChanges, on design-system main)
+- WHEN it opens to cancel editing
+- THEN "Keep editing" is the filled primary and "Discard" is a white button outlined in the danger colour beside it
+- AND when it opens on leaving edit mode, "Save" is the filled primary, "Keep editing" is secondary and "Don't save" is outlined in the danger colour
+- AND the destructive act is never the primary here: the board draws it this way, and the board is canon (amended 6 Dec 2026 from "Discard changes in the danger fill")
 
 @e2e exclude same variant as the previous scenario on another text; the text is launchpad's and is covered by launchpad's migration e2e (tasks.md 3.4)
 
