@@ -68,7 +68,7 @@
 					<CnWidgetIcon :name="resolvedIcon" :size="18" />
 				</span>
 				<span v-if="content.label" class="cn-kpi-card__title-text" :title="resolvedLabel">
-					<template v-if="labelParts"><strong class="cn-kpi-card__title-source">{{ labelParts.source }}</strong> · {{ labelParts.rest }}</template>
+					<template v-if="labelParts"><strong class="cn-kpi-card__title-source">{{ labelParts.source }}</strong><span class="cn-kpi-card__title-sep"> · </span><span class="cn-kpi-card__title-rest">{{ labelParts.rest }}</span></template>
 					<template v-else>{{ resolvedLabel }}</template>
 				</span>
 

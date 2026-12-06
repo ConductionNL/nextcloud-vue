@@ -8273,9 +8273,10 @@ export default {
 					continue
 				}
 				const options = field.optionsSource
+				const shown = this.headerFilterFieldInLanguage(field)
 				properties[key] = (field.inputControl === 'reference' && options && typeof options.schema === 'string')
-					? { ...field, $ref: options.schema, 'x-external-register': options.register || '' }
-					: field
+					? { ...shown, $ref: options.schema, 'x-external-register': options.register || '' }
+					: shown
 			}
 			return { properties }
 		},
@@ -11683,6 +11684,24 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * A sidebar search field with its title and choice labels in the reader's language, as the sidebar shows them.
+		 *
+		 * @param {object} field The field as the manifest declares it.
+		 * @return {object} A copy with `title` and `enumLabels` through the host's translate.
+		 */
+		headerFilterFieldInLanguage(field) {
+			const tr = (text) => (typeof text === 'string' && text !== '' ? this.cnTranslate(text) : text)
+			const shown = { ...field }
+			if (typeof field.title === 'string') {
+				shown.title = tr(field.title)
+			}
+			if (field.enumLabels && typeof field.enumLabels === 'object') {
+				shown.enumLabels = Object.fromEntries(Object.entries(field.enumLabels).map(([value, label]) => [value, tr(label)]))
+			}
+			return shown
+		},
+
 		/**
 		 * The key of one row in `rowCounts`.
 		 *

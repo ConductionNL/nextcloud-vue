@@ -34,13 +34,14 @@ const COLUMNS = [
 	{ key: 'assignee', label: 'Handler' },
 ]
 
-function mountPage(extra = {}) {
+function mountPage(extra = {}, provide = undefined) {
 	const replace = jest.fn(() => Promise.resolve())
 	const route = { query: {}, params: {}, path: '/tasks' }
 	return mount(CnIndexPage, {
 		propsData: { title: 'Tasks', entitySource: 'tasks', columns: COLUMNS, sidebar: { enabled: true, fields: FIELDS }, ...extra },
-		global: { mocks: { $route: route, $router: { replace } } },
+		global: { mocks: { $route: route, $router: { replace } }, ...(provide ? { provide } : {}) },
 		mocks: { $route: route, $router: { replace } },
+		...(provide ? { provide } : {}),
 		stubs: { CnDataTable: true, CnCardGrid: true, CnPagination: true, CnActionsBar: true, CnContextMenu: true, CnIndexSidebar: true },
 	})
 }
@@ -69,6 +70,16 @@ describe('header filters on the task list (DqTaken)', () => {
 		expect(defFor(w.vm, 'priorityLabel')).toMatchObject({ key: 'priority', kind: 'enum' })
 		expect(defFor(w.vm, 'dueAt')).toMatchObject({ key: 'dueAt', kind: 'date' })
 		expect(defFor(w.vm, 'subjectLabel')).toMatchObject({ key: 'objectUuid', kind: 'reference', reference: { schema: 'case', register: 'dossiq' } })
+	})
+
+	it('shows a choice in the reader\'s language, as the sidebar does', () => {
+		// Seen live on dossiq (6 Dec 2026): the Prioriteit funnel offered Low, Normal, High, Urgent on a Dutch page.
+		const nl = { State: 'Status', 'Ready to claim': 'Klaar om op te pakken', 'In execution': 'In uitvoering' }
+		const w = mountPage({}, { cnTranslate: (k) => nl[k] || k })
+		const state = w.vm.headerFilterSchema.properties.state
+		expect(state.title).toBe('Status')
+		expect(state.enumLabels).toEqual({ enabled: 'Klaar om op te pakken', active: 'In uitvoering' })
+		expect(FIELDS.state.enumLabels.active).toBe('In execution')
 	})
 
 	it('draws no funnel where nothing could answer', () => {
