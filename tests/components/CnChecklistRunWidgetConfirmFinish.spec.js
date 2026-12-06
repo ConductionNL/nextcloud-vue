@@ -59,10 +59,7 @@ function mountRun(content = {}, record = {}) {
 	})
 }
 
-const timeLeft = (w) => w.find('[data-testid="cn-checklist-run-time-left"]')
-const saved = (w) => w.find('[data-testid="cn-checklist-run-saved"]')
 const position = (w) => w.find('[data-testid="cn-checklist-run-position"]').text()
-const nextButton = (w) => w.find('[data-testid="cn-checklist-run-next"]')
 const submitButton = (w) => w.find('[data-testid="cn-checklist-run-submit"]')
 const live = (w) => w.find('.cn-checklist-run__live').text()
 
