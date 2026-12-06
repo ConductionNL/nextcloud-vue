@@ -48,7 +48,7 @@ describe('confirmCounts', () => {
 	})
 
 	it('counts a missing key or a 404 as zero when the source says so', async () => {
-		global.fetch.mockImplementation(() => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}), body: null }))
+		global.fetch = jest.fn(() => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}), body: null }))
 		const counts = await fetchConfirmCounts({
 			gone: { url: '/apps/x/list', params: { key: '@object.masterEntityRef' }, zeroWhenMissing: true },
 			unset: { url: '/apps/x/list', params: { key: '@object.nothing' }, zeroWhenMissing: true },
