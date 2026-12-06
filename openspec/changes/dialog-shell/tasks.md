@@ -63,7 +63,9 @@
 ## 4. Fleet migration (one PR per app, after launchpad)
 
 - [ ] 4.1 Inventory per app: every `src/dialogs/` and `src/modals/` file that mounts `NcDialog` or `NcModal` or draws its own title
+  - Inventory 6 Dec 2026 (or-x8), `src/dialogs/` + `src/modals/` files that mount `NcDialog` or `NcModal` on the development heads: dossiq fdafd835 58 (26 already on a Cn shell), 41 once dossiq#8458 and #8461 land; pipelinq f01bc4d 0 (73 on the shell); portaliq 2f87873 3 (`ExampleModal`, `ArticleEditModal`, `TrafficRecordingPlayer`; 14 on the shell). None of the three mounts either outside those folders. Still to count: shillinq, learniq, planninq and the rest; own-title CSS not yet counted.
 - [ ] 4.2 dossiq, pipelinq, portaliq first (the build order of 30 Oct), then shillinq, learniq, planninq, then the rest of the core apps
+  - Progress 6 Dec 2026 (or-x8): dossiq#8458 (8 dialogs: DeleteRolDialog danger confirm with focus on Cancel, EndAssignmentDialog confirm, six form dialogs) and dossiq#8461 (nine form dialogs), both verified by dossiq's full vitest and build. pipelinq is done. Open: dossiq's 41 (the large viewers and the `src/modals/` editors), portaliq's 3.
 - [ ] 4.3 Each app: dialogs onto the shell, own header CSS removed, e2e for one confirm and one form dialog
 
 ## 5. Verification
