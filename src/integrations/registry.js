@@ -21,6 +21,7 @@
  * @module integrations/registry
  */
 
+import { isPublicTransport } from '../utils/cnTransport.js'
 import { leafIdMismatch, readServerLeaves } from './leafParity.js'
 
 /*
@@ -431,12 +432,17 @@ export function installIntegrationRegistry(globalRef) {
  * to the module singleton — keeping unit tests that never install a
  * global on the module-singleton path.
  *
+ * On a public host (no Nextcloud, so no OpenRegister bootstrap) the default
+ * global is not read and callers keep the module singleton.
+ *
  * @param {object} [globalRef] Global to read. Defaults to `window`.
  * @return {object|null} The installed shared registry, or null.
+ * @spec openspec/changes/public-manifest-runtime/tasks.md#task-3-globals-free-integration-test-with-a-positive-control
  */
 export function sharedRegistryIfInstalled(globalRef) {
 	const target = globalRef || (typeof window !== 'undefined' ? window : null)
-	if (target === null) {
+	// A public host has no OpenRegister bootstrap to share a registry with.
+	if (target === null || (!globalRef && isPublicTransport())) {
 		return null
 	}
 	const g = target.OCA && target.OCA.OpenRegister && target.OCA.OpenRegister.integrations
