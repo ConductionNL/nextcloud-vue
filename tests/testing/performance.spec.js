@@ -19,12 +19,12 @@ import {
 	formatSummary,
 	isTracked,
 	loadBudget,
-	PAINT_RECORDER,
 	measureFloor,
 	measureLoad,
 	measurePage,
 	median,
 	pageLimit,
+	PAINT_RECORDER,
 	readPaintsInPage,
 	validateBudget,
 	withinLimits,
@@ -641,7 +641,7 @@ describe('PAINT_RECORDER', () => {
 	beforeEach(async () => {
 		frames = []
 		now = 0
-		window.requestAnimationFrame = (cb) => { frames.push(cb); return frames.length }
+		window.requestAnimationFrame = (cb) => frames.push(cb)
 		performance.now = () => now
 		delete window.__cnPerfPaint
 		document.body.innerHTML = '<main id="main"></main>'
