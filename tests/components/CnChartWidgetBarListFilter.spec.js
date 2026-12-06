@@ -5,7 +5,7 @@
  * `barListFilter` and `barListTotal`: LpDemoDrilldown's filter lists, a total
  * line over the rows, 32px rows, the chosen row bold with a darker bar.
  *
- * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md
+ * @spec openspec/specs/chart-bar-list-filter/spec.md
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'
@@ -15,6 +15,7 @@ import CnChartWidget from '../../src/components/CnChartWidget/CnChartWidget.vue'
 const props = { type: 'bar-list', categories: ['Zuid-Holland', 'Utrecht'], series: [{ name: 'count', data: [9148, 4231] }] }
 const strip = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '')
 const widget = strip(fs.readFileSync(path.join(__dirname, '../../src/components/CnChartWidget/CnChartWidget.vue'), 'utf8'))
+const board = strip(fs.readFileSync(path.join(__dirname, '../../src/css/look-board.css'), 'utf8'))
 
 /**
  * The declarations of a rule.
@@ -80,5 +81,12 @@ describe('CnChartWidget bar-list: filter list', () => {
 		const page = fs.readFileSync(path.join(__dirname, '../../src/components/CnDashboardPage/CnDashboardPage.vue'), 'utf8')
 		expect(page).toMatch(/'barListFilter',/)
 		expect(page).toMatch(/'barListTotal',/)
+	})
+
+	it('keeps its 22px line (32px rows) under the board look, after the board bar-line rule', () => {
+		const general = '.cn-look-board .cn-chart-widget__bar-line:not(.cn-look-nextcloud *)'
+		const filter = '.cn-look-board .cn-chart-widget__bar-list--filter:not(.cn-look-nextcloud *) .cn-chart-widget__bar-line'
+		expect(rule(board, filter)).toContain('line-height: 22px;')
+		expect(board.indexOf(filter + ' {')).toBeGreaterThan(board.indexOf(general + ' {'))
 	})
 })

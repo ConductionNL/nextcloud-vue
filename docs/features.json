@@ -154,6 +154,13 @@
     "docsUrl": "openspec/specs/index-sources/spec.md"
   },
   {
+    "slug": "index-table-fit",
+    "title": "Index Table Fit",
+    "summary": "The index table inside its card at 1440px, as the PqTickets board draws it.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/index-table-fit/spec.md"
+  },
+  {
     "slug": "integration-cards",
     "title": "Integration cards",
     "summary": "An integration card shows the widget's subtitle.",

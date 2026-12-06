@@ -595,7 +595,7 @@ export default {
 		 * and the footnote under a rule at the card's foot. False, the
 		 * default, keeps the compact list.
 		 *
-		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-be-drawn-as-a-filter-list
+		 * @spec openspec/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-be-drawn-as-a-filter-list
 		 */
 		barListFilter: {
 			type: Boolean,
@@ -609,7 +609,7 @@ export default {
 		 * group: the list is cut after the read. Empty, the default, draws
 		 * no line.
 		 *
-		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
+		 * @spec openspec/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
 		 */
 		barListTotal: {
 			type: String,
@@ -1933,7 +1933,7 @@ export default {
 		 * there is no line or nothing to sum.
 		 *
 		 * @return {{before: string, value: string, after: string}|null}
-		 * @spec openspec/changes/chart-bar-list-filter/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
+		 * @spec openspec/specs/chart-bar-list-filter/spec.md#requirement-a-bar-list-can-show-its-total
 		 */
 		barListTotalParts() {
 			if (!this.barListTotal) {
