@@ -5,7 +5,7 @@
  * DqTaak: an appointment row carries the day it starts on and a note row its
  * author's initials, as a tile before the text.
  *
- * @spec openspec/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line
+ * @spec openspec/changes/board-task-cards-rows/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line
  */
 import { mount } from '@vue/test-utils'
 import CnEventsCard from '../../src/components/CnEventsCard/CnEventsCard.vue'
