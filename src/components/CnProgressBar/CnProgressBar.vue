@@ -265,7 +265,7 @@ export default {
 }
 
 .cn-progress-bar__fill--error {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .cn-progress-bar__fill--info {

@@ -765,7 +765,7 @@ export default {
 }
 
 .cn-openproject-tab__type-icon.cn-openproject-tab__type-badge--bug {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .cn-openproject-tab__type-icon.cn-openproject-tab__type-badge--feature {

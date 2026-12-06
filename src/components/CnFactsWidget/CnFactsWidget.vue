@@ -2674,7 +2674,7 @@ export default {
 }
 
 .cn-facts-widget__meter--over .cn-facts-widget__meter-bar {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .cn-facts-widget__muted {

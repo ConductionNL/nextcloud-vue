@@ -4233,7 +4233,7 @@ export default {
 }
 
 .cn-record-list__bar--over .cn-record-list__bar-fill {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .cn-record-list__row {
