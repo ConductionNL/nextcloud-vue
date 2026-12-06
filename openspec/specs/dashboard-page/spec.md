@@ -1359,66 +1359,6 @@ The intent is to let manifest authors put a Nextcloud core icon class (e.g. `ico
 - AND CnStatsBlockWidget renders with its default `iconClass=''`
 - AND the rendered tile is identical to the pre-change rendering apart from the wrapping `<div>` carrying `cn-stats-block-widget`
 
-## Current Implementation Status
-
-**Fully implemented** in `src/components/CnDashboardPage/CnDashboardPage.vue` (390 lines).
-
-**Page header rendering (implemented):**
-- Header with title (`<h2>`) and description (`<p>`) rendered conditionally
-- Edit toggle button using NcButton with Pencil/Check icons
-- `#header-actions` slot for custom header buttons
-- Empty state using NcEmptyContent with ViewDashboardOutline icon and `#empty` slot override
-- Loading state using NcLoadingIcon
-
-**Widget type resolution (implemented, priority order):**
-1. **Tile widgets** — Checked first via `isTile(item)` (widget def has `type: 'tile'`), rendered as CnTileWidget
-2. **Custom slot widgets** — `hasWidgetSlot(widgetId)` checks `$scopedSlots['widget-' + widgetId]`, wrapped in CnWidgetWrapper
-3. **NC Dashboard API widgets** — `isNcWidget(item)` checks for `itemApiVersions`, rendered via CnWidgetRenderer inside CnWidgetWrapper
-4. **Unknown fallback** — CnWidgetWrapper with unavailableLabel text
-
-**Edit mode (implemented):**
-- `toggleEdit()` flips `isEditing` data, emits `@edit-toggle(isEditing)`
-- `allowEdit` prop controls visibility of the edit button
-- `isEditing` passed to CnDashboardGrid's `editable` prop
-
-**Layout change propagation (implemented):**
-- `onLayoutChange(updated)` forwards to `$emit('layout-change', updated)`
-
-**Props (all have defaults):**
-| Prop | Type | Default |
-|------|------|---------|
-| `title` | String | `''` |
-| `description` | String | `''` |
-| `widgets` | Array | `[]` |
-| `layout` | Array | `[]` |
-| `loading` | Boolean | `false` |
-| `allowEdit` | Boolean | `false` |
-| `columns` | Number | `12` |
-| `cellHeight` | Number | `80` |
-| `gridMargin` | Number | `12` |
-| `editLabel` | String | `'Edit'` |
-| `doneLabel` | String | `'Done'` |
-| `emptyLabel` | String | `'No widgets configured'` |
-| `unavailableLabel` | String | `'Widget not available'` |
-
-**Emits:** `layout-change`, `edit-toggle`
-
-**Sub-components used:** NcButton, NcEmptyContent, NcLoadingIcon, CnDashboardGrid, CnWidgetWrapper, CnWidgetRenderer, CnTileWidget
-
-**Composable:** `useDashboardView` in `src/composables/useDashboardView.js` — manages widget definitions (app + NC), layout state, add/remove, and persistence via async callbacks.
-
-**Consumer apps:** OpenRegister uses CnDashboardPage with 8 custom widgets (KPIs, tables, charts) in `src/views/dashboard/DashboardIndex.vue`.
-
-## Standards & References
-
-- **Vue 2 Options API** — Standard component structure
-- **Nextcloud Vue** — Uses NcButton, NcEmptyContent, NcLoadingIcon, NcDashboardWidget from `@nextcloud/vue`
-- **GridStack** — Grid layout engine via `gridstack` npm package
-- **MDI icons** — Pencil, Check, ViewDashboardOutline from `vue-material-design-icons`
-- **CSS** — `cn-dashboard-page` / `cn-dashboard-grid` / `cn-widget-wrapper` prefixes, Nextcloud CSS variables, scoped styles
-- **Translation** — All user-visible text configurable via props with English defaults; apps pass pre-translated strings
-- **OCS API** — NC Dashboard widget discovery at `/apps/dashboard/api/v1/widgets`, items at `/apps/dashboard/api/v{1,2}/widget-items`
-
 ### Requirement: The board KPI tile is stacked by default
 
 In the board look CnStatWidget SHALL take the stacked layout when
@@ -1501,3 +1441,82 @@ Actions menu in the header. By default it SHALL render it as before.
 - **GIVEN** `showActionsMenu: false`
 - **WHEN** the page renders
 - **THEN** the header has no Actions menu
+
+### Requirement: A widget keeps its content object between renders
+
+A dashboard page SHALL hand a registry widget the same `content` object and the same listeners on every render while the
+widget's stored content, the page's config and the reader's language are unchanged, so a page render does not re-render
+a widget whose input did not change. When a value of the content changed, the widget SHALL get content with the new value.
+
+#### Scenario: a board dashboard without widget actions re-renders
+
+- GIVEN a board-look dashboard with `showWidgetActions: false` and a list widget without `allowCreate`
+- WHEN the page renders again because its title changed
+- THEN the list widget receives the same `content` object, with `allowCreate: false`
+- AND the list widget does not render again
+
+#### Scenario: the content changed in place
+
+- GIVEN the same dashboard
+- WHEN the list widget's stored `schema` is changed in place
+- THEN the widget receives content with the new `schema` and `allowCreate: false`
+
+## Current Implementation Status
+
+**Fully implemented** in `src/components/CnDashboardPage/CnDashboardPage.vue` (390 lines).
+
+**Page header rendering (implemented):**
+- Header with title (`<h2>`) and description (`<p>`) rendered conditionally
+- Edit toggle button using NcButton with Pencil/Check icons
+- `#header-actions` slot for custom header buttons
+- Empty state using NcEmptyContent with ViewDashboardOutline icon and `#empty` slot override
+- Loading state using NcLoadingIcon
+
+**Widget type resolution (implemented, priority order):**
+1. **Tile widgets** — Checked first via `isTile(item)` (widget def has `type: 'tile'`), rendered as CnTileWidget
+2. **Custom slot widgets** — `hasWidgetSlot(widgetId)` checks `$scopedSlots['widget-' + widgetId]`, wrapped in CnWidgetWrapper
+3. **NC Dashboard API widgets** — `isNcWidget(item)` checks for `itemApiVersions`, rendered via CnWidgetRenderer inside CnWidgetWrapper
+4. **Unknown fallback** — CnWidgetWrapper with unavailableLabel text
+
+**Edit mode (implemented):**
+- `toggleEdit()` flips `isEditing` data, emits `@edit-toggle(isEditing)`
+- `allowEdit` prop controls visibility of the edit button
+- `isEditing` passed to CnDashboardGrid's `editable` prop
+
+**Layout change propagation (implemented):**
+- `onLayoutChange(updated)` forwards to `$emit('layout-change', updated)`
+
+**Props (all have defaults):**
+| Prop | Type | Default |
+|------|------|---------|
+| `title` | String | `''` |
+| `description` | String | `''` |
+| `widgets` | Array | `[]` |
+| `layout` | Array | `[]` |
+| `loading` | Boolean | `false` |
+| `allowEdit` | Boolean | `false` |
+| `columns` | Number | `12` |
+| `cellHeight` | Number | `80` |
+| `gridMargin` | Number | `12` |
+| `editLabel` | String | `'Edit'` |
+| `doneLabel` | String | `'Done'` |
+| `emptyLabel` | String | `'No widgets configured'` |
+| `unavailableLabel` | String | `'Widget not available'` |
+
+**Emits:** `layout-change`, `edit-toggle`
+
+**Sub-components used:** NcButton, NcEmptyContent, NcLoadingIcon, CnDashboardGrid, CnWidgetWrapper, CnWidgetRenderer, CnTileWidget
+
+**Composable:** `useDashboardView` in `src/composables/useDashboardView.js` — manages widget definitions (app + NC), layout state, add/remove, and persistence via async callbacks.
+
+**Consumer apps:** OpenRegister uses CnDashboardPage with 8 custom widgets (KPIs, tables, charts) in `src/views/dashboard/DashboardIndex.vue`.
+
+## Standards & References
+
+- **Vue 2 Options API** — Standard component structure
+- **Nextcloud Vue** — Uses NcButton, NcEmptyContent, NcLoadingIcon, NcDashboardWidget from `@nextcloud/vue`
+- **GridStack** — Grid layout engine via `gridstack` npm package
+- **MDI icons** — Pencil, Check, ViewDashboardOutline from `vue-material-design-icons`
+- **CSS** — `cn-dashboard-page` / `cn-dashboard-grid` / `cn-widget-wrapper` prefixes, Nextcloud CSS variables, scoped styles
+- **Translation** — All user-visible text configurable via props with English defaults; apps pass pre-translated strings
+- **OCS API** — NC Dashboard widget discovery at `/apps/dashboard/api/v1/widgets`, items at `/apps/dashboard/api/v{1,2}/widget-items`
