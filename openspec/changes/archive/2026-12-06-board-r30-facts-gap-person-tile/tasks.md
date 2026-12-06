@@ -1,0 +1,7 @@
+# Tasks: board-r30-facts-gap-person-tile
+
+- [x] 1.1 Tests: `lookBoardCardTitleGapVariants` (expectation now 14px), `lookBoardSidePersonRows` (tint).
+- [x] 1.2 CSS, probed headless (padding 11.75 → 14).
+- [x] 1.3 Next measurement of DqContact, DqOrganisatie and DqSociaalDomein.
+  Seen live 2026-12-06 on NC34+PG16, OpenRegister main 125805e2, dossiq development fdafd835 (nextcloud-vue 2.312.0-dev.23), Zuiddrecht set, compared with the board on design-system main rendered at 1440: DqContact "Contact" and DqOrganisatie "Organisatie" start their first label 14px under the title, as both boards. Open: DqSociaalDomein "Wie" reads "Nog niemand betrokken" on the seeded case, so the person tiles could not be seen.
+  Done 6 Dec 2026 (or-x5): NC 34.0.6 + PostgreSQL 16.16 (php -S), OpenRegister main f97b6e6f, dossiq development a14a8859 (nextcloud-vue 2.312.0-dev.23), Zuiddrecht set, reader language nl, at 1440. The set seeds no role on a social-domain case, so two fictitious roles were added to Wmo-melding 2026-4832 (Henk Bakker aanvrager, Esra Demir consulent Wmo). Side card "Wie": both rows draw a 28x28 circle, radius 50%, background rgb(229,239,245) = this instance's `--color-primary-element-light` (#e5eff5; the board's #eaf0f7 is its own palette's tint), initials 12px weight 700 in the dark primary ink, as board zuiddrecht/DqSocialDomain (28px, #eaf0f7, #234a78, 12px 700). Not grey any more. Seen, outside this change: the live row's name is a primary-coloured link, the board writes it as plain text.
