@@ -1112,7 +1112,7 @@
 /* A history card with stacked rows (DqTaak "Historie") opens on the first
    row's hairline 6px under the title, the row's own 12px padding above its
    text, as drawn: 19px from the title to the first action.
-   @spec openspec/changes/board-history-card-ruled-start/specs/board-history-card-ruled-start/spec.md#requirement-a-board-history-card-with-stacked-rows-opens-on-its-first-rule */
+   @spec openspec/specs/board-history-card-ruled-start/spec.md#requirement-a-board-history-card-with-stacked-rows-opens-on-its-first-rule */
 .cn-look-board .cn-detail-card .cn-detail-card__content:has(> .cn-audit-card__list > .cn-audit-card__row--stacked:first-child):not(.cn-look-nextcloud *) {
 	padding-top: 6px;
 }
@@ -3409,6 +3409,11 @@
 
 .cn-look-board .cn-notes-card__body:not(.cn-look-nextcloud *) {
 	order: -1;
+}
+
+/* DqTaak: the note's last paragraph keeps no bottom margin, so a one-line note row is 61px as drawn. */
+.cn-look-board .cn-notes-card__body .cn-note-body__paragraph:last-child:not(.cn-look-nextcloud *) {
+	margin-bottom: 0;
 }
 
 .cn-look-board .cn-notes-card__note-header:not(.cn-look-nextcloud *) {
