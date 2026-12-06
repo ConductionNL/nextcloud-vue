@@ -72,6 +72,21 @@
 			</template>
 		</NcEmptyContent>
 
+		<!--
+		  A page whose every menu entry is gated by a feature toggle that is
+		  off renders a notice INSTEAD of its body. CnAppNav already hides the
+		  entry; without this the route still served the page to a bookmark or
+		  a typed address while the feature was switched off.
+		-->
+		<NcEmptyContent v-else-if="disabledPageFeature"
+			:name="tr('This feature has been disabled by your administrator')"
+			:description="tr('Ask an administrator if you need it.')"
+			data-testid="cn-page-feature-disabled">
+			<template #icon>
+				<LockOutline :size="20" />
+			</template>
+		</NcEmptyContent>
+
 		<CnDependencyMissing
 			v-else-if="missingPageDependency"
 			:dependencies="[missingPageDependency]"
@@ -306,6 +321,7 @@ import { dispatchAction, resolveCreateOverrideHandler } from '../../utils/action
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { pageHasSplitView, pageIdForRoute, splitIdForRoute, splitRouteName } from '../../utils/buildManifestRoutes.js'
 import { reportDiagnostic, reportDiagnosticOnce } from '../../utils/diagnostics.js'
+import { featureEnabled } from '../../utils/featureFlags.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { resolveLazyComponent } from '../../utils/lazyComponent.js'
 import { openRowTarget } from '../../utils/linkNavigation.js'
@@ -1027,6 +1043,50 @@ export default {
 			}
 
 			return held.includes(required) ? null : required
+		},
+
+		/**
+		 * The feature toggle that switches this page off, or null.
+		 *
+		 * Pages carry no `visibleIf`; their menu entries do. A page is off when
+		 * at least one menu entry routes to it and EVERY such entry (or one of
+		 * its parents) names a `visibleIf.feature` that is off, so the route
+		 * agrees with CnAppNav. A page reachable from any ungated entry renders.
+		 *
+		 * @return {string|null} The disabled feature key, or null.
+		 */
+		disabledPageFeature() {
+			const pageId = this.currentPage?.id
+			const menu = this.effectiveManifest?.menu
+			if (!pageId || !Array.isArray(menu)) {
+				return null
+			}
+
+			const offFeatures = []
+			let entries = 0
+			const walk = (items, inheritedOff) => {
+				for (const item of items) {
+					if (!item || typeof item !== 'object') {
+						continue
+					}
+					const feature = item.visibleIf?.feature
+					const ownOff = typeof feature === 'string' && feature !== '' && !featureEnabled(feature) ? feature : null
+					const off = inheritedOff ?? ownOff
+					if (item.route === pageId) {
+						entries++
+						offFeatures.push(off)
+					}
+					if (Array.isArray(item.children)) {
+						walk(item.children, off)
+					}
+				}
+			}
+			walk(menu, null)
+
+			if (entries === 0 || offFeatures.some((f) => f === null)) {
+				return null
+			}
+			return offFeatures[0]
 		},
 
 		missingPageDependency() {
