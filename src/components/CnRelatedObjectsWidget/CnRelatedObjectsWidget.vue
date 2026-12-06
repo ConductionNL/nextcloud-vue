@@ -448,7 +448,7 @@ import { useObjectStore } from '../../store/index.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { fillTemplate, firstFilled } from '../../utils/fillTemplate.js'
-import { buildHeaders } from '../../utils/headers.js'
+import { buildHeaders, prefixAppPath } from '../../utils/headers.js'
 import { readPath } from '../../utils/readPath.js'
 import { resolveDeepTokens } from '../../utils/resolveFilterTokens.js'
 import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
@@ -1737,6 +1737,7 @@ export default {
 		 * @param {string} groupKey - The group key (files, contacts, deck, …).
 		 * @param {object} raw - The leaf/file record.
 		 * @return {string} A Nextcloud URL, or '' when unresolved.
+		 * @spec openspec/changes/public-manifest-runtime/tasks.md#task-3-globals-free-integration-test-with-a-positive-control
 		 */
 		resolveItemHref(groupKey, raw) {
 			// A record may carry its own absolute owning-app link.
@@ -1746,12 +1747,12 @@ export default {
 			// Files → canonical Nextcloud file permalink (Files + Viewer).
 			if (groupKey === 'files') {
 				const fileid = raw.id || raw.fileid
-				return fileid ? generateUrl('/f/{fileid}', { fileid: String(fileid) }) : ''
+				return fileid ? prefixAppPath(`/f/${encodeURIComponent(String(fileid))}`) : ''
 			}
 			// Contacts → open the contact card in the Contacts app.
 			if (groupKey === 'contacts' && raw.contactUid) {
 				const key = raw.addressbookId !== null && raw.addressbookId !== undefined ? `${raw.contactUid}~${raw.addressbookId}` : String(raw.contactUid)
-				return generateUrl('/apps/contacts/All contacts/{key}', { key })
+				return prefixAppPath(`/apps/contacts/All contacts/${encodeURIComponent(key)}`)
 			}
 			// Deck → open the card on its board.
 			if (groupKey === 'deck' && raw.boardId && (raw.cardId || raw.id)) {
@@ -1832,14 +1833,12 @@ export default {
 		 *
 		 * @param {string} suffix - The sub-resource (e.g. 'relations', 'uses', 'files').
 		 * @return {string} The fully-qualified API URL.
+		 * @spec openspec/changes/public-manifest-runtime/tasks.md#task-3-globals-free-integration-test-with-a-positive-control
 		 */
 		relatedUrl(suffix) {
-			return generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}/{suffix}', {
-				register: this.resolvedRegister,
-				schema: this.resolvedSchema,
-				id: this.resolvedId,
-				suffix,
-			})
+			// Through the transport's prefix, so a public host resolves it from its own base.
+			const seg = (v) => encodeURIComponent(String(v))
+			return prefixAppPath(`/apps/openregister/api/objects/${seg(this.resolvedRegister)}/${seg(this.resolvedSchema)}/${seg(this.resolvedId)}/${seg(suffix)}`)
 		},
 
 		/**
@@ -1976,10 +1975,11 @@ export default {
 		 *
 		 * @param {string} id - The numeric schema id.
 		 * @return {Promise<string>}
+		 * @spec openspec/changes/public-manifest-runtime/tasks.md#task-3-globals-free-integration-test-with-a-positive-control
 		 */
 		async fetchSchemaTitle(id) {
 			try {
-				const response = await fetch(generateUrl('/apps/openregister/api/schemas/{id}', { id }), { method: 'GET', headers: buildHeaders() })
+				const response = await fetch(prefixAppPath(`/apps/openregister/api/schemas/${encodeURIComponent(String(id))}`), { method: 'GET', headers: buildHeaders() })
 				if (!response.ok) {
 					discardResponseBody(response)
 					return ''
