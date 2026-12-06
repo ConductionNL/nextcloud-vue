@@ -105,7 +105,7 @@
 
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import DOMPurify from 'dompurify'
 import { normalizeLook } from '../../composables/useLook.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
@@ -796,7 +796,7 @@ export default {
 		},
 
 		unplottedLabel() {
-			return t('nextcloud-vue', '{count} places have no position', { count: this.unplottedCount })
+			return n('nextcloud-vue', '{count} place has no position', '{count} places have no position', this.unplottedCount, { count: this.unplottedCount })
 		},
 
 		resolvedHeight() {
