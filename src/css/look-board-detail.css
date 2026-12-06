@@ -1803,7 +1803,7 @@
    "Bijzondere persoonsgegevens") as a bare 22px material icon without the
    `notecard__icon` wrapper; it takes the same 18px box on the first line, so
    the text starts 44px in.
-   @spec openspec/changes/board-notice-slotted-icon/specs/board-notice-slotted-icon/spec.md#requirement-a-side-notices-slotted-icon-is-18px */
+   @spec openspec/specs/board-notice-slotted-icon/spec.md#requirement-a-side-notices-slotted-icon-is-18px */
 .cn-look-board .cn-detail-page__side-item--notice .cn-banner-widget__card > .material-design-icon:not(.cn-look-nextcloud *) {
 	align-self: flex-start;
 	color: var(--cn-board-notice-ink);

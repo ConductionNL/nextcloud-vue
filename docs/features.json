@@ -28,6 +28,13 @@
     "docsUrl": "openspec/specs/board-facts-columns-plain/spec.md"
   },
   {
+    "slug": "board-notice-slotted-icon",
+    "title": "Board notice slotted icon",
+    "summary": "How a side notice's slotted icon draws in the board look.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-notice-slotted-icon/spec.md"
+  },
+  {
     "slug": "board-ruled-list-card-start",
     "title": "Board ruled list card start",
     "summary": "A board ruled list in a page card starts 12px under the title.",
