@@ -1424,7 +1424,7 @@ export default {
 		 * Keep every unsaved answer on the device until the connection returns.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/checklist-run-keeps-answers-offline/specs/checklist-run-widget/spec.md
+		 * @spec openspec/specs/checklist-run-widget/spec.md
 		 */
 		keepOnDevice() {
 			this.keptOffline = true

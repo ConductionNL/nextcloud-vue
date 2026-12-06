@@ -7,7 +7,7 @@
  * reaches the request. DqOrganisaties showed the chip "Plaats: Zuiddrecht" and
  * listed organisations from Leiden and Spanje: the value never left the page.
  *
- * @spec openspec/changes/scalar-filter-reaches-request/specs/index-page/spec.md#requirement-a-filter-held-as-one-value-narrows-the-list
+ * @spec openspec/specs/index-page/spec.md#requirement-a-filter-held-as-one-value-narrows-the-list
  */
 const { facetFilterParams, MISSING_VALUE } = require('../../src/utils/facets.js')
 

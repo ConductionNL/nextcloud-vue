@@ -2001,7 +2001,7 @@ function namedFilterToQuery(values) {
  *
  * @param {object} filters The active filters.
  * @return {object} The filters as a header filter reads them.
- * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+ * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
  */
 function rangesAsBounds(filters) {
 	const out = {}
@@ -2026,7 +2026,7 @@ function rangesAsBounds(filters) {
  *
  * @param {object} params The header filter's params, `{ key: values[] }`.
  * @return {object} `{ key: values[] | { from, to } }`.
- * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+ * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
  */
 function boundsAsRanges(params) {
 	const out = {}
@@ -3484,7 +3484,7 @@ export default {
 		 * 600px (manifest `config.stackOnNarrow`): on a phone, or in a narrow
 		 * split pane. On by default; `false` keeps the table at every width.
 		 *
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
 		 */
 		stackOnNarrow: {
 			type: Boolean,
@@ -8259,7 +8259,7 @@ export default {
 		 * field pointed at its `optionsSource`. Null otherwise.
 		 *
 		 * @return {{properties: object}|null}
-		 * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
 		 */
 		headerFilterSchema() {
 			if (!this.isNamedSource || !this.namedSource || this.namedSource.headerFilters !== 'searchFields') {
@@ -8273,9 +8273,10 @@ export default {
 					continue
 				}
 				const options = field.optionsSource
+				const shown = this.headerFilterFieldInLanguage(field)
 				properties[key] = (field.inputControl === 'reference' && options && typeof options.schema === 'string')
-					? { ...field, $ref: options.schema, 'x-external-register': options.register || '' }
-					: field
+					? { ...shown, $ref: options.schema, 'x-external-register': options.register || '' }
+					: shown
 			}
 			return { properties }
 		},
@@ -11683,6 +11684,24 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * A sidebar search field with its title and choice labels in the reader's language, as the sidebar shows them.
+		 *
+		 * @param {object} field The field as the manifest declares it.
+		 * @return {object} A copy with `title` and `enumLabels` through the host's translate.
+		 */
+		headerFilterFieldInLanguage(field) {
+			const tr = (text) => (typeof text === 'string' && text !== '' ? this.cnTranslate(text) : text)
+			const shown = { ...field }
+			if (typeof field.title === 'string') {
+				shown.title = tr(field.title)
+			}
+			if (field.enumLabels && typeof field.enumLabels === 'object') {
+				shown.enumLabels = Object.fromEntries(Object.entries(field.enumLabels).map(([value, label]) => [value, tr(label)]))
+			}
+			return shown
+		},
+
 		/**
 		 * The key of one row in `rowCounts`.
 		 *

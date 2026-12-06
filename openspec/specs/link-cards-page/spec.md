@@ -163,3 +163,62 @@ row per link (icon, label, description) ending in a chevron, or an external-link
 - GIVEN groupStyle list and a card with an `href`
 - WHEN the page renders
 - THEN its row ends in the external-link icon and opens in a new tab
+
+### Requirement: A link card can carry a status
+
+A card's `status` SHALL render as a pill under its description, in its tone (neutral by default). Placeholders named in
+`statusValues` SHALL be filled from the fetched numbers, and `{runtime.<path>}` from the manifest runtime. A status that
+still waits on a value, or whose value failed to load, SHALL NOT render; the card itself SHALL still render.
+
+#### Scenario: A status filled from a count
+
+- **GIVEN** a card with status "{active} active, {paused} paused" and both values as URL sources
+- **WHEN** the sources answer 7 and 2
+- **THEN** the card SHALL show the pill "7 active, 2 paused"
+
+#### Scenario: A failed source hides only the status
+
+- **GIVEN** a card whose status value source fails
+- **WHEN** the page renders
+- **THEN** the card SHALL render without a status pill
+
+### Requirement: A links page can close with a panel
+
+`config.panel` SHALL render after the groups as a card with an optional badge, paragraph and link, beside an optional
+title, subtitle and list of facts. A fact whose `visibleIf` fails SHALL be left out. A panel whose `permission` or
+`visibleIf` fails SHALL NOT render.
+
+#### Scenario: The menu structure as facts
+
+- **GIVEN** a panel with a "Menu" fact per profile, each gated on `menu.profile`, and a fact valued `{runtime.menu.modulesOn}`
+- **WHEN** the runtime says the profile is simple and Sales and Products are on
+- **THEN** the panel SHALL list Menu "Simple" and "Sales, Products"
+
+### Requirement: A link card can open the user settings
+
+A card with `action: "user-settings"` SHALL open the user settings dialog of the host app when it is clicked or when the
+space key is pressed on it, and SHALL NOT navigate. It SHALL carry `role="button"`. When no host offers the dialog, the
+card SHALL NOT render.
+
+#### Scenario: Personal settings from the Advanced page
+
+- **GIVEN** a links page inside an app root, with a card "Personal settings" whose action is `user-settings`
+- **WHEN** the reader clicks the card
+- **THEN** the user settings dialog SHALL open and the route SHALL stay the same
+
+#### Scenario: No host, no card
+
+- **GIVEN** the same card on a page mounted outside an app root
+- **WHEN** the page renders
+- **THEN** the card SHALL be left out and the other cards SHALL render
+
+### Requirement: The panel badge takes a tone
+
+`panel.badge.tone` SHALL draw the badge in that tone: `primary` (the default) or `purple`. The badge SHALL stand on a
+normal line with a 14px icon. In the board look, a card's trailing icon SHALL sit at the top of the card.
+
+#### Scenario: Administrators only in purple
+
+- **GIVEN** a panel badge "Administrators only" with tone `purple`
+- **WHEN** the page renders
+- **THEN** the badge SHALL take the purple status tint and ink
