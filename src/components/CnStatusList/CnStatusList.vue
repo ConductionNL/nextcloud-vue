@@ -48,32 +48,64 @@
 				v-for="item in shownItems"
 				:key="item.id"
 				class="cn-status-list__item"
+				:class="{ 'cn-status-list__item--badge-below': badgeBelow }"
 				data-testid="cn-status-list-item">
-				<div class="cn-status-list__main">
-					<a
-						v-if="item.href"
-						:href="item.href"
-						class="cn-status-list__title"
-						:target="item.external ? '_blank' : undefined"
-						:rel="item.external ? 'noopener noreferrer' : undefined">{{ item.title }}</a>
-					<span v-else class="cn-status-list__title">{{ item.title }}</span>
-					<span v-if="item.meta || item.dueText" class="cn-status-list__meta">
-						<span v-if="item.meta">{{ item.meta }}</span>
+				<!-- badgePosition "below": the title with the due date at the end on
+				     the first line, the status pill and the detail on the second. -->
+				<template v-if="badgeBelow">
+					<div class="cn-status-list__line">
+						<a
+							v-if="item.href"
+							:href="item.href"
+							class="cn-status-list__title"
+							:target="item.external ? '_blank' : undefined"
+							:rel="item.external ? 'noopener noreferrer' : undefined">{{ item.title }}</a>
+						<span v-else class="cn-status-list__title">{{ item.title }}</span>
 						<span
 							v-if="item.dueText"
-							class="cn-status-list__due"
-							:class="{ 'cn-status-list__due--overdue': item.overdue }"
+							class="cn-status-list__due cn-status-list__due--end"
+							:class="{ 'cn-status-list__due--overdue': item.overdue, 'cn-status-list__due--soon': item.soon }"
 							data-testid="cn-status-list-due">{{ item.dueText }}</span>
-					</span>
-				</div>
-				<CnStatusBadge
-					v-if="item.status && item.status.label"
-					class="cn-status-list__badge"
-					:label="item.status.label"
-					:variant="variantOf(item.status.variant)"
-					size="small" />
-				<!-- @slot actions Controls at the end of a row, such as a favourite toggle. Gets `{ item }`. -->
-				<slot name="actions" :item="item" />
+					</div>
+					<div v-if="(item.status && item.status.label) || item.meta" class="cn-status-list__line cn-status-list__line--detail">
+						<CnStatusBadge
+							v-if="item.status && item.status.label"
+							class="cn-status-list__badge"
+							:label="item.status.label"
+							:variant="variantOf(item.status.variant)"
+							size="small" />
+						<span v-if="item.meta" class="cn-status-list__meta">{{ item.meta }}</span>
+					</div>
+					<!-- @slot actions Controls at the end of a row, such as a favourite toggle. Gets `{ item }`. -->
+					<slot name="actions" :item="item" />
+				</template>
+				<template v-else>
+					<div class="cn-status-list__main">
+						<a
+							v-if="item.href"
+							:href="item.href"
+							class="cn-status-list__title"
+							:target="item.external ? '_blank' : undefined"
+							:rel="item.external ? 'noopener noreferrer' : undefined">{{ item.title }}</a>
+						<span v-else class="cn-status-list__title">{{ item.title }}</span>
+						<span v-if="item.meta || item.dueText" class="cn-status-list__meta">
+							<span v-if="item.meta">{{ item.meta }}</span>
+							<span
+								v-if="item.dueText"
+								class="cn-status-list__due"
+								:class="{ 'cn-status-list__due--overdue': item.overdue }"
+								data-testid="cn-status-list-due">{{ item.dueText }}</span>
+						</span>
+					</div>
+					<CnStatusBadge
+						v-if="item.status && item.status.label"
+						class="cn-status-list__badge"
+						:label="item.status.label"
+						:variant="variantOf(item.status.variant)"
+						size="small" />
+					<!-- @slot actions Controls at the end of a row, such as a favourite toggle. Gets `{ item }`. -->
+					<slot name="actions" :item="item" />
+				</template>
 			</li>
 		</ul>
 	</div>
@@ -94,6 +126,12 @@ import { isBadgeVariant } from '../../utils/badgeVariants.js'
  * An item is `{ id, title, href?, external?, meta?, due?, done?, status?: { label, variant? } }`.
  * `due` is an ISO date; a due date before today on an item that is not
  * `done` reads as overdue. A count is `{ key, label, count, variant? }`.
+ *
+ * `badgePosition` `below` draws each row on two lines (title and due date,
+ * then the status pill and the detail); `end` (default) keeps the pill at
+ * the end of a one-block row. `dueFormat` `relative` writes a due date as
+ * the reader's "today" / "tomorrow" (marked soon), a weekday and date within
+ * the week, a date after that; `label` (default) keeps "Due {date}".
  *
  * @spec openspec/specs/status-list/spec.md
  */
@@ -138,6 +176,27 @@ export default {
 			type: String,
 			default: '',
 		},
+
+		/**
+		 * Where a row's status pill sits: `end` (default) at the end of the
+		 * row, `below` under the title, before the detail.
+		 */
+		badgePosition: {
+			type: String,
+			default: 'end',
+			validator: (value) => ['end', 'below'].includes(value),
+		},
+
+		/**
+		 * How a due date reads: `label` (default) "Due {date}", `relative`
+		 * "today", "tomorrow", a weekday and date within the week, a date
+		 * after that.
+		 */
+		dueFormat: {
+			type: String,
+			default: 'label',
+			validator: (value) => ['label', 'relative'].includes(value),
+		},
 	},
 
 	computed: {
@@ -153,19 +212,27 @@ export default {
 				.map((entry) => ({ ...entry, key: String(entry.key ?? entry.label) }))
 		},
 
+		/** @return {boolean} Whether the pill sits under the title. */
+		badgeBelow() {
+			return this.badgePosition === 'below'
+		},
+
 		/** @return {Array<object>} The items with their due text. */
 		shownItems() {
 			const today = this.today || isoToday()
+			const relative = this.dueFormat === 'relative'
 			return this.items
 				.filter((item) => item && item.title)
 				.map((item, index) => {
 					const due = typeof item.due === 'string' ? item.due.slice(0, 10) : ''
 					const overdue = due !== '' && item.done !== true && due < today
+					const days = due === '' ? null : daysBetween(today, due)
 					return {
 						...item,
 						id: String(item.id ?? index),
 						overdue,
-						dueText: due === '' ? '' : dueText(due, overdue),
+						soon: relative && !overdue && (days === 0 || days === 1),
+						dueText: due === '' ? '' : (relative && !overdue ? relativeDueText(due, days) : dueText(due, overdue)),
 					}
 				})
 		},
@@ -196,6 +263,42 @@ function isoToday() {
 	const month = String(now.getMonth() + 1).padStart(2, '0')
 	const day = String(now.getDate()).padStart(2, '0')
 	return `${now.getFullYear()}-${month}-${day}`
+}
+
+/**
+ * The whole days from one `YYYY-MM-DD` to another.
+ *
+ * @param {string} from The first day.
+ * @param {string} to The second day.
+ * @return {number}
+ */
+function daysBetween(from, to) {
+	const day = (iso) => {
+		const [year, month, date] = iso.split('-').map(Number)
+		return Date.UTC(year, month - 1, date)
+	}
+	return Math.round((day(to) - day(from)) / 86400000)
+}
+
+/**
+ * A due date that has not passed, as words: the reader's "today" and
+ * "tomorrow", a weekday and date within the week, a date after that.
+ *
+ * @param {string} due The date, `YYYY-MM-DD`.
+ * @param {number} days The days from today.
+ * @return {string}
+ */
+function relativeDueText(due, days) {
+	const [year, month, day] = due.split('-').map(Number)
+	try {
+		if (days === 0 || days === 1) {
+			return new Intl.RelativeTimeFormat(getLanguage(), { numeric: 'auto' }).format(days, 'day')
+		}
+		const options = days < 7 ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short' }
+		return new Date(year, month - 1, day).toLocaleDateString(getLanguage(), options)
+	} catch {
+		return due
+	}
 }
 
 /**
@@ -310,6 +413,46 @@ a.cn-status-list__title:focus-visible {
 
 .cn-status-list__badge {
 	flex-shrink: 0;
+}
+
+/* badgePosition "below": two lines per row, the padding and gaps themable. */
+.cn-status-list__item--badge-below {
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--cn-status-list-line-gap, 6px);
+	padding: var(--cn-status-list-row-padding, 12px 0);
+}
+
+.cn-status-list__line {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	min-width: 0;
+}
+
+.cn-status-list__line .cn-status-list__title {
+	flex: 1;
+	min-width: 0;
+}
+
+.cn-status-list__line--detail {
+	align-items: center;
+}
+
+.cn-status-list__due--end {
+	flex-shrink: 0;
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small, 13px);
+}
+
+.cn-status-list__due--end.cn-status-list__due--overdue {
+	color: var(--color-error-text, var(--color-error));
+	font-weight: 600;
+}
+
+.cn-status-list__due--soon {
+	color: var(--cn-status-list-due-soon-color, var(--color-warning-text, var(--color-warning)));
+	font-weight: 700;
 }
 
 .cn-status-list__state {

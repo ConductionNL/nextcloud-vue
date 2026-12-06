@@ -4,7 +4,7 @@
  *
  * batchedAggregation: aggregation reads asked in the same task share one batch request.
  *
- * @spec openspec/changes/aggregation-reads-in-one-request/specs/aggregation-reads/spec.md#requirement-aggregation-reads-asked-together-go-out-as-one-request
+ * @spec openspec/specs/aggregation-reads/spec.md#requirement-aggregation-reads-asked-together-go-out-as-one-request
  */
 
 import {

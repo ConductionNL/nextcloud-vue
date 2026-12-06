@@ -35,6 +35,10 @@ describe('look-board-detail.css: task card rows', () => {
 		expect(row).toContain('border-bottom: none;')
 	})
 
+	it('drops the last note paragraph\'s bottom margin, so a one-line row is 61px', () => {
+		expect(rule('.cn-look-board .cn-notes-card__body .cn-note-body__paragraph:last-child:not(.cn-look-nextcloud *)')).toContain('margin-bottom: 0;')
+	})
+
 	it('shows a 32px round tile', () => {
 		const tile = rule('.cn-look-board .cn-notes-card__initials:not(.cn-look-nextcloud *)')
 		expect(rule('.cn-look-board .cn-events-card__day:not(.cn-look-nextcloud *)')).toContain('width: 32px;')

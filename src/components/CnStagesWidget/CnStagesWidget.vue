@@ -1126,7 +1126,7 @@ export default {
 		 * @param {string} value The `dateField` value of the stage row.
 		 * @param {string} state The bar state (`done`, `current`, `todo`).
 		 * @return {string} The date line, or ''.
-		 * @spec openspec/changes/screens-stage-bar-dates-parity/specs/stage-bar-dates/spec.md#requirement-a-bar-date-reads-as-the-board-draws-it
+		 * @spec openspec/specs/stage-bar-dates/spec.md#requirement-a-bar-date-reads-as-the-board-draws-it
 		 */
 		barDate(value, state) {
 			if (!value || normalizeLook(this.cnLook) !== 'board') {
