@@ -2400,7 +2400,6 @@
     "Add a party to record who this is for and who acts on it.": "Voeg een partij toe om vast te leggen voor wie dit is en wie erop handelt.",
     "Accepted kinds": "Toegestane soorten",
     "Primary party": "Hoofdbetrokkene",
-    "Make primary party": "Maak hoofdbetrokkene",
     "Kind not accepted here": "Soort hier niet toegestaan",
     "Represented by": "Namens",
     "{sent} sent, {received} received": "{sent} verstuurd, {received} ontvangen",
@@ -2558,7 +2557,6 @@
     "Unpin": "Losmaken",
     "Pin": "Vastzetten",
     "Mark as answered": "Markeer als beantwoord",
-    "{shown} of {total} events": "{shown} van {total} gebeurtenissen",
     "Goes on the timeline above, internal unless you make it visible": "Komt op de tijdlijn hierboven, intern tenzij u hem zichtbaar maakt",
     "Standard note": "Standaardnotitie",
     "Write your own": "Zelf schrijven",
@@ -2759,7 +2757,6 @@
     "{type} from {app}": "{type} van {app}",
     "Start step": "Start",
     "Also who read it": "Ook wie het las",
-    "{shown} of {total} events, changes only": "{shown} van {total} gebeurtenissen, alleen wijzigingen",
     "Opened the record": "Heeft het geopend",
     "Viewed": "Ingezien",
     "w{week}": "w{week}",
@@ -3080,7 +3077,6 @@
     "Close tour": "Rondleiding sluiten",
     "Step {current} of {total}": "Stap {current} van {total}",
     "Readiness": "Gereedheid",
-    "{count} packages · {installed} installed": "{count} pakketten · {installed} geïnstalleerd",
     "Package": "Pakket",
     "Version {version} · shipped with {app}": "Versie {version} · meegeleverd met {app}",
     "The packages could not be read.": "De pakketten konden niet worden gelezen.",
@@ -3981,7 +3977,8 @@
     "Could not compute this value": "Deze waarde kon niet worden berekend",
     "Drop files here": "Sleep bestanden hierheen",
     "Or use the button below.": "Of gebruik de knop hieronder.",
-    "Picture of {name}": "Foto van {name}"
+    "Picture of {name}": "Foto van {name}",
+    "Make primary party": "Maak hoofdbetrokkene"
   },
   "plurals": {
     "{count} member": [
@@ -4323,6 +4320,46 @@
     "{n} participant": [
       "{n} deelnemer",
       "{n} deelnemers"
+    ],
+    "{count} record": [
+      "{count} record",
+      "{count} records"
+    ],
+    "Show the {count} record on {date}": [
+      "Toon het {count} record op {date}",
+      "Toon alle {count} records op {date}"
+    ],
+    "Showing {count} row": [
+      "{count} rij getoond",
+      "Alle {count} rijen getoond"
+    ],
+    "Showing the first {shown} row": [
+      "De eerste {shown} rij getoond",
+      "De eerste {shown} rijen getoond"
+    ],
+    "{shown} of {total} event, changes only": [
+      "{shown} van {total} gebeurtenis, alleen wijzigingen",
+      "{shown} van {total} gebeurtenissen, alleen wijzigingen"
+    ],
+    "{shown} of {total} event": [
+      "{shown} van {total} gebeurtenis",
+      "{shown} van {total} gebeurtenissen"
+    ],
+    "Showing {shown} of {total} row. Edit the rest on the list page.": [
+      "{shown} van {total} rij getoond. Bewerk de rest op de lijstpagina.",
+      "{shown} van {total} rijen getoond. Bewerk de rest op de lijstpagina."
+    ],
+    "{count} place has no position": [
+      "{count} plaats heeft geen positie",
+      "{count} plaatsen hebben geen positie"
+    ],
+    "{shown} of {total} call": [
+      "{shown} van {total} aanroep",
+      "{shown} van {total} aanroepen"
+    ],
+    "{count} package · {installed} installed": [
+      "{count} pakket · {installed} geïnstalleerd",
+      "{count} pakketten · {installed} geïnstalleerd"
     ]
   }
 }
