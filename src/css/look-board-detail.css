@@ -3296,7 +3296,7 @@
    title 15/600 and one 13px muted meta line joined with " · ". Every
    selector carries :not(.cn-look-nextcloud *) to outrank the cards' scoped
    rules, which tie with a two-class selector and load later.
-   @spec openspec/changes/board-task-cards-rows/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line */
+   @spec openspec/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line */
 .cn-look-board .cn-events-card__list:not(.cn-look-nextcloud *) {
 	gap: 0;
 }
@@ -4019,7 +4019,7 @@
 
 /* An appointment's status pill stands at the row's end, centred on its two
    lines (DqTaak Afspraken "Uitgenodigd").
-   @spec openspec/changes/events-card-board-row/specs/events-card/spec.md#requirement-an-appointment-row-names-who-is-invited-and-where-they-stand */
+   @spec openspec/specs/events-card/spec.md#requirement-an-appointment-row-names-who-is-invited-and-where-they-stand */
 .cn-look-board .cn-events-card__status:not(.cn-look-nextcloud *) {
 	align-self: center;
 	margin-inline-start: auto;
