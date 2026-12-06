@@ -376,7 +376,7 @@ export default {
 }
 
 .cn-flow-operation-picker__enabled--on {
-	background: var(--color-success, #46ba61);
+	background: var(--color-element-success, var(--color-success, #46ba61));
 	color: var(--color-primary-element-text, #ffffff);
 }
 

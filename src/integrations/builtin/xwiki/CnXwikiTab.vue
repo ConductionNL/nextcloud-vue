@@ -543,12 +543,12 @@ export default {
 
 .cn-xwiki-tab__banner--auth,
 .cn-xwiki-tab__banner--error {
-	background: var(--color-error, #e9322d);
+	background: var(--color-element-error, var(--color-error, #e9322d));
 	color: var(--color-main-background);
 }
 
 .cn-xwiki-tab__banner--upstream {
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 }
 
