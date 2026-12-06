@@ -1027,9 +1027,11 @@
 					:filterSchema="headerFilterSchema"
 					:activeFilters="tableActiveFilters"
 					:filterRegister="typeof register === 'string' ? register : ''"
+					:reorderable="rowsDraggable"
 					@columnFilter="onColumnFilterEvent"
 					@sort="onSortEvent"
 					@select="onSelect"
+					@rowMove="onTableRowMove"
 					@rowClick="onRowClick"
 					@rowAuxClick="onRowAuxClick"
 					@rowContextMenu="onRowContextMenu">
@@ -6744,6 +6746,17 @@ export default {
 			return this.manualOrder === true
 				&& this.manualOrderIds.length > 0
 				&& !this.effectiveSortKey
+		},
+
+		/**
+		 * Whether the table's rows can be dragged into this person's order:
+		 * `manualOrder` is on and no sort is active (a sort stands the order down).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-person-orders-their-own-lists-and-their-own-navigation
+		 */
+		rowsDraggable() {
+			return this.manualOrder === true && !this.effectiveSortKey
 		},
 
 		/**
@@ -12847,6 +12860,20 @@ export default {
 		 */
 		dropRowByHand(id, toIndex) {
 			return this.persistManualOrder(dropInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, toIndex))
+		},
+
+		/**
+		 * A table row dropped at another place: hold it there in this person's order.
+		 *
+		 * @param {{row: object, to: number}} move The table's `row-move` payload.
+		 * @return {Promise<void>|undefined}
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-person-orders-their-own-lists-and-their-own-navigation
+		 */
+		onTableRowMove({ row, to } = {}) {
+			if (!this.rowsDraggable || !row) {
+				return undefined
+			}
+			return this.dropRowByHand(String(row[this.rowKey]), to)
 		},
 
 		/**
