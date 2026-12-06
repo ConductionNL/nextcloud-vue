@@ -102,6 +102,8 @@ export const BUDGET_FILE: string
 export const DEFAULT_READY: string
 export const BUSY_SELECTOR: string
 export const IGNORED_REQUESTS: RegExp[]
+/** The in-page paint recorder (script source) the perf spec installs before every measured document. */
+export const PAINT_RECORDER: string
 
 export function findBudgetFile(options?: PerfOptions): string
 export function validateBudget(budget: unknown): string[]
