@@ -3411,6 +3411,11 @@
 	order: -1;
 }
 
+/* DqTaak: the note's last paragraph keeps no bottom margin, so a one-line note row is 61px as drawn. */
+.cn-look-board .cn-notes-card__body .cn-note-body__paragraph:last-child:not(.cn-look-nextcloud *) {
+	margin-bottom: 0;
+}
+
 .cn-look-board .cn-notes-card__note-header:not(.cn-look-nextcloud *) {
 	justify-content: flex-start;
 	margin-bottom: 0;
