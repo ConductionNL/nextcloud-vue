@@ -1514,7 +1514,9 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.238.0 lets a detail page name a page-layout leaf it merges per record (layoutLeaf; runtime-detail-layout).
 		// 2.239.0 lets a confirmed action count what it touches (confirmCounts, confirmMessageWithoutCounts; #3140).
 		// 2.240.0 lets the navigation carry a page search (nav.pageSearch, WCAG 2.4.5; #3151).
-		expect(schema.version).toBe('2.240.0')
+		// 2.241.0: headerPill.fallbackField (#3162), dashboard header actions with
+		// placement "menu" and layoutPanelPlacement (#3167), placement on non-link actions.
+		expect(schema.version).toBe('2.241.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {

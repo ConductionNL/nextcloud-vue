@@ -11,6 +11,7 @@
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'
+import { validateManifest } from '@/utils/validateManifest.js'
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })
 
@@ -137,5 +138,34 @@ describe('CnDashboardPage: placement "menu" and layoutPanelPlacement "menu" (boa
 		expect(menuText(wrapper)).toContain('New ticket')
 		expect(menuText(wrapper)).toContain('Arrange page')
 		expect(wrapper.find('.actions-menu a.menu-link').attributes('href')).toBe('/apps/pipelinq/api/worklist/items?format=csv')
+	})
+})
+
+describe('the manifest accepts placement "menu" and layoutPanelPlacement', () => {
+	it('validates an open-modal and a link header action with placement "menu"', () => {
+		const result = validateManifest({
+			$schema: 'https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json',
+			version: '1.0.0',
+			dependencies: [],
+			menu: [],
+			pages: [{
+				id: 'MyWork',
+				route: '/my-work',
+				type: 'dashboard',
+				title: 'My work',
+				config: {
+					layoutPanel: true,
+					layoutPanelPlacement: 'menu',
+					widgets: [],
+					layout: [],
+					headerActions: [
+						{ id: 'new-ticket', label: 'New ticket', type: 'open-modal', target: 'RequestCreateDialog', placement: 'menu' },
+						{ id: 'download', label: 'Download', href: '/apps/x/export', placement: 'menu' },
+					],
+				},
+			}],
+		})
+		expect(result.errors || []).toEqual([])
+		expect(result.valid).toBe(true)
 	})
 })
