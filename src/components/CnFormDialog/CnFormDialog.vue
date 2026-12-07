@@ -2364,6 +2364,16 @@ export default {
 			return this.dynamicDriverValue(this.formData[key])
 		},
 
+		/**
+		 * The resolved field keys as one string, so a watcher sees when the
+		 * form goes from no fields to its fields (see `resolvedFieldKeys`).
+		 *
+		 * @return {string}
+		 */
+		resolvedFieldKeys() {
+			return this.resolvedFields.map((field) => field.key).join('\u0000')
+		},
+
 		resolvedFields() {
 			// Manual fields take priority
 			const base = this.fields
@@ -2580,6 +2590,34 @@ export default {
 				this.reseedDynamicAnswers()
 				this.restoreUserEdits(pending)
 			},
+		},
+
+		/**
+		 * A new-item form that opened before its schema had any fields is
+		 * seeded once the fields arrive.
+		 *
+		 * CnIndexPage mounts the dialog as soon as Add is pressed, and on a
+		 * page reached through the app's own navigation the schema can still
+		 * be on its way. The `item` watcher then seeds `formData` from zero
+		 * fields: every `default` is lost, a conditionGroup is not a group,
+		 * and the footer asks for a field that should have opened filled
+		 * (pipelinq's New segment opened without its Audience in about one
+		 * run in six). Only the zero-fields case: a form that already had
+		 * fields keeps what it holds when more arrive (dynamic fields seed
+		 * themselves). What was typed in the meantime is kept, as in the
+		 * `item` watcher.
+		 *
+		 * @param {string} keys The resolved field keys now, joined.
+		 * @param {string} oldKeys The resolved field keys before, joined.
+		 * @return {void}
+		 */
+		resolvedFieldKeys(keys, oldKeys) {
+			if (this.item || oldKeys !== '' || keys === '') {
+				return
+			}
+			const pending = this.pendingUserEdits()
+			this.initFormData(null)
+			this.restoreUserEdits(pending)
 		},
 
 		/**
