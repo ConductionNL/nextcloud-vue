@@ -10,7 +10,7 @@ The one in-page renderer for an OpenRegister `journey`. It composes `CnFormPage`
 
 A journey is `{ id, title, steps[], successMessage? }`:
 
-- A step is `{ id, title, type }`. `type` is `form` (with `form: { fields, steps? }`, rendered by `CnFormPage` with the config unchanged) or `review`.
+- A step is `{ id, title, type }`. `type` is `form` (with `form: { fields, steps? }`, rendered by `CnFormPage` with the config unchanged), `review` or `payment` (below).
 - A step with its own `steps[]` is a group, one level deep. A third level is reported as an error and not rendered. `navigable: false` makes the group a heading only.
 - A step or sub-step may have a `condition` (a `visibleWhen` condition over the answers so far). When it is false the step is not shown or reachable and the rest are renumbered.
 - A step may have `branch: [{ when, goto }]`. The first rule that holds decides the next step; a rule that cannot be evaluated is false, the default step is used and the failure is recorded on the run.
@@ -19,6 +19,16 @@ A journey is `{ id, title, steps[], successMessage? }`:
 Answers are saved to the run as each step completes through the run store (`createJourneyRunStore`), so a run resumes at the recorded step with its answers, in a page or a dialog. A host provides mount, chrome and theme only; it does not add step types, field types, validation rules or branch operators (`npm run check:journey-vocabulary`).
 
 On the review step a list answer (an array of objects) shows through `CnJourneyReviewList`. When a later write repeats over it (`forEach`, `targetBy`, `targets`) each item shows what it will be filed as, and Submit stays disabled, with the reason, while an item cannot be filed. Change returns to the step with the values kept and focus on that item.
+
+## Payment steps
+
+A `payment` step (ADR-085 Decision 8) takes a fee inside the journey: `{ id, title, type: 'payment', provider, subject, gate? }`.
+
+- `provider` is the app id that owns the money (`shillinq` for leges). That app registers the step's renderer once, with `registerJourneyPaymentRenderer('shillinq', Component)`; a host registers nothing and adds no step kind.
+- `subject` names the object the fee is raised on: the `as` of a write (`writes[]`) of an earlier step (a write without `as` is `write<index>`). A payment step before that write, without a `provider`, with an `amount`, `currency`, `fee` or `price` of its own, or with an unknown `gate` is a shape error and the journey is not rendered.
+- `gate` is `required` (default) or `optional`. The renderer reports `outcome` with `{ outcome, requestId? }`: `noFee`, `complete` or `unpriced` move the run on; `blocked` (a required fee not authorized yet) holds it on the step with "This step is complete once the payment is authorized." until the renderer reports again. An `optional` step moves on whatever the outcome, and offers "Continue without paying now".
+
+The renderer receives `step`, `subject` (`{ as, id, register?, schema?, reference? }`, from what the run API answered when the earlier step committed: `committed.objects`), `runId` and `previous` (the `{ outcome, requestId }` this run recorded for the step, so a resumed run reuses its request and never raises a second one). Until the subject is written nothing is mounted, so nothing is charged against answers that are not a record yet. The step's record is saved to the run under its id and is not shown on the review.
 
 ## Props
 
