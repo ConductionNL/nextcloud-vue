@@ -101,7 +101,7 @@ Every change is ONE `PATCH` of that one field on the object, after re-reading th
 | Key | Meaning |
 |-----|---------|
 | `variant` | `"table"` (needs `columns`). |
-| `columns[]` | `{ header, path, map?, format?, strong?, pill?, variantMap? }`: a cell reads the entry like a row part (`map`, `format`); `pill` draws a status pill (`variantMap` picks the colour); `strong` makes the cell bold. |
+| `columns[]` | `{ header, path, map?, format?, strong?, pill?, variantMap? }`: a cell reads the entry like a row part (`map`, `format`); `pill` draws a status pill (`variantMap` picks the colour); `strong` makes the cell bold. `format` is `date`, `date-long`, or `currency` (money such as "€ 95,00": the code in `currency`, else at `currencyField` on the entry or the record, else the app's reporting currency; `decimals` optional). |
 | menu | Each row gets a "..." menu named after the row with its row actions (not those with `placement: "band"`) and remove. |
 | `row.detail` | In the table variant: a warning band under the table, one per matching row, with the row actions marked `placement: "band"` as buttons. |
 | `rowActions[].placement` | `"band"` puts the action in the warning band instead of the menu; `"inline"` draws it as a button in the row, named by `ariaLabel` (a template filled from the row, such as `"Compare {fileName} with the original"`). |
