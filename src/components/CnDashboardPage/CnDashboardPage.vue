@@ -3695,6 +3695,12 @@ export default {
 					if (!this.gridEditable && this.isHiddenByWorkspace(id)) {
 						continue
 					}
+					// So does a tile whose audience check was read and
+					// refused the reader: an empty "—" tile reads as a
+					// figure of nothing, not as "not for you".
+					if (!this.gridEditable && this.isRefusedKpi(id)) {
+						continue
+					}
 					items.push({ widgetId: id })
 				} else if (process.env.NODE_ENV !== 'production') {
 					// eslint-disable-next-line no-console
@@ -5734,6 +5740,29 @@ export default {
 			}
 			const { visibleWhen } = this.widgetDisplayConfig(def)
 			return Boolean(visibleWhen) && !isWorkspaceCondition(visibleWhen)
+		},
+
+		/**
+		 * Whether a KPI row tile's endpoint `visibleWhen` was read and did
+		 * not hold, such as a role audience that refuses the reader. A tile
+		 * still waiting for its answer, or whose read FAILED, keeps its cell:
+		 * only a read refusal takes it out of the row.
+		 *
+		 * @param {string} id Widget id.
+		 * @return {boolean} true when the tile must leave the KPI row.
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-kpi-row-above-the-grid
+		 */
+		isRefusedKpi(id) {
+			const def = this.getWidgetDef(id)
+			if (!def) {
+				return false
+			}
+			const { visibleWhen } = this.widgetDisplayConfig(def)
+			if (!visibleWhen || isWorkspaceCondition(visibleWhen)) {
+				return false
+			}
+			const outcome = this.widgetConditionOutcome[id]
+			return Boolean(outcome) && outcome.failed !== true && outcome.met !== true
 		},
 
 		/**
