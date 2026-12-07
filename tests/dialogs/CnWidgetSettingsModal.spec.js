@@ -121,4 +121,20 @@ describe('CnWidgetSettingsModal', () => {
 		expect(form.props('fileUploadFn')).toBe(fileUploadFn)
 		expect(form.props('calendarsFetcher')).toBe(calendarsFetcher)
 	})
+
+	it('shows a language switch and a translatable title for a page with two languages', async () => {
+		const uploadFn = async () => ({ url: 'https://example.test/i.png' })
+		const wrapper = mount(CnWidgetSettingsModal, {
+			props: { open: true, widget: { type: 'none', showTitle: true, customTitle: 'Nieuws' }, languages: { primary: 'nl', available: ['nl', 'en'] }, uploadFn },
+		})
+		expect(wrapper.findComponent({ name: 'CnLanguageSwitch' }).exists()).toBe(true)
+		expect(wrapper.findComponent({ name: 'CnTranslatableTextField' }).exists()).toBe(true)
+		expect(wrapper.findComponent({ name: 'CnIconBrowser' }).props('uploadFn')).toBe(uploadFn)
+	})
+
+	it('keeps a plain title field and no switch without languages', () => {
+		const wrapper = mount(CnWidgetSettingsModal, { props: { open: true, widget: { type: 'none', showTitle: true } } })
+		expect(wrapper.findComponent({ name: 'CnLanguageSwitch' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'CnTranslatableTextField' }).exists()).toBe(false)
+	})
 })

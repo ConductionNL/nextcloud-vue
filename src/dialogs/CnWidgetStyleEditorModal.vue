@@ -34,6 +34,15 @@
 		     the heading (via `name`); the div survives only to carry the test hook
 		     and the layout class. -->
 		<div class="cn-widget-style-editor" data-testid="cn-widget-style-editor">
+			<!-- The language the text fields edit, only when the page has more
+			     than one language (as on CnAddWidgetModal). -->
+			<CnLanguageSwitch
+				v-if="showLanguageSwitch"
+				v-model="activeLanguage"
+				:options="languageOptions"
+				:primary="languageState.primary"
+				:help="languageSwitchHelp"
+				testIdPrefix="cn-widget-style" />
 			<!-- Typed-widget content config (e.g. a `stat` KPI's data source,
 			     label, icon, colours, format) supplied by the type's registered
 			     sub-form. Supersedes the generic chrome *icon* below — the type
@@ -76,8 +85,14 @@
 						{{ t('nextcloud-vue', 'Show title') }}
 					</NcCheckboxRadioSwitch>
 
+					<CnTranslatableTextField
+						v-if="draft.showTitle && languageState"
+						:modelValue="draft.customTitle"
+						:label="t('nextcloud-vue', 'Custom title')"
+						data-testid="cn-widget-style-custom-title"
+						@update:modelValue="draft.customTitle = $event" />
 					<NcTextField
-						v-if="draft.showTitle"
+						v-else-if="draft.showTitle"
 						:modelValue="draft.customTitle"
 						:label="t('nextcloud-vue', 'Custom title')"
 						:placeholder="titlePlaceholder"
@@ -229,6 +244,7 @@
 						:value="draft.customIcon || null"
 						:icons="builtinCatalogue"
 						:urlIcons="legacyExtraIcons"
+						:uploadFn="uploadFn"
 						clearable
 						data-testid="cn-widget-style-icon"
 						@input="draft.customIcon = $event || ''" />
@@ -264,9 +280,13 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcSelect, NcTextField } from '@nextcloud/vue'
+import { computed, provide, ref } from 'vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
+import CnLanguageSwitch from '../components/CnLanguageSwitch/CnLanguageSwitch.vue'
+import CnTranslatableTextField from '../components/CnTranslatableTextField/CnTranslatableTextField.vue'
 import { getWidgetTypeEntry } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
+import { baseLanguage, WIDGET_TEXT_LANGUAGE, widgetLanguageName } from '../utils/widgetText.js'
 
 // Hardcoded @mdi/js icon path strings (matching CnNoteCard's precedent) to
 // avoid pulling @mdi/js into this library's dependency tree and bundle.
@@ -326,6 +346,8 @@ export default {
 
 	components: {
 		CnDialog,
+		CnLanguageSwitch,
+		CnTranslatableTextField,
 		NcButton,
 		NcTextField,
 		NcSelect,
@@ -378,6 +400,27 @@ export default {
 			default: null,
 		},
 
+		/**
+		 * The page's languages, as on `CnAddWidgetModal`. With more than one the window shows a language
+		 * switch and the title and the type form's text fields edit one language at a time.
+		 *
+		 * @type {{primary: string, available: string[]}|null}
+		 */
+		languages: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Upload transport for a custom icon (the icon browser's Upload), as on `CnAddWidgetModal`.
+		 *
+		 * @type {((dataUrl: string) => Promise<{url: string}>)|null}
+		 */
+		uploadFn: {
+			type: Function,
+			default: null,
+		},
+
 		/** The window title; defaults to "Customize widget". */
 		title: {
 			type: String,
@@ -426,6 +469,29 @@ export default {
 		'delete',
 	],
 
+	setup(props) {
+		// The language the text fields edit, published to the type form's
+		// CnTranslatableTextField. Null without languages: plain fields.
+		const activeLanguage = ref('')
+		const languageState = computed(() => {
+			const primary = baseLanguage(props.languages?.primary)
+			if (primary === '') {
+				return null
+			}
+			const available = [primary]
+			for (const code of Array.isArray(props.languages?.available) ? props.languages.available : []) {
+				const base = baseLanguage(code)
+				if (base !== '' && !available.includes(base)) {
+					available.push(base)
+				}
+			}
+			const active = available.includes(activeLanguage.value) ? activeLanguage.value : primary
+			return { primary, available, active }
+		})
+		provide(WIDGET_TEXT_LANGUAGE, languageState)
+		return { activeLanguage, languageState }
+	},
+
 	data() {
 		return {
 			draft: this.buildDraft(this.widget),
@@ -465,6 +531,43 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether to show the language switch: the page has more than one language.
+		 *
+		 * @return {boolean}
+		 */
+		showLanguageSwitch() {
+			return Boolean(this.languageState) && this.languageState.available.length > 1
+		},
+
+		/**
+		 * One switch button per language, the primary marked as such.
+		 *
+		 * @return {Array<{code: string, name: string, meta: string}>}
+		 */
+		languageOptions() {
+			if (!this.languageState) {
+				return []
+			}
+			const { primary, available } = this.languageState
+			return available.map((code) => ({
+				code,
+				name: widgetLanguageName(code),
+				meta: code === primary ? t('nextcloud-vue', 'primary language') : '',
+			}))
+		},
+
+		/**
+		 * The line next to the switch.
+		 *
+		 * @return {string}
+		 */
+		languageSwitchHelp() {
+			return t('nextcloud-vue', 'An empty field shows the {primary} text. Readers see the language of their Nextcloud.', {
+				primary: widgetLanguageName(this.languageState?.primary),
+			})
+		},
+
 		/**
 		 * The border styles REQ-WDG-011 names, as select options.
 		 *
@@ -605,6 +708,7 @@ export default {
 		show(isOpen) {
 			if (isOpen) {
 				this.activeTab = 'content'
+				this.activeLanguage = this.languageState?.primary || ''
 				this.draft = this.buildDraft(this.widget)
 				this.draftContent = this.widget && this.widget.content
 					? JSON.parse(JSON.stringify(this.widget.content))

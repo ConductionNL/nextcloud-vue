@@ -43,6 +43,8 @@ export default {
 | `kicker` | `String` | `''` | A context line above the title, such as the page's name. |
 | `fileUploadFn` | `Function` | `null` | Upload transport handed to the type's form (image and file fields), as on `CnAddWidgetModal`. |
 | `calendarsFetcher` | `Function` | `null` | Calendar list loader handed to the type's form (calendar widgets), as on `CnAddWidgetModal`. |
+| `languages` | `Object` | `null` | The page's languages `{ primary, available }`, as on `CnAddWidgetModal`: with more than one, a language switch, and the title and the form's texts edit one language at a time. |
+| `uploadFn` | `Function` | `null` | Upload transport for a custom icon (the icon browser's Upload). |
 | `extraIconOptions` | `Array<{id, label, icon}>` | `[]` | Extra icon options appended to the built-in set (e.g. an app's own icon pack). `icon` may be an MDI path string OR a URL/absolute path (rendered as an `<img>`). |
 
 ## Events

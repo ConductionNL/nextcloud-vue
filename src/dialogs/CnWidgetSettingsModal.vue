@@ -13,6 +13,8 @@
 		:kicker="pageName"
 		:fileUploadFn="fileUploadFn"
 		:calendarsFetcher="calendarsFetcher"
+		:languages="languages"
+		:uploadFn="uploadFn"
 		data-testid="cn-widget-settings"
 		@save="$emit('save', $event)"
 		@close="$emit('close')"
@@ -83,6 +85,18 @@ export default {
 		 * @type {(() => Promise<Array<{key: string, name: string, color: string}>>)|null}
 		 */
 		calendarsFetcher: { type: Function, default: null },
+		/**
+		 * The page's languages: a language switch, and the title and the type form's texts edit one language at a time.
+		 *
+		 * @type {{primary: string, available: string[]}|null}
+		 */
+		languages: { type: Object, default: null },
+		/**
+		 * Upload transport for a custom icon.
+		 *
+		 * @type {((dataUrl: string) => Promise<{url: string}>)|null}
+		 */
+		uploadFn: { type: Function, default: null },
 	},
 
 	emits: ['save', 'close', 'delete'],
