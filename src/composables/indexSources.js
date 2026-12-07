@@ -1300,8 +1300,13 @@ function fillRowTemplate(template, row) {
  * `sourceConfig.kinds` lists what is searched:
  * `{ id, label, register, schema, titleField?, subtitleField?, subtitleTemplate?, statusField?, statusResolve?, linkedField?, linkedTemplate?, linkedUser?, href?, limit? }`
  * for objects (OpenRegister's `_search`, so the reader sees what they may
- * read), or `{ id, label, files: true, limit? }` for the reader's files
- * (Nextcloud's unified search). The term is `sourceConfig.term`, else the
+ * read), or `{ id, label, files: true, limit?, folderObject? }` for the
+ * reader's files (Nextcloud's unified search). `folderObject: { register,
+ * schema, subtitleTemplate?, linkedTemplate? }` reads the OpenRegister object
+ * whose uuid names a file's folder (as the reader, once per folder) and fills
+ * the file's line and its Linked cell from it ("dossier zaak {identifier}",
+ * translated); a file outside such a folder, or whose object cannot be read,
+ * keeps the search's own line. The term is `sourceConfig.term`, else the
  * address's `?q=` (or `sourceConfig.termQuery`). A kind that fails shows no
  * rows and no count; the others still answer.
  *
@@ -1349,7 +1354,7 @@ function searchSource(config = {}, context = {}) {
 	const kinds = (Array.isArray(config && config.kinds) ? config.kinds : [])
 		.filter((kind) => kind && typeof kind.id === 'string' && kind.id !== '' && (kind.files === true || (kind.register && kind.schema)))
 		.map((kind) => ({ ...kind, label: translate(String(kind.label || kind.id)) }))
-	const hasLinked = kinds.some((kind) => kind.linkedTemplate || kind.linkedField)
+	const hasLinked = kinds.some((kind) => kind.linkedTemplate || kind.linkedField || (kind.folderObject && kind.folderObject.linkedTemplate))
 	// The All tab in the app's word when it has one ("Alles" in dossiq, as its
 	// other lists say), else the library's.
 	const allLabel = () => {
@@ -1501,25 +1506,65 @@ function searchSource(config = {}, context = {}) {
 		}
 	}
 
+	// A file in an OpenRegister object's folder: the folder is named by the
+	// object's uuid, which the files search writes as its line ("in <uuid>").
+	const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+	const folderUuidOf = (entry) => {
+		const found = String(entry.subline || '').match(UUID) || String(entry.resourceUrl || '').match(UUID)
+		return found ? found[0].toLowerCase() : ''
+	}
+
+	// `folderObject`: read each folder's object once, as the reader; one that
+	// cannot be read leaves its files as the search wrote them.
+	const folderObjects = async (axios, kind, entries) => {
+		const spec = kind.folderObject
+		const found = new Map()
+		if (!spec || !spec.register || !spec.schema) {
+			return found
+		}
+		const uuids = [...new Set(entries.map(folderUuidOf).filter(Boolean))]
+		await Promise.all(uuids.map(async (uuid) => {
+			try {
+				const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register: spec.register, schema: spec.schema, id: uuid })
+				const res = await axios.get(url)
+				if (res && res.data && typeof res.data === 'object') {
+					found.set(uuid, res.data)
+				}
+			} catch {
+				// Not an object of this schema, or not readable: keep the line as it was.
+			}
+		}))
+		return found
+	}
+
 	const searchFiles = async (axios, kind, term) => {
 		const res = await axios.get(generateOcsUrl('search/providers/files/search'), {
 			params: { term, limit: kind.limit || 20, format: 'json' },
 			headers: { 'OCS-APIRequest': 'true' },
 		})
 		const entries = (res && res.data && res.data.ocs && res.data.ocs.data && res.data.ocs.data.entries) || []
+		const owners = await folderObjects(axios, kind, entries)
+		const spec = kind.folderObject || {}
+		const filled = (template, object, fallback) => {
+			const text = template && object ? fillTemplate(translate(template), object) : ''
+			return text !== '' ? text : fallback
+		}
 		return {
 			total: entries.length,
-			rows: entries.map((entry, index) => ({
-				id: `${kind.id}:${entry.resourceUrl || index}`,
-				kind: kind.id,
-				kindLabel: kind.label,
-				kindText: kindTextOf(kind, entry),
-				title: entry.title || '',
-				subtitle: entry.subline || '',
-				status: '',
-				linked: '',
-				href: entry.resourceUrl || '',
-			})),
+			rows: entries.map((entry, index) => {
+				const owner = owners.get(folderUuidOf(entry)) || null
+				return {
+					id: `${kind.id}:${entry.resourceUrl || index}`,
+					kind: kind.id,
+					kindLabel: kind.label,
+					kindText: kindTextOf(kind, entry),
+					title: entry.title || '',
+					subtitle: filled(spec.subtitleTemplate, owner, entry.subline || ''),
+					status: '',
+					linked: filled(spec.linkedTemplate, owner, ''),
+					href: entry.resourceUrl || '',
+				}
+			}),
 		}
 	}
 
