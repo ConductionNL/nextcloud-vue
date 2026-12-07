@@ -1516,7 +1516,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.240.0 lets the navigation carry a page search (nav.pageSearch, WCAG 2.4.5; #3151).
 		// 2.241.0: headerPill.fallbackField (#3162), dashboard header actions with
 		// placement "menu" and layoutPanelPlacement (#3167), placement on non-link actions.
-		expect(schema.version).toBe('2.241.0')
+		// 2.242.0: a side card's follows.when may be a list of conditions (#3180).
+		expect(schema.version).toBe('2.242.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
@@ -1769,6 +1770,12 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		])).valid).toBe(true)
 		expect(validateManifestV2(detail({ nextStep: { title: 'Next' } })).valid).toBe(false)
 		expect(validateManifestV2(detail({ sideColumn: [{ type: 'facts', tabs: [] }] })).valid).toBe(false)
+		// 2.242.0: a side card's follows.when may be a list, read as any of (nextcloud-vue#3180).
+		const follows = (when) => detail({ sideColumn: [{ type: 'field-list', follows: { widget: 'fields', when } }] })
+		expect(validateManifestV2(follows({ field: 'enumValues', op: 'notEmpty' })).valid).toBe(true)
+		expect(validateManifestV2(follows([{ field: 'enumValues', op: 'notEmpty' }, { field: 'conceptScheme', op: 'notEmpty' }])).valid).toBe(true)
+		expect(validateManifestV2(follows([])).valid).toBe(false)
+		expect(validateManifestV2(follows(['enumValues'])).valid).toBe(false)
 		expect(validateManifestV2(detail({}, [widget('record-list', { flags: [{ field: 'isStart' }] })])).valid).toBe(false)
 		expect(validateManifestV2(detail({}, [widget('related', { layout: 'grid' })])).valid).toBe(false)
 		expect(validateManifestV2(detail({}, [widget('nc-widget', { excludeApps: 'systemtags' })])).valid).toBe(false)
