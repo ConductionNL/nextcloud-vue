@@ -4051,6 +4051,12 @@ export default {
 	overflow: hidden;
 }
 
+/* A row inside a group card keeps the card's inset (PqMobile: 12px 14px), so
+   its title and due date do not sit against the card's border. */
+.cn-record-list--group-cards .cn-record-list__row {
+	padding-inline: 14px;
+}
+
 .cn-record-list--group-cards .cn-record-list__item + .cn-record-list__item {
 	border-top: 1px solid var(--color-border);
 }
