@@ -50,6 +50,9 @@ async function mountDetail(state = {}) {
 	// here resolves to a different instance — seeding that one leaves the
 	// component rendering an empty flow, and every assertion sees "".
 	const store = wrapper.vm.store
+	// Let the mount's own load() settle first: its catalogue reads (mocked
+	// empty) would otherwise land after the seed and overwrite it.
+	await new Promise((resolve) => setTimeout(resolve))
 	Object.assign(store, state)
 	await wrapper.vm.$nextTick()
 

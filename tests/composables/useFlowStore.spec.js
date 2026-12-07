@@ -79,6 +79,39 @@ describe('useFlowStore.load', () => {
 		expect(store.flow.name).toBe('New flow')
 	})
 
+	it('asks for both catalogues with the flow list, not after it answers', async () => {
+		const flows = deferred()
+		axios.get.mockImplementation((url) => {
+			if (url.endsWith('/api/flows')) {
+				return flows.promise
+			}
+			if (url.endsWith('/flow/event-catalog')) {
+				return Promise.resolve({ data: { results: [{ id: 'object.created', label: 'Object created' }] } })
+			}
+
+			return Promise.resolve({ data: { results: [{ type: 'n8n', label: 'Run a workflow' }] } })
+		})
+
+		const store = useFlowStore()
+		const loading = store.load({ app: 'opencatalogi' })
+		const asked = axios.get.mock.calls.map(([url]) => url)
+		expect(asked).toEqual(expect.arrayContaining([
+			'/apps/openregister/api/flows',
+			'/apps/openregister/api/flow/node-catalog',
+			'/apps/openregister/api/flow/event-catalog',
+		]))
+
+		// The catalogues land while the list is still in flight.
+		await new Promise((resolve) => setTimeout(resolve))
+		expect(store.eventCatalog).toEqual([{ id: 'object.created', label: 'Object created' }])
+		expect(store.nodeCatalog).toEqual([{ type: 'n8n', label: 'Run a workflow' }])
+
+		flows.resolve({ data: { results: [{ id: 'f1' }] } })
+		await loading
+		expect(store.flows).toEqual([{ id: 'f1' }])
+		expect(axios.get).toHaveBeenCalledTimes(3)
+	})
+
 	it('keeps a step placed while the flow list is still loading', async () => {
 		const flows = deferred()
 		axios.get.mockImplementation((url) => {

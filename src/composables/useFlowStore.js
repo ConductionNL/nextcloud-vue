@@ -844,6 +844,15 @@ export const useFlowStore = defineStore('cnFlow', {
 				this.open('new', app)
 			}
 
+			// Both catalogues are kept OFF the critical path (not awaited): the
+			// canvas is usable while they resolve, and a failure costs the palette
+			// and the trigger list rather than the editor. They go out WITH the
+			// list, not after it: the board's rows take their trigger and step
+			// labels from them, so a catalogue that answered after the list made
+			// every row render twice and held the page's tail open.
+			this.loadNodeCatalog()
+			this.loadEventCatalog()
+
 			this.loading = true
 			this.error = null
 			try {
@@ -860,12 +869,6 @@ export const useFlowStore = defineStore('cnFlow', {
 			} finally {
 				this.loading = false
 			}
-
-			// Both catalogues are kept OFF the critical path: the canvas is
-			// usable while they resolve, and a failure costs the palette and the
-			// trigger list rather than the editor.
-			this.loadNodeCatalog()
-			this.loadEventCatalog()
 
 			// A blank flow was already opened above, before the network. Opening
 			// it again here is what used to wipe a step the user had placed in
