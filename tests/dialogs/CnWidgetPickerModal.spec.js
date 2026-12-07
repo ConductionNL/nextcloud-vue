@@ -93,6 +93,17 @@ describe('CnWidgetPickerModal', () => {
 		expect(wrapper.find('[data-testid="cn-widget-picker-add"]').attributes('disabled')).toBeDefined()
 	})
 
+	it('matches an item\'s keywords and reads out the hit count', async () => {
+		const wrapper = mountPicker({ items: [{ type: 'nl-hero', name: 'Hero', category: 'site', keywords: ['nlds', 'banner'] }] })
+		expect(wrapper.find('[data-testid="cn-widget-picker-hits"]').exists()).toBe(false)
+		wrapper.vm.query = 'banner'
+		await wrapper.vm.$nextTick()
+		expect(cards(wrapper)).toEqual(['nl-hero'])
+		const hits = wrapper.find('[data-testid="cn-widget-picker-hits"]')
+		expect(hits.attributes('role')).toBe('status')
+		expect(hits.text()).toContain('1')
+	})
+
 	it('filters on the chosen kind', async () => {
 		const wrapper = mountPicker()
 		await wrapper.find('[data-testid="cn-widget-picker-kind-apps"]').trigger('click')

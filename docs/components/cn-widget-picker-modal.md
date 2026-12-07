@@ -65,7 +65,7 @@ grid that stays reachable; add `placeOnClick` when a click should place at once.
 | `panel` | `boolean` | `false` | A labelled region beside the page instead of a modal window: no backdrop, no focus trap, so the page stays a drop target. Escape and Close emit `close`. |
 | `placeOnClick` | `boolean` | `false` | A click places the card at once, as a palette does. |
 
-A catalog item may also carry `section`, `testid` (the card's `data-testid`), `iconUrl`, `iconClass` or `badge` (a short pill on the card, such as "Older widget type").
+A catalog item may also carry `keywords` (extra words the search matches, such as an NL Design System name), `section`, `testid` (the card's `data-testid`), `iconUrl`, `iconClass` or `badge` (a short pill on the card, such as "Older widget type").
 
 ## Slots
 

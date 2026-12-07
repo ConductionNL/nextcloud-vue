@@ -34,6 +34,16 @@
 		<!-- @slot before Above the search, such as an assistant line that proposes a widget. -->
 		<slot name="before" />
 
+		<!-- The hit count in a live region: a screen reader hears "3 widgets
+		     found" while the list narrows. -->
+		<p
+			v-if="query.trim() !== ''"
+			class="hidden-visually"
+			role="status"
+			aria-live="polite"
+			data-testid="cn-widget-picker-hits">
+			{{ n('nextcloud-vue', '%n widget found', '%n widgets found', visibleItems.length) }}
+		</p>
 		<div class="cn-widget-picker__search">
 			<NcTextField
 				v-model="query"
@@ -193,7 +203,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcButton, NcTextField } from '@nextcloud/vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnWidgetIcon from '../components/CnWidgetGrid/CnWidgetIcon.vue'
@@ -380,7 +390,10 @@ export default {
 			if (needle === '') {
 				return this.catalog
 			}
-			return this.catalog.filter((item) => `${item.name} ${item.description}`.toLowerCase().includes(needle))
+			return this.catalog.filter((item) => {
+				const keywords = Array.isArray(item.keywords) ? item.keywords.join(' ') : ''
+				return `${item.name} ${item.description} ${keywords}`.toLowerCase().includes(needle)
+			})
 		},
 
 		counts() {
@@ -443,6 +456,7 @@ export default {
 
 	methods: {
 		t,
+		n,
 		kindLabel(id) {
 			const labels = {
 				widgets: this.t('nextcloud-vue', 'Widgets'),
