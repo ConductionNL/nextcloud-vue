@@ -48,4 +48,44 @@ describe('CnIndexPage scan', () => {
 		await none.w.vm.$nextTick()
 		expect(none.w.find('[data-testid="cn-index-page-scan-none"]').exists()).toBe(true)
 	})
+
+	it('lifts the scan filter again when nothing matches, so the list stays as it was', async () => {
+		const replace = jest.fn(() => Promise.resolve())
+		const route = { query: { page: '1' }, params: {} }
+		const w = shallowMount(CnIndexPage, {
+			props: { objects: [], scan: { enabled: true, field: 'serial', onMatch: 'open' } },
+			global: { mocks: { $route: route, $router: { replace, push: jest.fn() } } },
+		})
+		w.vm.applyScan('NOPE')
+		expect(replace).toHaveBeenLastCalledWith({ query: { page: '1', serial: 'NOPE' } })
+		route.query = { page: '1', serial: 'NOPE' }
+		w.vm.$options.watch.effectiveLoading.call(w.vm, false)
+		await w.vm.$nextTick()
+		expect(replace).toHaveBeenLastCalledWith({ query: { page: '1' } })
+		expect(w.find('[data-testid="cn-index-page-scan-none"]').exists()).toBe(true)
+		expect(w.vm.scanCode).toBe('NOPE')
+		expect(w.emitted('view')).toBeUndefined()
+	})
+
+	it('says so and lifts the filter for a filter-mode scan that matches nothing, and keeps a match filtered', async () => {
+		const replace = jest.fn(() => Promise.resolve())
+		const route = { query: {}, params: {} }
+		const none = shallowMount(CnIndexPage, {
+			props: { objects: [], scan: { enabled: true, field: 'serial', onMatch: 'filter' } },
+			global: { mocks: { $route: route, $router: { replace, push: jest.fn() } } },
+		})
+		none.vm.applyScan('NOPE')
+		route.query = { serial: 'NOPE' }
+		none.vm.$options.watch.effectiveLoading.call(none.vm, false)
+		await none.vm.$nextTick()
+		expect(none.find('[data-testid="cn-index-page-scan-none"]').exists()).toBe(true)
+		expect(replace).toHaveBeenLastCalledWith({ query: {} })
+
+		const some = mountPage({ enabled: true, field: 'serial', onMatch: 'filter' }, [{ id: 'r1' }, { id: 'r2' }])
+		some.w.vm.applyScan('SN')
+		some.w.vm.$options.watch.effectiveLoading.call(some.w.vm, false)
+		expect(some.replace).toHaveBeenCalledTimes(1)
+		expect(some.w.vm.scanNoMatch).toBe(false)
+		expect(some.w.emitted('view')).toBeUndefined()
+	})
 })

@@ -5602,8 +5602,9 @@ export default {
 			headerActionVisibility: {},
 			/** Whether each header action's `disabledWhen` holds, by id. */
 			headerActionDisabled: {},
-			/** The code in the scan field, the code waiting to open its record, and whether the last scan found nothing. */
+			/** The code in the scan field, the code waiting for its list, the code waiting to open its record, and whether the last scan found nothing. */
 			scanCode: null,
+			pendingScan: null,
 			pendingScanOpen: null,
 			scanNoMatch: false,
 			/**
@@ -11160,8 +11161,9 @@ export default {
 		},
 
 		/**
-		 * A scan waiting to open its record: once the list has loaded, one
-		 * match opens it and none says so.
+		 * A scan waiting for its list: once the list has loaded, one match
+		 * opens with `onMatch: "open"`, and none says so and lifts the scan
+		 * filter again, so the list stays as it was.
 		 *
 		 * @param {boolean} loading Whether the list is loading.
 		 */
@@ -11172,14 +11174,17 @@ export default {
 					this.countsFirstLoadDone = true
 				})
 			}
-			if (loading || this.pendingScanOpen === null) {
+			if (loading || this.pendingScan === null) {
 				return
 			}
 			const rows = this.effectiveObjects || []
 			this.scanNoMatch = rows.length === 0
-			if (rows.length === 1) {
+			if (rows.length === 0) {
+				this.liftScanFilter()
+			} else if (rows.length === 1 && this.pendingScanOpen !== null) {
 				this.onView(rows[0])
 			}
+			this.pendingScan = null
 			this.pendingScanOpen = null
 		},
 
@@ -11897,8 +11902,28 @@ export default {
 			}
 			this.scanCode = value
 			this.scanNoMatch = false
+			this.pendingScan = value
 			this.pendingScanOpen = this.scan.onMatch === 'open' ? value : null
 			const query = { ...((this.$route && this.$route.query) || {}), [this.scan.field]: value }
+			if (this.$router && typeof this.$router.replace === 'function') {
+				this.$router.replace({ query }).catch(() => {})
+			}
+		},
+
+		/**
+		 * Take a code that matched nothing back out of the address, so the list
+		 * shows what it showed before the scan. The code stays in the field and
+		 * "No record has this code." stays up.
+		 *
+		 * @spec openspec/specs/index-scan/spec.md#requirement-an-index-page-finds-a-record-by-scanning-its-code
+		 */
+		liftScanFilter() {
+			const current = (this.$route && this.$route.query) || {}
+			if (!this.scan || !Object.hasOwn(current, this.scan.field)) {
+				return
+			}
+			const query = { ...current }
+			delete query[this.scan.field]
 			if (this.$router && typeof this.$router.replace === 'function') {
 				this.$router.replace({ query }).catch(() => {})
 			}
