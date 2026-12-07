@@ -54,6 +54,7 @@
 					<div class="cn-flow-share__add-row">
 						<NcSelect v-model="candidate"
 							:inputId="addId"
+							labelOutside
 							class="cn-flow-share__who"
 							:options="candidateOptions"
 							:loading="searching"
@@ -496,12 +497,19 @@ export default {
 
 .cn-flow-share__add-row {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
 	align-items: center;
 }
 
-.cn-flow-share__who {
-	flex: 1 1 auto;
+/*
+ * NcSelect keeps a 260px minimum width, so select + permission + Add in one
+ * unwrapped row was wider than the flow sidebar and cut the Add button off at
+ * its right edge. The select may shrink to 200px; below that the permission
+ * and Add move to a second line together.
+ */
+.cn-flow-share__add-row .cn-flow-share__who {
+	flex: 1 1 200px;
 	min-width: 0;
 }
 
