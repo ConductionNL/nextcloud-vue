@@ -3,12 +3,13 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @spec openspec/changes/journey-payment-step/tasks.md#task-5
+ * @spec openspec/changes/journey-payment-step/tasks.md#task-7
  */
 import { mount } from '@vue/test-utils'
 import CnJourney from '../../src/components/CnJourney/CnJourney.vue'
 import { journeyPaymentLetsThrough, journeyShapeErrors, journeyWriteNames } from '../../src/components/CnJourney/journeyModel.js'
 import { createJourneyRunStore } from '../../src/store/journeyRun.js'
-import { journeyPaymentRenderer, registerJourneyPaymentRenderer } from '../../src/utils/journeyPaymentRenderers.js'
+import { isJourneyPaymentMountRenderer, JOURNEY_PAYMENT_RENDERERS_KEY, journeyPaymentRenderer, registerJourneyPaymentRenderer } from '../../src/utils/journeyPaymentRenderers.js'
 import { currentTitle, fakeRunApi, fillAndNext, flush, stubs } from '../support/journeyHarness.js'
 
 jest.mock('../../src/utils/cnFetch.js', () => ({
@@ -117,6 +118,26 @@ describe('payment renderer registry', () => {
 		expect(journeyPaymentRenderer('other')).toBeNull()
 		expect(() => registerJourneyPaymentRenderer('', FakePayment)).toThrow()
 	})
+
+	it('keeps renderers on the page global, so every bundle\'s copy of the library sees them', () => {
+		const pair = { mount: () => {}, unmount: () => {} }
+		const off = registerJourneyPaymentRenderer('other', pair)
+		expect(globalThis[JOURNEY_PAYMENT_RENDERERS_KEY].get('other')).toBe(pair)
+
+		// What another bundle's copy does: register straight into the shared map.
+		const foreign = { mount: () => {}, unmount: () => {} }
+		globalThis[JOURNEY_PAYMENT_RENDERERS_KEY].set('foreign', foreign)
+		expect(journeyPaymentRenderer('foreign')).toBe(foreign)
+		globalThis[JOURNEY_PAYMENT_RENDERERS_KEY].delete('foreign')
+		off()
+	})
+
+	it('tells a mount pair from a component', () => {
+		expect(isJourneyPaymentMountRenderer({ mount: () => {}, unmount: () => {} })).toBe(true)
+		expect(isJourneyPaymentMountRenderer({ mount: () => {} })).toBe(false)
+		expect(isJourneyPaymentMountRenderer(FakePayment)).toBe(false)
+		expect(isJourneyPaymentMountRenderer(null)).toBe(false)
+	})
 })
 
 describe('CnJourney payment step', () => {
@@ -190,5 +211,46 @@ describe('CnJourney payment step', () => {
 		expect(currentTitle(w)).toBe('Pay')
 		expect(seen[0].previous).toEqual({ outcome: 'blocked', requestId: 'req-7' })
 		expect(seen[0].subject).toMatchObject({ id: 'case-1' })
+	})
+})
+
+describe('CnJourney payment step with a renderer from another bundle', () => {
+	it('mounts the pair in an element it owns and applies the outcome it reports', async () => {
+		unregister()
+		const mounts = []
+		const unmounts = []
+		unregister = registerJourneyPaymentRenderer('shillinq', {
+			mount(el, props) {
+				el.textContent = 'foreign payment'
+				mounts.push({ el, props })
+			},
+			unmount(el) {
+				unmounts.push(el)
+			},
+		})
+		const w = await mountJourney()
+		await fillAndNext(w, { name: 'Jan' })
+		await flush()
+		expect(currentTitle(w)).toBe('Pay')
+		expect(w.findComponent(FakePayment).exists()).toBe(false)
+		expect(w.find('[data-testid="cn-journey-payment-mount"]').exists()).toBe(true)
+		expect(mounts).toHaveLength(1)
+		expect(mounts[0].props.subject).toMatchObject({ as: 'application', id: 'case-1' })
+		expect(mounts[0].props.step).toMatchObject({ id: 'pay', provider: 'shillinq' })
+		expect(mounts[0].props.previous).toBeNull()
+
+		mounts[0].props.onOutcome({ outcome: 'blocked', requestId: 'req-3' })
+		await flush()
+		await flush()
+		expect(currentTitle(w)).toBe('Pay')
+		expect(w.find('[data-testid="cn-journey-payment-held"]').exists()).toBe(true)
+
+		mounts[0].props.onOutcome({ outcome: 'complete', requestId: 'req-3' })
+		await flush()
+		await flush()
+		expect(currentTitle(w)).toBe('Check')
+		expect(unmounts).toHaveLength(1)
+		const done = server.calls[server.calls.length - 1]
+		expect(done.body).toMatchObject({ answers: { pay: { outcome: 'complete', requestId: 'req-3' } }, position: 'check' })
 	})
 })

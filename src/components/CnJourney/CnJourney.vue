@@ -61,6 +61,12 @@
 					<NcNoteCard v-if="paymentProblem" type="error" data-testid="cn-journey-payment-problem">
 						{{ paymentProblem }}
 					</NcNoteCard>
+					<CnLeafMountHost
+						v-else-if="paymentMountProvider"
+						:key="currentStep.id"
+						:provider="paymentMountProvider"
+						:mountProps="paymentMountProps"
+						data-testid="cn-journey-payment-mount" />
 					<component
 						:is="paymentRenderer"
 						v-else
@@ -167,10 +173,11 @@
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { createJourneyRunStore } from '../../store/journeyRun.js'
-import { journeyPaymentRenderer } from '../../utils/journeyPaymentRenderers.js'
+import { isJourneyPaymentMountRenderer, journeyPaymentRenderer } from '../../utils/journeyPaymentRenderers.js'
 import { findRepeatingWrite } from '../../utils/journeyRepeatingWrite.js'
 import { CnFormPage } from '../CnFormPage/index.js'
 import { CnJourneyReviewList } from '../CnJourneyReviewList/index.js'
+import { CnLeafMountHost } from '../CnLeafMountHost/index.js'
 import { CnProcessSteps } from '../CnProcessSteps/index.js'
 import { journeyLeaves, journeyPaymentLetsThrough, journeyShapeErrors } from './journeyModel.js'
 import { evaluateJourneyCondition, pickBranchTarget } from './useJourneyBranching.js'
@@ -197,6 +204,8 @@ import { evaluateJourneyCondition, pickBranchTarget } from './useJourneyBranchin
  * filer continue with the request outstanding. Nothing is mounted, so nothing
  * is charged, before the subject is written. The request id and outcome are
  * saved to the run under the step's id, so a resumed run reuses its request.
+ * A provider registered from another app's bundle registers a mount pair; the
+ * step hosts it in an element of its own through CnLeafMountHost.
  *
  * Answers are saved to the run as each step completes (through the run store,
  * the only writer), so a run resumes at the recorded step with its answers in
@@ -212,7 +221,7 @@ import { evaluateJourneyCondition, pickBranchTarget } from './useJourneyBranchin
 export default {
 	name: 'CnJourney',
 
-	components: { CnFormPage, CnJourneyReviewList, CnProcessSteps, NcButton, NcLoadingIcon, NcNoteCard },
+	components: { CnFormPage, CnJourneyReviewList, CnLeafMountHost, CnProcessSteps, NcButton, NcLoadingIcon, NcNoteCard },
 
 	props: {
 		/**
@@ -347,6 +356,39 @@ export default {
 		paymentRenderer() {
 			const step = this.currentStep
 			return step && step.type === 'payment' ? journeyPaymentRenderer(step.provider) : null
+		},
+
+		/**
+		 * A renderer registered as a mount pair (from another bundle), as the
+		 * provider CnLeafMountHost hosts; null for a component renderer.
+		 *
+		 * @spec openspec/changes/journey-payment-step/tasks.md#task-7
+		 * @return {object|null}
+		 */
+		paymentMountProvider() {
+			const renderer = this.paymentRenderer
+			if (!isJourneyPaymentMountRenderer(renderer)) {
+				return null
+			}
+			return { id: `journey-payment-${this.currentStep.provider}`, mount: renderer.mount, unmount: renderer.unmount }
+		},
+
+		/**
+		 * What a mount-pair renderer receives: the component renderer's props,
+		 * with `onOutcome` in place of the `outcome` event.
+		 *
+		 * @spec openspec/changes/journey-payment-step/tasks.md#task-7
+		 * @return {object}
+		 */
+		paymentMountProps() {
+			const step = this.currentStep
+			return {
+				step,
+				subject: this.paymentSubject,
+				runId: this.runStore.state.runId,
+				previous: (step && this.answers[step.id]) || null,
+				onOutcome: (report) => this.onPaymentOutcome(report),
+			}
 		},
 
 		paymentSubject() {
