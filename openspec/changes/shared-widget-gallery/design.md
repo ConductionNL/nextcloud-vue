@@ -36,15 +36,15 @@ Why: launchpad's catalogue mixes registry types, Nextcloud dashboard widgets, ap
 
 ### D2. `widgetCatalogue()` builds cards from the registry
 
-For a host whose catalogue is the registry, `widgetCatalogue({surface, host, include?})` returns cards from the registry entries listed for `surface`. With `host: 'public'`, every entry whose `public` is not `true` gets `unavailable: {reason}` with the library's text "Not available on a public page" (nl "Niet beschikbaar op een openbare pagina") and sorts after the available cards. Portaliq uses it. Launchpad keeps its own card builder and passes the result in.
+For a host whose catalogue is the registry, `widgetCatalogue({surface, host, include?, alsoFrom?})` returns cards from the registry entries listed for `surface`, plus those listed for the surfaces in `alsoFrom`. With `host: 'public'`, every entry whose `public` is not `true`, and every entry from `alsoFrom` only, gets `unavailable: {reason}` with the library's text "Not on a public page" (nl "Niet op een openbare pagina") and sorts after the available cards. Unavailable cards are shown greyed, never hidden: the board `portaliq/PtSiteWidgetGallery` shows Mijn omgeving greyed on a public page. Portaliq uses it. Launchpad keeps its own card builder and passes the result in.
 
 ### D3. The picker emits intent, the host places
 
-- `add` `{card, spot}`: Add widget, a double click, a drop or an Add at… choice. `spot` is `{x, y, w, h, makeRoom}`, or `null` for the host's default spot.
+- `add` `{card, spot}`: Add widget, a double click, a drop or an Add at… choice. `spot` is `{x, y, w, h, makeRoom}`; for Add widget and a double click it is the first free spot.
 - `drag-start` `{card, size}` and `drag-end`.
 - `close`.
 
-The Add at… menu needs the free cells. The picker computes them from `placements` and `columns` (props), with launchpad's `addAtChoices` moved into `src/utils/widgetPlacement.js`. `defaultSpot` (`'first-free'`, the default, or `'bottom'`) sets which choice comes first and where Add widget places. Launchpad keeps `'first-free'`. Portaliq passes `'bottom'`, because portaliq's REQ-SNW-002 explains why its authors need a predictable place.
+The first free spot and the Add at… menu need the free cells. The picker computes them from `placements` and `columns` (props), with launchpad's `addAtChoices` moved into `src/utils/widgetPlacement.js`. Placing is the same for every host, and no prop changes it (REQ-SWG-004): a click selects, Add widget or a double click places at the first free spot, a drag places at the drop. Ruben chose launchpad's behaviour for both apps on 7 Dec 2026.
 
 ### D4. The tray and the outline are separate components
 
@@ -76,9 +76,9 @@ The picker emits `card-form` for a card that carries `opensForm: true`, and show
 - **Bundle size.** The picker pulls `CnDialog` and `NcTextField`. Portaliq loads it only in its editor bundle, never in the visitor bundle.
 - **Miniatures that fetch.** A renderer that ignores `preview` would send requests from the gallery. Mitigation: a registry-wide test mounts every miniature with the network stubbed, as launchpad's REQ-WDG-048 test does.
 
-## Open questions for Ruben
+## Decisions on the open questions (Ruben, 7 Dec 2026)
 
-The full list, numbered across the three changes, is in portaliq's `pages-on-shared-widget-gallery/design.md`. Two of them touch this change:
+The questions are closed. The full list is in portaliq's `pages-on-shared-widget-gallery/design.md`. Two touched this change:
 
-- **Q4.** Should `CnBuildiqEditButton`'s "Add widget…" in every manifest-rendered app also open `CnWidgetPicker` (and then `CnAddWidgetModal` with the chosen type), in this round or in a later change? Recommendation: later, in its own change, so this one stays the move of an existing gallery.
-- **Q5.** Portaliq's palette places a widget on a click. Launchpad's gallery chooses on a click and places with Add widget. The shared picker does it launchpad's way, with portaliq's default spot "bottom". Is that right for portaliq's authors? Recommendation: yes, one behaviour in both apps.
+- **Q4, `CnBuildiqEditButton`'s "Add widget…" for every manifest-rendered app:** a later change of its own. It is out of scope here; the button and its `CnAddWidgetModal` type select stay as they are.
+- **Q5, click behaviour:** launchpad's. A click selects a card; Add widget or a double click places it at the first free spot; a drag places it at the drop. REQ-SWG-004 makes this a requirement for every host, so launchpad and portaliq share it. The `defaultSpot` prop of the first draft is gone.

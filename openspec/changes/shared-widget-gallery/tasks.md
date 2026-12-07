@@ -13,7 +13,7 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 ### Task 1.2: `widgetCatalogue()`
 - **spec_ref**: `.../cn-widget-library/spec.md#requirement-widgetcatalogue-builds-picker-cards-from-the-registry-req-swg-012`
 - **files**: `src/components/CnWidgetGrid/widgetCatalogue.js` (new), barrels, `docs/utils/widget-catalogue.md`, `l10n/en.json`, `l10n/nl.json`
-- [ ] Cards from form-bearing entries for a surface; `include`; `host: 'public'` marks and sorts last
+- [ ] Cards from form-bearing entries for a surface; `include`; `alsoFrom`; `host: 'public'` marks greyed and sorts last, never leaves out
 - [ ] Jest: public host, no form, authenticated host
 
 ### Task 1.3: Preview renders and sample content
@@ -27,7 +27,7 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 ### Task 2.1: `widgetPlacement.js`
 - **spec_ref**: `.../widget-picker/spec.md#requirement-add-at-places-a-card-without-a-mouse-req-swg-008`
 - **files**: `src/utils/widgetPlacement.js` (new, from launchpad `src/utils/addAtChoices.js`), `tests/utils/widgetPlacement.spec.js`
-- [ ] First free spot, bottom, top and the choice order for `defaultSpot`
+- [ ] First free spot, top, bottom and the Add at… order (REQ-SWG-004, REQ-SWG-008)
 - [ ] Jest ported from launchpad's `addAtChoices` tests, plus the `bottom` order
 
 ### Task 2.2: `CnWidgetDropOutline`
@@ -55,7 +55,7 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 ### Task 4.2: The tray and Add at…
 - **spec_ref**: `.../widget-picker/spec.md` REQ-SWG-006, REQ-SWG-008
 - **files**: `src/dialogs/CnWidgetPicker.vue`, `tests/dialogs/CnWidgetPicker.drag.spec.js`
-- [ ] Tray without backdrop, `drag-start` and `drag-end`, Escape; the Add at… menu with `defaultSpot`
+- [ ] Tray without backdrop, `drag-start` and `drag-end`, Escape; the Add at… menu; a click selects, Add widget and a double click place at the first free spot (REQ-SWG-004)
 - [ ] Jest ported from launchpad's `WidgetPickerModal.dragAndAddAt.spec.js`; an element-from-point test that the grid takes the pointer during a drag
 
 ## 5. The public buildiq square

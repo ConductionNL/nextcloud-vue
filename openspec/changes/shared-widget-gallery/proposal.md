@@ -10,7 +10,7 @@ Portaliq also needs the buildiq entry point on its public site. Ruben's rule of 
 
 ## What changes
 
-- **`CnWidgetPicker`** (new, `src/dialogs/`): the Add widget gallery, generalised from launchpad's `WidgetPickerModal`. The host supplies the catalogue as cards. The picker offers kinds with counts, search, click to choose and Add widget to place, drag onto a `CnDashboardGrid`, the Add at… keyboard menu, and marks cards the host says are not available here (a role, or a public surface). It makes no API call and imports no store.
+- **`CnWidgetPicker`** (new, `src/dialogs/`): the Add widget gallery, generalised from launchpad's `WidgetPickerModal`. The host supplies the catalogue as cards. The picker offers kinds with counts, search, a click selects, Add widget or a double click places at the first free spot, a drag onto a `CnDashboardGrid` places at the drop, the Add at… keyboard menu, and shows greyed the cards the host says are not available here (a role, or a public surface). It makes no API call and imports no store.
 - **`CnWidgetDropOutline`** (new): the dashed outline over a `CnDashboardGrid` while a card is dragged or placed by keyboard, generalised from launchpad's `DropOutline`.
 - **`CnWidgetMiniature`** (new): a card's miniature, drawn by the type's own renderer with its sample content, generalised from launchpad's `WidgetMiniature`.
 - **Registry gallery fields**: a registry entry may carry `kind`, `description`, `synonyms`, `defaultSize` and `sampleContent`. A helper, `widgetCatalogue()`, builds picker cards from the registry for a surface and a host, and marks the cards the host may not mount.
@@ -29,6 +29,6 @@ Additive. Every new prop has a default, and no existing export changes. A regist
 
 ## Out of scope
 
-- Moving `CnBuildiqEditButton`'s "Add widget…" onto `CnWidgetPicker` for manifest-rendered apps. See design.md, open question 4.
+- Moving `CnBuildiqEditButton`'s "Add widget…" onto `CnWidgetPicker` for manifest-rendered apps. Ruben decided on 7 Dec 2026 that this is a later change of its own (Q4).
 - Launchpad's edit mode, presence, lock and draft, and its storage. They stay in launchpad.
 - The board. The spec follows the Fable board once it is drawn.

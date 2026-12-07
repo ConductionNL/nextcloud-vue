@@ -26,13 +26,18 @@
 
 ### Requirement: `widgetCatalogue()` builds picker cards from the registry (REQ-SWG-012)
 
-The library SHALL export `widgetCatalogue({surface, host, include})`. It SHALL return one `CnWidgetPicker` card per registry entry that has a `form`, is listed for `surface` and, when `include` is given, whose type is in `include`. A card SHALL carry the entry's type, `displayName` as title, `description` as line, `kind`, `icon`, `synonyms`, `defaultSize` as size, and the type as its miniature. With `host: 'public'`, every entry whose `public` is not `true` SHALL get `unavailable` with the reason "Not available on a public page" (nl "Niet beschikbaar op een openbare pagina"), and those cards SHALL come after every available card.
+The library SHALL export `widgetCatalogue({surface, host, include, alsoFrom})`. It SHALL return one `CnWidgetPicker` card per registry entry that has a `form`, is listed for `surface` or for one of the surfaces in `alsoFrom` and, when `include` is given, whose type is in `include`. A card SHALL carry the entry's type, `displayName` as title, `description` as line, `kind`, `icon`, `synonyms`, `defaultSize` as size, and the type as its miniature. An entry listed only for a surface in `alsoFrom` SHALL get `unavailable`. With `host: 'public'`, every entry whose `public` is not `true` SHALL get `unavailable` too. The reason SHALL be "Not on a public page" (nl "Niet op een openbare pagina") when `host` is `public`, and "Not available here" (nl "Hier niet beschikbaar") otherwise. Unavailable cards SHALL be returned, never left out, and SHALL come after every available card.
 
 #### Scenario: A public host marks what it cannot mount
 - **GIVEN** the registry holds `markdown` with `public: true` and `calendar` with `public: false`, both with a form
 - **WHEN** `widgetCatalogue({surface: 'portal-page', host: 'public'})` is called and both are listed for that surface
 - **THEN** the `markdown` card is available and comes first
-- **AND** the `calendar` card is unavailable with the reason "Not available on a public page"
+- **AND** the `calendar` card is unavailable with the reason "Not on a public page"
+
+#### Scenario: A widget of another surface is shown greyed
+- **GIVEN** `mijnSteps` listed for `portal-mijn` only, with `public: true` and a form
+- **WHEN** `widgetCatalogue({surface: 'portal-page', host: 'public', alsoFrom: ['portal-mijn']})` is called
+- **THEN** the `mijnSteps` card is returned, unavailable with the reason "Not on a public page"
 
 #### Scenario: A type without a form is not offered
 - **GIVEN** a renderer-only entry without a `form`

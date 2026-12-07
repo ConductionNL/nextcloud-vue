@@ -18,7 +18,7 @@ The library SHALL provide `CnWidgetPicker` under `src/dialogs/`. It SHALL take i
 #### Scenario: Placing is the host's work
 - **GIVEN** the picker is open with a chosen card
 - **WHEN** the user chooses Add widget
-- **THEN** the picker emits `add` with that card and `spot: null`
+- **THEN** the picker emits `add` with that card and the first free spot
 - **AND** the host's `placements` prop is unchanged until the host changes it
 
 ### Requirement: The picker draws the gallery as LpChooseWidget draws it (REQ-SWG-002)
@@ -57,24 +57,35 @@ The kind column SHALL list "All" first and then every kind the host passes, each
 - **WHEN** the user types "zzz"
 - **THEN** the picker says "No widgets found" and shows no section heading
 
-### Requirement: A card is chosen by a click and placed with Add widget (REQ-SWG-004)
+### Requirement: A click selects, Add widget places at the first free spot, a drag places at the drop (REQ-SWG-004)
 
-A click on an available card SHALL choose it and mark it chosen (`aria-pressed="true"` and a check). Add widget, or a double click on the card, SHALL emit `add` with the card and `spot: null`, meaning the host's default spot. The `defaultSpot` prop (`first-free` by default, or `bottom`) SHALL name the default spot. The picker SHALL stay open after `add`, so the user can place a second card.
+Every host SHALL place cards the same way; this is launchpad's behaviour, decided for launchpad and portaliq alike (Ruben, 7 Dec 2026). A click on an available card SHALL only select it and mark it selected (`aria-pressed="true"` and a check); it SHALL NOT place it. Add widget (nl "Widget toevoegen"), or a double click on a card, SHALL place the selected card at the first free spot: the picker SHALL emit `add` with the card and the first spot, scanning rows from the top and columns from the left, where the card fits at its size without covering another widget. A drag SHALL place the card where it is dropped (REQ-SWG-006, REQ-SWG-007). The picker SHALL stay open after a click or a double click, so the user can place a second card. A host SHALL NOT change where these three gestures place a card.
 
-#### Scenario: Click then Add widget
+#### Scenario: A click only selects
 - **GIVEN** the picker is open
-- **WHEN** the user clicks the Calendar card and chooses Add widget
-- **THEN** the picker emits `add` with the Calendar card and `spot: null`
+- **WHEN** the user clicks the Calendar card
+- **THEN** the Calendar card is marked selected and Add widget is enabled
+- **AND** no `add` is emitted
+
+#### Scenario: Add widget places at the first free spot
+- **GIVEN** a 12-column grid whose first free spot for 4 by 3 cells is column 7, row 3, and the Calendar card selected
+- **WHEN** the user chooses Add widget
+- **THEN** the picker emits `add` with the Calendar card and `{x: 6, y: 2, w: 4, h: 3, makeRoom: false}`
 - **AND** the picker is still open
 
-#### Scenario: Double click places at once
-- **GIVEN** the picker is open
-- **WHEN** the user double-clicks the Notes card
-- **THEN** the picker emits `add` with the Notes card
+#### Scenario: A double click places at once
+- **GIVEN** the same grid
+- **WHEN** the user double-clicks the Notes card, 4 by 3
+- **THEN** the picker emits `add` with the Notes card at column 7, row 3
+
+#### Scenario: A drag places at the drop
+- **GIVEN** the same grid with column 1, row 6 free for 4 by 3 cells
+- **WHEN** the user drags the Calendar card there and drops it
+- **THEN** the drop outline emits `drop` with `{x: 0, y: 5, w: 4, h: 3, makeRoom: false}` and the host places the card there, not at the first free spot
 
 ### Requirement: A card not available here is marked and cannot be placed (REQ-SWG-005)
 
-A card with `unavailable: {reason}` SHALL be drawn grey with its reason under its line, SHALL carry `aria-disabled="true"` and SHALL NOT be chosen, dragged, placed or offered in the Add at… menu. A card with `badge` SHALL show that badge. The host decides the reason: launchpad passes "Not allowed for your role", and a public host passes "Not available on a public page" (REQ-SWG-012).
+A card with `unavailable: {reason}` SHALL be drawn grey with its reason under its line, SHALL carry `aria-disabled="true"` and SHALL NOT be chosen, dragged, placed or offered in the Add at… menu. A card with `badge` SHALL show that badge. The host decides the reason: launchpad passes "Not allowed for your role", and a public host passes "Not on a public page" (REQ-SWG-012). An unavailable card SHALL be shown, never hidden.
 
 #### Scenario: A widget the role may not add
 - **GIVEN** a card Embedded page with `unavailable: {reason: 'Not allowed for your role'}`
@@ -82,9 +93,9 @@ A card with `unavailable: {reason}` SHALL be drawn grey with its reason under it
 - **THEN** it reads "Not allowed for your role", is not chosen and no `add` or `drag-start` is emitted
 
 #### Scenario: A widget a public page cannot mount
-- **GIVEN** a card Calendar marked unavailable with the reason "Niet beschikbaar op een openbare pagina"
+- **GIVEN** a card Calendar marked unavailable with the reason "Niet op een openbare pagina"
 - **WHEN** the picker renders in Dutch
-- **THEN** the card is grey and shows that reason
+- **THEN** the card is shown, grey, with that reason; it is not hidden
 
 ### Requirement: Dragging a card makes the window give way to the grid (REQ-SWG-006)
 
@@ -125,18 +136,18 @@ The library SHALL provide `CnWidgetDropOutline`, which a host mounts beside its 
 
 ### Requirement: Add at… places a card without a mouse (REQ-SWG-008)
 
-Enter on a focused card, or Add at… in the tray, SHALL open a WAI-ARIA menu "Add <widget> at" (nl "<widget> toevoegen op") with, in this order: the host's default spot first, then the other of "First free spot: column <c>, row <r>" and "Bottom, after <last widget>", then "Top, the dashboard shifts down" and "Choose column and row…". The computed spots SHALL be in the item labels. Choosing a spot SHALL emit `add` with that spot. "Choose column and row…" SHALL emit `drag-start` with `keyboard: true` so the host activates the outline, which then moves with the arrow keys, places with Enter and returns to the card with Escape. The spots SHALL be computed by `src/utils/widgetPlacement.js` from `placements` and `columns`.
+Enter on a focused card, or Add at… in the tray, SHALL open a WAI-ARIA menu "Add <widget> at" (nl "<widget> toevoegen op") with, in this order: "First free spot: column <c>, row <r>" (nl "Eerste vrije plek: kolom <c>, rij <r>"), "Top, the dashboard shifts down", "Bottom, after <last widget>" and "Choose column and row…". The computed spots SHALL be in the item labels. Choosing a spot SHALL emit `add` with that spot. "Choose column and row…" SHALL emit `drag-start` with `keyboard: true` so the host activates the outline, which then moves with the arrow keys, places with Enter and returns to the card with Escape. The spots SHALL be computed by `src/utils/widgetPlacement.js` from `placements` and `columns`.
 
 #### Scenario: First free spot by keyboard
-- **GIVEN** `defaultSpot: 'first-free'`, and the first free spot for 4 by 3 is column 7, row 3
+- **GIVEN** the first free spot for 4 by 3 is column 7, row 3
 - **WHEN** the user tabs to the Calendar card and presses Enter
 - **THEN** the menu "Add Calendar at" opens with "First free spot: column 7, row 3" first
 - **AND** choosing it emits `add` with `{x: 6, y: 2, w: 4, h: 3, makeRoom: false}`
 
-#### Scenario: A host that places at the bottom
-- **GIVEN** `defaultSpot: 'bottom'` and a page whose last widget, "Welkom", ends at row 4
+#### Scenario: The bottom names the last widget
+- **GIVEN** a page whose last widget, "Welkom", ends at row 4
 - **WHEN** the user presses Enter on the Kop card
-- **THEN** the first item reads "Bottom, after Welkom"
+- **THEN** the third item reads "Bottom, after Welkom"
 
 ### Requirement: A card's miniature is the widget, scaled down (REQ-SWG-009)
 
