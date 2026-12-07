@@ -79,6 +79,49 @@ describe('the flows source reads its run figures from the summary', () => {
 		expect(calls[0][1].params).toEqual({ flowIds: 'f1,f2,f3', since: startOfWeek() })
 	})
 
+	it('asks the list to carry the summary since Monday', async () => {
+		const source = indexSources.flows()
+		await source.load({ app: 'pipelinq' })
+
+		const list = mockGet.mock.calls.find(([url]) => url.endsWith('/api/flows'))
+		expect(list[1].params).toEqual({ app: 'pipelinq', runSummarySince: startOfWeek() })
+	})
+
+	it('🔴 skips the chained summary read when the list carried it', async () => {
+		mockGet.mockImplementation((url) => (url.endsWith('/api/flows')
+			? Promise.resolve({ data: { results: FLOWS, runSummary: SUMMARY, runSummarySince: '2026-10-12T00:00:00+00:00' } })
+			: answer(url)))
+		const source = indexSources.flows()
+		await source.load({ app: 'pipelinq' })
+		await flushPromises()
+
+		expect(mockGet.mock.calls.filter(([url]) => url.includes('/api/flow-runs/summary'))).toHaveLength(0)
+		expect(source.rows().map((row) => row.runsThisWeek)).toEqual([31, 7, 0])
+		expect(source.store.runSummaryCarriedSince).toBe(startOfWeek())
+	})
+
+	it('reads the summary when an older OpenRegister answers the plain list', async () => {
+		const source = indexSources.flows()
+		await source.load({ app: 'pipelinq' })
+
+		expect(source.store.runSummaryCarriedSince).toBe(null)
+		expect(mockGet.mock.calls.filter(([url]) => url.includes('/api/flow-runs/summary'))).toHaveLength(1)
+	})
+
+	it('the runs page skips the summary read when the list carried it, and asks per flow otherwise', async () => {
+		mockGet.mockImplementation((url) => (url.endsWith('/api/flows')
+			? Promise.resolve({ data: { results: FLOWS, runSummary: SUMMARY } })
+			: answer(url)))
+		await indexSources.flowRuns().load({ app: 'pipelinq' })
+		expect(mockGet.mock.calls.filter(([url]) => url.includes('/api/flow-runs/summary'))).toHaveLength(0)
+
+		mockGet.mockClear()
+		await indexSources.flowRuns({ flowId: 'f2' }).load({ app: 'pipelinq', flowId: 'f2' })
+		const list = mockGet.mock.calls.find(([url]) => url.endsWith('/api/flows'))
+		expect(list[1].params).toEqual({ app: 'pipelinq' })
+		expect(mockGet.mock.calls.filter(([url]) => url.includes('/api/flow-runs/summary'))).toHaveLength(1)
+	})
+
 	it('reads a last run that reached its End step as succeeded and healthy', async () => {
 		const source = indexSources.flows()
 		await source.load({ app: 'pipelinq' })
