@@ -1,0 +1,595 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 Conduction B.V.
+  - SPDX-License-Identifier: EUPL-1.2
+-->
+
+<template>
+	<div class="cn-page-editor" :class="{ 'cn-page-editor--editing': editing }" data-testid="cn-page-editor">
+		<!-- Board LpEdit: the edit bar with the draft pill, the columns, Add
+		     widget, page settings, undo and redo, Cancel and Save. -->
+		<div
+			v-if="editing"
+			class="cn-page-editor__bar"
+			role="toolbar"
+			:aria-label="t('nextcloud-vue', 'Edit page')"
+			data-testid="cn-page-editor-bar">
+			<span
+				v-if="changes > 0"
+				class="cn-page-editor__pill"
+				role="status"
+				data-testid="cn-page-editor-pill">
+				{{ n('nextcloud-vue', '{count} change not yet saved', '{count} changes not yet saved', changes, { count: changes }) }}
+			</span>
+			<div
+				v-if="columnChoices.length > 1"
+				class="cn-page-editor__columns"
+				role="group"
+				:aria-label="t('nextcloud-vue', 'Columns')">
+				<NcButton
+					v-for="choice in columnChoices"
+					:key="choice"
+					:variant="draftColumns === choice ? 'primary' : 'tertiary'"
+					:aria-pressed="draftColumns === choice ? 'true' : 'false'"
+					:data-testid="`cn-page-editor-columns-${choice}`"
+					@click="setColumns(choice)">
+					{{ choice }}
+				</NcButton>
+			</div>
+			<NcButton data-testid="cn-page-editor-add" @click="pickerOpen = true">
+				{{ t('nextcloud-vue', 'Add widget') }}
+			</NcButton>
+			<NcButton v-if="showSettings" data-testid="cn-page-editor-settings" @click="$emit('settings')">
+				{{ settingsLabel || t('nextcloud-vue', 'Page settings') }}
+			</NcButton>
+			<NcButton
+				variant="tertiary"
+				:disabled="past.length === 0"
+				:aria-label="t('nextcloud-vue', 'Undo')"
+				data-testid="cn-page-editor-undo"
+				@click="undo">
+				{{ t('nextcloud-vue', 'Undo') }}
+			</NcButton>
+			<NcButton
+				variant="tertiary"
+				:disabled="future.length === 0"
+				:aria-label="t('nextcloud-vue', 'Redo')"
+				data-testid="cn-page-editor-redo"
+				@click="redo">
+				{{ t('nextcloud-vue', 'Redo') }}
+			</NcButton>
+			<span class="cn-page-editor__spacer" />
+			<NcButton data-testid="cn-page-editor-cancel" @click="requestLeave">
+				{{ t('nextcloud-vue', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="saving"
+				data-testid="cn-page-editor-save"
+				@click="save">
+				{{ t('nextcloud-vue', 'Save') }}
+			</NcButton>
+		</div>
+
+		<CnDashboardGrid
+			ref="grid"
+			:layout="shownWidgets"
+			:editable="editing"
+			:columns="editing ? draftColumns : pageColumns"
+			:cellHeight="cellHeight"
+			@layoutChange="onLayoutChange">
+			<template #widget="{ item }">
+				<div class="cn-page-editor__cell" :data-testid="`cn-page-editor-widget-${item.id}`">
+					<NcActions
+						v-if="editing"
+						class="cn-page-editor__menu"
+						:ariaLabel="t('nextcloud-vue', 'Actions for {widget}', { widget: widgetName(item) })"
+						:data-testid="`cn-page-editor-menu-${item.id}`">
+						<NcActionButton :data-testid="`cn-page-editor-configure-${item.id}`" @click="configure(item)">
+							{{ t('nextcloud-vue', 'Configure') }}
+						</NcActionButton>
+						<NcActionButton :data-testid="`cn-page-editor-duplicate-${item.id}`" @click="duplicate(item)">
+							{{ t('nextcloud-vue', 'Duplicate') }}
+						</NcActionButton>
+						<NcActionButton :data-testid="`cn-page-editor-remove-${item.id}`" @click="askRemove(item)">
+							{{ t('nextcloud-vue', 'Remove') }}
+						</NcActionButton>
+					</NcActions>
+					<!-- @slot widget The widget's content. -->
+					<!-- @binding {object} item The cnPage widget `{ id, type, gridX, gridY, gridWidth, gridHeight, content, ... }`. -->
+					<!-- @binding {boolean} editing Whether the page is in edit mode. -->
+					<slot name="widget" :item="item" :editing="editing" />
+				</div>
+			</template>
+		</CnDashboardGrid>
+
+		<CnWidgetPicker
+			ref="picker"
+			:open="pickerOpen"
+			:kicker="pageName"
+			:catalogue="pickerCards"
+			:kinds="kinds"
+			:sections="sections"
+			:placements="draft"
+			:columns="draftColumns"
+			@add="addWidget"
+			@dragStart="dragging = $event"
+			@dragEnd="dragging = null"
+			@close="pickerOpen = false" />
+
+		<CnWidgetDropOutline
+			:active="dragging !== null"
+			:title="dragging ? dragging.card.title : ''"
+			:size="dragging ? dragging.size : undefined"
+			:columns="draftColumns"
+			:placements="draft"
+			:gridElement="gridElement"
+			:rowHeight="cellHeight"
+			:keyboard="dragging ? dragging.keyboard : false"
+			:start="dragging ? dragging.start : null"
+			@drop="onOutlineDrop"
+			@cancel="endDrag" />
+
+		<CnWidgetSettingsModal
+			v-if="configuring"
+			:open="true"
+			:widget="configuring"
+			:pageName="pageName"
+			@save="onConfigured"
+			@delete="askRemove(configuringOriginal); configuring = null"
+			@close="configuring = null" />
+
+		<CnRemoveWidgetDialog
+			:open="removing !== null"
+			:widgetName="removing ? widgetName(removing) : ''"
+			:pageName="pageName"
+			@confirm="remove"
+			@close="removing = null" />
+
+		<CnPageLeaveDialog
+			:open="leaving"
+			:pageName="pageName"
+			:changes="changes"
+			@choose="onLeaveChoice" />
+	</div>
+</template>
+
+<script>
+import { n, translate as t } from '@nextcloud/l10n'
+import { NcActionButton, NcActions, NcButton } from '@nextcloud/vue'
+import CnPageLeaveDialog from '../../dialogs/CnPageLeaveDialog.vue'
+import CnRemoveWidgetDialog from '../../dialogs/CnRemoveWidgetDialog.vue'
+import CnWidgetPicker from '../../dialogs/CnWidgetPicker.vue'
+import CnWidgetSettingsModal from '../../dialogs/CnWidgetSettingsModal.vue'
+import CnDashboardGrid from '../CnDashboardGrid/CnDashboardGrid.vue'
+import CnWidgetDropOutline from '../CnWidgetDropOutline/CnWidgetDropOutline.vue'
+import { CN_PAGE_COLUMNS, CN_PAGE_VERSION } from '../../utils/cnPage.js'
+import { pushedBy, shiftedDownBy } from '../../utils/widgetPlacement.js'
+import { getDefaultContent } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
+import { widgetCatalogue } from '../CnWidgetGrid/widgetCatalogue.js'
+
+/**
+ * @param {object|Array} value Plain JSON data.
+ * @return {object|Array} A deep copy.
+ */
+function copy(value) {
+	return JSON.parse(JSON.stringify(value))
+}
+
+/**
+ * CnPageEditor — the one page editor of every Conduction widget builder
+ * (launchpad dashboards, buildiq app pages, portaliq site pages; hydra
+ * change shared-page-editor-kit, board LpEdit). It shows a `cnPage` v1 on
+ * `CnDashboardGrid` and, in edit mode, the edit bar: the draft pill with the
+ * number of unsaved changes, the columns, Add widget (`CnWidgetPicker`, with `CnWidgetDropOutline` for a drag),
+ * page settings, undo and redo, Cancel and Save. Each widget gets a menu with
+ * Configure (`CnWidgetSettingsModal`), Duplicate and Remove
+ * (`CnRemoveWidgetDialog`). Leaving with changes asks Save changes?
+ * (`CnPageLeaveDialog`).
+ *
+ * Changes stay a draft until Save. The editor stores nothing: it emits `save`
+ * with the new page and the host persists it (convert with `fromCnPage` when
+ * the app stores another format). The host renders each widget's content in
+ * the `#widget` slot and supplies the catalog; nothing else is app code.
+ *
+ * ```vue
+ * <CnPageEditor
+ *   v-model:editing="editing"
+ *   :page="page"
+ *   :page-name="dashboard.name"
+ *   :catalogue="ncDashboardCards"
+ *   @save="persist">
+ *   <template #widget="{ item }">
+ *     <CnWidgetRenderer :widget="item" />
+ *   </template>
+ * </CnPageEditor>
+ * ```
+ *
+ * @spec openspec/changes/shared-page-editor-kit (hydra): one page editor
+ */
+export default {
+	name: 'CnPageEditor',
+
+	components: {
+		CnDashboardGrid,
+		CnPageLeaveDialog,
+		CnRemoveWidgetDialog,
+		CnWidgetDropOutline,
+		CnWidgetPicker,
+		CnWidgetSettingsModal,
+		NcActionButton,
+		NcActions,
+		NcButton,
+	},
+
+	props: {
+		/**
+		 * The page as `cnPage` v1: `{ version, columns, widgets }`. Read with `toCnPage` from an app's own format.
+		 *
+		 * @type {{version: number, columns: number, widgets: Array<object>}}
+		 */
+		page: { type: Object, required: true },
+		/** Whether the page is in edit mode (`v-model:editing`). */
+		editing: { type: Boolean, default: false },
+		/** The page's name, shown above the windows' titles. */
+		pageName: { type: String, default: '' },
+		/** The column counts the edit bar offers; one entry or none hides the choice. */
+		columnChoices: { type: Array, default: () => [6, 8, 12] },
+		/** The grid's row height in pixels. */
+		cellHeight: { type: Number, default: 80 },
+		/**
+		 * The app's own `CnWidgetPicker` cards, after the registry's (see `widgetCatalogue`).
+		 *
+		 * @type {Array<object>}
+		 */
+		catalogue: { type: Array, default: () => [] },
+		/** Include the registry's widget types in the picker. */
+		includeRegistry: { type: Boolean, default: true },
+		/** The page's surface, as the registry's `surfaces` names it. */
+		surface: { type: String, default: 'app-dashboard' },
+		/** `public` for an anonymous host: the picker greys the widgets it may not mount. */
+		host: { type: String, default: '' },
+		/**
+		 * The kinds of the add-widget window (see `CnWidgetPicker`).
+		 *
+		 * @type {Array<object>}
+		 */
+		kinds: { type: Array, default: null },
+		/**
+		 * The headings of the add-widget window (see `CnWidgetPicker`).
+		 *
+		 * @type {Array<object>}
+		 */
+		sections: { type: Array, default: null },
+		/** Show the page settings button; it emits `settings`. */
+		showSettings: { type: Boolean, default: false },
+		/** The page settings button's label; defaults to "Page settings". */
+		settingsLabel: { type: String, default: '' },
+		/** Whether the host is saving; Save is disabled meanwhile. */
+		saving: { type: Boolean, default: false },
+		/**
+		 * Turns a chosen picker card into a new widget's `content`. Default: the registry type's `defaultContent`.
+		 *
+		 * @type {(card: object) => object}
+		 */
+		contentFor: { type: Function, default: null },
+	},
+
+	emits: ['save', 'update:editing', 'settings', 'change'],
+
+	data() {
+		return {
+			draft: [],
+			draftColumns: CN_PAGE_COLUMNS,
+			past: [],
+			future: [],
+			pickerOpen: false,
+			dragging: null,
+			configuring: null,
+			configuringOriginal: null,
+			removing: null,
+			leaving: false,
+		}
+	},
+
+	computed: {
+		pickerCards() {
+			const registry = this.includeRegistry ? widgetCatalogue({ surface: this.surface, host: this.host }) : []
+			const own = Array.isArray(this.catalogue) ? this.catalogue : []
+			const ownTypes = new Set(own.map((card) => card && card.type))
+			return [...registry.filter((card) => !ownTypes.has(card.type)), ...own]
+		},
+
+		pageColumns() {
+			return Number(this.page?.columns) > 0 ? Number(this.page.columns) : CN_PAGE_COLUMNS
+		},
+
+		shownWidgets() {
+			return this.editing ? this.draft : (Array.isArray(this.page?.widgets) ? this.page.widgets : [])
+		},
+
+		changes() {
+			return this.past.length
+		},
+	},
+
+	watch: {
+		editing: {
+			immediate: true,
+			handler(now) {
+				if (now) {
+					this.startDraft()
+				}
+			},
+		},
+	},
+
+	methods: {
+		t,
+		n,
+		startDraft() {
+			this.draft = copy(Array.isArray(this.page?.widgets) ? this.page.widgets : [])
+			this.draftColumns = this.pageColumns
+			this.past = []
+			this.future = []
+		},
+
+		snapshot() {
+			return { widgets: copy(this.draft), columns: this.draftColumns }
+		},
+
+		/**
+		 * Apply a change to the draft and remember the state before it.
+		 *
+		 * @param {() => void} change Mutates `this.draft` / `this.draftColumns`.
+		 */
+		record(change) {
+			this.past.push(this.snapshot())
+			this.future = []
+			change()
+			/**
+			 * @event change The draft changed: the page as it would be saved.
+			 * @type {object}
+			 */
+			this.$emit('change', this.currentPage())
+		},
+
+		restore(state) {
+			this.draft = state.widgets
+			this.draftColumns = state.columns
+		},
+
+		undo() {
+			if (this.past.length === 0) {
+				return
+			}
+			this.future.push(this.snapshot())
+			this.restore(this.past.pop())
+		},
+
+		redo() {
+			if (this.future.length === 0) {
+				return
+			}
+			this.past.push(this.snapshot())
+			this.restore(this.future.pop())
+		},
+
+		currentPage() {
+			return { ...copy(this.page || {}), version: CN_PAGE_VERSION, columns: this.draftColumns, widgets: copy(this.draft) }
+		},
+
+		widgetName(item) {
+			return String(item?.customTitle || item?.title || item?.content?.title || item?.type || '')
+		},
+
+		setColumns(columns) {
+			if (columns === this.draftColumns) {
+				return
+			}
+			this.record(() => {
+				this.draftColumns = columns
+				for (const widget of this.draft) {
+					widget.gridWidth = Math.min(Number(widget.gridWidth) || 1, columns)
+					widget.gridX = Math.min(Number(widget.gridX) || 0, columns - widget.gridWidth)
+				}
+			})
+		},
+
+		onLayoutChange(layout) {
+			if (!this.editing || !Array.isArray(layout)) {
+				return
+			}
+			const byId = new Map(layout.map((item) => [String(item.id), item]))
+			const moved = this.draft.some((widget) => {
+				const item = byId.get(String(widget.id))
+				return item && ['gridX', 'gridY', 'gridWidth', 'gridHeight'].some((key) => Number(item[key]) !== Number(widget[key]))
+			})
+			if (!moved) {
+				return
+			}
+			this.record(() => {
+				for (const widget of this.draft) {
+					const item = byId.get(String(widget.id))
+					if (item) {
+						for (const key of ['gridX', 'gridY', 'gridWidth', 'gridHeight']) {
+							widget[key] = Number(item[key])
+						}
+					}
+				}
+			})
+		},
+
+		newId() {
+			const taken = new Set(this.draft.map((widget) => String(widget.id)))
+			let index = this.draft.length + 1
+			while (taken.has(`widget-${index}`)) {
+				index++
+			}
+			return `widget-${index}`
+		},
+
+		lowestEdge() {
+			return this.draft.reduce((max, widget) => Math.max(max, (Number(widget.gridY) || 0) + (Number(widget.gridHeight) || 0)), 0)
+		},
+
+		// The picker or the outline names the spot; the draft makes room where asked.
+		addWidget({ card, spot }) {
+			const width = Math.min(spot.w || 4, this.draftColumns)
+			const content = this.contentFor ? this.contentFor(card) : getDefaultContent(card.type)
+			const widget = {
+				id: this.newId(),
+				type: card.type,
+				gridX: Math.min(Math.max(0, spot.x || 0), this.draftColumns - width),
+				gridY: Math.max(0, spot.y || 0),
+				gridWidth: width,
+				gridHeight: spot.h || 3,
+				content: content && typeof content === 'object' ? content : {},
+			}
+			const moves = spot.makeRoom === 'all' ? shiftedDownBy({ h: widget.gridHeight }, this.draft) : (spot.makeRoom ? pushedBy({ x: widget.gridX, y: widget.gridY, w: width, h: widget.gridHeight }, this.draft) : [])
+			this.record(() => {
+				for (const move of moves) {
+					const other = this.draft.find((item) => String(item.id) === String(move.id))
+					if (other) {
+						other.gridY = move.gridY
+					}
+				}
+				this.draft.push(widget)
+			})
+		},
+
+		gridElement() {
+			const grid = this.$refs.grid
+			return grid ? (grid.$el || grid) : null
+		},
+
+		onOutlineDrop(spot) {
+			const card = this.dragging && this.dragging.card
+			this.endDrag()
+			if (card) {
+				this.addWidget({ card, spot })
+			}
+		},
+
+		endDrag() {
+			this.dragging = null
+			if (this.$refs.picker && typeof this.$refs.picker.endDrag === 'function') {
+				this.$refs.picker.endDrag()
+			}
+		},
+
+		configure(item) {
+			this.configuringOriginal = item
+			this.configuring = copy(item)
+		},
+
+		onConfigured(updated) {
+			const id = String(this.configuringOriginal?.id)
+			this.configuring = null
+			this.record(() => {
+				const index = this.draft.findIndex((widget) => String(widget.id) === id)
+				if (index >= 0) {
+					this.draft.splice(index, 1, copy(updated))
+				}
+			})
+		},
+
+		duplicate(item) {
+			const twin = { ...copy(item), id: this.newId(), gridY: this.lowestEdge() }
+			this.record(() => {
+				this.draft.push(twin)
+			})
+		},
+
+		askRemove(item) {
+			this.removing = item
+		},
+
+		remove() {
+			const id = String(this.removing?.id)
+			this.removing = null
+			this.record(() => {
+				this.draft = this.draft.filter((widget) => String(widget.id) !== id)
+			})
+		},
+
+		save() {
+			/**
+			 * @event save Save: the page as `cnPage` v1. The host stores it and ends edit mode.
+			 * @type {{version: number, columns: number, widgets: Array<object>}}
+			 */
+			this.$emit('save', this.currentPage())
+		},
+
+		requestLeave() {
+			if (this.changes > 0) {
+				this.leaving = true
+				return
+			}
+			this.stopEditing()
+		},
+
+		onLeaveChoice(choice) {
+			this.leaving = false
+			if (choice === 'save') {
+				this.save()
+			} else if (choice === 'discard') {
+				this.startDraft()
+				this.stopEditing()
+			}
+		},
+
+		stopEditing() {
+			/**
+			 * @event update:editing Edit mode ends (Cancel without changes, or Do not save).
+			 * @type {boolean}
+			 */
+			this.$emit('update:editing', false)
+		},
+	},
+}
+</script>
+
+<style scoped>
+.cn-page-editor__bar {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	margin-bottom: 12px;
+	padding: 8px 12px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large, 12px);
+	background: var(--color-main-background);
+}
+
+.cn-page-editor__pill {
+	padding: 2px 10px;
+	border-radius: var(--border-radius-pill, 999px);
+	background: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+}
+
+.cn-page-editor__columns {
+	display: inline-flex;
+	gap: 2px;
+}
+
+.cn-page-editor__spacer {
+	flex: 1;
+}
+
+.cn-page-editor__cell {
+	position: relative;
+	height: 100%;
+}
+
+.cn-page-editor__menu {
+	position: absolute;
+	top: 4px;
+	inset-inline-end: 4px;
+	z-index: 1;
+}
+</style>

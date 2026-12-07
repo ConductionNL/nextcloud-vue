@@ -7,23 +7,59 @@
 	<CnDialog
 		v-if="show"
 		size="normal"
-		:name="t('nextcloud-vue', 'Customize widget')"
+		:name="title || t('nextcloud-vue', 'Customize widget')"
+		:kicker="kicker"
 		@closing="onCancel">
+		<!-- Tabbed (CnWidgetSettingsModal, hydra shared-page-editor-kit): the
+		     type's own form on Content, the chrome on Appearance. -->
+		<template v-if="showTabs" #tabs>
+			<div class="cn-widget-style-editor__tabs" role="tablist" :aria-label="t('nextcloud-vue', 'Widget settings')">
+				<button
+					v-for="tab in tabs"
+					:id="`cn-widget-style-tab-${tab.id}`"
+					:key="tab.id"
+					type="button"
+					role="tab"
+					class="cn-widget-style-editor__tab"
+					:class="{ 'cn-widget-style-editor__tab--active': activeTab === tab.id }"
+					:aria-selected="activeTab === tab.id ? 'true' : 'false'"
+					:tabindex="activeTab === tab.id ? 0 : -1"
+					:data-testid="`cn-widget-settings-tab-${tab.id}`"
+					@click="activeTab = tab.id">
+					{{ tab.label }}
+				</button>
+			</div>
+		</template>
 		<!-- NcDialog supplies the dialog role, the aria-modal/labelledby wiring and
 		     the heading (via `name`); the div survives only to carry the test hook
 		     and the layout class. -->
 		<div class="cn-widget-style-editor" data-testid="cn-widget-style-editor">
+			<!-- The language the text fields edit, only when the page has more
+			     than one language (as on CnAddWidgetModal). -->
+			<CnLanguageSwitch
+				v-if="showLanguageSwitch"
+				v-model="activeLanguage"
+				:options="languageOptions"
+				:primary="languageState.primary"
+				:help="languageSwitchHelp"
+				testIdPrefix="cn-widget-style" />
 			<!-- Typed-widget content config (e.g. a `stat` KPI's data source,
 			     label, icon, colours, format) supplied by the type's registered
 			     sub-form. Supersedes the generic chrome *icon* below — the type
 			     form owns the icon that renders inside the tile — but not the
 			     chrome title, which stays editable for every type. -->
-			<div v-if="hasTypeForm" class="cn-widget-style-editor__section">
+			<div
+				v-if="hasTypeForm"
+				v-show="!showTabs || activeTab === 'content'"
+				class="cn-widget-style-editor__section"
+				data-testid="cn-widget-settings-content">
 				<component
 					:is="typeFormComponent"
 					ref="typeForm"
 					:key="(widget.widgetId || widget.id || 'w') + '-' + show"
 					:editingWidget="widget"
+					:fileUploadFn="fileUploadFn"
+					:calendarsFetcher="calendarsFetcher"
 					@update:content="draftContent = $event" />
 				<ul v-if="contentErrors.length" class="cn-widget-style-editor__errors">
 					<li v-for="(err, i) in contentErrors" :key="i">
@@ -32,178 +68,187 @@
 				</ul>
 			</div>
 
-			<!-- Title section: toggle + override text. Rendered for every widget
+			<div v-show="!showTabs || activeTab === 'appearance'" data-testid="cn-widget-settings-appearance">
+				<!-- Title section: toggle + override text. Rendered for every widget
 			     type — card widgets (stat / gauge / delta) default the toggle off,
 			     since the tile's own label is its headline, but a title is still
 			     settable when a card genuinely wants chrome. -->
-			<div class="cn-widget-style-editor__section">
-				<h3 class="cn-widget-style-editor__section-title">
-					{{ t('nextcloud-vue', 'Title') }}
-				</h3>
+				<div class="cn-widget-style-editor__section">
+					<h3 class="cn-widget-style-editor__section-title">
+						{{ t('nextcloud-vue', 'Title') }}
+					</h3>
 
-				<NcCheckboxRadioSwitch
-					:modelValue="draft.showTitle"
-					data-testid="cn-widget-style-show-title"
-					@update:modelValue="draft.showTitle = $event">
-					{{ t('nextcloud-vue', 'Show title') }}
-				</NcCheckboxRadioSwitch>
+					<NcCheckboxRadioSwitch
+						:modelValue="draft.showTitle"
+						data-testid="cn-widget-style-show-title"
+						@update:modelValue="draft.showTitle = $event">
+						{{ t('nextcloud-vue', 'Show title') }}
+					</NcCheckboxRadioSwitch>
 
-				<NcTextField
-					v-if="draft.showTitle"
-					:modelValue="draft.customTitle"
-					:label="t('nextcloud-vue', 'Custom title')"
-					:placeholder="titlePlaceholder"
-					data-testid="cn-widget-style-custom-title"
-					@update:modelValue="draft.customTitle = $event" />
-			</div>
-
-			<!-- Background section: colour picker over the chrome background. -->
-			<div class="cn-widget-style-editor__section">
-				<h3 class="cn-widget-style-editor__section-title">
-					{{ t('nextcloud-vue', 'Background') }}
-				</h3>
-
-				<div class="cn-widget-style-editor__row">
-					<span class="cn-widget-style-editor__label">{{ t('nextcloud-vue', 'Color') }}</span>
-					<NcColorPicker v-model="draft.backgroundColor">
-						<NcButton
-							variant="secondary"
-							:aria-label="t('nextcloud-vue', 'Pick background color')"
-							data-testid="cn-widget-style-color">
-							<template #icon>
-								<div
-									class="cn-widget-style-editor__color-preview"
-									:style="{ backgroundColor: draft.backgroundColor }" />
-							</template>
-							{{ draft.backgroundColor || t('nextcloud-vue', 'Default') }}
-						</NcButton>
-					</NcColorPicker>
-				</div>
-			</div>
-
-			<!-- Border section: style, width, colour and corner radius. -->
-			<div class="cn-widget-style-editor__section" data-testid="cn-widget-style-border">
-				<h3 class="cn-widget-style-editor__section-title">
-					{{ t('nextcloud-vue', 'Border') }}
-				</h3>
-
-				<NcSelect
-					:modelValue="borderStyleOption"
-					:options="borderStyleOptions"
-					:inputLabel="t('nextcloud-vue', 'Border style')"
-					:clearable="false"
-					data-testid="cn-widget-style-border-style"
-					@update:modelValue="draft.borderStyle = ($event && $event.id) || 'none'" />
-
-				<div class="cn-widget-style-editor__fields">
+					<CnTranslatableTextField
+						v-if="draft.showTitle && languageState"
+						:modelValue="draft.customTitle"
+						:label="t('nextcloud-vue', 'Custom title')"
+						data-testid="cn-widget-style-custom-title"
+						@update:modelValue="draft.customTitle = $event" />
 					<NcTextField
-						:modelValue="String(draft.borderWidth)"
-						type="number"
-						min="0"
-						:label="t('nextcloud-vue', 'Border width (px)')"
-						data-testid="cn-widget-style-border-width"
-						@update:modelValue="draft.borderWidth = toPixels($event, 1)" />
-					<NcTextField
-						:modelValue="String(draft.borderRadius)"
-						type="number"
-						min="0"
-						:label="t('nextcloud-vue', 'Border radius (px)')"
-						data-testid="cn-widget-style-border-radius"
-						@update:modelValue="draft.borderRadius = toPixels($event, 0)" />
+						v-else-if="draft.showTitle"
+						:modelValue="draft.customTitle"
+						:label="t('nextcloud-vue', 'Custom title')"
+						:placeholder="titlePlaceholder"
+						data-testid="cn-widget-style-custom-title"
+						@update:modelValue="draft.customTitle = $event" />
 				</div>
 
-				<div class="cn-widget-style-editor__row">
-					<span class="cn-widget-style-editor__label">{{ t('nextcloud-vue', 'Color') }}</span>
-					<NcColorPicker v-model="draft.borderColor">
-						<NcButton
-							variant="secondary"
-							:aria-label="t('nextcloud-vue', 'Pick border color')"
-							data-testid="cn-widget-style-border-color">
-							<template #icon>
-								<div
-									class="cn-widget-style-editor__color-preview"
-									:style="{ backgroundColor: draft.borderColor }" />
-							</template>
-							{{ draft.borderColor || t('nextcloud-vue', 'Default') }}
-						</NcButton>
-					</NcColorPicker>
-				</div>
-			</div>
+				<!-- Background section: colour picker over the chrome background. -->
+				<div class="cn-widget-style-editor__section">
+					<h3 class="cn-widget-style-editor__section-title">
+						{{ t('nextcloud-vue', 'Background') }}
+					</h3>
 
-			<!-- Padding section: the inset on each side, in pixels. -->
-			<div class="cn-widget-style-editor__section" data-testid="cn-widget-style-padding">
-				<h3 class="cn-widget-style-editor__section-title">
-					{{ t('nextcloud-vue', 'Padding') }}
-				</h3>
-
-				<div class="cn-widget-style-editor__fields">
-					<NcTextField
-						v-for="side in paddingSides"
-						:key="side.id"
-						:modelValue="String(draft.padding[side.id])"
-						type="number"
-						min="0"
-						:label="side.label"
-						:data-testid="'cn-widget-style-padding-' + side.id"
-						@update:modelValue="draft.padding[side.id] = toPixels($event, 0)" />
-				</div>
-			</div>
-
-			<!-- Header section: the title bar's background and text colours. -->
-			<div class="cn-widget-style-editor__section" data-testid="cn-widget-style-header">
-				<h3 class="cn-widget-style-editor__section-title">
-					{{ t('nextcloud-vue', 'Header') }}
-				</h3>
-
-				<div class="cn-widget-style-editor__row">
-					<span class="cn-widget-style-editor__label">{{ t('nextcloud-vue', 'Background') }}</span>
-					<NcColorPicker v-model="draft.headerStyle.backgroundColor">
-						<NcButton
-							variant="secondary"
-							:aria-label="t('nextcloud-vue', 'Pick header background color')"
-							data-testid="cn-widget-style-header-background">
-							<template #icon>
-								<div
-									class="cn-widget-style-editor__color-preview"
-									:style="{ backgroundColor: draft.headerStyle.backgroundColor }" />
-							</template>
-							{{ draft.headerStyle.backgroundColor || t('nextcloud-vue', 'Default') }}
-						</NcButton>
-					</NcColorPicker>
+					<div class="cn-widget-style-editor__row">
+						<span class="cn-widget-style-editor__label">{{ t('nextcloud-vue', 'Color') }}</span>
+						<NcColorPicker v-model="draft.backgroundColor">
+							<NcButton
+								variant="secondary"
+								:aria-label="t('nextcloud-vue', 'Pick background color')"
+								data-testid="cn-widget-style-color">
+								<template #icon>
+									<div
+										class="cn-widget-style-editor__color-preview"
+										:style="{ backgroundColor: draft.backgroundColor }" />
+								</template>
+								{{ draft.backgroundColor || t('nextcloud-vue', 'Default') }}
+							</NcButton>
+						</NcColorPicker>
+					</div>
 				</div>
 
-				<div class="cn-widget-style-editor__row">
-					<span class="cn-widget-style-editor__label">{{ t('nextcloud-vue', 'Text') }}</span>
-					<NcColorPicker v-model="draft.headerStyle.textColor">
-						<NcButton
-							variant="secondary"
-							:aria-label="t('nextcloud-vue', 'Pick header text color')"
-							data-testid="cn-widget-style-header-text">
-							<template #icon>
-								<div
-									class="cn-widget-style-editor__color-preview"
-									:style="{ backgroundColor: draft.headerStyle.textColor }" />
-							</template>
-							{{ draft.headerStyle.textColor || t('nextcloud-vue', 'Default') }}
-						</NcButton>
-					</NcColorPicker>
-				</div>
-			</div>
+				<!-- Border section: style, width, colour and corner radius. -->
+				<div class="cn-widget-style-editor__section" data-testid="cn-widget-style-border">
+					<h3 class="cn-widget-style-editor__section-title">
+						{{ t('nextcloud-vue', 'Border') }}
+					</h3>
 
-			<!-- Icon section: pick the chrome icon from the built-in set.
+					<NcSelect
+						:modelValue="borderStyleOption"
+						:options="borderStyleOptions"
+						:inputLabel="t('nextcloud-vue', 'Border style')"
+						:clearable="false"
+						data-testid="cn-widget-style-border-style"
+						@update:modelValue="draft.borderStyle = ($event && $event.id) || 'none'" />
+
+					<div class="cn-widget-style-editor__fields">
+						<NcTextField
+							:modelValue="String(draft.borderWidth)"
+							type="number"
+							min="0"
+							:label="t('nextcloud-vue', 'Border width (px)')"
+							data-testid="cn-widget-style-border-width"
+							@update:modelValue="draft.borderWidth = toPixels($event, 1)" />
+						<NcTextField
+							:modelValue="String(draft.borderRadius)"
+							type="number"
+							min="0"
+							:label="t('nextcloud-vue', 'Border radius (px)')"
+							data-testid="cn-widget-style-border-radius"
+							@update:modelValue="draft.borderRadius = toPixels($event, 0)" />
+					</div>
+
+					<div class="cn-widget-style-editor__row">
+						<span class="cn-widget-style-editor__label">{{ t('nextcloud-vue', 'Color') }}</span>
+						<NcColorPicker v-model="draft.borderColor">
+							<NcButton
+								variant="secondary"
+								:aria-label="t('nextcloud-vue', 'Pick border color')"
+								data-testid="cn-widget-style-border-color">
+								<template #icon>
+									<div
+										class="cn-widget-style-editor__color-preview"
+										:style="{ backgroundColor: draft.borderColor }" />
+								</template>
+								{{ draft.borderColor || t('nextcloud-vue', 'Default') }}
+							</NcButton>
+						</NcColorPicker>
+					</div>
+				</div>
+
+				<!-- Padding section: the inset on each side, in pixels. -->
+				<div class="cn-widget-style-editor__section" data-testid="cn-widget-style-padding">
+					<h3 class="cn-widget-style-editor__section-title">
+						{{ t('nextcloud-vue', 'Padding') }}
+					</h3>
+
+					<div class="cn-widget-style-editor__fields">
+						<NcTextField
+							v-for="side in paddingSides"
+							:key="side.id"
+							:modelValue="String(draft.padding[side.id])"
+							type="number"
+							min="0"
+							:label="side.label"
+							:data-testid="'cn-widget-style-padding-' + side.id"
+							@update:modelValue="draft.padding[side.id] = toPixels($event, 0)" />
+					</div>
+				</div>
+
+				<!-- Header section: the title bar's background and text colours. -->
+				<div class="cn-widget-style-editor__section" data-testid="cn-widget-style-header">
+					<h3 class="cn-widget-style-editor__section-title">
+						{{ t('nextcloud-vue', 'Header') }}
+					</h3>
+
+					<div class="cn-widget-style-editor__row">
+						<span class="cn-widget-style-editor__label">{{ t('nextcloud-vue', 'Background') }}</span>
+						<NcColorPicker v-model="draft.headerStyle.backgroundColor">
+							<NcButton
+								variant="secondary"
+								:aria-label="t('nextcloud-vue', 'Pick header background color')"
+								data-testid="cn-widget-style-header-background">
+								<template #icon>
+									<div
+										class="cn-widget-style-editor__color-preview"
+										:style="{ backgroundColor: draft.headerStyle.backgroundColor }" />
+								</template>
+								{{ draft.headerStyle.backgroundColor || t('nextcloud-vue', 'Default') }}
+							</NcButton>
+						</NcColorPicker>
+					</div>
+
+					<div class="cn-widget-style-editor__row">
+						<span class="cn-widget-style-editor__label">{{ t('nextcloud-vue', 'Text') }}</span>
+						<NcColorPicker v-model="draft.headerStyle.textColor">
+							<NcButton
+								variant="secondary"
+								:aria-label="t('nextcloud-vue', 'Pick header text color')"
+								data-testid="cn-widget-style-header-text">
+								<template #icon>
+									<div
+										class="cn-widget-style-editor__color-preview"
+										:style="{ backgroundColor: draft.headerStyle.textColor }" />
+								</template>
+								{{ draft.headerStyle.textColor || t('nextcloud-vue', 'Default') }}
+							</NcButton>
+						</NcColorPicker>
+					</div>
+				</div>
+
+				<!-- Icon section: pick the chrome icon from the built-in set.
 			     Hidden for typed widgets — their sub-form owns the icon. -->
-			<div v-if="!hasTypeForm" class="cn-widget-style-editor__section">
-				<h3 class="cn-widget-style-editor__section-title">
-					{{ t('nextcloud-vue', 'Icon') }}
-				</h3>
+				<div v-if="!hasTypeForm" class="cn-widget-style-editor__section">
+					<h3 class="cn-widget-style-editor__section-title">
+						{{ t('nextcloud-vue', 'Icon') }}
+					</h3>
 
-				<CnIconBrowser
-					:value="draft.customIcon || null"
-					:icons="builtinCatalogue"
-					:urlIcons="legacyExtraIcons"
-					clearable
-					data-testid="cn-widget-style-icon"
-					@input="draft.customIcon = $event || ''" />
+					<CnIconBrowser
+						:value="draft.customIcon || null"
+						:icons="builtinCatalogue"
+						:urlIcons="legacyExtraIcons"
+						:uploadFn="uploadFn"
+						clearable
+						data-testid="cn-widget-style-icon"
+						@input="draft.customIcon = $event || ''" />
+				</div>
 			</div>
 		</div>
 
@@ -235,9 +280,13 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcSelect, NcTextField } from '@nextcloud/vue'
+import { computed, provide, ref } from 'vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
+import CnLanguageSwitch from '../components/CnLanguageSwitch/CnLanguageSwitch.vue'
+import CnTranslatableTextField from '../components/CnTranslatableTextField/CnTranslatableTextField.vue'
 import { getWidgetTypeEntry } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
+import { baseLanguage, WIDGET_TEXT_LANGUAGE, widgetLanguageName } from '../utils/widgetText.js'
 
 // Hardcoded @mdi/js icon path strings (matching CnNoteCard's precedent) to
 // avoid pulling @mdi/js into this library's dependency tree and bundle.
@@ -297,6 +346,8 @@ export default {
 
 	components: {
 		CnDialog,
+		CnLanguageSwitch,
+		CnTranslatableTextField,
 		NcButton,
 		NcTextField,
 		NcSelect,
@@ -321,6 +372,65 @@ export default {
 		widget: {
 			type: Object,
 			required: true,
+		},
+
+		/** Split the window into a Content tab (the type's own form) and an Appearance tab. Only when the type has a form. */
+		tabbed: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Upload transport handed to the type's form (image and file fields), as on `CnAddWidgetModal`.
+		 *
+		 * @type {((file: File) => Promise<{url: string}>)|null}
+		 */
+		fileUploadFn: {
+			type: Function,
+			default: null,
+		},
+
+		/**
+		 * Calendar list loader handed to the type's form (calendar widgets), as on `CnAddWidgetModal`.
+		 *
+		 * @type {(() => Promise<Array<{key: string, name: string, color: string}>>)|null}
+		 */
+		calendarsFetcher: {
+			type: Function,
+			default: null,
+		},
+
+		/**
+		 * The page's languages, as on `CnAddWidgetModal`. With more than one the window shows a language
+		 * switch and the title and the type form's text fields edit one language at a time.
+		 *
+		 * @type {{primary: string, available: string[]}|null}
+		 */
+		languages: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Upload transport for a custom icon (the icon browser's Upload), as on `CnAddWidgetModal`.
+		 *
+		 * @type {((dataUrl: string) => Promise<{url: string}>)|null}
+		 */
+		uploadFn: {
+			type: Function,
+			default: null,
+		},
+
+		/** The window title; defaults to "Customize widget". */
+		title: {
+			type: String,
+			default: '',
+		},
+
+		/** A context line above the title, such as the page's name. */
+		kicker: {
+			type: String,
+			default: '',
 		},
 
 		/** Whether to show the Delete button (false for compulsory widgets). */
@@ -359,6 +469,29 @@ export default {
 		'delete',
 	],
 
+	setup(props) {
+		// The language the text fields edit, published to the type form's
+		// CnTranslatableTextField. Null without languages: plain fields.
+		const activeLanguage = ref('')
+		const languageState = computed(() => {
+			const primary = baseLanguage(props.languages?.primary)
+			if (primary === '') {
+				return null
+			}
+			const available = [primary]
+			for (const code of Array.isArray(props.languages?.available) ? props.languages.available : []) {
+				const base = baseLanguage(code)
+				if (base !== '' && !available.includes(base)) {
+					available.push(base)
+				}
+			}
+			const active = available.includes(activeLanguage.value) ? activeLanguage.value : primary
+			return { primary, available, active }
+		})
+		provide(WIDGET_TEXT_LANGUAGE, languageState)
+		return { activeLanguage, languageState }
+	},
+
 	data() {
 		return {
 			draft: this.buildDraft(this.widget),
@@ -366,6 +499,7 @@ export default {
 			// registers a config form). Seeded from the widget on open.
 			draftContent: this.widget && this.widget.content ? JSON.parse(JSON.stringify(this.widget.content)) : null,
 			contentErrors: [],
+			activeTab: 'content',
 			iconOptions: [
 				{ id: 'file', label: t('nextcloud-vue', 'Files'), icon: mdiFile },
 				{ id: 'folder', label: t('nextcloud-vue', 'Folder'), icon: mdiFolder },
@@ -398,11 +532,59 @@ export default {
 
 	computed: {
 		/**
+		 * Whether to show the language switch: the page has more than one language.
+		 *
+		 * @return {boolean}
+		 */
+		showLanguageSwitch() {
+			return Boolean(this.languageState) && this.languageState.available.length > 1
+		},
+
+		/**
+		 * One switch button per language, the primary marked as such.
+		 *
+		 * @return {Array<{code: string, name: string, meta: string}>}
+		 */
+		languageOptions() {
+			if (!this.languageState) {
+				return []
+			}
+			const { primary, available } = this.languageState
+			return available.map((code) => ({
+				code,
+				name: widgetLanguageName(code),
+				meta: code === primary ? t('nextcloud-vue', 'primary language') : '',
+			}))
+		},
+
+		/**
+		 * The line next to the switch.
+		 *
+		 * @return {string}
+		 */
+		languageSwitchHelp() {
+			return t('nextcloud-vue', 'An empty field shows the {primary} text. Readers see the language of their Nextcloud.', {
+				primary: widgetLanguageName(this.languageState?.primary),
+			})
+		},
+
+		/**
 		 * The border styles REQ-WDG-011 names, as select options.
 		 *
 		 * @spec openspec/specs/cn-widget-library/spec.md
 		 * @return {Array<{id: string, label: string}>} the options.
 		 */
+		showTabs() {
+			return this.tabbed && this.hasTypeForm
+		},
+
+		tabs() {
+			return [
+				{ id: 'content', label: t('nextcloud-vue', 'Content') },
+				{ id: 'appearance', label: t('nextcloud-vue', 'Appearance') },
+			]
+		},
+
 		borderStyleOptions() {
 			return [
 				{ id: 'none', label: t('nextcloud-vue', 'None') },
@@ -525,6 +707,8 @@ export default {
 		 */
 		show(isOpen) {
 			if (isOpen) {
+				this.activeTab = 'content'
+				this.activeLanguage = this.languageState?.primary || ''
 				this.draft = this.buildDraft(this.widget)
 				this.draftContent = this.widget && this.widget.content
 					? JSON.parse(JSON.stringify(this.widget.content))
@@ -648,6 +832,7 @@ export default {
 				const errors = (form && typeof form.validate === 'function') ? form.validate() : []
 				if (errors.length > 0) {
 					this.contentErrors = errors
+					this.activeTab = 'content'
 					return
 				}
 				this.contentErrors = []
@@ -696,6 +881,27 @@ export default {
 <style scoped>
 /* NcDialog owns the padding and the heading (via `name`), so the wrapper and
    title rules the NcModal markup needed are gone. */
+.cn-widget-style-editor__tabs {
+	display: flex;
+	gap: 4px;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.cn-widget-style-editor__tab {
+	padding: 8px 12px;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	background: transparent;
+	color: var(--color-main-text);
+	cursor: pointer;
+}
+
+.cn-widget-style-editor__tab--active {
+	border-bottom-color: var(--color-primary-element);
+	font-weight: bold;
+}
+
 .cn-widget-style-editor__section {
 	margin-bottom: 24px;
 	padding-bottom: 24px;

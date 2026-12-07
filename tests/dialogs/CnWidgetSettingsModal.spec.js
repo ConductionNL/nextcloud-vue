@@ -1,0 +1,140 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * CnWidgetSettingsModal: the one settings window (hydra change
+ * shared-page-editor-kit, board LpConfigureWidget): the type's form on
+ * Content, the chrome on Appearance.
+ */
+
+import { mount } from '@vue/test-utils'
+import { h } from 'vue'
+import CnWidgetSettingsModal from '../../src/dialogs/CnWidgetSettingsModal.vue'
+import { dashboardWidgetRegistry, registerDashboardWidget } from '../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js'
+
+let formErrors = []
+
+const KpiForm = {
+	name: 'KpiForm',
+	props: {
+		editingWidget: { type: Object, default: null },
+		fileUploadFn: { type: Function, default: null },
+		calendarsFetcher: { type: Function, default: null },
+	},
+	emits: ['update:content'],
+	mounted() {
+		this.$emit('update:content', { label: 'Open cases' })
+	},
+	methods: {
+		validate() {
+			return formErrors
+		},
+	},
+	render() {
+		return h('div', { 'data-testid': 'kpi-form' }, 'kpi form')
+	},
+}
+
+beforeAll(() => {
+	registerDashboardWidget('test-kpi', { renderer: KpiForm, form: KpiForm, defaultContent: {}, displayName: 'KPI' })
+})
+
+afterAll(() => {
+	delete dashboardWidgetRegistry['test-kpi']
+})
+
+beforeEach(() => {
+	formErrors = []
+})
+
+/**
+ * @param {object} widget The widget.
+ * @return {object} The wrapper.
+ */
+function mountSettings(widget) {
+	return mount(CnWidgetSettingsModal, { props: { open: true, widget, pageName: 'My workspace' } })
+}
+
+const style = (wrapper) => wrapper.findComponent({ name: 'CnWidgetStyleEditorModal' })
+
+describe('CnWidgetSettingsModal', () => {
+	it('opens on Content with the type form and hides the appearance', () => {
+		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
+		expect(wrapper.find('[data-testid="cn-widget-settings-tab-content"]').attributes('aria-selected')).toBe('true')
+		expect(wrapper.find('[data-testid="kpi-form"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="cn-widget-settings-appearance"]').isVisible()).toBe(false)
+	})
+
+	it('shows the appearance on its tab', async () => {
+		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
+		await wrapper.find('[data-testid="cn-widget-settings-tab-appearance"]').trigger('click')
+		expect(wrapper.find('[data-testid="cn-widget-settings-appearance"]').isVisible()).toBe(true)
+		expect(wrapper.find('[data-testid="cn-widget-settings-content"]').isVisible()).toBe(false)
+	})
+
+	it('saves content and chrome onto the widget and emits it', async () => {
+		const widget = { type: 'test-kpi', title: 'KPI', content: {} }
+		const wrapper = mountSettings(widget)
+		style(wrapper).vm.draft.customTitle = 'Cases'
+		style(wrapper).vm.onSave()
+		expect(widget.content).toEqual({ label: 'Open cases' })
+		expect(widget.customTitle).toBe('Cases')
+		expect(wrapper.emitted('save')).toHaveLength(1)
+	})
+
+	it('blocks Save on form errors and goes back to Content', async () => {
+		formErrors = ['Choose a register']
+		const widget = { type: 'test-kpi', title: 'KPI', content: {} }
+		const wrapper = mountSettings(widget)
+		await wrapper.find('[data-testid="cn-widget-settings-tab-appearance"]').trigger('click')
+		style(wrapper).vm.onSave()
+		await wrapper.vm.$nextTick()
+		expect(wrapper.emitted('save')).toBeUndefined()
+		expect(wrapper.find('[data-testid="cn-widget-settings-tab-content"]').attributes('aria-selected')).toBe('true')
+	})
+
+	it('shows the appearance alone, without tabs, for a type without a form', () => {
+		const wrapper = mountSettings({ type: 'unknown-type', title: 'Clock' })
+		expect(wrapper.find('[data-testid="cn-widget-settings-tab-content"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-widget-settings-appearance"]').isVisible()).toBe(true)
+	})
+
+	it('names the window and the page', () => {
+		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
+		expect(style(wrapper).props('title')).toBe('Widget settings')
+		expect(style(wrapper).props('kicker')).toBe('My workspace')
+	})
+
+	it('passes Cancel on as close', () => {
+		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
+		style(wrapper).vm.onCancel()
+		expect(wrapper.emitted('close')).toHaveLength(1)
+	})
+
+	it('hands the upload and calendar loaders to the type form', () => {
+		const fileUploadFn = async () => 'https://example.test/a.png'
+		const calendarsFetcher = async () => []
+		const wrapper = mount(CnWidgetSettingsModal, {
+			props: { open: true, widget: { type: 'test-kpi', content: {} }, fileUploadFn, calendarsFetcher },
+		})
+		const form = wrapper.findComponent({ name: 'KpiForm' })
+		expect(form.props('fileUploadFn')).toBe(fileUploadFn)
+		expect(form.props('calendarsFetcher')).toBe(calendarsFetcher)
+	})
+
+	it('shows a language switch and a translatable title for a page with two languages', async () => {
+		const uploadFn = async () => ({ url: 'https://example.test/i.png' })
+		const wrapper = mount(CnWidgetSettingsModal, {
+			props: { open: true, widget: { type: 'none', showTitle: true, customTitle: 'Nieuws' }, languages: { primary: 'nl', available: ['nl', 'en'] }, uploadFn },
+		})
+		expect(wrapper.findComponent({ name: 'CnLanguageSwitch' }).exists()).toBe(true)
+		expect(wrapper.findComponent({ name: 'CnTranslatableTextField' }).exists()).toBe(true)
+		expect(wrapper.findComponent({ name: 'CnIconBrowser' }).props('uploadFn')).toBe(uploadFn)
+	})
+
+	it('keeps a plain title field and no switch without languages', () => {
+		const wrapper = mount(CnWidgetSettingsModal, { props: { open: true, widget: { type: 'none', showTitle: true } } })
+		expect(wrapper.findComponent({ name: 'CnLanguageSwitch' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'CnTranslatableTextField' }).exists()).toBe(false)
+	})
+})

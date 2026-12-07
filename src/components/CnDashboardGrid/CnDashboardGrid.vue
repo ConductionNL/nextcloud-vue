@@ -15,7 +15,9 @@
 	<div ref="gridContainer"
 		class="cn-dashboard-grid"
 		:class="{ 'cn-dashboard-grid--side-column': sideColumnStyle !== null, 'cn-dashboard-grid--weighted': columnBounds !== null, 'cn-dashboard-grid--fill': filling }"
-		:style="sideColumnStyle">
+		:style="sideColumnStyle"
+		:data-cell-height="cellHeight"
+		:data-margin="margin">
 		<!--
 			Keyboard instructions, referenced by every grid item through
 			`aria-describedby`. Rendered once (not per item) so a screen

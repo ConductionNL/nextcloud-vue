@@ -7,14 +7,14 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 ### Task 1.1: Gallery fields on a registry entry
 - **spec_ref**: `openspec/changes/shared-widget-gallery/specs/cn-widget-library/spec.md#requirement-a-registry-entry-may-describe-itself-for-the-gallery-req-swg-013`
 - **files**: `src/components/CnWidgetGrid/dashboardWidgetRegistry.js`, `tests/components/CnWidgetGrid/dashboardWidgetRegistry.spec.js`
-- [ ] Accept and document `kind`, `description`, `synonyms`, `defaultSize`, `sampleContent`; refuse an invalid `defaultSize`
-- [ ] Jest: read back, refusal, an older entry without the fields
+- [x] Accept and document `kind`, `description`, `synonyms`, `defaultSize`, `sampleContent`; refuse an invalid `defaultSize`
+- [x] Jest: read back, refusal, an older entry without the fields
 
 ### Task 1.2: `widgetCatalogue()`
 - **spec_ref**: `.../cn-widget-library/spec.md#requirement-widgetcatalogue-builds-picker-cards-from-the-registry-req-swg-012`
 - **files**: `src/components/CnWidgetGrid/widgetCatalogue.js` (new), barrels, `docs/utils/widget-catalogue.md`, `l10n/en.json`, `l10n/nl.json`
-- [ ] Cards from form-bearing entries for a surface; `include`; `alsoFrom`; `host: 'public'` marks greyed and sorts last, never leaves out
-- [ ] Jest: public host, no form, authenticated host
+- [x] Cards from form-bearing entries for a surface; `include`; `alsoFrom`; `host: 'public'` marks greyed and sorts last, never leaves out
+- [x] Jest: public host, no form, authenticated host
 
 ### Task 1.3: Preview renders and sample content
 - **spec_ref**: `.../cn-widget-library/spec.md#requirement-a-renderer-in-preview-sends-no-request-req-swg-014`
@@ -27,44 +27,45 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 ### Task 2.1: `widgetPlacement.js`
 - **spec_ref**: `.../widget-picker/spec.md#requirement-add-at-places-a-card-without-a-mouse-req-swg-008`
 - **files**: `src/utils/widgetPlacement.js` (new, from launchpad `src/utils/addAtChoices.js`), `tests/utils/widgetPlacement.spec.js`
-- [ ] First free spot, top, bottom and the Add at… order (REQ-SWG-004, REQ-SWG-008)
-- [ ] Jest ported from launchpad's `addAtChoices` tests, plus the `bottom` order
+- [x] First free spot, top, bottom and the Add at… order (REQ-SWG-004, REQ-SWG-008)
+- [x] Jest ported from launchpad's `addAtChoices` tests, plus the `bottom` order
 
 ### Task 2.2: `CnWidgetDropOutline`
 - **spec_ref**: `.../widget-picker/spec.md#requirement-a-drop-outline-marks-where-the-card-lands-req-swg-007`
 - **files**: `src/components/CnWidgetDropOutline/` (new, from launchpad `src/components/Workspace/DropOutline.vue`), docs page, `tests/components/CnWidgetDropOutline.spec.js`
-- [ ] Reads column width and row height from `gridElement`; texts in en and nl; `drop` and `cancel`
-- [ ] Jest ported from launchpad's `DropOutline.spec.js`, plus a 40 px row height
+- [x] Reads column width and row height from `gridElement`; texts in en and nl; `drop` and `cancel`
+- [x] Jest ported from launchpad's `DropOutline.spec.js`, plus a 40 px row height
 
 ## 3. The miniature
 
 ### Task 3.1: `CnWidgetMiniature`
 - **spec_ref**: `.../widget-picker/spec.md#requirement-a-cards-miniature-is-the-widget-scaled-down-req-swg-009`
 - **files**: `src/components/CnWidgetMiniature/` (new, from launchpad `src/components/WidgetMiniature.vue`), docs page, `tests/components/CnWidgetMiniature.spec.js`
-- [ ] Inert, `aria-hidden`, renders on view, icon fallback, `#miniature` slot
-- [ ] Jest: no request, fallback on missing sample content and on a throwing renderer
+- [x] Inert, `aria-hidden`, renders on view, icon fallback, `#miniature` slot
+- [x] Jest: no request, fallback on missing sample content and on a throwing renderer
 
 ## 4. The picker
 
 ### Task 4.1: `CnWidgetPicker` browsing and choosing
 - **spec_ref**: `.../widget-picker/spec.md` REQ-SWG-001 to REQ-SWG-005, REQ-SWG-010, REQ-SWG-011
 - **files**: `src/dialogs/CnWidgetPicker.vue` (new, from launchpad `src/modals/WidgetPickerModal.vue` without its stores, assistant, tile form and app request), barrels, `docs/components/cn-widget-picker.md`, `l10n/en.json`, `l10n/nl.json`, `tests/dialogs/CnWidgetPicker.spec.js`
-- [ ] Catalogue, kinds and sections as props; search with synonyms and the live count; choose, Add widget, double click; unavailable cards; slots
-- [ ] Jest ported from launchpad's `WidgetPickerModal` tests that do not touch launchpad stores, plus two hosts and the public reason
+- [x] Catalogue, kinds and sections as props; search with synonyms and the live count; choose, Add widget, double click; unavailable cards; slots
+- [x] Jest ported from launchpad's `WidgetPickerModal` tests that do not touch launchpad stores, plus two hosts and the public reason
 
 ### Task 4.2: The tray and Add at…
 - **spec_ref**: `.../widget-picker/spec.md` REQ-SWG-006, REQ-SWG-008
 - **files**: `src/dialogs/CnWidgetPicker.vue`, `tests/dialogs/CnWidgetPicker.drag.spec.js`
-- [ ] Tray without backdrop, `drag-start` and `drag-end`, Escape; the Add at… menu; a click selects, Add widget and a double click place at the first free spot (REQ-SWG-004)
+- [x] Tray without backdrop, `drag-start` and `drag-end`, Escape; the Add at… menu; a click selects, Add widget and a double click place at the first free spot (REQ-SWG-004)
 - [ ] Jest ported from launchpad's `WidgetPickerModal.dragAndAddAt.spec.js`; an element-from-point test that the grid takes the pointer during a drag
+  - Partly done: `tests/dialogs/CnWidgetPicker.spec.js` covers the tray, no backdrop, Escape, a drop ending the drag and Add at…. The `elementFromPoint` check needs a real layout engine, so it goes into the Playwright test of the first adopting app.
 
 ## 5. The public buildiq square
 
 ### Task 5.1: `CnBuildiqSquare`
 - **spec_ref**: `.../buildiq-edit-shell/spec.md` REQ-SWG-015, REQ-SWG-016
 - **files**: `src/public/components/CnBuildiqSquare.vue` (new), `src/public/index.js`, `docs/components/cn-buildiq-square.md`, `tests/public/CnBuildiqSquare.spec.js`
-- [ ] Absent unless available; host actions; keyboard menu; board orange
-- [ ] Jest; `npm run check:public-safe` passes
+- [x] Absent unless available; host actions; keyboard menu; board orange
+- [x] Jest; `npm run check:public-safe` passes
 
 ## 6. Release
 

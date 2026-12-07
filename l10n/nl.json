@@ -4017,7 +4017,79 @@
     "This step is complete once the payment is authorized.": "Deze stap is klaar zodra de betaling is goedgekeurd.",
     "Continue without paying now": "Verder zonder nu te betalen",
     "This payment cannot be taken here: no app for {provider} is available.": "Deze betaling kan hier niet worden gedaan: er is geen app voor {provider} beschikbaar.",
-    "This payment waits until the application it is for has been saved.": "Deze betaling wacht tot de aanvraag waarvoor ze is, is opgeslagen."
+    "This payment waits until the application it is for has been saved.": "Deze betaling wacht tot de aanvraag waarvoor ze is, is opgeslagen.",
+    "Search widgets": "Widgets zoeken",
+    "Search for a widget": "Zoek een widget",
+    "Kinds of widget": "Soorten widget",
+    "No widget matches your search.": "Geen widget past bij je zoekopdracht.",
+    "There are no widgets of this kind.": "Er zijn geen widgets van deze soort.",
+    "Widgets": "Widgets",
+    "Add widget": "Widget toevoegen",
+    "Tiles and links": "Tegels en links",
+    "Other apps": "Andere apps",
+    "Site": "Site",
+    "Remove tile?": "Tegel verwijderen?",
+    "Remove container?": "Container verwijderen?",
+    "Remove widget?": "Widget verwijderen?",
+    "This is saved at once.": "Dit wordt meteen opgeslagen.",
+    "This is a change in your draft. Until you save, Cancel in the edit bar brings it back; after that, use {where}.": "Dit is een wijziging in je concept. Tot je opslaat, brengt Annuleren in de bewerkbalk haar terug; daarna via {where}.",
+    "This is a change in your draft. Until you save, Cancel in the edit bar brings it back.": "Dit is een wijziging in je concept. Tot je opslaat, brengt Annuleren in de bewerkbalk haar terug.",
+    "this widget": "deze widget",
+    "The container {name} is empty.": "De container {name} is leeg.",
+    "The tile {name} leaves {page}. The app itself stays reachable from the app menu.": "De tegel {name} verdwijnt van {page}. De app zelf blijft bereikbaar via het appmenu.",
+    "The tile {name} leaves this page. The app itself stays reachable from the app menu.": "De tegel {name} verdwijnt van deze pagina. De app zelf blijft bereikbaar via het appmenu.",
+    "The widget {name} leaves {page}, with its own settings.": "De widget {name} verdwijnt van {page}, met haar eigen instellingen.",
+    "The widget {name} leaves this page, with its own settings.": "De widget {name} verdwijnt van deze pagina, met haar eigen instellingen.",
+    "Want to keep them? Drag them out of the container first.": "Wil je ze houden? Sleep ze eerst uit de container.",
+    "Widget settings": "Widgetinstellingen",
+    "Save changes?": "Wijzigingen opslaan?",
+    "Do not save": "Niet opslaan",
+    "Keep editing": "Verder bewerken",
+    "You have changes that are not saved yet.": "Je hebt wijzigingen die nog niet zijn opgeslagen.",
+    "Page settings": "Pagina-instellingen",
+    "Undo": "Ongedaan maken",
+    "Redo": "Opnieuw",
+    "Actions for {widget}": "Acties voor {widget}",
+    "Publish this page?": "Deze pagina publiceren?",
+    "Its address:": "Het adres:",
+    "Anyone can read this page, without signing in.": "Iedereen kan deze pagina lezen, zonder in te loggen.",
+    "Everyone who can open this page sees the new version.": "Iedereen die deze pagina kan openen, ziet de nieuwe versie.",
+    "Block name": "Naam van het blok",
+    "Save block": "Blok opslaan",
+    "Save widgets as a block": "Widgets als blok opslaan",
+    "Save widget as a block": "Widget als blok opslaan",
+    "Keep this widget as a block colleagues insert on other pages.": "Bewaar deze widget als blok dat collega's op andere pagina's invoegen.",
+    "Page history": "Paginageschiedenis",
+    "The saved versions of this page, newest first. Restoring a version puts it in the draft; the page changes only when you save or publish.": "De opgeslagen versies van deze pagina, nieuwste eerst. Een versie terugzetten zet haar in het concept; de pagina verandert pas als je opslaat of publiceert.",
+    "The history could not be loaded.": "De geschiedenis kon niet worden geladen.",
+    "This page has no saved versions yet.": "Deze pagina heeft nog geen opgeslagen versies.",
+    "Saved on {date} by {name}": "Opgeslagen op {date} door {name}",
+    "an unknown editor": "een onbekende bewerker",
+    "Restore this version": "Deze versie terugzetten",
+    "This version was recorded without its content, so it cannot be restored.": "Deze versie is zonder inhoud vastgelegd en kan daarom niet worden teruggezet.",
+    "Reset the layout?": "Indeling terugzetten?",
+    "The page gets the layout of {source} again. Your own changes to the layout go.": "De pagina krijgt weer de indeling van {source}. Je eigen wijzigingen aan de indeling verdwijnen.",
+    "The page gets the default layout again. Your own changes to the layout go.": "De pagina krijgt weer de standaardindeling. Je eigen wijzigingen aan de indeling verdwijnen.",
+    "The published versions of this page, newest first. Restoring a version puts it in the draft; the page changes only when you publish.": "De gepubliceerde versies van deze pagina, nieuwste eerst. Een versie terugzetten zet haar in het concept; de pagina verandert pas als je publiceert.",
+    "This page has no published versions yet.": "Deze pagina heeft nog geen gepubliceerde versies.",
+    "Published on {date} by {name}": "Gepubliceerd op {date} door {name}",
+    "Add widget, collapsed while dragging": "Widget toevoegen, ingeklapt tijdens het slepen",
+    "Add at…": "Toevoegen op…",
+    "Open window": "Venster openen",
+    "Drag a card onto the dashboard. The window comes back when you drop or press Esc.": "Sleep een kaart naar het dashboard. Het venster komt terug als je loslaat of op Esc drukt.",
+    "No widgets found": "Geen widgets gevonden",
+    "{widget} goes here": "{widget} komt hier",
+    "Arrow keys choose, Enter places, Esc goes back to the card.": "Pijltjestoetsen kiezen, Enter plaatst, Esc gaat terug naar de kaart.",
+    "Add {widget} at": "{widget} toevoegen op",
+    "First free spot: column {column}, row {row}": "Eerste vrije plek: kolom {column}, rij {row}",
+    "Top, the dashboard shifts down": "Bovenaan, het dashboard schuift omlaag",
+    "Bottom, after {widget}": "Onderaan, na {widget}",
+    "Choose column and row…": "Kolom en rij kiezen…",
+    "Column {column}, row {row} · {width} wide, {height} high": "Kolom {column}, rij {row} · {width} breed, {height} hoog",
+    "widgets below move down": "widgets eronder schuiven omlaag",
+    "nothing shifts": "niets schuift",
+    "Not on a public page": "Niet op een openbare pagina",
+    "Not available here": "Hier niet beschikbaar"
   },
   "plurals": {
     "{count} page found": [
@@ -4035,6 +4107,10 @@
     "%n year": [
       "%n jaar",
       "%n jaar"
+    ],
+    "%n widget found": [
+      "%n widget gevonden",
+      "%n widgets gevonden"
     ],
     "%n month": [
       "%n maand",
@@ -4403,6 +4479,34 @@
     "{count} package · {installed} installed": [
       "{count} pakket · {installed} geïnstalleerd",
       "{count} pakketten · {installed} geïnstalleerd"
+    ],
+    "The container {name} holds {count} tile. It goes with it.": [
+      "De container {name} bevat {count} tegel. Die gaat mee.",
+      "De container {name} bevat {count} tegels. Die gaan mee."
+    ],
+    "The container {name} holds {count} widget. It goes with it.": [
+      "De container {name} bevat {count} widget. Die gaat mee.",
+      "De container {name} bevat {count} widgets. Die gaan mee."
+    ],
+    "Remove with {count} tile": [
+      "Verwijderen met {count} tegel",
+      "Verwijderen met {count} tegels"
+    ],
+    "Remove with {count} widget": [
+      "Verwijderen met {count} widget",
+      "Verwijderen met {count} widgets"
+    ],
+    "You have {count} change that is not saved yet.": [
+      "Je hebt {count} wijziging die nog niet is opgeslagen.",
+      "Je hebt {count} wijzigingen die nog niet zijn opgeslagen."
+    ],
+    "{count} change not yet saved": [
+      "{count} wijziging nog niet opgeslagen",
+      "{count} wijzigingen nog niet opgeslagen"
+    ],
+    "Keep the selected widget as a block colleagues insert on other pages.": [
+      "Bewaar de gekozen widget als blok dat collega's op andere pagina's invoegen.",
+      "Bewaar de {count} gekozen widgets als blok dat collega's op andere pagina's invoegen."
     ]
   }
 }
