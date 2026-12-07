@@ -1903,7 +1903,10 @@ export default {
 			}
 			const series = Array.isArray(this.plottedSeries) ? this.plottedSeries[0] : null
 			const values = Array.isArray(series?.data) ? series.data.map((v) => Number(v) || 0) : []
-			const norm = this.barNormValue
+			// A norm judged against another figure (`comparePath`, a rise in
+			// percent beside a count) is not on this track's scale: it would
+			// shrink every bar to its share of the norm (5 of 50 drew at 10 %).
+			const norm = this.barNormCompared === null ? this.barNormValue : null
 			return Math.max(0, ...values, norm === null ? 0 : norm)
 		},
 
