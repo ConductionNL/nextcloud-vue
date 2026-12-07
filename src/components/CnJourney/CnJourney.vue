@@ -252,6 +252,16 @@ export default {
 			default: '',
 		},
 
+		/**
+		 * Headers every run request of the created store carries, or a function
+		 * answering them per request (a portal host's own session credential to
+		 * its own `endpoint`). Empty: none beyond the store's own.
+		 */
+		runHeaders: {
+			type: [Object, Function],
+			default: null,
+		},
+
 		/** Label of the final Submit button. Empty: "Submit". */
 		submitLabel: {
 			type: String,
@@ -262,7 +272,7 @@ export default {
 	emits: ['run-started', 'step', 'submitted'],
 
 	data() {
-		const runStore = this.store || createJourneyRunStore({ endpoint: this.endpoint || undefined, journeyId: this.journey.id, journey: this.journey })
+		const runStore = this.store || createJourneyRunStore({ endpoint: this.endpoint || undefined, journeyId: this.journey.id, journey: this.journey, headers: this.runHeaders || undefined })
 		return {
 			runStore,
 			loading: false,

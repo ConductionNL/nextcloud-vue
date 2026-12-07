@@ -4,6 +4,7 @@
  *
  * @spec openspec/changes/journey-runtime/tasks.md#task-3
  * @spec openspec/changes/journey-run-store-openregister-api/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-07-journey-run-store-host-headers/tasks.md#task-2
  */
 import { createJourneyRunStore } from '../../src/store/journeyRun.js'
 import { fakeRunApi, journey } from '../support/journeyHarness.js'
@@ -85,6 +86,41 @@ describe('createJourneyRunStore', () => {
 		expect(store.state.token).toBe('tok-1')
 		await store.save('kind', { kind: 'a' }, 'small')
 		expect(server.calls[1].headers['X-Journey-Run-Token']).toBe('tok-1')
+	})
+
+	it('sends a host\'s headers with every run request, read afresh each time, under its own', async () => {
+		let bearer = 'session-1'
+		const store = createJourneyRunStore({
+			journeyId: 'permit',
+			journey,
+			endpoint: '/apps/portaliq/portal/api/journeys/permit/runs',
+			headers: () => ({ Authorization: `Bearer ${bearer}`, 'Content-Type': 'text/plain' }),
+		})
+		await store.save('who', { name: 'Jan' }, 'kind')
+		bearer = 'session-2'
+		await store.save('kind', { kind: 'a' }, 'small')
+		const resumed = createJourneyRunStore({ journeyId: 'permit', journey, endpoint: '/apps/portaliq/portal/api/journeys/permit/runs', headers: { Authorization: 'Bearer session-3' } })
+		await resumed.resume('run-1')
+
+		expect(server.calls[0]).toMatchObject({ url: '/apps/portaliq/portal/api/journeys/permit/runs/save', headers: { Authorization: 'Bearer session-1', 'Content-Type': 'application/json' } })
+		expect(server.calls[1].headers.Authorization).toBe('Bearer session-2')
+		expect(server.calls[2]).toMatchObject({ method: 'GET', url: '/apps/portaliq/portal/api/journeys/permit/runs/resume', headers: { Authorization: 'Bearer session-3' } })
+	})
+
+	it('lets the run token win over a host header of the same name, and ignores headers that are not an object', async () => {
+		server.api = ((inner) => async (url, options) => {
+			const answer = await inner(url, options)
+			return /save$/.test(url) ? { ...answer, token: 'tok-1' } : answer
+		})(server.api)
+		global.__runApi = server.api
+		const store = createJourneyRunStore({ journeyId: 'permit', journey, headers: () => ({ 'X-Journey-Run-Token': 'forged' }) })
+		await store.save('who', { name: 'Jan' }, 'kind')
+		await store.save('kind', { kind: 'a' }, 'small')
+		expect(server.calls[1].headers['X-Journey-Run-Token']).toBe('tok-1')
+
+		const odd = createJourneyRunStore({ journeyId: 'permit', journey, headers: () => ['Authorization'] })
+		await odd.save('who', { name: 'Jan' }, 'kind')
+		expect(server.calls[2].headers).toEqual({ 'Content-Type': 'application/json' })
 	})
 
 	it('a second store resumes the run at the step it reached with the same answers', async () => {
