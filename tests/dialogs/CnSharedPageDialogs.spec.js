@@ -82,3 +82,21 @@ describe('CnPageHistoryDialog', () => {
 		expect(empty.find('[data-testid="cn-page-history-empty"]').exists()).toBe(true)
 	})
 })
+
+describe('CnResetLayoutDialog', () => {
+	const CnResetLayoutDialog = require('../../src/dialogs/CnResetLayoutDialog.vue').default
+
+	it('names where the layout comes from and confirms', async () => {
+		const wrapper = mount(CnResetLayoutDialog, { props: { open: true, sourceName: 'Managers' } })
+		expect(wrapper.find('[data-testid="cn-reset-layout-sentence"]').text()).toBe('The page gets the layout of Managers again. Your own changes to the layout go.')
+		await wrapper.find('[data-testid="cn-reset-layout-confirm"]').trigger('click')
+		await wrapper.find('[data-testid="cn-reset-layout-cancel"]').trigger('click')
+		expect(wrapper.emitted('confirm')).toHaveLength(1)
+		expect(wrapper.emitted('close')).toHaveLength(1)
+	})
+
+	it('speaks of the default layout without a source', () => {
+		const wrapper = mount(CnResetLayoutDialog, { props: { open: true } })
+		expect(wrapper.find('[data-testid="cn-reset-layout-sentence"]').text()).toContain('the default layout')
+	})
+})

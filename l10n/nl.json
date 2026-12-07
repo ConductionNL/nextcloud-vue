@@ -4066,7 +4066,10 @@
     "Saved on {date} by {name}": "Opgeslagen op {date} door {name}",
     "an unknown editor": "een onbekende bewerker",
     "Restore this version": "Deze versie terugzetten",
-    "This version was recorded without its content, so it cannot be restored.": "Deze versie is zonder inhoud vastgelegd en kan daarom niet worden teruggezet."
+    "This version was recorded without its content, so it cannot be restored.": "Deze versie is zonder inhoud vastgelegd en kan daarom niet worden teruggezet.",
+    "Reset the layout?": "Indeling terugzetten?",
+    "The page gets the layout of {source} again. Your own changes to the layout go.": "De pagina krijgt weer de indeling van {source}. Je eigen wijzigingen aan de indeling verdwijnen.",
+    "The page gets the default layout again. Your own changes to the layout go.": "De pagina krijgt weer de standaardindeling. Je eigen wijzigingen aan de indeling verdwijnen."
   },
   "plurals": {
     "{count} page found": [
