@@ -91,4 +91,17 @@ describe('CnStatWidget noPreviousText', () => {
 		await w.vm.$nextTick()
 		expect(w.find('[data-testid="cn-stat-widget-no-previous"]').text()).toBe('NL:No earlier period to compare with')
 	})
+	it('shows the empty text as a message, without the comparison note, when there is no value', async () => {
+		const w = await render({ prev: null }, { emptyText: 'Matomo not connected' }, '/api/g')
+		const value = w.find('.cn-stat-widget__value')
+		expect(value.text()).toBe('Matomo not connected')
+		expect(value.classes()).toContain('cn-stat-widget__value--empty')
+		expect(w.find('[data-testid="cn-stat-widget-no-previous"]').exists()).toBe(false)
+	})
+
+	it('keeps a real value a headline, not a message', async () => {
+		const w = await render({ v: 10, prev: null }, { emptyText: 'Matomo not connected' }, '/api/h')
+		expect(w.find('.cn-stat-widget__value').classes()).not.toContain('cn-stat-widget__value--empty')
+		expect(w.find('[data-testid="cn-stat-widget-no-previous"]').exists()).toBe(true)
+	})
 })

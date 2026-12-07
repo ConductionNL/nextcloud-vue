@@ -139,7 +139,7 @@
 						ref="value"
 						class="cn-kpi-card__value cn-stat-widget__value"
 						:data-testid="isCountdown ? 'cn-stat-widget-countdown' : null"
-						:class="{ 'cn-kpi-card__value--text': isTextValue || shownValueIsText }"
+						:class="{ 'cn-kpi-card__value--text': isTextValue || shownValueIsText, 'cn-stat-widget__value--empty': isEmptyMessage }"
 						:title="shownValueIsText ? shownValue : (isTextValue ? String(displayValue) : null)"
 						:style="valueStyle">
 						{{ limitOfText || shownValue }}
@@ -1322,6 +1322,18 @@ export default {
 		},
 
 		/**
+		 * Whether the tile shows its `emptyText` instead of a value. That is
+		 * a message ("Matomo niet gekoppeld"), not a figure: it reads in the
+		 * caption's size and colour instead of the headline's, where a 28px
+		 * stacked value cut it to "Mato mo…".
+		 *
+		 * @return {boolean}
+		 */
+		isEmptyMessage() {
+			return this.emptyValueText !== '' && this.shownValue === this.emptyValueText
+		},
+
+		/**
 		 * The variant the RESOLVED ROW asks for through
 		 * `objectField.resolve.variantField` / `variantMap`, or ''.
 		 *
@@ -1501,6 +1513,10 @@ export default {
 				return ''
 			}
 			if (this.displayLoading || this.displayError || !this.epData) {
+				return ''
+			}
+			// With no value there is nothing to compare: the empty text says it all.
+			if (this.emptyValueText !== '') {
 				return ''
 			}
 			const prev = this.previousValue
