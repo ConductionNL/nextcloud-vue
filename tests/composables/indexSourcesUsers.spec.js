@@ -256,3 +256,11 @@ describe('users index source columns', () => {
 		expect(source.sortParam('email', 'desc')).toEqual({ sortKey: 'email', sortOrder: 'desc' })
 	})
 })
+
+describe('the users source columns (board DqDepartments)', () => {
+	it('gives the name and the address the board\'s widths and lets Roles and Today share the rest', () => {
+		const source = resolveIndexSource('users')
+		const width = Object.fromEntries(source.columns.map((column) => [column.key, column.width]))
+		expect(width).toEqual({ displayname: '172px', roles: undefined, email: '233px', today: undefined })
+	})
+})

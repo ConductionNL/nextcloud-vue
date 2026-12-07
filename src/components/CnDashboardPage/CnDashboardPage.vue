@@ -1262,6 +1262,22 @@
 			</CnEmptyContent>
 		</div>
 
+		<!-- Every widget the page declares is hidden for this reader (each
+		     visibleWhen answered false, such as a role audience): say so,
+		     never leave the page blank under its header. -->
+		<div
+			v-if="gridSectionsShown && pageIsHiddenForReader"
+			class="cn-dashboard-page__empty"
+			data-testid="cn-dashboard-page-hidden-for-reader">
+			<CnEmptyContent
+				:name="t('nextcloud-vue', 'Nothing to show')"
+				:description="t('nextcloud-vue', 'You only see the items for your groups')">
+				<template #icon>
+					<ViewDashboardOutline :size="48" />
+				</template>
+			</CnEmptyContent>
+		</div>
+
 		<!-- Declarative in-body sections, `placement: "after-grid"` — host-app
 		     section components rendered BELOW the widget grid. -->
 		<CnBodySections
@@ -3800,6 +3816,21 @@ export default {
 			}
 			const visible = items.filter((item) => !this.isCollapsedWidget(item))
 			return visible.length === items.length ? items : this.compactDisplayLayout(visible)
+		},
+
+		/**
+		 * Whether the page declares widgets but every one of them is hidden
+		 * for this reader: its own layout has items, none is left to draw,
+		 * and there is no view, body section or widget-ref content to show
+		 * instead. Never while editing, where hidden widgets stay placeable.
+		 *
+		 * @return {boolean}
+		 */
+		pageIsHiddenForReader() {
+			if (this.gridEditable || this.hasViews || this.hasBodyWidgets || this.widgetRefItems.length > 0) {
+				return false
+			}
+			return (this.renderedLayout || []).length > 0 && this.displayLayout.length === 0
 		},
 
 		/**
