@@ -1087,7 +1087,6 @@ export default {
 					.setMultiSelect(true)
 					.setType(FilePickerType.Choose)
 					.allowDirectories(false)
-					.setModal(true)
 					.build()
 				const nodes = await picker.pickNodes()
 				for (const node of (Array.isArray(nodes) ? nodes : [])) {

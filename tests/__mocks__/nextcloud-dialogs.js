@@ -27,7 +27,6 @@ const getFilePickerBuilder = jest.fn(() => {
 	const chain = () => builder
 	builder.setMultiSelect = chain
 	builder.setMimeTypeFilter = chain
-	builder.setModal = chain
 	builder.setType = chain
 	builder.allowDirectories = chain
 	builder.build = () => ({ pick: jest.fn().mockResolvedValue('') })

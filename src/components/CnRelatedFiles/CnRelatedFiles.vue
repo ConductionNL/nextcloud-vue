@@ -277,7 +277,6 @@ export default {
 				const picker = getFilePickerBuilder(this.pickerTitle)
 					.setMultiSelect(this.allowMultiple)
 					.setMimeTypeFilter([])
-					.setModal(true)
 					.setType(FilePickerType.Choose)
 					.allowDirectories(false)
 					.build()
