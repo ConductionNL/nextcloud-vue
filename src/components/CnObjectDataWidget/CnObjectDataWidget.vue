@@ -1201,7 +1201,11 @@ export default {
 					const formatted = options && typeof options === 'object'
 						? fn(raw, this.objectData || {}, prop, options)
 						: fn(raw, this.objectData || {}, prop)
-					values[field.key] = (formatted === null || formatted === undefined || formatted === '') ? '—' : String(formatted)
+					// An empty value keeps the override's own words (`emptyValue`,
+					// PqAppointment "Herinnering verstuurd: Nog niet") before the dash.
+					values[field.key] = (formatted === null || formatted === undefined || formatted === '')
+						? (this.emptyValueFor(field, raw) ?? '—')
+						: String(formatted)
 				} catch (e) {
 					// eslint-disable-next-line no-console
 					console.warn(`[CnObjectDataWidget] formatter "${field.formatter}" threw; falling back`, e)
