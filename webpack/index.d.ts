@@ -65,6 +65,9 @@ export const NEXTCLOUD_VUE_INDEX_RULE: { readonly test: RegExp, readonly sideEff
 /** The rule withLeanBundles appends: `@nextcloud/vue`'s NcSelect, NcSelectUsers and NcProgressBar read the body style tokens once per page. */
 export const NEXTCLOUD_VUE_BODY_STYLE_RULE: { readonly test: RegExp, readonly use: readonly string[] }
 
+/** The rule withLeanBundles appends: `@nextcloud/dialogs`' toast chunk loads only the reader's language of its strings. */
+export const DIALOGS_L10N_RULE: { readonly test: RegExp, readonly use: readonly string[] }
+
 export function withLeanBundles<T extends object | object[]>(config: T): T
 
 /**

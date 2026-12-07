@@ -15,7 +15,7 @@
 const fs = require('fs')
 const path = require('path')
 const readBodyStyleOnce = require('../../webpack/body-style-once-loader.js')
-const { NEXTCLOUD_VUE_BODY_STYLE_RULE, NEXTCLOUD_VUE_INDEX_RULE, withLeanBundles } = require('../../webpack/index.js')
+const { DIALOGS_L10N_RULE, NEXTCLOUD_VUE_BODY_STYLE_RULE, NEXTCLOUD_VUE_INDEX_RULE, withLeanBundles } = require('../../webpack/index.js')
 
 // The shape @nextcloud/webpack-vue-config ships, plus an app's shared groups.
 function upstream() {
@@ -96,12 +96,12 @@ describe('withLeanBundles', () => {
 		const result = withLeanBundles({ entry: './x.js' })
 		expect(result.entry).toBe('./x.js')
 		expect(result.optimization).toBeUndefined()
-		expect(result.module.rules).toEqual([NEXTCLOUD_VUE_INDEX_RULE, { ...NEXTCLOUD_VUE_BODY_STYLE_RULE, use: [...NEXTCLOUD_VUE_BODY_STYLE_RULE.use] }])
+		expect(result.module.rules).toEqual([NEXTCLOUD_VUE_INDEX_RULE, { ...NEXTCLOUD_VUE_BODY_STYLE_RULE, use: [...NEXTCLOUD_VUE_BODY_STYLE_RULE.use] }, { ...DIALOGS_L10N_RULE, use: [...DIALOGS_L10N_RULE.use] }])
 	})
 
 	it('marks only the @nextcloud/vue index free of side effects, after the app rules', () => {
 		const rules = withLeanBundles(upstream()).module.rules
-		expect(rules).toHaveLength(5)
+		expect(rules).toHaveLength(6)
 		expect(rules[3]).toEqual({ test: NEXTCLOUD_VUE_INDEX_RULE.test, sideEffects: false })
 		const { test } = rules[3]
 		expect(test.test('/app/node_modules/@nextcloud/vue/dist/index.mjs')).toBe(true)
@@ -126,6 +126,19 @@ describe('withLeanBundles', () => {
 		expect(rule.test.test('/app/node_modules/@nextcloud/vue/dist/chunks/NcSelect.mjs.map')).toBe(false)
 		expect(rule.test.test('/app/node_modules/@nextcloud/vue/dist/chunks/NcButton.mjs')).toBe(false)
 		expect(rule.test.test('/app/node_modules/@conduction/nextcloud-vue/dist/esm/NcSelect.mjs')).toBe(false)
+	})
+
+	it('sends only the @nextcloud/dialogs toast chunk through the dialogs l10n loader', () => {
+		const rule = withLeanBundles(upstream()).module.rules[5]
+		expect(rule.test).toBe(DIALOGS_L10N_RULE.test)
+		expect(rule.use).toEqual([path.join(__dirname, '..', '..', 'webpack', 'dialogs-l10n-loader.js')])
+		expect(fs.existsSync(rule.use[0])).toBe(true)
+		expect(rule.test.test('/app/node_modules/@nextcloud/dialogs/dist/chunks/toast-C9tSmBYj.js')).toBe(true)
+		expect(rule.test.test('/app/node_modules/@conduction/nextcloud-vue/dist/esm/node_modules/@nextcloud/dialogs/dist/chunks/toast-C9tSmBYj.js')).toBe(true)
+		expect(rule.test.test('C:\\app\\node_modules\\@nextcloud\\dialogs\\dist\\chunks\\toast-C9tSmBYj.js')).toBe(true)
+		expect(rule.test.test('/app/node_modules/@nextcloud/dialogs/dist/chunks/FilePicker-CUCYkc6m.js')).toBe(false)
+		expect(rule.test.test('/app/node_modules/@nextcloud/dialogs/dist/chunks/toast-C9tSmBYj.js.map')).toBe(false)
+		expect(rule.test.test('/app/node_modules/@nextcloud/dialogs/dist/index.mjs')).toBe(false)
 	})
 
 	it('hands each config its own copy of the body style rule', () => {
