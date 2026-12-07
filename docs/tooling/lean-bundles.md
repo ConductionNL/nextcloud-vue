@@ -25,6 +25,7 @@ multi-compiler array form.
 | each cache group with `chunks: 'all'`, set or inherited | takes async chunks too | `chunks: 'initial'` |
 | `@nextcloud/vue`'s `dist/index.mjs` | has side effects (the package declares none) | `sideEffects: false` (rule appended to `module.rules`) |
 | `@nextcloud/vue`'s `NcSelect`, `NcSelectUsers`, `NcProgressBar` chunks | read the body's style tokens per component | read once per page (loader rule appended to `module.rules`) |
+| `@nextcloud/dialogs`' toast chunk (`dist/chunks/toast-*.js`) | carries the package's strings in all 37 languages (~290 KB minified, eager wherever a toast is shown) | each language is its own lazy chunk; the page loads only the reader's (`DIALOGS_L10N_RULE` appended to `module.rules`) |
 | the app's `import … from '@nextcloud/l10n'` | `translate()` / `t()` / `n()` run DOMPurify on every answer | resolve to the library's lean module (`LeanL10nPlugin` appended to `plugins`; skipped when the library dist is not built) |
 | the library's own bundled copy of `@nextcloud/dialogs` | shipped beside the app's copy of the same release (~280 KB minified twice) | the library's imports resolve to the app's copy when it is the same release (`SharedDialogsPlugin` appended to `plugins`; skipped when the library dist bundles none) |
 | Vue's compile-time flags `__VUE_OPTIONS_API__`, `__VUE_PROD_DEVTOOLS__`, `__VUE_PROD_HYDRATION_MISMATCH_DETAILS__` | undefined when the app replaced `config.plugins` | defined (`true`, `false`, `false`; env overrides as in `@nextcloud/webpack-vue-config`) by `VueFeatureFlagsPlugin`, only those no DefinePlugin of the config defines |
@@ -109,6 +110,23 @@ without the expression passes through unchanged.
 
 Registers page, 2 interleaved rounds x 7 warm loads: total 1519 / 1466 ms ->
 1314 / 1253 ms, first useful content 1512 / 1424 ms -> 1160 / 1060 ms.
+
+## `@nextcloud/dialogs` ships only the reader's language
+
+`@nextcloud/dialogs` 8 inlines the translations of all its strings (toasts and
+the file picker) for 37 languages into `dist/chunks/toast-*.js`. `showError` and
+`showSuccess` import that chunk, so every app that shows a toast carried all 37
+languages in its eager bundle: about 280 KB of `dossiq-main.js`.
+
+`withLeanBundles` appends `DIALOGS_L10N_RULE`, which sends that chunk through
+`webpack/dialogs-l10n-loader.js`. The loader takes the language array out of the
+chunk and makes each language its own `data:` JSON module behind `import()`.
+When the chunk runs it loads the language the package detected for the reader
+and appends it to the same gettext instance (`addTranslations`). English readers
+load nothing; a Dutch reader loads one ~10 KB chunk. A string asked before that
+chunk lands (a toast in the first frames of a page) answers in English, as the
+package does for a language it has no strings for. A chunk of another shape (a
+later `@nextcloud/dialogs` release) passes through unchanged.
 
 ## Translations run DOMPurify only when they hold markup: `LeanL10nPlugin`
 

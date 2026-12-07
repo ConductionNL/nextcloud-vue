@@ -251,6 +251,13 @@ const NEXTCLOUD_VUE_BODY_STYLE_RULE = Object.freeze({
 	use: Object.freeze([path.join(__dirname, 'body-style-once-loader.js')]),
 })
 
+// @nextcloud/dialogs' toast chunk inlines all 37 languages of its strings:
+// load the reader's language as its own chunk instead.
+const DIALOGS_L10N_RULE = Object.freeze({
+	test: /[\\/]@nextcloud[\\/]dialogs[\\/]dist[\\/]chunks[\\/]toast-[\w-]+\.m?js$/,
+	use: Object.freeze([path.join(__dirname, 'dialogs-l10n-loader.js')]),
+})
+
 // The library's lean `@nextcloud/l10n` (dist/esm/utils/leanL10n.js): same
 // answers, DOMPurify only for translations that hold markup.
 const LEAN_L10N = path.join(__dirname, '..', 'dist', 'esm', 'utils', 'leanL10n.js')
@@ -537,6 +544,10 @@ function initialOnly(select) {
  *   page (`body-style-once-loader.js`). NcSelect read both in every setup():
  *   each read forces a full style recalculation during the first render,
  *   ~73 ms on a page with five selects.
+ * - `@nextcloud/dialogs`' toast chunk, which every app that shows a toast
+ *   bundles eagerly, carries the package's strings in all 37 languages
+ *   (~290 KB minified): each language becomes its own chunk and the page
+ *   loads only the reader's (`dialogs-l10n-loader.js`).
  * - Vue's compile-time feature flags (`__VUE_OPTIONS_API__`,
  *   `__VUE_PROD_DEVTOOLS__`, `__VUE_PROD_HYDRATION_MISMATCH_DETAILS__`) are
  *   defined when no DefinePlugin of the config defines them
@@ -569,7 +580,7 @@ function withLeanBundles(config) {
 
 	const out = { ...config }
 	const rules = config.module && Array.isArray(config.module.rules) ? config.module.rules.map(withoutCssMaps) : []
-	out.module = { ...(config.module || {}), rules: [...rules, { ...NEXTCLOUD_VUE_INDEX_RULE }, { ...NEXTCLOUD_VUE_BODY_STYLE_RULE, use: [...NEXTCLOUD_VUE_BODY_STYLE_RULE.use] }] }
+	out.module = { ...(config.module || {}), rules: [...rules, { ...NEXTCLOUD_VUE_INDEX_RULE }, { ...NEXTCLOUD_VUE_BODY_STYLE_RULE, use: [...NEXTCLOUD_VUE_BODY_STYLE_RULE.use] }, { ...DIALOGS_L10N_RULE, use: [...DIALOGS_L10N_RULE.use] }] }
 
 	if (require('fs').existsSync(LEAN_L10N) && !(config.plugins || []).some((plugin) => plugin instanceof LeanL10nPlugin)) {
 		out.plugins = [...(config.plugins || []), new LeanL10nPlugin()]
@@ -681,6 +692,7 @@ class LibraryStylesheetCopy {
 
 module.exports = {
 	AUTO_PUBLIC_PATH,
+	DIALOGS_L10N_RULE,
 	LeanL10nPlugin,
 	LibraryStylesheetCopy,
 	NEXTCLOUD_VUE_BODY_STYLE_RULE,
