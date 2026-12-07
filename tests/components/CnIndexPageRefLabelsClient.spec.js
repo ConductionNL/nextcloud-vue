@@ -55,7 +55,7 @@ const stubs = { CnDataTable: true, CnCardGrid: true, CnPagination: true, CnActio
 
 function mountTickets() {
 	return mount(CnIndexPage, {
-		props: { title: 'Vragen en meldingen', schema: 'ticket', register: 'pipelinq', objects: rows, columns: [{ key: 'title' }, { key: 'client', label: 'Klant', labelField: 'name' }] },
+		props: { title: 'Vragen en meldingen', schema: 'ticket', register: 'pipelinq', columns: [{ key: 'title' }, { key: 'client', label: 'Klant', labelField: 'name' }] },
 		global: { stubs, mocks: { $router: { push: jest.fn() } }, provide: { cnManifest: null } },
 	})
 }
