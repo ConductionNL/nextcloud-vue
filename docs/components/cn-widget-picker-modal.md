@@ -42,6 +42,9 @@ their reason, and cannot be placed.
 
 A card is chosen with a click (or Space) and placed with Add widget; a double click or Enter places it at once.
 
+With `panel` the window becomes a region beside the page (portaliq's site palette), so cards can be dragged onto a
+grid that stays reachable; add `placeOnClick` when a click should place at once.
+
 ## Props
 
 | Prop | Type | Default | Description |
@@ -59,6 +62,8 @@ A card is chosen with a click (or Space) and placed with Add widget; a double cl
 | `draggable` | `boolean` | `false` | Cards can be dragged onto the page; the host handles `dragstart`. |
 | `placeOnEnter` | `boolean` | `true` | Enter places the card. Off: Enter emits `enter` so the host can offer spots first. |
 | `initialKind` | `string` | `'all'` | The kind chosen on open. |
+| `panel` | `boolean` | `false` | A labelled region beside the page instead of a modal window: no backdrop, no focus trap, so the page stays a drop target. Escape and Close emit `close`. |
+| `placeOnClick` | `boolean` | `false` | A click places the card at once, as a palette does. |
 
 A catalog item may also carry `section`, `testid` (the card's `data-testid`), `iconUrl`, `iconClass` or `badge` (a short pill on the card, such as "Older widget type").
 

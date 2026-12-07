@@ -7,16 +7,30 @@
 	<!-- Board LpChooseWidget: one 1120 px window titled with the page over
 	     "Add widget": the search, the kinds with their counts and, to their
 	     right, the cards in two columns; Cancel and Add widget at the foot. -->
-	<CnDialog
+	<!-- With `panel` it is a labelled region beside the page instead: no
+	     backdrop and no focus trap, so the page stays a drop target while it
+	     is open (portaliq REQ-SNW-004). -->
+	<component
+		:is="panel ? 'aside' : 'CnDialog'"
 		v-if="open"
 		class="cn-widget-picker"
-		:name="shownTitle"
-		:kicker="pageName"
-		size="large"
-		width="browse"
-		defaultWidth="browse"
+		:class="{ 'cn-widget-picker--panel': panel }"
+		v-bind="shellProps"
 		data-testid="cn-widget-picker"
-		@closing="$emit('close')">
+		v-on="shellListeners">
+		<div v-if="panel" class="cn-widget-picker__panel-head">
+			<div>
+				<p v-if="pageName" class="cn-widget-picker__panel-kicker">
+					{{ pageName }}
+				</p>
+				<h3 class="cn-widget-picker__panel-title">
+					{{ shownTitle }}
+				</h3>
+			</div>
+			<NcButton data-testid="cn-widget-picker-close" @click="$emit('close')">
+				{{ t('nextcloud-vue', 'Close') }}
+			</NcButton>
+		</div>
 		<!-- @slot before Above the search, such as an assistant line that proposes a widget. -->
 		<slot name="before" />
 
@@ -148,7 +162,17 @@
 			</div>
 		</div>
 
-		<template #actions>
+		<div v-if="panel && !detail && !placeOnClick" class="cn-widget-picker__panel-foot">
+			<NcButton
+				variant="primary"
+				:disabled="!chosen"
+				data-testid="cn-widget-picker-add"
+				@click="place(chosen)">
+				{{ t('nextcloud-vue', 'Add widget') }}
+			</NcButton>
+		</div>
+
+		<template v-if="!panel" #actions>
 			<NcButton
 				v-if="!detail"
 				data-cn-dialog-cancel
@@ -165,7 +189,7 @@
 				{{ t('nextcloud-vue', 'Add widget') }}
 			</NcButton>
 		</template>
-	</CnDialog>
+	</component>
 </template>
 
 <script>
@@ -254,6 +278,14 @@ export default {
 		placeOnEnter: { type: Boolean, default: true },
 		/** The kind chosen when the window opens; defaults to All. */
 		initialKind: { type: String, default: ALL },
+		/**
+		 * Render as a labelled region beside the page instead of a modal window:
+		 * no backdrop and no focus trap, so the page stays a drop target while
+		 * the cards are dragged onto it. Escape and Close emit `close`.
+		 */
+		panel: { type: Boolean, default: false },
+		/** A click places the card at once, as a palette does; off, a click chooses and Add widget places. */
+		placeOnClick: { type: Boolean, default: false },
 	},
 
 	emits: ['select', 'close', 'enter', 'dragstart', 'dragend', 'search'],
@@ -270,6 +302,27 @@ export default {
 	computed: {
 		chosen() {
 			return this.chosenKey === '' ? null : (this.visibleItems.find((item) => this.itemKey(item) === this.chosenKey) || null)
+		},
+
+		shellProps() {
+			if (this.panel) {
+				return { role: 'region', 'aria-label': this.shownTitle }
+			}
+			return { name: this.shownTitle, kicker: this.pageName, size: 'large', width: 'browse', defaultWidth: 'browse' }
+		},
+
+		shellListeners() {
+			if (this.panel) {
+				return {
+					keydown: (event) => {
+						if (event.key === 'Escape') {
+							event.stopPropagation()
+							this.$emit('close')
+						}
+					},
+				}
+			}
+			return { closing: () => this.$emit('close') }
 		},
 
 		shownTitle() {
@@ -421,6 +474,10 @@ export default {
 			if (this.isDisabled(item)) {
 				return
 			}
+			if (this.placeOnClick) {
+				this.place(item)
+				return
+			}
 			this.chosenKey = this.itemKey(item)
 		},
 
@@ -476,6 +533,54 @@ export default {
 </script>
 
 <style scoped>
+.cn-widget-picker--panel {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 12px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large, 10px);
+	background: var(--color-main-background);
+}
+
+.cn-widget-picker__panel-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.cn-widget-picker__panel-kicker {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+}
+
+.cn-widget-picker__panel-title {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 700;
+}
+
+.cn-widget-picker--panel .cn-widget-picker__body {
+	grid-template-columns: 1fr;
+	min-height: 0;
+}
+
+.cn-widget-picker--panel .cn-widget-picker__kinds {
+	flex-direction: row;
+	flex-wrap: wrap;
+}
+
+.cn-widget-picker--panel .cn-widget-picker__cards {
+	grid-template-columns: 1fr;
+}
+
+.cn-widget-picker__panel-foot {
+	display: flex;
+	justify-content: flex-end;
+}
+
 .cn-widget-picker__search {
 	margin-bottom: 12px;
 }

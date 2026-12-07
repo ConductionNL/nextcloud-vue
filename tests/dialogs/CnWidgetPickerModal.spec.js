@@ -225,3 +225,39 @@ describe('CnWidgetPickerModal extras', () => {
 		expect(wrapper.find('[data-testid="ask-it"]').exists()).toBe(true)
 	})
 })
+
+describe('CnWidgetPickerModal as a panel', () => {
+	it('is a labelled region with no dialog, so the page stays reachable', () => {
+		const wrapper = mountPicker({ panel: true })
+		const root = wrapper.find('[data-testid="cn-widget-picker"]')
+		expect(root.element.tagName).toBe('ASIDE')
+		expect(root.attributes('role')).toBe('region')
+		expect(root.attributes('aria-label')).toBe('Add widget')
+		expect(wrapper.findComponent({ name: 'CnDialog' }).exists()).toBe(false)
+		expect(wrapper.text()).toContain('My workspace')
+		expect(cards(wrapper)).toEqual(['text', 'map', 'nc-weather', 'nc-admin'])
+	})
+
+	it('closes on Escape and on Close', async () => {
+		const wrapper = mountPicker({ panel: true })
+		await wrapper.find('[data-testid="cn-widget-picker"]').trigger('keydown', { key: 'Escape' })
+		await wrapper.find('[data-testid="cn-widget-picker-close"]').trigger('click')
+		expect(wrapper.emitted('close')).toHaveLength(2)
+	})
+
+	it('places a card on a click with placeOnClick, never a greyed one', async () => {
+		const wrapper = mountPicker({ panel: true, placeOnClick: true })
+		expect(wrapper.find('[data-testid="cn-widget-picker-add"]').exists()).toBe(false)
+		await wrapper.find('[data-testid="cn-widget-picker-card-map"]').trigger('click')
+		await wrapper.find('[data-testid="cn-widget-picker-card-nc-admin"]').trigger('click')
+		expect(wrapper.emitted('select').map(([item]) => item.type)).toEqual(['map'])
+	})
+
+	it('keeps Add widget in the panel without placeOnClick', async () => {
+		const wrapper = mountPicker({ panel: true })
+		await wrapper.find('[data-testid="cn-widget-picker-card-map"]').trigger('click')
+		expect(wrapper.emitted('select')).toBeUndefined()
+		await wrapper.find('[data-testid="cn-widget-picker-add"]').trigger('click')
+		expect(wrapper.emitted('select')[0][0].type).toBe('map')
+	})
+})
