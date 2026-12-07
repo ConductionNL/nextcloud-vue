@@ -7,8 +7,8 @@
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { h } from 'vue'
-import { dashboardWidgetRegistry, registerDashboardWidget } from '../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js'
 import CnWidgetMiniature from '../../src/components/CnWidgetMiniature/CnWidgetMiniature.vue'
+import { dashboardWidgetRegistry, registerDashboardWidget } from '../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js'
 
 const form = { name: 'F', render: () => h('div') }
 const fetchSpy = jest.fn()
@@ -24,7 +24,12 @@ const Renderer = {
 		return h('p', { 'data-testid': 'drawn' }, this.content.text)
 	},
 }
-const Throwing = { name: 'Throwing', render() { throw new Error('boom') } }
+const Throwing = {
+	name: 'Throwing',
+	render() {
+		throw new Error('boom')
+	},
+}
 
 describe('CnWidgetMiniature', () => {
 	beforeAll(() => {

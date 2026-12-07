@@ -37,10 +37,24 @@ function mountPicker(props = {}, slots = {}) {
 	})
 }
 
-const shown = (wrapper) => wrapper.findAll('[data-testid^="cn-widget-picker-card-"]')
-	.filter((card) => card.attributes('role') === 'button')
-	.map((card) => card.attributes('data-testid').replace('cn-widget-picker-card-', ''))
-const card = (wrapper, type) => wrapper.find(`[data-testid="cn-widget-picker-card-${type}"]`)
+/**
+ * @param {object} wrapper The picker.
+ * @return {string[]} The types of the cards shown.
+ */
+function shown(wrapper) {
+	return wrapper.findAll('[data-testid^="cn-widget-picker-card-"]')
+		.filter((el) => el.attributes('role') === 'button')
+		.map((el) => el.attributes('data-testid').replace('cn-widget-picker-card-', ''))
+}
+
+/**
+ * @param {object} wrapper The picker.
+ * @param {string} type A card's type.
+ * @return {object} The card.
+ */
+function card(wrapper, type) {
+	return wrapper.find(`[data-testid="cn-widget-picker-card-${type}"]`)
+}
 
 describe('CnWidgetPicker', () => {
 	afterEach(() => {

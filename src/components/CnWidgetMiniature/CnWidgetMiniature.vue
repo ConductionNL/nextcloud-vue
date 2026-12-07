@@ -38,8 +38,8 @@
 <script>
 import { markRaw } from 'vue'
 import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
-import { getWidgetTypeEntry } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
 import { loadLazyComponent } from '../../utils/lazyComponent.js'
+import { getWidgetTypeEntry } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
 
 /** A renderer chunk that has not loaded after this long shows the icon. */
 const LOAD_TIMEOUT = 10000

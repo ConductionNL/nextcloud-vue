@@ -4,7 +4,7 @@ Keep a widget, or a selection of widgets, as a block colleagues insert on other 
 `shared-page-editor-kit`, board BqSaveBlock). The dialog asks the name, a description and a category, shows what the
 block captures in the `summary` slot and emits `save` with `{ name, slug, description, category }`. The host writes
 the block and reports problems back through `errors`. A saved block is offered in
-[`CnWidgetPickerModal`](./cn-widget-picker-modal.md) as a catalog item of the kind Blocks.
+[`CnWidgetPicker`](./cn-widget-picker.md) as a card of the kind Blocks.
 
 ## Import
 

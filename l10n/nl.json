@@ -4072,7 +4072,24 @@
     "The page gets the default layout again. Your own changes to the layout go.": "De pagina krijgt weer de standaardindeling. Je eigen wijzigingen aan de indeling verdwijnen.",
     "The published versions of this page, newest first. Restoring a version puts it in the draft; the page changes only when you publish.": "De gepubliceerde versies van deze pagina, nieuwste eerst. Een versie terugzetten zet haar in het concept; de pagina verandert pas als je publiceert.",
     "This page has no published versions yet.": "Deze pagina heeft nog geen gepubliceerde versies.",
-    "Published on {date} by {name}": "Gepubliceerd op {date} door {name}"
+    "Published on {date} by {name}": "Gepubliceerd op {date} door {name}",
+    "Add widget, collapsed while dragging": "Widget toevoegen, ingeklapt tijdens het slepen",
+    "Add at…": "Toevoegen op…",
+    "Open window": "Venster openen",
+    "Drag a card onto the dashboard. The window comes back when you drop or press Esc.": "Sleep een kaart naar het dashboard. Het venster komt terug als je loslaat of op Esc drukt.",
+    "No widgets found": "Geen widgets gevonden",
+    "{widget} goes here": "{widget} komt hier",
+    "Arrow keys choose, Enter places, Esc goes back to the card.": "Pijltjestoetsen kiezen, Enter plaatst, Esc gaat terug naar de kaart.",
+    "Add {widget} at": "{widget} toevoegen op",
+    "First free spot: column {column}, row {row}": "Eerste vrije plek: kolom {column}, rij {row}",
+    "Top, the dashboard shifts down": "Bovenaan, het dashboard schuift omlaag",
+    "Bottom, after {widget}": "Onderaan, na {widget}",
+    "Choose column and row…": "Kolom en rij kiezen…",
+    "Column {column}, row {row} · {width} wide, {height} high": "Kolom {column}, rij {row} · {width} breed, {height} hoog",
+    "widgets below move down": "widgets eronder schuiven omlaag",
+    "nothing shifts": "niets schuift",
+    "Not on a public page": "Niet op een openbare pagina",
+    "Not available here": "Hier niet beschikbaar"
   },
   "plurals": {
     "{count} page found": [

@@ -82,7 +82,7 @@ export function blockSlug(name) {
  * category, shows what the block captures in the `summary` slot, and emits
  * `save` with `{ name, slug, description, category }`; the host writes the
  * block and reports problems back through `errors`. A saved block appears
- * in `CnWidgetPickerModal` as a catalog item of the kind Blocks.
+ * in `CnWidgetPicker` as a card of the kind Blocks.
  *
  * ```vue
  * <CnSaveBlockDialog :open="saving !== null" :widget-count="selection.length" :errors="errors" @save="writeBlock" @close="saving = null" />

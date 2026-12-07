@@ -112,8 +112,8 @@
 			:placements="draft"
 			:columns="draftColumns"
 			@add="addWidget"
-			@drag-start="dragging = $event"
-			@drag-end="dragging = null"
+			@dragStart="dragging = $event"
+			@dragEnd="dragging = null"
 			@close="pickerOpen = false" />
 
 		<CnWidgetDropOutline
@@ -163,9 +163,9 @@ import CnWidgetSettingsModal from '../../dialogs/CnWidgetSettingsModal.vue'
 import CnDashboardGrid from '../CnDashboardGrid/CnDashboardGrid.vue'
 import CnWidgetDropOutline from '../CnWidgetDropOutline/CnWidgetDropOutline.vue'
 import { CN_PAGE_COLUMNS, CN_PAGE_VERSION } from '../../utils/cnPage.js'
+import { pushedBy, shiftedDownBy } from '../../utils/widgetPlacement.js'
 import { getDefaultContent } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
 import { widgetCatalogue } from '../CnWidgetGrid/widgetCatalogue.js'
-import { pushedBy, shiftedDownBy } from '../../utils/widgetPlacement.js'
 
 /**
  * @param {object|Array} value Plain JSON data.

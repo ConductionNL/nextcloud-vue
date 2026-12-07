@@ -1,90 +1,102 @@
-# CnWidgetPickerModal
+# CnWidgetPicker
 
-The one add-widget window of every Conduction widget builder: launchpad dashboards, buildiq app pages and portaliq
-site pages open it the same way (hydra change `shared-page-editor-kit`, board LpChooseWidget). A 1120 px window with
-the page's name over "Add widget", a search field, the kinds with their counts and the cards of the chosen kind in
-two columns; Cancel and Add widget at the foot.
+The Add widget gallery of every Conduction page builder: launchpad dashboards, buildiq app pages and portaliq site
+pages (nextcloud-vue change `shared-widget-gallery`, boards LpChooseWidget and LpDragWidget). A 1120 px window with the
+host's kicker over "Add widget", a search field, the kinds with their counts and the cards under their section
+headings; Cancel and Add widget at the foot.
 
-The cards come from the widget catalog: every [`dashboardWidgetRegistry`](../utilities/dashboard-widget-registry.md)
-type with a form that the `surface` allows (see [`listWidgetCatalog`](../utilities/list-widget-catalog.md)), plus the
-`items` the app hands in. The window only emits `select`; where the widget goes is the editor's job.
+The host feeds it: cards from [`widgetCatalogue`](../utilities/widget-catalogue.md) plus its own, the kinds and the
+sections. It makes no request, imports no store and never changes the grid: it reports what the user does through
+events, and the host places the widget.
 
 ## Import
 
 ```js
-import { CnWidgetPickerModal } from '@conduction/nextcloud-vue'
+import { CnWidgetPicker, CnWidgetDropOutline, widgetCatalogue } from '@conduction/nextcloud-vue'
 ```
 
 ## Usage
 
 ```vue
-<CnWidgetPickerModal
+<CnWidgetPicker
+  ref="picker"
   :open="pickerOpen"
-  :page-name="dashboard.name"
-  :items="ncDashboardItems"
-  :kinds="[
-    { id: 'widgets', label: t('myapp', 'Widgets') },
-    { id: 'apps', label: t('myapp', 'Other apps') },
-    { id: 'admin', label: t('myapp', 'Admin widgets'), disabled: true, disabledReason: t('myapp', 'Your role cannot add these.') },
-  ]"
-  @select="addWidget"
+  kicker="Mijn werkplek"
+  :catalogue="[...widgetCatalogue({ surface: 'app-dashboard' }), ...ownCards]"
+  :kinds="[{ id: 'content', label: t('myapp', 'Content') }, { id: 'data', label: t('myapp', 'Data') }]"
+  :placements="layout"
+  :columns="12"
+  @add="({ card, spot }) => place(card, spot)"
+  @drag-start="dragging = $event"
+  @drag-end="dragging = null"
   @close="pickerOpen = false" />
+
+<CnWidgetDropOutline
+  :active="dragging !== null"
+  :title="dragging?.card.title"
+  :size="dragging?.size"
+  :placements="layout"
+  :grid-element="() => $refs.grid.$el"
+  :keyboard="dragging?.keyboard"
+  :start="dragging?.start"
+  @drop="spot => { place(dragging.card, spot); $refs.picker.endDrag() }"
+  @cancel="$refs.picker.endDrag()" />
 ```
 
-A catalog item:
+A card:
 
 ```js
-{ type: 'nl-hero', name: 'Hero', description: 'A large heading with a picture.', icon: 'ImageArea', category: 'site', defaultSize: { w: 12, h: 4 } }
+{ type: 'calendar', title: 'Calendar', line: 'Your appointments', kind: 'data', icon: 'Calendar', synonyms: ['agenda'],
+  size: { w: 4, h: 3 }, miniature: 'calendar', section: 'nextcloud', badge: 'New',
+  unavailable: { reason: 'Not allowed for your role' }, opensForm: false }
 ```
 
-An item may carry `disabled: true` and a `disabledReason`; a kind may too. Greyed cards and kinds stay visible with
-their reason, and cannot be placed.
+## Placing
 
-A card is chosen with a click (or Space) and placed with Add widget; a double click or Enter places it at once.
+Every host places the same way (REQ-SWG-004):
 
-With `panel` the window becomes a region beside the page (portaliq's site palette), so cards can be dragged onto a
-grid that stays reachable; add `placeOnClick` when a click should place at once.
+- a click selects a card (`aria-pressed="true"`, a check);
+- Add widget, or a double click, emits `add` with `{card, spot}` at the first free spot, and the picker stays open;
+- Enter opens the Add at… menu: first free spot, top (`makeRoom: 'all'`), bottom after the last widget, and choose
+  column and row, which emits `drag-start` with `keyboard: true` and a `start` spot;
+- a drag emits `drag-start` with `{card, size}` and the window collapses to a tray at the bottom with no backdrop, so the
+  grid takes the drop through `CnWidgetDropOutline`. The window comes back on a drop, on Escape, or when the host calls
+  `endDrag()`.
+
+A card with `unavailable` is shown grey with its reason and is never chosen, dragged or placed. A card with
+`opensForm` emits `card-form` and shows the host's `#card-form` slot in the place of the cards until `back()`.
+
+## Slots
+
+| Slot | Scope | What |
+|---|---|---|
+| `before-search` | | Above the search, such as an assistant line |
+| `after-sections` | | Below the last section, such as a request for a missing app |
+| `card-form` | `{ card, back }` | A form shown for a card with `opensForm` |
+| `miniature` | `{ card }` | A card's miniature in place of its registry renderer |
+
+## Events
+
+| Event | Payload |
+|---|---|
+| `add` | `{ card, spot: {x, y, w, h, makeRoom} }` |
+| `drag-start` | `{ card, size, keyboard, start }` |
+| `drag-end` | |
+| `card-form` | `{ card }` |
+| `search` | the search text |
+| `close` | |
 
 ## Props
 
 | Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `open` | `boolean` | `false` | Whether the window is open. Opening clears the search and the choice. |
-| `pageName` | `string` | `''` | The page the widget goes on, shown above the title. |
-| `title` | `string` | `'Add widget'` | The window title. |
-| `items` | `Array` | `[]` | The app's own catalog items, after the registry's. An item with the same `type` and `category` as a registry type replaces it. |
-| `includeRegistry` | `boolean` | `true` | Include the registry types for `surface`. |
-| `surface` | `string` | `'app-dashboard'` | The page's surface, as registry `surfaces` names it. |
-| `userAddableOnly` | `boolean` | `false` | List only registry types with `userAddable: true`. |
-| `kinds` | `Array` | `null` | The kinds `[{ id, label, disabled?, disabledReason? }]`, in order. Unset: each item's `category`, in catalog order. |
-| `sections` | `Array` | `null` | Headings inside the list, `[{ id, label, hint? }]`; a card files under its `section`. Unnamed sections go last. |
-| `detail` | `boolean` | `false` | Show the `detail` slot instead of the cards, without the footer (a tile form opened from a card). |
-| `draggable` | `boolean` | `false` | Cards can be dragged onto the page; the host handles `dragstart`. |
-| `placeOnEnter` | `boolean` | `true` | Enter places the card. Off: Enter emits `enter` so the host can offer spots first. |
-| `initialKind` | `string` | `'all'` | The kind chosen on open. |
-| `panel` | `boolean` | `false` | A labelled region beside the page instead of a modal window: no backdrop, no focus trap, so the page stays a drop target. Escape and Close emit `close`. |
-| `placeOnClick` | `boolean` | `false` | A click places the card at once, as a palette does. |
-
-A catalog item may also carry `keywords` (extra words the search matches, such as an NL Design System name), `section`, `testid` (the card's `data-testid`), `iconUrl`, `iconClass` or `badge` (a short pill on the card, such as "Older widget type").
-
-## Slots
-
-| Slot | Props | Description |
-|------|-------|-------------|
-| `before` | none | Above the search, such as an assistant line that proposes a widget. |
-| `over-cards` | none | Over the cards, such as a menu of spots opened with Enter. |
-| `after-cards` | none | Under the cards, such as "Can't find your app?". |
-| `detail` | none | Replaces the cards while `detail` is set. |
-| `card-preview` | `{ item }` | Above the card's name, such as a miniature of the widget. |
-| `card-icon` | `{ item }` | Replaces the card's icon. |
-
-## Events
-
-| Event | Payload | Description |
-|-------|---------|-------------|
-| `select` | catalog item with `defaultSize` filled in | The user placed a card. |
-| `close` | none | Cancel, Escape or the close button. |
-| `enter` | catalog item | Enter on a card while `placeOnEnter` is off. |
-| `dragstart` | catalog item, DragEvent | A card is dragged out of the window (`draggable`). |
-| `dragend` | catalog item | The drag ended. |
-| `search` | string | The search text changed, such as for a request form that starts from it. |
+|---|---|---|---|
+| `open` | Boolean | `false` | Whether the picker is open; opening clears the search and the choice |
+| `kicker` | String | `''` | The line above the title |
+| `title` | String | `''` | The title; "Add widget" when empty |
+| `catalogue` | Array | `[]` | The cards |
+| `kinds` | Array | `null` | `[{ id, label }]` after All; unset, each card's kind |
+| `sections` | Array | `null` | `[{ id, label, hint }]`; a card files under its `section` |
+| `placements` | Array | `[]` | The host's placements, for the first free spot and Add at… |
+| `columns` | Number | `12` | The grid's column count |
+| `titleOf` | Function | title, customTitle or type | The name of a placed widget, for "Bottom, after <widget>" |
+| `initialKind` | String | `'all'` | The kind chosen when the picker opens |

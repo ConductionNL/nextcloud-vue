@@ -4,7 +4,7 @@ The one page editor of every Conduction widget builder: launchpad dashboards, bu
 pages (hydra change `shared-page-editor-kit`, board LpEdit). It shows a `cnPage` v1 (see
 [`toCnPage`](../utilities/to-cn-page.md)) on [`CnDashboardGrid`](./cn-dashboard-grid.md) and, in edit mode, the edit
 bar: the draft pill with the number of unsaved changes, the columns, Add widget
-([`CnWidgetPickerModal`](./cn-widget-picker-modal.md)), page settings, Undo and Redo, Cancel and Save. Each widget gets a
+([`CnWidgetPicker`](./cn-widget-picker.md)), page settings, Undo and Redo, Cancel and Save. Each widget gets a
 menu with Configure ([`CnWidgetSettingsModal`](./cn-widget-settings-modal.md)), Duplicate and Remove
 ([`CnRemoveWidgetDialog`](./cn-remove-widget-dialog.md)). Leaving with changes asks Save changes?
 ([`CnPageLeaveDialog`](./cn-page-leave-dialog.md)).
@@ -26,7 +26,7 @@ import { CnPageEditor, toCnPage, fromCnPage } from '@conduction/nextcloud-vue'
   v-model:editing="editing"
   :page="page"
   :page-name="dashboard.name"
-  :catalog-items="ncDashboardItems"
+  :catalogue="ncDashboardCards"
   :saving="saving"
   show-settings
   @settings="openDashboardSettings"
@@ -59,7 +59,8 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `pageName` | `string` | `''` | The page's name, shown above the windows' titles. |
 | `columnChoices` | `number[]` | `[6, 8, 12]` | The column counts the edit bar offers; one or none hides the choice. |
 | `cellHeight` | `number` | `80` | The grid's row height in pixels. |
-| `catalogItems` | `Array` | `[]` | The app's own catalog items for the add-widget window. |
+| `catalogue` | `Array` | `[]` | The app's own `CnWidgetPicker` cards, after the registry's. |
+| `host` | `String` | `''` | `public` greys the widgets an anonymous host may not mount. |
 | `includeRegistry` | `boolean` | `true` | Include the registry's widget types in the add-widget window. |
 | `surface` | `string` | `'app-dashboard'` | The page's surface. |
 | `kinds` | `Array` | `null` | The kinds of the add-widget window. |
