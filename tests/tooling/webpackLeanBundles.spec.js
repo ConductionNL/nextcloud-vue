@@ -456,6 +456,14 @@ describe('withLeanBundles and the bundled @nextcloud/dialogs', () => {
 		expect(resolveWith(plugin, path.join(root, 'app'), '@nextcloud/dialogs', from)).toBe('@nextcloud/dialogs')
 	})
 
+	it('matches the bundled copy through a symlinked path (resolve.symlinks: false, a linked library)', () => {
+		const { bundled, app, root } = tree(['toast-C9tSmBYj.js', 'logger-ycMdocT5.js'])
+		fs.symlinkSync(path.join(root, 'lib'), path.join(root, 'linked'))
+		const from = path.join(root, 'linked', 'dist', 'esm', 'components', 'CnX')
+		expect(resolveWith(new SharedDialogsPlugin(bundled), path.join(root, 'app'), '../../node_modules/@nextcloud/dialogs/dist/chunks/toast-C9tSmBYj.js', from))
+			.toBe(path.join(app, 'dist', 'chunks', 'toast-C9tSmBYj.js'))
+	})
+
 	it('keeps the bundled copy when the app holds another release or none', () => {
 		const other = tree(['toast-Other123.js', 'logger-ycMdocT5.js'])
 		const from = path.join(other.root, 'lib', 'dist', 'esm', 'components', 'CnX')

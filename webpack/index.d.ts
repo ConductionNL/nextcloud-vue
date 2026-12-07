@@ -79,7 +79,7 @@ export class LeanL10nPlugin {
 
 export class SharedDialogsPlugin {
 	constructor(bundled?: string, app?: string | null)
-	target(file: string, app: string): string | null
+	target(file: string, app: string, bundled?: string): string | null
 	sameRelease(app: string): boolean
 	apply(compiler: { context?: string, hooks: { normalModuleFactory: { tap(name: string, fn: (factory: { hooks: { beforeResolve: { tap(name: string, fn: (data: { request: string, context?: string }) => void): void } } }) => void): void } } }): void
 }
