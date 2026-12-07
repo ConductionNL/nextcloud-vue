@@ -508,6 +508,8 @@ export { default as CnWidgetPickerModal } from './dialogs/CnWidgetPickerModal.vu
 export { default as CnRemoveWidgetDialog } from './dialogs/CnRemoveWidgetDialog.vue'
 export { default as CnWidgetSettingsModal } from './dialogs/CnWidgetSettingsModal.vue'
 export { default as CnPageLeaveDialog } from './dialogs/CnPageLeaveDialog.vue'
+export { default as CnPublishPageDialog } from './dialogs/CnPublishPageDialog.vue'
+export { default as CnSaveBlockDialog } from './dialogs/CnSaveBlockDialog.vue'
 export { CnPageEditor } from './components/CnPageEditor/index.js'
 export { fromCnPage, migrateCnPages, toCnPage } from './utils/cnPage.js'
 export { default as CnQuickEditDialog } from './dialogs/CnQuickEditDialog.vue'

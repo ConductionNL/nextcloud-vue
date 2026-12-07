@@ -4049,7 +4049,16 @@
     "Page settings": "Pagina-instellingen",
     "Undo": "Ongedaan maken",
     "Redo": "Opnieuw",
-    "Actions for {widget}": "Acties voor {widget}"
+    "Actions for {widget}": "Acties voor {widget}",
+    "Publish this page?": "Deze pagina publiceren?",
+    "Its address:": "Het adres:",
+    "Anyone can read this page, without signing in.": "Iedereen kan deze pagina lezen, zonder in te loggen.",
+    "Everyone who can open this page sees the new version.": "Iedereen die deze pagina kan openen, ziet de nieuwe versie.",
+    "Block name": "Naam van het blok",
+    "Save block": "Blok opslaan",
+    "Save widgets as a block": "Widgets als blok opslaan",
+    "Save widget as a block": "Widget als blok opslaan",
+    "Keep this widget as a block colleagues insert on other pages.": "Bewaar deze widget als blok dat collega's op andere pagina's invoegen."
   },
   "plurals": {
     "{count} page found": [
@@ -4459,6 +4468,10 @@
     "{count} change not yet saved": [
       "{count} wijziging nog niet opgeslagen",
       "{count} wijzigingen nog niet opgeslagen"
+    ],
+    "Keep the selected widget as a block colleagues insert on other pages.": [
+      "Bewaar de gekozen widget als blok dat collega's op andere pagina's invoegen.",
+      "Bewaar de {count} gekozen widgets als blok dat collega's op andere pagina's invoegen."
     ]
   }
 }
