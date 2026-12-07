@@ -78,6 +78,13 @@ describe('CnWidgetPickerModal', () => {
 		expect(wrapper.find('[data-testid="cn-widget-picker-kind-apps"]').text()).toContain('0')
 	})
 
+	it('reports the search text, so a host can start a request form from it', async () => {
+		const wrapper = mountPicker()
+		wrapper.vm.query = 'agenda'
+		await wrapper.vm.$nextTick()
+		expect(wrapper.emitted('search')).toEqual([['agenda']])
+	})
+
 	it('filters on the chosen kind', async () => {
 		const wrapper = mountPicker()
 		await wrapper.find('[data-testid="cn-widget-picker-kind-apps"]').trigger('click')

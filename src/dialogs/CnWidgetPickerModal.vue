@@ -256,7 +256,7 @@ export default {
 		initialKind: { type: String, default: ALL },
 	},
 
-	emits: ['select', 'close', 'enter', 'dragstart', 'dragend'],
+	emits: ['select', 'close', 'enter', 'dragstart', 'dragend', 'search'],
 
 	data() {
 		return {
@@ -366,6 +366,14 @@ export default {
 				this.chosen = null
 				this.chosenKind = this.initialKind
 			}
+		},
+
+		query(now) {
+			/**
+			 * @event search The search text changed, such as for a request form that starts from it.
+			 * @type {string}
+			 */
+			this.$emit('search', now)
 		},
 
 		visibleItems(items) {

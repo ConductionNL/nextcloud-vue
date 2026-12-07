@@ -82,3 +82,4 @@ A catalog item may also carry `section`, `testid` (the card's `data-testid`), `i
 | `enter` | catalog item | Enter on a card while `placeOnEnter` is off. |
 | `dragstart` | catalog item, DragEvent | A card is dragged out of the window (`draggable`). |
 | `dragend` | catalog item | The drag ended. |
+| `search` | string | The search text changed, such as for a request form that starts from it. |
