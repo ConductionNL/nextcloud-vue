@@ -67,7 +67,7 @@ export default {
 			default: '',
 		},
 
-		/** Run API base. Empty: OpenRegister's journey-run API. */
+		/** Run API base of this journey for the created store. Empty: OpenRegister's `/apps/openregister/api/journeys/{id}/runs`. */
 		endpoint: {
 			type: String,
 			default: '',
@@ -93,7 +93,7 @@ export default {
 
 	data() {
 		return {
-			runStore: createJourneyRunStore({ endpoint: this.endpoint || undefined, journeyId: this.journey.id }),
+			runStore: createJourneyRunStore({ endpoint: this.endpoint || undefined, journeyId: this.journey.id, journey: this.journey }),
 		}
 	},
 

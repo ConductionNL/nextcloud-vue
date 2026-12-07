@@ -25,35 +25,6 @@ export const stubs = {
 	},
 }
 
-/** An in-memory stand-in for OpenRegister's journey-run API. Returns `{ api, runs, calls }`. */
-export function fakeRunApi() {
-	const runs = {}
-	const calls = []
-	let n = 0
-	const api = async (url, options = {}) => {
-		const method = options.method || 'GET'
-		calls.push({ url, method, body: options.body ? JSON.parse(options.body) : null })
-		const id = (url.match(/journey-runs\/([^/]+)/) || [])[1]
-		if (method === 'POST' && /journey-runs$/.test(url)) {
-			const run = { id: `run-${++n}`, ...JSON.parse(options.body) }
-			runs[run.id] = run
-			return run
-		}
-		if (method === 'PUT') {
-			runs[id] = { ...runs[id], ...JSON.parse(options.body) }
-			return runs[id]
-		}
-		if (method === 'POST' && /submit$/.test(url)) {
-			return { ok: true }
-		}
-		if (method === 'POST') {
-			return {}
-		}
-		return runs[id]
-	}
-	return { api, runs, calls }
-}
-
 export const journey = {
 	id: 'permit',
 	title: 'Permit',
@@ -74,8 +45,59 @@ export const journey = {
 			condition: { field: 'kind', op: 'eq', value: 'big' },
 			form: { fields: [{ key: 'size', type: 'string', label: 'Size' }] },
 		},
-		{ id: 'check', type: 'review', title: 'Check' },
+		{ id: 'check', type: 'review', title: 'Check', writes: [{ as: 'permit', register: 'permits', schema: 'permit' }] },
 	],
+}
+
+/** The field names a client step asks for. */
+const fieldsOfStep = (step) => ((step.form && step.form.fields) || []).map((f) => f.key)
+
+/**
+ * An in-memory stand-in for OpenRegister's journey-run API as served:
+ * `POST …/runs/answer`, `POST …/runs/save` (a draft, by id) and
+ * `GET …/runs/resume?run=` (flat answers and the first step not fully
+ * answered). Returns `{ api, runs, calls }`.
+ *
+ * @param {object} [def] The journey the server holds, to derive the reached step.
+ */
+export function fakeRunApi(def) {
+	const runs = {}
+	const calls = []
+	let n = 0
+	const reached = (answers) => {
+		const held = def || journey
+		const leaves = []
+		for (const s of held.steps || []) {
+			leaves.push(...(Array.isArray(s.steps) && s.steps.length > 0 ? s.steps : [s]))
+		}
+		const open = leaves.find((s) => s.type === 'form' && fieldsOfStep(s).some((k) => !(k in answers)))
+		return open ? open.id : (leaves[leaves.length - 1] || {}).id
+	}
+	const api = async (url, options = {}) => {
+		const method = options.method || 'GET'
+		const body = options.body ? JSON.parse(options.body) : null
+		calls.push({ url, method, body, query: options.query || null, headers: options.headers || null })
+		if (method === 'POST' && /\/runs\/save$/.test(url)) {
+			const id = body._draft || `run-${++n}`
+			runs[id] = { ...(runs[id] || {}), id, journey: (url.match(/journeys\/([^/]+)\/runs/) || [])[1], answers: { ...body.answers } }
+			return { id, status: 'draft' }
+		}
+		if (method === 'POST' && /\/runs\/answer$/.test(url)) {
+			if (body._draft && runs[body._draft]) {
+				runs[body._draft].committed = true
+			}
+			return { journey: (url.match(/journeys\/([^/]+)\/runs/) || [])[1], step: body.step, next: null, fields: [], committed: null }
+		}
+		if (method === 'GET' && /\/runs\/resume$/.test(url)) {
+			const run = runs[(options.query || {}).run]
+			if (!run || run.committed) {
+				throw new Error('This run does not exist.')
+			}
+			return { journey: run.journey, run: run.id, step: run.step || reached(run.answers), fields: [], answers: { ...run.answers }, updatedAt: '2026-12-07T12:00:00Z' }
+		}
+		throw new Error(`No route: ${method} ${url}`)
+	}
+	return { api, runs, calls }
 }
 
 /** Fill the form on screen and press Next. */

@@ -52,7 +52,7 @@ function committingApi() {
 	server.api = async (url, options = {}) => {
 		const answer = await api(url, options)
 		const body = options.body ? JSON.parse(options.body) : {}
-		if ((options.method === 'POST' || options.method === 'PUT') && body.answers && body.answers.apply) {
+		if (options.method === 'POST' && /\/runs\/answer$/.test(url) && body.step === 'apply') {
 			return { ...answer, committed: { objects: [{ as: 'application', id: 'case-1', register: 'cases', schema: 'case', reference: 'Z-1' }] } }
 		}
 		return answer
@@ -154,15 +154,17 @@ describe('CnJourney payment step', () => {
 		expect(currentTitle(w)).toBe('Pay')
 		expect(w.find('[data-testid="cn-journey-payment-held"]').exists()).toBe(true)
 		expect(w.find('[data-testid="cn-journey-payment-continue"]').exists()).toBe(false)
-		const last = server.calls[server.calls.length - 1]
-		expect(last.body).toMatchObject({ answers: { pay: { outcome: 'blocked', requestId: 'req-1' } }, position: 'pay' })
+		// The provider keeps the outcome; the run records it and sends it nowhere.
+		expect(w.vm.runStore.state.answers.pay).toEqual({ outcome: 'blocked', requestId: 'req-1' })
+		expect(w.vm.runStore.state.position).toBe('pay')
+		expect(server.calls.filter((c) => c.body && c.body.answers && 'outcome' in c.body.answers)).toHaveLength(0)
 
 		w.findComponent(FakePayment).vm.$emit('outcome', { outcome: 'complete' })
 		await flush()
 		await flush()
 		expect(currentTitle(w)).toBe('Check')
-		const done = server.calls[server.calls.length - 1]
-		expect(done.body).toMatchObject({ answers: { pay: { outcome: 'complete', requestId: 'req-1' } }, position: 'check' })
+		expect(w.vm.runStore.state.answers.pay).toEqual({ outcome: 'complete', requestId: 'req-1' })
+		expect(w.vm.runStore.state.position).toBe('check')
 	})
 
 	it('keeps the payment record out of the review', async () => {
@@ -199,18 +201,20 @@ describe('CnJourney payment step', () => {
 		expect(w.find('[data-testid="cn-journey-payment-problem"]').text()).toMatch(/shillinq/)
 	})
 
-	it('hands a resumed run its recorded request', async () => {
-		const store = createJourneyRunStore({ journeyId: 'permit' })
-		server.runs['run-9'] = {
-			id: 'run-9',
-			answers: { apply: { name: 'Jan' }, pay: { outcome: 'blocked', requestId: 'req-7' } },
-			position: 'pay',
-			written: { application: { as: 'application', id: 'case-1' } },
-		}
-		const w = await mountJourney({ store, runId: 'run-9' })
+	it('hands the renderer the request the run recorded when the step is shown again', async () => {
+		const store = createJourneyRunStore({ journeyId: 'permit', journey: payJourney() })
+		await store.save('apply', { name: 'Jan' }, 'pay')
+		await store.save('pay', { outcome: 'blocked', requestId: 'req-7' }, 'pay')
+		const w = await mountJourney({ store })
 		expect(currentTitle(w)).toBe('Pay')
 		expect(seen[0].previous).toEqual({ outcome: 'blocked', requestId: 'req-7' })
 		expect(seen[0].subject).toMatchObject({ id: 'case-1' })
+	})
+
+	it('answers the writing step on OpenRegister\'s journey route before the payment', async () => {
+		const w = await mountJourney()
+		await fillAndNext(w, { name: 'Jan' })
+		expect(server.calls[0]).toMatchObject({ method: 'POST', url: '/apps/openregister/api/journeys/permit/runs/answer', body: { step: 'apply', answers: { name: 'Jan' } } })
 	})
 })
 
@@ -250,7 +254,7 @@ describe('CnJourney payment step with a renderer from another bundle', () => {
 		await flush()
 		expect(currentTitle(w)).toBe('Check')
 		expect(unmounts).toHaveLength(1)
-		const done = server.calls[server.calls.length - 1]
-		expect(done.body).toMatchObject({ answers: { pay: { outcome: 'complete', requestId: 'req-3' } }, position: 'check' })
+		expect(w.vm.runStore.state.answers.pay).toEqual({ outcome: 'complete', requestId: 'req-3' })
+		expect(w.vm.runStore.state.position).toBe('check')
 	})
 })

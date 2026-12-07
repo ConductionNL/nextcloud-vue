@@ -16,7 +16,7 @@ A journey is `{ id, title, steps[], successMessage? }`:
 - A step may have `branch: [{ when, goto }]`. The first rule that holds decides the next step; a rule that cannot be evaluated is false, the default step is used and the failure is recorded on the run.
 - Conditions and branch rules are evaluated by the shared `visibleWhen` evaluator (local, endpoint and source modes) and nothing else.
 
-Answers are saved to the run as each step completes through the run store (`createJourneyRunStore`), so a run resumes at the recorded step with its answers, in a page or a dialog. A host provides mount, chrome and theme only; it does not add step types, field types, validation rules or branch operators (`npm run check:journey-vocabulary`).
+Answers are saved to the run as each step completes through the run store (`createJourneyRunStore`), so a run resumes at the recorded step with its answers, in a page or a dialog. The store speaks OpenRegister's journey-run API: a step that declares `writes[]` is answered (`POST …/runs/answer`, its writes commit all or none); until the first commit any other step is saved as the run's draft (`POST …/runs/save`, an anonymous run keeps its resume token in `state.token`); `resume` reads `GET …/runs/resume`. Answers go out keyed by field name, only those in scope at the step. A run resumes while it is a draft; once a step has committed, OpenRegister has no draft left to resume. A host provides mount, chrome and theme only; it does not add step types, field types, validation rules or branch operators (`npm run check:journey-vocabulary`).
 
 On the review step a list answer (an array of objects) shows through `CnJourneyReviewList`. When a later write repeats over it (`forEach`, `targetBy`, `targets`) each item shows what it will be filed as, and Submit stays disabled, with the reason, while an item cannot be filed. Change returns to the step with the values kept and focus on that item.
 
@@ -37,7 +37,7 @@ The renderer receives `step`, `subject` (`{ as, id, register?, schema?, referenc
 | `journey` | Object | `{ steps: [] }` | The journey to render. |
 | `runId` | String | `''` | A recorded run to resume. Empty: a run starts on the first completed step. |
 | `store` | Object | `null` | A run store shared with another host (the dialog does this). Empty: one is created. |
-| `endpoint` | String | `''` | Run API base for the created store. Empty: OpenRegister's journey-run API. |
+| `endpoint` | String | `''` | Run API base of this journey for the created store. Empty: OpenRegister's `/apps/openregister/api/journeys/{id}/runs`. |
 | `submitLabel` | String | `''` | Label of the final Submit button. Empty: "Submit". |
 
 ## Events
