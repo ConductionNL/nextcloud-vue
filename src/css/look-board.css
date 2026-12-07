@@ -3881,6 +3881,16 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	border-width: 0;
 }
 
+/* A stat-grid with `tiles: "card"` draws each figure as a card of its own,
+   so there the figure keeps its edge and inset (DqProcessAnalysis complaint
+   figures).
+   @spec openspec/specs/stat-grid-widget/spec.md#requirement-a-stat-grid-can-put-its-figures-on-cards */
+.cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-stat-grid.cn-stat-grid--tiles-card .cn-kpi-card.cn-kpi-card--stacked {
+	--cn-kpi-stacked-gap: 6px;
+	--cn-kpi-stacked-value-size: 28px;
+	border-width: 1px;
+}
+
 /* An activity item pads itself 4px, so the body takes 4px less. */
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-widget-wrapper:not(.cn-widget-wrapper--borderless) .cn-nc-widget-widget__body {
 	padding: 0 calc(var(--cn-board-dashboard-card-inset) - 4px) 16px;
