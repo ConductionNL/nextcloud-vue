@@ -4041,7 +4041,15 @@
     "The widget {name} leaves {page}, with its own settings.": "De widget {name} verdwijnt van {page}, met haar eigen instellingen.",
     "The widget {name} leaves this page, with its own settings.": "De widget {name} verdwijnt van deze pagina, met haar eigen instellingen.",
     "Want to keep them? Drag them out of the container first.": "Wil je ze houden? Sleep ze eerst uit de container.",
-    "Widget settings": "Widgetinstellingen"
+    "Widget settings": "Widgetinstellingen",
+    "Save changes?": "Wijzigingen opslaan?",
+    "Do not save": "Niet opslaan",
+    "Keep editing": "Verder bewerken",
+    "You have changes that are not saved yet.": "Je hebt wijzigingen die nog niet zijn opgeslagen.",
+    "Page settings": "Pagina-instellingen",
+    "Undo": "Ongedaan maken",
+    "Redo": "Opnieuw",
+    "Actions for {widget}": "Acties voor {widget}"
   },
   "plurals": {
     "{count} page found": [
@@ -4443,6 +4451,14 @@
     "Remove with {count} widget": [
       "Verwijderen met {count} widget",
       "Verwijderen met {count} widgets"
+    ],
+    "You have {count} change that is not saved yet.": [
+      "Je hebt {count} wijziging die nog niet is opgeslagen.",
+      "Je hebt {count} wijzigingen die nog niet zijn opgeslagen."
+    ],
+    "{count} change not yet saved": [
+      "{count} wijziging nog niet opgeslagen",
+      "{count} wijzigingen nog niet opgeslagen"
     ]
   }
 }

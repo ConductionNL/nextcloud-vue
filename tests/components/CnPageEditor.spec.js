@@ -1,0 +1,152 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * CnPageEditor: the one page editor (hydra change shared-page-editor-kit,
+ * board LpEdit): a draft until Save, undo and redo, add, configure,
+ * duplicate, remove and the leave question.
+ */
+
+import { mount } from '@vue/test-utils'
+import { h } from 'vue'
+import CnPageEditor from '../../src/components/CnPageEditor/CnPageEditor.vue'
+
+const GridStub = {
+	name: 'CnDashboardGrid',
+	props: ['layout', 'editable', 'columns', 'cellHeight'],
+	emits: ['layout-change'],
+	render() {
+		return h('div', { class: 'grid-stub' }, this.layout.map((item) => h('div', { key: item.id }, this.$slots.widget ? this.$slots.widget({ item }) : [])))
+	},
+}
+
+function page() {
+	return {
+		version: 1,
+		columns: 12,
+		widgets: [
+			{ id: 'a', type: 'text', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 3, content: { text: 'Hallo' }, title: 'Welcome' },
+			{ id: 'b', type: 'clock', gridX: 6, gridY: 0, gridWidth: 6, gridHeight: 3, content: {} },
+		],
+	}
+}
+
+/**
+ * @param {object} props Props.
+ * @return {object} The wrapper.
+ */
+function mountEditor(props = {}) {
+	return mount(CnPageEditor, {
+		props: { page: page(), editing: true, pageName: 'My workspace', ...props },
+		global: {
+			stubs: {
+				CnDashboardGrid: GridStub,
+				CnWidgetPickerModal: true,
+				CnWidgetSettingsModal: true,
+				CnRemoveWidgetDialog: true,
+				CnPageLeaveDialog: true,
+			},
+		},
+	})
+}
+
+const ids = (wrapper) => wrapper.vm.draft.map((widget) => widget.id)
+
+describe('CnPageEditor', () => {
+	it('shows the edit bar only in edit mode', () => {
+		expect(mountEditor().find('[data-testid="cn-page-editor-bar"]').exists()).toBe(true)
+		expect(mountEditor({ editing: false }).find('[data-testid="cn-page-editor-bar"]').exists()).toBe(false)
+	})
+
+	it('records a move in the draft, counts it and never touches the page', async () => {
+		const wrapper = mountEditor()
+		const moved = page().widgets.map((widget) => (widget.id === 'b' ? { ...widget, gridY: 3, gridX: 0 } : widget))
+		wrapper.findComponent(GridStub).vm.$emit('layout-change', moved)
+		await wrapper.vm.$nextTick()
+		expect(wrapper.vm.draft[1]).toMatchObject({ gridX: 0, gridY: 3 })
+		expect(wrapper.props('page').widgets[1].gridY).toBe(0)
+		expect(wrapper.find('[data-testid="cn-page-editor-pill"]').text()).toBe('1 change not yet saved')
+	})
+
+	it('ignores a layout event that moves nothing', async () => {
+		const wrapper = mountEditor()
+		wrapper.findComponent(GridStub).vm.$emit('layout-change', page().widgets)
+		await wrapper.vm.$nextTick()
+		expect(wrapper.vm.changes).toBe(0)
+	})
+
+	it('adds a picked widget at the bottom with its size and content', () => {
+		const wrapper = mountEditor({ contentFor: (item) => ({ from: item.type }) })
+		wrapper.vm.addWidget({ type: 'map', defaultSize: { w: 8, h: 4 } })
+		expect(wrapper.vm.draft[2]).toMatchObject({ id: 'widget-3', type: 'map', gridX: 0, gridY: 3, gridWidth: 8, gridHeight: 4, content: { from: 'map' } })
+	})
+
+	it('undoes and redoes', () => {
+		const wrapper = mountEditor()
+		wrapper.vm.duplicate(wrapper.vm.draft[0])
+		expect(ids(wrapper)).toEqual(['a', 'b', 'widget-3'])
+		wrapper.vm.undo()
+		expect(ids(wrapper)).toEqual(['a', 'b'])
+		wrapper.vm.redo()
+		expect(ids(wrapper)).toEqual(['a', 'b', 'widget-3'])
+		expect(wrapper.vm.draft[2]).toMatchObject({ type: 'text', content: { text: 'Hallo' }, gridY: 3 })
+	})
+
+	it('removes a widget after the question', () => {
+		const wrapper = mountEditor()
+		wrapper.vm.askRemove(wrapper.vm.draft[0])
+		expect(wrapper.vm.removing.id).toBe('a')
+		wrapper.vm.remove()
+		expect(ids(wrapper)).toEqual(['b'])
+	})
+
+	it('replaces a configured widget with what the settings window saved', () => {
+		const wrapper = mountEditor()
+		wrapper.vm.configure(wrapper.vm.draft[0])
+		wrapper.vm.onConfigured({ ...wrapper.vm.configuring, customTitle: 'Hi' })
+		expect(wrapper.vm.draft[0].customTitle).toBe('Hi')
+		expect(wrapper.vm.configuring).toBeNull()
+	})
+
+	it('narrows every widget when the columns shrink', () => {
+		const wrapper = mountEditor()
+		wrapper.vm.setColumns(8)
+		expect(wrapper.vm.draft.map((widget) => [widget.gridX, widget.gridWidth])).toEqual([[0, 6], [2, 6]])
+	})
+
+	it('saves the draft as a cnPage', async () => {
+		const wrapper = mountEditor()
+		wrapper.vm.setColumns(6)
+		await wrapper.find('[data-testid="cn-page-editor-save"]').trigger('click')
+		const [saved] = wrapper.emitted('save')[0]
+		expect(saved).toMatchObject({ version: 1, columns: 6 })
+		expect(saved.widgets).toHaveLength(2)
+	})
+
+	it('leaves at once without changes', async () => {
+		const wrapper = mountEditor()
+		await wrapper.find('[data-testid="cn-page-editor-cancel"]').trigger('click')
+		expect(wrapper.emitted('update:editing')[0]).toEqual([false])
+	})
+
+	it('asks before leaving with changes, and Do not save drops the draft', async () => {
+		const wrapper = mountEditor()
+		wrapper.vm.duplicate(wrapper.vm.draft[0])
+		await wrapper.find('[data-testid="cn-page-editor-cancel"]').trigger('click')
+		expect(wrapper.vm.leaving).toBe(true)
+		expect(wrapper.emitted('update:editing')).toBeUndefined()
+		wrapper.vm.onLeaveChoice('keep')
+		expect(wrapper.vm.leaving).toBe(false)
+		expect(ids(wrapper)).toHaveLength(3)
+		wrapper.vm.onLeaveChoice('discard')
+		expect(ids(wrapper)).toEqual(['a', 'b'])
+		expect(wrapper.emitted('update:editing')[0]).toEqual([false])
+	})
+
+	it('saves from the leave question', () => {
+		const wrapper = mountEditor()
+		wrapper.vm.duplicate(wrapper.vm.draft[0])
+		wrapper.vm.onLeaveChoice('save')
+		expect(wrapper.emitted('save')).toHaveLength(1)
+	})
+})
