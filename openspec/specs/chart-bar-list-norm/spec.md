@@ -43,9 +43,10 @@ An `endpointSource` series with a `scale` MUST multiply each of its values by th
 
 ### Requirement: A bar list row can be judged by a figure beside its value
 
-A `bar-list` chart whose `barNorm` names a `comparePath` MUST judge each row by the number at the same index in that list of the endpoint answer, instead of by its drawn value, and MUST draw no norm mark on the tracks. A row whose entry is missing or empty MUST NOT be drawn past the norm. Without `comparePath` the norm MUST behave as before.
+A `bar-list` chart whose `barNorm` names a `comparePath` MUST judge each row by the number at the same index in that list of the endpoint answer, instead of by its drawn value, and MUST draw no norm mark on the tracks. The norm MUST NOT widen the tracks' scale either: the bars keep the scale of their own values. A row whose entry is missing or empty MUST NOT be drawn past the norm. Without `comparePath` the norm MUST behave as before.
 
 #### Scenario: complaints per category, red when risen by more than half
 - GIVEN rows of 4, 9 and 2 complaints, `barNorm: { value: 50, comparePath: "byCategory.risePercent", tone: "error" }` and an answer whose `byCategory.risePercent` is 100, 12 and empty
 - THEN only the first row is drawn in the error colour, although the second has the most complaints
 - AND no track carries a norm mark
+- AND the longest bar, 9, fills its track (the norm 50 does not set the scale)

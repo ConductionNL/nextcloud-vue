@@ -30,6 +30,15 @@ describe('CnChartWidget bar-list: norm judged by a figure beside the value', () 
 		expect(wrapper.find('[data-testid="cn-chart-widget-bar-norm"]').exists()).toBe(false)
 	})
 
+	it('keeps the bars on the scale of their own values, not the norm\'s', async () => {
+		const wrapper = mount(CnChartWidget, { props })
+		await wrapper.setData({ epData: { byCategory: { risePercent: [100, 12, null] } } })
+		const shares = wrapper.findAll('.cn-chart-widget__bar-fill')
+			.map((fill) => Number((fill.attributes('style') || '').match(/(?:width|flex-basis):\s*([\d.]+)%/)[1]))
+		expect(shares[1]).toBeCloseTo(100)
+		expect(shares[0]).toBeCloseTo((4 / 9) * 100)
+	})
+
 	it('colours nothing while the answer has no such list', () => {
 		const wrapper = mount(CnChartWidget, { props })
 		expect(wrapper.findAll('[data-over-norm="true"]')).toHaveLength(0)
