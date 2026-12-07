@@ -2218,6 +2218,12 @@ export default {
 			}
 			this.flattenFilter(params, filter)
 			const res = await getAggregation(axios, url, { kind: 'value', register: s.register, schema: s.schema }, params)
+			// OpenRegister answers SQL's NULL for a sum over no rows. The sum of
+			// nothing is 0 (board PqProduct: "Waarde op deals € 0"); an average,
+			// minimum or maximum of nothing stays empty.
+			if (params.metric === 'sum' && res?.data && res.data.value === null) {
+				return 0
+			}
 			return res?.data?.value ?? null
 		},
 
