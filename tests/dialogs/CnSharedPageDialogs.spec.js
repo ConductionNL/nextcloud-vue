@@ -74,6 +74,19 @@ describe('CnPageHistoryDialog', () => {
 		expect(wrapper.emitted('restore')[0][0].id).toBe('v2')
 	})
 
+	it('speaks of published versions for a page whose history is its publications', async () => {
+		const load = jest.fn().mockResolvedValue([{ id: 'v1', publishedAt: '2026-12-07T09:12:00Z', by: 'Pieter Jansen' }])
+		const wrapper = mount(CnPageHistoryDialog, { props: { open: true, load, published: true } })
+		await flushPromises()
+		expect(wrapper.text()).toContain('The published versions of this page')
+		const line = wrapper.find('[data-testid="cn-page-history-version"]').text()
+		expect(line).toContain('Published on')
+		expect(line).toContain('2026')
+		const empty = mount(CnPageHistoryDialog, { props: { open: true, load: () => Promise.resolve([]), published: true } })
+		await flushPromises()
+		expect(empty.find('[data-testid="cn-page-history-empty"]').text()).toBe('This page has no published versions yet.')
+	})
+
 	it('says when the history could not be loaded, or is empty', async () => {
 		const failing = mount(CnPageHistoryDialog, { props: { open: true, load: () => Promise.reject(new Error('no')) } })
 		const empty = mount(CnPageHistoryDialog, { props: { open: true, load: () => Promise.resolve([]) } })

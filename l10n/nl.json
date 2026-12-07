@@ -4069,7 +4069,10 @@
     "This version was recorded without its content, so it cannot be restored.": "Deze versie is zonder inhoud vastgelegd en kan daarom niet worden teruggezet.",
     "Reset the layout?": "Indeling terugzetten?",
     "The page gets the layout of {source} again. Your own changes to the layout go.": "De pagina krijgt weer de indeling van {source}. Je eigen wijzigingen aan de indeling verdwijnen.",
-    "The page gets the default layout again. Your own changes to the layout go.": "De pagina krijgt weer de standaardindeling. Je eigen wijzigingen aan de indeling verdwijnen."
+    "The page gets the default layout again. Your own changes to the layout go.": "De pagina krijgt weer de standaardindeling. Je eigen wijzigingen aan de indeling verdwijnen.",
+    "The published versions of this page, newest first. Restoring a version puts it in the draft; the page changes only when you publish.": "De gepubliceerde versies van deze pagina, nieuwste eerst. Een versie terugzetten zet haar in het concept; de pagina verandert pas als je publiceert.",
+    "This page has no published versions yet.": "Deze pagina heeft nog geen gepubliceerde versies.",
+    "Published on {date} by {name}": "Gepubliceerd op {date} door {name}"
   },
   "plurals": {
     "{count} page found": [

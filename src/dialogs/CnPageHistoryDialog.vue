@@ -14,14 +14,16 @@
 		data-testid="cn-page-history"
 		@closing="$emit('close')">
 		<p class="cn-dialog__sentence">
-			{{ t('nextcloud-vue', 'The saved versions of this page, newest first. Restoring a version puts it in the draft; the page changes only when you save or publish.') }}
+			{{ published
+				? t('nextcloud-vue', 'The published versions of this page, newest first. Restoring a version puts it in the draft; the page changes only when you publish.')
+				: t('nextcloud-vue', 'The saved versions of this page, newest first. Restoring a version puts it in the draft; the page changes only when you save or publish.') }}
 		</p>
 		<NcLoadingIcon v-if="state === 'loading'" :size="32" :name="t('nextcloud-vue', 'Loading …')" />
 		<NcNoteCard v-else-if="state === 'error'" type="error" data-testid="cn-page-history-error">
 			{{ t('nextcloud-vue', 'The history could not be loaded.') }}
 		</NcNoteCard>
 		<p v-else-if="versions.length === 0" data-testid="cn-page-history-empty">
-			{{ t('nextcloud-vue', 'This page has no saved versions yet.') }}
+			{{ published ? t('nextcloud-vue', 'This page has no published versions yet.') : t('nextcloud-vue', 'This page has no saved versions yet.') }}
 		</p>
 		<ol v-else class="cn-page-history-dialog__list">
 			<li
@@ -30,7 +32,7 @@
 				class="cn-page-history-dialog__item"
 				data-testid="cn-page-history-version">
 				<span>
-					{{ t('nextcloud-vue', 'Saved on {date} by {name}', { date: formatDate(version.savedAt), name: version.by || t('nextcloud-vue', 'an unknown editor') }) }}
+					{{ versionLine(version) }}
 				</span>
 				<NcButton
 					v-if="version.restorable !== false"
@@ -90,6 +92,8 @@ export default {
 		load: { type: Function, required: true },
 		/** Whether the editor is writing; Restore is disabled meanwhile. */
 		busy: { type: Boolean, default: false },
+		/** Speak of published versions instead of saved ones (a page whose history is its publications). */
+		published: { type: Boolean, default: false },
 	},
 
 	emits: ['restore', 'close'],
@@ -132,6 +136,16 @@ export default {
 				return String(value || '')
 			}
 			return date.toLocaleString(getLanguage() || undefined, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+		},
+
+		versionLine(version) {
+			const vars = {
+				date: this.formatDate(version.savedAt ?? version.publishedAt),
+				name: version.by || t('nextcloud-vue', 'an unknown editor'),
+			}
+			return this.published
+				? t('nextcloud-vue', 'Published on {date} by {name}', vars)
+				: t('nextcloud-vue', 'Saved on {date} by {name}', vars)
 		},
 
 		restore(version) {

@@ -33,6 +33,7 @@ button.
 | `pageName` | `string` | `''` | The page, shown above the title. |
 | `load` | `Function` | required | `() => Promise<version[]>`, newest first. A rejection shows "The history could not be loaded." |
 | `busy` | `boolean` | `false` | Whether the editor is writing; Restore is disabled meanwhile. |
+| `published` | `boolean` | `false` | Speak of published versions ("Published on {date} by {name}") instead of saved ones, for a page whose history is its publications (portaliq). A version may then carry `publishedAt` instead of `savedAt`. |
 
 ## Events
 
