@@ -1440,6 +1440,7 @@ const CHART_PROP_KEYS = [
 	'barListTotal',
 	'barNorm',
 	'matrixLabelWidth',
+	'matrixColumnMinWidth',
 	'footnote',
 	'highlight',
 	'cellSource',
