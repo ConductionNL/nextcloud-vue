@@ -1069,7 +1069,7 @@ export default {
 				// list rows' second line away (zuiddrecht-pixel-gaps-3).
 				// `template` (the cell as a line of the row's fields) and
 				// `valueWhen` (a value named by row rules) ride along as well.
-				for (const k of ['format', 'widget', 'widgetProps', 'formatter', 'formatterOptions', 'align', 'width', 'type', 'enum', 'enumLabels', 'sortable', 'secondary', 'colorMap', 'grow', 'cellClass', 'filterable', 'filterField', 'emptyValue', 'emptyValueBy', 'emptyLabel', 'firstOf', 'secondaryLabels', 'secondaryRefs', 'template', 'valueWhen']) {
+				for (const k of ['format', 'widget', 'widgetProps', 'formatter', 'formatterOptions', 'align', 'width', 'type', 'enum', 'enumLabels', 'sortable', 'secondary', 'colorMap', 'grow', 'cellClass', 'filterable', 'filterField', 'emptyValue', 'emptyValueBy', 'emptyLabel', 'firstOf', 'secondaryLabels', 'secondaryRefs', 'secondaryFormatter', 'secondaryFormatterOptions', 'template', 'valueWhen']) {
 					if (c[k] !== undefined) {
 						out[k] = c[k]
 					}
