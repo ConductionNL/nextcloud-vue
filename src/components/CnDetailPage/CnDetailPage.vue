@@ -1952,6 +1952,14 @@ export default {
 		 * this one, which is half of why the two paths disagreed.
 		 */
 		cnRegistry: { default: () => ({}) },
+		/**
+		 * The app's named formatters CnAppRoot provides, so a header line can
+		 * name a referenced record (`{parentCaseType|caseTypeName}`) the way a
+		 * record-list row does.
+		 *
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
+		 */
+		cnFormatters: { default: () => ({}) },
 		objectSidebarState: { default: null },
 		/**
 		 * Reactive AI context holder provided by CnAppRoot. This page
@@ -4396,7 +4404,7 @@ export default {
 			if (typeof form !== 'string' || form === '') {
 				return ''
 			}
-			return resolveHeaderMeta(this.effectiveTranslate(form), record, { schema: this.currentSchema, translate: this.effectiveTranslate })
+			return resolveHeaderMeta(this.effectiveTranslate(form), record, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 		},
 
 		/**
@@ -4415,7 +4423,7 @@ export default {
 					if (!fact || typeof fact.label !== 'string' || typeof fact.text !== 'string' || (fact.when && !evaluateVisibleWhenLocal(fact.when, record))) {
 						return null
 					}
-					const text = resolveHeaderMeta(this.effectiveTranslate(fact.text), record, { schema: this.currentSchema, translate: this.effectiveTranslate })
+					const text = resolveHeaderMeta(this.effectiveTranslate(fact.text), record, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 					return text === '' ? null : { key: String(fact.key || index), label: this.effectiveTranslate(fact.label), text }
 				})
 				.filter(Boolean)
@@ -4516,7 +4524,7 @@ export default {
 				}
 				return String(value)
 			})
-			return missing ? '' : resolveHeaderMeta(template, record, { schema: this.currentSchema, translate: this.effectiveTranslate })
+			return missing ? '' : resolveHeaderMeta(template, record, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 		},
 
 		/**
@@ -4960,7 +4968,7 @@ export default {
 				|| this.declaredHeaderActions.find((action) => action && action.id === id)
 			const template = definition && typeof definition.primaryLabel === 'string' ? definition.primaryLabel : ''
 			const filled = template
-				? resolveHeaderMeta(this.effectiveTranslate(template), this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate })
+				? resolveHeaderMeta(this.effectiveTranslate(template), this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 				: ''
 			return filled || this.stagePrimaryEntry.label
 		},
@@ -7762,7 +7770,7 @@ export default {
 			if (!/\{[^}]+\}/.test(translated)) {
 				return translated
 			}
-			return resolveHeaderMeta(translated, this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate })
+			return resolveHeaderMeta(translated, this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 		},
 
 		/**
