@@ -186,8 +186,14 @@ function flowsSource(config = {}) {
 			view.owners = [].concat(config?.owner ?? []).map(String).filter((owner) => owner !== '')
 			view.runsRoute = config?.runsRoute || '/flow-runs'
 			view.flowsRoute = config?.flowsRoute || '/flows'
-			await store.load({ app: config?.app })
-			await store.loadRunSummary((store.flows || []).map((flow) => flow.id || flow.uuid), startOfWeek())
+			// The list carries its run summary (one request instead of two
+			// chained ones); an OpenRegister without that answers the plain
+			// list and the summary is read as before.
+			const since = startOfWeek()
+			await store.load({ app: config?.app, runSummarySince: since })
+			if (store.runSummaryCarriedSince !== since) {
+				await store.loadRunSummary((store.flows || []).map((flow) => flow.id || flow.uuid), since)
+			}
 		},
 
 		/**
@@ -415,10 +421,13 @@ function flowRunsSource(config = {}) {
 		load: async (config) => {
 			view.runsRoute = config?.runsRoute || '/flow-runs'
 			view.flowsRoute = config?.flowsRoute || '/flows'
-			await store.load({ app: config?.app })
-			const ids = config?.flowId ? [config.flowId] : (store.flows || []).map((flow) => flow.id || flow.uuid)
 			const since = startOfWeek()
-			await Promise.all([store.loadRecentRuns(ids, since), store.loadRunSummary(ids, since)])
+			await store.load({ app: config?.app, runSummarySince: config?.flowId ? null : since })
+			const ids = config?.flowId ? [config.flowId] : (store.flows || []).map((flow) => flow.id || flow.uuid)
+			await Promise.all([
+				store.loadRecentRuns(ids, since),
+				store.runSummaryCarriedSince === since ? Promise.resolve() : store.loadRunSummary(ids, since),
+			])
 		},
 
 		/**

@@ -201,6 +201,10 @@ export const useFlowStore = defineStore('cnFlow', {
 		// Per flow id: `{ lastRun, runsSince }` from `GET /api/flow-runs/summary`,
 		// the read behind a flow list's last-run and runs-this-week columns.
 		runSummary: {},
+		// The `since` the last `GET /api/flows` answered `runSummary` for, when
+		// `load({ runSummarySince })` asked the list to carry it; null otherwise.
+		// A list page reads it to skip the chained `GET /api/flow-runs/summary`.
+		runSummaryCarriedSince: null,
 		// The runs of every listed flow since `runSummarySince`, for a
 		// "runs this week" list. Separate from `runs`, which belongs to the
 		// flow open in the editor.
@@ -809,9 +813,13 @@ export const useFlowStore = defineStore('cnFlow', {
 		 * @param {object}      options     Load options.
 		 * @param {string|null} options.app Restrict to one owning app id.
 		 * @param {string|null} options.id  The flow to open, or 'new'.
+		 * @param {string|null} options.runSummarySince ISO 8601 moment: ask the
+		 *   list to carry each flow's last run and runs since then (OpenRegister
+		 *   answers `runSummary` with the list); `runSummaryCarriedSince` says
+		 *   whether it did, so the caller can skip `loadRunSummary()`.
 		 * @return {Promise<void>}
 		 */
-		async load({ app = null, id = null } = {}) {
+		async load({ app = null, id = null, runSummarySince = null } = {}) {
 			// A BLANK flow is initialised BEFORE the network, and this ordering
 			// is the fix for #607 rather than a tidy-up.
 			//
@@ -848,8 +856,19 @@ export const useFlowStore = defineStore('cnFlow', {
 			this.error = null
 			try {
 				const params = app ? { app } : {}
+				if (runSummarySince) {
+					params.runSummarySince = runSummarySince
+				}
+				this.runSummaryCarriedSince = null
 				const response = await axios.get(generateUrl('/apps/openregister/api/flows'), { params })
 				this.flows = response.data?.results || []
+				// An OpenRegister that predates the parameter answers the plain
+				// list: no `runSummary`, so the caller falls back to the summary read.
+				const carried = response.data?.runSummary
+				if (runSummarySince && carried && typeof carried === 'object' && !Array.isArray(carried)) {
+					this.runSummary = carried
+					this.runSummaryCarriedSince = runSummarySince
+				}
 			} catch (error) {
 				// Surfaced, not swallowed: an empty list with no trace of why is
 				// indistinguishable from "this instance has no flows".
