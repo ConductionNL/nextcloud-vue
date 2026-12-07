@@ -1498,16 +1498,27 @@ export default {
    room for it, and the chevron goes. */
 .cn-workspace-filter-widget__search-icon {
 	position: relative;
-	z-index: 1;
+	/* Above the select's search field, which stacks at 1; clicks go through to it. */
+	z-index: 2;
+	pointer-events: none;
 	flex: none;
 	width: 0;
 	overflow: visible;
+	/* The glyph starts where the span stands, not centred over its 0px. */
+	justify-content: flex-start;
 	color: var(--color-text-maxcontrast);
 	/* The row gap (20px) plus the 12px inset inside the field. */
 	transform: translateX(32px);
 }
 
-.cn-workspace-filter-widget__control--search :deep(.vs__dropdown-toggle) {
+/* The glyph keeps its 20px in the 0px wide span. */
+.cn-workspace-filter-widget__search-icon :deep(svg) {
+	flex: none;
+}
+
+/* The select's search is a text field of its own: its text starts after the glyph. */
+.cn-workspace-filter-widget__control--search :deep(.vs__dropdown-toggle),
+.cn-workspace-filter-widget__control--search :deep(.input-field__input) {
 	padding-inline-start: 36px;
 }
 
