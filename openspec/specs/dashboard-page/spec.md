@@ -1162,8 +1162,8 @@ SHALL win over the reported link. A widget that reports nothing SHALL keep the l
 
 ### Requirement: A metric prefix and suffix are translated
 
-When a stat, stats-block entry, delta or gauge formats its value with a `format.prefix` or `format.suffix` that is a
-literal string, the library SHALL run that string through the host app's translate function (`cnTranslate`, or the
+When a stat, stats-block entry, delta, gauge or table cell (a column's `format`) formats its value with a
+`format.prefix` or `format.suffix` that is a literal string, the library SHALL run that string through the host app's translate function (`cnTranslate`, or the
 widget's `translate` prop) before it joins the value. A prefix or suffix that is a `@config.<key>` or
 `@object.<field>` token SHALL be resolved as before and SHALL NOT be translated. Without a translate function the
 affix SHALL render as written.
@@ -1175,6 +1175,13 @@ affix SHALL render as written.
 - **WHEN** the value 1.5 renders in the nl locale
 - **THEN** the tile reads "1,5 dagen"
 
+
+#### Scenario: A Dutch suffix in a table column
+
+- **GIVEN** a table column with `format: { style: "decimal", decimals: 0, suffix: " days" }` and a host translate that
+  maps " days" to " dagen"
+- **WHEN** the value 466 renders in the nl locale
+- **THEN** the cell reads "466 dagen"
 ### Requirement: A stats-block entry formats its value
 
 A stats-block entry SHALL accept `format`, either a style name (`number`,

@@ -508,7 +508,7 @@ import { daysUntil, parseDateValue, resolveDateVariant } from '../../utils/dateV
 import { pillLook } from '../../utils/detailActionModel.js'
 import { resolveDue } from '../../utils/dueText.js'
 import { fillTemplate, formatBoardDateTime } from '../../utils/fillTemplate.js'
-import { formatMoney } from '../../utils/formatMetric.js'
+import { formatMoney, translateMetricAffixes } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { dateTimeFormat } from '../../utils/intlCache.js'
 import { objectFieldValue } from '../../utils/objectName.js'
@@ -2167,7 +2167,8 @@ export default {
 			if (!this.hasValue) {
 				return '—'
 			}
-			const fmt = this.format || {}
+			// A literal prefix or suffix (" days") reads in the host's language, as on a stat tile.
+			const fmt = translateMetricAffixes(this.format || {}, this.cnTranslate)
 			if (fmt.style === 'duration') {
 				return this.formatDuration()
 			}
@@ -2209,7 +2210,7 @@ export default {
 		 * @return {string}
 		 */
 		formatDuration() {
-			const fmt = this.format || {}
+			const fmt = translateMetricAffixes(this.format || {}, this.cnTranslate)
 			let secs = Number(this.value)
 			if (!Number.isFinite(secs)) {
 				return formatValue(this.value, this.property, { truncate: this.truncate })
