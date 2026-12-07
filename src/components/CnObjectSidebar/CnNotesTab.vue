@@ -910,6 +910,20 @@ export default {
 
 .cn-sidebar-tab__list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 
+/* NcListItem keeps its details on one line, so in a narrow sidebar the full date
+   squeezed the note text to one letter per line. The date may wrap instead. */
+.cn-sidebar-tab__list :deep(.list-item-content__details) {
+	max-width: 40%;
+	overflow: visible;
+}
+
+.cn-sidebar-tab__list :deep(.list-item-details__details) {
+	height: auto;
+	overflow: visible;
+	text-align: end;
+	white-space: normal;
+}
+
 .cn-notes-tab__thread { list-style: none; }
 
 .cn-notes-tab__thread-list { margin: 0; padding: 0; list-style: none; }
