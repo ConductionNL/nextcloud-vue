@@ -198,3 +198,15 @@ describe('CnWidgetPickerModal for a host with more', () => {
 		expect(card.find('img').attributes('src')).toBe('/talk.svg')
 	})
 })
+
+describe('CnWidgetPickerModal extras', () => {
+	it('draws a card badge and the after-cards slot', () => {
+		const Modal = load(registryEntries)
+		const wrapper = mount(Modal, {
+			props: { open: true, includeRegistry: false, items: [{ type: 'old', name: 'Old', category: 'widgets', badge: 'Older widget type' }] },
+			slots: { 'after-cards': '<button data-testid="ask-it">Can\'t find your app?</button>' },
+		})
+		expect(wrapper.find('[data-testid="cn-widget-picker-card-badge"]').text()).toBe('Older widget type')
+		expect(wrapper.find('[data-testid="ask-it"]').exists()).toBe(true)
+	})
+})

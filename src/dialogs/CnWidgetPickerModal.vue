@@ -132,12 +132,18 @@
 											<span
 												v-if="isDisabled(item) && item.disabledReason"
 												class="cn-widget-picker__card-reason">{{ item.disabledReason }}</span>
+											<span
+												v-if="item.badge"
+												class="cn-widget-picker__card-badge"
+												data-testid="cn-widget-picker-card-badge">{{ item.badge }}</span>
 										</span>
 									</span>
 								</li>
 							</ul>
 						</section>
 					</template>
+					<!-- @slot after-cards Under the cards, such as a way to ask for an app that is missing. -->
+					<slot name="after-cards" />
 				</template>
 			</div>
 		</div>
@@ -580,6 +586,15 @@ export default {
 	flex-direction: column;
 	gap: 2px;
 	min-width: 0;
+}
+
+.cn-widget-picker__card-badge {
+	align-self: flex-start;
+	padding: 0 8px;
+	border-radius: var(--border-radius-pill, 999px);
+	background: var(--color-background-dark);
+	color: var(--color-main-text);
+	font-size: 0.85em;
 }
 
 .cn-widget-picker__card-name {

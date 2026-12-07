@@ -60,7 +60,7 @@ A card is chosen with a click (or Space) and placed with Add widget; a double cl
 | `placeOnEnter` | `boolean` | `true` | Enter places the card. Off: Enter emits `enter` so the host can offer spots first. |
 | `initialKind` | `string` | `'all'` | The kind chosen on open. |
 
-A catalog item may also carry `section`, `testid` (the card's `data-testid`), `iconUrl` or `iconClass`.
+A catalog item may also carry `section`, `testid` (the card's `data-testid`), `iconUrl`, `iconClass` or `badge` (a short pill on the card, such as "Older widget type").
 
 ## Slots
 
@@ -68,6 +68,7 @@ A catalog item may also carry `section`, `testid` (the card's `data-testid`), `i
 |------|-------|-------------|
 | `before` | none | Above the search, such as an assistant line that proposes a widget. |
 | `over-cards` | none | Over the cards, such as a menu of spots opened with Enter. |
+| `after-cards` | none | Under the cards, such as "Can't find your app?". |
 | `detail` | none | Replaces the cards while `detail` is set. |
 | `card-preview` | `{ item }` | Above the card's name, such as a miniature of the widget. |
 | `card-icon` | `{ item }` | Replaces the card's icon. |
