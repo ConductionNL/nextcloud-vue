@@ -201,4 +201,17 @@ describe('CnChecklistRunWidget answersOnFinish', () => {
 		expect(Object.keys(window.localStorage).filter((k) => k.startsWith('cn-checklist-run|'))).toEqual([])
 		w.unmount()
 	})
+
+	it('picks the template a record beside the page names, through @context', async () => {
+		const dispatch = jest.fn(async () => ({ ok: true }))
+		const w = mount(CnChecklistRunWidget, {
+			props: { content: { ...CONTENT, record: { register: 'app', schema: 'template', filter: { id: '@context.caseType.inspectionChecklist' } } }, objectId: 'case-1', objectData: { id: 'case-1' } },
+			global: { stubs: { NcLoadingIcon: true }, provide: { cnDispatchAction: dispatch, cnObjectContext: { objectId: 'case-1', context: { caseType: { inspectionChecklist: 'tpl-1' } } } } },
+			attachTo: document.body,
+		})
+		await flush()
+		expect(fetchReferenceObjects).toHaveBeenCalledWith(expect.objectContaining({ schema: 'template', filter: { id: 'tpl-1' } }))
+		expect(w.findAll('legend').map((l) => l.text())).toEqual(['Are the escape routes clear?'])
+		w.unmount()
+	})
 })

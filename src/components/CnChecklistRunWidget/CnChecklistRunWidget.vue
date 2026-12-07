@@ -809,7 +809,9 @@ export default {
 				return null
 			}
 			const unwrap = (c) => (c && typeof c === 'object' && 'value' in c ? c.value : c)
-			const filter = resolveFilterTokens(own.filter, { objectId: this.objectId || null, object: this.objectData, workspace: unwrap(this.cnWorkspaceContext) || {} })
+			const injected = unwrap(this.cnObjectContext) || {}
+			// `@context.<name>` reads a record the detail page reads beside its object (the case's type).
+			const filter = resolveFilterTokens(own.filter, { objectId: this.objectId || null, object: this.objectData, context: injected.context || null, workspace: unwrap(this.cnWorkspaceContext) || {} })
 			if (hasUnresolvedTokens(filter)) {
 				return 'blocked'
 			}

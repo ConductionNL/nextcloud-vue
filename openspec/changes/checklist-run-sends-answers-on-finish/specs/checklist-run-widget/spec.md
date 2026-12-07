@@ -4,7 +4,7 @@
 
 ### Requirement: A run can hold its answers and send them all when it finishes
 
-With `answersOnFinish: true` the checklist-run widget SHALL write nothing while the run is open: no answer record, no update of the open record and no `saveAction`, and it SHALL offer no photos. When the run finishes it SHALL dispatch `finishAction` once with every answer given, each as `{ questionId, value, note }` (plus `location` when `captureLocation` is set). An `api-call` finish SHALL carry the answers in its payload under `answersField` (default `answers`) and, when `recordIdField` is set, the id of the record the run picked under that key; any other action SHALL receive the answers as its last argument. The finish's `@objectId` and `@object.<field>` tokens SHALL read the page's own object, not the picked record. (REQ-CRS-AOF-001)
+With `answersOnFinish: true` the checklist-run widget SHALL write nothing while the run is open: no answer record, no update of the open record and no `saveAction`, and it SHALL offer no photos. When the run finishes it SHALL dispatch `finishAction` once with every answer given, each as `{ questionId, value, note }` (plus `location` when `captureLocation` is set). An `api-call` finish SHALL carry the answers in its payload under `answersField` (default `answers`) and, when `recordIdField` is set, the id of the record the run picked under that key; any other action SHALL receive the answers as its last argument. The finish's `@objectId` and `@object.<field>` tokens SHALL read the page's own object, not the picked record. In any mode, a `record.filter` SHALL also resolve `@context.<name>.<path>` from the records the detail page reads beside its object. (REQ-CRS-AOF-001)
 
 #### Scenario: An inspection is sent as one whole
 

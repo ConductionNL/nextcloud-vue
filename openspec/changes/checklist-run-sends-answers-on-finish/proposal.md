@@ -10,6 +10,7 @@ dossiq `inspection-checklists-onto-task` keeps an inspection run as one OpenRegi
 - The finish action's tokens read the page's own object (`@objectId`, `@object.<field>`), not the record the run picked (a template), because the run is about the page's record.
 - A finish the server refuses keeps the run open with its answers and says so; the user can finish again.
 - With `keepOffline`: the held answers are kept on the device per page object, so a reload finds them and two cases on the same template do not share answers; a finish without a connection is sent when it returns, and the device forgets the answers once the finish is taken.
+- `record.filter` can name `@context.<name>.<path>`, a record the detail page reads beside its object (the case's type names its checklist template).
 - Photos are not offered in this mode (as with `saveAction`): there is no record to attach them to until the run exists.
 
 ## Out of scope
