@@ -531,6 +531,8 @@ registerDashboardWidget('stacked-bar', {
 		labels: {},
 		emptyText: '',
 	},
+	// What the picker's miniature draws with `preview` set: static segments, nothing read (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { segments: [{ key: 'new', label: 'New', value: 4 }, { key: 'open', label: 'In progress', value: 7 }, { key: 'done', label: 'Done', value: 12 }], order: [], labels: {}, emptyText: '' },
 	displayName: 'Stacked bar',
 	icon: 'ChartBar',
 })
