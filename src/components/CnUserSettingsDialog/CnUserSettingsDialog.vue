@@ -217,8 +217,39 @@ export default {
 		 */
 		registerSection(id, name, order) {
 			const rest = this.sections.filter((section) => section.id !== id)
-			const place = typeof order === 'number' ? order : Math.max(0, ...rest.map((section) => section.order)) + 1
-			this.sections = [...rest, { id, name, order: place }].sort((a, b) => a.order - b.order)
+			const explicit = typeof order === 'number'
+			const place = explicit ? order : Math.max(0, ...rest.map((section) => section.order)) + 1
+			this.sections = [...rest, { id, name, order: place, explicit }].sort((a, b) => a.order - b.order)
+			if (!this.picked) {
+				this.selected = this.sections[0].id
+			}
+			this.$nextTick(() => this.followPane())
+		},
+
+		/**
+		 * List sections without an `order` as the pane stacks them. A section
+		 * inside a lazily loaded component (the notifications pane) registers
+		 * after the sections drawn below it, so the order it registered in
+		 * would put it last in the navigation while the pane shows it first.
+		 * Sections that name an `order` keep it.
+		 *
+		 * @spec openspec/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
+		 */
+		followPane() {
+			if (this.sections.length < 2 || this.sections.some((section) => section.explicit)) {
+				return
+			}
+			const placed = this.sections.map((section) => ({ section, el: document.getElementById(`settings-section_${section.id}`) }))
+			if (placed.some((entry) => !entry.el)) {
+				return
+			}
+			const stacked = [...placed]
+				.sort((a, b) => ((a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1))
+				.map((entry, index) => ({ ...entry.section, order: index + 1 }))
+			if (stacked.every((section, index) => section.id === this.sections[index].id)) {
+				return
+			}
+			this.sections = stacked
 			if (!this.picked) {
 				this.selected = this.sections[0].id
 			}
