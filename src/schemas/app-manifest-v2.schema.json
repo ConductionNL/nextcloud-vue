@@ -1685,6 +1685,11 @@
 					"minLength": 1,
 					"description": "Dot-path to the value on the record."
 				},
+				"fallbackField": {
+					"type": "string",
+					"minLength": 1,
+					"description": "With `field`: the dot-path read while `field` is empty, through the same `labels`, `colorMap` and `values` (an organisation shows its legal form, a resident its type)."
+				},
 				"values": {
 					"type": "array",
 					"items": { "type": "string" },
