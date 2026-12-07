@@ -317,6 +317,10 @@ button.cn-stepper__step {
 
 .cn-stepper--board .cn-stepper__step {
 	flex-direction: row;
+	/* Next to nothing: a step gives up width only once its connector is down
+	   to its minimum, so a label is not cut while a connector could still
+	   shrink (DqSetup cut "Welkom" and "Organisatie" at 672px). */
+	flex-shrink: 0.001;
 	gap: 8px;
 	min-width: 0;
 }
@@ -338,7 +342,8 @@ button.cn-stepper__step {
 
 .cn-stepper--board .cn-stepper__connector {
 	position: static;
-	flex: 1 1 24px;
+	/* Shrinks first, down to its minimum, before the label beside it. */
+	flex: 1 1000 24px;
 	min-width: 8px;
 	height: 2px;
 	background: var(--color-border);
