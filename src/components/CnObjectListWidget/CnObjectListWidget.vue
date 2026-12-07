@@ -180,6 +180,19 @@
 								</CnReferencePreview>
 							</span>
 						</template>
+						<!-- Count columns (`countFrom`): the row's count as a pill, "None" for 0. -->
+						<template
+							v-for="col in rowCountColumns"
+							#[`column-${col.key}`]="{ row }">
+							<span
+								v-if="rowCountOf(col, row) !== undefined && rowCountOf(col, row) !== null"
+								:key="col.key"
+								class="cn-object-list-widget__row-count"
+								:class="{ 'cn-object-list-widget__row-count--none': rowCountOf(col, row) === 0 }"
+								data-testid="cn-row-count">
+								{{ rowCountOf(col, row) === 0 ? t('nextcloud-vue', 'None') : rowCountOf(col, row) }}
+							</span>
+						</template>
 						<template v-if="mappedRowActions.length > 0" #row-actions="{ row }">
 							<CnRowActions v-if="!row._readOnly" :actions="mappedRowActions" :row="row" />
 						</template>
@@ -232,6 +245,19 @@
 								@openRecord="openRowRoute(row)">
 								{{ previewLabelOf(value) }}
 							</CnReferencePreview>
+						</span>
+					</template>
+					<!-- Count columns (`countFrom`): the row's count as a pill, "None" for 0. -->
+					<template
+						v-for="col in rowCountColumns"
+						#[`column-${col.key}`]="{ row }">
+						<span
+							v-if="rowCountOf(col, row) !== undefined && rowCountOf(col, row) !== null"
+							:key="col.key"
+							class="cn-object-list-widget__row-count"
+							:class="{ 'cn-object-list-widget__row-count--none': rowCountOf(col, row) === 0 }"
+							data-testid="cn-row-count">
+							{{ rowCountOf(col, row) === 0 ? t('nextcloud-vue', 'None') : rowCountOf(col, row) }}
 						</span>
 					</template>
 					<template v-if="mappedRowActions.length > 0" #row-actions="{ row }">
@@ -453,6 +479,7 @@ import { readSchemaShared } from '../../store/useObjectStore.js'
 import { actionLink, dispatchAction, hasActionTargetTokens } from '../../utils/actionsDispatcher.js'
 import { createConfirmationFor } from '../../utils/createConfirmation.js'
 import { dueStateForRow } from '../../utils/dueRule.js'
+import { fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillCountLabel } from '../../utils/fillCountLabel.js'
 import { formatMoney } from '../../utils/formatMetric.js'
 import { headerFilterParams, nextHeaderFilters } from '../../utils/headerFilterState.js'
@@ -468,6 +495,7 @@ import { requestLanguage } from '../../utils/requestLanguage.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { markNewTabHandled } from '../../utils/rowAuxClick.js'
 import { ruleHolds } from '../../utils/rowClassRules.js'
+import { countColumnsOf, fillRowTokens as fillCountTokens } from '../../utils/rowCountColumns.js'
 import { actionForRow, fillRowTokens, hasRowTokens, resolveRowFilter, rowTokenField } from '../../utils/rowTokens.js'
 import { changedKeys } from '../../utils/saveEdited.js'
 import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
@@ -697,6 +725,8 @@ export default {
 			footerGroups: null,
 			/** What the last reorder did, for the live region: the new place, or the server's refusal. */
 			reorderStatus: '',
+			/** Per-row counts of the `countFrom` columns, by column key and row id (null: unreadable). */
+			rowCounts: {},
 			rows: [],
 			/** Colour and icon per referenced id for each `badge` column that resolves them (`refLookSpecs`). */
 			refLooks: {},
@@ -765,6 +795,27 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The rendered columns that count related objects per row (`countFrom`).
+		 *
+		 * @return {Array<object>}
+		 */
+		rowCountColumns() {
+			return countColumnsOf(this.resolvedColumns)
+		},
+
+		/**
+		 * What the per-row counts depend on: the counting columns and the shown rows.
+		 *
+		 * @return {string}
+		 */
+		rowCountRequest() {
+			if (this.rowCountColumns.length === 0) {
+				return ''
+			}
+			return JSON.stringify([this.rowCountColumns.map((col) => [col.key, col.countFrom]), this.facetedRows.map((row) => rowIdOf(row))])
+		},
+
 		/**
 		 * The class that marks the selected row (`content.rowSelection`), or
 		 * null when this list offers no row selection.
@@ -1069,7 +1120,7 @@ export default {
 				// list rows' second line away (zuiddrecht-pixel-gaps-3).
 				// `template` (the cell as a line of the row's fields) and
 				// `valueWhen` (a value named by row rules) ride along as well.
-				for (const k of ['format', 'widget', 'widgetProps', 'formatter', 'formatterOptions', 'align', 'width', 'type', 'enum', 'enumLabels', 'sortable', 'secondary', 'colorMap', 'grow', 'cellClass', 'filterable', 'filterField', 'emptyValue', 'emptyValueBy', 'emptyLabel', 'firstOf', 'secondaryLabels', 'secondaryRefs', 'secondaryFormatter', 'secondaryFormatterOptions', 'template', 'valueWhen']) {
+				for (const k of ['format', 'widget', 'widgetProps', 'formatter', 'formatterOptions', 'align', 'width', 'type', 'enum', 'enumLabels', 'sortable', 'secondary', 'colorMap', 'grow', 'cellClass', 'filterable', 'filterField', 'emptyValue', 'emptyValueBy', 'emptyLabel', 'firstOf', 'secondaryLabels', 'secondaryRefs', 'secondaryFormatter', 'secondaryFormatterOptions', 'template', 'valueWhen', 'countFrom']) {
 					if (c[k] !== undefined) {
 						out[k] = c[k]
 					}
@@ -1935,6 +1986,15 @@ export default {
 	},
 
 	watch: {
+		/** The shown rows or the counting columns changed: count the rows again. */
+		rowCountRequest: {
+			handler() {
+				this.loadRowCounts()
+			},
+
+			immediate: true,
+		},
+
 		rows() {
 			this.loadRefLooks()
 		},
@@ -2068,6 +2128,57 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * One row's count for a `countFrom` column: a number, null when it could
+		 * not be read, undefined while unread.
+		 *
+		 * @param {object} col The column.
+		 * @param {object} row The row.
+		 * @return {number|null|undefined} The count.
+		 */
+		rowCountOf(col, row) {
+			return this.rowCounts[`${col.key}|${rowIdOf(row)}`]
+		},
+
+		/**
+		 * Count every `countFrom` column for the shown rows, as one batch.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadRowCounts() {
+			const columns = this.rowCountColumns
+			if (columns.length === 0) {
+				return
+			}
+			const keys = []
+			const lists = []
+			for (const row of this.facetedRows) {
+				for (const col of columns) {
+					const key = `${col.key}|${rowIdOf(row)}`
+					const filter = fillCountTokens(col.countFrom.filter, row)
+					if (filter === null || key in this.rowCounts || keys.includes(key)) {
+						continue
+					}
+					keys.push(key)
+					lists.push({ register: col.countFrom.register, schema: col.countFrom.schema, filter })
+				}
+			}
+			if (lists.length === 0) {
+				return
+			}
+			let totals = []
+			try {
+				totals = await fetchListTotals(lists)
+			} catch {
+				totals = []
+			}
+			const next = { ...this.rowCounts }
+			keys.forEach((key, i) => {
+				next[key] = typeof totals[i] === 'number' ? totals[i] : null
+			})
+			this.rowCounts = next
+		},
+
 		/**
 		 * Read the colour and icon names the `refLookSpecs` columns need for
 		 * the ids in the rows, one batch per column. A failed read leaves the
@@ -3602,6 +3713,24 @@ export default {
 </script>
 
 <style scoped>
+/* A `countFrom` column: the row's count as a pill; "None" quieter. */
+.cn-object-list-widget__row-count {
+	display: inline-block;
+	min-width: 24px;
+	padding: 0 8px;
+	border-radius: var(--border-radius-pill);
+	background-color: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+	font-size: 0.9em;
+	line-height: 22px;
+	text-align: center;
+}
+
+.cn-object-list-widget__row-count--none {
+	background-color: transparent;
+	color: var(--color-text-maxcontrast);
+}
+
 /* The row a following card describes (content.rowSelection). */
 .cn-object-list-widget :deep(.cn-object-list-widget__row--selected) {
 	background: var(--color-primary-element-light, #eaf0f7);
