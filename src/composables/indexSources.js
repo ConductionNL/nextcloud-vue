@@ -1846,9 +1846,12 @@ function usersSource() {
 		loading: () => state.loading,
 
 		columns: [
-			{ key: 'displayname', label: t('nextcloud-vue', 'Employee'), secondary: 'function', sortable: true, cellClass: 'cn-cell--lead' },
+			// Board DqDepartments: the name and the address get the room they need
+			// (172 and 233 px of a 788 px table); Roles and Today share the rest.
+			// Split evenly, the name, the address and the Employee head were cut.
+			{ key: 'displayname', label: t('nextcloud-vue', 'Employee'), secondary: 'function', sortable: true, cellClass: 'cn-cell--lead', width: '172px' },
 			{ key: 'roles', label: t('nextcloud-vue', 'Roles'), sortable: true },
-			{ key: 'email', label: t('nextcloud-vue', 'E-mail'), sortable: true },
+			{ key: 'email', label: t('nextcloud-vue', 'E-mail'), sortable: true, width: '233px' },
 			{ key: 'today', label: t('nextcloud-vue', 'Today'), widget: 'badge', widgetProps: { colorMap: presenceColors, variant: 'info' }, sortable: true },
 		],
 
