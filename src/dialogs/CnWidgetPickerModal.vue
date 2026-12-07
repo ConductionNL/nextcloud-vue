@@ -262,11 +262,16 @@ export default {
 		return {
 			query: '',
 			chosenKind: this.initialKind,
-			chosen: null,
+			// The chosen card's key: a key, not the item, so a reactive proxy of the item still matches it (Vue 3).
+			chosenKey: '',
 		}
 	},
 
 	computed: {
+		chosen() {
+			return this.chosenKey === '' ? null : (this.visibleItems.find((item) => this.itemKey(item) === this.chosenKey) || null)
+		},
+
 		shownTitle() {
 			return this.title || this.t('nextcloud-vue', 'Add widget')
 		},
@@ -363,7 +368,7 @@ export default {
 		open(now) {
 			if (now) {
 				this.query = ''
-				this.chosen = null
+				this.chosenKey = ''
 				this.chosenKind = this.initialKind
 			}
 		},
@@ -377,8 +382,8 @@ export default {
 		},
 
 		visibleItems(items) {
-			if (this.chosen && !items.includes(this.chosen)) {
-				this.chosen = null
+			if (this.chosenKey && !items.some((item) => this.itemKey(item) === this.chosenKey)) {
+				this.chosenKey = ''
 			}
 		},
 	},
@@ -405,7 +410,7 @@ export default {
 		},
 
 		isChosen(item) {
-			return this.chosen === item
+			return this.chosenKey !== '' && this.itemKey(item) === this.chosenKey
 		},
 
 		chooseKind(kind) {
@@ -416,7 +421,7 @@ export default {
 			if (this.isDisabled(item)) {
 				return
 			}
-			this.chosen = item
+			this.chosenKey = this.itemKey(item)
 		},
 
 		onEnter(item) {
@@ -427,7 +432,7 @@ export default {
 			if (this.isDisabled(item)) {
 				return
 			}
-			this.chosen = item
+			this.chosenKey = this.itemKey(item)
 			/**
 			 * @event enter Enter on a card while `placeOnEnter` is off: the host offers where it goes.
 			 * @type {object}
@@ -452,6 +457,8 @@ export default {
 				return
 			}
 			const size = item.defaultSize || {}
+			// A placed card is no longer chosen; the window may stay open (a form, a drop).
+			this.chosenKey = ''
 			/**
 			 * @event select The user placed a card: the catalog item, with `defaultSize` filled in.
 			 * @type {{type: string, name: string, category: string, defaultSize: {w: number, h: number}}}

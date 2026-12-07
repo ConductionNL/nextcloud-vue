@@ -85,6 +85,14 @@ describe('CnWidgetPickerModal', () => {
 		expect(wrapper.emitted('search')).toEqual([['agenda']])
 	})
 
+	it('forgets the choice once the card is placed', async () => {
+		const wrapper = mountPicker()
+		await wrapper.find('[data-testid="cn-widget-picker-card-text"]').trigger('click')
+		await wrapper.find('[data-testid="cn-widget-picker-add"]').trigger('click')
+		expect(wrapper.emitted('select')).toHaveLength(1)
+		expect(wrapper.find('[data-testid="cn-widget-picker-add"]').attributes('disabled')).toBeDefined()
+	})
+
 	it('filters on the chosen kind', async () => {
 		const wrapper = mountPicker()
 		await wrapper.find('[data-testid="cn-widget-picker-kind-apps"]').trigger('click')
