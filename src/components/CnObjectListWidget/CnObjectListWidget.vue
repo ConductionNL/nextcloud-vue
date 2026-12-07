@@ -1031,10 +1031,14 @@ export default {
 				const prop = props[out.key]
 				// A formatter draws the cell itself, but one that prints an enum's
 				// label reads it from the cell's property: hand it the schema's.
-				if (prop && out.formatter !== undefined && out.enum === undefined && Array.isArray(prop.enum) && prop.enum.length > 0) {
+				// A free string with labels and no enum (pipelinq ticket.channel:
+				// "email" -> "Email") takes the labels alone.
+				if (prop && out.formatter !== undefined && out.enum === undefined && out.enumLabels === undefined) {
 					const labels = prop.enumLabels || prop['x-enum-labels']
 					if (labels && typeof labels === 'object') {
-						out.enum = prop.enum
+						if (Array.isArray(prop.enum) && prop.enum.length > 0) {
+							out.enum = prop.enum
+						}
 						out.enumLabels = labels
 					}
 					return out

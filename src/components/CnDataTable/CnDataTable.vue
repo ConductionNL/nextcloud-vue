@@ -2604,12 +2604,12 @@ export default {
 				return { type: 'string', format: 'date-time' }
 			}
 			const colorMap = col && col.colorMap && typeof col.colorMap === 'object' && !Array.isArray(col.colorMap) ? col.colorMap : null
-			if (col && (col.format || col.type || col.enum || colorMap)) {
+			if (col && (col.format || col.type || col.enum || col.enumLabels || colorMap)) {
 				return {
 					...base,
 					...(col.type ? { type: col.type } : {}),
 					...(col.format ? { format: col.format } : {}),
-					...(col.enum ? { enum: col.enum, enumLabels: col.enumLabels || base.enumLabels } : {}),
+					...(col.enum ? { enum: col.enum, enumLabels: col.enumLabels || base.enumLabels } : (col.enumLabels ? { enumLabels: col.enumLabels } : {})),
 					...(colorMap ? { colorMap } : {}),
 				}
 			}
