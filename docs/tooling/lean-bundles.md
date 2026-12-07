@@ -26,6 +26,7 @@ multi-compiler array form.
 | `@nextcloud/vue`'s `dist/index.mjs` | has side effects (the package declares none) | `sideEffects: false` (rule appended to `module.rules`) |
 | `@nextcloud/vue`'s `NcSelect`, `NcSelectUsers`, `NcProgressBar` chunks | read the body's style tokens per component | read once per page (loader rule appended to `module.rules`) |
 | the app's `import … from '@nextcloud/l10n'` | `translate()` / `t()` / `n()` run DOMPurify on every answer | resolve to the library's lean module (`LeanL10nPlugin` appended to `plugins`; skipped when the library dist is not built) |
+| the library's own bundled copy of `@nextcloud/dialogs` | shipped beside the app's copy of the same release (~280 KB minified twice) | the library's imports resolve to the app's copy when it is the same release (`SharedDialogsPlugin` appended to `plugins`; skipped when the library dist bundles none) |
 | Vue's compile-time flags `__VUE_OPTIONS_API__`, `__VUE_PROD_DEVTOOLS__`, `__VUE_PROD_HYDRATION_MISMATCH_DETAILS__` | undefined when the app replaced `config.plugins` | defined (`true`, `false`, `false`; env overrides as in `@nextcloud/webpack-vue-config`) by `VueFeatureFlagsPlugin`, only those no DefinePlugin of the config defines |
 
 A `chunks` **function** (top level or per group, e.g. "every entry but `leaves`") keeps its own filter and additionally requires an initial chunk (`chunk.canBeInitial()`). Cache groups with `chunks: 'async'` or `false` are left alone.
@@ -126,6 +127,25 @@ or is empty, so every answer is the one `@nextcloud/l10n` gives. The module's
 own import of the package and the `@nextcloud/l10n/gettext` subpath are left
 alone. Add the plugin by hand (`new LeanL10nPlugin()`) to a config that does
 not use `withLeanBundles`.
+
+## One `@nextcloud/dialogs`: `SharedDialogsPlugin`
+
+The library's dist bundles `@nextcloud/dialogs` (see `rollup.config.js`: apps
+that alias an older release keep building). An app that uses the same release
+itself then shipped the package twice in the chunks every page loads, once in
+its own chunk and once in the shared `@conduction/nextcloud-vue` chunk. The
+toast chunk alone is ~280 KB minified, nearly all of it the translations of
+every language: opencatalogi's shared nextcloud-vue chunk went from 2,840,252
+to 2,535,243 B (7 Dec 2026).
+
+`withLeanBundles` appends `SharedDialogsPlugin`. When every chunk file the
+library bundled exists under the same name in the app's own
+`node_modules/@nextcloud/dialogs/dist/chunks` (the names carry a content hash,
+so the same names mean the same release), the library's imports of its bundled
+`dist/index.js` and `dist/chunks/*.js` resolve to the app's `dist/index.mjs`
+and the same chunk files. Any other release, or an app without the package,
+keeps the bundled copy. Add the plugin by hand (`new SharedDialogsPlugin()`) to
+a config that does not use `withLeanBundles`.
 
 ## Vue's feature flags stay defined: `VueFeatureFlagsPlugin`
 

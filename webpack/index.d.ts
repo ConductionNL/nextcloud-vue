@@ -77,6 +77,13 @@ export class LeanL10nPlugin {
 	apply(compiler: { hooks: { normalModuleFactory: { tap(name: string, fn: (factory: { hooks: { beforeResolve: { tap(name: string, fn: (data: { request: string, contextInfo?: { issuer?: string } }) => void): void } } }) => void): void } } }): void
 }
 
+export class SharedDialogsPlugin {
+	constructor(bundled?: string, app?: string | null)
+	target(file: string, app: string): string | null
+	sameRelease(app: string): boolean
+	apply(compiler: { context?: string, hooks: { normalModuleFactory: { tap(name: string, fn: (factory: { hooks: { beforeResolve: { tap(name: string, fn: (data: { request: string, context?: string }) => void): void } } }) => void): void } } }): void
+}
+
 export interface CnLibraryStylesheetCopyOptions {
 	/** Where to write, relative to the webpack `context` (the app root). Defaults to `css/nextcloud-vue.css`. */
 	to?: string

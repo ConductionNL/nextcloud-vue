@@ -288,6 +288,113 @@ class LeanL10nPlugin {
 	}
 }
 
+// The copy of @nextcloud/dialogs the library's dist bundles (rollup.config.js
+// bundles it for apps that alias an older release).
+const BUNDLED_DIALOGS = path.join(__dirname, '..', 'dist', 'esm', 'node_modules', '@nextcloud', 'dialogs')
+
+/**
+ * The app's own copy of a package, as Node resolves it from the app.
+ *
+ * @param {string} name The package name.
+ * @param {string} context The app's directory.
+ * @return {string|null} The package directory, or null when the app has none.
+ */
+function appPackageDir(name, context) {
+	// Walked by hand: a package with an `exports` map need not export package.json.
+	const fs = require('fs')
+	for (let dir = path.resolve(context); ; dir = path.dirname(dir)) {
+		const candidate = path.join(dir, 'node_modules', name)
+		if (fs.existsSync(path.join(candidate, 'package.json'))) {
+			return fs.realpathSync(candidate)
+		}
+		if (path.dirname(dir) === dir) {
+			return null
+		}
+	}
+}
+
+/**
+ * A webpack plugin that resolves the library's imports of its bundled
+ * `@nextcloud/dialogs` to the app's own copy when that copy is the same
+ * release: every chunk file the library bundled exists in the app's
+ * `dist/chunks` under the same (content-hashed) name.
+ *
+ * The library bundles dialogs so an app that aliases an older release keeps
+ * building. An app on the same release then shipped the package twice in the
+ * chunks every page loads: the toast chunk alone is ~280 KB minified, nearly
+ * all of it the translations of every language (opencatalogi: once in its
+ * main chunk, once in the shared nextcloud-vue chunk, 7 Dec 2026). A
+ * different release is left alone.
+ */
+class SharedDialogsPlugin {
+	/**
+	 * @param {string} [bundled] The library's bundled copy (default: its dist).
+	 * @param {string|null} [app] The app's copy (default: resolved from the compiler's context).
+	 */
+	constructor(bundled = BUNDLED_DIALOGS, app = null) {
+		this.bundled = bundled
+		this.app = app
+	}
+
+	/**
+	 * The app's file for one file of the bundled copy, when the app holds the same release.
+	 *
+	 * @param {string} file An absolute path inside the bundled copy.
+	 * @param {string} app The app's copy.
+	 * @return {string|null} The app's file, or null to keep the bundled one.
+	 */
+	target(file, app) {
+		const rel = path.relative(this.bundled, file).split(path.sep).join('/')
+		if (rel === 'dist/index.js') {
+			return path.join(app, 'dist', 'index.mjs')
+		}
+		if (/^dist\/chunks\/[^/]+\.js$/.test(rel)) {
+			return path.join(app, rel)
+		}
+		return null
+	}
+
+	/**
+	 * Whether the app's copy is the release the library bundled.
+	 *
+	 * @param {string} app The app's copy.
+	 * @return {boolean}
+	 */
+	sameRelease(app) {
+		const fs = require('fs')
+		try {
+			const chunks = fs.readdirSync(path.join(this.bundled, 'dist', 'chunks')).filter((name) => name.endsWith('.js'))
+			return chunks.length > 0
+				&& fs.existsSync(path.join(app, 'dist', 'index.mjs'))
+				&& chunks.every((name) => fs.existsSync(path.join(app, 'dist', 'chunks', name)))
+		} catch {
+			return false
+		}
+	}
+
+	/**
+	 * @param {object} compiler The webpack compiler.
+	 */
+	apply(compiler) {
+		const app = this.app || appPackageDir('@nextcloud/dialogs', compiler.context || process.cwd())
+		if (!app || path.resolve(app) === path.resolve(this.bundled) || !this.sameRelease(app)) {
+			return
+		}
+		compiler.hooks.normalModuleFactory.tap('SharedDialogsPlugin', (factory) => {
+			factory.hooks.beforeResolve.tap('SharedDialogsPlugin', (data) => {
+				if (!data || typeof data.request !== 'string' || !data.request.startsWith('.') || !data.context) {
+					return
+				}
+				const file = path.resolve(data.context, data.request)
+				const target = file.startsWith(this.bundled + path.sep) ? this.target(file, app) : null
+				if (target) {
+					data.request = target
+				}
+			})
+		})
+	}
+}
+
 /**
  * Vue's compile-time feature flags and their production values, as
  * `@nextcloud/webpack-vue-config` defines them (each overridable through the
@@ -447,6 +554,10 @@ function withLeanBundles(config) {
 		out.plugins = [...(config.plugins || []), new LeanL10nPlugin()]
 	}
 
+	if (require('fs').existsSync(BUNDLED_DIALOGS) && !(out.plugins || []).some((plugin) => plugin instanceof SharedDialogsPlugin)) {
+		out.plugins = [...(out.plugins || []), new SharedDialogsPlugin()]
+	}
+
 	const flags = missingVueFeatureFlags(out.plugins || [])
 	if (Object.keys(flags).length > 0) {
 		out.plugins = [...(out.plugins || []), new VueFeatureFlagsPlugin(flags)]
@@ -553,6 +664,7 @@ module.exports = {
 	LibraryStylesheetCopy,
 	NEXTCLOUD_VUE_BODY_STYLE_RULE,
 	NEXTCLOUD_VUE_INDEX_RULE,
+	SharedDialogsPlugin,
 	VUE_FEATURE_FLAGS,
 	VueFeatureFlagsPlugin,
 	appVersionDefine,
