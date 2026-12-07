@@ -16,7 +16,11 @@ let formErrors = []
 
 const KpiForm = {
 	name: 'KpiForm',
-	props: { editingWidget: { type: Object, default: null } },
+	props: {
+		editingWidget: { type: Object, default: null },
+		fileUploadFn: { type: Function, default: null },
+		calendarsFetcher: { type: Function, default: null },
+	},
 	emits: ['update:content'],
 	mounted() {
 		this.$emit('update:content', { label: 'Open cases' })
@@ -105,5 +109,16 @@ describe('CnWidgetSettingsModal', () => {
 		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
 		style(wrapper).vm.onCancel()
 		expect(wrapper.emitted('close')).toHaveLength(1)
+	})
+
+	it('hands the upload and calendar loaders to the type form', () => {
+		const fileUploadFn = async () => 'https://example.test/a.png'
+		const calendarsFetcher = async () => []
+		const wrapper = mount(CnWidgetSettingsModal, {
+			props: { open: true, widget: { type: 'test-kpi', content: {} }, fileUploadFn, calendarsFetcher },
+		})
+		const form = wrapper.findComponent({ name: 'KpiForm' })
+		expect(form.props('fileUploadFn')).toBe(fileUploadFn)
+		expect(form.props('calendarsFetcher')).toBe(calendarsFetcher)
 	})
 })

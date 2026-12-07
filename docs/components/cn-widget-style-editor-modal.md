@@ -41,6 +41,8 @@ export default {
 | `tabbed` | `Boolean` | `false` | Split the window into a Content tab (the type's own form) and an Appearance tab; only when the type has a form. [`CnWidgetSettingsModal`](./cn-widget-settings-modal.md) turns it on. |
 | `title` | `String` | `''` | The window title; empty is "Customize widget". |
 | `kicker` | `String` | `''` | A context line above the title, such as the page's name. |
+| `fileUploadFn` | `Function` | `null` | Upload transport handed to the type's form (image and file fields), as on `CnAddWidgetModal`. |
+| `calendarsFetcher` | `Function` | `null` | Calendar list loader handed to the type's form (calendar widgets), as on `CnAddWidgetModal`. |
 | `extraIconOptions` | `Array<{id, label, icon}>` | `[]` | Extra icon options appended to the built-in set (e.g. an app's own icon pack). `icon` may be an MDI path string OR a URL/absolute path (rendered as an `<img>`). |
 
 ## Events

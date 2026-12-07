@@ -49,6 +49,8 @@
 					ref="typeForm"
 					:key="(widget.widgetId || widget.id || 'w') + '-' + show"
 					:editingWidget="widget"
+					:fileUploadFn="fileUploadFn"
+					:calendarsFetcher="calendarsFetcher"
 					@update:content="draftContent = $event" />
 				<ul v-if="contentErrors.length" class="cn-widget-style-editor__errors">
 					<li v-for="(err, i) in contentErrors" :key="i">
@@ -354,6 +356,26 @@ export default {
 		tabbed: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Upload transport handed to the type's form (image and file fields), as on `CnAddWidgetModal`.
+		 *
+		 * @type {((file: File) => Promise<{url: string}>)|null}
+		 */
+		fileUploadFn: {
+			type: Function,
+			default: null,
+		},
+
+		/**
+		 * Calendar list loader handed to the type's form (calendar widgets), as on `CnAddWidgetModal`.
+		 *
+		 * @type {(() => Promise<Array<{key: string, name: string, color: string}>>)|null}
+		 */
+		calendarsFetcher: {
+			type: Function,
+			default: null,
 		},
 
 		/** The window title; defaults to "Customize widget". */

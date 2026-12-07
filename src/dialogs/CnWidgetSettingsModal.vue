@@ -11,6 +11,8 @@
 		:tabbed="true"
 		:title="title || t('nextcloud-vue', 'Widget settings')"
 		:kicker="pageName"
+		:fileUploadFn="fileUploadFn"
+		:calendarsFetcher="calendarsFetcher"
 		data-testid="cn-widget-settings"
 		@save="$emit('save', $event)"
 		@close="$emit('close')"
@@ -69,6 +71,18 @@ export default {
 		title: { type: String, default: '' },
 		/** Whether to offer Delete (off for a compulsory widget). */
 		deletable: { type: Boolean, default: true },
+		/**
+		 * Upload transport handed to the type's form (image and file fields).
+		 *
+		 * @type {((file: File) => Promise<{url: string}>)|null}
+		 */
+		fileUploadFn: { type: Function, default: null },
+		/**
+		 * Calendar list loader handed to the type's form (calendar widgets).
+		 *
+		 * @type {(() => Promise<Array<{key: string, name: string, color: string}>>)|null}
+		 */
+		calendarsFetcher: { type: Function, default: null },
 	},
 
 	emits: ['save', 'close', 'delete'],

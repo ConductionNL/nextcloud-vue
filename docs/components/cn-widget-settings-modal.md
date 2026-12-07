@@ -39,6 +39,8 @@ the widget.
 | `pageName` | `string` | `''` | The page the widget is on, shown above the title. |
 | `title` | `string` | `'Widget settings'` | The window title. |
 | `deletable` | `boolean` | `true` | Whether to offer Delete. |
+| `fileUploadFn` | `Function` | `null` | Upload transport handed to the type's form (image and file fields). |
+| `calendarsFetcher` | `Function` | `null` | Calendar list loader handed to the type's form (calendar widgets). |
 
 ## Events
 
