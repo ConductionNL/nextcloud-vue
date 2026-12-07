@@ -3008,7 +3008,11 @@ export default {
 	line-height: 1.2;
 }
 
+/* A fact's note reads under its value, never run on after it (DqCaseTypeFields
+   Formulieren en ontvangst: 'Geen formulier gekoppeld' over its muted line). */
 .cn-facts-widget__value-note {
+	display: block;
+	margin-top: 2px;
 	font-size: 13px;
 	font-weight: 400;
 	line-height: 1.4;
