@@ -127,8 +127,9 @@
 			<div
 				role="table"
 				class="cn-chart-widget__matrix"
+				:class="{ 'cn-chart-widget__matrix--scroll': matrixColumnTrack !== 'minmax(0, 1fr)' }"
 				:aria-label="matrixLabel"
-				:style="{ gridTemplateColumns: `${matrixLabelColumn} repeat(${matrix.columns.length}, minmax(0, 1fr))` }">
+				:style="{ gridTemplateColumns: `${matrixLabelColumn} repeat(${matrix.columns.length}, ${matrixColumnTrack})` }">
 				<div role="row" class="cn-chart-widget__matrix-row">
 					<span role="columnheader" class="cn-chart-widget__matrix-corner" />
 					<span
@@ -649,6 +650,21 @@ export default {
 		 * @spec openspec/specs/chart-matrix-label-width/spec.md#requirement-a-matrix-can-give-its-row-labels-a-fixed-width
 		 */
 		matrixLabelWidth: {
+			type: Number,
+			default: null,
+		},
+
+		/**
+		 * A `matrix`'s smallest column width in px. Null, the default, lets
+		 * every column take its share of the width however narrow (a board's
+		 * five phases). With a width a column never gets narrower, and a
+		 * matrix of more columns than fit scrolls sideways instead of breaking
+		 * its heads letter by letter and clipping its cells (DqProcesanalyse
+		 * "Heatmap van doorlooptijd", 28 weeks: 48).
+		 *
+		 * @spec openspec/specs/chart-matrix-column-min-width/spec.md#requirement-a-matrix-can-keep-its-columns-legible
+		 */
+		matrixColumnMinWidth: {
 			type: Number,
 			default: null,
 		},
@@ -1823,6 +1839,18 @@ export default {
 		matrixLabelColumn() {
 			const width = Number(this.matrixLabelWidth)
 			return Number.isFinite(width) && width > 0 ? `${width}px` : 'minmax(120px, max-content)'
+		},
+
+		/**
+		 * The matrix's value column track: its share of the width, at least
+		 * `matrixColumnMinWidth` px when that is a positive number.
+		 *
+		 * @return {string} The grid track.
+		 * @spec openspec/specs/chart-matrix-column-min-width/spec.md#requirement-a-matrix-can-keep-its-columns-legible
+		 */
+		matrixColumnTrack() {
+			const width = Number(this.matrixColumnMinWidth)
+			return this.matrixColumnMinWidth !== null && Number.isFinite(width) && width > 0 ? `minmax(${width}px, 1fr)` : 'minmax(0, 1fr)'
 		},
 
 		/**
@@ -3969,6 +3997,13 @@ export default {
 
 .cn-chart-widget__matrix-row {
 	display: contents;
+}
+
+/* `matrixColumnMinWidth`: columns that no longer fit scroll sideways inside
+   the card instead of narrowing below their minimum. */
+.cn-chart-widget__matrix--scroll {
+	overflow-x: auto;
+	padding-bottom: 4px;
 }
 
 /* A column takes its share of the width (minmax(0, 1fr)), so a long phase
