@@ -107,3 +107,35 @@ describe('CnDashboardPage: the phone header folds into the Actions menu', () => 
 		expect(headerButton(wrapper, 'cn-dashboard-page-layout-panel-button')).toBe(true)
 	})
 })
+
+describe('CnDashboardPage: placement "menu" and layoutPanelPlacement "menu" (board PqMyWork)', () => {
+	const menuPlaced = [
+		{ ...headerActions[0], placement: 'menu' },
+		headerActions[1],
+	]
+
+	it('puts a placement "menu" action in the Actions menu on a wide window and keeps the rest in the header', async () => {
+		const wrapper = await mountAt(false, { headerActions: menuPlaced, layoutPanelPlacement: 'menu' })
+		expect(menuText(wrapper)).toContain('New ticket')
+		expect(menuText(wrapper)).toContain('Arrange page')
+		expect(headerButton(wrapper, 'cn-dashboard-page-layout-panel-button')).toBe(false)
+		const header = wrapper.find('[data-testid="cn-dashboard-page-header-actions"]')
+		expect(header.exists()).toBe(true)
+		expect(header.text()).toContain('Download')
+		expect(header.text()).not.toContain('New ticket')
+	})
+
+	it('keeps Arrange page in the header without layoutPanelPlacement', async () => {
+		const wrapper = await mountAt(false, { headerActions: menuPlaced })
+		expect(menuText(wrapper)).toContain('New ticket')
+		expect(menuText(wrapper)).not.toContain('Arrange page')
+		expect(headerButton(wrapper, 'cn-dashboard-page-layout-panel-button')).toBe(true)
+	})
+
+	it('folds everything on a phone, as before', async () => {
+		const wrapper = await mountAt(true, { headerActions: menuPlaced, layoutPanelPlacement: 'menu' })
+		expect(menuText(wrapper)).toContain('New ticket')
+		expect(menuText(wrapper)).toContain('Arrange page')
+		expect(wrapper.find('.actions-menu a.menu-link').attributes('href')).toBe('/apps/pipelinq/api/worklist/items?format=csv')
+	})
+})

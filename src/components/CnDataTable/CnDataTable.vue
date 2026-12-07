@@ -722,6 +722,11 @@ export default {
 		 * when the table is used standalone (no CnAppRoot ancestor).
 		 */
 		cnTranslate: { default: () => (key) => key },
+		/**
+		 * Cell-formatter registry, provided by CnAppRoot (`cnFormatters`): a
+		 * column's `secondaryFormatter` draws its second line through it.
+		 */
+		cnFormatters: { default: () => ({}) },
 		/** The page's expression evaluator (sandboxed-code-frame D9), provided by CnPageRenderer. */
 		cnExpressionEvaluator: { default: null },
 		/** The look CnAppRoot provides. Under `board` the table is the white card of the screens. */
@@ -785,6 +790,10 @@ export default {
 		 * with `self: true` is the row itself: its `counts` count what points at
 		 * the row, batched over the rows. One template over references keeps
 		 * `secondaryLabels`, as a line without references does.
+		 *
+		 * `secondaryFormatter` names a host cell formatter (`cnFormatters`)
+		 * whose answer for the cell is the second line, with
+		 * `secondaryFormatterOptions` as its options; it wins over `secondary`.
 		 *
 		 * `firstOf` (a list of fields, dotted paths allowed) shows the first that
 		 * holds a value, instead of the column's key.
@@ -2604,12 +2613,12 @@ export default {
 				return { type: 'string', format: 'date-time' }
 			}
 			const colorMap = col && col.colorMap && typeof col.colorMap === 'object' && !Array.isArray(col.colorMap) ? col.colorMap : null
-			if (col && (col.format || col.type || col.enum || colorMap)) {
+			if (col && (col.format || col.type || col.enum || col.enumLabels || colorMap)) {
 				return {
 					...base,
 					...(col.type ? { type: col.type } : {}),
 					...(col.format ? { format: col.format } : {}),
-					...(col.enum ? { enum: col.enum, enumLabels: col.enumLabels || base.enumLabels } : {}),
+					...(col.enum ? { enum: col.enum, enumLabels: col.enumLabels || base.enumLabels } : (col.enumLabels ? { enumLabels: col.enumLabels } : {})),
 					...(colorMap ? { colorMap } : {}),
 				}
 			}
@@ -2666,6 +2675,17 @@ export default {
 		 * @return {string} The secondary text, or ''.
 		 */
 		secondaryValue(row, col) {
+			// `secondaryFormatter`: the second line is what the host formatter of
+			// that name answers for the cell (board PqServices "Geboekt op": the
+			// type pills over the matching-resources line).
+			if (typeof col?.secondaryFormatter === 'string' && col.secondaryFormatter !== '') {
+				const fn = this.cnFormatters && this.cnFormatters[col.secondaryFormatter]
+				if (typeof fn !== 'function') {
+					return ''
+				}
+				const out = fn(this.getCellValue(row, col.key), row, this.columnProperty(col), col.secondaryFormatterOptions || undefined)
+				return out === null || out === undefined ? '' : String(out)
+			}
 			if (Array.isArray(col?.secondary) || (col?.secondaryRefs && typeof col.secondaryRefs === 'object')) {
 				const context = col.secondaryRefs
 					? rowWithRefs(row, col.secondaryRefs, this.secondaryRefValues[col.key], (r, path) => this.getCellValue(r, path))

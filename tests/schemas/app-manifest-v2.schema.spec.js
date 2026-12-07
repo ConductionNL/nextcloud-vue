@@ -1513,7 +1513,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.237.0 lets a banner attention card carry up to four actions and `maxActions` (screens-banner-actions-parity).
 		// 2.238.0 lets a detail page name a page-layout leaf it merges per record (layoutLeaf; runtime-detail-layout).
 		// 2.239.0 lets a confirmed action count what it touches (confirmCounts, confirmMessageWithoutCounts; #3140).
-		expect(schema.version).toBe('2.239.0')
+		// 2.240.0 lets the navigation carry a page search (nav.pageSearch, WCAG 2.4.5; #3151).
+		expect(schema.version).toBe('2.240.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {

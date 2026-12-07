@@ -3177,6 +3177,10 @@
     "Make primary party": "Make primary party"
   },
   "plurals": {
+    "{count} page found": [
+      "{count} page found",
+      "{count} pages found"
+    ],
     "{count} member": [
       "{count} member",
       "{count} members"

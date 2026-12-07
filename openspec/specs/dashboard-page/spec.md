@@ -1117,12 +1117,24 @@ GridStack grid. CnKpiGrid SHALL accept `columns: "auto"` and SHALL then lay
 its tiles out as `repeat(auto-fit, minmax(200px, 1fr))` with a 16px gap. An
 id in `kpiRow` that names no widget SHALL be skipped with a development
 warning. Without `kpiRow` the page SHALL render as before.
+Outside edit mode, a tile whose endpoint `visibleWhen` was read and did not
+hold (a role audience that refuses the reader) SHALL leave the row, as a grid
+widget surrenders its cell; a tile still waiting for that answer, or whose read
+failed, SHALL stay. A row left with no tiles SHALL NOT render.
 
 #### Scenario: Four tiles on a wide screen, two on a narrow one
 
 - **GIVEN** `kpiRow` with four stat widgets
 - **WHEN** the page renders at 1240px content width and then at 700px
 - **THEN** the tiles sit four in a row, then two per row, each at least 200px wide
+
+#### Scenario: A reader outside a tile's audience gets no empty tile
+
+- **GIVEN** `kpiRow` with four stat widgets whose `visibleWhen` reads a visibility endpoint
+- **AND** the endpoint answers false for all four for this reader
+- **WHEN** the page renders
+- **THEN** no KPI tile is drawn and the row does not render
+- **AND** when the endpoint cannot be read, the tiles stay
 
 #### Scenario: Edit mode leaves the row alone
 

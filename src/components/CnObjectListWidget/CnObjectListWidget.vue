@@ -1031,10 +1031,14 @@ export default {
 				const prop = props[out.key]
 				// A formatter draws the cell itself, but one that prints an enum's
 				// label reads it from the cell's property: hand it the schema's.
-				if (prop && out.formatter !== undefined && out.enum === undefined && Array.isArray(prop.enum) && prop.enum.length > 0) {
+				// A free string with labels and no enum (pipelinq ticket.channel:
+				// "email" -> "Email") takes the labels alone.
+				if (prop && out.formatter !== undefined && out.enum === undefined && out.enumLabels === undefined) {
 					const labels = prop.enumLabels || prop['x-enum-labels']
 					if (labels && typeof labels === 'object') {
-						out.enum = prop.enum
+						if (Array.isArray(prop.enum) && prop.enum.length > 0) {
+							out.enum = prop.enum
+						}
 						out.enumLabels = labels
 					}
 					return out
@@ -1065,7 +1069,7 @@ export default {
 				// list rows' second line away (zuiddrecht-pixel-gaps-3).
 				// `template` (the cell as a line of the row's fields) and
 				// `valueWhen` (a value named by row rules) ride along as well.
-				for (const k of ['format', 'widget', 'widgetProps', 'formatter', 'formatterOptions', 'align', 'width', 'type', 'enum', 'enumLabels', 'sortable', 'secondary', 'colorMap', 'grow', 'cellClass', 'filterable', 'filterField', 'emptyValue', 'emptyValueBy', 'emptyLabel', 'firstOf', 'secondaryLabels', 'secondaryRefs', 'template', 'valueWhen']) {
+				for (const k of ['format', 'widget', 'widgetProps', 'formatter', 'formatterOptions', 'align', 'width', 'type', 'enum', 'enumLabels', 'sortable', 'secondary', 'colorMap', 'grow', 'cellClass', 'filterable', 'filterField', 'emptyValue', 'emptyValueBy', 'emptyLabel', 'firstOf', 'secondaryLabels', 'secondaryRefs', 'secondaryFormatter', 'secondaryFormatterOptions', 'template', 'valueWhen']) {
 					if (c[k] !== undefined) {
 						out[k] = c[k]
 					}

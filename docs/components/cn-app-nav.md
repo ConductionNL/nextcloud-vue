@@ -89,6 +89,7 @@ landmark list a screen-reader user tabs through (WCAG 2.4.6 / 1.3.1).
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `ariaLabel` | String | `'Main navigation'` (translated) | Accessible name for the navigation landmark, forwarded to `NcAppNavigation`'s `aria-label`. |
+| `pageSearch` | Boolean | `null` (follows `nav.pageSearch`) | Shows a "Find a page" search at the top of the navigation that finds every menu entry by its name, entries inside groups included, with a live count. A second way to each page beside the menu (WCAG 2.1 SC 2.4.5). Hints and action entries are left out. |
 
 The default covers every consumer with no code change. Pass your own when an app
 renders more than one navigation — telling them apart is the entire purpose of

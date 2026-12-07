@@ -105,7 +105,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
-import { formatBoardDate } from '../../utils/boardDate.js'
+import { formatBoardDate, formatBoardWeekday } from '../../utils/boardDate.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { openRowTarget } from '../../utils/linkNavigation.js'
 
@@ -325,7 +325,19 @@ export default {
 		 */
 		dueOf(item) {
 			const value = readPath(item, this.content.dueField || 'dueAt')
-			return value === null || value === undefined ? '' : String(value)
+			if (value === null || value === undefined) {
+				return ''
+			}
+			// An ISO date or date-time reads as the board writes a due day
+			// ("Vandaag, ma 7 dec", "vr 11 dec"); dossiq's Uw wachtrij printed
+			// "2026-12-05T00:00:00+00:00". Text a host already wrote stays as is.
+			if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}(?:[T ]|$)/.test(value)) {
+				const day = formatBoardWeekday(value, new Date(), { today: true })
+				if (day !== '') {
+					return day
+				}
+			}
+			return String(value)
 		},
 
 		/**

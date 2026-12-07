@@ -5605,6 +5605,10 @@ export default {
 			/** The code in the scan field, the code waiting to open its record, and whether the last scan found nothing. */
 			scanCode: null,
 			pendingScanOpen: null,
+			// The scan waiting for its answer: the field, the code, and the
+			// field's value in the address before the scan (to put back when
+			// nothing matches).
+			pendingScan: null,
 			scanNoMatch: false,
 			/**
 			 * The chosen sort option that names an endpoint `source`, its rows,
@@ -11172,15 +11176,20 @@ export default {
 					this.countsFirstLoadDone = true
 				})
 			}
-			if (loading || this.pendingScanOpen === null) {
+			if (loading || !this.pendingScan) {
 				return
 			}
+			const pending = this.pendingScan
 			const rows = this.effectiveObjects || []
 			this.scanNoMatch = rows.length === 0
-			if (rows.length === 1) {
+			if (rows.length === 1 && this.pendingScanOpen !== null) {
 				this.onView(rows[0])
 			}
+			this.pendingScan = null
 			this.pendingScanOpen = null
+			if (this.scanNoMatch) {
+				this.restoreScanQuery(pending)
+			}
 		},
 
 		// A group filter's chip names the group: ask for each id's display
@@ -11898,7 +11907,32 @@ export default {
 			this.scanCode = value
 			this.scanNoMatch = false
 			this.pendingScanOpen = this.scan.onMatch === 'open' ? value : null
-			const query = { ...((this.$route && this.$route.query) || {}), [this.scan.field]: value }
+			const current = (this.$route && this.$route.query) || {}
+			const field = this.scan.field
+			this.pendingScan = { field, value, had: Object.hasOwn(current, field), previous: current[field] }
+			const query = { ...current, [field]: value }
+			if (this.$router && typeof this.$router.replace === 'function') {
+				this.$router.replace({ query }).catch(() => {})
+			}
+		},
+
+		/**
+		 * A scan that matched nothing leaves the list as it was: the scanned
+		 * code leaves the address again (or the field's earlier value returns).
+		 *
+		 * @param {{field: string, value: string, had: boolean, previous: (string|Array<string>|undefined)}} pending The scan.
+		 * @spec openspec/specs/index-scan/spec.md#requirement-an-index-page-finds-a-record-by-scanning-its-code
+		 */
+		restoreScanQuery(pending) {
+			const query = { ...((this.$route && this.$route.query) || {}) }
+			if (query[pending.field] !== pending.value) {
+				return
+			}
+			if (pending.had) {
+				query[pending.field] = pending.previous
+			} else {
+				delete query[pending.field]
+			}
 			if (this.$router && typeof this.$router.replace === 'function') {
 				this.$router.replace({ query }).catch(() => {})
 			}

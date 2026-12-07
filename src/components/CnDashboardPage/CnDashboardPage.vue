@@ -198,7 +198,7 @@
 				<!-- `layoutPanel`: opens the side panel where the user shows,
 				     hides and reorders the page's sections. -->
 				<NcButton
-					v-if="layoutPanel && !phoneMenuItemsShown"
+					v-if="layoutPanel && !layoutPanelInMenu"
 					ref="layoutPanelButton"
 					variant="secondary"
 					:aria-pressed="layoutPanelOpen ? 'true' : 'false'"
@@ -300,7 +300,7 @@
 								</NcActionButton>
 							</template>
 							<NcActionButton
-								v-if="layoutPanel"
+								v-if="layoutPanel && layoutPanelInMenu"
 								key="cn-dashboard-page-layout-panel-item"
 								data-testid="cn-dashboard-page-layout-panel-item"
 								:closeAfterClick="true"
@@ -2573,6 +2573,20 @@ export default {
 		},
 
 		/**
+		 * Where Arrange page sits (manifest `config.layoutPanelPlacement`):
+		 * `"header"` (the default) as a header button, `"menu"` as an item of
+		 * the page's Actions menu at every width (board PqMyWork draws only
+		 * Meldingen, Downloaden and Acties in its header).
+		 *
+		 * @spec openspec/specs/dashboard-header-actions-viewport/spec.md
+		 */
+		layoutPanelPlacement: {
+			type: String,
+			default: 'header',
+			validator: (value) => ['header', 'menu'].includes(value),
+		},
+
+		/**
 		 * Widget ids the layout panel lists but does not let the user hide
 		 * (manifest `config.layoutPanelLocked`): the page's main list, say.
 		 * They can still be moved, and a stored layout that hid one before
@@ -3039,7 +3053,7 @@ export default {
 			if (this.headerActionsOffViewport) {
 				return []
 			}
-			return this.resolvedHeaderActions.filter((entry) => entry?.placement !== 'description')
+			return this.resolvedHeaderActions.filter((entry) => entry?.placement !== 'description' && entry?.placement !== 'menu')
 		},
 
 		/**
@@ -3083,10 +3097,14 @@ export default {
 		 * @return {Array<object>}
 		 */
 		foldedHeaderActions() {
-			if (!this.headerActionsOffViewport || !this.showActionsMenu) {
+			if (!this.showActionsMenu) {
 				return []
 			}
-			return this.resolvedHeaderActions
+			if (this.headerActionsOffViewport) {
+				return this.resolvedHeaderActions
+			}
+			// `placement: "menu"`: an item of the Actions menu at every width.
+			return this.resolvedHeaderActions.filter((entry) => entry?.placement === 'menu')
 		},
 
 		/**
@@ -3097,8 +3115,19 @@ export default {
 		 * @return {boolean}
 		 */
 		phoneMenuItemsShown() {
-			return this.headerActionsOffViewport && Boolean(this.showActionsMenu)
-				&& (this.phoneHeaderEntries.length > 0 || Boolean(this.layoutPanel))
+			return Boolean(this.showActionsMenu)
+				&& (this.phoneHeaderEntries.length > 0 || (Boolean(this.layoutPanel) && this.layoutPanelInMenu))
+		},
+
+		/**
+		 * Whether Arrange page is an item of the Actions menu: off the header
+		 * actions' viewport, or with `layoutPanelPlacement: "menu"`.
+		 *
+		 * @return {boolean}
+		 */
+		layoutPanelInMenu() {
+			return Boolean(this.showActionsMenu)
+				&& (this.headerActionsOffViewport || this.layoutPanelPlacement === 'menu')
 		},
 
 		/**
@@ -3695,6 +3724,12 @@ export default {
 					if (!this.gridEditable && this.isHiddenByWorkspace(id)) {
 						continue
 					}
+					// So does a tile whose audience check was read and
+					// refused the reader: an empty "—" tile reads as a
+					// figure of nothing, not as "not for you".
+					if (!this.gridEditable && this.isRefusedKpi(id)) {
+						continue
+					}
 					items.push({ widgetId: id })
 				} else if (process.env.NODE_ENV !== 'production') {
 					// eslint-disable-next-line no-console
@@ -4036,6 +4071,18 @@ export default {
 	},
 
 	watch: {
+		/**
+		 * The folded actions' menu entries come from the CnActionButtons that
+		 * draws them; when none are folded it is gone, so its last entries go too.
+		 *
+		 * @param {Array<object>} folded The header actions folded into the menu.
+		 */
+		foldedHeaderActions(folded) {
+			if (!folded || folded.length === 0) {
+				this.phoneHeaderEntries = []
+			}
+		},
+
 		widgetsBusy: {
 			immediate: true,
 			handler(busy) {
@@ -5734,6 +5781,29 @@ export default {
 			}
 			const { visibleWhen } = this.widgetDisplayConfig(def)
 			return Boolean(visibleWhen) && !isWorkspaceCondition(visibleWhen)
+		},
+
+		/**
+		 * Whether a KPI row tile's endpoint `visibleWhen` was read and did
+		 * not hold, such as a role audience that refuses the reader. A tile
+		 * still waiting for its answer, or whose read FAILED, keeps its cell:
+		 * only a read refusal takes it out of the row.
+		 *
+		 * @param {string} id Widget id.
+		 * @return {boolean} true when the tile must leave the KPI row.
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-kpi-row-above-the-grid
+		 */
+		isRefusedKpi(id) {
+			const def = this.getWidgetDef(id)
+			if (!def) {
+				return false
+			}
+			const { visibleWhen } = this.widgetDisplayConfig(def)
+			if (!visibleWhen || isWorkspaceCondition(visibleWhen)) {
+				return false
+			}
+			const outcome = this.widgetConditionOutcome[id]
+			return Boolean(outcome) && outcome.failed !== true && outcome.met !== true
 		},
 
 		/**

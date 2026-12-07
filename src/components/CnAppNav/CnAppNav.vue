@@ -75,7 +75,7 @@
 -->
 <template>
 	<NcAppNavigation :aria-label="ariaLabel" data-testid="cn-nav">
-		<template v-if="$slots.search || $slots.brand || navBrand" #search>
+		<template v-if="$slots.search || $slots.brand || navBrand || searchesPages" #search>
 			<!--
 				@slot brand
 				@description Replace the brand block at the very top of the
@@ -125,6 +125,34 @@
 				input renders inside the navigation.
 			-->
 			<slot name="search" />
+			<!-- A search that finds every menu page by its name, groups
+			     included: a second way to a page beside the menu (WCAG 2.1
+			     SC 2.4.5). On with the `pageSearch` prop or `nav.pageSearch`. -->
+			<div v-if="searchesPages" class="cn-app-nav__page-search" data-testid="cn-nav-page-search">
+				<NcAppNavigationSearch
+					v-model="pageQuery"
+					:label="pageSearchLabel"
+					@keydown.esc="pageQuery = ''" />
+				<p v-if="pageQuery.trim() !== ''"
+					class="cn-app-nav__page-search-status"
+					role="status"
+					data-testid="cn-nav-page-search-status">
+					{{ pageSearchStatus }}
+				</p>
+				<ul v-if="pageResults.length > 0"
+					class="cn-app-nav__page-results"
+					:aria-label="pageSearchLabel"
+					data-testid="cn-nav-page-results">
+					<NcAppNavigationItem
+						v-for="result in pageResults"
+						:key="`search-${renderKey(result.entry)}`"
+						:name="result.name"
+						:to="linkTo(result.entry)"
+						:href="linkHref(result.entry)"
+						:data-testid="`cn-nav-page-result-${result.entry.id}`"
+						@click="onPageResultClick(result.entry, $event)" />
+				</ul>
+			</div>
 		</template>
 		<!-- @slot primary-action Optional primary action rendered above the
 		     main list as NcAppNavigation's top region (e.g. an app's "new"
@@ -521,9 +549,9 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcActionButton, NcActionLink, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationItem, NcAppNavigationList, NcAppNavigationNew, NcAppNavigationSettings, NcButton, NcCounterBubble } from '@nextcloud/vue'
+import { NcActionButton, NcActionLink, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationItem, NcAppNavigationList, NcAppNavigationNew, NcAppNavigationSearch, NcAppNavigationSettings, NcButton, NcCounterBubble } from '@nextcloud/vue'
 import { toRaw } from 'vue'
 import BookOpenVariant from 'vue-material-design-icons/BookOpenVariant.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
@@ -626,6 +654,7 @@ export default {
 		NcAppNavigationItem,
 		NcAppNavigationList,
 		NcAppNavigationNew,
+		NcAppNavigationSearch,
 		NcAppNavigationSettings,
 		NcButton,
 		NcCounterBubble,
@@ -814,6 +843,19 @@ export default {
 		},
 
 		/**
+		 * Show a "Find a page" search at the top of the navigation that finds
+		 * every menu entry by its name, entries inside groups included: a
+		 * second way to each page beside the menu itself (WCAG 2.1 SC 2.4.5).
+		 * `null` follows the manifest's `nav.pageSearch`.
+		 *
+		 * @type {boolean|null}
+		 */
+		pageSearch: {
+			type: Boolean,
+			default: null,
+		},
+
+		/**
 		 * The brand block at the top of the navigation:
 		 * `{ logo?, name?, caption?, alt? }`. `logo` is an image URL, `name`
 		 * the app or organisation name, `caption` a line under it. Falls back
@@ -854,6 +896,9 @@ export default {
 			 * alongside the navigation — see `onItemClick`).
 			 */
 			openState: {},
+
+			/** What the reader typed in the page search. */
+			pageQuery: '',
 
 			/**
 			 * Per route name, the key of the entry that was last active on
@@ -897,6 +942,51 @@ export default {
 		 * @return {{logo: string, name: string, caption: string, alt: string}|null} The brand, or null.
 		 * @spec openspec/specs/detail-action-model/spec.md#requirement-navigation-brand
 		 */
+		/** @return {boolean} Whether the navigation shows the page search. */
+		searchesPages() {
+			return (this.pageSearch ?? this.effectiveManifest?.nav?.pageSearch) === true
+		},
+
+		/** @return {string} The page search's label. */
+		pageSearchLabel: () => t('nextcloud-vue', 'Find a page'),
+
+		/**
+		 * The menu entries whose name holds what the reader typed, in menu
+		 * order, a group entry's child named with its group ("People: Staff").
+		 * Hints and action entries are left out: they lead to no page.
+		 *
+		 * @return {Array<{entry: object, name: string}>} The matches.
+		 */
+		pageResults() {
+			const query = this.pageQuery.trim().toLocaleLowerCase()
+			if (query === '') {
+				return []
+			}
+			const leads = (entry) => !entry.action && entry.type !== 'hint' && Boolean(entry.route || entry.href)
+			const results = []
+			for (const item of this.visibleItems) {
+				const group = this.resolveLabel(item)
+				if (leads(item) && group.toLocaleLowerCase().includes(query)) {
+					results.push({ entry: item, name: group })
+				}
+				for (const child of this.visibleChildren(item)) {
+					const name = this.resolveLabel(child)
+					if (leads(child) && `${group} ${name}`.toLocaleLowerCase().includes(query)) {
+						results.push({ entry: child, name: `${group}: ${name}` })
+					}
+				}
+			}
+			return results
+		},
+
+		/** @return {string} How many pages the search found, for the live region. */
+		pageSearchStatus() {
+			const count = this.pageResults.length
+			return count === 0
+				? t('nextcloud-vue', 'No page found')
+				: n('nextcloud-vue', '{count} page found', '{count} pages found', count, { count })
+		},
+
 		resolvedBrand() {
 			return resolveBrand(this.brand ?? this.effectiveManifest?.nav?.brand, (value) => this.effectiveTranslate(value))
 		},
@@ -2477,6 +2567,19 @@ export default {
 		 * @param {Event} [event] Native click event (used to call
 		 *   preventDefault for action / group links).
 		 */
+		/**
+		 * A page search result was chosen: go there as its menu entry does,
+		 * and empty the search.
+		 *
+		 * @param {object} entry The menu entry.
+		 * @param {Event} event The click.
+		 * @return {void}
+		 */
+		onPageResultClick(entry, event) {
+			this.onItemClick(entry, event)
+			this.pageQuery = ''
+		},
+
 		onItemClick(item, event) {
 			if (item.action === 'user-settings') {
 				if (event && typeof event.preventDefault === 'function') {
@@ -2617,6 +2720,21 @@ export default {
 </script>
 
 <style>
+.cn-app-nav__page-search {
+	padding: 4px 8px 0;
+}
+
+.cn-app-nav__page-search-status {
+	margin: 4px 8px 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-app-nav__page-results {
+	margin: 4px 0 8px;
+	padding: 0;
+	list-style: none;
+}
+
 .cn-app-nav__hint {
 	list-style: none;
 	padding: 4px 12px 8px 16px;
