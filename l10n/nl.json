@@ -4058,7 +4058,15 @@
     "Save block": "Blok opslaan",
     "Save widgets as a block": "Widgets als blok opslaan",
     "Save widget as a block": "Widget als blok opslaan",
-    "Keep this widget as a block colleagues insert on other pages.": "Bewaar deze widget als blok dat collega's op andere pagina's invoegen."
+    "Keep this widget as a block colleagues insert on other pages.": "Bewaar deze widget als blok dat collega's op andere pagina's invoegen.",
+    "Page history": "Paginageschiedenis",
+    "The saved versions of this page, newest first. Restoring a version puts it in the draft; the page changes only when you save or publish.": "De opgeslagen versies van deze pagina, nieuwste eerst. Een versie terugzetten zet haar in het concept; de pagina verandert pas als je opslaat of publiceert.",
+    "The history could not be loaded.": "De geschiedenis kon niet worden geladen.",
+    "This page has no saved versions yet.": "Deze pagina heeft nog geen opgeslagen versies.",
+    "Saved on {date} by {name}": "Opgeslagen op {date} door {name}",
+    "an unknown editor": "een onbekende bewerker",
+    "Restore this version": "Deze versie terugzetten",
+    "This version was recorded without its content, so it cannot be restored.": "Deze versie is zonder inhoud vastgelegd en kan daarom niet worden teruggezet."
   },
   "plurals": {
     "{count} page found": [

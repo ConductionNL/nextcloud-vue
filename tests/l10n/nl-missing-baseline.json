@@ -540,7 +540,6 @@
 		"Required (must be completed to enter the app)",
 		"Response",
 		"Restore the record to how it was after the change by {user} on {date}? This is saved as a new version and nothing is removed.",
-		"Restore this version",
 		"Result",
 		"Results",
 		"Revoke access",

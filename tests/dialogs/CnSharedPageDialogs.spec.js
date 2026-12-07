@@ -52,3 +52,33 @@ describe('CnSaveBlockDialog', () => {
 		expect(wrapper.find('[data-testid="cn-save-block-error"]').text()).toBe('That name is already used.')
 	})
 })
+
+describe('CnPageHistoryDialog', () => {
+	const { flushPromises } = require('@vue/test-utils')
+	const CnPageHistoryDialog = require('../../src/dialogs/CnPageHistoryDialog.vue').default
+
+	it('lists the versions the host loads and restores one', async () => {
+		const load = jest.fn().mockResolvedValue([
+			{ id: 'v2', savedAt: '2026-12-07T09:12:00Z', by: 'Pieter Jansen' },
+			{ id: 'v1', savedAt: '2026-12-01T08:00:00Z', by: '', restorable: false },
+		])
+		const wrapper = mount(CnPageHistoryDialog, { props: { open: true, load } })
+		await flushPromises()
+		expect(load).toHaveBeenCalledTimes(1)
+		const versions = wrapper.findAll('[data-testid="cn-page-history-version"]')
+		expect(versions).toHaveLength(2)
+		expect(versions[0].text()).toContain('by Pieter Jansen')
+		expect(versions[1].text()).toContain('an unknown editor')
+		expect(versions[1].find('[data-testid="cn-page-history-restore"]').exists()).toBe(false)
+		await versions[0].find('[data-testid="cn-page-history-restore"]').trigger('click')
+		expect(wrapper.emitted('restore')[0][0].id).toBe('v2')
+	})
+
+	it('says when the history could not be loaded, or is empty', async () => {
+		const failing = mount(CnPageHistoryDialog, { props: { open: true, load: () => Promise.reject(new Error('no')) } })
+		const empty = mount(CnPageHistoryDialog, { props: { open: true, load: () => Promise.resolve([]) } })
+		await flushPromises()
+		expect(failing.find('[data-testid="cn-page-history-error"]').exists()).toBe(true)
+		expect(empty.find('[data-testid="cn-page-history-empty"]').exists()).toBe(true)
+	})
+})
