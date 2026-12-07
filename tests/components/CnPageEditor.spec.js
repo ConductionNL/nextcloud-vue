@@ -41,7 +41,8 @@ function mountEditor(props = {}) {
 		global: {
 			stubs: {
 				CnDashboardGrid: GridStub,
-				CnWidgetPickerModal: true,
+				CnWidgetPicker: true,
+				CnWidgetDropOutline: true,
 				CnWidgetSettingsModal: true,
 				CnRemoveWidgetDialog: true,
 				CnPageLeaveDialog: true,
@@ -75,10 +76,20 @@ describe('CnPageEditor', () => {
 		expect(wrapper.vm.changes).toBe(0)
 	})
 
-	it('adds a picked widget at the bottom with its size and content', () => {
-		const wrapper = mountEditor({ contentFor: (item) => ({ from: item.type }) })
-		wrapper.vm.addWidget({ type: 'map', defaultSize: { w: 8, h: 4 } })
+	it('adds a picked widget at the spot the picker names, with its content', () => {
+		const wrapper = mountEditor({ contentFor: (card) => ({ from: card.type }) })
+		wrapper.vm.addWidget({ card: { type: 'map' }, spot: { x: 0, y: 3, w: 8, h: 4, makeRoom: false } })
 		expect(wrapper.vm.draft[2]).toMatchObject({ id: 'widget-3', type: 'map', gridX: 0, gridY: 3, gridWidth: 8, gridHeight: 4, content: { from: 'map' } })
+	})
+
+	it('a drop on taken cells moves the widgets below down', () => {
+		const wrapper = mountEditor()
+		wrapper.vm.dragging = { card: { type: 'map', title: 'Map' }, size: { w: 12, h: 2 }, keyboard: false }
+		wrapper.vm.onOutlineDrop({ x: 0, y: 0, w: 12, h: 2, makeRoom: true })
+		expect(wrapper.vm.dragging).toBeNull()
+		const added = wrapper.vm.draft[2]
+		expect(added).toMatchObject({ type: 'map', gridX: 0, gridY: 0 })
+		expect(wrapper.vm.draft.slice(0, 2).map((w) => w.gridY)).toEqual([2, 2])
 	})
 
 	it('undoes and redoes', () => {

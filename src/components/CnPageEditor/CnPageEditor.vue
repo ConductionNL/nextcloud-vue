@@ -71,6 +71,7 @@
 		</div>
 
 		<CnDashboardGrid
+			ref="grid"
 			:layout="shownWidgets"
 			:editable="editing"
 			:columns="editing ? draftColumns : pageColumns"
@@ -101,16 +102,32 @@
 			</template>
 		</CnDashboardGrid>
 
-		<CnWidgetPickerModal
+		<CnWidgetPicker
+			ref="picker"
 			:open="pickerOpen"
-			:pageName="pageName"
-			:items="catalogItems"
-			:includeRegistry="includeRegistry"
-			:surface="surface"
+			:kicker="pageName"
+			:catalogue="pickerCards"
 			:kinds="kinds"
 			:sections="sections"
-			@select="addWidget"
+			:placements="draft"
+			:columns="draftColumns"
+			@add="addWidget"
+			@drag-start="dragging = $event"
+			@drag-end="dragging = null"
 			@close="pickerOpen = false" />
+
+		<CnWidgetDropOutline
+			:active="dragging !== null"
+			:title="dragging ? dragging.card.title : ''"
+			:size="dragging ? dragging.size : undefined"
+			:columns="draftColumns"
+			:placements="draft"
+			:gridElement="gridElement"
+			:rowHeight="cellHeight"
+			:keyboard="dragging ? dragging.keyboard : false"
+			:start="dragging ? dragging.start : null"
+			@drop="onOutlineDrop"
+			@cancel="endDrag" />
 
 		<CnWidgetSettingsModal
 			v-if="configuring"
@@ -141,11 +158,14 @@ import { n, translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActions, NcButton } from '@nextcloud/vue'
 import CnPageLeaveDialog from '../../dialogs/CnPageLeaveDialog.vue'
 import CnRemoveWidgetDialog from '../../dialogs/CnRemoveWidgetDialog.vue'
-import CnWidgetPickerModal from '../../dialogs/CnWidgetPickerModal.vue'
+import CnWidgetPicker from '../../dialogs/CnWidgetPicker.vue'
 import CnWidgetSettingsModal from '../../dialogs/CnWidgetSettingsModal.vue'
 import CnDashboardGrid from '../CnDashboardGrid/CnDashboardGrid.vue'
+import CnWidgetDropOutline from '../CnWidgetDropOutline/CnWidgetDropOutline.vue'
 import { CN_PAGE_COLUMNS, CN_PAGE_VERSION } from '../../utils/cnPage.js'
 import { getDefaultContent } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
+import { widgetCatalogue } from '../CnWidgetGrid/widgetCatalogue.js'
+import { pushedBy, shiftedDownBy } from '../../utils/widgetPlacement.js'
 
 /**
  * @param {object|Array} value Plain JSON data.
@@ -160,7 +180,7 @@ function copy(value) {
  * (launchpad dashboards, buildiq app pages, portaliq site pages; hydra
  * change shared-page-editor-kit, board LpEdit). It shows a `cnPage` v1 on
  * `CnDashboardGrid` and, in edit mode, the edit bar: the draft pill with the
- * number of unsaved changes, the columns, Add widget (`CnWidgetPickerModal`),
+ * number of unsaved changes, the columns, Add widget (`CnWidgetPicker`, with `CnWidgetDropOutline` for a drag),
  * page settings, undo and redo, Cancel and Save. Each widget gets a menu with
  * Configure (`CnWidgetSettingsModal`), Duplicate and Remove
  * (`CnRemoveWidgetDialog`). Leaving with changes asks Save changes?
@@ -176,7 +196,7 @@ function copy(value) {
  *   v-model:editing="editing"
  *   :page="page"
  *   :page-name="dashboard.name"
- *   :catalog-items="ncDashboardItems"
+ *   :catalogue="ncDashboardCards"
  *   @save="persist">
  *   <template #widget="{ item }">
  *     <CnWidgetRenderer :widget="item" />
@@ -193,7 +213,8 @@ export default {
 		CnDashboardGrid,
 		CnPageLeaveDialog,
 		CnRemoveWidgetDialog,
-		CnWidgetPickerModal,
+		CnWidgetDropOutline,
+		CnWidgetPicker,
 		CnWidgetSettingsModal,
 		NcActionButton,
 		NcActions,
@@ -216,23 +237,25 @@ export default {
 		/** The grid's row height in pixels. */
 		cellHeight: { type: Number, default: 80 },
 		/**
-		 * The app's own catalog items for the add-widget window (see `CnWidgetPickerModal`).
+		 * The app's own `CnWidgetPicker` cards, after the registry's (see `widgetCatalogue`).
 		 *
 		 * @type {Array<object>}
 		 */
-		catalogItems: { type: Array, default: () => [] },
-		/** Include the registry's widget types in the add-widget window. */
+		catalogue: { type: Array, default: () => [] },
+		/** Include the registry's widget types in the picker. */
 		includeRegistry: { type: Boolean, default: true },
 		/** The page's surface, as the registry's `surfaces` names it. */
 		surface: { type: String, default: 'app-dashboard' },
+		/** `public` for an anonymous host: the picker greys the widgets it may not mount. */
+		host: { type: String, default: '' },
 		/**
-		 * The kinds of the add-widget window (see `CnWidgetPickerModal`).
+		 * The kinds of the add-widget window (see `CnWidgetPicker`).
 		 *
 		 * @type {Array<object>}
 		 */
 		kinds: { type: Array, default: null },
 		/**
-		 * The headings of the add-widget window (see `CnWidgetPickerModal`).
+		 * The headings of the add-widget window (see `CnWidgetPicker`).
 		 *
 		 * @type {Array<object>}
 		 */
@@ -244,9 +267,9 @@ export default {
 		/** Whether the host is saving; Save is disabled meanwhile. */
 		saving: { type: Boolean, default: false },
 		/**
-		 * Turns a chosen catalog item into a new widget's `content`. Default: the registry type's `defaultContent`.
+		 * Turns a chosen picker card into a new widget's `content`. Default: the registry type's `defaultContent`.
 		 *
-		 * @type {(item: object) => object}
+		 * @type {(card: object) => object}
 		 */
 		contentFor: { type: Function, default: null },
 	},
@@ -260,6 +283,7 @@ export default {
 			past: [],
 			future: [],
 			pickerOpen: false,
+			dragging: null,
 			configuring: null,
 			configuringOriginal: null,
 			removing: null,
@@ -268,6 +292,13 @@ export default {
 	},
 
 	computed: {
+		pickerCards() {
+			const registry = this.includeRegistry ? widgetCatalogue({ surface: this.surface, host: this.host }) : []
+			const own = Array.isArray(this.catalogue) ? this.catalogue : []
+			const ownTypes = new Set(own.map((card) => card && card.type))
+			return [...registry.filter((card) => !ownTypes.has(card.type)), ...own]
+		},
+
 		pageColumns() {
 			return Number(this.page?.columns) > 0 ? Number(this.page.columns) : CN_PAGE_COLUMNS
 		},
@@ -401,22 +432,49 @@ export default {
 			return this.draft.reduce((max, widget) => Math.max(max, (Number(widget.gridY) || 0) + (Number(widget.gridHeight) || 0)), 0)
 		},
 
-		addWidget(item) {
-			this.pickerOpen = false
-			const width = Math.min(item.defaultSize?.w || 4, this.draftColumns)
-			const content = this.contentFor ? this.contentFor(item) : getDefaultContent(item.type)
+		// The picker or the outline names the spot; the draft makes room where asked.
+		addWidget({ card, spot }) {
+			const width = Math.min(spot.w || 4, this.draftColumns)
+			const content = this.contentFor ? this.contentFor(card) : getDefaultContent(card.type)
 			const widget = {
 				id: this.newId(),
-				type: item.type,
-				gridX: 0,
-				gridY: this.lowestEdge(),
+				type: card.type,
+				gridX: Math.min(Math.max(0, spot.x || 0), this.draftColumns - width),
+				gridY: Math.max(0, spot.y || 0),
 				gridWidth: width,
-				gridHeight: item.defaultSize?.h || 3,
+				gridHeight: spot.h || 3,
 				content: content && typeof content === 'object' ? content : {},
 			}
+			const moves = spot.makeRoom === 'all' ? shiftedDownBy({ h: widget.gridHeight }, this.draft) : (spot.makeRoom ? pushedBy({ x: widget.gridX, y: widget.gridY, w: width, h: widget.gridHeight }, this.draft) : [])
 			this.record(() => {
+				for (const move of moves) {
+					const other = this.draft.find((item) => String(item.id) === String(move.id))
+					if (other) {
+						other.gridY = move.gridY
+					}
+				}
 				this.draft.push(widget)
 			})
+		},
+
+		gridElement() {
+			const grid = this.$refs.grid
+			return grid ? (grid.$el || grid) : null
+		},
+
+		onOutlineDrop(spot) {
+			const card = this.dragging && this.dragging.card
+			this.endDrag()
+			if (card) {
+				this.addWidget({ card, spot })
+			}
+		},
+
+		endDrag() {
+			this.dragging = null
+			if (this.$refs.picker && typeof this.$refs.picker.endDrag === 'function') {
+				this.$refs.picker.endDrag()
+			}
 		},
 
 		configure(item) {

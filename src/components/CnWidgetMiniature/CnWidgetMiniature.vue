@@ -4,10 +4,6 @@
 -->
 
 <template>
-	<!-- REQ-SWG-009: the widget itself, drawn by its own renderer with its
-	     sample content and scaled down. The frame is decoration: hidden from
-	     assistive technology, inert, no focus or clicks of its own; the
-	     card's title and line say what it is. -->
 	<div
 		ref="frame"
 		class="cn-widget-miniature"
@@ -16,6 +12,9 @@
 		inert
 		:data-testid="`cn-widget-miniature-${card.type || 'widget'}`"
 		:data-state="state">
+		<!-- REQ-SWG-009: the widget itself, drawn by its own renderer with its
+		     sample content and scaled down. The frame is decoration: hidden
+		     from assistive technology, inert, no focus or clicks of its own. -->
 		<!-- @slot miniature Replaces the drawn miniature, for a card that is no registry type. -->
 		<!-- @binding {object} card The picker card. -->
 		<slot name="miniature" :card="card">
