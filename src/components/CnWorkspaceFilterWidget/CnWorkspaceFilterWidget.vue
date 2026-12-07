@@ -155,6 +155,7 @@
 			:preload="objectSource.preload !== false"
 			:clearable="Boolean(content.allLabel)"
 			:allowCreate="false"
+			:appendToBody="content.inFiltersMenu !== true"
 			data-testid="cn-workspace-filter-object"
 			@update:modelValue="applySelection($event || '')" />
 
@@ -196,9 +197,10 @@
 			:options="selectOptions"
 			:multiple="isMultiple"
 			:clearable="isMultiple"
-			:inputLabel="content.inline ? '' : (tr(label) || writeKey)"
-			:labelOutside="content.inline === true"
+			:inputLabel="content.inline || content.inFiltersMenu ? '' : (tr(label) || writeKey)"
+			:labelOutside="content.inline === true || content.inFiltersMenu === true"
 			:ariaLabelCombobox="tr(label) || writeKey"
+			:appendToBody="content.inFiltersMenu !== true"
 			label="label"
 			data-testid="cn-workspace-filter-select"
 			@update:modelValue="onSelect" />
@@ -552,6 +554,8 @@ export default {
 		/**
 		 * The filter controls drawn in the Filters popover, label above the
 		 * control: selects and pickers; lens chips and switches stay in the row.
+		 * Their option lists open inside the popover (`inFiltersMenu`), so
+		 * picking an option is not a click outside it and leaves it open.
 		 *
 		 * @return {Array<object>}
 		 */
@@ -561,7 +565,7 @@ export default {
 			}
 			return this.barControls
 				.filter(inFiltersMenu)
-				.map((control) => ({ ...control, inline: false, align: undefined }))
+				.map((control) => ({ ...control, inline: false, align: undefined, inFiltersMenu: true }))
 		},
 
 		/** @return {string} "Filters", or "Filters (N)" while N filters are set. */
