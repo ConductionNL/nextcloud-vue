@@ -46,9 +46,11 @@ import { isValidWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.j
  * @property {boolean} [public] Whether a PUBLIC host (an anonymous visitor at a public origin, such as the portal) may mount this widget. Default `false`, and `registerDashboardWidget()` records it: a widget author opts in deliberately. A non-boolean value is refused.
  * @property {string|{shape: string, count?: number}} [placeholder] The shape the widget waits in while its content loads: `rows`, `lines`, `block`, `tiles`, `counter` or `heading`, or `{ shape, count }` with `count` 1 to 24 (widget-placeholder-shape, design D1/D2). Covers every widget of the type unless a manifest widget declares its own. `registerDashboardWidget()` refuses an invalid value.
  * @property {string[]} [translatable] The content paths that hold a text a reader sees (`title`, `cta.label`, `links[].label`): each holds a plain string or a language map `{ nl, en }`. `customTitle` is translatable on every type with chrome without being listed.
- * @property {string} [category] The kind the add-widget window files the type under (shared-page-editor-kit). Default `widgets`.
- * @property {string} [description] One plain sentence the add-widget window shows on the type's card.
- * @property {{w: number, h: number}} [defaultSize] The grid size a new placement of this type takes. Default `{ w: 4, h: 3 }`.
+ * @property {string} [kind] The gallery kind `CnWidgetPicker` files the type under (shared-widget-gallery REQ-SWG-013). Default `content`.
+ * @property {string} [description] One plain line that says what the widget does, shown on its gallery card.
+ * @property {string[]} [synonyms] Extra search words for the gallery, such as `['tekst']` for a text widget.
+ * @property {{gridWidth: number, gridHeight: number}} [defaultSize] The size a new placement takes, each a whole number from 1 to 12. Default 4 by 3. `registerDashboardWidget()` refuses an invalid value.
+ * @property {object} [sampleContent] The content a gallery miniature renders the type with (`preview: true`, no request).
  * @property {{graphql?: string[]}} [requires] Soft runtime-source hint for cross-app widgets — names the sibling-app schemas the widget reads. NEVER a `manifest.dependencies` entry.
  */
 
@@ -88,6 +90,10 @@ export function registerDashboardWidget(type, entry) {
 	// letting the widget wait in the wrong shape on every dashboard.
 	if (entry && entry.placeholder !== undefined && !isValidWidgetPlaceholder(entry.placeholder)) {
 		throw new TypeError(`[dashboardWidgetRegistry] widget type "${type}": \`placeholder\` must be one of rows, lines, block, tiles, counter, heading, or { shape, count } with count 1 to 24.`)
+	}
+	// The gallery size is a pair of whole cells (shared-widget-gallery REQ-SWG-013).
+	if (entry && entry.defaultSize !== undefined && !isValidDefaultSize(entry.defaultSize)) {
+		throw new TypeError(`[dashboardWidgetRegistry] widget type "${type}": \`defaultSize\` must be { gridWidth, gridHeight }, each a whole number from 1 to 12.`)
 	}
 	if (entry && entry.public === undefined) {
 		if (Object.isExtensible(entry)) {
@@ -246,36 +252,27 @@ export function getDefaultContent(type) {
 	return { ...entry.defaultContent }
 }
 
-/** The size a new placement takes when its type declares none. */
+/** The size a new placement takes when its type declares none, in cells. */
 export const DEFAULT_WIDGET_SIZE = Object.freeze({ w: 4, h: 3 })
 
 /**
- * The widget catalog for the add-widget window (`CnWidgetPickerModal`): one
- * card descriptor per registered type the surface allows, in registration
- * order. An app concatenates its own items (Nextcloud Dashboard widgets, saved
- * blocks, site widgets) in the same shape.
+ * Whether a `defaultSize` is `{ gridWidth, gridHeight }`, each a whole number from 1 to 12.
  *
- * @param {string} [surface] The surface key, as {@link listWidgetTypes} uses it.
- * @param {{userAddableOnly?: boolean}} [options] `userAddableOnly` lists only the types a user may add themselves.
- * @return {Array<{type: string, name: string, description: string, icon: string, category: string, defaultSize: {w: number, h: number}, source: string}>} The catalog items.
- * @spec openspec/changes/shared-page-editor-kit (hydra): the window is fed by the widget catalog
+ * @param {*} size The value to check.
+ * @return {boolean}
  */
-export function listWidgetCatalog(surface = 'app-dashboard', options = {}) {
-	const types = options.userAddableOnly ? listUserAddableWidgetTypes(surface) : listWidgetTypes(surface)
-	return types.map((type) => {
-		const entry = dashboardWidgetRegistry[type]
-		const size = entry.defaultSize || {}
-		return {
-			type,
-			name: String(entry.displayName || type),
-			description: String(entry.description || ''),
-			icon: String(entry.icon || ''),
-			category: String(entry.category || 'widgets'),
-			defaultSize: {
-				w: Number(size.w) > 0 ? Number(size.w) : DEFAULT_WIDGET_SIZE.w,
-				h: Number(size.h) > 0 ? Number(size.h) : DEFAULT_WIDGET_SIZE.h,
-			},
-			source: 'registry',
-		}
-	})
+function isValidDefaultSize(size) {
+	const cell = (value) => Number.isInteger(value) && value >= 1 && value <= 12
+	return size !== null && typeof size === 'object' && cell(size.gridWidth) && cell(size.gridHeight)
+}
+
+/**
+ * The size, in cells, a new placement of a registered type takes.
+ *
+ * @param {string} type The widget type key.
+ * @return {{w: number, h: number}} The type's `defaultSize`, or 4 by 3.
+ */
+export function widgetDefaultSize(type) {
+	const size = dashboardWidgetRegistry[type] && dashboardWidgetRegistry[type].defaultSize
+	return size ? { w: size.gridWidth, h: size.gridHeight } : { ...DEFAULT_WIDGET_SIZE }
 }
