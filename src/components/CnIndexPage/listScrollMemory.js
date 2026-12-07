@@ -95,6 +95,18 @@ export function arrivedByHistoryStep() {
 }
 
 /**
+ * How long a way back waits for the rows before it gives up on them.
+ *
+ * Back reloads the list, and on a busy instance the rows (and the cards
+ * that size them) land well after four seconds: the dossiq queue answered
+ * its first page at ~5 s on a cold sandbox and the old 4 s wait then put
+ * the list at 0, or clamped to the half-drawn list (4388 of 8114 px). The
+ * reader scrolling first still ends the wait at once, so a long wait never
+ * moves a page the reader has taken over.
+ */
+export const RESTORE_WAIT_MS = 20000
+
+/**
  * Put a scroller back at `top` once its content is tall enough, trying each
  * frame for up to `timeoutMs` while the rows arrive. The reader scrolling
  * first wins.
@@ -104,7 +116,7 @@ export function arrivedByHistoryStep() {
  * @param {number} [timeoutMs] How long to wait for the rows.
  * @return {function(): void} Stops the attempt.
  */
-export function restoreListScroll(getScroller, top, timeoutMs = 4000) {
+export function restoreListScroll(getScroller, top, timeoutMs = RESTORE_WAIT_MS) {
 	if (!(top > 0) || typeof window === 'undefined') {
 		return () => {}
 	}
