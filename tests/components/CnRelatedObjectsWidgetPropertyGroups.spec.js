@@ -85,6 +85,7 @@ describe('CnRelatedObjectsWidget property groups', () => {
 			['property:items', 'Voorwerpen', ['Healing kit']],
 		])
 		expect(w.text()).not.toContain('No relations yet')
+		expect(w.vm.addableGroups).toEqual([])
 	})
 
 	it('keeps plain keys working beside property entries', async () => {

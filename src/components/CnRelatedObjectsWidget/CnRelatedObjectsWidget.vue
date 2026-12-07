@@ -1399,8 +1399,9 @@ export default {
 				...(this.showFiles ? [{ key: 'files', label: this.filesLabel, icon: 'Paperclip' }] : []),
 				...LEAF_GROUPS.map((def) => ({ key: def.key, label: this.leafLabel(def.key), icon: def.icon })),
 			]
-			const allow = (Array.isArray(this.includeGroups) ? this.includeGroups : []).filter((entry) => typeof entry === 'string')
-			if (allow.length === 0) {
+			const entries = Array.isArray(this.includeGroups) ? this.includeGroups : []
+			const allow = entries.filter((entry) => typeof entry === 'string')
+			if (entries.length === 0) {
 				// Unscoped widgets keep the footer focused on the two built-in
 				// flows instead of listing every conceivable leaf group.
 				return candidates.filter((g) => ['files', 'notes'].includes(g.key))
