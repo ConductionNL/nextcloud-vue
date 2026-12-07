@@ -7,9 +7,7 @@
 	"countdown",
 	"data",
 	"files",
-	"image",
 	"map",
-	"menu",
 	"nc-widget",
 	"object-geo",
 	"object-list",
@@ -19,7 +17,6 @@
 	"stats-block",
 	"table",
 	"tabs",
-	"tile",
 	"video",
 	"week-strip"
 ]
