@@ -133,7 +133,7 @@ export default {
 		 * @return {string} The description.
 		 */
 		resolvedDescription() {
-			return this.description || t('nextcloud-vue', 'A flow runs a series of steps when something happens — an object changes, a schedule fires, or you run it yourself.')
+			return this.description || t('nextcloud-vue', 'A flow runs a series of steps when something happens: an object changes, a schedule fires, or you run it yourself.')
 		},
 
 		/**
@@ -205,7 +205,7 @@ export default {
 			if (!flow.owner) {
 				return t(
 					'nextcloud-vue',
-					'Enabled, but has no owner — it will not start',
+					'Enabled, but has no owner, so it will not start',
 				)
 			}
 

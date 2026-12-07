@@ -366,7 +366,7 @@ function flowsSource(config = {}) {
 		detailRoute: '/flows',
 		addRoute: '/flows/new',
 		addLabel: t('nextcloud-vue', 'New flow'),
-		description: t('nextcloud-vue', 'A flow runs a series of steps when something happens — an object changes, a schedule fires, or you run it yourself.'),
+		description: t('nextcloud-vue', 'A flow runs a series of steps when something happens: an object changes, a schedule fires, or you run it yourself.'),
 		title: t('nextcloud-vue', 'Flows'),
 	}
 }

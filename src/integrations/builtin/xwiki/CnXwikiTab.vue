@@ -256,7 +256,7 @@ export default {
 					return {
 						kind: 'auth',
 						title: t('nextcloud-vue', 'XWiki authentication failed'),
-						message: t('nextcloud-vue', 'XWiki returned 401 — check the Integriq source credentials.'),
+						message: t('nextcloud-vue', 'XWiki returned 401. Check the Integriq source credentials.'),
 						ctaLabel: t('nextcloud-vue', 'Reconnect'),
 						ctaHref: this.openConnectorSourcesUrl,
 					}

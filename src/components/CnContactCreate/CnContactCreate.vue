@@ -134,7 +134,7 @@ export default {
 		/** Pre-translated label for the display-name field. */
 		displayNameLabel: { type: String, default: () => t('nextcloud-vue', 'Display name') },
 		/** Pre-translated helper text under the display-name field. */
-		displayNameHelper: { type: String, default: () => t('nextcloud-vue', 'Required — shown in the contact list.') },
+		displayNameHelper: { type: String, default: () => t('nextcloud-vue', 'Required. Shown in the contact list.') },
 		/** Pre-translated label for the email field. */
 		emailLabel: { type: String, default: () => t('nextcloud-vue', 'Email') },
 		/** Pre-translated helper text under the email field. */

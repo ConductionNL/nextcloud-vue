@@ -28,7 +28,7 @@
 			@keyup.enter="onEmptyStateClick"
 			@keyup.space="onEmptyStateClick">
 			<span class="cn-menu-widget__empty-icon" aria-hidden="true">⚙</span>
-			<span>{{ t('nextcloud-vue', 'No menu items yet — click the gear icon to add some.') }}</span>
+			<span>{{ t('nextcloud-vue', 'No menu items yet. Click the gear icon to add some.') }}</span>
 		</div>
 
 		<!-- Tree style -->

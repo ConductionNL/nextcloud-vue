@@ -242,7 +242,7 @@ export default {
 				return {
 					kind: 'unhealthy',
 					label: t('nextcloud-vue', 'Auth failed'),
-					title: t('nextcloud-vue', 'XWiki returned 401 — check the Integriq source credentials.'),
+					title: t('nextcloud-vue', 'XWiki returned 401. Check the Integriq source credentials.'),
 				}
 			}
 			if (this.bannerKind === 'upstream' || this.bannerKind === 'error') {
@@ -385,9 +385,9 @@ export default {
 		applyDegradedFromCause(cause) {
 			this.bannerKind = this.bannerFromCause(cause)
 			if (this.bannerKind === 'unconfigured') {
-				this.degraded = t('nextcloud-vue', 'XWiki connection not configured — add a source in Integriq.')
+				this.degraded = t('nextcloud-vue', 'XWiki connection not configured. Add a source in Integriq.')
 			} else if (this.bannerKind === 'auth') {
-				this.degraded = t('nextcloud-vue', 'XWiki returned 401 — check the Integriq source credentials.')
+				this.degraded = t('nextcloud-vue', 'XWiki returned 401. Check the Integriq source credentials.')
 			} else {
 				this.degraded = t('nextcloud-vue', 'XWiki is currently unavailable.')
 			}

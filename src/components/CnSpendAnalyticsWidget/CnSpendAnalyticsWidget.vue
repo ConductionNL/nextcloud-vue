@@ -30,7 +30,7 @@
 
 			<!-- financeq absent → empty-state naming the source. -->
 			<div v-else-if="financeMissing" class="cn-spend-analytics-widget__state">
-				{{ t('nextcloud-vue', 'No spend data — financeq is not installed') }}
+				{{ t('nextcloud-vue', 'No spend data: financeq is not installed') }}
 			</div>
 
 			<!-- financeq present but no data in window. -->
@@ -87,7 +87,7 @@
 						{{ t('nextcloud-vue', 'Top vendors') }}
 					</h3>
 					<div v-if="vendorMissing" class="cn-spend-analytics-widget__inline-empty">
-						{{ t('nextcloud-vue', 'No vendor data — procest is not installed') }}
+						{{ t('nextcloud-vue', 'No vendor data: procest is not installed') }}
 					</div>
 					<div v-else-if="vendorEmpty" class="cn-spend-analytics-widget__inline-empty">
 						{{ t('nextcloud-vue', 'No vendor commitments for the selected period') }}
@@ -111,7 +111,7 @@
 						{{ t('nextcloud-vue', 'AI insight') }}
 					</h3>
 					<div v-if="aiUnavailable" class="cn-spend-analytics-widget__inline-empty">
-						{{ t('nextcloud-vue', 'AI insight unavailable — the source is not configured') }}
+						{{ t('nextcloud-vue', 'AI insight unavailable: the source is not configured') }}
 					</div>
 					<p v-else-if="aiNarrative" class="cn-spend-analytics-widget__ai-text">
 						{{ aiNarrative }}

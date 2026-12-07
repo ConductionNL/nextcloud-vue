@@ -282,7 +282,7 @@ export default {
 		 * @return {string} the empty-state message.
 		 */
 		emptyStateText() {
-			return t('nextcloud-vue', 'No links yet — click the gear icon to add some.')
+			return t('nextcloud-vue', 'No links yet. Click the gear icon to add some.')
 		},
 
 		/**

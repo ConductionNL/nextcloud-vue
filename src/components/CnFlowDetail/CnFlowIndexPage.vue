@@ -28,7 +28,7 @@
 
 		<NcEmptyContent v-else-if="!store.flows.length"
 			:name="t('nextcloud-vue', 'No flows yet')"
-			:description="t('nextcloud-vue', 'A flow runs a series of steps when something happens — an object changes, a schedule fires, or you run it yourself.')">
+			:description="t('nextcloud-vue', 'A flow runs a series of steps when something happens: an object changes, a schedule fires, or you run it yourself.')">
 			<template #icon>
 				<Sitemap :size="20" />
 			</template>
@@ -75,7 +75,7 @@
 							{{ t('nextcloud-vue', 'Disabled') }}
 						</span>
 						<span v-else-if="!flow.owner" class="cn-flow-index__warn">
-							{{ t('nextcloud-vue', 'Enabled, but has no owner — it will not start') }}
+							{{ t('nextcloud-vue', 'Enabled, but has no owner, so it will not start') }}
 						</span>
 						<span v-else class="cn-flow-index__ok">
 							{{ t('nextcloud-vue', 'Enabled') }}

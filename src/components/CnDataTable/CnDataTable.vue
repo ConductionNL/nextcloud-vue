@@ -1628,7 +1628,7 @@ export default {
 		 */
 		scrollRegionLabel() {
 			return this.title
-				? t('nextcloud-vue', '{title} — scrollable table', { title: this.title })
+				? t('nextcloud-vue', '{title}, scrollable table', { title: this.title })
 				: t('nextcloud-vue', 'Scrollable table')
 		},
 

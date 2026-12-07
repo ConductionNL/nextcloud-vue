@@ -193,7 +193,7 @@ export default {
 		},
 
 		rateLimitedDescription() {
-			return t('nextcloud-vue', 'GitHub rate limited the request — please retry in a few minutes.')
+			return t('nextcloud-vue', 'GitHub rate limited the request. Please retry in a few minutes.')
 		},
 
 		errorTitle() {

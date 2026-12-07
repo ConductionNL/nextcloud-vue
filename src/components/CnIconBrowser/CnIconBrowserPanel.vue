@@ -115,7 +115,7 @@
 				</slot>
 
 				<p v-if="truncated" class="cn-icon-browser-panel__hint">
-					{{ t('nextcloud-vue', 'Showing {shown} of {total} — refine your search to narrow results.', { shown: visibleIcons.length, total: matchCount }) }}
+					{{ t('nextcloud-vue', 'Showing {shown} of {total}. Refine your search to narrow results.', { shown: visibleIcons.length, total: matchCount }) }}
 				</p>
 			</template>
 		</div>
@@ -175,7 +175,7 @@
 				</div>
 
 				<p v-if="customTruncated" class="cn-icon-browser-panel__hint">
-					{{ t('nextcloud-vue', 'Showing {shown} of {total} — refine your search to narrow results.', { shown: customVisibleIcons.length, total: customMatches.length }) }}
+					{{ t('nextcloud-vue', 'Showing {shown} of {total}. Refine your search to narrow results.', { shown: customVisibleIcons.length, total: customMatches.length }) }}
 				</p>
 			</template>
 		</div>

@@ -17,7 +17,7 @@
 				<CnWidgetIcon name="Cog" :size="32" />
 			</button>
 			<p class="cn-quicklinks-widget__empty-text">
-				{{ t('nextcloud-vue', 'No quicklinks yet — click the gear icon to add some.') }}
+				{{ t('nextcloud-vue', 'No quicklinks yet. Click the gear icon to add some.') }}
 			</p>
 		</div>
 		<ul v-else class="cn-quicklinks-widget__list" :style="listStyle">

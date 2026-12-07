@@ -202,8 +202,8 @@ export default {
 		/** Placeholder text reflecting the active markdown / html mode. */
 		modePlaceholder() {
 			return this.contentMode === 'markdown'
-				? t('nextcloud-vue', 'Markdown — # heading, **bold**, *italic*, [link](url), - list')
-				: t('nextcloud-vue', 'HTML — <b>bold</b>, <i>italic</i>, <a href="…">link</a>')
+				? t('nextcloud-vue', 'Markdown: # heading, **bold**, *italic*, [link](url), - list')
+				: t('nextcloud-vue', 'HTML: <b>bold</b>, <i>italic</i>, <a href="…">link</a>')
 		},
 
 		/** The top-level content-type picker options. */

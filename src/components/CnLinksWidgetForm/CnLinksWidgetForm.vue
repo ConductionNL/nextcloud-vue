@@ -259,7 +259,7 @@ function validateUrl(url) {
 	if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
 		return null
 	}
-	return t('nextcloud-vue', 'Invalid URL — use HTTP(S) or relative paths.')
+	return t('nextcloud-vue', 'Invalid URL. Use HTTP(S) or relative paths.')
 }
 
 /**
