@@ -4031,14 +4031,16 @@
     "Remove tile?": "Tegel verwijderen?",
     "Remove container?": "Container verwijderen?",
     "Remove widget?": "Widget verwijderen?",
-    "This widget": "Deze widget",
-    "{name} leaves {page}. The app itself stays reachable from the app menu.": "{name} verdwijnt van {page}. De app zelf blijft bereikbaar via het appmenu.",
-    "{name} leaves this page. The app itself stays reachable from the app menu.": "{name} verdwijnt van deze pagina. De app zelf blijft bereikbaar via het appmenu.",
-    "{name} leaves {page}, with its own settings.": "{name} verdwijnt van {page}, met haar eigen instellingen.",
-    "{name} leaves this page, with its own settings.": "{name} verdwijnt van deze pagina, met haar eigen instellingen.",
     "This is saved at once.": "Dit wordt meteen opgeslagen.",
     "This is a change in your draft. Until you save, Cancel in the edit bar brings it back; after that, use {where}.": "Dit is een wijziging in je concept. Tot je opslaat, brengt Annuleren in de bewerkbalk haar terug; daarna via {where}.",
-    "This is a change in your draft. Until you save, Cancel in the edit bar brings it back.": "Dit is een wijziging in je concept. Tot je opslaat, brengt Annuleren in de bewerkbalk haar terug."
+    "This is a change in your draft. Until you save, Cancel in the edit bar brings it back.": "Dit is een wijziging in je concept. Tot je opslaat, brengt Annuleren in de bewerkbalk haar terug.",
+    "this widget": "deze widget",
+    "The container {name} is empty.": "De container {name} is leeg.",
+    "The tile {name} leaves {page}. The app itself stays reachable from the app menu.": "De tegel {name} verdwijnt van {page}. De app zelf blijft bereikbaar via het appmenu.",
+    "The tile {name} leaves this page. The app itself stays reachable from the app menu.": "De tegel {name} verdwijnt van deze pagina. De app zelf blijft bereikbaar via het appmenu.",
+    "The widget {name} leaves {page}, with its own settings.": "De widget {name} verdwijnt van {page}, met haar eigen instellingen.",
+    "The widget {name} leaves this page, with its own settings.": "De widget {name} verdwijnt van deze pagina, met haar eigen instellingen.",
+    "Want to keep them? Drag them out of the container first.": "Wil je ze houden? Sleep ze eerst uit de container."
   },
   "plurals": {
     "{count} page found": [
@@ -4425,9 +4427,21 @@
       "{count} pakket · {installed} geïnstalleerd",
       "{count} pakketten · {installed} geïnstalleerd"
     ],
-    "{name} holds {count} widget. It goes with it.": [
-      "{name} bevat {count} widget. Die gaat mee.",
-      "{name} bevat {count} widgets. Die gaan mee."
+    "The container {name} holds {count} tile. It goes with it.": [
+      "De container {name} bevat {count} tegel. Die gaat mee.",
+      "De container {name} bevat {count} tegels. Die gaan mee."
+    ],
+    "The container {name} holds {count} widget. It goes with it.": [
+      "De container {name} bevat {count} widget. Die gaat mee.",
+      "De container {name} bevat {count} widgets. Die gaan mee."
+    ],
+    "Remove with {count} tile": [
+      "Verwijderen met {count} tegel",
+      "Verwijderen met {count} tegels"
+    ],
+    "Remove with {count} widget": [
+      "Verwijderen met {count} widget",
+      "Verwijderen met {count} widgets"
     ]
   }
 }

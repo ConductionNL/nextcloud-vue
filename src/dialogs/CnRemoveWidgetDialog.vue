@@ -21,6 +21,14 @@
 		<p class="cn-dialog__sentence" data-testid="cn-remove-widget-what">
 			{{ whatSentence }}
 		</p>
+		<ul
+			v-if="kind === 'container' && children.length > 0"
+			class="cn-remove-widget-dialog__children"
+			data-testid="cn-remove-widget-children">
+			<li v-for="(child, index) in children" :key="index">
+				{{ child }}
+			</li>
+		</ul>
 		<p class="cn-remove-widget-dialog__draft" data-testid="cn-remove-widget-draft">
 			{{ draftSentence }}
 		</p>
@@ -29,7 +37,7 @@
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton variant="error" data-testid="cn-remove-widget-confirm" @click="onConfirm">
-				{{ t('nextcloud-vue', 'Remove') }}
+				{{ confirmLabel }}
 			</NcButton>
 		</template>
 	</CnDialog>
@@ -82,8 +90,21 @@ export default {
 			validator: (value) => ['widget', 'tile', 'container'].includes(value),
 		},
 
-		/** For a container: how many widgets it holds; they go with it. */
+		/** For a container: how many widgets it holds; they go with it. `children` counts when longer. */
 		childCount: { type: Number, default: 0 },
+		/**
+		 * For a container: the names of what it holds, listed under the question.
+		 *
+		 * @type {string[]}
+		 */
+		children: { type: Array, default: () => [] },
+		/** For a container: what it holds, `widget` or `tile`, for the wording. */
+		childKind: {
+			type: String,
+			default: 'widget',
+			validator: (value) => ['widget', 'tile'].includes(value),
+		},
+
 		/** Whether the page has a draft that Cancel in the edit bar can undo. Off: the removal is saved at once. */
 		draft: { type: Boolean, default: true },
 		/** Where a saved version can be brought back, such as "Dashboard settings, tab Versions". Empty: not said. */
@@ -104,25 +125,37 @@ export default {
 		},
 
 		shownName() {
-			return this.widgetName || t('nextcloud-vue', 'This widget')
+			return this.widgetName || t('nextcloud-vue', 'this widget')
+		},
+
+		count() {
+			return Math.max(Number(this.childCount) || 0, this.children.length)
 		},
 
 		whatSentence() {
-			const vars = { name: this.shownName, page: this.pageName, count: this.childCount }
-			if (this.kind === 'container' && this.childCount > 0) {
-				return n('nextcloud-vue', '{name} holds {count} widget. It goes with it.', '{name} holds {count} widgets. They go with it.', this.childCount, vars)
+			const vars = { name: this.shownName, page: this.pageName, count: this.count }
+			if (this.kind === 'container') {
+				if (this.count === 0) {
+					return t('nextcloud-vue', 'The container {name} is empty.', vars)
+				}
+				return this.childKind === 'tile'
+					? n('nextcloud-vue', 'The container {name} holds {count} tile. It goes with it.', 'The container {name} holds {count} tiles. They go with it.', this.count, vars)
+					: n('nextcloud-vue', 'The container {name} holds {count} widget. It goes with it.', 'The container {name} holds {count} widgets. They go with it.', this.count, vars)
 			}
 			if (this.kind === 'tile') {
 				return this.pageName
-					? t('nextcloud-vue', '{name} leaves {page}. The app itself stays reachable from the app menu.', vars)
-					: t('nextcloud-vue', '{name} leaves this page. The app itself stays reachable from the app menu.', vars)
+					? t('nextcloud-vue', 'The tile {name} leaves {page}. The app itself stays reachable from the app menu.', vars)
+					: t('nextcloud-vue', 'The tile {name} leaves this page. The app itself stays reachable from the app menu.', vars)
 			}
 			return this.pageName
-				? t('nextcloud-vue', '{name} leaves {page}, with its own settings.', vars)
-				: t('nextcloud-vue', '{name} leaves this page, with its own settings.', vars)
+				? t('nextcloud-vue', 'The widget {name} leaves {page}, with its own settings.', vars)
+				: t('nextcloud-vue', 'The widget {name} leaves this page, with its own settings.', vars)
 		},
 
 		draftSentence() {
+			if (this.kind === 'container' && this.count > 0) {
+				return t('nextcloud-vue', 'Want to keep them? Drag them out of the container first.')
+			}
 			if (!this.draft) {
 				return t('nextcloud-vue', 'This is saved at once.')
 			}
@@ -130,6 +163,15 @@ export default {
 				return t('nextcloud-vue', 'This is a change in your draft. Until you save, Cancel in the edit bar brings it back; after that, use {where}.', { where: this.restoreHint })
 			}
 			return t('nextcloud-vue', 'This is a change in your draft. Until you save, Cancel in the edit bar brings it back.')
+		},
+
+		confirmLabel() {
+			if (this.kind === 'container' && this.count > 0) {
+				return this.childKind === 'tile'
+					? n('nextcloud-vue', 'Remove with {count} tile', 'Remove with {count} tiles', this.count, { count: this.count })
+					: n('nextcloud-vue', 'Remove with {count} widget', 'Remove with {count} widgets', this.count, { count: this.count })
+			}
+			return t('nextcloud-vue', 'Remove')
 		},
 	},
 
@@ -146,6 +188,12 @@ export default {
 </script>
 
 <style scoped>
+.cn-remove-widget-dialog__children {
+	margin: 8px 0;
+	padding-inline-start: 20px;
+	list-style: disc;
+}
+
 .cn-remove-widget-dialog__draft {
 	margin-top: 8px;
 	color: var(--color-text-maxcontrast);
