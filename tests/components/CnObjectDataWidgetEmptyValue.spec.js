@@ -48,6 +48,35 @@ describe('CnObjectDataWidget emptyValue', () => {
 	})
 })
 
+describe('CnObjectDataWidget emptyValue with a formatter', () => {
+	const formatters = { datetime: (value) => (value ? `at ${value}` : '') }
+	const timed = { properties: { reminderSentAt: { type: 'string' } } }
+
+	it('shows the override\'s words when the formatter has nothing to show (PqAppointment "Nog niet")', () => {
+		const w = shallowMount(CnObjectDataWidget, {
+			propsData: { schema: timed, objectData: { reminderSentAt: null }, overrides: { reminderSentAt: { formatter: 'datetime', emptyValue: 'Not yet' } } },
+			mocks: { t: (app, s) => s },
+			provide: { cnFormatters: formatters, cnTranslate: (key) => ({ 'Not yet': 'Nog niet' }[key] || key) },
+		})
+		expect(w.vm.displayValues.reminderSentAt).toBe('Nog niet')
+	})
+
+	it('formats a filled value and keeps the dash without emptyValue', () => {
+		const w = shallowMount(CnObjectDataWidget, {
+			propsData: { schema: timed, objectData: { reminderSentAt: '2026-12-07' }, overrides: { reminderSentAt: { formatter: 'datetime', emptyValue: 'Not yet' } } },
+			mocks: { t: (app, s) => s },
+			provide: { cnFormatters: formatters },
+		})
+		expect(w.vm.displayValues.reminderSentAt).toBe('at 2026-12-07')
+		const bare = shallowMount(CnObjectDataWidget, {
+			propsData: { schema: timed, objectData: { reminderSentAt: null }, overrides: { reminderSentAt: { formatter: 'datetime' } } },
+			mocks: { t: (app, s) => s },
+			provide: { cnFormatters: formatters },
+		})
+		expect(bare.vm.displayValues.reminderSentAt).toBe('—')
+	})
+})
+
 describe('CnObjectDataWidget columns in the board look', () => {
 	it('keeps one column when the config asks for one', () => {
 		const w = mountWith({ assignee: 'pieter' }, { columns: 1 }, { cnLook: 'board' })
