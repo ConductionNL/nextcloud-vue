@@ -18,6 +18,7 @@
 			:maxDisplay="resolvedMaxDisplay"
 			:layout="content && typeof content.layout === 'string' ? content.layout : ''"
 			:density="content && typeof content.density === 'string' ? content.density : ''"
+			:order="content && ['newest', 'oldest'].includes(content.order) ? content.order : ''"
 			:excludeActions="resolvedExcludeActions"
 			:excludeActors="resolvedExcludeActors"
 			:actionLabels="actionLabels"
@@ -107,7 +108,7 @@ export default {
 		excludeActions: { type: Array, default: () => [] },
 		/** Stored widget content blob (CnDashboardPage registry branch): `{ title, maxDisplay, register?, schema?, objectId?, source?, endpoint?, emptyText?, excludeActions?, actionLabels?, footnote? }`. */
 		/** Stored widget content blob (CnDashboardPage registry branch): `{ title, maxDisplay, register?, schema?, objectId?, source?, endpoint?, emptyText?, excludeActions?, actionLabels?, valueLabels? }`. */
-		/** Stored widget content blob (CnDashboardPage registry branch): `{ title, maxDisplay, register?, schema?, objectId?, source?, endpoint?, emptyText?, excludeActions?, actionLabels?, valueLabels?, relatedSources?, excludeActors?, layout?, density? }`. */
+		/** Stored widget content blob (CnDashboardPage registry branch): `{ title, maxDisplay, register?, schema?, objectId?, source?, endpoint?, emptyText?, excludeActions?, actionLabels?, valueLabels?, relatedSources?, excludeActors?, layout?, density?, order? }`. `order` is `newest` or `oldest` first (CnAuditTrailCard's `order`); left out, a `source` trail reads oldest first and an object's newest first. */
 		content: { type: Object, default: () => ({}) },
 	},
 
