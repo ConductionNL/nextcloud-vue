@@ -3659,6 +3659,15 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	border-radius: 8px;
 }
 
+/* Inside a group card the row does not bleed: the card clips it, so the
+   bleed put the title and the due date against the card's border (Mijn werk
+   on a phone, board PqMobile). The row keeps the card's inset instead. */
+.cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-record-list--group-cards .cn-record-list__row--link {
+	margin-inline: 0;
+	padding-inline: 14px;
+	border-radius: 0;
+}
+
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-record-list__row--link:hover,
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-record-list__row--link:focus-visible {
 	background: var(--color-background-hover);
