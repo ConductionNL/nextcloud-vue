@@ -8262,7 +8262,7 @@ export default {
 					return {
 						...col,
 						widget: 'refLabel',
-						widgetProps: { ...(col.widgetProps || {}), labels: this.refLabels[spec.key] || {}, route: spec.route },
+						widgetProps: { ...(col.widgetProps || {}), labels: this.refLabels[spec.key] || {}, route: spec.route, labelField: spec.labelField },
 						sortable: spec.sortByLabel,
 					}
 				})
