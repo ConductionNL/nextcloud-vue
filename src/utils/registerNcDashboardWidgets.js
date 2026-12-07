@@ -11,6 +11,7 @@ import { translate } from '@nextcloud/l10n'
 import { createApp } from 'vue'
 import CnNcDashboardList from '../components/CnNcDashboardList/CnNcDashboardList.vue'
 import CnNcDashboardQuickCreate from '../components/CnNcDashboardQuickCreate/CnNcDashboardQuickCreate.vue'
+import { ensureTranslations } from '../l10n/index.js'
 
 /**
  * Register each widget with `OCA.Dashboard.register(id, …)`. A widget mounts
@@ -44,6 +45,11 @@ export function registerNcDashboardWidgets(widgets, options = {}) {
 			continue
 		}
 		dashboard.register(widget.id, (el, context = {}) => {
+			// The list's own words ("View all", "{count} days overdue") are the
+			// library's: the Dashboard page loads no app entry that registers
+			// them, so without this they read in the language of whichever other
+			// app's widgets happened to register them first, or in English.
+			ensureTranslations()
 			const title = context.widget && context.widget.title ? context.widget.title : ''
 			const app = widget.component
 				? createApp(widget.component, { ...(widget.props || {}), title })
