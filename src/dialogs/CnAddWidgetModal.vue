@@ -1379,4 +1379,11 @@ export default {
 .modal-container .cn-add-widget-modal .dialog__content {
 	padding-inline: 12px 24px;
 }
+
+/* In the board look the dialog shell pads the body 24 px on both sides and
+   the container adds nothing, so the 12 px start above would set the title
+   and fields 12 px left of the board (LpConfigureWidget, LpConfigureWell). */
+.cn-dialog-board .modal-container .cn-add-widget-modal .dialog__content {
+	padding-inline: 24px;
+}
 </style>
