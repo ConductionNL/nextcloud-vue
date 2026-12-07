@@ -514,6 +514,7 @@ export { default as CnFlowEdgeEditModal } from './dialogs/CnFlowEdgeEditModal.vu
 export { createObjectStore, useObjectStore } from './store/index.js'
 export { createCrudStore } from './store/index.js'
 export { createJourneyRunStore } from './store/index.js'
+export { journeyPaymentRenderer, registerJourneyPaymentRenderer } from './utils/journeyPaymentRenderers.js'
 export { createSubResourcePlugin, emptyPaginated } from './store/index.js'
 
 // Store plugins

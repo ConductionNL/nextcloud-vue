@@ -4002,7 +4002,11 @@
     "Drop files here": "Sleep bestanden hierheen",
     "Or use the button below.": "Of gebruik de knop hieronder.",
     "Picture of {name}": "Foto van {name}",
-    "Make primary party": "Maak hoofdbetrokkene"
+    "Make primary party": "Maak hoofdbetrokkene",
+    "This step is complete once the payment is authorized.": "Deze stap is klaar zodra de betaling is goedgekeurd.",
+    "Continue without paying now": "Verder zonder nu te betalen",
+    "This payment cannot be taken here: no app for {provider} is available.": "Deze betaling kan hier niet worden gedaan: er is geen app voor {provider} beschikbaar.",
+    "This payment waits until the application it is for has been saved.": "Deze betaling wacht tot de aanvraag waarvoor ze is, is opgeslagen."
   },
   "plurals": {
     "{count} page found": [

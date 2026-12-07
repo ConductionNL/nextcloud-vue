@@ -1,0 +1,194 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @spec openspec/changes/journey-payment-step/tasks.md#task-5
+ */
+import { mount } from '@vue/test-utils'
+import CnJourney from '../../src/components/CnJourney/CnJourney.vue'
+import { journeyPaymentLetsThrough, journeyShapeErrors, journeyWriteNames } from '../../src/components/CnJourney/journeyModel.js'
+import { createJourneyRunStore } from '../../src/store/journeyRun.js'
+import { journeyPaymentRenderer, registerJourneyPaymentRenderer } from '../../src/utils/journeyPaymentRenderers.js'
+import { currentTitle, fakeRunApi, fillAndNext, flush, stubs } from '../support/journeyHarness.js'
+
+jest.mock('../../src/utils/cnFetch.js', () => ({
+	cnFetchJson: (...args) => global.__runApi(...args),
+}))
+
+const seen = []
+const FakePayment = {
+	name: 'FakePayment',
+	props: ['step', 'subject', 'runId', 'previous'],
+	emits: ['outcome'],
+	mounted() {
+		seen.push({ subject: this.subject, previous: this.previous, runId: this.runId })
+	},
+	template: '<div class="fake-payment">pay for {{ subject && subject.id }}</div>',
+}
+
+function payJourney(gate) {
+	return {
+		id: 'permit',
+		title: 'Permit',
+		steps: [
+			{
+				id: 'apply',
+				type: 'form',
+				title: 'Apply',
+				form: { fields: [{ key: 'name', type: 'string', label: 'Name' }] },
+				writes: [{ as: 'application', register: 'cases', schema: 'case' }],
+			},
+			{ id: 'pay', type: 'payment', title: 'Pay', provider: 'shillinq', subject: 'application', ...(gate ? { gate } : {}) },
+			{ id: 'check', type: 'review', title: 'Check' },
+		],
+	}
+}
+
+/** The run API, answering a step that commits its write with `committed.objects`. */
+function committingApi() {
+	const server = fakeRunApi()
+	const api = server.api
+	server.api = async (url, options = {}) => {
+		const answer = await api(url, options)
+		const body = options.body ? JSON.parse(options.body) : {}
+		if ((options.method === 'POST' || options.method === 'PUT') && body.answers && body.answers.apply) {
+			return { ...answer, committed: { objects: [{ as: 'application', id: 'case-1', register: 'cases', schema: 'case', reference: 'Z-1' }] } }
+		}
+		return answer
+	}
+	return server
+}
+
+let server
+let unregister
+
+async function mountJourney(props = {}) {
+	const w = mount(CnJourney, { props: { journey: payJourney(), ...props }, global: { stubs } })
+	await flush()
+	await flush()
+	return w
+}
+
+beforeEach(() => {
+	seen.length = 0
+	server = committingApi()
+	global.__runApi = server.api
+	unregister = registerJourneyPaymentRenderer('shillinq', FakePayment)
+})
+
+afterEach(() => unregister())
+
+describe('payment step model', () => {
+	it('names writes by their as, else write<index>', () => {
+		expect(journeyWriteNames({ writes: [{ as: 'case' }, {}] })).toEqual(['case', 'write1'])
+	})
+
+	it('accepts a payment step on an earlier write', () => {
+		expect(journeyShapeErrors(payJourney())).toEqual([])
+	})
+
+	it('refuses a payment step before the write it charges, without a provider, or with its own amount', () => {
+		const early = { steps: [{ id: 'pay', type: 'payment', provider: 'shillinq', subject: 'application' }, payJourney().steps[0]] }
+		expect(journeyShapeErrors(early).map((e) => e.stepId)).toEqual(['pay'])
+
+		const bare = { steps: [payJourney().steps[0], { id: 'pay', type: 'payment', subject: 'application', amount: 12.5, gate: 'maybe' }] }
+		const messages = journeyShapeErrors(bare).map((e) => e.message)
+		expect(messages).toHaveLength(3)
+		expect(messages.join(' ')).toMatch(/provider/)
+		expect(messages.join(' ')).toMatch(/fee schedule/)
+		expect(messages.join(' ')).toMatch(/maybe/)
+	})
+
+	it('holds a required gate until the provider reports a completed step', () => {
+		expect(journeyPaymentLetsThrough(undefined, 'blocked')).toBe(false)
+		expect(journeyPaymentLetsThrough('required', null)).toBe(false)
+		expect(journeyPaymentLetsThrough('required', 'complete')).toBe(true)
+		expect(journeyPaymentLetsThrough('required', 'noFee')).toBe(true)
+		expect(journeyPaymentLetsThrough('required', 'unpriced')).toBe(true)
+		expect(journeyPaymentLetsThrough('optional', 'blocked')).toBe(true)
+	})
+})
+
+describe('payment renderer registry', () => {
+	it('registers one renderer per provider and unregisters it', () => {
+		const off = registerJourneyPaymentRenderer('other', FakePayment)
+		expect(journeyPaymentRenderer('other')).toBe(FakePayment)
+		off()
+		expect(journeyPaymentRenderer('other')).toBeNull()
+		expect(() => registerJourneyPaymentRenderer('', FakePayment)).toThrow()
+	})
+})
+
+describe('CnJourney payment step', () => {
+	it('mounts the provider renderer on the written subject and holds a blocked required payment', async () => {
+		const w = await mountJourney()
+		await fillAndNext(w, { name: 'Jan' })
+		expect(currentTitle(w)).toBe('Pay')
+		expect(seen[0].subject).toMatchObject({ as: 'application', id: 'case-1' })
+		expect(seen[0].previous).toBeNull()
+
+		w.findComponent(FakePayment).vm.$emit('outcome', { outcome: 'blocked', requestId: 'req-1' })
+		await flush()
+		await flush()
+		expect(currentTitle(w)).toBe('Pay')
+		expect(w.find('[data-testid="cn-journey-payment-held"]').exists()).toBe(true)
+		expect(w.find('[data-testid="cn-journey-payment-continue"]').exists()).toBe(false)
+		const last = server.calls[server.calls.length - 1]
+		expect(last.body).toMatchObject({ answers: { pay: { outcome: 'blocked', requestId: 'req-1' } }, position: 'pay' })
+
+		w.findComponent(FakePayment).vm.$emit('outcome', { outcome: 'complete' })
+		await flush()
+		await flush()
+		expect(currentTitle(w)).toBe('Check')
+		const done = server.calls[server.calls.length - 1]
+		expect(done.body).toMatchObject({ answers: { pay: { outcome: 'complete', requestId: 'req-1' } }, position: 'check' })
+	})
+
+	it('keeps the payment record out of the review', async () => {
+		const w = await mountJourney()
+		await fillAndNext(w, { name: 'Jan' })
+		w.findComponent(FakePayment).vm.$emit('outcome', { outcome: 'noFee' })
+		await flush()
+		await flush()
+		expect(w.find('[data-testid="cn-journey-review"]').text()).not.toMatch(/noFee/)
+	})
+
+	it('lets an optional payment continue with the request outstanding', async () => {
+		const w = await mountJourney({ journey: payJourney('optional') })
+		await fillAndNext(w, { name: 'Jan' })
+		w.findComponent(FakePayment).vm.$emit('outcome', { outcome: 'blocked', requestId: 'req-2' })
+		await flush()
+		await flush()
+		expect(currentTitle(w)).toBe('Check')
+	})
+
+	it('mounts nothing, so charges nothing, before the subject is written', async () => {
+		global.__runApi = fakeRunApi().api
+		const w = await mountJourney()
+		await fillAndNext(w, { name: 'Jan' })
+		expect(currentTitle(w)).toBe('Pay')
+		expect(w.findComponent(FakePayment).exists()).toBe(false)
+		expect(w.find('[data-testid="cn-journey-payment-problem"]').text()).toMatch(/saved/)
+	})
+
+	it('says so when no app renders the provider', async () => {
+		unregister()
+		const w = await mountJourney()
+		await fillAndNext(w, { name: 'Jan' })
+		expect(w.find('[data-testid="cn-journey-payment-problem"]').text()).toMatch(/shillinq/)
+	})
+
+	it('hands a resumed run its recorded request', async () => {
+		const store = createJourneyRunStore({ journeyId: 'permit' })
+		server.runs['run-9'] = {
+			id: 'run-9',
+			answers: { apply: { name: 'Jan' }, pay: { outcome: 'blocked', requestId: 'req-7' } },
+			position: 'pay',
+			written: { application: { as: 'application', id: 'case-1' } },
+		}
+		const w = await mountJourney({ store, runId: 'run-9' })
+		expect(currentTitle(w)).toBe('Pay')
+		expect(seen[0].previous).toEqual({ outcome: 'blocked', requestId: 'req-7' })
+		expect(seen[0].subject).toMatchObject({ id: 'case-1' })
+	})
+})

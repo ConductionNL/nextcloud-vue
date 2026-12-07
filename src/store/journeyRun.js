@@ -22,6 +22,10 @@ import { cnFetchJson } from '../utils/cnFetch.js'
  * @param {object} [options] Options.
  * @param {string} [options.endpoint] Run API base, `/apps/openregister/api/journey-runs`.
  * @param {string} [options.journeyId] The journey the run belongs to.
+ * `state.written` holds the objects the run's steps committed, by write name
+ * (`{ as: { as, id, register?, schema?, reference? } }`), read from the API's
+ * answers; a `payment` step raises its fee on one of them.
+ *
  * @return {object} `{ state, resume, save, submit, report }`.
  */
 export function createJourneyRunStore(options = {}) {
@@ -31,6 +35,7 @@ export function createJourneyRunStore(options = {}) {
 		journeyId: options.journeyId || null,
 		answers: {},
 		position: null,
+		written: {},
 		status: 'idle',
 		failures: [],
 		saving: false,
@@ -38,6 +43,35 @@ export function createJourneyRunStore(options = {}) {
 	})
 
 	const json = (body) => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+	/**
+	 * Keep the objects a step committed, by write name, from a run API answer:
+	 * `committed.objects` (a step with `writes[]`), `objects`, or a run's
+	 * `written` map. These are what a `payment` step raises its fee on.
+	 *
+	 * @param {object} answer The API answer.
+	 * @return {void}
+	 *
+	 * @spec openspec/changes/journey-payment-step/tasks.md#task-3
+	 */
+	const keepWritten = (answer) => {
+		if (!answer || typeof answer !== 'object') {
+			return
+		}
+		const next = { ...state.written }
+		if (answer.written && typeof answer.written === 'object' && !Array.isArray(answer.written)) {
+			Object.assign(next, answer.written)
+		}
+		const objects = answer.committed && Array.isArray(answer.committed.objects)
+			? answer.committed.objects
+			: (Array.isArray(answer.objects) ? answer.objects : [])
+		for (const entry of objects) {
+			if (entry && typeof entry.as === 'string' && entry.as !== '' && entry.id) {
+				next[entry.as] = { ...entry }
+			}
+		}
+		state.written = next
+	}
 
 	return {
 		state,
@@ -60,6 +94,8 @@ export function createJourneyRunStore(options = {}) {
 				state.journeyId = run.journey || state.journeyId
 				state.answers = run.answers && typeof run.answers === 'object' ? run.answers : {}
 				state.position = run.position || null
+				state.written = {}
+				keepWritten(run)
 				state.status = run.status || 'active'
 			} catch (error) {
 				state.status = 'error'
@@ -86,8 +122,9 @@ export function createJourneyRunStore(options = {}) {
 				if (state.runId === null) {
 					const run = await cnFetchJson(base, { method: 'POST', ...json(payload) })
 					state.runId = run.id
+					keepWritten(run)
 				} else {
-					await cnFetchJson(`${base}/${encodeURIComponent(state.runId)}`, { method: 'PUT', ...json(payload) })
+					keepWritten(await cnFetchJson(`${base}/${encodeURIComponent(state.runId)}`, { method: 'PUT', ...json(payload) }))
 				}
 				state.status = 'active'
 			} catch (error) {
