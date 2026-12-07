@@ -42,7 +42,7 @@ function chunk(list = [
 // The `data:` JSON imports of the rewritten source, by language.
 function lazyLanguages(source) {
 	const found = {}
-	for (const match of source.matchAll(/"([\w@-]+)": \(\) => import\("data:application\/json,([^"]*)"\)/g)) {
+	for (const match of source.matchAll(/"([\w@-]+)": \(\) => import\(\/\* webpackChunkName: "nextcloud-dialogs-l10n-\1" \*\/ "data:application\/json,([^"]*)"\)/g)) {
 		found[match[1]] = JSON.parse(decodeURIComponent(match[2]))
 	}
 	return found
@@ -63,7 +63,7 @@ async function run(source, language) {
 	const body = source
 		.replace(/^import .*$/m, '')
 		.replace(/^export .*$/m, '')
-		.replace(/import\("(data:application\/json,[^"]*)"\)/g, (all, uri) => `Promise.resolve({ default: ${decodeURIComponent(uri.slice('data:application/json,'.length))} })`)
+		.replace(/import\((?:\/\*[^*]*\*\/ )?"(data:application\/json,[^"]*)"\)/g, (all, uri) => `Promise.resolve({ default: ${decodeURIComponent(uri.slice('data:application/json,'.length))} })`)
 	const context = { getGettextBuilder: () => ({ detectLanguage: () => builder }), Object, Promise }
 	vm.runInNewContext(body, context)
 	await new Promise((resolve) => setImmediate(resolve))

@@ -88,7 +88,7 @@ function splitDialogsL10n(source) {
 
 	const loaders = list.map(({ language, translations }) => {
 		const json = encodeURIComponent(JSON.stringify(gettextBundle(translations)))
-		return `\t${JSON.stringify(language)}: () => import("data:application/json,${json}")`
+		return `\t${JSON.stringify(language)}: () => import(/* webpackChunkName: "nextcloud-dialogs-l10n-${language}" */ "data:application/json,${json}")`
 	})
 	const lazy = `
 var __cnDialogsL10n = {
