@@ -1827,9 +1827,22 @@ export default {
 			const labels = wp.labels || {}
 			const raw = this.value
 			const list = Array.isArray(raw) ? raw : [raw]
+			const route = (typeof wp.route === 'string' && wp.route !== '') ? wp.route : null
 			return list
 				.filter((id) => id !== null && id !== undefined && id !== '')
 				.map((id) => {
+					// A page that asks `_extend` for the reference gets the object
+					// itself, not its id: it names itself through its label field.
+					// Read as an id it never resolved and stayed on '…'.
+					if (typeof id === 'object') {
+						const ownId = id.id ?? id.uuid ?? (id['@self'] && id['@self'].id) ?? ''
+						const ownKey = ownId === null || ownId === undefined ? '' : String(ownId)
+						const own = readPath(id, typeof wp.labelField === 'string' && wp.labelField !== '' ? wp.labelField : 'name') ?? id.name ?? id.title
+						if (own !== null && own !== undefined && own !== '') {
+							return { id: ownKey, state: 'label', text: String(own), to: route && ownKey ? { name: route, params: { id: ownKey } } : null }
+						}
+						id = ownKey
+					}
 					const key = String(id)
 					const known = Object.hasOwn(labels, key)
 					const label = known ? labels[key] : undefined
