@@ -1517,7 +1517,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.241.0: headerPill.fallbackField (#3162), dashboard header actions with
 		// placement "menu" and layoutPanelPlacement (#3167), placement on non-link actions.
 		// 2.242.0: a side card's follows.when may be a list of conditions (#3180).
-		expect(schema.version).toBe('2.242.0')
+		// 2.243.0: an index Export header button takes `menu` (one entry per format) and `note`.
+		expect(schema.version).toBe('2.243.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
