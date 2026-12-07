@@ -233,6 +233,15 @@ with the separator before it. A line whose every token is empty SHALL not be dra
 - WHEN the header renders
 - THEN the line reads "€ 96,41 · 7 oktober 11.43"
 
+#### Scenario: A derived case type names its parent
+
+- GIVEN the template `erft van {parentCaseType|caseTypeName} (moedertype)` and an app whose `cnFormatters` hold
+  `caseTypeName`
+- WHEN the header renders a case type whose parent is Omgevingsvergunning
+- THEN the line reads "erft van Omgevingsvergunning (moedertype)"; a `{path|name}` whose name the template does not
+  write itself goes through the app's formatter of that name, and an app formatter never replaces one the template
+  writes itself (`currency`, `postcode`, ...)
+
 ### Requirement: A template can write a date in full
 
 A template token `{path|fulldate}` SHALL write the date at `path` with its long weekday, day, long month and year in the user's language, with the first letter capitalised. A value that is not a date SHALL write nothing.

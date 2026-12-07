@@ -69,4 +69,23 @@ describe('header meta tokens', () => {
 		await flush()
 		expect(userDisplayName('ghost')).toBe('ghost')
 	})
+
+	it('names a referenced record through one of the app\'s named formatters', () => {
+		const formatters = { caseTypeName: (id) => (id === 'p-1' ? 'Omgevingsvergunning' : '') }
+		const line = resolveHeaderMeta('erft van {parentCaseType|caseTypeName} (moedertype)', { parentCaseType: 'p-1' }, { now: NOW, formatters })
+		expect(line).toBe('erft van Omgevingsvergunning (moedertype)')
+	})
+
+	it('drops a line whose only token the app formatter cannot name yet', () => {
+		const formatters = { caseTypeName: () => '' }
+		expect(resolveHeaderMeta('erft van {parentCaseType|caseTypeName}', { parentCaseType: 'p-1' }, { now: NOW, formatters })).toBe('')
+	})
+
+	it('keeps the template\'s own formats when the app has a formatter of the same name', () => {
+		const formatters = { postcode: () => 'APP', currency: () => 'APP' }
+		const line = resolveHeaderMeta('{zip|postcode} · {amount|currency:EUR}', { zip: '3812zx', amount: 12 }, { now: NOW, formatters })
+		const without = resolveHeaderMeta('{zip|postcode} · {amount|currency:EUR}', { zip: '3812zx', amount: 12 }, { now: NOW })
+		expect(line).toBe(without)
+		expect(line).not.toContain('APP')
+	})
 })
