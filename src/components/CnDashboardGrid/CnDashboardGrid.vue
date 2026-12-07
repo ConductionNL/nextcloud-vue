@@ -1802,7 +1802,8 @@ export default {
 		 * and after each round of cells measured to their content. Moves only;
 		 * nothing is measured or reported as the user's arrangement. Edit mode,
 		 * a reflowed or filling grid and a layout with `clear` rows (which
-		 * `placeClearRows` places) are left as they are.
+		 * `placeClearRows` places) are left as they are. A grid that does not
+		 * float packs: its cards close the gaps above them (`float: false`).
 		 *
 		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
 		 * @return {void}
@@ -1824,7 +1825,7 @@ export default {
 				}
 				nodes.push(Object.assign(Object.create(null), { node: n, x: n.x, y: n.y, w: n.w, h: n.h, row: this.scaledRow(item.gridY ?? 0) }))
 			}
-			const { down, up } = planRowOrder(nodes, typeof grid.getColumn === 'function' ? grid.getColumn() : this.columns)
+			const { down, up } = planRowOrder(nodes, typeof grid.getColumn === 'function' ? grid.getColumn() : this.columns, { pack: this.float === false })
 			if (down.length === 0 && up.length === 0) {
 				return
 			}

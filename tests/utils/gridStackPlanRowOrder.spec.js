@@ -34,4 +34,36 @@ describe('planRowOrder', () => {
 		const { down } = planRowOrder([top, one, two], 12)
 		expect(down.map((m) => m.node)).toEqual([two, one])
 	})
+
+	it('on a packing grid closes the band a shrunk card left above its layout row', () => {
+		// The contact centre dashboard: tiles authored 3 rows high shrink to
+		// 134px, and the card authored at row 400 rose only to its row before.
+		const banner = { x: 0, y: 0, w: 12, h: 137, row: 0 }
+		const tile = { x: 0, y: 160, w: 3, h: 134, row: 160 }
+		const tile2 = { x: 3, y: 160, w: 9, h: 134, row: 160 }
+		const start = { x: 0, y: 400, w: 12, h: 152, row: 400 }
+		const main = { x: 0, y: 560, w: 8, h: 213, row: 560 }
+		const side = { x: 8, y: 560, w: 4, h: 112, row: 560 }
+		const next = { x: 8, y: 960, w: 4, h: 294, row: 960 }
+		const kept = planRowOrder([banner, tile, tile2, start, main, side, next], 12)
+		expect(kept.up).toEqual([])
+		const { down, up } = planRowOrder([banner, tile, tile2, start, main, side, next], 12, { pack: true })
+		expect(down).toEqual([])
+		expect(up).toEqual([
+			{ node: tile, y: 137 },
+			{ node: tile2, y: 137 },
+			{ node: start, y: 271 },
+			{ node: main, y: 423 },
+			{ node: side, y: 423 },
+			{ node: next, y: 535 },
+		])
+	})
+
+	it('keeps the row order on a packing grid', () => {
+		const q = { x: 0, y: 0, w: 6, h: 7, row: 0 }
+		const r = { x: 6, y: 0, w: 6, h: 3, row: 0 }
+		const f = { x: 6, y: 20, w: 6, h: 2, row: 8 }
+		const { up } = planRowOrder([f, r, q], 12, { pack: true })
+		expect(up).toEqual([{ node: f, y: 3 }])
+	})
 })
