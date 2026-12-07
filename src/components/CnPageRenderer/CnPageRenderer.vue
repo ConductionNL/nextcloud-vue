@@ -1117,7 +1117,7 @@ export default {
 		 * @return {string} The heading.
 		 */
 		missingDependencyHeading() {
-			return this.tr('This feature needs another app')
+			return this.trOrLibrary('This feature needs another app')
 		},
 
 		/**
@@ -1128,10 +1128,10 @@ export default {
 		missingDependencyIntro() {
 			const title = (this.currentPage?.title || '')
 			if (title) {
-				return this.tr('"{page}" needs the following app to be installed and enabled.').replace('{page}', title)
+				return this.trOrLibrary('"{page}" needs the following app to be installed and enabled.').replace('{page}', this.tr(title))
 			}
 
-			return this.tr('This page needs the following app to be installed and enabled.')
+			return this.trOrLibrary('This page needs the following app to be installed and enabled.')
 		},
 
 		/**
@@ -2116,6 +2116,20 @@ export default {
 		tr(key) {
 			const fn = this.translate || this.cnTranslate
 			return typeof fn === 'function' ? fn(key) : key
+		},
+
+		/**
+		 * A sentence the library writes itself: the app's translation when
+		 * the app has one, otherwise the library's own catalogue. An app
+		 * that never translated the page gate's copy still shows it in the
+		 * user's language instead of English.
+		 *
+		 * @param {string} key The English sentence.
+		 * @return {string} The translated sentence.
+		 */
+		trOrLibrary(key) {
+			const fromApp = this.tr(key)
+			return fromApp !== key ? fromApp : t('nextcloud-vue', key)
 		},
 
 		/**

@@ -1,5 +1,12 @@
 {
   "translations": {
+    "This feature needs another app": "Voor deze functie is een andere app nodig",
+    "\"{page}\" needs the following app to be installed and enabled.": "\"{page}\" heeft de volgende app nodig, geïnstalleerd en geactiveerd.",
+    "This page needs the following app to be installed and enabled.": "Deze pagina heeft de volgende app nodig, geïnstalleerd en geactiveerd.",
+    "Required apps are missing": "Er ontbreken apps die nodig zijn",
+    "This app needs the following Nextcloud apps to be installed and enabled.": "Deze app heeft de volgende Nextcloud-apps nodig, geïnstalleerd en geactiveerd.",
+    "Install and enable": "Installeren en activeren",
+    "Ask your administrator to enable {name}": "Vraag je beheerder om {name} te activeren",
     "Sharing": "Delen",
     "Save the flow first — an unsaved flow cannot be shared.": "Sla de flow eerst op. Een niet-opgeslagen flow kan niet worden gedeeld.",
     "Who may view or use this flow. Sharing never gives anyone more rights than they already have.": "Wie deze flow mag bekijken of gebruiken. Delen geeft niemand meer rechten dan hij zelf heeft.",
