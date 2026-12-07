@@ -184,7 +184,7 @@ describe('CnFlowSidebar — the run view', () => {
 			})
 
 			const names = wrapper.findAll('.app-sidebar-tab').map((el) => el.attributes('data-tab'))
-			expect(names).toEqual(['Runs'])
+			expect(names).toEqual(['Runs', 'Sharing'])
 		})
 
 		it('lists what the run touched under Objects, with the node that did it', async () => {
