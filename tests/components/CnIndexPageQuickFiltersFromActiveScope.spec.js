@@ -34,7 +34,6 @@ function mountPage(defaults) {
 			title: 'Wachtrij',
 			register: 'dossiq',
 			schema: 'case',
-			objects: [],
 			filter: { isDraft: false },
 			defaultFilters: defaults,
 			quickFiltersFrom: FROM,
