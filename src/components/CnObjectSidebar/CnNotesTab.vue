@@ -37,7 +37,7 @@
 				<CnNoteComposer
 					class="cn-sidebar-tab__composer"
 					:modelValue="newNoteText"
-					:placeholder="addNotePlaceholder"
+					:placeholder="translateLabel(addNotePlaceholder)"
 					:register="register"
 					:schema="schema"
 					:objectId="objectId"
