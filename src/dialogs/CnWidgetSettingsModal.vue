@@ -1,0 +1,80 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 Conduction B.V.
+  - SPDX-License-Identifier: EUPL-1.2
+-->
+
+<template>
+	<CnWidgetStyleEditorModal
+		:show="open"
+		:widget="widget"
+		:deletable="deletable"
+		:tabbed="true"
+		:title="title || t('nextcloud-vue', 'Widget settings')"
+		:kicker="pageName"
+		data-testid="cn-widget-settings"
+		@save="$emit('save', $event)"
+		@close="$emit('close')"
+		@delete="$emit('delete', $event)" />
+</template>
+
+<script>
+import { translate as t } from '@nextcloud/l10n'
+import CnWidgetStyleEditorModal from './CnWidgetStyleEditorModal.vue'
+
+/**
+ * CnWidgetSettingsModal — the one settings window for a placed widget in every
+ * Conduction widget builder (hydra change shared-page-editor-kit, board
+ * LpConfigureWidget). The Content tab holds the widget type's own form from
+ * `dashboardWidgetRegistry` (its `form`), the Appearance tab the shared chrome:
+ * title, background, border, padding, header and icon. A type without a form
+ * shows the appearance alone, without tabs.
+ *
+ * Save writes the draft onto `widget` (its `content`, `styleConfig`,
+ * `showTitle`, `customTitle`, `customIcon`) and emits `save` with it; a form
+ * that reports errors blocks Save and opens the Content tab. Cancel never
+ * changes the widget.
+ *
+ * It is the tabbed face of `CnWidgetStyleEditorModal`, which keeps working
+ * as it was for the apps that still use it.
+ *
+ * ```vue
+ * <CnWidgetSettingsModal
+ *   :open="editing !== null"
+ *   :widget="editing"
+ *   :page-name="dashboard.name"
+ *   @save="savePlacement"
+ *   @delete="askRemoval"
+ *   @close="editing = null" />
+ * ```
+ *
+ * @spec openspec/changes/shared-page-editor-kit (hydra): one settings window
+ */
+export default {
+	name: 'CnWidgetSettingsModal',
+
+	components: { CnWidgetStyleEditorModal },
+
+	props: {
+		/** Whether the window is open. Opening it re-seeds the draft from `widget`. */
+		open: { type: Boolean, default: false },
+		/**
+		 * The placed widget: `type`, `content`, `styleConfig` and the chrome fields. Written on Save.
+		 *
+		 * @type {{type: string, content: object, styleConfig: object, showTitle: boolean, customTitle: string, customIcon: string, title: string}}
+		 */
+		widget: { type: Object, required: true },
+		/** The page the widget is on, shown above the title. */
+		pageName: { type: String, default: '' },
+		/** The title; defaults to "Widget settings". */
+		title: { type: String, default: '' },
+		/** Whether to offer Delete (off for a compulsory widget). */
+		deletable: { type: Boolean, default: true },
+	},
+
+	emits: ['save', 'close', 'delete'],
+
+	methods: {
+		t,
+	},
+}
+</script>

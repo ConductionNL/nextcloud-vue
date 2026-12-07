@@ -4040,7 +4040,8 @@
     "The tile {name} leaves this page. The app itself stays reachable from the app menu.": "De tegel {name} verdwijnt van deze pagina. De app zelf blijft bereikbaar via het appmenu.",
     "The widget {name} leaves {page}, with its own settings.": "De widget {name} verdwijnt van {page}, met haar eigen instellingen.",
     "The widget {name} leaves this page, with its own settings.": "De widget {name} verdwijnt van deze pagina, met haar eigen instellingen.",
-    "Want to keep them? Drag them out of the container first.": "Wil je ze houden? Sleep ze eerst uit de container."
+    "Want to keep them? Drag them out of the container first.": "Wil je ze houden? Sleep ze eerst uit de container.",
+    "Widget settings": "Widgetinstellingen"
   },
   "plurals": {
     "{count} page found": [

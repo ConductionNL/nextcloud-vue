@@ -38,6 +38,9 @@ export default {
 | `show` | `Boolean` | `false` | Toggles visibility. Going `false → true` re-seeds the draft from `widget`. |
 | `widget` | `{ styleConfig?, showTitle?, customTitle?, customIcon?, title? }` | — | The widget chrome being edited. Its `styleConfig` and chrome fields (`showTitle`, `customTitle`, `customIcon`) are mutated in place on Save. |
 | `deletable` | `Boolean` | `true` | Whether to show the Delete button (`false` for compulsory widgets). |
+| `tabbed` | `Boolean` | `false` | Split the window into a Content tab (the type's own form) and an Appearance tab; only when the type has a form. [`CnWidgetSettingsModal`](./cn-widget-settings-modal.md) turns it on. |
+| `title` | `String` | `''` | The window title; empty is "Customize widget". |
+| `kicker` | `String` | `''` | A context line above the title, such as the page's name. |
 | `extraIconOptions` | `Array<{id, label, icon}>` | `[]` | Extra icon options appended to the built-in set (e.g. an app's own icon pack). `icon` may be an MDI path string OR a URL/absolute path (rendered as an `<img>`). |
 
 ## Events

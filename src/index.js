@@ -506,6 +506,7 @@ export { default as CnConfirmDialog } from './dialogs/CnConfirmDialog.vue'
 // Shared page-editor kit (hydra shared-page-editor-kit): one add-widget window and one remove question for every widget builder
 export { default as CnWidgetPickerModal } from './dialogs/CnWidgetPickerModal.vue'
 export { default as CnRemoveWidgetDialog } from './dialogs/CnRemoveWidgetDialog.vue'
+export { default as CnWidgetSettingsModal } from './dialogs/CnWidgetSettingsModal.vue'
 export { fromCnPage, migrateCnPages, toCnPage } from './utils/cnPage.js'
 export { default as CnQuickEditDialog } from './dialogs/CnQuickEditDialog.vue'
 export { default as CnNoteHistoryDialog } from './dialogs/CnNoteHistoryDialog.vue'
