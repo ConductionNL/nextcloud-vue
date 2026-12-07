@@ -17,6 +17,9 @@
 		defaultWidth="browse"
 		data-testid="cn-widget-picker"
 		@closing="$emit('close')">
+		<!-- @slot before Above the search, such as an assistant line that proposes a widget. -->
+		<slot name="before" />
+
 		<div class="cn-widget-picker__search">
 			<NcTextField
 				v-model="query"
@@ -50,60 +53,105 @@
 			</nav>
 
 			<div class="cn-widget-picker__list">
-				<p
-					v-if="chosenKindEntry && chosenKindEntry.disabled && chosenKindEntry.disabledReason"
-					class="cn-widget-picker__reason"
-					data-testid="cn-widget-picker-kind-reason">
-					{{ chosenKindEntry.disabledReason }}
-				</p>
-				<p
-					v-if="visibleItems.length === 0"
-					class="cn-widget-picker__empty"
-					role="status"
-					data-testid="cn-widget-picker-empty">
-					{{ query.trim() !== '' ? t('nextcloud-vue', 'No widget matches your search.') : t('nextcloud-vue', 'There are no widgets of this kind.') }}
-				</p>
-				<ul v-else
-					class="cn-widget-picker__cards"
-					role="listbox"
-					:aria-label="t('nextcloud-vue', 'Widgets')">
-					<li
-						v-for="item in visibleItems"
-						:key="itemKey(item)"
-						role="option"
-						class="cn-widget-picker__card"
-						:class="{
-							'cn-widget-picker__card--chosen': isChosen(item),
-							'cn-widget-picker__card--disabled': isDisabled(item),
-						}"
-						:aria-selected="isChosen(item) ? 'true' : 'false'"
-						:aria-disabled="isDisabled(item) ? 'true' : undefined"
-						:tabindex="isDisabled(item) ? -1 : 0"
-						:data-testid="`cn-widget-picker-card-${item.type}`"
-						@click="choose(item)"
-						@dblclick="place(item)"
-						@keydown.enter.prevent="place(item)"
-						@keydown.space.prevent="choose(item)">
-						<span class="cn-widget-picker__card-icon" aria-hidden="true">
-							<CnWidgetIcon :name="item.icon || 'Widgets'" :size="24" />
-						</span>
-						<span class="cn-widget-picker__card-text">
-							<span class="cn-widget-picker__card-name">{{ item.name }}</span>
-							<span v-if="item.description" class="cn-widget-picker__card-description">{{ item.description }}</span>
-							<span
-								v-if="isDisabled(item) && item.disabledReason"
-								class="cn-widget-picker__card-reason">{{ item.disabledReason }}</span>
-						</span>
-					</li>
-				</ul>
+				<!-- @slot detail Replaces the cards while the `detail` prop is set, such as a tile form opened from a card. -->
+				<slot v-if="detail" name="detail" />
+				<template v-else>
+					<p
+						v-if="chosenKindEntry && chosenKindEntry.disabled && chosenKindEntry.disabledReason"
+						class="cn-widget-picker__reason"
+						data-testid="cn-widget-picker-kind-reason">
+						{{ chosenKindEntry.disabledReason }}
+					</p>
+					<!-- @slot over-cards Over the cards, such as a menu of spots opened from a card. -->
+					<slot name="over-cards" />
+					<p
+						v-if="visibleItems.length === 0"
+						class="cn-widget-picker__empty"
+						role="status"
+						data-testid="cn-widget-picker-empty">
+						{{ query.trim() !== '' ? t('nextcloud-vue', 'No widget matches your search.') : t('nextcloud-vue', 'There are no widgets of this kind.') }}
+					</p>
+					<template v-else>
+						<section
+							v-for="section in visibleSections"
+							:key="section.id"
+							class="cn-widget-picker__section"
+							:data-testid="`cn-widget-picker-section-${section.id}`">
+							<div v-if="section.label" class="cn-widget-picker__section-head">
+								<h3 class="cn-widget-picker__section-title">
+									{{ section.label }}
+								</h3>
+								<p v-if="section.hint" class="cn-widget-picker__section-hint">
+									{{ section.hint }}
+								</p>
+							</div>
+							<ul
+								class="cn-widget-picker__cards"
+								role="listbox"
+								:aria-label="section.label || t('nextcloud-vue', 'Widgets')">
+								<li
+									v-for="item in section.items"
+									:key="itemKey(item)"
+									role="option"
+									class="cn-widget-picker__card"
+									:class="{
+										'cn-widget-picker__card--chosen': isChosen(item),
+										'cn-widget-picker__card--disabled': isDisabled(item),
+									}"
+									:aria-selected="isChosen(item) ? 'true' : 'false'"
+									:aria-disabled="isDisabled(item) ? 'true' : undefined"
+									:tabindex="isDisabled(item) ? -1 : 0"
+									:draggable="draggable && !isDisabled(item) ? 'true' : 'false'"
+									:data-testid="item.testid || `cn-widget-picker-card-${item.type}`"
+									@click="choose(item)"
+									@dblclick="place(item)"
+									@keydown.enter.prevent="onEnter(item)"
+									@keydown.space.prevent="choose(item)"
+									@dragstart="onDragStart(item, $event)"
+									@dragend="$emit('dragend', item)">
+									<!-- @slot card-preview Above the card's name, such as a miniature of the widget. -->
+									<!-- @binding {object} item The catalog item. -->
+									<slot name="card-preview" :item="item" />
+									<span class="cn-widget-picker__card-row">
+										<span class="cn-widget-picker__card-icon" aria-hidden="true">
+											<!-- @slot card-icon Replaces the card's icon. -->
+											<!-- @binding {object} item The catalog item. -->
+											<slot name="card-icon" :item="item">
+												<img
+													v-if="item.iconUrl"
+													:src="item.iconUrl"
+													alt=""
+													class="cn-widget-picker__card-image">
+												<span v-else-if="item.iconClass" :class="item.iconClass" class="cn-widget-picker__card-image" />
+												<CnWidgetIcon v-else :name="item.icon || 'Widgets'" :size="24" />
+											</slot>
+										</span>
+										<span class="cn-widget-picker__card-text">
+											<span class="cn-widget-picker__card-name">{{ item.name }}</span>
+											<span v-if="item.description" class="cn-widget-picker__card-description">{{ item.description }}</span>
+											<span
+												v-if="isDisabled(item) && item.disabledReason"
+												class="cn-widget-picker__card-reason">{{ item.disabledReason }}</span>
+										</span>
+									</span>
+								</li>
+							</ul>
+						</section>
+					</template>
+				</template>
 			</div>
 		</div>
 
 		<template #actions>
-			<NcButton data-cn-dialog-cancel data-testid="cn-widget-picker-cancel" @click="$emit('close')">
+			<NcButton
+				v-if="!detail"
+				data-cn-dialog-cancel
+				data-testid="cn-widget-picker-cancel"
+				@click="$emit('close')">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
+				v-if="!detail"
 				variant="primary"
 				:disabled="!chosen"
 				data-testid="cn-widget-picker-add"
@@ -185,11 +233,24 @@ export default {
 		 * @type {Array<{id: string, label: string, disabled: boolean, disabledReason: string}>}
 		 */
 		kinds: { type: Array, default: null },
+		/**
+		 * Headings inside the list, `[{ id, label, hint? }]` in order; a card files under its
+		 * `section`. Unset: one list without headings. A card whose section is not named goes last.
+		 *
+		 * @type {Array<{id: string, label: string, hint: string}>}
+		 */
+		sections: { type: Array, default: null },
+		/** Show the `detail` slot instead of the cards, and leave out the footer (the detail draws its own). */
+		detail: { type: Boolean, default: false },
+		/** Cards can be dragged out of the window onto the page; the host handles `dragstart`. */
+		draggable: { type: Boolean, default: false },
+		/** Enter on a card places it. Off: Enter emits `enter` so the host can offer spots first. */
+		placeOnEnter: { type: Boolean, default: true },
 		/** The kind chosen when the window opens; defaults to All. */
 		initialKind: { type: String, default: ALL },
 	},
 
-	emits: ['select', 'close'],
+	emits: ['select', 'close', 'enter', 'dragstart', 'dragend'],
 
 	data() {
 		return {
@@ -272,6 +333,24 @@ export default {
 			}
 			return this.matching.filter((item) => item.category === this.chosenKind)
 		},
+
+		visibleSections() {
+			if (!Array.isArray(this.sections) || this.sections.length === 0) {
+				return [{ id: 'all', label: '', hint: '', items: this.visibleItems }]
+			}
+			const named = this.sections.map((section) => ({
+				id: String(section.id),
+				label: String(section.label || ''),
+				hint: String(section.hint || ''),
+				items: this.visibleItems.filter((item) => item.section === section.id),
+			}))
+			const ids = new Set(named.map((section) => section.id))
+			const rest = this.visibleItems.filter((item) => !ids.has(item.section))
+			if (rest.length > 0) {
+				named.push({ id: 'other', label: '', hint: '', items: rest })
+			}
+			return named.filter((section) => section.items.length > 0)
+		},
 	},
 
 	watch: {
@@ -324,6 +403,34 @@ export default {
 				return
 			}
 			this.chosen = item
+		},
+
+		onEnter(item) {
+			if (this.placeOnEnter) {
+				this.place(item)
+				return
+			}
+			if (this.isDisabled(item)) {
+				return
+			}
+			this.chosen = item
+			/**
+			 * @event enter Enter on a card while `placeOnEnter` is off: the host offers where it goes.
+			 * @type {object}
+			 */
+			this.$emit('enter', item)
+		},
+
+		onDragStart(item, event) {
+			if (!this.draggable || this.isDisabled(item)) {
+				event.preventDefault()
+				return
+			}
+			/**
+			 * @event dragstart A card is dragged out of the window: the item and the DragEvent.
+			 * @type {object}
+			 */
+			this.$emit('dragstart', item, event)
 		},
 
 		place(item) {
@@ -408,8 +515,8 @@ export default {
 
 .cn-widget-picker__card {
 	display: flex;
-	gap: 12px;
-	align-items: flex-start;
+	flex-direction: column;
+	gap: 8px;
 	padding: 12px;
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large, 12px);
@@ -435,6 +542,37 @@ export default {
 .cn-widget-picker__card-icon {
 	display: inline-flex;
 	color: var(--color-primary-element);
+}
+
+.cn-widget-picker__card-image {
+	width: 24px;
+	height: 24px;
+	object-fit: contain;
+}
+
+.cn-widget-picker__card-row {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+}
+
+.cn-widget-picker__section + .cn-widget-picker__section {
+	margin-top: 16px;
+}
+
+.cn-widget-picker__section-head {
+	margin-bottom: 8px;
+}
+
+.cn-widget-picker__section-title {
+	margin: 0;
+	font-size: 1em;
+	font-weight: bold;
+}
+
+.cn-widget-picker__section-hint {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-widget-picker__card-text {

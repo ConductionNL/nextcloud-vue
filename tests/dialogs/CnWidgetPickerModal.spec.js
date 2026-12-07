@@ -133,3 +133,68 @@ describe('CnWidgetPickerModal', () => {
 		expect(wrapper.emitted('close')).toHaveLength(1)
 	})
 })
+
+describe('CnWidgetPickerModal for a host with more', () => {
+	it('files cards under the host sections, with heading and hint', () => {
+		const Modal = load(registryEntries)
+		const wrapper = mount(Modal, {
+			props: {
+				open: true,
+				includeRegistry: false,
+				items: [
+					{ type: 'a', name: 'A', category: 'widgets', section: 'own' },
+					{ type: 'b', name: 'B', category: 'widgets', section: 'apps' },
+					{ type: 'c', name: 'C', category: 'widgets' },
+				],
+				sections: [
+					{ id: 'own', label: 'Launchpad', hint: 'Made for dashboards.' },
+					{ id: 'apps', label: 'From other apps' },
+					{ id: 'empty', label: 'Nothing here' },
+				],
+			},
+		})
+		const sections = wrapper.findAll('[data-testid^="cn-widget-picker-section-"]')
+		expect(sections.map((section) => section.attributes('data-testid'))).toEqual(['cn-widget-picker-section-own', 'cn-widget-picker-section-apps', 'cn-widget-picker-section-other'])
+		expect(sections[0].text()).toContain('Made for dashboards.')
+		expect(sections[2].text()).toContain('C')
+	})
+
+	it('shows the detail slot instead of the cards and the footer', () => {
+		const Modal = load(registryEntries)
+		const wrapper = mount(Modal, {
+			props: { open: true, detail: true },
+			slots: { detail: '<form data-testid="tile-form">tile</form>' },
+		})
+		expect(wrapper.find('[data-testid="tile-form"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="cn-widget-picker-card-text"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-widget-picker-add"]').exists()).toBe(false)
+	})
+
+	it('hands Enter to the host when it offers spots first', async () => {
+		const Modal = load(registryEntries)
+		const wrapper = mount(Modal, { props: { open: true, placeOnEnter: false } })
+		await wrapper.find('[data-testid="cn-widget-picker-card-text"]').trigger('keydown', { key: 'Enter' })
+		expect(wrapper.emitted('enter')[0][0]).toMatchObject({ type: 'text' })
+		expect(wrapper.emitted('select')).toBeUndefined()
+	})
+
+	it('lets a card be dragged only when the host asks', async () => {
+		const Modal = load(registryEntries)
+		const wrapper = mount(Modal, { props: { open: true, draggable: true } })
+		const card = wrapper.find('[data-testid="cn-widget-picker-card-text"]')
+		expect(card.attributes('draggable')).toBe('true')
+		await card.trigger('dragstart')
+		expect(wrapper.emitted('dragstart')[0][0]).toMatchObject({ type: 'text' })
+	})
+
+	it('draws a host preview and the card testid the host names', () => {
+		const Modal = load(registryEntries)
+		const wrapper = mount(Modal, {
+			props: { open: true, includeRegistry: false, items: [{ type: 'tile', name: 'Talk', category: 'tiles', testid: 'widget-picker-card-talk', iconUrl: '/talk.svg' }] },
+			slots: { 'card-preview': '<div class="mini">mini</div>' },
+		})
+		const card = wrapper.find('[data-testid="widget-picker-card-talk"]')
+		expect(card.find('.mini').exists()).toBe(true)
+		expect(card.find('img').attributes('src')).toBe('/talk.svg')
+	})
+})

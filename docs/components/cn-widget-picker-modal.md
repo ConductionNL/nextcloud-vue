@@ -54,7 +54,23 @@ A card is chosen with a click (or Space) and placed with Add widget; a double cl
 | `surface` | `string` | `'app-dashboard'` | The page's surface, as registry `surfaces` names it. |
 | `userAddableOnly` | `boolean` | `false` | List only registry types with `userAddable: true`. |
 | `kinds` | `Array` | `null` | The kinds `[{ id, label, disabled?, disabledReason? }]`, in order. Unset: each item's `category`, in catalog order. |
+| `sections` | `Array` | `null` | Headings inside the list, `[{ id, label, hint? }]`; a card files under its `section`. Unnamed sections go last. |
+| `detail` | `boolean` | `false` | Show the `detail` slot instead of the cards, without the footer (a tile form opened from a card). |
+| `draggable` | `boolean` | `false` | Cards can be dragged onto the page; the host handles `dragstart`. |
+| `placeOnEnter` | `boolean` | `true` | Enter places the card. Off: Enter emits `enter` so the host can offer spots first. |
 | `initialKind` | `string` | `'all'` | The kind chosen on open. |
+
+A catalog item may also carry `section`, `testid` (the card's `data-testid`), `iconUrl` or `iconClass`.
+
+## Slots
+
+| Slot | Props | Description |
+|------|-------|-------------|
+| `before` | none | Above the search, such as an assistant line that proposes a widget. |
+| `over-cards` | none | Over the cards, such as a menu of spots opened with Enter. |
+| `detail` | none | Replaces the cards while `detail` is set. |
+| `card-preview` | `{ item }` | Above the card's name, such as a miniature of the widget. |
+| `card-icon` | `{ item }` | Replaces the card's icon. |
 
 ## Events
 
@@ -62,3 +78,6 @@ A card is chosen with a click (or Space) and placed with Add widget; a double cl
 |-------|---------|-------------|
 | `select` | catalog item with `defaultSize` filled in | The user placed a card. |
 | `close` | none | Cancel, Escape or the close button. |
+| `enter` | catalog item | Enter on a card while `placeOnEnter` is off. |
+| `dragstart` | catalog item, DragEvent | A card is dragged out of the window (`draggable`). |
+| `dragend` | catalog item | The drag ended. |
