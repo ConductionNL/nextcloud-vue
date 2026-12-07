@@ -4073,7 +4073,7 @@
 				"visibleWhen": { "$ref": "#/$defs/visibleWhen", "description": "An optional predicate gating whether the link renders, as on any action." },
 				"children": { "type": "array", "description": "Sub-actions in the link's own chevron dropdown, as on any action.", "items": { "$ref": "#/$defs/headerAction" } },
 				"childrenLabel": { "type": "string", "description": "Name of the sub-action chevron, as on any action." },
-				"placement": { "type": "string", "enum": ["description"], "description": "Dashboard pages: `description` ends the page's description line with this link instead of putting it among the header actions (supervision-plan-board-gaps, board DqSupervisionPlan \"Categorieën en capaciteit instellen\")." }
+				"placement": { "type": "string", "enum": ["description", "menu"], "description": "Dashboard pages: `description` ends the page's description line with this link instead of putting it among the header actions (supervision-plan-board-gaps, board DqSupervisionPlan \"Categorieën en capaciteit instellen\"). `menu` makes it an item of the page's Actions menu at every width instead of a header button (board PqMyWork: New ticket and New contact under Acties)." }
 			}
 		},
 		"fieldValidation": {
@@ -6222,6 +6222,12 @@
 							"type": "boolean",
 							"default": false,
 							"description": "type='dashboard': an \"Arrange page\" header button that opens a side panel where the user shows, hides and reorders the page's sections, with \"Back to default\" and \"Save layout\" (dashboard-layout-panel, 2.189.0). Stored per user in the app's preferences, as `userLayout`, which this turns on. Maps to CnDashboardPage `layoutPanel`."
+						},
+						"layoutPanelPlacement": {
+							"type": "string",
+							"enum": ["header", "menu"],
+							"default": "header",
+							"description": "type='dashboard': where Arrange page sits, a header button (`header`) or an item of the page's Actions menu at every width (`menu`, board PqMyWork). Maps to CnDashboardPage `layoutPanelPlacement`."
 						},
 						"notificationsBadge": {
 							"oneOf": [
