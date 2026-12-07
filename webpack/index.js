@@ -293,19 +293,34 @@ class LeanL10nPlugin {
 const BUNDLED_DIALOGS = path.join(__dirname, '..', 'dist', 'esm', 'node_modules', '@nextcloud', 'dialogs')
 
 /**
+ * A path with its symlinks resolved, or the path itself when it does not exist.
+ *
+ * @param {string} file The path.
+ * @return {string} The real path.
+ */
+function realPath(file) {
+	try {
+		return require('fs').realpathSync(file)
+	} catch {
+		return file
+	}
+}
+
+/**
  * The app's own copy of a package, as Node resolves it from the app.
  *
  * @param {string} name The package name.
  * @param {string} context The app's directory.
+ * @param {boolean} [keepLinks] Keep symlinked directories in the path, as webpack does with `resolve.symlinks: false`.
  * @return {string|null} The package directory, or null when the app has none.
  */
-function appPackageDir(name, context) {
+function appPackageDir(name, context, keepLinks = false) {
 	// Walked by hand: a package with an `exports` map need not export package.json.
 	const fs = require('fs')
 	for (let dir = path.resolve(context); ; dir = path.dirname(dir)) {
 		const candidate = path.join(dir, 'node_modules', name)
 		if (fs.existsSync(path.join(candidate, 'package.json'))) {
-			return fs.realpathSync(candidate)
+			return keepLinks ? candidate : fs.realpathSync(candidate)
 		}
 		if (path.dirname(dir) === dir) {
 			return null
@@ -341,10 +356,11 @@ class SharedDialogsPlugin {
 	 *
 	 * @param {string} file An absolute path inside the bundled copy.
 	 * @param {string} app The app's copy.
+	 * @param {string} [bundled] The bundled copy's directory (default: the plugin's).
 	 * @return {string|null} The app's file, or null to keep the bundled one.
 	 */
-	target(file, app) {
-		const rel = path.relative(this.bundled, file).split(path.sep).join('/')
+	target(file, app, bundled = this.bundled) {
+		const rel = path.relative(bundled, file).split(path.sep).join('/')
 		if (rel === 'dist/index.js') {
 			return path.join(app, 'dist', 'index.mjs')
 		}
@@ -376,17 +392,22 @@ class SharedDialogsPlugin {
 	 * @param {object} compiler The webpack compiler.
 	 */
 	apply(compiler) {
-		const app = this.app || appPackageDir('@nextcloud/dialogs', compiler.context || process.cwd())
+		// The app's own imports resolve through the same path form, so both share one module.
+		const keepLinks = Boolean(compiler.options && compiler.options.resolve && compiler.options.resolve.symlinks === false)
+		const app = this.app || appPackageDir('@nextcloud/dialogs', compiler.context || process.cwd(), keepLinks)
 		if (!app || path.resolve(app) === path.resolve(this.bundled) || !this.sameRelease(app)) {
 			return
 		}
+		const bundled = realPath(this.bundled)
 		compiler.hooks.normalModuleFactory.tap('SharedDialogsPlugin', (factory) => {
 			factory.hooks.beforeResolve.tap('SharedDialogsPlugin', (data) => {
-				if (!data || typeof data.request !== 'string' || !data.request.startsWith('.') || !data.context) {
+				if (!data || typeof data.request !== 'string' || !data.request.startsWith('.') || !data.context
+					|| !data.request.includes('node_modules/@nextcloud/dialogs/')) {
 					return
 				}
-				const file = path.resolve(data.context, data.request)
-				const target = file.startsWith(this.bundled + path.sep) ? this.target(file, app) : null
+				// Real paths: an app may build with `resolve.symlinks: false` or link the library.
+				const file = realPath(path.resolve(data.context, data.request))
+				const target = file.startsWith(bundled + path.sep) ? this.target(file, app, bundled) : null
 				if (target) {
 					data.request = target
 				}
