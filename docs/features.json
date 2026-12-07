@@ -161,11 +161,25 @@
     "docsUrl": "openspec/specs/due-text/spec.md"
   },
   {
+    "slug": "events-card",
+    "title": "Events Card",
+    "summary": "How the events card draws an appointment row in the board look, as the DqTaak board draws it.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/events-card/spec.md"
+  },
+  {
     "slug": "facts-widget",
     "title": "Facts widget",
     "summary": "CnFactsWidget draws a card of labelled facts read from an object, one entry per row, in the board look.",
     "status": "stable",
     "docsUrl": "openspec/specs/facts-widget/spec.md"
+  },
+  {
+    "slug": "files-compact-row-edges",
+    "title": "Files Compact Row Edges",
+    "summary": "Where the compact files list draws its row glyph, as the LpDepartment board draws it.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/files-compact-row-edges/spec.md"
   },
   {
     "slug": "flow-canvas-run-animation",
@@ -180,6 +194,13 @@
     "summary": "Provides a quick-start guide for building a new Nextcloud app using @conduction/nextcloud-vue.",
     "status": "stable",
     "docsUrl": "openspec/specs/getting-started-guide/spec.md"
+  },
+  {
+    "slug": "header-figure-note-variant",
+    "title": "Header Figure Note Variant",
+    "summary": "How a header figure's lines keep the colour variant they ask for.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/header-figure-note-variant/spec.md"
   },
   {
     "slug": "index-page",
