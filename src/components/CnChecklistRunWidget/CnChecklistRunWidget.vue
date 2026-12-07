@@ -458,6 +458,20 @@ function clockOf(seconds) {
  * connection returns every kept answer is saved, and a finish asked for in
  * the meantime follows. A reload restores the kept answers over the record's.
  *
+ * `answersOnFinish: true` holds every answer in the run until it finishes and
+ * sends them all at once with `finishAction`, for a run the server keeps only
+ * as a finished whole (an inspection that becomes one completed task). Nothing
+ * is written while the run is open and photos are not offered. An `api-call`
+ * finish carries the answers in its payload under `answersField` (default
+ * `answers`) and, with `recordIdField`, the picked record's id under that key;
+ * any other action gets the answers as its last argument. The finish's tokens
+ * (`@objectId`, `@object.<field>`) read the page's object, not the picked
+ * record; each answer is
+ * `{ questionId, value, note }` (and the place, with `captureLocation`). A
+ * finish the server refuses keeps the run open with the answers; with
+ * `keepOffline` the held answers stay on the device across a reload, and a
+ * finish without a connection is sent when it returns.
+ *
  * `noteWhen: { answers: [...] }` shows a question's note field only once its
  * answer is one of those stored values (the board shows a note under "Nee"),
  * or when the question already holds a note; without it every question shows
@@ -505,7 +519,7 @@ export default {
 		 * The widget config: `{ questions | questionsPath, itemsKey?,
 		 * groupLabelField?, orderField?, fields?, typeMap?, choiceValues?,
 		 * answers | answersPath, answerKey?, answerFields?, recordPhotosField?,
-		 * record?, saveAction?, finishAction?, pageSize?, allowNote?, noteWhen?,
+		 * record?, saveAction?, finishAction?, answersOnFinish?, answersField?, recordIdField?, pageSize?, allowNote?, noteWhen?,
 		 * allowPhotos?, caption?, emptyText?, deadlineField?, serverNowField?,
 		 * timeLeftText?, timeWarningSeconds?, savedText?, submitLabel?,
 		 * confirmFinishText?, confirmFinishLabel?, cancelFinishLabel?,
@@ -618,6 +632,24 @@ export default {
 			}
 		},
 
+		/**
+		 * The page's own object for tokens, whatever record the run picked:
+		 * an `answersOnFinish` finish is about the page (the case), not the
+		 * picked template.
+		 *
+		 * @return {object}
+		 */
+		pageTokenCtx() {
+			const unwrap = (c) => (c && typeof c === 'object' && 'value' in c ? c.value : c)
+			const injected = unwrap(this.cnObjectContext) || {}
+			return {
+				...injected,
+				objectId: this.objectId || injected.objectId || this.objectData?.id || null,
+				object: this.objectData || injected.object || null,
+				workspace: unwrap(this.cnWorkspaceContext) || {},
+			}
+		},
+
 		/** @return {object} The question field paths, with their defaults. */
 		fields() {
 			return { id: 'id', text: 'text', type: 'type', options: 'options', required: 'required', help: 'help', ...(this.content?.fields || {}) }
@@ -695,6 +727,16 @@ export default {
 			return this.content?.allowNote !== false
 		},
 
+		/**
+		 * Whether the answers are held until the run finishes and sent with `finishAction`.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/checklist-run-sends-answers-on-finish/specs/checklist-run-widget/spec.md
+		 */
+		answersOnFinish() {
+			return this.content?.answersOnFinish === true
+		},
+
 		/** @return {boolean} Whether the answers are written into an array on the open record. */
 		inRecord() {
 			return typeof this.content?.answersPath === 'string' && this.content.answersPath !== ''
@@ -718,7 +760,7 @@ export default {
 		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
 		 */
 		photosEnabled() {
-			if (this.content?.allowPhotos === false || this.content?.saveAction) {
+			if (this.content?.allowPhotos === false || this.content?.saveAction || this.answersOnFinish) {
 				return false
 			}
 			if (this.inRecord) {
@@ -912,7 +954,12 @@ export default {
 		/** @return {string} Where this run keeps its unsaved answers on the device, or '' when it cannot. */
 		deviceKey() {
 			const id = idOf(this.openRecord) || String(this.openRecordId || '')
-			return this.content?.keepOffline === true && this.sourceKey !== '' ? `cn-checklist-run|${this.sourceKey}|${id}` : ''
+			if (this.content?.keepOffline !== true || this.sourceKey === '') {
+				return ''
+			}
+			// A held run is one per page object: the picked record (a template) is shared by many.
+			const page = this.answersOnFinish ? `|${String(this.objectId || '')}` : ''
+			return `cn-checklist-run|${this.sourceKey}|${id}${page}`
 		},
 	},
 
@@ -1288,7 +1335,9 @@ export default {
 				this.draft = draft
 				this.answerIds = answerIds
 				this.storedPhotos = storedPhotos
-				this.dirty = this.restoreKept(draft)
+				const restored = this.restoreKept(draft)
+				// Held answers are restored as answers, not as saves still owed.
+				this.dirty = this.answersOnFinish ? {} : restored
 				this.keptOffline = Object.keys(this.dirty).length > 0
 				if (this.keptOffline) {
 					const keptPhotos = await readPhotos(this.deviceKey)
@@ -1447,6 +1496,11 @@ export default {
 			if (changed.length === 0) {
 				return true
 			}
+			if (this.answersOnFinish) {
+				await Promise.all(Object.values(this.locationPending))
+				this.holdAnswers(changed)
+				return true
+			}
 			this.saving = true
 			this.saveError = ''
 			try {
@@ -1472,6 +1526,90 @@ export default {
 			} finally {
 				this.saving = false
 			}
+		},
+
+		/**
+		 * `answersOnFinish`: the changed answers count as given; with
+		 * `keepOffline` every held answer is kept on the device, so a reload
+		 * finds them.
+		 *
+		 * @param {object[]} changed The changed questions.
+		 * @return {void}
+		 * @spec openspec/changes/checklist-run-sends-answers-on-finish/specs/checklist-run-widget/spec.md
+		 */
+		holdAnswers(changed) {
+			this.dirty = Object.fromEntries(Object.entries(this.dirty).filter(([id]) => !changed.some((q) => q.id === id)))
+			if (this.deviceKey) {
+				const held = {}
+				for (const question of this.questions) {
+					if (this.isAnswered(question) || (this.draft[question.id]?.note ?? '') !== '') {
+						held[question.id] = this.draft[question.id]
+					}
+				}
+				writeKept(this.deviceKey, held)
+			}
+		},
+
+		/**
+		 * The answers given so far, as `finishAction` receives them.
+		 *
+		 * @return {object[]} One `{ questionId, value, note, location? }` per answered question, in order.
+		 */
+		heldAnswers() {
+			return this.questions
+				.filter((question) => this.isAnswered(question) || (this.draft[question.id]?.note ?? '') !== '')
+				.map((question) => {
+					const entry = this.draft[question.id] || {}
+					const answer = { questionId: question.id, value: entry.value ?? '', note: entry.note ?? '' }
+					if (this.locationField) {
+						answer.location = entry.location ?? null
+					}
+					return answer
+				})
+		},
+
+		/**
+		 * `answersOnFinish`: dispatch `finishAction` with every held answer.
+		 * An `api-call` carries them in its payload, any other action as its
+		 * last argument.
+		 *
+		 * @param {object} action The finish action, tokens resolved.
+		 * @return {Promise<boolean>} True when the answers were taken.
+		 * @spec openspec/changes/checklist-run-sends-answers-on-finish/specs/checklist-run-widget/spec.md
+		 */
+		async sendHeldAnswers(action) {
+			const answers = this.heldAnswers()
+			const extra = { [this.content?.answersField || 'answers']: answers }
+			const recordId = idOf(this.openRecord)
+			if (this.content?.recordIdField && recordId) {
+				extra[this.content.recordIdField] = recordId
+			}
+			const wrapped = action.type === 'api-call'
+				? { ...action, payload: { ...(action.payload && typeof action.payload === 'object' ? action.payload : {}), ...extra } }
+				: { ...action, args: [...(Array.isArray(action.args) ? action.args : []), answers] }
+			this.saving = true
+			this.saveError = ''
+			let outcome
+			try {
+				outcome = await (typeof this.cnDispatchAction === 'function' ? this.cnDispatchAction(wrapped) : dispatchAction(wrapped, { router: this.$router || null, tokenCtx: this.pageTokenCtx }))
+			} catch (error) {
+				outcome = { ok: false, error }
+			} finally {
+				this.saving = false
+			}
+			if (!outcome || outcome.ok !== false) {
+				if (this.deviceKey) {
+					writeKept(this.deviceKey, {})
+				}
+				return true
+			}
+			if (this.content?.keepOffline === true && isOfflineFailure(outcome.error)) {
+				this.keptOffline = true
+				this.liveText = this.keptOfflineLine
+				return false
+			}
+			this.saveError = t('nextcloud-vue', 'The checklist could not be sent. Try again.')
+			return false
 		},
 
 		/**
@@ -1519,6 +1657,15 @@ export default {
 		 */
 		async onOnline() {
 			if (!this.keptOffline) {
+				return
+			}
+			if (this.answersOnFinish) {
+				this.keptOffline = false
+				const reason = this.finishWhenOnline
+				this.finishWhenOnline = null
+				if (reason) {
+					await this.finish(reason)
+				}
 				return
 			}
 			while (this.pageSave) {
@@ -1808,11 +1955,27 @@ export default {
 				this.liveText = t('nextcloud-vue', 'The checklist finishes when the connection returns.')
 				return
 			}
+			const action = this.content?.finishAction
+			if (this.answersOnFinish && action && typeof action === 'object') {
+				this.confirmingFinish = false
+				if (!(await this.sendHeldAnswers(resolveDeepTokens(action, this.pageTokenCtx)))) {
+					if (this.keptOffline) {
+						this.finishWhenOnline = reason
+						this.liveText = t('nextcloud-vue', 'The checklist finishes when the connection returns.')
+					}
+					return
+				}
+				this.finishedRun = true
+				clearInterval(this.deadlineTimer)
+				this.deadlineTimer = null
+				this.liveText = t('nextcloud-vue', 'Checklist finished.')
+				this.$emit('finished', { answered: this.answeredCount, total: this.questions.length, reason })
+				return
+			}
 			this.finishedRun = true
 			this.confirmingFinish = false
 			clearInterval(this.deadlineTimer)
 			this.deadlineTimer = null
-			const action = this.content?.finishAction
 			if (action && typeof action === 'object') {
 				const resolved = resolveDeepTokens(action, this.tokenCtx)
 				const run = typeof this.cnDispatchAction === 'function' ? this.cnDispatchAction(resolved) : dispatchAction(resolved, { router: this.$router || null, tokenCtx: this.tokenCtx })

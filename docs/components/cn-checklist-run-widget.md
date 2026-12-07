@@ -47,6 +47,9 @@ the wording are all configuration; nothing in the widget knows what is being ins
 | `savedText` | Says the answers are saved, while nothing is unsaved and something is answered. |
 | `saveEachAnswer` | `true` saves each answer 800 ms after it is given, a number waits that many milliseconds. Without it (the default) the page saves when the user moves on or finishes. See [Saving each answer](#saving-each-answer). |
 | `keepOffline` | `true` keeps answers on the device when a save fails for want of a connection, and sends them when it returns. See [Working without a connection](#working-without-a-connection). |
+| `answersOnFinish` | `true` holds every answer until the run finishes and sends them all with `finishAction`; nothing is written meanwhile and photos are not offered. See [Sending the run whole](#sending-the-run-whole). |
+| `answersField` | With `answersOnFinish`, the payload key of an `api-call` finish that carries the answers (default `answers`). |
+| `recordIdField` | With `answersOnFinish`, the payload key that carries the id of the record the run picked (a template). |
 | `keptOfflineText` | What the run says while answers wait on the device. Default "Kept on this device. Sent when the connection returns." |
 | `submitLabel` | Adds a button that finishes from any page, such as "Toets inleveren". The last page then has no Finish. |
 | `confirmFinishText` | Asks the user to confirm a finish they asked for (the submit button, or Finish on the last page) before it happens, so a test is not handed in by one click (WCAG 2.1 SC 3.3.4). `{answered}` and `{total}` read the counts. Focus moves to the question and a live region reads it. A finish because the time ran out is never asked. |
@@ -171,6 +174,25 @@ With `keepOffline` an inspector keeps working when the connection drops. A save 
 
 ```json
 { "type": "checklist-run", "content": { "keepOffline": true, "saveEachAnswer": true } }
+```
+
+## Sending the run whole
+
+Some runs exist on the server only once they are done: an inspection that becomes one completed task. With `answersOnFinish` the run reads its questions as usual (often off a template picked by `record`), holds every answer while it is open, and on Finish dispatches `finishAction` once. An `api-call` gets the answers in its payload under `answersField` and the picked record's id under `recordIdField`; any other action gets the answers as its last argument. Each answer is `{ questionId, value, note }`, with `location` when `captureLocation` is set. The finish's `@objectId` and `@object.<field>` read the page's own object, not the picked template. A refused finish keeps the run open with its answers. With `keepOffline` the held answers stay on the device per page object across a reload, and a finish without a connection is sent when it returns.
+
+```json
+{
+  "type": "checklist-run",
+  "content": {
+    "record": { "register": "app", "schema": "checklistTemplate", "filter": { "caseType": "@object.caseType", "status": "active" } },
+    "questionsPath": "sections",
+    "itemsKey": "items",
+    "answersOnFinish": true,
+    "recordIdField": "checklistId",
+    "finishAction": { "type": "api-call", "url": "/apps/app/api/cases/{objectId}/checklist-results" },
+    "keepOffline": true
+  }
+}
 ```
 
 ## Keyboard and screen readers
