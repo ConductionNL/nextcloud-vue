@@ -521,7 +521,14 @@ export default {
 			if (el.textContent && el.textContent.trim().length > 0) {
 				return true
 			}
-			return el.querySelector('img, svg, canvas, table, input, button, select, textarea') !== null
+			if (el.querySelector('img, svg, canvas, table, input, button, select, textarea') !== null) {
+				return true
+			}
+			// A chart draws inside a shadow root (CnChartWidget's chartShadow.js),
+			// which neither textContent nor querySelector reaches: without this
+			// every ApexCharts section read as empty and stayed hidden (dossiq
+			// DqLeadTime Naleving drew one of its four charts).
+			return Array.from(el.querySelectorAll('*')).some((node) => node.shadowRoot && node.shadowRoot.childElementCount > 0)
 		},
 
 		/**
