@@ -246,7 +246,7 @@ export default {
 			default: null,
 		},
 
-		/** Run API base for the created store. Empty: OpenRegister's journey-run API. */
+		/** Run API base of this journey for the created store. Empty: OpenRegister's `/apps/openregister/api/journeys/{id}/runs`. */
 		endpoint: {
 			type: String,
 			default: '',
@@ -262,7 +262,7 @@ export default {
 	emits: ['run-started', 'step', 'submitted'],
 
 	data() {
-		const runStore = this.store || createJourneyRunStore({ endpoint: this.endpoint || undefined, journeyId: this.journey.id })
+		const runStore = this.store || createJourneyRunStore({ endpoint: this.endpoint || undefined, journeyId: this.journey.id, journey: this.journey })
 		return {
 			runStore,
 			loading: false,
@@ -476,7 +476,7 @@ export default {
 			const next = branched || this.leaves[here + 1]
 			const hadRun = this.runStore.state.runId !== null
 			await this.runStore.save(step.id, payload, next ? next.id : step.id)
-			if (!hadRun) {
+			if (!hadRun && this.runStore.state.runId !== null) {
 				/**
 				 * @event run-started Emitted when a new journey run starts. Payload: the run id.
 				 * @type {string}
