@@ -101,3 +101,25 @@ describe('a bar with a Filters menu', () => {
 		expect(wrapper.find('[data-testid="cn-workspace-filter-menu"]').exists()).toBe(false)
 	})
 })
+
+describe('a select in the Filters popover', () => {
+	it('opens its options inside the popover and names itself once', async () => {
+		const workspace = ref({})
+		const wrapper = mount(CnWorkspaceFilterWidget, {
+			props: { content: { style: 'select', label: 'Priority', multiple: true, writes: '@workspace.priority', filter: true, inFiltersMenu: true, options: PRIORITIES } },
+			global: {
+				provide: { cnWorkspaceContext: workspace, cnTranslate: (key) => key },
+				mocks: { $route: { query: {} }, $router: { replace: jest.fn(() => Promise.resolve()) } },
+				stubs: {
+					NcSelect: { props: ['appendToBody', 'inputLabel', 'labelOutside'], template: '<div class="select" :data-append="String(appendToBody)" :data-input-label="inputLabel" :data-label-outside="String(labelOutside)" />' },
+				},
+			},
+		})
+		await flushPromises()
+		const select = wrapper.find('.select')
+		expect(select.attributes('data-append')).toBe('false')
+		expect(select.attributes('data-input-label')).toBe('')
+		expect(select.attributes('data-label-outside')).toBe('true')
+		expect(wrapper.find('.cn-workspace-filter-widget__label').text()).toBe('Priority')
+	})
+})
