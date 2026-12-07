@@ -40,3 +40,12 @@ An `endpointSource` series with a `scale` MUST multiply each of its values by th
 #### Scenario: working hours shown as working days
 - GIVEN an endpoint row with `avgWorkingHours: 27.2` and `series: [{ path: 'avgWorkingHours', scale: 0.125 }]`
 - THEN the bar's value is 3.4
+
+### Requirement: A bar list row can be judged by a figure beside its value
+
+A `bar-list` chart whose `barNorm` names a `comparePath` MUST judge each row by the number at the same index in that list of the endpoint answer, instead of by its drawn value, and MUST draw no norm mark on the tracks. A row whose entry is missing or empty MUST NOT be drawn past the norm. Without `comparePath` the norm MUST behave as before.
+
+#### Scenario: complaints per category, red when risen by more than half
+- GIVEN rows of 4, 9 and 2 complaints, `barNorm: { value: 50, comparePath: "byCategory.risePercent", tone: "error" }` and an answer whose `byCategory.risePercent` is 100, 12 and empty
+- THEN only the first row is drawn in the error colour, although the second has the most complaints
+- AND no track carries a norm mark

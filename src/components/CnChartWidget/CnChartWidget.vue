@@ -628,9 +628,12 @@ export default {
 		 * the default, or `error`), and a thin mark on each track shows where
 		 * the norm lies. `valuePath` reads the norm from the endpoint answer,
 		 * as a reference line does. `mark: false` keeps the colouring but
-		 * draws no mark on the tracks. Null, the default, draws no norm.
+		 * draws no mark on the tracks. `comparePath` names a list in the
+		 * endpoint answer, one number per row (a rise in percent beside the
+		 * counts drawn): each row is then judged by that number instead of its
+		 * drawn value, and no mark is drawn. Null, the default, draws no norm.
 		 *
-		 * @type {{value?: number, valuePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error', mark?: boolean}|null}
+		 * @type {{value?: number, valuePath?: string, comparePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error', mark?: boolean}|null}
 		 * @spec openspec/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
 		 */
 		barNorm: {
@@ -1840,8 +1843,10 @@ export default {
 			const below = this.barNorm && this.barNorm.direction === 'below'
 			const flagged = this.barListFlagged
 			const flagLabel = this.dataSource?.groupBy?.flag?.label
+			const compared = this.barNormCompared
+			const past = (value) => norm !== null && Number.isFinite(value) && (below ? value < norm : value > norm)
 			return values.map((value, index) => ({
-				overNorm: norm !== null && (below ? value < norm : value > norm),
+				overNorm: past(compared ? compared[index] : value),
 				flagged: flagged && flagged.length === values.length ? flagged[index] : 0,
 				flagText: flagged && flagged[index] > 0 ? this.formatPlain(flagged[index]) : '',
 				flagTitle: flagged && flagged[index] > 0 && typeof flagLabel === 'string' && flagLabel !== ''
@@ -1898,10 +1903,29 @@ export default {
 		 */
 		barNormShare() {
 			const norm = this.barNormValue
-			if (norm === null || this.barNorm.mark === false || this.barValueAtEnd || this.barListMax <= 0) {
+			if (norm === null || this.barNorm.mark === false || this.barNormCompared || this.barValueAtEnd || this.barListMax <= 0) {
 				return null
 			}
 			return Math.min(100, Math.max(0, (norm / this.barListMax) * 100))
+		},
+
+		/**
+		 * With `barNorm.comparePath`, the number each row is judged by, read
+		 * from the endpoint answer (a missing or empty entry is never past the
+		 * norm); null without it.
+		 *
+		 * @return {number[]|null}
+		 * @spec openspec/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-row-can-be-judged-by-a-figure-beside-its-value
+		 */
+		barNormCompared() {
+			const path = this.barNorm && typeof this.barNorm === 'object' ? this.barNorm.comparePath : ''
+			if (typeof path !== 'string' || path === '') {
+				return null
+			}
+			const list = this.epData ? getByPath(this.epData, path) : null
+			return Array.isArray(list)
+				? list.map((entry) => (entry === null || entry === undefined || entry === '' ? NaN : Number(entry)))
+				: []
 		},
 
 		/**
