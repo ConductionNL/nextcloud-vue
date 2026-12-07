@@ -47,6 +47,9 @@
     settings is enabled — so every app shows a Settings gear with at
     least Personal settings. It is only fully suppressed when there are
     no settings items AND `nav.includePersonalSettings: false`.
+    A group (an entry with `children[]`) in the foldout keeps its
+    children and folds like a group in the main list; the foldout opens
+    on a page whose entry, or a child of whose group, it holds.
   - `section: "integrations"` — rendered by this component NOWHERE. Per
     ADR-110 these are the links that LEAVE this app for another one, and
     they belong in the Integrations section at the bottom of the per-user
@@ -518,8 +521,11 @@
 							:href="linkHref(item)"
 							:icon="cssIconClass(item)"
 							:active="isActive(item)"
+							:allowCollapse="visibleChildren(item).length > 0"
+							:open="isItemOpen(item)"
 							:data-cn-route="item.route"
 							:data-testid="`cn-nav-entry-${item.id}`"
+							@update:open="setItemOpen(item, $event)"
 							@click="onItemClick(item, $event)">
 							<template v-if="mdiIconComponent(item) || isRichIcon(item) || isRegistryIcon(item) || isUnresolvedIcon(item)" #icon>
 								<component :is="mdiIconComponent(item)" v-if="mdiIconComponent(item)" :size="20" />
@@ -540,6 +546,39 @@
 									:active="isActive(item)"
 									:type="isAttention(item) ? 'highlighted' : undefined" />
 							</template>
+							<!-- A group in the foldout keeps its children, as in the
+							     main list (one level). -->
+							<NcAppNavigationItem
+								v-for="child in visibleChildren(item)"
+								:key="renderKey(child)"
+								:name="resolveLabel(child)"
+								:to="linkTo(child)"
+								:href="linkHref(child)"
+								:icon="cssIconClass(child)"
+								:active="isActive(child)"
+								:data-testid="`cn-nav-entry-${child.id}`"
+								:data-cn-route="child.route"
+								@click="onItemClick(child, $event)">
+								<template v-if="mdiIconComponent(child) || isRichIcon(child) || isRegistryIcon(child) || isUnresolvedIcon(child)" #icon>
+									<component :is="mdiIconComponent(child)" v-if="mdiIconComponent(child)" :size="20" />
+									<HelpCircleOutline v-else-if="isUnresolvedIcon(child)" :size="20" />
+									<CnMenuItemIcon v-else :icon="child.icon" :size="20" />
+								</template>
+								<template v-if="resolveCount(child)" #counter>
+									<span
+										v-if="isBoard"
+										class="cn-app-nav__count"
+										:class="{ 'cn-app-nav__count--attention': isAttention(child) }"
+										:data-testid="`cn-nav-count-${child.id}`">
+										{{ resolveCount(child) }}
+									</span>
+									<NcCounterBubble
+										v-else
+										:count="resolveCount(child)"
+										:active="isActive(child)"
+										:type="isAttention(child) ? 'highlighted' : undefined" />
+								</template>
+							</NcAppNavigationItem>
 						</NcAppNavigationItem>
 					</template>
 				</ul>
@@ -1311,13 +1350,15 @@ export default {
 		 */
 		/**
 		 * Whether the entry marked current is one of the Settings foldout's
-		 * entries, so the foldout must be open for the reader to see it.
+		 * entries, or a child of one of its groups, so the foldout must be
+		 * open for the reader to see it.
 		 *
 		 * @return {boolean}
 		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-a-group-in-the-settings-foldout-keeps-its-children
 		 */
 		settingsHoldsActive() {
-			return this.settingsItems.some((item) => !this.isCaption(item) && this.isActive(item))
+			return this.settingsItems.some((item) => !this.isCaption(item) && (this.isActive(item) || this.hasActiveChild(item)))
 		},
 
 		showSettingsFoldout() {
