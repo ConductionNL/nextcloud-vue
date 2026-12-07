@@ -16,7 +16,17 @@ A journey MAY declare a step of type `payment` with `provider` (an app id), `sub
 
 ### Requirement: The provider renders the payment step
 
-A provider app SHALL register the renderer of its payment steps with `registerJourneyPaymentRenderer(provider, component)`. CnJourney SHALL mount that renderer for a payment step whose `provider` matches, with `step`, `subject` (the written object), `runId` and `previous` (the step's recorded `{ outcome, requestId }`), and SHALL say so instead when no renderer is registered. (REQ-JPS-002)
+A provider app SHALL register the renderer of its payment steps with `registerJourneyPaymentRenderer(provider, component)`. CnJourney SHALL mount that renderer for a payment step whose `provider` matches, with `step`, `subject` (the written object), `runId` and `previous` (the step's recorded `{ outcome, requestId }`), and SHALL say so instead when no renderer is registered. Registered renderers SHALL be shared by every bundle on the page, and a renderer MAY be a `{ mount(el, props), unmount(el) }` pair, which CnJourney SHALL host in an element it owns with `props` = `{ step, subject, runId, previous, onOutcome }`, treating `onOutcome(report)` as the component's `outcome` event. (REQ-JPS-002)
+
+#### Scenario: A renderer from another app's bundle
+
+- **GIVEN** shillinq's every-page script registers a mount pair for provider `shillinq`
+- **AND** portaliq's bundle mounts a journey with a payment step for `shillinq`
+- **WHEN** the filer reaches the step on a written subject
+- **THEN** CnJourney SHALL call the pair's `mount` with an element it owns and the subject
+- **AND** the outcome passed to `onOutcome` SHALL be recorded and gated as an emitted `outcome`
+
+@e2e exclude Same component test.
 
 #### Scenario: No app for the provider
 
