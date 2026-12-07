@@ -1,0 +1,472 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 Conduction B.V.
+  - SPDX-License-Identifier: EUPL-1.2
+-->
+
+<template>
+	<!-- Board LpChooseWidget: one 1120 px window titled with the page over
+	     "Add widget": the search, the kinds with their counts and, to their
+	     right, the cards in two columns; Cancel and Add widget at the foot. -->
+	<CnDialog
+		v-if="open"
+		class="cn-widget-picker"
+		:name="shownTitle"
+		:kicker="pageName"
+		size="large"
+		width="browse"
+		defaultWidth="browse"
+		data-testid="cn-widget-picker"
+		@closing="$emit('close')">
+		<div class="cn-widget-picker__search">
+			<NcTextField
+				v-model="query"
+				:label="t('nextcloud-vue', 'Search widgets')"
+				:placeholder="t('nextcloud-vue', 'Search for a widget')"
+				:showTrailingButton="query !== ''"
+				trailingButtonIcon="close"
+				data-testid="cn-widget-picker-search"
+				@trailingButtonClick="query = ''" />
+		</div>
+
+		<div class="cn-widget-picker__body">
+			<nav class="cn-widget-picker__kinds" :aria-label="t('nextcloud-vue', 'Kinds of widget')">
+				<button
+					v-for="kind in shownKinds"
+					:key="kind.id"
+					type="button"
+					class="cn-widget-picker__kind"
+					:class="{
+						'cn-widget-picker__kind--chosen': chosenKind === kind.id,
+						'cn-widget-picker__kind--disabled': kind.disabled,
+					}"
+					:aria-pressed="chosenKind === kind.id ? 'true' : 'false'"
+					:aria-disabled="kind.disabled ? 'true' : undefined"
+					:title="kind.disabled ? kind.disabledReason : undefined"
+					:data-testid="`cn-widget-picker-kind-${kind.id}`"
+					@click="chooseKind(kind)">
+					<span class="cn-widget-picker__kind-label">{{ kind.label }}</span>
+					<span class="cn-widget-picker__kind-count" data-testid="cn-widget-picker-count">{{ counts[kind.id] || 0 }}</span>
+				</button>
+			</nav>
+
+			<div class="cn-widget-picker__list">
+				<p
+					v-if="chosenKindEntry && chosenKindEntry.disabled && chosenKindEntry.disabledReason"
+					class="cn-widget-picker__reason"
+					data-testid="cn-widget-picker-kind-reason">
+					{{ chosenKindEntry.disabledReason }}
+				</p>
+				<p
+					v-if="visibleItems.length === 0"
+					class="cn-widget-picker__empty"
+					role="status"
+					data-testid="cn-widget-picker-empty">
+					{{ query.trim() !== '' ? t('nextcloud-vue', 'No widget matches your search.') : t('nextcloud-vue', 'There are no widgets of this kind.') }}
+				</p>
+				<ul v-else
+					class="cn-widget-picker__cards"
+					role="listbox"
+					:aria-label="t('nextcloud-vue', 'Widgets')">
+					<li
+						v-for="item in visibleItems"
+						:key="itemKey(item)"
+						role="option"
+						class="cn-widget-picker__card"
+						:class="{
+							'cn-widget-picker__card--chosen': isChosen(item),
+							'cn-widget-picker__card--disabled': isDisabled(item),
+						}"
+						:aria-selected="isChosen(item) ? 'true' : 'false'"
+						:aria-disabled="isDisabled(item) ? 'true' : undefined"
+						:tabindex="isDisabled(item) ? -1 : 0"
+						:data-testid="`cn-widget-picker-card-${item.type}`"
+						@click="choose(item)"
+						@dblclick="place(item)"
+						@keydown.enter.prevent="place(item)"
+						@keydown.space.prevent="choose(item)">
+						<span class="cn-widget-picker__card-icon" aria-hidden="true">
+							<CnWidgetIcon :name="item.icon || 'Widgets'" :size="24" />
+						</span>
+						<span class="cn-widget-picker__card-text">
+							<span class="cn-widget-picker__card-name">{{ item.name }}</span>
+							<span v-if="item.description" class="cn-widget-picker__card-description">{{ item.description }}</span>
+							<span
+								v-if="isDisabled(item) && item.disabledReason"
+								class="cn-widget-picker__card-reason">{{ item.disabledReason }}</span>
+						</span>
+					</li>
+				</ul>
+			</div>
+		</div>
+
+		<template #actions>
+			<NcButton data-cn-dialog-cancel data-testid="cn-widget-picker-cancel" @click="$emit('close')">
+				{{ t('nextcloud-vue', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="!chosen"
+				data-testid="cn-widget-picker-add"
+				@click="place(chosen)">
+				{{ t('nextcloud-vue', 'Add widget') }}
+			</NcButton>
+		</template>
+	</CnDialog>
+</template>
+
+<script>
+import { translate as t } from '@nextcloud/l10n'
+import { NcButton, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
+import CnWidgetIcon from '../components/CnWidgetGrid/CnWidgetIcon.vue'
+import { DEFAULT_WIDGET_SIZE, listWidgetCatalog } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
+
+/** The kind that lists every card. */
+const ALL = 'all'
+
+/**
+ * CnWidgetPickerModal — the one add-widget window of every Conduction widget
+ * builder (launchpad dashboards, buildiq app pages, portaliq site pages;
+ * hydra change shared-page-editor-kit, board LpChooseWidget).
+ *
+ * The cards come from the widget catalog: every `dashboardWidgetRegistry`
+ * type with a form that the `surface` allows (see `listWidgetCatalog`), plus
+ * the `items` the host hands in, such as Nextcloud Dashboard widgets, saved
+ * blocks or site widgets. Each item is
+ * `{ type, name, description?, icon?, category, defaultSize?, disabled?, disabledReason? }`.
+ * The kinds are All plus each item's `category`, or the host's `kinds`
+ * (`[{ id, label, disabled?, disabledReason? }]`) in that order. A kind the
+ * role may not use is greyed with its reason, never hidden.
+ *
+ * A card is chosen by a click and placed with Add widget; a double click or
+ * Enter places it at once. The window only emits `select` with the item (its
+ * `defaultSize` filled in): where the widget goes is the editor's job.
+ *
+ * ```vue
+ * <CnWidgetPickerModal
+ *   :open="pickerOpen"
+ *   :page-name="dashboard.name"
+ *   :items="ncDashboardItems"
+ *   :kinds="[{ id: 'widgets', label: t('myapp', 'Widgets') }, { id: 'apps', label: t('myapp', 'Other apps') }]"
+ *   @select="addWidget"
+ *   @close="pickerOpen = false" />
+ * ```
+ *
+ * @spec openspec/changes/shared-page-editor-kit (hydra): one add-widget window
+ */
+export default {
+	name: 'CnWidgetPickerModal',
+
+	components: { CnDialog, CnWidgetIcon, NcButton, NcTextField },
+
+	props: {
+		/** Whether the window is open. Opening it clears the search and the choice. */
+		open: { type: Boolean, default: false },
+		/** The page the widget goes on, shown above the title. */
+		pageName: { type: String, default: '' },
+		/** The title; defaults to "Add widget". */
+		title: { type: String, default: '' },
+		/**
+		 * The app's own catalog items, after the registry's.
+		 *
+		 * @type {Array<{type: string, name: string, description: string, icon: string, category: string, defaultSize: {w: number, h: number}, disabled: boolean, disabledReason: string}>}
+		 */
+		items: { type: Array, default: () => [] },
+		/** Include the registry's types for `surface`. Off for a host whose catalog is its own items only. */
+		includeRegistry: { type: Boolean, default: true },
+		/** The surface the page is, as the registry's `surfaces` names it. */
+		surface: { type: String, default: 'app-dashboard' },
+		/** List only the registry types a user may add themselves (`userAddable: true`). */
+		userAddableOnly: { type: Boolean, default: false },
+		/**
+		 * The kinds, named and in order. Unset: each item's `category` in catalog order.
+		 * A kind with `disabled` is greyed with its `disabledReason`; its cards cannot be placed.
+		 *
+		 * @type {Array<{id: string, label: string, disabled: boolean, disabledReason: string}>}
+		 */
+		kinds: { type: Array, default: null },
+		/** The kind chosen when the window opens; defaults to All. */
+		initialKind: { type: String, default: ALL },
+	},
+
+	emits: ['select', 'close'],
+
+	data() {
+		return {
+			query: '',
+			chosenKind: this.initialKind,
+			chosen: null,
+		}
+	},
+
+	computed: {
+		shownTitle() {
+			return this.title || this.t('nextcloud-vue', 'Add widget')
+		},
+
+		catalog() {
+			const registry = this.includeRegistry ? listWidgetCatalog(this.surface, { userAddableOnly: this.userAddableOnly }) : []
+			const own = (Array.isArray(this.items) ? this.items : [])
+				.filter((item) => item && typeof item.type === 'string' && item.type !== '')
+				.map((item) => ({
+					...item,
+					name: String(item.name || item.type),
+					description: String(item.description || ''),
+					icon: String(item.icon || ''),
+					category: String(item.category || 'widgets'),
+				}))
+			// An app item overrides a registry type of the same name and category.
+			const ownKeys = new Set(own.map((item) => `${item.category}:${item.type}`))
+			return [...registry.filter((item) => !ownKeys.has(`${item.category}:${item.type}`)), ...own]
+		},
+
+		kindList() {
+			if (Array.isArray(this.kinds) && this.kinds.length > 0) {
+				return this.kinds.map((kind) => ({
+					id: String(kind.id),
+					label: String(kind.label || kind.id),
+					disabled: kind.disabled === true,
+					disabledReason: String(kind.disabledReason || ''),
+				}))
+			}
+			const seen = []
+			for (const item of this.catalog) {
+				if (!seen.includes(item.category)) {
+					seen.push(item.category)
+				}
+			}
+			return seen.map((id) => ({ id, label: this.kindLabel(id), disabled: false, disabledReason: '' }))
+		},
+
+		shownKinds() {
+			return [{ id: ALL, label: this.t('nextcloud-vue', 'All'), disabled: false, disabledReason: '' }, ...this.kindList]
+		},
+
+		chosenKindEntry() {
+			return this.shownKinds.find((kind) => kind.id === this.chosenKind) || null
+		},
+
+		disabledKinds() {
+			return new Set(this.kindList.filter((kind) => kind.disabled).map((kind) => kind.id))
+		},
+
+		matching() {
+			const needle = this.query.trim().toLowerCase()
+			if (needle === '') {
+				return this.catalog
+			}
+			return this.catalog.filter((item) => `${item.name} ${item.description}`.toLowerCase().includes(needle))
+		},
+
+		counts() {
+			const counts = { [ALL]: this.matching.length }
+			for (const item of this.matching) {
+				counts[item.category] = (counts[item.category] || 0) + 1
+			}
+			return counts
+		},
+
+		visibleItems() {
+			if (this.chosenKind === ALL) {
+				return this.matching
+			}
+			return this.matching.filter((item) => item.category === this.chosenKind)
+		},
+	},
+
+	watch: {
+		open(now) {
+			if (now) {
+				this.query = ''
+				this.chosen = null
+				this.chosenKind = this.initialKind
+			}
+		},
+
+		visibleItems(items) {
+			if (this.chosen && !items.includes(this.chosen)) {
+				this.chosen = null
+			}
+		},
+	},
+
+	methods: {
+		t,
+		kindLabel(id) {
+			const labels = {
+				widgets: this.t('nextcloud-vue', 'Widgets'),
+				tiles: this.t('nextcloud-vue', 'Tiles and links'),
+				apps: this.t('nextcloud-vue', 'Other apps'),
+				blocks: this.t('nextcloud-vue', 'Blocks'),
+				site: this.t('nextcloud-vue', 'Site'),
+			}
+			return labels[id] || id
+		},
+
+		itemKey(item) {
+			return `${item.category}:${item.type}`
+		},
+
+		isDisabled(item) {
+			return item.disabled === true || this.disabledKinds.has(item.category)
+		},
+
+		isChosen(item) {
+			return this.chosen === item
+		},
+
+		chooseKind(kind) {
+			this.chosenKind = kind.id
+		},
+
+		choose(item) {
+			if (this.isDisabled(item)) {
+				return
+			}
+			this.chosen = item
+		},
+
+		place(item) {
+			if (!item || this.isDisabled(item)) {
+				return
+			}
+			const size = item.defaultSize || {}
+			/**
+			 * @event select The user placed a card: the catalog item, with `defaultSize` filled in.
+			 * @type {{type: string, name: string, category: string, defaultSize: {w: number, h: number}}}
+			 */
+			this.$emit('select', {
+				...item,
+				defaultSize: {
+					w: Number(size.w) > 0 ? Number(size.w) : DEFAULT_WIDGET_SIZE.w,
+					h: Number(size.h) > 0 ? Number(size.h) : DEFAULT_WIDGET_SIZE.h,
+				},
+			})
+		},
+	},
+}
+</script>
+
+<style scoped>
+.cn-widget-picker__search {
+	margin-bottom: 12px;
+}
+
+.cn-widget-picker__body {
+	display: grid;
+	grid-template-columns: 200px 1fr;
+	gap: 16px;
+	min-height: 360px;
+}
+
+.cn-widget-picker__kinds {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.cn-widget-picker__kind {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 8px 12px;
+	border: 0;
+	border-radius: var(--border-radius-element, 8px);
+	background: transparent;
+	color: var(--color-main-text);
+	text-align: start;
+	cursor: pointer;
+}
+
+.cn-widget-picker__kind:hover,
+.cn-widget-picker__kind:focus-visible {
+	background: var(--color-background-hover);
+}
+
+.cn-widget-picker__kind--chosen {
+	background: var(--color-primary-element-light);
+	font-weight: bold;
+}
+
+.cn-widget-picker__kind--disabled {
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-widget-picker__kind-count {
+	color: var(--color-text-maxcontrast);
+	font-variant-numeric: tabular-nums;
+}
+
+.cn-widget-picker__cards {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cn-widget-picker__card {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	padding: 12px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large, 12px);
+	background: var(--color-main-background);
+	cursor: pointer;
+}
+
+.cn-widget-picker__card:hover,
+.cn-widget-picker__card:focus-visible {
+	border-color: var(--color-primary-element);
+}
+
+.cn-widget-picker__card--chosen {
+	border-color: var(--color-primary-element);
+	box-shadow: 0 0 0 1px var(--color-primary-element);
+}
+
+.cn-widget-picker__card--disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.cn-widget-picker__card-icon {
+	display: inline-flex;
+	color: var(--color-primary-element);
+}
+
+.cn-widget-picker__card-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.cn-widget-picker__card-name {
+	font-weight: bold;
+}
+
+.cn-widget-picker__card-description,
+.cn-widget-picker__card-reason,
+.cn-widget-picker__reason,
+.cn-widget-picker__empty {
+	color: var(--color-text-maxcontrast);
+}
+
+@media (max-width: 720px) {
+	.cn-widget-picker__body {
+		grid-template-columns: 1fr;
+	}
+
+	.cn-widget-picker__kinds {
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.cn-widget-picker__cards {
+		grid-template-columns: 1fr;
+	}
+}
+</style>

@@ -1,0 +1,64 @@
+# CnWidgetPickerModal
+
+The one add-widget window of every Conduction widget builder: launchpad dashboards, buildiq app pages and portaliq
+site pages open it the same way (hydra change `shared-page-editor-kit`, board LpChooseWidget). A 1120 px window with
+the page's name over "Add widget", a search field, the kinds with their counts and the cards of the chosen kind in
+two columns; Cancel and Add widget at the foot.
+
+The cards come from the widget catalog: every [`dashboardWidgetRegistry`](../utilities/dashboard-widget-registry.md)
+type with a form that the `surface` allows (see [`listWidgetCatalog`](../utilities/list-widget-catalog.md)), plus the
+`items` the app hands in. The window only emits `select`; where the widget goes is the editor's job.
+
+## Import
+
+```js
+import { CnWidgetPickerModal } from '@conduction/nextcloud-vue'
+```
+
+## Usage
+
+```vue
+<CnWidgetPickerModal
+  :open="pickerOpen"
+  :page-name="dashboard.name"
+  :items="ncDashboardItems"
+  :kinds="[
+    { id: 'widgets', label: t('myapp', 'Widgets') },
+    { id: 'apps', label: t('myapp', 'Other apps') },
+    { id: 'admin', label: t('myapp', 'Admin widgets'), disabled: true, disabledReason: t('myapp', 'Your role cannot add these.') },
+  ]"
+  @select="addWidget"
+  @close="pickerOpen = false" />
+```
+
+A catalog item:
+
+```js
+{ type: 'nl-hero', name: 'Hero', description: 'A large heading with a picture.', icon: 'ImageArea', category: 'site', defaultSize: { w: 12, h: 4 } }
+```
+
+An item may carry `disabled: true` and a `disabledReason`; a kind may too. Greyed cards and kinds stay visible with
+their reason, and cannot be placed.
+
+A card is chosen with a click (or Space) and placed with Add widget; a double click or Enter places it at once.
+
+## Props
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `open` | `boolean` | `false` | Whether the window is open. Opening clears the search and the choice. |
+| `pageName` | `string` | `''` | The page the widget goes on, shown above the title. |
+| `title` | `string` | `'Add widget'` | The window title. |
+| `items` | `Array` | `[]` | The app's own catalog items, after the registry's. An item with the same `type` and `category` as a registry type replaces it. |
+| `includeRegistry` | `boolean` | `true` | Include the registry types for `surface`. |
+| `surface` | `string` | `'app-dashboard'` | The page's surface, as registry `surfaces` names it. |
+| `userAddableOnly` | `boolean` | `false` | List only registry types with `userAddable: true`. |
+| `kinds` | `Array` | `null` | The kinds `[{ id, label, disabled?, disabledReason? }]`, in order. Unset: each item's `category`, in catalog order. |
+| `initialKind` | `string` | `'all'` | The kind chosen on open. |
+
+## Events
+
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `select` | catalog item with `defaultSize` filled in | The user placed a card. |
+| `close` | none | Cancel, Escape or the close button. |

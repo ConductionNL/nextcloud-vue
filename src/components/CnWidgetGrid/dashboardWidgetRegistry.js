@@ -46,6 +46,9 @@ import { isValidWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.j
  * @property {boolean} [public] Whether a PUBLIC host (an anonymous visitor at a public origin, such as the portal) may mount this widget. Default `false`, and `registerDashboardWidget()` records it: a widget author opts in deliberately. A non-boolean value is refused.
  * @property {string|{shape: string, count?: number}} [placeholder] The shape the widget waits in while its content loads: `rows`, `lines`, `block`, `tiles`, `counter` or `heading`, or `{ shape, count }` with `count` 1 to 24 (widget-placeholder-shape, design D1/D2). Covers every widget of the type unless a manifest widget declares its own. `registerDashboardWidget()` refuses an invalid value.
  * @property {string[]} [translatable] The content paths that hold a text a reader sees (`title`, `cta.label`, `links[].label`): each holds a plain string or a language map `{ nl, en }`. `customTitle` is translatable on every type with chrome without being listed.
+ * @property {string} [category] The kind the add-widget window files the type under (shared-page-editor-kit). Default `widgets`.
+ * @property {string} [description] One plain sentence the add-widget window shows on the type's card.
+ * @property {{w: number, h: number}} [defaultSize] The grid size a new placement of this type takes. Default `{ w: 4, h: 3 }`.
  * @property {{graphql?: string[]}} [requires] Soft runtime-source hint for cross-app widgets — names the sibling-app schemas the widget reads. NEVER a `manifest.dependencies` entry.
  */
 
@@ -241,4 +244,38 @@ export function getDefaultContent(type) {
 		return {}
 	}
 	return { ...entry.defaultContent }
+}
+
+/** The size a new placement takes when its type declares none. */
+export const DEFAULT_WIDGET_SIZE = Object.freeze({ w: 4, h: 3 })
+
+/**
+ * The widget catalog for the add-widget window (`CnWidgetPickerModal`): one
+ * card descriptor per registered type the surface allows, in registration
+ * order. An app concatenates its own items (Nextcloud Dashboard widgets, saved
+ * blocks, site widgets) in the same shape.
+ *
+ * @param {string} [surface] The surface key, as {@link listWidgetTypes} uses it.
+ * @param {{userAddableOnly?: boolean}} [options] `userAddableOnly` lists only the types a user may add themselves.
+ * @return {Array<{type: string, name: string, description: string, icon: string, category: string, defaultSize: {w: number, h: number}, source: string}>} The catalog items.
+ * @spec openspec/changes/shared-page-editor-kit (hydra): the window is fed by the widget catalog
+ */
+export function listWidgetCatalog(surface = 'app-dashboard', options = {}) {
+	const types = options.userAddableOnly ? listUserAddableWidgetTypes(surface) : listWidgetTypes(surface)
+	return types.map((type) => {
+		const entry = dashboardWidgetRegistry[type]
+		const size = entry.defaultSize || {}
+		return {
+			type,
+			name: String(entry.displayName || type),
+			description: String(entry.description || ''),
+			icon: String(entry.icon || ''),
+			category: String(entry.category || 'widgets'),
+			defaultSize: {
+				w: Number(size.w) > 0 ? Number(size.w) : DEFAULT_WIDGET_SIZE.w,
+				h: Number(size.h) > 0 ? Number(size.h) : DEFAULT_WIDGET_SIZE.h,
+			},
+			source: 'registry',
+		}
+	})
 }

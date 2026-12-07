@@ -4017,7 +4017,28 @@
     "This step is complete once the payment is authorized.": "Deze stap is klaar zodra de betaling is goedgekeurd.",
     "Continue without paying now": "Verder zonder nu te betalen",
     "This payment cannot be taken here: no app for {provider} is available.": "Deze betaling kan hier niet worden gedaan: er is geen app voor {provider} beschikbaar.",
-    "This payment waits until the application it is for has been saved.": "Deze betaling wacht tot de aanvraag waarvoor ze is, is opgeslagen."
+    "This payment waits until the application it is for has been saved.": "Deze betaling wacht tot de aanvraag waarvoor ze is, is opgeslagen.",
+    "Search widgets": "Widgets zoeken",
+    "Search for a widget": "Zoek een widget",
+    "Kinds of widget": "Soorten widget",
+    "No widget matches your search.": "Geen widget past bij je zoekopdracht.",
+    "There are no widgets of this kind.": "Er zijn geen widgets van deze soort.",
+    "Widgets": "Widgets",
+    "Add widget": "Widget toevoegen",
+    "Tiles and links": "Tegels en links",
+    "Other apps": "Andere apps",
+    "Site": "Site",
+    "Remove tile?": "Tegel verwijderen?",
+    "Remove container?": "Container verwijderen?",
+    "Remove widget?": "Widget verwijderen?",
+    "This widget": "Deze widget",
+    "{name} leaves {page}. The app itself stays reachable from the app menu.": "{name} verdwijnt van {page}. De app zelf blijft bereikbaar via het appmenu.",
+    "{name} leaves this page. The app itself stays reachable from the app menu.": "{name} verdwijnt van deze pagina. De app zelf blijft bereikbaar via het appmenu.",
+    "{name} leaves {page}, with its own settings.": "{name} verdwijnt van {page}, met haar eigen instellingen.",
+    "{name} leaves this page, with its own settings.": "{name} verdwijnt van deze pagina, met haar eigen instellingen.",
+    "This is saved at once.": "Dit wordt meteen opgeslagen.",
+    "This is a change in your draft. Until you save, Cancel in the edit bar brings it back; after that, use {where}.": "Dit is een wijziging in je concept. Tot je opslaat, brengt Annuleren in de bewerkbalk haar terug; daarna via {where}.",
+    "This is a change in your draft. Until you save, Cancel in the edit bar brings it back.": "Dit is een wijziging in je concept. Tot je opslaat, brengt Annuleren in de bewerkbalk haar terug."
   },
   "plurals": {
     "{count} page found": [
@@ -4403,6 +4424,10 @@
     "{count} package · {installed} installed": [
       "{count} pakket · {installed} geïnstalleerd",
       "{count} pakketten · {installed} geïnstalleerd"
+    ],
+    "{name} holds {count} widget. It goes with it.": [
+      "{name} bevat {count} widget. Die gaat mee.",
+      "{name} bevat {count} widgets. Die gaan mee."
     ]
   }
 }

@@ -503,6 +503,10 @@ export { default as CnAiHistoryDialog } from './dialogs/CnAiHistoryDialog.vue'
 
 // Generic dialogs (NcDialog-based, one file per dialog — modal-isolation rule)
 export { default as CnConfirmDialog } from './dialogs/CnConfirmDialog.vue'
+// Shared page-editor kit (hydra shared-page-editor-kit): one add-widget window and one remove question for every widget builder
+export { default as CnWidgetPickerModal } from './dialogs/CnWidgetPickerModal.vue'
+export { default as CnRemoveWidgetDialog } from './dialogs/CnRemoveWidgetDialog.vue'
+export { fromCnPage, migrateCnPages, toCnPage } from './utils/cnPage.js'
 export { default as CnQuickEditDialog } from './dialogs/CnQuickEditDialog.vue'
 export { default as CnNoteHistoryDialog } from './dialogs/CnNoteHistoryDialog.vue'
 export { default as CnTransitionInputDialog } from './dialogs/CnTransitionInputDialog.vue'
@@ -778,7 +782,7 @@ export { diffManifest } from './utils/diffManifest.js'
 export { createManifestEditHistory } from './utils/manifestEditHistory.js'
 export { resolveSlotColumns } from './utils/resolveSlotColumns.js'
 // Dashboard widget library (cn-widget-library) — registry helpers + form composable.
-export { dashboardWidgetRegistry, getDefaultContent, getWidgetTypeEntry, listUserAddableWidgetTypes, listWidgetTypes, registerDashboardWidget, userWidgetPresets } from './components/CnWidgetGrid/dashboardWidgetRegistry.js'
+export { dashboardWidgetRegistry, getDefaultContent, getWidgetTypeEntry, listUserAddableWidgetTypes, listWidgetCatalog, listWidgetTypes, registerDashboardWidget, userWidgetPresets } from './components/CnWidgetGrid/dashboardWidgetRegistry.js'
 export { registerBuiltinDashboardWidgets } from './components/CnWidgetGrid/registerDashboardWidgets.js'
 export { useWidgetForm } from './composables/useWidgetForm.js'
 
