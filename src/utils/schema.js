@@ -1365,6 +1365,14 @@ export function filtersFromSchema(schema, options = {}) {
 				filter.optionsSource = prop.optionsSource
 			}
 
+			// A facet over a user or a group answers ids ('pieter'); the
+			// sidebar names them through the display-name caches.
+			if (isUserProp(prop)) {
+				filter.valueKind = 'user'
+			} else if (isGroupProp(prop)) {
+				filter.valueKind = 'group'
+			}
+
 			// A single-valued filter is one the server answers with ONE
 			// argument (`priority`, `objectUuid`). Declared rather than
 			// inferred: `multiselect` and `select` differ in nothing a widget

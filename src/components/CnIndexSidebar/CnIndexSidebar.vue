@@ -433,7 +433,8 @@ import CnSavedViewsPanel from '../CnSavedViewsPanel/CnSavedViewsPanel.vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { METADATA_COLUMNS } from '../../constants/metadata.js'
-import { facetOptions, MISSING_VALUE } from '../../utils/facets.js'
+import { facetOptions, MERGED_SEPARATOR, MISSING_VALUE } from '../../utils/facets.js'
+import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { labelLang } from '../../utils/manifestTranslate.js'
 import { columnsFromSchema, filtersFromSchema } from '../../utils/schema.js'
 /**
@@ -451,6 +452,7 @@ import { columnsFromSchema, filtersFromSchema } from '../../utils/schema.js'
  */
 import { labelSidePanelClose } from '../../utils/sidePanelCloseLabel.js'
 import { reverseSortKeys, sameSortKeys } from '../../utils/sortOrder.js'
+import { userDisplayName } from '../../utils/userDisplayName.js'
 import { CnDateRangePicker, DEFAULT_DATE_RANGE_PRESETS } from '../CnDateRangePicker/index.js'
 import { CnIcon } from '../CnIcon/index.js'
 /** The most values a filter shows as checkbox rows in the board look; a longer field keeps its picker. */
@@ -1555,11 +1557,22 @@ export default {
 			}
 			let rows
 			if (facet && Array.isArray(facet.values) && facet.values.length > 0) {
-				rows = facet.values.map((bucket) => ({
-					id: bucket.value,
-					label: String(bucket.label !== undefined && bucket.label !== null ? bucket.label : bucket.value),
-					count: typeof bucket.count === 'number' ? bucket.count : null,
-				}))
+				// Buckets that carry the same label are one row, as in the picker
+				// (facetOptions): the statuses of several case types that share a
+				// name ("Ontvangen") read once, counts added, values together.
+				rows = []
+				for (const bucket of facet.values) {
+					const labelled = bucket.label !== undefined && bucket.label !== null && !filter.valueKind
+					const label = this.facetValueLabel(filter, bucket)
+					const same = labelled ? rows.find((row) => row.labelled && row.label === label) : undefined
+					if (same) {
+						same.id = `${same.id}${MERGED_SEPARATOR}${bucket.value}`
+						same.count = typeof bucket.count === 'number' ? (same.count ?? 0) + bucket.count : same.count
+					} else {
+						rows.push({ id: bucket.value, label, count: typeof bucket.count === 'number' ? bucket.count : null, labelled })
+					}
+				}
+				rows = rows.map(({ labelled, ...row }) => row)
 				if (typeof facet.missing === 'number' && facet.missing > 0) {
 					rows.push({ id: MISSING_VALUE, label: t('nextcloud-vue', 'No value'), count: facet.missing })
 				}
@@ -1567,6 +1580,39 @@ export default {
 				rows = (filter.options || []).map((option) => ({ id: option.id, label: String(option.label), count: null }))
 			}
 			return rows.length > 0 && rows.length <= CHECKLIST_MAX ? rows : null
+		},
+
+		/**
+		 * One facet value as a reader reads it: the bucket's own label, else a
+		 * user's or a group's display name for a field that holds one (the
+		 * facet answers 'pieter', the board reads 'Pieter Jansen'), else the
+		 * value. A name still loading shows the value until it arrives.
+		 *
+		 * @spec openspec/specs/index-sidebar/spec.md#requirement-the-board-look-draws-a-short-filter-as-a-checkbox-list-with-counts
+		 * @param {object} filter The filter definition.
+		 * @param {object} bucket The facet bucket, `{ value, label? }`.
+		 * @return {string} The label.
+		 */
+		facetValueLabel(filter, bucket) {
+			// A label that only repeats a user's or group's id is no name.
+			const named = bucket.label !== undefined && bucket.label !== null
+				&& !(filter.valueKind && String(bucket.label) === String(bucket.value))
+			if (named) {
+				return String(bucket.label)
+			}
+			const value = String(bucket.value)
+			if (filter.valueKind === 'user') {
+				return userDisplayName(value) || value
+			}
+			if (filter.valueKind === 'group') {
+				const name = groupDisplayName(value)
+				if (name === null) {
+					loadGroupDisplayName(value)
+					return value
+				}
+				return name || value
+			}
+			return value
 		},
 
 		/**
