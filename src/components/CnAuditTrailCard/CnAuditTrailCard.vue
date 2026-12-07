@@ -317,7 +317,12 @@ export default {
 		},
 
 		displayedEntries() {
-			const entries = this.oldestFirst ? [...this.shownEntries].sort((a, b) => entryTime(a) - entryTime(b)) : this.shownEntries
+			// `newest` named outright sorts newest first: a `source` trail (a flow
+			// task's) arrives oldest first, and DqTask draws it the other way. Left
+			// empty, an object's trail keeps the server's own newest-first order.
+			const entries = this.oldestFirst
+				? [...this.shownEntries].sort((a, b) => entryTime(a) - entryTime(b))
+				: (this.order === 'newest' ? [...this.shownEntries].sort((a, b) => entryTime(b) - entryTime(a)) : this.shownEntries)
 			return entries.slice(0, this.maxDisplay)
 		},
 
