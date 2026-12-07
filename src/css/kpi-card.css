@@ -776,3 +776,16 @@ a.cn-kpi-card--board * {
 		transition: none;
 	}
 }
+
+/* A tile that shows its `emptyText` ("Matomo niet gekoppeld") carries a
+   message, not a figure: caption size and colour, wrapping, in every layout.
+   Without this the stacked board tile drew it at 28px and clipped it. */
+.cn-kpi-card .cn-kpi-card__value.cn-stat-widget__value--empty {
+	font-size: var(--default-font-size, 15px);
+	font-weight: normal;
+	line-height: 1.4;
+	letter-spacing: normal;
+	color: var(--color-text-maxcontrast);
+	white-space: normal;
+	overflow-wrap: normal;
+}
