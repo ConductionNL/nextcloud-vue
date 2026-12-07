@@ -719,7 +719,14 @@ export default {
 		 * Keys: `objects`, `files`, and the leaf groups (mails, events, contacts,
 		 * notes, tasks, deck, talk, forms, maps, polls, …).
 		 *
-		 * @type {string[]}
+		 * An entry may also be `{ key, label, icon? }`, where `key` names a
+		 * relation property of this record (`skills`, `effects`): the Objects
+		 * group then splits into one group per such entry, in the declared
+		 * order, holding the records that property points at, under `label`
+		 * (through the host translate). Records no entry names are left out.
+		 *
+		 * @type {Array<string|{key: string, label?: string, icon?: string}>}
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-the-property-that-holds-them
 		 */
 		includeGroups: {
 			type: Array,
@@ -1150,11 +1157,52 @@ export default {
 		 * subject to `includeGroups` — see the prop's docblock.
 		 */
 		visibleGroups() {
-			const allow = Array.isArray(this.includeGroups) ? this.includeGroups : []
+			const allow = this.allowedGroupKeys
 			const own = this.groups.filter((group) => (group.total > 0 || group.items.length > 0)
 				&& (allow.length === 0 || allow.includes(group.key)))
-			const split = this.groupByRelation ? own.flatMap((group) => (group.key === 'objects' ? this.splitByRelation(group) : [group])) : own
+			const split = own.flatMap((group) => {
+				if (group.key !== 'objects') {
+					return [group]
+				}
+				if (this.propertyGroups.length > 0) {
+					return this.splitByProperty(group)
+				}
+				return this.groupByRelation ? this.splitByRelation(group) : [group]
+			})
 			return [...split, ...this.extraGroups]
+		},
+
+		/**
+		 * The `includeGroups` entries that name a relation property
+		 * (`{ key, label, icon? }`), in their declared order.
+		 *
+		 * @return {Array<{key: string, label: string, icon: string}>}
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-the-property-that-holds-them
+		 */
+		propertyGroups() {
+			const entries = Array.isArray(this.includeGroups) ? this.includeGroups : []
+			return entries
+				.filter((entry) => entry && typeof entry === 'object' && typeof entry.key === 'string' && entry.key !== '')
+				.map((entry) => ({
+					key: entry.key,
+					label: typeof entry.label === 'string' && entry.label !== '' ? entry.label : entry.key,
+					icon: typeof entry.icon === 'string' ? entry.icon : '',
+				}))
+		},
+
+		/**
+		 * The group keys `includeGroups` allows: its plain keys, plus `objects`
+		 * when a property entry needs the Objects rows.
+		 *
+		 * @return {string[]}
+		 */
+		allowedGroupKeys() {
+			const entries = Array.isArray(this.includeGroups) ? this.includeGroups : []
+			const keys = entries.filter((entry) => typeof entry === 'string')
+			if (this.propertyGroups.length > 0 && !keys.includes('objects')) {
+				keys.push('objects')
+			}
+			return keys
 		},
 
 		/**
@@ -1308,7 +1356,7 @@ export default {
 		/** Single configured relation group key, or '' when unscoped/multi. */
 		singleSourceKey() {
 			const allow = Array.isArray(this.includeGroups) ? this.includeGroups : []
-			return allow.length === 1 ? allow[0] : ''
+			return allow.length === 1 && typeof allow[0] === 'string' ? allow[0] : ''
 		},
 
 		/**
@@ -1351,7 +1399,7 @@ export default {
 				...(this.showFiles ? [{ key: 'files', label: this.filesLabel, icon: 'Paperclip' }] : []),
 				...LEAF_GROUPS.map((def) => ({ key: def.key, label: this.leafLabel(def.key), icon: def.icon })),
 			]
-			const allow = Array.isArray(this.includeGroups) ? this.includeGroups : []
+			const allow = (Array.isArray(this.includeGroups) ? this.includeGroups : []).filter((entry) => typeof entry === 'string')
 			if (allow.length === 0) {
 				// Unscoped widgets keep the footer focused on the two built-in
 				// flows instead of listing every conceivable leaf group.
@@ -1582,6 +1630,35 @@ export default {
 			 * @type {object}
 			 */
 			this.$emit('select-file', raw)
+		},
+
+		/**
+		 * The Objects group split by the property that holds each record: one
+		 * group per `includeGroups` property entry, in its declared order,
+		 * holding the outgoing rows whose `relation.property` is that key.
+		 * Rows no entry names, and incoming rows, are left out; empty groups too.
+		 *
+		 * @param {object} group The Objects group.
+		 * @return {Array<object>} The groups.
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-the-property-that-holds-them
+		 */
+		splitByProperty(group) {
+			const byKey = new Map(this.propertyGroups.map((entry) => [entry.key, { ...group, key: `property:${entry.key}`, label: this.cnTranslate(entry.label), icon: entry.icon || group.icon, items: [], total: 0 }]))
+			for (const item of group.items) {
+				const relation = (item.raw && item.raw.relation) || {}
+				if (relation.direction === 'incoming') {
+					continue
+				}
+				const property = typeof relation.property === 'string' && relation.property !== ''
+					? relation.property
+					: String(relation.path || '').split('.')[0]
+				const target = byKey.get(property)
+				if (target) {
+					target.items.push(item)
+					target.total = target.items.length
+				}
+			}
+			return [...byKey.values()].filter((entry) => entry.items.length > 0)
 		},
 
 		/**
