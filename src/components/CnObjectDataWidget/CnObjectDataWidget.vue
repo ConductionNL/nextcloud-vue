@@ -810,7 +810,8 @@ export default {
 		 * - `widget` (string) — Override the widget type for editing
 		 * - `formatter` (string) — Display the value through the formatter
 		 *   registered under this id on CnAppRoot (`cnFormatters`), called as
-		 *   `(value, object, property)` like a table cell's formatter. An id
+		 *   `(value, object, property)` like a table cell's formatter, with the
+		 *   override's `formatterOptions` as a fourth argument when set. An id
 		 *   nobody registered, or a formatter that throws, keeps the default
 		 *   rendering. Editing still writes the stored value.
 		 *
@@ -1192,8 +1193,14 @@ export default {
 					? this.dirtyFields[field.key]
 					: this.fieldValues[field.key]
 				const prop = (this.schema.properties && this.schema.properties[field.key]) || {}
+				// `formatterOptions` go along as the fourth argument, as a table
+				// cell passes them: `relativeDate` with `{ time: true }` reads
+				// "today, 13:00", not "today".
+				const options = (this.resolvedOverrides[field.key] || {}).formatterOptions
 				try {
-					const formatted = fn(raw, this.objectData || {}, prop)
+					const formatted = options && typeof options === 'object'
+						? fn(raw, this.objectData || {}, prop, options)
+						: fn(raw, this.objectData || {}, prop)
 					values[field.key] = (formatted === null || formatted === undefined || formatted === '') ? '—' : String(formatted)
 				} catch (e) {
 					// eslint-disable-next-line no-console
