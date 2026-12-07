@@ -133,6 +133,13 @@ function inboxParams(config = {}) {
  *
  * @spec openspec/specs/cn-tasks-entity-source/spec.md
  */
+/**
+ * The number of the newest inbox load; an answer to an older one is dropped.
+ *
+ * @type {number}
+ */
+let loadSeq = 0
+
 export const useTaskInboxStore = defineStore('cnTaskInbox', {
 	state: () => ({
 		/** @type {Array<object>} The inbox rows as the endpoint returned them. */
@@ -397,13 +404,24 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 				params[key] = (key === 'overdue' || key === 'isTerminal' || key === 'openFirst') ? String(value) : value
 			}
 
+			// Only the newest load may write the rows. A filter change fires a
+			// load while the previous one is still out, and the two answers
+			// arrive in any order: without this, an older answer landing last
+			// shows the previous filter's rows under the new filter's chip.
+			const seq = ++loadSeq
 			this.loading = true
 			this.error = null
 			try {
 				const response = await axios.get(generateUrl(FLOW_TASKS_URL), { params })
+				if (seq !== loadSeq) {
+					return
+				}
 				this.tasks = response.data?.results || []
 				this.total = Number(response.data?.total ?? this.tasks.length) || 0
 			} catch (error) {
+				if (seq !== loadSeq) {
+					return
+				}
 				// Surfaced, not swallowed: an empty inbox with no trace of why is
 				// indistinguishable from a healthy quiet one.
 				this.error = error?.message || String(error)
@@ -412,7 +430,9 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 				// eslint-disable-next-line no-console
 				console.error('[useTaskInboxStore] Loading the task inbox failed', error)
 			} finally {
-				this.loading = false
+				if (seq === loadSeq) {
+					this.loading = false
+				}
 			}
 		},
 	},
