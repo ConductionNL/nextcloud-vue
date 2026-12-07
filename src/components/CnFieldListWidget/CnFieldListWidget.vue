@@ -1737,6 +1737,13 @@ export default {
 	min-width: 0;
 }
 
+/* A row's buttons keep their label whole: the name and its meta beside them
+   shrink first (DqCaseType Varianten: 'Verwijderen' was cut to 'Verwij...'
+   on a row with a long description). */
+.cn-field-list-widget__line > .button-vue {
+	flex: 0 0 auto;
+}
+
 .cn-field-list-widget__avatar {
 	flex: 0 0 auto;
 	display: inline-flex;
