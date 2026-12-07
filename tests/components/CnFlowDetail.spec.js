@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  */
 
+import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import CnFlowDetail from '../../src/components/CnFlowDetail/CnFlowDetail.vue'
@@ -27,6 +28,11 @@ jest.mock('@nextcloud/router', () => ({ generateUrl: (u) => u }))
  */
 async function mountDetail(state = {}) {
 	setActivePinia(createPinia())
+	// The store reads the catalogues beside the flow list on mount; a seeded
+	// catalogue is what that read answers, so the answer cannot empty it.
+	axios.get.mockImplementation((url) => Promise.resolve({
+		data: { results: (url.includes('/node-catalog') && state.nodeCatalog) ? state.nodeCatalog : [] },
+	}))
 
 	const wrapper = mount(CnFlowDetail, {
 		global: {

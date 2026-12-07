@@ -122,6 +122,21 @@ describe('the flows source reads its run figures from the summary', () => {
 		expect(mockGet.mock.calls.filter(([url]) => url.includes('/api/flow-runs/summary'))).toHaveLength(1)
 	})
 
+	it('🔴 reads the trigger catalogue beside the list, not after it, and no step palette', async () => {
+		let answerList
+		mockGet.mockImplementation((url) => (url.endsWith('/api/flows')
+			? new Promise((resolve) => { answerList = () => resolve({ data: { results: FLOWS, runSummary: SUMMARY } }) })
+			: answer(url)))
+		const loading = indexSources.flows().load({ app: 'pipelinq' })
+		await Promise.resolve()
+
+		const urls = mockGet.mock.calls.map(([url]) => url)
+		expect(urls.some((url) => url.includes('/api/flow/event-catalog'))).toBe(true)
+		answerList()
+		await loading
+		expect(mockGet.mock.calls.some(([url]) => url.includes('/api/flow/node-catalog'))).toBe(false)
+	})
+
 	it('reads a last run that reached its End step as succeeded and healthy', async () => {
 		const source = indexSources.flows()
 		await source.load({ app: 'pipelinq' })

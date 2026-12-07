@@ -817,9 +817,11 @@ export const useFlowStore = defineStore('cnFlow', {
 		 *   list to carry each flow's last run and runs since then (OpenRegister
 		 *   answers `runSummary` with the list); `runSummaryCarriedSince` says
 		 *   whether it did, so the caller can skip `loadRunSummary()`.
+		 * @param {boolean} options.nodeCatalog Read the step palette too (default);
+		 *   a list page that draws no palette passes false.
 		 * @return {Promise<void>}
 		 */
-		async load({ app = null, id = null, runSummarySince = null } = {}) {
+		async load({ app = null, id = null, runSummarySince = null, nodeCatalog = true } = {}) {
 			// A BLANK flow is initialised BEFORE the network, and this ordering
 			// is the fix for #607 rather than a tidy-up.
 			//
@@ -852,6 +854,17 @@ export const useFlowStore = defineStore('cnFlow', {
 				this.open('new', app)
 			}
 
+			// Both catalogues are kept OFF the critical path: the canvas is
+			// usable while they resolve, and a failure costs the palette and the
+			// trigger list rather than the editor. They are read BESIDE the list
+			// rather than after it: neither depends on it, and started after it
+			// they were the last requests of every flow list page. A list page
+			// that draws no palette passes `nodeCatalog: false`.
+			if (nodeCatalog !== false) {
+				this.loadNodeCatalog()
+			}
+			this.loadEventCatalog()
+
 			this.loading = true
 			this.error = null
 			try {
@@ -879,12 +892,6 @@ export const useFlowStore = defineStore('cnFlow', {
 			} finally {
 				this.loading = false
 			}
-
-			// Both catalogues are kept OFF the critical path: the canvas is
-			// usable while they resolve, and a failure costs the palette and the
-			// trigger list rather than the editor.
-			this.loadNodeCatalog()
-			this.loadEventCatalog()
 
 			// A blank flow was already opened above, before the network. Opening
 			// it again here is what used to wipe a step the user had placed in

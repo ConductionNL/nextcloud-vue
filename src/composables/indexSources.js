@@ -190,7 +190,7 @@ function flowsSource(config = {}) {
 			// chained ones); an OpenRegister without that answers the plain
 			// list and the summary is read as before.
 			const since = startOfWeek()
-			await store.load({ app: config?.app, runSummarySince: since })
+			await store.load({ app: config?.app, runSummarySince: since, nodeCatalog: false })
 			if (store.runSummaryCarriedSince !== since) {
 				await store.loadRunSummary((store.flows || []).map((flow) => flow.id || flow.uuid), since)
 			}
@@ -422,7 +422,7 @@ function flowRunsSource(config = {}) {
 			view.runsRoute = config?.runsRoute || '/flow-runs'
 			view.flowsRoute = config?.flowsRoute || '/flows'
 			const since = startOfWeek()
-			await store.load({ app: config?.app, runSummarySince: config?.flowId ? null : since })
+			await store.load({ app: config?.app, runSummarySince: config?.flowId ? null : since, nodeCatalog: false })
 			const ids = config?.flowId ? [config.flowId] : (store.flows || []).map((flow) => flow.id || flow.uuid)
 			await Promise.all([
 				store.loadRecentRuns(ids, since),
