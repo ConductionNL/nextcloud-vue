@@ -79,6 +79,11 @@ function fieldNamesOf(step) {
  * @param {object} [options.journey] The journey itself: which steps write and
  * which fields each asks for. Without it every step is answered.
  * @param {string} [options.token] An anonymous run's resume token.
+ * @param {object|(() => object)} [options.headers] Headers every run request
+ * carries, or a function answering them at each request: a host whose
+ * filers are not Nextcloud users (a portal resident) sends its own session
+ * credential to its own run endpoint this way. Read per request, so a
+ * rotated credential is picked up; the store's own headers win over these.
  * `state.written` holds the objects the run's steps committed, by write name
  * (`{ as: { as, id, register?, schema?, reference? } }`), read from the API's
  * answers; a `payment` step raises its fee on one of them.
@@ -102,6 +107,23 @@ export function createJourneyRunStore(options = {}) {
 		saving: false,
 		error: null,
 	})
+
+	/**
+	 * The headers of one run request: the host's (`options.headers`), then the
+	 * store's own, then the run's resume token when it has one.
+	 *
+	 * @param {object} own The request's own headers.
+	 * @return {object} The headers.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-journey-run-store-host-headers/tasks.md#task-1
+	 */
+	const requestHeaders = (own) => {
+		let host = typeof options.headers === 'function' ? options.headers() : options.headers
+		if (!host || typeof host !== 'object' || Array.isArray(host)) {
+			host = {}
+		}
+		return { ...host, ...own, ...(state.token ? { [JOURNEY_RUN_TOKEN_HEADER]: state.token } : {}) }
+	}
 
 	const leaf = (stepId) => leaves.find((s) => s.id === stepId) || null
 	const isPayment = (stepId) => {
@@ -135,7 +157,7 @@ export function createJourneyRunStore(options = {}) {
 	}
 
 	const send = (body) => ({
-		headers: { 'Content-Type': 'application/json', ...(state.token ? { [JOURNEY_RUN_TOKEN_HEADER]: state.token } : {}) },
+		headers: requestHeaders({ 'Content-Type': 'application/json' }),
 		body: JSON.stringify(body),
 	})
 
@@ -230,7 +252,7 @@ export function createJourneyRunStore(options = {}) {
 			try {
 				const run = await cnFetchJson(`${base}/resume`, {
 					...(runId ? { query: { run: runId } } : {}),
-					...(state.token ? { headers: { [JOURNEY_RUN_TOKEN_HEADER]: state.token } } : {}),
+					headers: requestHeaders({}),
 				})
 				state.runId = run.run || run.id || runId || null
 				state.journeyId = run.journey || state.journeyId

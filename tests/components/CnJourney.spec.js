@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @spec openspec/changes/journey-runtime/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-07-journey-run-store-host-headers/tasks.md#task-2
  */
 import { mount } from '@vue/test-utils'
 import CnFormPage from '../../src/components/CnFormPage/CnFormPage.vue'
@@ -37,6 +38,12 @@ describe('CnJourney steps', () => {
 		await fillAndNext(w, { name: 'Jan' })
 		expect(currentTitle(w)).toBe('Kind')
 		expect(server.calls[0]).toMatchObject({ method: 'POST', url: '/apps/openregister/api/journeys/permit/runs/save', body: { step: 'who', answers: { name: 'Jan' } } })
+	})
+
+	it('sends a host\'s run headers to the host\'s run endpoint', async () => {
+		const w = await mountJourney({ endpoint: '/apps/portaliq/portal/api/journeys/permit/runs', runHeaders: () => ({ Authorization: 'Bearer portal-session' }) })
+		await fillAndNext(w, { name: 'Jan' })
+		expect(server.calls[0]).toMatchObject({ method: 'POST', url: '/apps/portaliq/portal/api/journeys/permit/runs/save', headers: { Authorization: 'Bearer portal-session' } })
 	})
 
 	it('shows the same message as CnFormPage and does not advance on invalid input', async () => {
