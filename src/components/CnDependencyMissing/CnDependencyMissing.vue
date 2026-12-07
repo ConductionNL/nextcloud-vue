@@ -69,6 +69,7 @@
 
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
+import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
 import { useAppInstaller } from '../../composables/useAppInstaller.js'
 
@@ -112,16 +113,16 @@ export default {
 			default: '',
 		},
 
-		/** Heading text. Override for localisation. */
+		/** Heading text. Defaults to the library's translated sentence. */
 		heading: {
 			type: String,
-			default: 'Required apps are missing',
+			default: () => t('nextcloud-vue', 'Required apps are missing'),
 		},
 
-		/** Introductory text under the heading. */
+		/** Introductory text under the heading. Defaults to the library's translated sentence. */
 		intro: {
 			type: String,
-			default: 'This app needs the following Nextcloud apps to be installed and enabled.',
+			default: () => t('nextcloud-vue', 'This app needs the following Nextcloud apps to be installed and enabled.'),
 		},
 
 		/**
@@ -131,13 +132,13 @@ export default {
 		 */
 		installLabel: {
 			type: String,
-			default: 'Install and enable',
+			default: () => t('nextcloud-vue', 'Install and enable'),
 		},
 
 		/** Label for the action when dep.enabled === false (installed but disabled). */
 		enableLabel: {
 			type: String,
-			default: 'Enable',
+			default: () => t('nextcloud-vue', 'Enable'),
 		},
 
 		/**
@@ -147,7 +148,7 @@ export default {
 		 */
 		askAdminLabel: {
 			type: String,
-			default: 'Ask your administrator to enable {name}',
+			default: () => t('nextcloud-vue', 'Ask your administrator to enable {name}'),
 		},
 	},
 

@@ -1,5 +1,12 @@
 {
   "translations": {
+    "This feature needs another app": "This feature needs another app",
+    "\"{page}\" needs the following app to be installed and enabled.": "\"{page}\" needs the following app to be installed and enabled.",
+    "This page needs the following app to be installed and enabled.": "This page needs the following app to be installed and enabled.",
+    "Required apps are missing": "Required apps are missing",
+    "This app needs the following Nextcloud apps to be installed and enabled.": "This app needs the following Nextcloud apps to be installed and enabled.",
+    "Install and enable": "Install and enable",
+    "Ask your administrator to enable {name}": "Ask your administrator to enable {name}",
     "Sharing": "Sharing",
     "Save the flow first — an unsaved flow cannot be shared.": "Save the flow first — an unsaved flow cannot be shared.",
     "Who may view or use this flow. Sharing never gives anyone more rights than they already have.": "Who may view or use this flow. Sharing never gives anyone more rights than they already have.",
