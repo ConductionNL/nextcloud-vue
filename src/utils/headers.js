@@ -1,6 +1,7 @@
 import { generateUrl } from '@nextcloud/router'
 import { cnTransport, currentCredential, isPublicTransport } from './cnTransport.js'
 import { openRegisterApiPath } from './openRegisterApiPath.js'
+import { userLanguageTag } from './userLanguage.js'
 
 /**
  * Prefix an app-absolute URL path the way `generateUrl()` would: the instance
@@ -137,6 +138,11 @@ export function buildHeaders(opts = 'application/json') {
 			}
 	if (contentType) {
 		headers['Content-Type'] = contentType
+	}
+	// A signed-in page asks for its user's Nextcloud language, not the browser's (OpenRegister negotiates on it).
+	const language = isPublicTransport() ? '' : userLanguageTag()
+	if (language) {
+		headers['Accept-Language'] = language
 	}
 	if (organisationUuid) {
 		headers['X-OpenRegister-Organisation'] = organisationUuid

@@ -20,6 +20,16 @@ describe('buildHeaders', () => {
 
 		expect(headers['Content-Type']).toBeUndefined()
 	})
+
+	it('asks for the user\'s Nextcloud language, not the browser\'s', () => {
+		const l10n = require('@nextcloud/l10n')
+		const spy = jest.spyOn(l10n, 'getLanguage').mockReturnValue('nl')
+		try {
+			expect(buildHeaders()['Accept-Language']).toBe('nl')
+		} finally {
+			spy.mockRestore()
+		}
+	})
 })
 
 describe('buildQueryString', () => {
