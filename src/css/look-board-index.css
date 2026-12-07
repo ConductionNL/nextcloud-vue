@@ -288,6 +288,15 @@
 	margin-top: 12px;
 }
 
+/* A bar with nothing in it (no search, chips, filters, view switch or
+   actions; PqWalkIn's queue) is not drawn: its empty search row kept 12px and
+   the page's gap 20px more between the stat tiles and the list. The selection
+   strip, when it comes, is a child of its own and brings the bar back.
+   @spec openspec/specs/board-bar-toggles-own-line/spec.md */
+.cn-look-board .cn-actions-bar--board:not(:has(> :not(.cn-actions-bar__sr-status, .cn-actions-bar__row, .cn-actions-bar__actions), > .cn-actions-bar__row > *, > .cn-actions-bar__actions > *)) {
+	display: none;
+}
+
 /* Beside a side panel the view switch always starts a line of its own under
    row 1, 8px down, and Filter takes the end of row 1 (DqFilterBeheren,
    DqFilterInMenu: with Save view hidden the switch fitted on row 1 and the
