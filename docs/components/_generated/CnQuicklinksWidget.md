@@ -16,6 +16,6 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name   | Payload | Description                                                                                 |
-| ------ | ------- | ------------------------------------------------------------------------------------------- |
-| `edit` | —       | Emitted when the empty-state placeholder is clicked so a host can open the widget settings. |
+| Name   | Payload | Description                                                                                                       |
+| ------ | ------- | ----------------------------------------------------------------------------------------------------------------- |
+| `edit` | —       | Emitted when the empty state's Add quicklinks is clicked (edit mode only) so a host can open the widget settings. |
