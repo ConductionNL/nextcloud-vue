@@ -158,3 +158,21 @@ card SHALL warn that the scheme wins.
 - **GIVEN** a field with own options Woning and a scheme
 - **WHEN** the author presses "Eigen lijst"
 - **THEN** one PATCH saves `conceptScheme: null` and the card lists Woning again
+
+### Requirement: A choice list option can be given a code
+
+A `field-list` with `variant: "options"` and `code: { field, editable: true }` SHALL draw each own option's code as a
+short input (at most `code.maxLength` characters, default 12) instead of a chip. Changing a code SHALL re-read the
+record and save the whole map at `code.field`, from the option's value to its code, with one PATCH; the other codes
+SHALL stay as stored, and an emptied code SHALL remove the option from the map. Without `editable`, on a read-only
+list, or in the concept scheme mode the code SHALL stay a chip.
+
+#### Scenario: Giving an option a code
+- **GIVEN** Soort bouwwerk with options Woning (code WON) and Bijgebouw (no code)
+- **WHEN** the author types BIJ beside Bijgebouw
+- **THEN** one PATCH saves `enumCodes: { Woning: WON, Bijgebouw: BIJ }`
+
+#### Scenario: Clearing a code
+- **GIVEN** Woning has the code WON
+- **WHEN** the author empties its code
+- **THEN** one PATCH saves `enumCodes` without Woning

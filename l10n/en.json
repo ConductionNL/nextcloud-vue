@@ -3223,7 +3223,9 @@
     "KvK company register": "KvK company register",
     "KvK": "KvK",
     "OpenCorporates": "OpenCorporates",
-    "Add to: {title}": "Add to: {title}"
+    "Add to: {title}": "Add to: {title}",
+    "Code": "Code",
+    "Code for {option}": "Code for {option}"
   },
   "plurals": {
     "{count} page found": [
