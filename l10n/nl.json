@@ -4091,7 +4091,10 @@
     "Not on a public page": "Niet op een openbare pagina",
     "Not available here": "Hier niet beschikbaar",
     "You are editing {name}": "Je bewerkt {name}",
-    "No changes": "Geen wijzigingen"
+    "No changes": "Geen wijzigingen",
+    "{label}, opens Nextcloud settings": "{label}, opent de instellingen van Nextcloud",
+    "You're at step {n} of {m}": "Je bent bij stap {n} van {m}",
+    "You're at step {n} of {m}: {title}": "Je bent bij stap {n} van {m}: {title}"
   },
   "plurals": {
     "{count} page found": [

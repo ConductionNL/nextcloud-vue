@@ -616,6 +616,11 @@
 						<p class="cn-app-root__walkthrough-hint">
 							{{ restartWalkthroughHint }}
 						</p>
+						<p v-if="walkthroughStepLine"
+							class="cn-app-root__walkthrough-step"
+							data-testid="cn-walkthrough-step">
+							{{ walkthroughStepLine }}
+						</p>
 						<div class="cn-app-root__walkthrough-actions">
 							<NcButton
 								v-if="walkthroughProgressValue"
@@ -3124,6 +3129,33 @@ export default {
 			return !!(this.walkthroughProgressValue && this.walkthroughProgressValue.paused)
 		},
 
+		/**
+		 * Where an unfinished tour stands, for the settings section: "You're at
+		 * step 3 of 7: Open a case" (dossiq#5345). Empty without progress or
+		 * when the step is no longer in the manifest.
+		 *
+		 * @return {string} The line.
+		 */
+		walkthroughStepLine() {
+			const progress = this.walkthroughProgressValue
+			const tours = this.manifest && this.manifest.walkthrough && this.manifest.walkthrough.tours
+			if (!progress || !Array.isArray(tours)) {
+				return ''
+			}
+			const tour = tours.find((entry) => entry && entry.id === progress.tourId)
+			const steps = tour && Array.isArray(tour.steps) ? tour.steps : []
+			const index = steps.findIndex((step) => step && step.id === progress.stepId)
+			if (index === -1) {
+				return ''
+			}
+			const vars = { n: index + 1, m: steps.length }
+			const title = steps[index].title ? this.translate(steps[index].title) : ''
+			if (!title) {
+				return t('nextcloud-vue', 'You\'re at step {n} of {m}', vars, undefined, { escape: false })
+			}
+			return t('nextcloud-vue', 'You\'re at step {n} of {m}: {title}', { ...vars, title }, undefined, { escape: false })
+		},
+
 		phase() {
 			if (this.isLoading) {
 				return 'loading'
@@ -4989,6 +5021,11 @@ export default {
 .cn-app-root__walkthrough-hint {
 	margin-bottom: 12px;
 	color: var(--color-text-maxcontrast);
+}
+
+.cn-app-root__walkthrough-step {
+	margin-bottom: 12px;
+	font-weight: 600;
 }
 
 .cn-app-root__walkthrough-actions {
