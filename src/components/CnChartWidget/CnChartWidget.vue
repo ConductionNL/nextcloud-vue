@@ -2934,8 +2934,9 @@ export default {
 				if (gb.sort === 'asc' || gb.sort === 'desc') {
 					params.sort = gb.sort
 				}
-				// A total line sums every group, so the list is cut after the read.
-				if (gb.limit && !this.barListTotal) {
+				// A total line sums every group, and an Other slice folds the
+				// groups past the limit, so both cut the list after the read.
+				if (gb.limit && !this.barListTotal && gb.otherBucket !== true) {
 					params.limit = gb.limit
 				}
 				const addFilter = (target, filter) => {
