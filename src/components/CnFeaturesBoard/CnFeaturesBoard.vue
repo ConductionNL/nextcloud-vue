@@ -35,9 +35,15 @@
 							:key="action.key"
 							:href="action.href"
 							target="_blank">
+							<template #icon>
+								<component :is="action.icon" :size="20" />
+							</template>
 							{{ action.label }}
 						</NcActionLink>
 						<NcActionButton @click="onSupport">
+							<template #icon>
+								<HeartOutline :size="20" />
+							</template>
 							{{ t('nextcloud-vue', 'Support this app') }}
 						</NcActionButton>
 					</NcActions>
@@ -98,9 +104,15 @@
 					:key="action.key"
 					:href="action.href"
 					target="_blank">
+					<template #icon>
+						<component :is="action.icon" :size="20" />
+					</template>
 					{{ action.label }}
 				</NcActionLink>
 				<NcActionButton @click="onSupport">
+					<template #icon>
+						<HeartOutline :size="20" />
+					</template>
 					{{ t('nextcloud-vue', 'Support this app') }}
 				</NcActionButton>
 			</NcActions>
@@ -295,8 +307,11 @@ import BookOpenVariant from 'vue-material-design-icons/BookOpenVariant.vue'
 import CalendarBlankOutline from 'vue-material-design-icons/CalendarBlankOutline.vue'
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
 import DotsHorizontal from 'vue-material-design-icons/DotsHorizontal.vue'
+import HammerWrench from 'vue-material-design-icons/HammerWrench.vue'
+import HeartOutline from 'vue-material-design-icons/HeartOutline.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import RoadVariant from 'vue-material-design-icons/RoadVariant.vue'
+import RobotOutline from 'vue-material-design-icons/RobotOutline.vue'
 import CnBuildiqEditButton from '../CnBuildiqEditButton/CnBuildiqEditButton.vue'
 import CnRoadmapTab from '../CnRoadmapTab/CnRoadmapTab.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
@@ -348,6 +363,7 @@ export default {
 		CnRoadmapTab,
 		CnStatusBadge,
 		DotsHorizontal,
+		HeartOutline,
 		NcActionButton,
 		NcActionLink,
 		NcActions,
@@ -546,13 +562,13 @@ export default {
 		menuLinks() {
 			const links = []
 			if (this.suggestUrl && !this.suggestButton) {
-				links.push({ key: 'suggest', href: this.suggestUrl, label: t('nextcloud-vue', 'Suggest feature') })
+				links.push({ key: 'suggest', href: this.suggestUrl, label: t('nextcloud-vue', 'Suggest feature'), icon: Plus })
 			}
 			if (this.openbuiltUrl) {
-				links.push({ key: 'openbuilt', href: this.openbuiltUrl, label: t('nextcloud-vue', 'Build on this app') })
+				links.push({ key: 'openbuilt', href: this.openbuiltUrl, label: t('nextcloud-vue', 'Build on this app'), icon: HammerWrench })
 			}
 			if (this.llmSkillsUrl) {
-				links.push({ key: 'llm', href: this.llmSkillsUrl, label: t('nextcloud-vue', 'AI skills') })
+				links.push({ key: 'llm', href: this.llmSkillsUrl, label: t('nextcloud-vue', 'AI skills'), icon: RobotOutline })
 			}
 			return links
 		},
