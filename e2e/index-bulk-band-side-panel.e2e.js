@@ -26,7 +26,9 @@ async function measure(page, query) {
 	return box.evaluate((root) => {
 		const rect = (selector) => {
 			const el = root.querySelector(selector)
-			if (!el) { return null }
+			if (!el) {
+				return null
+			}
 			const r = el.getBoundingClientRect()
 			return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) }
 		}
