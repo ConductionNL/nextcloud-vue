@@ -1,8 +1,5 @@
 {
   "translations": {
-    "Add to: {title}": "Toevoegen aan: {title}",
-    "Add widget here": "Widget hier toevoegen",
-    "Nothing in this container yet.": "Er staat nog niets in deze container.",
     "This feature needs another app": "Voor deze functie is een andere app nodig",
     "\"{page}\" needs the following app to be installed and enabled.": "\"{page}\" heeft de volgende app nodig, geïnstalleerd en geactiveerd.",
     "This page needs the following app to be installed and enabled.": "Deze pagina heeft de volgende app nodig, geïnstalleerd en geactiveerd.",
@@ -815,7 +812,6 @@
     "Refreshing...": "Verversen...",
     "Documentation": "Documentatie",
     "Register": "Register",
-    "Save interaction": "Interactie opslaan",
     "Register (required when schema is selected)": "Register (verplicht als schema is geselecteerd)",
     "Register configuration": "Registerconfiguratie",
     "Regex": "Regex",
@@ -1105,9 +1101,6 @@
     "Assigned to {name}": "Toegewezen aan {name}",
     "Priority: {priority}": "Prioriteit: {priority}",
     "Projects": "Projecten",
-    "KvK company register": "KvK-handelsregister",
-    "KvK": "KvK",
-    "OpenCorporates": "OpenCorporates",
     "Search albums": "Albums zoeken",
     "No albums available": "Geen albums beschikbaar",
     "Create an album in NC Photos first, or use the create dialog.": "Maak eerst een album aan in NC Foto's, of gebruik het aanmaakvenster.",
@@ -4099,12 +4092,22 @@
     "Not available here": "Hier niet beschikbaar",
     "You are editing {name}": "Je bewerkt {name}",
     "No changes": "Geen wijzigingen",
+    "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.": "Deze zoekopdracht kan niet worden gelezen: {reason} (bij teken {position}). De resultaten van de vorige zoekopdracht blijven staan.",
+    "This search cannot be read: {reason}. The results of the previous search are still shown.": "Deze zoekopdracht kan niet worden gelezen: {reason}. De resultaten van de vorige zoekopdracht blijven staan.",
+    "{title} (opens in a new tab)": "{title} (opent in een nieuw tabblad)",
+    "Add widget here": "Widget hier toevoegen",
+    "Nothing in this container yet.": "Er staat nog niets in deze container.",
+    "Save interaction": "Interactie opslaan",
+    "KvK company register": "KvK-handelsregister",
+    "KvK": "KvK",
+    "OpenCorporates": "OpenCorporates",
     "Bold (Ctrl+B)": "Vet (Ctrl+B)",
     "Italic (Ctrl+I)": "Cursief (Ctrl+I)",
     "Heading 1": "Kop 1",
     "Heading 2": "Kop 2",
     "Inline code": "Code in de tekst",
-    "Quote": "Citaat"
+    "Quote": "Citaat",
+    "Add to: {title}": "Toevoegen aan: {title}"
   },
   "plurals": {
     "{count} page found": [

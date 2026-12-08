@@ -1,8 +1,5 @@
 {
   "translations": {
-    "Add to: {title}": "Add to: {title}",
-    "Add widget here": "Add widget here",
-    "Nothing in this container yet.": "Nothing in this container yet.",
     "This feature needs another app": "This feature needs another app",
     "\"{page}\" needs the following app to be installed and enabled.": "\"{page}\" needs the following app to be installed and enabled.",
     "This page needs the following app to be installed and enabled.": "This page needs the following app to be installed and enabled.",
@@ -786,7 +783,6 @@
     "Refreshing...": "Refreshing...",
     "Documentation": "Documentation",
     "Register": "Register",
-    "Save interaction": "Save interaction",
     "Register (required when schema is selected)": "Register (required when schema is selected)",
     "Register configuration": "Register configuration",
     "Regex": "Regex",
@@ -1074,9 +1070,6 @@
     "Assigned to {name}": "Assigned to {name}",
     "Priority: {priority}": "Priority: {priority}",
     "Projects": "Projects",
-    "KvK company register": "KvK company register",
-    "KvK": "KvK",
-    "OpenCorporates": "OpenCorporates",
     "Search albums": "Search albums",
     "No albums available": "No albums available",
     "Create an album in NC Photos first, or use the create dialog.": "Create an album in NC Photos first, or use the create dialog.",
@@ -3220,7 +3213,17 @@
     "This payment cannot be taken here: no app for {provider} is available.": "This payment cannot be taken here: no app for {provider} is available.",
     "This payment waits until the application it is for has been saved.": "This payment waits until the application it is for has been saved.",
     "You are editing {name}": "You are editing {name}",
-    "No changes": "No changes"
+    "No changes": "No changes",
+    "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.": "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.",
+    "This search cannot be read: {reason}. The results of the previous search are still shown.": "This search cannot be read: {reason}. The results of the previous search are still shown.",
+    "{title} (opens in a new tab)": "{title} (opens in a new tab)",
+    "Add widget here": "Add widget here",
+    "Nothing in this container yet.": "Nothing in this container yet.",
+    "Save interaction": "Save interaction",
+    "KvK company register": "KvK company register",
+    "KvK": "KvK",
+    "OpenCorporates": "OpenCorporates",
+    "Add to: {title}": "Add to: {title}"
   },
   "plurals": {
     "{count} page found": [

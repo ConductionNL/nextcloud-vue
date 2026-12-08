@@ -1364,7 +1364,15 @@ function searchSource(config = {}, context = {}) {
 		const own = translate('All')
 		return own !== 'All' ? own : t('nextcloud-vue', 'All')
 	}
-	const state = reactive({ rows: [], totals: {}, loading: false, kind: 'all', term: '', filters: {} })
+	const state = reactive({ rows: [], totals: {}, loading: false, kind: 'all', term: '', filters: {}, note: '' })
+
+	// OpenRegister answers a term its parser cannot read with a 400 that names
+	// the reason and the position ({ error, position, term }).
+	const refusedTerm = (error) => {
+		const response = error && error.response
+		const body = response && response.data
+		return response && response.status === 400 && body && typeof body.error === 'string' && body.error !== '' ? body : null
+	}
 	let seq = 0
 	// Once the page's search box has sent a term, an empty box means no term,
 	// not the address's `?q=` again.
@@ -1595,18 +1603,35 @@ function searchSource(config = {}, context = {}) {
 			boxUsed = boxUsed || typed !== ''
 			const term = typed || (boxUsed ? '' : String((cfg && cfg.term) || addressTerm()).trim())
 			const mine = ++seq
+			const previousTerm = state.term
 			state.term = term
 			if (term === '' || kinds.length === 0) {
+				state.note = ''
 				state.rows = []
 				state.totals = {}
 				return
 			}
 			state.loading = true
 			const { default: axios } = await import('@nextcloud/axios')
-			const answers = await Promise.all(kinds.map((kind) => (kind.files === true ? searchFiles(axios, kind, term) : searchObjects(axios, kind, term)).catch(() => null)))
+			let refused = null
+			const answers = await Promise.all(kinds.map((kind) => (kind.files === true ? searchFiles(axios, kind, term) : searchObjects(axios, kind, term)).catch((error) => {
+				refused = refused || refusedTerm(error)
+				return null
+			})))
 			if (mine !== seq) {
 				return
 			}
+			// A refused term is not "nothing found": say why next to the search
+			// box and keep the previous search's results on screen.
+			if (refused) {
+				state.note = typeof refused.position === 'number'
+					? t('nextcloud-vue', 'This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.', { reason: refused.error, position: refused.position })
+					: t('nextcloud-vue', 'This search cannot be read: {reason}. The results of the previous search are still shown.', { reason: refused.error })
+				state.term = previousTerm
+				state.loading = false
+				return
+			}
+			state.note = ''
 			const totals = {}
 			const rows = []
 			answers.forEach((answer, index) => {
@@ -1630,6 +1655,11 @@ function searchSource(config = {}, context = {}) {
 		 * @return {string} The term searched for, for a `{term}` in the title or count line.
 		 */
 		term: () => state.term,
+
+		/**
+		 * @return {string} Why the last term was refused, shown above the results; empty otherwise.
+		 */
+		note: () => state.note,
 
 		// The page's search box searches again, and starts out holding the
 		// term from the address; the term shows as a removable chip.

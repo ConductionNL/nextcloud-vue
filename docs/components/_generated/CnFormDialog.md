@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 8 direct references, 132 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 9 direct references, 132 files reached through imports.
 
 Through: `CnActionDialog`, `CnAnalyticsReportPicker`, `CnAssignDialog`, `CnAuditTrailCard`, `CnBookmarkPicker`, `CnBulkJobProgress`, `CnCalendarEventCreate`, `CnCalendarEventPicker`, `CnCellRenderer`, `CnChildRecordsField`, `CnCollectivePageCreate`, `CnCollectivePagePicker`, `CnContactPicker`, `CnCospendCreate`, `CnCospendPicker`, `CnDataTable`, `CnDeckCardCreate`, `CnDeckCardPicker`, `CnEmailPicker`, `CnFilesBrowser`, `CnFilesCard`, `CnFkResolveCell`, `CnFlowOperationPicker`, `CnIndexPage`, `CnMapPoiPicker`, `CnNoteComposer`, `CnNotesCard`, `CnObjectSidebar`, `CnOpenProjectCreate`, `CnOpenProjectPicker`, `CnPartyPicker`, `CnPhotoAlbumPicker`, `CnPollPicker`, `CnResourceSelect`, `CnTagsCard`, `CnTalkRoomPicker`, `CnTasksCard`, `CnTemplateSelect`, `CnTimeTrackerCreate`, `CnTimeTrackerPicker`, `CnVersionHistory`, `CnXwikiPageCreate`, `CnXwikiPagePicker`.
 
@@ -71,8 +71,8 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Methods
 
-| Name                  | Description                                                                                                                                                                                         |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `validate`            | Run client-side validation on all form fields. Checks required, minLength, maxLength, pattern, minimum, maximum.                                                                                    |
-| `setResult`           | Set the result of the save operation. Call this from the parent after the API call completes.                                                                                                       |
-| `setValidationErrors` | Set validation errors from the server WITHOUT leaving the form phase, so the user can correct the data. Call this from the parent (instead of `setResult`) when the API returns a validation error. |
+| Name                  | Description                                                                                                                                                                                                                                                             |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `validate`            | Run client-side validation on all form fields. Checks required, minLength, maxLength, pattern, minimum, maximum.                                                                                                                                                        |
+| `setResult`           | Set the result of the save operation. Call this from the parent after the API call completes. `{ cancelled: true }` means the save was called off on purpose (a create hook's own dialog was dismissed): the form stays open and editable, with no result and no toast. |
+| `setValidationErrors` | Set validation errors from the server WITHOUT leaving the form phase, so the user can correct the data. Call this from the parent (instead of `setResult`) when the API returns a validation error.                                                                     |
