@@ -23,6 +23,9 @@ import { CnWidgetMiniature } from '@conduction/nextcloud-vue'
 |---|---|---|---|
 | `card` | Object | required | The card: `miniature` names the registry type, `icon` is the fallback |
 | `content` | Object | `null` | Sample content in place of the type's own |
+| `entry` | Object | `null` | The registry entry to draw (`renderer`, `sampleContent`) in place of the shared registry's entry for `card.miniature`; for a host that overlays its own renderer on a shared type |
+| `sampleProps` | Object | `null` | Props besides the content the renderer needs to draw its sample without a request (a sample `dataSource`, a fixed `now`); ignored when `content` is given |
+| `ncWidget` | Object | `null` | A Nextcloud dashboard widget of another app (`iconUrl` or `iconClass`, `title`, `placeholder`): draws its frame, icon and title over its declared placeholder shape (rows when it declares none) |
 
 ## Slots
 
