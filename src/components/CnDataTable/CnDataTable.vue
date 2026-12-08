@@ -590,6 +590,7 @@ import { rowGroupSections } from '../../utils/rowGroupSections.js'
 import { DEFAULT_ROW_INDICATOR_CAP, indicatorApplies, resolveRowIndicators } from '../../utils/rowIndicators.js'
 import { columnsFromSchema } from '../../utils/schema.js'
 import { loadSecondaryRefs, rowWithRefs } from '../../utils/secondaryRefs.js'
+import { valueFromList } from '../../utils/valueFromList.js'
 import { CnCellRenderer } from '../CnCellRenderer/index.js'
 import { CnIcon } from '../CnIcon/index.js'
 import { CnLockIndicator } from '../CnLockIndicator/index.js'
@@ -2897,7 +2898,9 @@ export default {
 			if (ruled) {
 				return ruled.value
 			}
-			const value = Array.isArray(col && col.firstOf) ? this.firstValueOf(row, col.firstOf) : this.getCellValue(row, this.columnValueField(col))
+			const value = (col && col.fromList && typeof col.fromList === 'object')
+				? valueFromList(row, col.fromList)
+				: (Array.isArray(col && col.firstOf) ? this.firstValueOf(row, col.firstOf) : this.getCellValue(row, this.columnValueField(col)))
 			const empty = value === null || value === undefined || value === ''
 			// `emptyValueBy`: what an empty cell means depends on another field
 			// of the row (a retention period left empty on a result that is

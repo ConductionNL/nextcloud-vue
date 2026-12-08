@@ -2108,6 +2108,17 @@ With `folderSidebar.pane: false`, CnIndexPage SHALL take the scope from the list
 - **WHEN** the person removes that chip
 - **THEN** the standard columns and title return
 
+### Requirement: A scope can show a column for a field of the type it picks
+
+With `folderSidebar.fieldColumns: { element, nameKey?, valueKey? }`, a scope column the page does not declare SHALL NOT be dropped: it SHALL be shown as a field of the picked type, labelled by the scope entry's `label` (else its key), not sortable, each cell reading the row's `element` list entry whose `nameKey` (default `name`) equals the column key and showing its `valueKey` (default `value`); a row without that entry shows an empty cell. Without `fieldColumns` such a column SHALL still be dropped. CnDataTable SHALL read a column's `fromList: { element, match, value? }` that way.
+
+#### Scenario: Welstandsgebied in the list of one case type (dossiq#6402)
+
+@e2e exclude asserted by tests/utils/scopeListLayout.spec.js and tests/components/CnDataTableFromList.spec.js; dossiq covers it live.
+- **GIVEN** a Cases index with `folderSidebar.fieldColumns: { element: "properties" }` and a case type whose `x-index.columns` names `welstandsgebied`
+- **WHEN** that case type is picked
+- **THEN** the list shows a Welstandsgebied column with each case's answer from its `properties`
+
 ### Requirement: A count value can ignore the user's filters and fill the footer note
 
 A `countValues` entry with `unfiltered: true` MUST be read under the page's own `filter` only, without the active filters. The board footer note MUST fill `countValues` tokens (`{name}` or `{name|format}`) as the count line does; a value not read yet leaves its token empty.
