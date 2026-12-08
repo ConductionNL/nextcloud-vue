@@ -7,12 +7,15 @@ import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import { reactive } from 'vue'
 import AccountOutline from 'vue-material-design-icons/AccountOutline.vue'
+import ArrowRight from 'vue-material-design-icons/ArrowRight.vue'
 import CalendarClock from 'vue-material-design-icons/CalendarClock.vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import Check from 'vue-material-design-icons/Check.vue'
+import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import EmailOutline from 'vue-material-design-icons/EmailOutline.vue'
 import HandBackRight from 'vue-material-design-icons/HandBackRight.vue'
 import LightningBolt from 'vue-material-design-icons/LightningBolt.vue'
+import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Play from 'vue-material-design-icons/Play.vue'
 import Undo from 'vue-material-design-icons/Undo.vue'
@@ -1715,6 +1718,35 @@ function searchSource(config = {}, context = {}) {
 		 * @return {string|null} The URL the row opens, for a new tab.
 		 */
 		rowTarget: (row) => (row && row.href) || null,
+
+		/**
+		 * A result's row menu: open it, open it in a new tab, copy its link.
+		 * Only on rows that have somewhere to open (#2193).
+		 */
+		rowActions: [
+			{ id: 'open', label: t('nextcloud-vue', 'Open'), icon: ArrowRight, action: 'open', visible: (row) => Boolean(row && row.href) },
+			{ id: 'open-new-tab', label: t('nextcloud-vue', 'Open in new tab'), icon: OpenInNew, href: (row) => (row && row.href) || '', linkTarget: '_blank', visible: (row) => Boolean(row && row.href) },
+			{ id: 'copy-link', label: t('nextcloud-vue', 'Copy link'), icon: ContentCopy, handler: (row) => copyRowLink(row), visible: (row) => Boolean(row && row.href) },
+		],
+	}
+}
+
+/**
+ * Copy a row's link, made absolute, to the clipboard.
+ *
+ * @param {object} row The row with `href`.
+ * @return {Promise<void>}
+ */
+async function copyRowLink(row) {
+	const href = row && row.href
+	if (!href || typeof navigator === 'undefined' || !navigator.clipboard) {
+		return
+	}
+	const absolute = typeof window !== 'undefined' ? new URL(href, window.location.href).href : href
+	try {
+		await navigator.clipboard.writeText(absolute)
+	} catch {
+		// A refused clipboard leaves nothing to undo.
 	}
 }
 
@@ -1925,7 +1957,7 @@ function usersSource() {
 		 * e-mail when they have an address. Both are links.
 		 */
 		rowActions: [
-			{ id: 'open-profile', label: t('nextcloud-vue', 'Open profile'), icon: AccountOutline, href: (row) => generateUrl(`/u/${encodeURIComponent(row.id)}`) },
+			{ id: 'open-profile', label: t('nextcloud-vue', 'Open profile'), icon: AccountOutline, href: (row) => (row && row.id ? generateUrl(`/u/${encodeURIComponent(row.id)}`) : ''), visible: (row) => Boolean(row && row.id) },
 			{ id: 'send-email', label: t('nextcloud-vue', 'Send email'), icon: EmailOutline, href: (row) => `mailto:${row.email}`, visible: (row) => Boolean(row && row.email) },
 		],
 

@@ -36,7 +36,7 @@
 		     deliberate, and stays `compact` inside a fit-measured cell so it
 		     cannot outgrow a short tile (ADR-062). -->
 		<CnWidgetEmptyState
-			v-else-if="!loading && rows.length === 0 && readOnlyRows.length === 0"
+			v-else-if="!loading && rows.length === 0 && readOnlyRows.length === 0 && !hasHeaderFilters"
 			:name="resolvedEmptyText"
 			:compact="fitRows !== null && fitRows < 3"
 			class="cn-object-list-widget__empty">
@@ -160,6 +160,7 @@
 						:fixedLayout="fixedLayoutActive"
 						:hideHeader="content.hideHeader === true"
 						:filterable="content.filterable === true"
+						:filterSchema="content.filterable === true ? createSchema : null"
 						:activeFilters="headerFilters"
 						@rowClick="onRowClick"
 						@rowAuxClick="onRowAuxClick"
@@ -222,6 +223,7 @@
 					:fixedLayout="fixedLayoutActive"
 					:hideHeader="content.hideHeader === true"
 					:filterable="content.filterable === true"
+					:filterSchema="content.filterable === true ? createSchema : null"
 					:activeFilters="headerFilters"
 					@rowClick="onRowClick"
 					@rowAuxClick="onRowAuxClick"
@@ -229,6 +231,17 @@
 					@sort="onSort"
 					@columnFilter="onHeaderFilter"
 					@rowMove="onRowMove">
+					<!-- A column filter that matches nothing keeps the header (and so
+					     the filter) on screen, with a way to clear it (#2143). -->
+					<template v-if="hasHeaderFilters" #empty>
+						<span class="cn-object-list-widget__filter-empty">{{ t('nextcloud-vue', 'No items match this filter') }}</span>
+						<button type="button"
+							class="cn-object-list-widget__facet-clear"
+							data-testid="object-list-clear-header-filters"
+							@click="clearHeaderFilters">
+							{{ t('nextcloud-vue', 'Clear filter') }}
+						</button>
+					</template>
 					<!-- Declarative per-row actions (`content.rowActions`).
 					     CnDataTable only paints the trailing actions column
 					     when this slot is supplied, so a widget without
@@ -462,6 +475,8 @@ import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton } from '@nextcloud/vue'
+import ArrowDown from 'vue-material-design-icons/ArrowDown.vue'
+import ArrowUp from 'vue-material-design-icons/ArrowUp.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import CnDataTable from '../CnDataTable/CnDataTable.vue'
 import CnFkResolveCell from '../CnFkResolveCell/CnFkResolveCell.vue'
@@ -1140,6 +1155,11 @@ export default {
 					out.sortable = sortableConfig === true
 						|| (Array.isArray(sortableConfig) && sortableConfig.includes(out.key))
 				}
+				// A reorderable list is always fetched in its order field, so a
+				// header sort would do nothing (#2141).
+				if (this.reorderField !== '') {
+					out.sortable = false
+				}
 				if (out.widget === 'badge' && this.refLooks[out.key]) {
 					out.widgetProps = { ...(out.widgetProps || {}), looks: this.refLooks[out.key] }
 				}
@@ -1199,8 +1219,8 @@ export default {
 			// The keyboard half of the drag: one place up or down.
 			return [
 				...mapped,
-				{ label: t('nextcloud-vue', 'Move up'), icon: 'ArrowUp', handler: (row) => this.moveRowBy(row, -1) },
-				{ label: t('nextcloud-vue', 'Move down'), icon: 'ArrowDown', handler: (row) => this.moveRowBy(row, 1) },
+				{ label: t('nextcloud-vue', 'Move up'), icon: ArrowUp, handler: (row) => this.moveRowBy(row, -1) },
+				{ label: t('nextcloud-vue', 'Move down'), icon: ArrowDown, handler: (row) => this.moveRowBy(row, 1) },
 			]
 		},
 
@@ -1441,6 +1461,15 @@ export default {
 				.map((key, index) => ({ key, index }))
 				.sort((a, b) => rank(a.key) - rank(b.key) || a.index - b.index)
 				.map(({ key }) => byKey.get(key))
+		},
+
+		/**
+		 * Whether a column-head filter (`content.filterable`) is active.
+		 *
+		 * @return {boolean}
+		 */
+		hasHeaderFilters() {
+			return Object.keys(this.headerFilters || {}).length > 0
 		},
 
 		/** Empty-state text (overridable via `content.emptyText`). */
@@ -3012,7 +3041,8 @@ export default {
 				|| !c.label
 				|| (typeof c.key === 'string' && !c.key.includes('.') && !c.key.startsWith('@')
 					&& c.enum === undefined && (c.formatter !== undefined || (c.format === undefined && c.widget === undefined))))
-			if (needsSchema === false) {
+			// Column-head filters read the property's type and enum (#2142).
+			if (needsSchema === false && this.content.filterable !== true) {
 				return
 			}
 
@@ -3375,9 +3405,17 @@ export default {
 		 * @return {void}
 		 */
 		runRowAction(action, row) {
-			const pending = this.dispatch(actionForRow(action, row), [row], { row })
+			const pending = this.dispatch(actionForRow(action, row), [row], { row }, this.objectOpContext(action, row))
 			if (action && action.type === 'object-op' && action.op === 'delete') {
 				this.reportDelete(row, pending)
+			}
+			if (action && action.type === 'object-op' && pending && typeof pending.then === 'function') {
+				// The store only updates its own cache; the list reads its rows itself.
+				pending.then((outcome) => {
+					if (outcome !== false) {
+						this.fetchRows()
+					}
+				}, () => {})
 			}
 		},
 
@@ -3487,9 +3525,10 @@ export default {
 		 * @param {object} action The declared action.
 		 * @param {Array} extraArgs Arguments appended for a `handler` action.
 		 * @param {object} extraProps Props merged for an `open-modal` action.
+		 * @param {object} extraContext Dispatch context merged over the page's (an `object-op`'s store, source and row).
 		 * @return {unknown} Whatever the dispatcher returns (a promise for a write).
 		 */
-		dispatch(action, extraArgs = [], extraProps = {}) {
+		dispatch(action, extraArgs = [], extraProps = {}, extraContext = {}) {
 			if (!action || typeof action !== 'object') {
 				return undefined
 			}
@@ -3501,9 +3540,42 @@ export default {
 				wrapped = { ...action, props: { ...(action.props || {}), ...extraProps } }
 			}
 			if (typeof this.cnDispatchAction === 'function') {
-				return this.cnDispatchAction(wrapped)
+				return Object.keys(extraContext).length > 0
+					? this.cnDispatchAction(wrapped, extraContext)
+					: this.cnDispatchAction(wrapped)
 			}
-			return dispatchAction(wrapped, { router: this.$router || null })
+			return dispatchAction(wrapped, { router: this.$router || null, ...extraContext })
+		},
+
+		/**
+		 * Dispatch context an `object-op` row action needs: the shared object
+		 * store, the list's register/schema as the source, the row and the
+		 * page tokens. Without it a declared Delete did nothing (#2148).
+		 *
+		 * @param {object} action The declared row action.
+		 * @param {object|null} row The row the action was triggered on.
+		 * @return {object} Extra dispatch context, `{}` for other action types.
+		 */
+		objectOpContext(action, row) {
+			if (!action || action.type !== 'object-op') {
+				return {}
+			}
+			const c = this.content || {}
+			const self = (row && row['@self']) || {}
+			const register = action.register || c.register || self.register
+			const schema = action.schema || c.schema || self.schema
+			let objectStore
+			try {
+				objectStore = useObjectStore()
+			} catch {
+				objectStore = null
+			}
+			return {
+				objectStore,
+				source: register && schema ? { register, schema } : null,
+				row,
+				tokenCtx: this.tokenCtx,
+			}
 		},
 
 		/**
@@ -3683,6 +3755,15 @@ export default {
 		 */
 		onHeaderFilter(payload) {
 			this.headerFilters = nextHeaderFilters(this.headerFilters, payload)
+		},
+
+		/**
+		 * Drop every column-head filter; the list fetches again.
+		 *
+		 * @return {void}
+		 */
+		clearHeaderFilters() {
+			this.headerFilters = {}
 		},
 
 		/**
@@ -3968,6 +4049,10 @@ export default {
 	font: inherit;
 	font-size: 0.85em;
 	padding: 2px 4px;
+}
+
+.cn-object-list-widget__filter-empty {
+	margin-inline-end: 8px;
 }
 
 .cn-object-list-widget__facet-clear:hover,
