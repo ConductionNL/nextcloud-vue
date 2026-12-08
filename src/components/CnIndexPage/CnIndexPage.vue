@@ -1744,7 +1744,7 @@ import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsO
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
 import { rowsToCsv } from './rowsToCsv.js'
 import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
-import { createSelfModeActions, resolveRowTarget } from './selfModeActions.js'
+import { createSelfModeActions, resolveRowTarget, rowPairUnknown } from './selfModeActions.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
 import { BOARD_PAGE_SIZE, mapPlotAllLimitOf, resolveInitialQuickFilterIndex, useSelfFetchList } from './useSelfFetchList.js'
@@ -11702,6 +11702,7 @@ export default {
 			isSelfFetchMode: () => this.isSelfFetchMode,
 			selfObjectStore: () => this.selfObjectStore,
 			rowTarget: (row) => this.rowTypeTarget(row),
+			rowPairUnknown: (row) => rowPairUnknown({ collectionUrl: this.isSelfFetchMode ? this.collectionUrl : '' }, row),
 			knownRow: (id) => this.collectionRowsById.get(id),
 			selfObjectType: () => this.selfObjectType,
 			list: () => this.list,

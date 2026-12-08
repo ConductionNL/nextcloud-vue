@@ -3213,7 +3213,8 @@
     "This payment cannot be taken here: no app for {provider} is available.": "This payment cannot be taken here: no app for {provider} is available.",
     "This payment waits until the application it is for has been saved.": "This payment waits until the application it is for has been saved.",
     "You are editing {name}": "You are editing {name}",
-    "No changes": "No changes"
+    "No changes": "No changes",
+    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "This item does not say which register and schema it belongs to, so it cannot be changed here."
   },
   "plurals": {
     "{count} page found": [

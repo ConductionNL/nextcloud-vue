@@ -4091,7 +4091,8 @@
     "Not on a public page": "Niet op een openbare pagina",
     "Not available here": "Hier niet beschikbaar",
     "You are editing {name}": "Je bewerkt {name}",
-    "No changes": "Geen wijzigingen"
+    "No changes": "Geen wijzigingen",
+    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "Dit item zegt niet bij welk register en schema het hoort, dus het kan hier niet worden gewijzigd."
   },
   "plurals": {
     "{count} page found": [
