@@ -280,7 +280,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcSelect, NcTextField } from '@nextcloud/vue'
-import { computed, provide, ref } from 'vue'
+import { computed, inject, isRef, provide, ref } from 'vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
 import CnLanguageSwitch from '../components/CnLanguageSwitch/CnLanguageSwitch.vue'
@@ -412,6 +412,19 @@ export default {
 		},
 
 		/**
+		 * The object context `{ register, schema }` of the page the widget is on, as on
+		 * `CnAddWidgetModal`. Provided to the type form as `cnObjectContext`, so a data form loads
+		 * that schema even though the window teleports out of the page. Null keeps the context the
+		 * window sits in.
+		 *
+		 * @type {{register: string, schema: string}|null}
+		 */
+		dataContext: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Upload transport for a custom icon (the icon browser's Upload), as on `CnAddWidgetModal`.
 		 *
 		 * @type {((dataUrl: string) => Promise<{url: string}>)|null}
@@ -489,6 +502,12 @@ export default {
 			return { primary, available, active }
 		})
 		provide(WIDGET_TEXT_LANGUAGE, languageState)
+		// The page's object context for the type form; without dataContext the
+		// one the window sits in passes through unchanged.
+		const ambientContext = inject('cnObjectContext', null)
+		provide('cnObjectContext', computed(() => props.dataContext
+			|| (isRef(ambientContext) ? ambientContext.value : ambientContext)
+			|| null))
 		return { activeLanguage, languageState }
 	},
 

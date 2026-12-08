@@ -8,11 +8,12 @@
  */
 
 import { mount } from '@vue/test-utils'
-import { h } from 'vue'
+import { computed, h, inject } from 'vue'
 import CnWidgetSettingsModal from '../../src/dialogs/CnWidgetSettingsModal.vue'
 import { dashboardWidgetRegistry, registerDashboardWidget } from '../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js'
 
 let formErrors = []
+let seenContext = null
 
 const KpiForm = {
 	name: 'KpiForm',
@@ -22,7 +23,12 @@ const KpiForm = {
 		calendarsFetcher: { type: Function, default: null },
 	},
 	emits: ['update:content'],
+	setup() {
+		const ctx = inject('cnObjectContext', null)
+		return { ctx }
+	},
 	mounted() {
+		seenContext = this.ctx && 'value' in this.ctx ? this.ctx.value : this.ctx
 		this.$emit('update:content', { label: 'Open cases' })
 	},
 	methods: {
@@ -58,6 +64,29 @@ function mountSettings(widget) {
 const style = (wrapper) => wrapper.findComponent({ name: 'CnWidgetStyleEditorModal' })
 
 describe('CnWidgetSettingsModal', () => {
+	it('provides dataContext to the type form as cnObjectContext', () => {
+		seenContext = undefined
+		mount(CnWidgetSettingsModal, {
+			props: { open: true, widget: { type: 'test-kpi', content: {} }, dataContext: { register: 'zaken', schema: 'zaak' } },
+		})
+		expect(seenContext).toEqual({ register: 'zaken', schema: 'zaak' })
+	})
+
+	it('keeps the surrounding cnObjectContext without dataContext', () => {
+		seenContext = undefined
+		mount(CnWidgetSettingsModal, {
+			props: { open: true, widget: { type: 'test-kpi', content: {} } },
+			global: { provide: { cnObjectContext: computed(() => ({ register: 'r', schema: 's' })) } },
+		})
+		expect(seenContext).toEqual({ register: 'r', schema: 's' })
+	})
+
+	it('provides null without dataContext or a surrounding context', () => {
+		seenContext = undefined
+		mountSettings({ type: 'test-kpi', content: {} })
+		expect(seenContext).toBeNull()
+	})
+
 	it('opens on Content with the type form and hides the appearance', () => {
 		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
 		expect(wrapper.find('[data-testid="cn-widget-settings-tab-content"]').attributes('aria-selected')).toBe('true')
