@@ -15,22 +15,24 @@ jest.mock('../../src/utils/fetchFilterCounts.js', () => ({
 const { fetchFilterCounts } = require('../../src/utils/fetchFilterCounts.js')
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
 
-const page = (extra) => ({
-	isNamedSource: false,
-	register: 'catalogi',
-	exportSchemaSlug: 'publication',
-	filter: {},
-	effectiveActiveFilters: {},
-	countEntries: [{ key: 'tab:0', filter: { status: 'open' } }],
-	countRequestKey: 'k',
-	$route: { params: {} },
-	selfFetchTokenCtx: () => ({}),
-	countKeyCarried: null,
-	countAnswersCurrentKey: CnIndexPage.methods.countAnswersCurrentKey,
-	tabCounts: { 0: 99 },
-	savedViewCounts: { mine: 3 },
-	...extra,
-})
+function page(extra) {
+	return {
+		isNamedSource: false,
+		register: 'catalogi',
+		exportSchemaSlug: 'publication',
+		filter: {},
+		effectiveActiveFilters: {},
+		countEntries: [{ key: 'tab:0', filter: { status: 'open' } }],
+		countRequestKey: 'k',
+		$route: { params: {} },
+		selfFetchTokenCtx: () => ({}),
+		countKeyCarried: null,
+		countAnswersCurrentKey: CnIndexPage.methods.countAnswersCurrentKey,
+		tabCounts: { 0: 99 },
+		savedViewCounts: { mine: 3 },
+		...extra,
+	}
+}
 
 describe('index page counts over a collectionUrl list (#1420)', () => {
 	beforeEach(() => fetchFilterCounts.mockClear())
