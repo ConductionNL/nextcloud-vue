@@ -807,7 +807,9 @@ export default {
 	height: 100%;
 }
 
-.cn-page-editor__menu {
+/* Two classes: NcActions' own `.action-item { position: relative }` has the same
+   weight and loads later, which put the menu in flow above the widget. */
+.cn-page-editor__cell > .cn-page-editor__menu {
 	position: absolute;
 	top: 4px;
 	inset-inline-end: 4px;
