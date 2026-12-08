@@ -30,6 +30,8 @@ registerDashboardWidget('header', {
 		height: 'medium',
 		cta: null,
 	},
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { title: 'Welcome back', subtitle: 'Your work at a glance', backgroundImageUrl: '', backgroundImageFileId: null, textAlign: 'center', verticalAlign: 'middle', height: 'medium', cta: null },
 	displayName: 'Header Banner',
 	translatable: ['title', 'subtitle', 'cta.label', 'figures[].label', 'figures[].caption'],
 	icon: 'ViewHeadline',

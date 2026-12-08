@@ -16,6 +16,8 @@ registerDashboardWidget('divider', {
 		whitespaceSize: 'medium',
 		headingText: '',
 	},
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { style: 'line', lineThickness: 1, lineStyle: 'solid', whitespaceSize: 'medium', headingText: 'Section' },
 	displayName: 'Divider',
 	translatable: ['headingText'],
 	icon: 'Minus',
