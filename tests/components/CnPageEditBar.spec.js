@@ -18,6 +18,7 @@ describe('CnPageEditBar', () => {
 		expect(title.text()).toBe('You are editing My workspace')
 		expect(title.attributes('title')).toBe('You are editing My workspace')
 		expect(bar({ title: 'Editing the start page' }).find('.cn-page-edit-bar__title').text()).toBe('Editing the start page')
+		expect(bar({ pageName: '' }).find('.cn-page-edit-bar__title').text()).toBe('Edit page')
 	})
 
 	it('shows No changes, or the draft count, and only allows Save with changes', () => {
