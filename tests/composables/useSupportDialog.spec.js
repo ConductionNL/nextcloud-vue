@@ -1,4 +1,11 @@
+import { loadState } from '@nextcloud/initial-state'
 import { useSupportDialog } from '@/composables/useSupportDialog.js'
+import { resetCarriedUserPreferences } from '@/composables/useUserPreferences.js'
+
+jest.mock('@nextcloud/initial-state', () => ({
+	__esModule: true,
+	loadState: jest.fn((app, key, fallback) => fallback),
+}))
 
 function makeStorage() {
 	const store = new Map()
@@ -83,6 +90,22 @@ describe('useSupportDialog', () => {
 			await flush()
 			expect(http.get).toHaveBeenCalledWith(expect.stringContaining('/apps/srv-notseen/api/preferences/support-dialog-seen'))
 			expect(visible.value).toBe(true)
+		})
+
+		it('answers from the preferences the page carries, without a request', async () => {
+			resetCarriedUserPreferences()
+			loadState.mockImplementation((app, key, fallback) => (app === 'srv-carried' && key === 'user_preferences'
+				? { values: { 'support-dialog-seen': '1' } }
+				: fallback))
+			const http = { get: jest.fn(), put: jest.fn().mockResolvedValue({}) }
+			const storage = makeStorage()
+			const { visible } = useSupportDialog('srv-carried', { persistence: 'server', storage, http })
+			await flush()
+			expect(http.get).not.toHaveBeenCalled()
+			expect(visible.value).toBe(false)
+			expect(storage.getItem('cn-support-dialog-shown:srv-carried')).toBe('1')
+			loadState.mockImplementation((app, key, fallback) => fallback)
+			resetCarriedUserPreferences()
 		})
 
 		it('stays hidden when the server says seen', async () => {
