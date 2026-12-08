@@ -1,5 +1,7 @@
 {
   "translations": {
+    "Add widget here": "Widget hier toevoegen",
+    "Nothing in this container yet.": "Er staat nog niets in deze container.",
     "This feature needs another app": "Voor deze functie is een andere app nodig",
     "\"{page}\" needs the following app to be installed and enabled.": "\"{page}\" heeft de volgende app nodig, geïnstalleerd en geactiveerd.",
     "This page needs the following app to be installed and enabled.": "Deze pagina heeft de volgende app nodig, geïnstalleerd en geactiveerd.",
