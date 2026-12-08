@@ -8,7 +8,8 @@
 		:show="open"
 		:widget="widget"
 		:deletable="deletable"
-		:tabbed="true"
+		:tabbed="layout === 'tabs'"
+		:sectioned="layout === 'sections'"
 		:title="title || t('nextcloud-vue', 'Widget settings')"
 		:kicker="pageName"
 		:fileUploadFn="fileUploadFn"
@@ -31,17 +32,18 @@ import CnWidgetStyleEditorModal from './CnWidgetStyleEditorModal.vue'
 /**
  * CnWidgetSettingsModal — the one settings window for a placed widget in every
  * Conduction widget builder (hydra change shared-page-editor-kit, board
- * LpConfigureWidget). The Content tab holds the widget type's own form from
- * `dashboardWidgetRegistry` (its `form`), the Appearance tab the shared chrome:
- * title, background, border, padding, header and icon. A type without a form
- * shows the appearance alone, without tabs.
+ * LpConfigureWidget). One scrolling form, as the board draws it: under Content
+ * the widget type's own form from `dashboardWidgetRegistry` (its `form`), under
+ * Appearance the shared chrome: title, background, border, padding, header and
+ * icon. `layout="tabs"` puts the two on tabs instead. A type without a form
+ * shows the appearance alone, without headings or tabs.
  *
  * Save writes the draft onto `widget` (its `content`, `styleConfig`,
  * `showTitle`, `customTitle`, `customIcon`) and emits `save` with it; a form
- * that reports errors blocks Save and opens the Content tab. Cancel never
+ * that reports errors blocks Save and brings the form back into view (on tabs: opens Content). Cancel never
  * changes the widget.
  *
- * It is the tabbed face of `CnWidgetStyleEditorModal`, which keeps working
+ * It is the full face of `CnWidgetStyleEditorModal`, which keeps working
  * as it was for the apps that still use it.
  *
  * ```vue
@@ -74,6 +76,18 @@ export default {
 		pageName: { type: String, default: '' },
 		/** The title; defaults to "Widget settings". */
 		title: { type: String, default: '' },
+		/**
+		 * `sections` (default, board LpConfigureWidget): one scrolling form with a Content and an
+		 * Appearance heading. `tabs`: the two on tabs.
+		 *
+		 * @type {'sections'|'tabs'}
+		 */
+		layout: {
+			type: String,
+			default: 'sections',
+			validator: (value) => ['sections', 'tabs'].includes(value),
+		},
+
 		/** Whether to offer Delete (off for a compulsory widget). */
 		deletable: { type: Boolean, default: true },
 		/**

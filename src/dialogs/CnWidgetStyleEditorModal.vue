@@ -53,6 +53,13 @@
 				v-show="!showTabs || activeTab === 'content'"
 				class="cn-widget-style-editor__section"
 				data-testid="cn-widget-settings-content">
+				<!-- Sectioned (board LpConfigureWidget): one scrolling form, Content then Appearance. -->
+				<h2
+					v-if="showSections"
+					class="cn-widget-style-editor__group-title"
+					data-testid="cn-widget-settings-heading-content">
+					{{ t('nextcloud-vue', 'Content') }}
+				</h2>
 				<!-- The host's notices about this widget (as on CnAddWidgetModal), above its form. -->
 				<div
 					v-if="notices.length > 0"
@@ -93,6 +100,12 @@
 			</div>
 
 			<div v-show="!showTabs || activeTab === 'appearance'" data-testid="cn-widget-settings-appearance">
+				<h2
+					v-if="showSections"
+					class="cn-widget-style-editor__group-title"
+					data-testid="cn-widget-settings-heading-appearance">
+					{{ t('nextcloud-vue', 'Appearance') }}
+				</h2>
 				<!-- Title section: toggle + override text. Rendered for every widget
 			     type — card widgets (stat / gauge / delta) default the toggle off,
 			     since the tile's own label is its headline, but a title is still
@@ -405,6 +418,12 @@ export default {
 			default: false,
 		},
 
+		/** One scrolling form with a Content and an Appearance heading (board LpConfigureWidget). Only when the type has a form; `tabbed` wins. */
+		sectioned: {
+			type: Boolean,
+			default: false,
+		},
+
 		/**
 		 * Upload transport handed to the type's form (image and file fields), as on `CnAddWidgetModal`.
 		 *
@@ -638,6 +657,10 @@ export default {
 		 */
 		showTabs() {
 			return this.tabbed && this.hasTypeForm
+		},
+
+		showSections() {
+			return this.sectioned && !this.tabbed && this.hasTypeForm
 		},
 
 		tabs() {
@@ -913,6 +936,7 @@ export default {
 				if (errors.length > 0) {
 					this.contentErrors = errors
 					this.activeTab = 'content'
+					this.$nextTick(() => this.$refs.typeForm?.$el?.scrollIntoView?.({ block: 'nearest' }))
 					return
 				}
 				this.contentErrors = []
@@ -990,6 +1014,13 @@ export default {
 
 .cn-widget-style-editor__section:last-of-type {
 	border-bottom: none;
+}
+
+.cn-widget-style-editor__group-title {
+	font-size: 16px;
+	font-weight: 600;
+	margin: 0 0 12px;
+	color: var(--color-main-text);
 }
 
 .cn-widget-style-editor__section-title {
