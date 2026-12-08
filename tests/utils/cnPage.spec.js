@@ -73,3 +73,53 @@ describe('cnPage v1', () => {
 		expect(real.pages[1].page).toBeNull()
 	})
 })
+
+describe('cnPage manifest-dashboard (buildiq v1 dashboards: widgets + layout)', () => {
+	const config = () => ({
+		widgets: [
+			{ id: 'apps-published', title: 'Published', type: 'stat', content: { label: 'Published', icon: 'CheckCircle' } },
+			{ id: 'chart-1', title: 'Per status', type: 'chart', props: { chartKind: 'bar' }, dataSource: { register: 'r', schema: 's' } },
+			{ id: 'orphan', title: 'Not placed', type: 'stat', content: {} },
+		],
+		layout: [
+			{ id: '1', widgetId: 'apps-published', gridX: 0, gridY: 0, gridWidth: 4, gridHeight: 2, showTitle: false },
+			{ id: '2', widgetId: 'chart-1', gridX: 4, gridY: 0, gridWidth: 8, gridHeight: 4, title: 'Item title' },
+		],
+	})
+
+	it('reads one widget per layout item, carrying its definition', () => {
+		const page = toCnPage(config(), 'manifest-dashboard')
+		expect(page.widgets.map((widget) => [widget.id, widget.type])).toEqual([['1', 'stat'], ['2', 'chart']])
+		expect(page.widgets[0]).toMatchObject({ gridX: 0, gridWidth: 4, showTitle: false, title: 'Published', content: { label: 'Published' } })
+		expect(page.widgets[1]).toMatchObject({ props: { chartKind: 'bar' }, dataSource: { register: 'r' }, title: 'Item title', content: {} })
+		expect(cnPageProblems(page)).toEqual([])
+	})
+
+	it('writes back exactly what it read, unplaced definitions included', () => {
+		expect(fromCnPage(toCnPage(config(), 'manifest-dashboard'), 'manifest-dashboard')).toEqual(config())
+	})
+
+	it('writes a moved widget as a moved layout item only', () => {
+		const page = toCnPage(config(), 'manifest-dashboard')
+		page.widgets[1].gridY = 6
+		const back = fromCnPage(page, 'manifest-dashboard')
+		const expected = config()
+		expected.layout[1].gridY = 6
+		expect(back).toEqual(expected)
+	})
+
+	it('writes a widget added in the editor as a definition and a layout item', () => {
+		const page = toCnPage({ widgets: [], layout: [] }, 'manifest-dashboard')
+		page.widgets.push({ id: 'widget-1', type: 'text', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 3, content: { text: 'Hi' } })
+		expect(fromCnPage(page, 'manifest-dashboard')).toEqual({
+			widgets: [{ id: 'widget-1', type: 'text', content: { text: 'Hi' } }],
+			layout: [{ id: 'widget-1', widgetId: 'widget-1', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 3 }],
+		})
+	})
+
+	it('reports a layout item whose definition is missing, and migrates nothing of it', () => {
+		const report = migrateCnPages([{ id: 'p', widgets: [], layout: [{ id: '1', widgetId: 'gone', gridX: 0, gridY: 0, gridWidth: 4, gridHeight: 2 }] }], 'manifest-dashboard')
+		expect(report.pages[0].ok).toBe(false)
+		expect(report.pages[0].problems).toEqual(['widget 1 has no type'])
+	})
+})
