@@ -24,6 +24,13 @@ const Renderer = {
 		return h('p', { 'data-testid': 'drawn' }, this.content.text)
 	},
 }
+const WithProps = {
+	name: 'WithProps',
+	props: ['content', 'preview', 'placement', 'editMode', 'dataSource'],
+	render() {
+		return h('p', { 'data-testid': 'with-props' }, (this.dataSource ? this.dataSource.label : 'none') + ':' + this.content.text)
+	},
+}
 const Throwing = {
 	name: 'Throwing',
 	render() {
@@ -60,6 +67,29 @@ describe('CnWidgetMiniature', () => {
 		await flushPromises()
 		await throws.vm.$nextTick()
 		expect(throws.find('[data-testid="cn-widget-miniature-icon"]').exists()).toBe(true)
+	})
+
+	it('draws a host entry in place of the shared one, with the sample props it needs (ignored when content is given)', async () => {
+		const entry = { renderer: WithProps, sampleContent: { text: 'Own' } }
+		const card = { type: 'mini-text', miniature: 'mini-text' }
+		const wrapper = mount(CnWidgetMiniature, { props: { card, entry, sampleProps: { dataSource: { label: 'people' } } } })
+		await flushPromises()
+		expect(wrapper.find('[data-testid="with-props"]').text()).toBe('people:Own')
+		const given = mount(CnWidgetMiniature, { props: { card, entry, content: { text: 'Pack' }, sampleProps: { dataSource: { label: 'people' } } } })
+		await flushPromises()
+		expect(given.find('[data-testid="with-props"]').text()).toBe('none:Pack')
+	})
+
+	it('draws a Nextcloud dashboard widget\'s frame: icon, title and its placeholder', () => {
+		const wrapper = mount(CnWidgetMiniature, {
+			props: { card: { type: 'nc-widget' }, ncWidget: { iconUrl: '/apps/mail/img/mail.svg', title: 'Important mail' } },
+		})
+		const frame = wrapper.find('[data-testid="cn-widget-miniature-nc"]')
+		expect(frame.exists()).toBe(true)
+		expect(frame.find('img').attributes('src')).toBe('/apps/mail/img/mail.svg')
+		expect(frame.text()).toContain('Important mail')
+		expect(wrapper.find('.cn-widget-miniature').attributes('data-state')).toBe('ready')
+		expect(wrapper.find('[data-testid="cn-widget-miniature-icon"]').exists()).toBe(false)
 	})
 
 	it('takes a host miniature through the slot', () => {
