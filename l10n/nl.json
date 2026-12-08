@@ -3900,10 +3900,9 @@
     "This widget can only be shown on the Nextcloud dashboard itself.": "Deze widget kan alleen op het Nextcloud-dashboard zelf worden getoond.",
     "No widget selected": "Geen widget gekozen",
     "No items available": "Geen items beschikbaar",
-    "Same as the property": "Zelfde als de eigenschap",
-    "Property name": "Naam van de eigenschap",
-    "Number icon": "Getalpictogram",
-    "Card icon": "Kaartpictogram",
+    "The file picker could not be opened.": "De bestandskiezer kon niet worden geopend.",
+    "Choose a video": "Kies een video",
+    "Choose a video from Files": "Kies een video uit Bestanden",
     "Down is good": "Omlaag is goed",
     "Up is good": "Omhoog is goed",
     "Percentage": "Percentage",
@@ -4145,7 +4144,11 @@
     "Name of a date property": "Naam van een datumeigenschap",
     "You do not have a task list yet. Create one to add tasks here.": "Je hebt nog geen takenlijst. Maak er een aan om hier taken toe te voegen.",
     "Create task list": "Takenlijst aanmaken",
-    "The task list could not be created. Try again.": "De takenlijst kon niet worden aangemaakt. Probeer het opnieuw."
+    "The task list could not be created. Try again.": "De takenlijst kon niet worden aangemaakt. Probeer het opnieuw.",
+    "Same as the property": "Zelfde als de eigenschap",
+    "Property name": "Naam van de eigenschap",
+    "Number icon": "Getalpictogram",
+    "Card icon": "Kaartpictogram"
   },
   "plurals": {
     "{count} page found": [

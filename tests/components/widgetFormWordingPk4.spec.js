@@ -27,3 +27,10 @@ describe('page-kit PK4 wording', () => {
 		expect(conditional.find('[data-testid="cn-banner-form-condition-note"]').exists()).toBe(true)
 	})
 })
+
+describe('page-kit PK4 wording, part 2', () => {
+	it('labels the colour variants as the stat form does', () => {
+		expect(widgetOptionLabel('default')).toBe('Neutral')
+		expect(widgetOptionLabel('info')).toBe('Information')
+	})
+})
