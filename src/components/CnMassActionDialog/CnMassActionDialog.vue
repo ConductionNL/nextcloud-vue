@@ -347,7 +347,10 @@ export default {
 }
 </script>
 
-<style scoped>
+<style>
+/* Unscoped on purpose: CnMassDeleteDialog `extends` this component, and Vue 3
+   does not carry a scoped-style id across `extends`, so scoped rules never
+   matched its rows (dossiq#5824). The cn-mass-delete__ prefix keeps them apart. */
 /* Every preset keeps the cn-mass-delete class names: apps style against them. */
 /* @dialog-shell fixed-height list: the selected items keep their own
    300px scroll area inside the body (REQ-DG-024 allows a fixed-height list). */
