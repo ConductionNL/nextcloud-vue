@@ -53,6 +53,30 @@
 				v-show="!showTabs || activeTab === 'content'"
 				class="cn-widget-style-editor__section"
 				data-testid="cn-widget-settings-content">
+				<!-- The host's notices about this widget (as on CnAddWidgetModal), above its form. -->
+				<div
+					v-if="notices.length > 0"
+					class="cn-widget-style-editor__notices"
+					data-testid="cn-widget-settings-notices">
+					<NcNoteCard
+						v-for="(notice, index) in notices"
+						:key="notice.id || index"
+						:type="noticeType(notice)"
+						data-testid="cn-widget-settings-notice">
+						<div class="cn-widget-style-editor__notice">
+							<span class="cn-widget-style-editor__notice-text">{{ notice.text }}</span>
+							<NcButton
+								v-if="notice.dismissible"
+								variant="tertiary"
+								:aria-label="t('nextcloud-vue', 'Dismiss')"
+								:title="t('nextcloud-vue', 'Dismiss')"
+								data-testid="cn-widget-settings-notice-dismiss"
+								@click="dismissNotice(notice, index)">
+								{{ t('nextcloud-vue', 'Dismiss') }}
+							</NcButton>
+						</div>
+					</NcNoteCard>
+				</div>
 				<component
 					:is="typeFormComponent"
 					ref="typeForm"
@@ -279,8 +303,8 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcSelect, NcTextField } from '@nextcloud/vue'
-import { computed, provide, ref } from 'vue'
+import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { computed, inject, isRef, provide, ref } from 'vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
 import CnLanguageSwitch from '../components/CnLanguageSwitch/CnLanguageSwitch.vue'
@@ -353,6 +377,7 @@ export default {
 		NcSelect,
 		NcColorPicker,
 		NcCheckboxRadioSwitch,
+		NcNoteCard,
 		CnIconBrowser,
 	},
 
@@ -412,6 +437,19 @@ export default {
 		},
 
 		/**
+		 * The object context `{ register, schema }` of the page the widget is on, as on
+		 * `CnAddWidgetModal`. Provided to the type form as `cnObjectContext`, so a data form loads
+		 * that schema even though the window teleports out of the page. Null keeps the context the
+		 * window sits in.
+		 *
+		 * @type {{register: string, schema: string}|null}
+		 */
+		dataContext: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Upload transport for a custom icon (the icon browser's Upload), as on `CnAddWidgetModal`.
 		 *
 		 * @type {((dataUrl: string) => Promise<{url: string}>)|null}
@@ -419,6 +457,19 @@ export default {
 		uploadFn: {
 			type: Function,
 			default: null,
+		},
+
+		/**
+		 * Non-fatal notices about the widget, shown above its form on the Content tab, as on
+		 * `CnAddWidgetModal`: each `{ text, type?, id?, dismissible? }`, `type` one of `warning`
+		 * (default), `info`, `error`, `success`. Dismiss emits `dismiss-notice` with the notice's
+		 * `id` (its index without one); the host drops it.
+		 *
+		 * @type {Array<{text: string, type?: string, id?: string, dismissible?: boolean}>}
+		 */
+		notices: {
+			type: Array,
+			default: () => [],
 		},
 
 		/** The window title; defaults to "Customize widget". */
@@ -467,6 +518,11 @@ export default {
 		'save',
 		/** Fired when the Delete button is clicked. Payload is the `widget`. */
 		'delete',
+		/**
+		 * @event dismiss-notice A notice's Dismiss was pressed. Payload is its `id`, or its index without one.
+		 * @type {string|number}
+		 */
+		'dismiss-notice',
 	],
 
 	setup(props) {
@@ -489,6 +545,12 @@ export default {
 			return { primary, available, active }
 		})
 		provide(WIDGET_TEXT_LANGUAGE, languageState)
+		// The page's object context for the type form; without dataContext the
+		// one the window sits in passes through unchanged.
+		const ambientContext = inject('cnObjectContext', null)
+		provide('cnObjectContext', computed(() => props.dataContext
+			|| (isRef(ambientContext) ? ambientContext.value : ambientContext)
+			|| null))
 		return { activeLanguage, languageState }
 	},
 
@@ -726,6 +788,24 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The note card type of a notice: its own when known, else `warning`.
+		 *
+		 * @param {{type?: string}} notice The notice.
+		 * @return {string}
+		 */
+		noticeType(notice) {
+			return ['warning', 'info', 'error', 'success'].includes(notice && notice.type) ? notice.type : 'warning'
+		},
+
+		/**
+		 * @param {{id?: string}} notice The notice.
+		 * @param {number} index Its position.
+		 */
+		dismissNotice(notice, index) {
+			this.$emit('dismiss-notice', notice.id ?? index)
+		},
+
 		t,
 
 		/**
@@ -966,5 +1046,24 @@ export default {
 
 .cn-widget-style-editor__icon-label {
 	flex: 1;
+}
+
+.cn-widget-style-editor__notices {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-block-end: 12px;
+}
+
+.cn-widget-style-editor__notice {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.cn-widget-style-editor__notice-text {
+	flex: 1 1 auto;
+	min-width: 0;
 }
 </style>

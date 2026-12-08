@@ -4091,7 +4091,9 @@
     "widgets below move down": "widgets eronder schuiven omlaag",
     "nothing shifts": "niets schuift",
     "Not on a public page": "Niet op een openbare pagina",
-    "Not available here": "Hier niet beschikbaar"
+    "Not available here": "Hier niet beschikbaar",
+    "You are editing {name}": "Je bewerkt {name}",
+    "No changes": "Geen wijzigingen"
   },
   "plurals": {
     "{count} page found": [
@@ -4509,6 +4511,10 @@
     "Keep the selected widget as a block colleagues insert on other pages.": [
       "Bewaar de gekozen widget als blok dat collega's op andere pagina's invoegen.",
       "Bewaar de {count} gekozen widgets als blok dat collega's op andere pagina's invoegen."
+    ],
+    "Draft · {count} change": [
+      "Concept · {count} wijziging",
+      "Concept · {count} wijzigingen"
     ]
   }
 }

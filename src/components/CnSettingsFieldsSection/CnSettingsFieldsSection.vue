@@ -725,7 +725,7 @@ export default {
 					...field,
 					label: this.tr(field.label || field.key),
 					hint: this.hintsToggle && !this.showHints ? '' : this.tr(field.hint || ''),
-					placeholder: this.tr(field.placeholder || ''),
+					placeholder: this.trAttribute(field.placeholder || ''),
 					options: Array.isArray(field.options) ? field.options.map((option) => this.translateOption(option)) : field.options,
 					secretSet: field.type === 'secret' ? !!this.storedSecrets[field.key] : undefined,
 					clearing: field.type === 'secret' ? !!this.clearSecrets[field.key] : undefined,
@@ -965,6 +965,24 @@ export default {
 		 */
 		tr(value) {
 			return typeof value === 'string' && value !== '' ? this.cnTranslate(value) : (value || '')
+		},
+
+		/**
+		 * A declared text for an attribute (a placeholder). Translation
+		 * sanitises its answer for HTML, which turns `<` into `&lt;` or drops
+		 * a `<name>` outright; an attribute is escaped by Vue, so the entities
+		 * are undone, and a text that lost its `<` keeps the declared one (#2201).
+		 *
+		 * @param {string} value A declared string.
+		 * @return {string} It translated, as plain text.
+		 */
+		trAttribute(value) {
+			const out = this.tr(value)
+			if (typeof value !== 'string' || !/[<>&]/.test(value)) {
+				return out
+			}
+			const decoded = String(out).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+			return value.includes('<') && !decoded.includes('<') ? value : decoded
 		},
 
 		/**

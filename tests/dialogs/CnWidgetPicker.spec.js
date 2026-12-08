@@ -201,6 +201,27 @@ describe('CnWidgetPicker', () => {
 		expect(shown(wrapper)).toContain('calendar')
 	})
 
+	it('drops its own footer while a card form shows, and brings it back on back (launchpad#3497)', async () => {
+		const wrapper = mountPicker({}, {
+			'card-form': (scope) => h('div', { 'data-testid': 'tile-form', onClick: scope.back }, scope.card.title),
+		})
+		expect(wrapper.find('[data-testid="cn-widget-picker-add"]').exists()).toBe(true)
+		await card(wrapper, 'tile').trigger('click')
+		expect(wrapper.find('[data-testid="cn-widget-picker-add"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-widget-picker-cancel"]').exists()).toBe(false)
+		await wrapper.find('[data-testid="tile-form"]').trigger('click')
+		expect(wrapper.find('[data-testid="cn-widget-picker-add"]').exists()).toBe(true)
+	})
+
+	it('shows card-form-actions in the footer while a card form shows', async () => {
+		const wrapper = mountPicker({}, {
+			'card-form': (scope) => h('div', { 'data-testid': 'tile-form' }, scope.card.title),
+			'card-form-actions': (scope) => h('button', { 'data-testid': 'form-save' }, scope.card.title),
+		})
+		await card(wrapper, 'tile').trigger('click')
+		expect(wrapper.find('[data-testid="form-save"]').text()).toBe('App or link tile')
+	})
+
 	it('renders no slot areas without slot content', () => {
 		const wrapper = mountPicker()
 		expect(wrapper.find('[data-testid="before"]').exists()).toBe(false)

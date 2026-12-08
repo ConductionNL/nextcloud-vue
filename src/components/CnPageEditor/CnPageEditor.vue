@@ -14,7 +14,7 @@
 			:aria-label="t('nextcloud-vue', 'Edit page')"
 			data-testid="cn-page-editor-bar">
 			<span
-				v-if="changes > 0"
+				v-if="!embedded && changes > 0"
 				class="cn-page-editor__pill"
 				role="status"
 				data-testid="cn-page-editor-pill">
@@ -38,7 +38,7 @@
 			<NcButton data-testid="cn-page-editor-add" @click="pickerOpen = true">
 				{{ t('nextcloud-vue', 'Add widget') }}
 			</NcButton>
-			<NcButton v-if="showSettings" data-testid="cn-page-editor-settings" @click="$emit('settings')">
+			<NcButton v-if="showSettings" data-testid="cn-page-editor-settings" @click="openSettings">
 				{{ settingsLabel || t('nextcloud-vue', 'Page settings') }}
 			</NcButton>
 			<NcButton
@@ -57,17 +57,19 @@
 				@click="redo">
 				{{ t('nextcloud-vue', 'Redo') }}
 			</NcButton>
-			<span class="cn-page-editor__spacer" />
-			<NcButton data-testid="cn-page-editor-cancel" @click="requestLeave">
-				{{ t('nextcloud-vue', 'Cancel') }}
-			</NcButton>
-			<NcButton
-				variant="primary"
-				:disabled="saving"
-				data-testid="cn-page-editor-save"
-				@click="save">
-				{{ t('nextcloud-vue', 'Save') }}
-			</NcButton>
+			<template v-if="!embedded">
+				<span class="cn-page-editor__spacer" />
+				<NcButton data-testid="cn-page-editor-cancel" @click="requestLeave">
+					{{ t('nextcloud-vue', 'Cancel') }}
+				</NcButton>
+				<NcButton
+					variant="primary"
+					:disabled="saving"
+					data-testid="cn-page-editor-save"
+					@click="save">
+					{{ t('nextcloud-vue', 'Save') }}
+				</NcButton>
+			</template>
 		</div>
 
 		<CnDashboardGrid
@@ -134,6 +136,7 @@
 			:open="true"
 			:widget="configuring"
 			:pageName="pageName"
+			:dataContext="dataContext"
 			@save="onConfigured"
 			@delete="askRemove(configuringOriginal); configuring = null"
 			@close="configuring = null" />
@@ -272,9 +275,29 @@ export default {
 		 * @type {(card: object) => object}
 		 */
 		contentFor: { type: Function, default: null },
+
+		/**
+		 * Embedded in a host that saves the page itself (buildiq's page designer): the edit bar has no
+		 * draft pill, Cancel or Save, every change (undo and redo included) is emitted as `change`, and a
+		 * new `page` from the host replaces the draft when it differs from it. Use with `editing`.
+		 */
+		embedded: { type: Boolean, default: false },
+
+		/**
+		 * The host places a picked card itself (a form first, or a block of several widgets): the
+		 * picker's choice is emitted as `add` `{ card, spot }` and the editor adds nothing.
+		 */
+		hostAdds: { type: Boolean, default: false },
+
+		/**
+		 * The data the widget being configured reads, handed to `CnWidgetSettingsModal` (see its `dataContext`).
+		 *
+		 * @type {object}
+		 */
+		dataContext: { type: Object, default: null },
 	},
 
-	emits: ['save', 'update:editing', 'settings', 'change'],
+	emits: ['save', 'update:editing', 'settings', 'change', 'add'],
 
 	data() {
 		return {
@@ -313,6 +336,23 @@ export default {
 	},
 
 	watch: {
+		// Embedded, the host owns the page: an outside change (a field row, a block) becomes the draft.
+		page: {
+			deep: true,
+			handler(now) {
+				if (!this.embedded || !this.editing) {
+					return
+				}
+				const widgets = Array.isArray(now?.widgets) ? now.widgets : []
+				if (JSON.stringify(widgets) !== JSON.stringify(this.draft)) {
+					this.draft = copy(widgets)
+				}
+				if (this.pageColumns !== this.draftColumns) {
+					this.draftColumns = this.pageColumns
+				}
+			},
+		},
+
 		editing: {
 			immediate: true,
 			handler(now) {
@@ -346,8 +386,12 @@ export default {
 			this.past.push(this.snapshot())
 			this.future = []
 			change()
+			this.emitChange()
+		},
+
+		emitChange() {
 			/**
-			 * @event change The draft changed: the page as it would be saved.
+			 * @event change The draft changed (an edit, an undo or a redo): the page as it would be saved.
 			 * @type {object}
 			 */
 			this.$emit('change', this.currentPage())
@@ -364,6 +408,7 @@ export default {
 			}
 			this.future.push(this.snapshot())
 			this.restore(this.past.pop())
+			this.emitChange()
 		},
 
 		redo() {
@@ -372,6 +417,7 @@ export default {
 			}
 			this.past.push(this.snapshot())
 			this.restore(this.future.pop())
+			this.emitChange()
 		},
 
 		currentPage() {
@@ -434,6 +480,14 @@ export default {
 
 		// The picker or the outline names the spot; the draft makes room where asked.
 		addWidget({ card, spot }) {
+			if (this.hostAdds) {
+				/**
+				 * @event add With `hostAdds`: a card was picked or dropped; the host places it (`spot` is `{ x, y, w, h, makeRoom }`).
+				 * @type {{card: object, spot: object}}
+				 */
+				this.$emit('add', { card, spot })
+				return
+			}
 			const width = Math.min(spot.w || 4, this.draftColumns)
 			const content = this.contentFor ? this.contentFor(card) : getDefaultContent(card.type)
 			const widget = {
@@ -544,6 +598,13 @@ export default {
 			 * @type {boolean}
 			 */
 			this.$emit('update:editing', false)
+		},
+
+		openSettings() {
+			/**
+			 * @event settings The toolbar's Settings button (with `showSettings`): the host opens its page settings.
+			 */
+			this.$emit('settings')
 		},
 	},
 }

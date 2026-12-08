@@ -421,7 +421,7 @@
 					class="cn-cell-renderer__swatch-dot"
 					:style="{ backgroundColor: swatchColor }"
 					aria-hidden="true" />
-				<span v-if="hasValue" :title="rawTitle">{{ labelledValue }}</span>
+				<span v-if="hasValue" class="cn-cell-renderer__swatch-text" :title="rawTitle || labelledValue">{{ labelledValue }}</span>
 				<span v-else class="cn-cell-renderer__dash">—</span>
 			</span>
 		</template>
@@ -2648,6 +2648,15 @@ export default {
 	align-items: center;
 	gap: 8px;
 	vertical-align: top;
+	max-width: 100%;
+}
+
+/* A narrow column cuts the text with an ellipsis, not mid-letter (#2149). */
+.cn-cell-renderer__swatch-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .cn-cell-renderer__swatch-dot {

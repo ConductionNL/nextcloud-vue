@@ -67,9 +67,20 @@ const NESTED_GRID_OPTIONS = Object.freeze({
 	column: 4,
 	cellHeight: 40,
 	margin: 4,
-	acceptWidgets: true,
 	disableOneColumnMode: true,
 })
+
+/**
+ * Whether the inner grid may take a dragged widget: never the container
+ * itself or one that holds this grid (dropping it into itself made it vanish,
+ * launchpad#3480).
+ *
+ * @param {HTMLElement} innerGrid The container's inner grid element.
+ * @return {(el: HTMLElement) => boolean} GridStack's `acceptWidgets` test.
+ */
+function acceptsDraggedWidget(innerGrid) {
+	return (el) => !(el && innerGrid && typeof el.contains === 'function' && el.contains(innerGrid))
+}
 
 /**
  * CnContainerWidget — the `container` dashboard widget renderer.
@@ -287,7 +298,10 @@ export default {
 			if (!GridStackCtor || typeof GridStackCtor.init !== 'function') {
 				return
 			}
-			this.gridInstance = GridStackCtor.init({ ...NESTED_GRID_OPTIONS }, this.$refs.innerGrid)
+			this.gridInstance = GridStackCtor.init({
+				...NESTED_GRID_OPTIONS,
+				acceptWidgets: acceptsDraggedWidget(this.$refs.innerGrid),
+			}, this.$refs.innerGrid)
 			if (this.gridInstance && typeof this.gridInstance.on === 'function') {
 				this.gridInstance.on('change', this.onGridChange)
 			}

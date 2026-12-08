@@ -44,6 +44,8 @@ export default {
 | `fileUploadFn` | `Function` | `null` | Upload transport handed to the type's form (image and file fields), as on `CnAddWidgetModal`. |
 | `calendarsFetcher` | `Function` | `null` | Calendar list loader handed to the type's form (calendar widgets), as on `CnAddWidgetModal`. |
 | `languages` | `Object` | `null` | The page's languages `{ primary, available }`, as on `CnAddWidgetModal`: with more than one, a language switch, and the title and the form's texts edit one language at a time. |
+| `dataContext` | `Object` | `null` | The page's object context `{ register, schema }`, as on `CnAddWidgetModal`: provided to the type form as `cnObjectContext`. Null keeps the context the window sits in. |
+| `notices` | `Array` | `[]` | Non-fatal notices above the type form on Content, as on `CnAddWidgetModal`: `{ text, type?, id?, dismissible? }`. |
 | `uploadFn` | `Function` | `null` | Upload transport for a custom icon (the icon browser's Upload). |
 | `extraIconOptions` | `Array<{id, label, icon}>` | `[]` | Extra icon options appended to the built-in set (e.g. an app's own icon pack). `icon` may be an MDI path string OR a URL/absolute path (rendered as an `<img>`). |
 
@@ -54,6 +56,7 @@ export default {
 | `close` | — | Fired on Cancel, backdrop click, or Esc — never mutates the widget. |
 | `save` | `widget` (object) | Fired on Save with the in-place-mutated `widget`. |
 | `delete` | `widget` | Fired when the Delete button is clicked. Payload is the `widget`. |
+| `dismiss-notice` | `id` or index | A notice's Dismiss was pressed; the host drops it. |
 
 ## Related
 

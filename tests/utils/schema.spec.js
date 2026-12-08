@@ -232,6 +232,12 @@ describe('formatValue', () => {
 		expect(result).toBeTruthy()
 	})
 
+	it('renders a year without digit grouping (#551)', () => {
+		expect(formatValue(2022, { type: 'integer', format: 'year' })).toBe('2022')
+		expect(formatValue(2022, { type: 'integer', title: 'Boekjaar' })).toBe('2022')
+		expect(formatValue('2024', { type: 'integer', key: 'fiscalYear' })).toBe('2024')
+	})
+
 	it('returns NaN string for non-numeric numbers', () => {
 		expect(formatValue('not-a-number', { type: 'integer' })).toBe('not-a-number')
 	})
@@ -1107,6 +1113,12 @@ describe('splitDescription', () => {
 	it('does not treat an abbreviation as the end of the first sentence', () => {
 		const withAbbrev = 'Base URL, e.g. https://example.com/api, used for every outbound call this source makes at runtime including retries and probes.'
 		expect(splitDescription(withAbbrev).short).not.toBe('Base URL, e.g.')
+	})
+
+	it('does not end the first sentence at a bracketed statute abbreviation', () => {
+		// dossiq#5330: "inzage (art." read as a whole sentence and cut the help off.
+		const dutch = 'Which right under the AVG this case answers: inzage (art. 15), correctie (art. 16) or verwijdering (art. 17). The term is one month, extendable by two.'
+		expect(splitDescription(dutch).short).toBe('Which right under the AVG this case answers: inzage (art. 15), correctie (art. 16) or verwijdering (art. 17).')
 	})
 
 	it('handles empty and non-string input', () => {

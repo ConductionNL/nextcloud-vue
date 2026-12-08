@@ -1217,6 +1217,12 @@ export default {
 						continue
 					}
 					const cfg = page.config || {}
+					// A detail page bound to no register/schema is reached by name
+					// only: keyed as "undefined undefined" it matched every index
+					// without a source and opened an unrelated record (#2192).
+					if (!cfg.register || !cfg.schema) {
+						continue
+					}
 					const key = `${cfg.register} ${cfg.schema}`
 					if (!index.has(key)) {
 						index.set(key, page)

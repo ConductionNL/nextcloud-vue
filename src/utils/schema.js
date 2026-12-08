@@ -132,6 +132,21 @@ export function columnsFromSchema(schema, options = {}) {
 }
 
 /**
+ * Whether a numeric schema property holds a year: `format: 'year'` first, else a
+ * key, name or title that ends in "year" or "jaar".
+ *
+ * @param {object} property The schema property definition
+ * @return {boolean} True when the value should render without digit grouping
+ */
+function isYearProperty(property) {
+	if (property.format === 'year') {
+		return true
+	}
+	return [property.key, property.name, property.title]
+		.some((label) => typeof label === 'string' && /(year|jaar)$/i.test(label.trim()))
+}
+
+/**
  * Format a cell value based on its schema property definition.
  *
  * Handles dates, booleans, arrays, numbers, UUIDs, emails, and markdown.
@@ -163,6 +178,10 @@ export function formatValue(value, property = {}, options = {}) {
 		const num = Number(value)
 		if (Number.isNaN(num)) {
 			return String(value)
+		}
+		// A year reads as 2022, never as the grouped number 2,022 (#551).
+		if (isYearProperty(property) && Number.isInteger(num)) {
+			return String(num)
 		}
 		return num.toLocaleString(userLocale())
 	}
@@ -734,20 +753,22 @@ function resolveWidget(prop) {
 const DESCRIPTION_INLINE_MAX = 120
 
 /** Tokens ending in a period that do not end a sentence. */
-const NON_TERMINAL_ABBREVIATIONS = ['e.g', 'i.e', 'etc', 'vs', 'cf', 'incl', 'approx', 'resp', 'no']
+const NON_TERMINAL_ABBREVIATIONS = ['e.g', 'i.e', 'etc', 'vs', 'cf', 'incl', 'approx', 'resp', 'no', 'art', 'nr', 'bijv', 'o.a', 'i.v.m', 'm.b.t', 'ca', 'zgn']
 
 /**
  * The first sentence of `text`, or '' when it has no sentence boundary.
  *
  * @param {string} text The text to scan.
  * @return {string} The first sentence including its terminator.
+ * @spec openspec/specs/inline-help-first-sentence/spec.md#requirement-an-abbreviation-does-not-end-the-inline-helps-first-sentence
  */
 function firstSentenceOf(text) {
 	const boundary = /[.!?](?=\s|$)/g
 	let match
 	while ((match = boundary.exec(text)) !== null) {
-		const lastWord = text.slice(0, match.index).split(/\s+/).pop().toLowerCase()
-		// "e.g." and single-letter initials carry a period mid-sentence.
+		// An opening bracket or quote is not part of the word: "(art. 15)".
+		const lastWord = text.slice(0, match.index).split(/\s+/).pop().toLowerCase().replace(/^[([{'"‘“]+/, '')
+		// "e.g.", "art." and single-letter initials carry a period mid-sentence.
 		if (NON_TERMINAL_ABBREVIATIONS.includes(lastWord) || /^[a-z]$/i.test(lastWord)) {
 			continue
 		}

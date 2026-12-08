@@ -42,6 +42,8 @@ the widget.
 | `fileUploadFn` | `Function` | `null` | Upload transport handed to the type's form (image and file fields). |
 | `calendarsFetcher` | `Function` | `null` | Calendar list loader handed to the type's form (calendar widgets). |
 | `languages` | `object` | `null` | The page's languages `{ primary, available }`: with more than one, a language switch, and the title and the form's texts edit one language at a time. |
+| `dataContext` | `object` | `null` | The page's object context `{ register, schema }`, provided to the form as `cnObjectContext` so a data form loads that schema. Null keeps the surrounding context. |
+| `notices` | `Array` | `[]` | Non-fatal notices above the type form on Content, as on `CnAddWidgetModal`: `{ text, type?, id?, dismissible? }`, `type` `warning` (default), `info`, `error` or `success`. |
 | `uploadFn` | `Function` | `null` | Upload transport for a custom icon. |
 
 ## Events
@@ -50,4 +52,5 @@ the widget.
 |-------|---------|-------------|
 | `save` | the widget | Save, after the draft is written onto it. |
 | `delete` | the widget | Delete. |
+| `dismiss-notice` | the notice's `id`, or its index | A notice's Dismiss; the host drops it from `notices`. |
 | `close` | none | Cancel, Escape or the close button. |

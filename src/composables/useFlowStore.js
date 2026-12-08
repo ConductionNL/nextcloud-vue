@@ -71,6 +71,35 @@ export const FLOW_RUN_ACTIVE_STATUSES = ['queued', 'running', 'suspended']
 const WATCH_INTERVAL_DEFAULT_MS = 3000
 const WATCH_INTERVAL_FLOOR_MS = 2000
 
+// Per store: the catalogue loads in flight or done, so load() does not refetch them (#609).
+const catalogLoads = new WeakMap()
+
+/**
+ * Run `load` once per store and kind; a load that answers false is forgotten so the next call retries.
+ *
+ * @param {object}   store The flow store
+ * @param {string}   kind  'node' or 'event'
+ * @param {boolean}  force Reload even when a load is cached
+ * @param {() => Promise<boolean>} load Async loader resolving to true on success
+ * @return {Promise<void>}
+ */
+function cachedCatalogLoad(store, kind, force, load) {
+	if (!catalogLoads.has(store)) {
+		catalogLoads.set(store, {})
+	}
+	const loads = catalogLoads.get(store)
+	if (!force && loads[kind]) {
+		return loads[kind]
+	}
+	const promise = load().then((ok) => {
+		if (!ok && loads[kind] === promise) {
+			delete loads[kind]
+		}
+	})
+	loads[kind] = promise
+	return promise
+}
+
 function emptyFlow() {
 	return {
 		name: '',
@@ -948,29 +977,52 @@ export const useFlowStore = defineStore('cnFlow', {
 			}
 		},
 
-		async loadNodeCatalog() {
-			this.catalogLoading = true
-			try {
-				const response = await axios.get(generateUrl('/apps/openregister/api/flow/node-catalog'))
-				this.nodeCatalog = response.data?.results || []
-			} catch (error) {
-				// eslint-disable-next-line no-console
-				console.error('cn-flow: could not load the node catalogue', error)
-				this.nodeCatalog = []
-			} finally {
-				this.catalogLoading = false
-			}
+		/**
+		 * Load the node catalogue once per store; `force` reloads it (#609).
+		 * A failed load is not cached, so the next call asks again.
+		 *
+		 * @param {object}  [options]       Options
+		 * @param {boolean} [options.force] Reload even when already loaded
+		 * @return {Promise<void>}
+		 */
+		loadNodeCatalog({ force = false } = {}) {
+			return cachedCatalogLoad(this, 'node', force, async () => {
+				this.catalogLoading = true
+				try {
+					const response = await axios.get(generateUrl('/apps/openregister/api/flow/node-catalog'))
+					this.nodeCatalog = response.data?.results || []
+					return true
+				} catch (error) {
+					// eslint-disable-next-line no-console
+					console.error('cn-flow: could not load the node catalogue', error)
+					this.nodeCatalog = []
+					return false
+				} finally {
+					this.catalogLoading = false
+				}
+			})
 		},
 
-		async loadEventCatalog() {
-			try {
-				const response = await axios.get(generateUrl('/apps/openregister/api/flow/event-catalog'))
-				this.eventCatalog = response.data?.results || []
-			} catch (error) {
-				// eslint-disable-next-line no-console
-				console.error('cn-flow: could not load the event catalogue', error)
-				this.eventCatalog = []
-			}
+		/**
+		 * Load the event catalogue once per store; `force` reloads it (#609).
+		 *
+		 * @param {object}  [options]       Options
+		 * @param {boolean} [options.force] Reload even when already loaded
+		 * @return {Promise<void>}
+		 */
+		loadEventCatalog({ force = false } = {}) {
+			return cachedCatalogLoad(this, 'event', force, async () => {
+				try {
+					const response = await axios.get(generateUrl('/apps/openregister/api/flow/event-catalog'))
+					this.eventCatalog = response.data?.results || []
+					return true
+				} catch (error) {
+					// eslint-disable-next-line no-console
+					console.error('cn-flow: could not load the event catalogue', error)
+					this.eventCatalog = []
+					return false
+				}
+			})
 		},
 
 		/**

@@ -160,4 +160,54 @@ describe('CnPageEditor', () => {
 		wrapper.vm.onLeaveChoice('save')
 		expect(wrapper.emitted('save')).toHaveLength(1)
 	})
+	describe('embedded in a host that saves itself', () => {
+		it('has no pill, Cancel or Save', () => {
+			const wrapper = mountEditor({ embedded: true })
+			wrapper.vm.duplicate(wrapper.vm.draft[0])
+			return wrapper.vm.$nextTick().then(() => {
+				expect(wrapper.find('[data-testid="cn-page-editor-add"]').exists()).toBe(true)
+				expect(wrapper.find('[data-testid="cn-page-editor-pill"]').exists()).toBe(false)
+				expect(wrapper.find('[data-testid="cn-page-editor-cancel"]').exists()).toBe(false)
+				expect(wrapper.find('[data-testid="cn-page-editor-save"]').exists()).toBe(false)
+			})
+		})
+
+		it('emits every change, undo and redo included', () => {
+			const wrapper = mountEditor({ embedded: true })
+			wrapper.vm.duplicate(wrapper.vm.draft[0])
+			wrapper.vm.undo()
+			wrapper.vm.redo()
+			const changes = wrapper.emitted('change')
+			expect(changes).toHaveLength(3)
+			expect(changes[1][0].widgets.map((widget) => widget.id)).toEqual(['a', 'b'])
+			expect(changes[2][0].widgets).toHaveLength(3)
+		})
+
+		it('takes a new page from the host as the draft', async () => {
+			const wrapper = mountEditor({ embedded: true })
+			const next = page()
+			next.widgets.pop()
+			next.columns = 8
+			await wrapper.setProps({ page: next })
+			expect(ids(wrapper)).toEqual(['a'])
+			expect(wrapper.vm.draftColumns).toBe(8)
+		})
+
+		it('keeps the draft when not embedded', async () => {
+			const wrapper = mountEditor()
+			const next = page()
+			next.widgets.pop()
+			await wrapper.setProps({ page: next })
+			expect(ids(wrapper)).toEqual(['a', 'b'])
+		})
+	})
+
+	it('hands a picked card to the host with hostAdds and adds nothing itself', () => {
+		const wrapper = mountEditor({ hostAdds: true })
+		const pick = { card: { type: 'note' }, spot: { x: 0, y: 3, w: 4, h: 2 } }
+		wrapper.vm.addWidget(pick)
+		expect(wrapper.emitted('add')[0]).toEqual([pick])
+		expect(ids(wrapper)).toEqual(['a', 'b'])
+		expect(wrapper.emitted('change')).toBeUndefined()
+	})
 })

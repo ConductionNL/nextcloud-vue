@@ -4562,6 +4562,7 @@ export default {
 		 * map from schema slug (or id) to a list, for a host whose rules differ
 		 * per schema. Merged with the schema's `required`; the server stays the
 		 * enforcement. Maps to manifest `config.requiredFields`.
+		 *
 		 * @type {string[]|Object<string, string[]>}
 		 */
 		requiredFields: {
@@ -6468,6 +6469,26 @@ export default {
 		 */
 		sourceSortOptions() {
 			return (this.sortSelectOptions || []).filter((o) => o && o.value !== undefined && o.source && typeof o.source.url === 'string' && o.source.url !== '')
+		},
+
+		/**
+		 * The filters of the selected quick-filter chips, merged and unresolved.
+		 *
+		 * @return {object} The filter map.
+		 */
+		activeQuickFilterFilters() {
+			const tabs = this.tabStripEntries || []
+			const indices = this.quickFilterMultiple
+				? (this.selectedQuickFilterIndices || [])
+				: [this.activeQuickFilterIndex]
+			const filters = {}
+			for (const index of indices) {
+				const tab = typeof index === 'number' ? tabs[index] : null
+				if (tab && tab.filter && typeof tab.filter === 'object' && !Array.isArray(tab.filter)) {
+					Object.assign(filters, tab.filter)
+				}
+			}
+			return filters
 		},
 
 		/**
@@ -13605,10 +13626,18 @@ export default {
 		 */
 		onSidebarSortChange(keys, value) {
 			this.viewChanged = true
-			if (value !== undefined && this.selectSortOption(value)) {
-				return
+			// The keys carry the chosen direction; only an endpoint option is
+			// chosen by value, since choosing a plain option by value applied
+			// its declared order and dropped Descending (#2203).
+			const hasKeys = Array.isArray(keys) && keys.length > 0
+			if (value !== undefined) {
+				const option = (this.sortSelectOptions || []).find((o) => o && o.value !== undefined && String(o.value) === String(value))
+				const bySource = option && this.sourceSortOptions.includes(option) && this.isSelfFetchMode
+				if ((bySource || !hasKeys) && this.selectSortOption(value)) {
+					return
+				}
 			}
-			if (!Array.isArray(keys) || keys.length === 0) {
+			if (!hasKeys) {
 				return
 			}
 			this.onSortEvent({ key: keys[0].key, order: keys[0].order, keys })
@@ -16480,6 +16509,11 @@ export default {
 			const state = this.isSelfFetchMode
 				? this.currentViewState()
 				: extractViewStateFromRouteQuery((this.$route && this.$route.query) || {})
+			// The pressed quick-filter chip narrows the rows too, so the view
+			// keeps its filter (tokens as written); the person's own filters win
+			// on a shared key (#2205).
+			const filtersOnScreen = state.filters || {}
+			state.filters = { ...this.activeQuickFilterFilters, ...filtersOnScreen }
 			const payload = buildViewCreatePayload({
 				name,
 				description,
@@ -16505,6 +16539,13 @@ export default {
 					throw new Error(t('nextcloud-vue', 'The server did not return the saved view'))
 				}
 				this.savedViews = [...this.savedViews, view]
+				// The view just saved is the one on screen: mark it applied, so
+				// the switcher shows it and a later change reads as a change (#2196).
+				if (view.id || view.slug) {
+					this.appliedSavedViewId = String(view.id || view.slug)
+					this.appliedViewFiltersKey = this.viewFiltersKey(filtersOnScreen)
+					this.lensChosenByHand = true
+				}
 				this.showSaveViewDialog = false
 				this.viewChanged = false
 				this.sidebarActiveTab = 'filters-tab'

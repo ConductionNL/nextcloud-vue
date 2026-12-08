@@ -38,6 +38,22 @@ describe('CnContainerWidget renderer', () => {
 		expect(wrapper.find('.cn-container-widget__head [data-testid="cn-container-widget-add"]').exists()).toBe(true)
 	})
 
+	it('never takes itself, or a widget holding its grid, into its inner grid (launchpad#3480)', async () => {
+		const wrapper = mount(CnContainerWidget, {
+			attachTo: document.body,
+			propsData: { content: { placements: [] } },
+		})
+		await flushPromises()
+		const accepts = wrapper.vm.gridInstance._opts.acceptWidgets
+		expect(typeof accepts).toBe('function')
+		const outerItem = wrapper.element.parentElement
+		expect(accepts(outerItem)).toBe(false)
+		expect(accepts(wrapper.element)).toBe(false)
+		const other = document.createElement('div')
+		expect(accepts(other)).toBe(true)
+		wrapper.unmount()
+	})
+
 	it('renders the title and wrapper from config', async () => {
 		const wrapper = mount(CnContainerWidget, {
 			propsData: { content: { title: 'My Container', padding: 'large', placements: [] } },
