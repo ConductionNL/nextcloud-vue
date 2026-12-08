@@ -70,9 +70,14 @@
 								:variant="button.variant"
 								:href="button.link ? button.link.href : undefined"
 								:target="button.link ? button.link.target : undefined"
+								:disabled="button.action === 'export' && exportBusy"
+								:aria-busy="button.action === 'export' && exportBusy ? 'true' : undefined"
 								:data-testid="`cn-index-header-button-${button.key}`"
 								@click="onHeaderButton(button)">
-								<template v-if="button.icon" #icon>
+								<template v-if="button.action === 'export' && exportBusy" #icon>
+									<NcLoadingIcon :size="20" data-testid="cn-index-export-busy" />
+								</template>
+								<template v-else-if="button.icon" #icon>
 									<CnIcon :name="button.icon" :size="20" />
 								</template>
 								{{ button.label }}
@@ -1667,6 +1672,7 @@ import { isColumnSortable } from '../../utils/columnFilters.js'
 import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
@@ -1676,6 +1682,7 @@ import { filterTokenWords, isFilterToken } from '../../utils/filterTokenWords.js
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { prefixUrl } from '../../utils/headers.js'
+import { buildHeaders } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { labelsByField } from '../../utils/labelsByField.js'
@@ -1745,6 +1752,7 @@ import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './pe
 import { rowsToCsv } from './rowsToCsv.js'
 import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
 import { createSelfModeActions, resolveRowTarget, rowPairUnknown } from './selfModeActions.js'
+import { parseDispositionFilename, triggerBlobDownload } from './selfModeIO.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
 import { BOARD_PAGE_SIZE, mapPlotAllLimitOf, resolveInitialQuickFilterIndex, useSelfFetchList } from './useSelfFetchList.js'
@@ -5733,6 +5741,8 @@ export default {
 			showMassDeleteDialog: false,
 			showMassCopyDialog: false,
 			showExportDialog: false,
+			// A download is being prepared (dossiq#5314): the header Download button shows it.
+			exportBusy: false,
 			showImportDialog: false,
 			// Single-object dialogs
 			showSingleDeleteDialog: false,
@@ -16370,11 +16380,11 @@ export default {
 
 		/**
 		 * Native Export menu entry click (`allowExport` + `schema.exportable`).
-		 * Navigates the browser to OpenRegister's export leaf, passing the
-		 * list's own query (without paging) so the file holds the rows the
-		 * table is filtered to.
+		 * Downloads OpenRegister's export leaf, passing the list's own query
+		 * (without paging) so the file holds the rows the table is filtered to.
 		 *
 		 * @param {'csv'|'excel'} format The requested export format.
+		 * @return {Promise<void>}
 		 */
 		onExportClick(format) {
 			// The query the list itself sends, so the file follows the table:
@@ -16383,8 +16393,41 @@ export default {
 			const query = this.isSelfFetchMode && typeof this.list.buildParams === 'function'
 				? this.list.buildParams(1)
 				: ((this.$route && this.$route.query) || {})
-			const url = buildExportUrl(this.register, this.exportSchemaSlug, query, format)
-			window.location.assign(url)
+			return this.downloadExport(query, format)
+		},
+
+		/**
+		 * Fetch an export and save it, with the header Download button busy
+		 * meanwhile and a toast when it fails (dossiq#5314). A plain navigation
+		 * showed nothing while the server built the file. The file keeps the
+		 * name the server gives it.
+		 *
+		 * @param {object} query The list's query (paging is dropped).
+		 * @param {string} format The export format.
+		 * @return {Promise<void>}
+		 */
+		async downloadExport(query, format) {
+			if (this.exportBusy) {
+				return
+			}
+			this.exportBusy = true
+			try {
+				const url = buildExportUrl(this.register, this.exportSchemaSlug, query, format)
+				const response = await fetch(url, { method: 'GET', headers: buildHeaders() })
+				if (!response.ok) {
+					discardResponseBody(response)
+					throw new Error(`Export failed (${response.status})`)
+				}
+				const blob = await response.blob()
+				const ext = format === 'excel' ? 'xlsx' : (format || 'csv')
+				const fallback = `${this.register}_${this.exportSchemaSlug}.${ext}`
+				triggerBlobDownload(blob, parseDispositionFilename(response.headers.get('content-disposition'), fallback))
+			} catch {
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(t('nextcloud-vue', 'Export failed'))
+			} finally {
+				this.exportBusy = false
+			}
 		},
 
 		/**
