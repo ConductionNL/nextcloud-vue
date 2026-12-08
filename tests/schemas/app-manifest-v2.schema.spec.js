@@ -1519,7 +1519,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.242.0: a side card's follows.when may be a list of conditions (#3180).
 		// 2.243.0: an index Export header button takes `menu` (one entry per format) and `note`.
 		// 2.244.0: a page declares `icon` and `description` (#598); a navigate action takes `query` (#330).
-		expect(schema.version).toBe('2.244.0')
+		// 2.245.0: a menu entry takes `activeWhen` (a view of another page that belongs under it; dossiq#5303).
+		expect(schema.version).toBe('2.245.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {

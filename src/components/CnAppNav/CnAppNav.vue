@@ -2040,6 +2040,9 @@ export default {
 			if (item.href || !item.route) {
 				return false
 			}
+			if (this.activeWhenMatches(item)) {
+				return true
+			}
 			if (item.route !== this.activeRouteName) {
 				return false
 			}
@@ -2047,9 +2050,26 @@ export default {
 				return this.narrowingMatches(item)
 			}
 			return !this.flatEntries.some((entry) => entry !== item
-				&& entry.route === item.route
-				&& this.isNarrowed(entry)
-				&& this.narrowingMatches(entry))
+				&& ((entry.route === item.route && this.isNarrowed(entry) && this.narrowingMatches(entry))
+					|| this.activeWhenMatches(entry)))
+		},
+
+		/**
+		 * Whether one of an entry's `activeWhen` addresses is the current
+		 * one: a view of another page that belongs under this entry
+		 * ("Assigned to me" is a Cases view that belongs under My work).
+		 *
+		 * @param {object} item Menu entry.
+		 * @return {boolean} True when an `activeWhen` route and query match.
+		 */
+		activeWhenMatches(item) {
+			if (!Array.isArray(item?.activeWhen)) {
+				return false
+			}
+			const name = this.$route?.name
+			const current = this.$route?.query ?? {}
+			return item.activeWhen.some((when) => when && when.route === name
+				&& Object.entries(when.query ?? {}).every(([key, value]) => String(current[key] ?? '') === String(value)))
 		},
 
 		/**
