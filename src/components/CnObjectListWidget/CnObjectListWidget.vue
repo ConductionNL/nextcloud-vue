@@ -460,6 +460,7 @@
 			:register="content.register || ''"
 			:initialData="editingRow ? null : createInitialData"
 			:lockedFields="createLockedFields"
+			:dialogTitle="formTitle"
 			:size="formSize"
 			:columns="formColumns"
 			:includeFields="formIncludeFields"
@@ -1755,6 +1756,22 @@ export default {
 		formSize() {
 			const c = this.content || {}
 			return c.formSize || 'normal'
+		},
+
+		/**
+		 * The create/edit dialog's title (`content.formTitle`): a string for
+		 * both, or `{ create, edit }` per mode, as CnIndexPage takes it. The
+		 * dialog translates it; '' keeps its own "Create/Edit <schema>".
+		 *
+		 * @return {string}
+		 */
+		formTitle() {
+			const value = (this.content || {}).formTitle
+			if (value && typeof value === 'object') {
+				const picked = this.editingRow ? value.edit : value.create
+				return typeof picked === 'string' ? picked : ''
+			}
+			return typeof value === 'string' ? value : ''
 		},
 
 		/** How many columns the create dialog flows its fields into (`content.formColumns`). */
