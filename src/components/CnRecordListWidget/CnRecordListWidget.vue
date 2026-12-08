@@ -4470,6 +4470,19 @@ button.cn-record-list__row:hover,
 	white-space: normal;
 }
 
+/* dossiq#5309: one long word in the first column (a case type such as
+   "Omgevingsvergunningaanvraag...") set the column's minimum width and pushed
+   the number columns out of a narrow card. The text column may break inside
+   a word; a count never breaks. */
+.cn-record-list__table td:not(.cn-record-list__cell--end):not(.cn-record-list__cell--actions),
+.cn-record-list__table th:not(.cn-record-list__cell--end):not(.cn-record-list__cell--actions) {
+	overflow-wrap: anywhere;
+}
+
+.cn-record-list__table .cn-record-list__cell--end {
+	white-space: nowrap;
+}
+
 .cn-record-list__cell-sub {
 	display: block;
 	color: var(--color-text-maxcontrast);
