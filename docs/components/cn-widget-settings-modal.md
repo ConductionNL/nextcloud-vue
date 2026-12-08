@@ -40,7 +40,7 @@ the widget.
 | `widget` | `object` | required | The placed widget: `type`, `content`, `styleConfig` and the chrome fields. |
 | `pageName` | `string` | `''` | The page the widget is on, shown above the title. |
 | `title` | `string` | `'Widget settings'` | The window title. |
-| `appearance` | `boolean` | `true` | Offer the Appearance part (the chrome). Off for a host that stores only the type's content (portaliq's pages): the window shows the type's form alone and Save writes only `content`. Ignored for a type without a form. |
+| `appearance` | `boolean` | `true` | Offer the Appearance part (the chrome). Off for a host that stores only the type's content (portaliq's pages), and never shown for a type registered `noChrome` (as on `CnAddWidgetModal`): the window shows the type's form alone and Save writes only `content`. Ignored for a type without a form. |
 | `deletable` | `boolean` | `true` | Whether to offer Delete. |
 | `fileUploadFn` | `Function` | `null` | Upload transport handed to the type's form (image and file fields). |
 | `calendarsFetcher` | `Function` | `null` | Calendar list loader handed to the type's form (calendar widgets). |

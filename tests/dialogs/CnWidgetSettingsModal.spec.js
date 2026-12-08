@@ -43,10 +43,12 @@ const KpiForm = {
 
 beforeAll(() => {
 	registerDashboardWidget('test-kpi', { renderer: KpiForm, form: KpiForm, defaultContent: {}, displayName: 'KPI' })
+	registerDashboardWidget('test-plain', { renderer: KpiForm, form: KpiForm, defaultContent: {}, displayName: 'Plain', noChrome: true })
 })
 
 afterAll(() => {
 	delete dashboardWidgetRegistry['test-kpi']
+	delete dashboardWidgetRegistry['test-plain']
 })
 
 beforeEach(() => {
@@ -181,6 +183,15 @@ describe('CnWidgetSettingsModal', () => {
 		expect(widget).not.toHaveProperty('styleConfig')
 		expect(widget).not.toHaveProperty('showTitle')
 		expect(wrapper.emitted('save')).toHaveLength(1)
+	})
+
+	it('shows no Appearance for a type registered noChrome, as CnAddWidgetModal', () => {
+		const widget = { type: 'test-plain', content: {} }
+		const wrapper = mountSettings(widget)
+		expect(wrapper.find('[data-testid="cn-widget-settings-appearance"]').exists()).toBe(false)
+		style(wrapper).vm.onSave()
+		expect(widget).not.toHaveProperty('styleConfig')
+		expect(widget.content).toEqual({ label: 'Open cases' })
 	})
 
 	it('leaves the widget untouched when Save is blocked', () => {

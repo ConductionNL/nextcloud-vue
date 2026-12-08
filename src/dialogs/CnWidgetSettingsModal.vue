@@ -89,7 +89,7 @@ export default {
 			validator: (value) => ['sections', 'tabs'].includes(value),
 		},
 
-		/** Offer the Appearance part (the chrome). Off for a host that stores only the type's content, as portaliq's pages; Save then writes only `content`. */
+		/** Offer the Appearance part (the chrome). Off for a host that stores only the type's content; a type registered `noChrome` never shows it. Without it Save writes only `content`. */
 		appearance: { type: Boolean, default: true },
 		/** Whether to offer Delete (off for a compulsory widget). */
 		deletable: { type: Boolean, default: true },

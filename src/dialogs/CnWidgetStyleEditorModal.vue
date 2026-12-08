@@ -418,7 +418,7 @@ export default {
 			default: false,
 		},
 
-		/** Offer the chrome (title, background, border, padding, header, icon). Off for a host that stores only the type's content; ignored for a type without a form. */
+		/** Offer the chrome (title, background, border, padding, header, icon). Off for a host that stores only the type's content; a type registered `noChrome` never offers it; ignored for a type without a form. */
 		appearance: {
 			type: Boolean,
 			default: true,
@@ -666,7 +666,13 @@ export default {
 		},
 
 		showAppearance() {
-			return this.appearance || !this.hasTypeForm
+			return (this.appearance && !this.typeNoChrome) || !this.hasTypeForm
+		},
+
+		/** Whether the widget's type is registered `noChrome` (as on CnAddWidgetModal): no Appearance then. */
+		typeNoChrome() {
+			const entry = this.widget && this.widget.type ? getWidgetTypeEntry(this.widget.type) : null
+			return !!(entry && entry.noChrome)
 		},
 
 		showSections() {

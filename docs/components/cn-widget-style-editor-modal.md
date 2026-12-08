@@ -39,7 +39,7 @@ export default {
 | `widget` | `{ styleConfig?, showTitle?, customTitle?, customIcon?, title? }` | — | The widget chrome being edited. Its `styleConfig` and chrome fields (`showTitle`, `customTitle`, `customIcon`) are mutated in place on Save. |
 | `deletable` | `Boolean` | `true` | Whether to show the Delete button (`false` for compulsory widgets). |
 | `tabbed` | `Boolean` | `false` | Split the window into a Content tab (the type's own form) and an Appearance tab; only when the type has a form. [`CnWidgetSettingsModal`](./cn-widget-settings-modal.md) turns it on with `layout="tabs"`. |
-| `appearance` | `Boolean` | `true` | Offer the chrome (title, background, border, padding, header, icon). Off: only the type's form, and Save writes only `content`. Ignored for a type without a form. |
+| `appearance` | `Boolean` | `true` | Offer the chrome (title, background, border, padding, header, icon). Off, or a type registered `noChrome`: only the type's form, and Save writes only `content`. Ignored for a type without a form. |
 | `sectioned` | `Boolean` | `false` | One scrolling form with a Content and an Appearance heading (board LpConfigureWidget); only when the type has a form, and `tabbed` wins. [`CnWidgetSettingsModal`](./cn-widget-settings-modal.md) turns it on by default. |
 | `title` | `String` | `''` | The window title; empty is "Customize widget". |
 | `kicker` | `String` | `''` | A context line above the title, such as the page's name. |
