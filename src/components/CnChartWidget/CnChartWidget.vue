@@ -437,7 +437,7 @@ function formatterFor(vf) {
 		return Number.isFinite(num) ? fmt(num) : v
 	}
 	if (name === 'currency') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			style: 'currency',
 			currency,
 			minimumFractionDigits: decimals ?? 0,
@@ -445,7 +445,7 @@ function formatterFor(vf) {
 		}).format(num))
 	}
 	if (name === 'currency-compact') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			style: 'currency',
 			currency,
 			notation: 'compact',
@@ -453,19 +453,19 @@ function formatterFor(vf) {
 		}).format(num))
 	}
 	if (name === 'compact') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			notation: 'compact',
 			maximumFractionDigits: decimals ?? 0,
 		}).format(num))
 	}
 	if (name === 'number') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			minimumFractionDigits: decimals ?? 0,
 			maximumFractionDigits: decimals ?? 0,
 		}).format(num) + suffix)
 	}
 	if (name === 'percent') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			minimumFractionDigits: decimals ?? 0,
 			maximumFractionDigits: decimals ?? 0,
 		}).format(num) + '%')
@@ -3420,7 +3420,7 @@ export default {
 			if (this.valueFormatterFn) {
 				return String(this.valueFormatterFn(value))
 			}
-			return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
+			return new Intl.NumberFormat(userLocale(), { maximumFractionDigits: 2 }).format(value)
 		},
 
 		/**

@@ -106,6 +106,7 @@ import { defineAsyncComponent } from 'vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
 import { sharedListTotal } from '../../utils/batchedListCount.js'
 import { resolveImageUrl } from '../../utils/resolveImageUrl.js'
+import { userLocale } from '../../utils/userLocale.js'
 
 // Loaded only when a header carries figures, so a plain greeting does not
 // pull the stat widget (and its data layer) into every header.
@@ -633,7 +634,7 @@ export default {
 			try {
 				return new Intl.DateTimeFormat(locale || undefined, options).format(this.reference)
 			} catch {
-				return new Intl.DateTimeFormat(undefined, options).format(this.reference)
+				return new Intl.DateTimeFormat(userLocale(), options).format(this.reference)
 			}
 		},
 
