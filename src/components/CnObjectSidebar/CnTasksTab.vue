@@ -75,7 +75,7 @@
 		<div v-else-if="calendarMissing" class="cn-sidebar-tab__empty cn-tasks-tab__no-list" data-testid="cn-tasks-tab-no-list">
 			<p>{{ noTaskListLabel }}</p>
 			<NcButton
-				type="primary"
+				variant="primary"
 				:disabled="creatingList"
 				data-testid="cn-tasks-tab-create-list"
 				@click="createTaskList">
