@@ -347,8 +347,11 @@ export default {
 }
 </script>
 
-<style scoped>
-/* Every preset keeps the cn-mass-delete class names: apps style against them. */
+<style>
+/* Every preset keeps the cn-mass-delete class names: apps style against them.
+   NOT scoped: the presets (CnMassDeleteDialog) `extends` this component, and an
+   extending component renders without this file's scope id, so scoped rules
+   never reached "Delete items" (dossiq#5824). The BEM names keep them local. */
 /* @dialog-shell fixed-height list: the selected items keep their own
    300px scroll area inside the body (REQ-DG-024 allows a fixed-height list). */
 .cn-mass-delete__list {
