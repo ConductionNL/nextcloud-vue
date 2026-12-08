@@ -1363,7 +1363,7 @@ import { generatedPageFilterOptions, periodText, rangePeriodText } from '../../u
 import { isOptionalUnresolved, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 import { userLocale } from '../../utils/userLocale.js'
-import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, readVisibleWhenValue } from '../../utils/visibleWhen.js'
+import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, namesConditionSubject, readVisibleWhenValue } from '../../utils/visibleWhen.js'
 import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
 import { getTranslatableContentPaths, readWidgetReaderLanguage, resolveWidgetContent, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
@@ -5884,12 +5884,14 @@ export default {
 					} else if (needsApp && !isAppInstalled(cond.appInstalled)) {
 						outcome = { met: false, value: null }
 					} else {
-						const sink = {}
+						// Only a banner naming its subject needs the row; a condition that only
+						// counts then shares the page's counts batch.
+						const sink = this.isBannerDef(def) && namesConditionSubject(def) ? {} : null
 						// The page context fills `@workspace.<key>` / `@config.<key>` in the url,
 						// as the widget's own endpointSource does.
 						const value = await readVisibleWhenValue(cond, ctx, sink)
 						outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value, ctx), value }
-						if (sink.row) {
+						if (sink && sink.row) {
 							outcome.row = sink.row
 						}
 					}
