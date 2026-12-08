@@ -223,6 +223,7 @@ cards in `overviewCards` so gets them in its own order:
 | `showRefresh` | `Boolean` | `true` | Show Refresh in the hoisted Actions menu. |
 | `showRequestFeature` | `Boolean` | `true` | Show Request a feature in the hoisted Actions menu. |
 | `showDocumentation` | `Boolean` | `true` | Show Documentation in the hoisted Actions menu. |
+| `showReportBug` | `Boolean` | `true` | Show Report a bug in the hoisted Actions menu. `false` drops it alone and keeps the overflow tabs and the panel's own items (manifest: `content.showReportBug`). A help link from a stacked tab names the tab (`tab:<label>`), not its first widget. |
 | `documentationUrl` | `String` | `''` | Documentation URL for the hoisted Actions menu. |
 
 ## Events
