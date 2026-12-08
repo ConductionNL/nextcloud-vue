@@ -25,14 +25,14 @@
 		<NcTextField
 			v-if="sourceType === 'nc-file'"
 			:modelValue="String(fileId || '')"
-			:label="t('nextcloud-vue', 'Nextcloud File ID')"
+			:label="t('nextcloud-vue', 'Nextcloud file ID')"
 			placeholder="12345"
 			@update:modelValue="onFileIdInput" />
 
 		<NcSelect
 			:modelValue="aspectRatio"
 			:options="aspectRatioOptions"
-			:inputLabel="t('nextcloud-vue', 'Aspect Ratio')"
+			:inputLabel="t('nextcloud-vue', 'Aspect ratio')"
 			:reduce="(option) => option.value"
 			label="label"
 			:clearable="false"
@@ -68,7 +68,7 @@
 
 		<NcTextField
 			:modelValue="posterUrl"
-			:label="t('nextcloud-vue', 'Poster Image URL (optional)')"
+			:label="t('nextcloud-vue', 'Poster image URL (optional)')"
 			placeholder="https://example.com/poster.jpg"
 			@update:modelValue="updateField('posterUrl', $event)" />
 	</div>
@@ -200,7 +200,7 @@ export default {
 				case 'peertube':
 					return t('nextcloud-vue', 'Detected: PeerTube')
 				case 'nc-file':
-					return t('nextcloud-vue', 'Detected: Nextcloud File')
+					return t('nextcloud-vue', 'Detected: Nextcloud file')
 				default:
 					return ''
 			}

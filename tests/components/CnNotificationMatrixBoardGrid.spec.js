@@ -28,7 +28,8 @@ const CHANNELS = [
 
 function mountScreen(look, props = {}) {
 	return mount(CnNotificationMatrix, {
-		props: { events: EVENTS, channels: CHANNELS, ...props },
+		// The host handles both, so the bundling and test-send controls are drawn.
+		props: { events: EVENTS, channels: CHANNELS, onDigestChange: () => {}, onTestSend: () => {}, ...props },
 		global: { provide: { cnLook: look } },
 	})
 }

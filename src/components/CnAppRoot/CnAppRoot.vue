@@ -671,7 +671,9 @@
 									glyph on a link that works fine.
 								-->
 								<NcButton variant="tertiary"
-									:href="entry.href"
+									:href="integrationHref(entry.href)"
+									target="_blank"
+									rel="noopener noreferrer"
 									:aria-label="manifestTranslate(entry.label)">
 									<template #icon>
 										<OpenInNew :size="20" />
@@ -758,6 +760,7 @@ import {
 } from '../../composables/useWalkthrough.js'
 import { RegistryKindError } from '../../errors/RegistryKindError.js'
 import { useObjectStore } from '../../store/index.js'
+import { resolveManifestHref } from '../../utils/actionLink.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { appShownName } from '../../utils/appShownName.js'
 import { batchedListCount } from '../../utils/batchedListCount.js'
@@ -1271,6 +1274,7 @@ export default {
 		 * `({ appId, pageId, widgetId, kind }) => string`, `kind` being
 		 * `component` or `evaluator`. The host serves the document; without a
 		 * resolver a code page or code widget shows a placeholder.
+		 *
 		 * @type {Function|null}
 		 */
 		codeFrameUrl: {
@@ -3659,6 +3663,17 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * An integration link's URL: an instance path through generateUrl(), so
+		 * it works without pretty URLs; anything unresolvable as written (dossiq#5364).
+		 *
+		 * @param {string} href The manifest href.
+		 * @return {string}
+		 */
+		integrationHref(href) {
+			return resolveManifestHref(href) || href
+		},
+
 		/**
 		 * Whether the shell's panels cover the whole content area, so the
 		 * backdrop blur NcContent puts behind them cannot show: the board look
