@@ -88,3 +88,28 @@ export function objectDisplayName(obj) {
 	}
 	return ''
 }
+
+/**
+ * The name a dialog shows for an item: the named field when it holds text,
+ * else {@link objectDisplayName}, else the id.
+ *
+ * A field holding an object (a person's structured `name`) is skipped, so a
+ * dialog never shows JSON or "[object Object]" (dossiq#5822).
+ *
+ * @param {object} item The item.
+ * @param {string} [nameField] The field the caller or schema names.
+ * @return {string} The name, or '' when the item has nothing to show.
+ */
+export function itemDisplayName(item, nameField) {
+	if (!item || typeof item !== 'object') {
+		return ''
+	}
+	const explicit = nameField ? objectFieldValue(item, nameField) : undefined
+	if (typeof explicit === 'string' && explicit.trim() !== '') {
+		return explicit
+	}
+	if (typeof explicit === 'number') {
+		return String(explicit)
+	}
+	return objectDisplayName(item) || String(item.id ?? item['@self']?.id ?? '')
+}

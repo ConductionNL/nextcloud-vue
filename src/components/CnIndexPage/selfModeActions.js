@@ -1,4 +1,5 @@
 import { useObjectCopy } from '../../composables/useObjectCopy.js'
+import { itemDisplayName } from '../../utils/objectName.js'
 import { saveEdited } from '../../utils/saveEdited.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
 import {
@@ -248,7 +249,7 @@ export function createSelfModeActions(ctx) {
 		}
 		const ids = (payload && payload.ids) || []
 		const nameField = resolveNameField(ctx)
-		const getName = (payload && payload.getName) || ((item) => item[ctx.massActionNameField()])
+		const getName = (payload && payload.getName) || ((item) => itemDisplayName(item, nameField))
 		const successfulIds = []
 		const failedIds = []
 		const links = []
