@@ -1925,7 +1925,7 @@ function usersSource() {
 		 * e-mail when they have an address. Both are links.
 		 */
 		rowActions: [
-			{ id: 'open-profile', label: t('nextcloud-vue', 'Open profile'), icon: AccountOutline, href: (row) => generateUrl(`/u/${encodeURIComponent(row.id)}`) },
+			{ id: 'open-profile', label: t('nextcloud-vue', 'Open profile'), icon: AccountOutline, href: (row) => (row && row.id ? generateUrl(`/u/${encodeURIComponent(row.id)}`) : ''), visible: (row) => Boolean(row && row.id) },
 			{ id: 'send-email', label: t('nextcloud-vue', 'Send email'), icon: EmailOutline, href: (row) => `mailto:${row.email}`, visible: (row) => Boolean(row && row.email) },
 		],
 
