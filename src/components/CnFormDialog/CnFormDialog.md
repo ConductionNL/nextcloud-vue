@@ -237,6 +237,16 @@ assignee prefills the status it does know rather than blanking the assignee.
 Add `schema` and `register` to the block when the record does not live in the
 picker's own `$ref` target.
 
+A source can also turn a duration into a date. `{ "from": "processingDeadline",
+"as": "dateAfter" }` reads the record's ISO 8601 duration (`P28D`, `P6W`, `P1M`)
+and writes the date that long after today as `YYYY-MM-DD`, so choosing a case
+type with a 28-day term fills the planned end date four weeks out. A value that
+is no duration writes nothing.
+
+```json static
+{ "fields": { "plannedEndDate": { "from": "processingDeadline", "as": "dateAfter" } } }
+```
+
 ## Two-column layout
 
 `columns: 2` pairs the fields up, which roughly halves the scrolling on a form
