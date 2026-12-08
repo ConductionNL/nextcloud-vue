@@ -122,7 +122,11 @@ export default {
 			const out = {}
 			for (const [key, value] of Object.entries(this.definitions.filter || {})) {
 				if (typeof value === 'string' && value.startsWith(ROUTE_QUERY)) {
-					const read = this.$route?.query?.[value.slice(ROUTE_QUERY.length)]
+					let read = this.$route?.query?.[value.slice(ROUTE_QUERY.length)]
+					// A list filter writes one value as a one-item array; several values are no single scope.
+					if (Array.isArray(read) && read.length === 1) {
+						read = read[0]
+					}
 					if (typeof read !== 'string' || read === '') {
 						return null
 					}

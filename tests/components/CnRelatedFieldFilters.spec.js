@@ -64,6 +64,19 @@ describe('CnRelatedFieldFilters', () => {
 		expect(axios.get).toHaveBeenCalledWith('/nc/apps/openregister/api/objects/dossiq/propertyDefinition', { params: { caseType: 'ct-1', _limit: 200 } })
 	})
 
+	it('takes a one-item list as the scope, as a list filter writes it (dossiq#5321)', async () => {
+		await mountBar({ caseType: ['ct-1'] })
+
+		expect(axios.get).toHaveBeenCalledWith('/nc/apps/openregister/api/objects/dossiq/propertyDefinition', { params: { caseType: 'ct-1', _limit: 200 } })
+	})
+
+	it('has no scope while the list holds several values', async () => {
+		const wrapper = await mountBar({ caseType: ['ct-1', 'ct-2'] })
+
+		expect(wrapper.find('[data-testid="related-field-filters"]').exists()).toBe(false)
+		expect(axios.get).not.toHaveBeenCalled()
+	})
+
 	it('renders nothing and asks nothing until the scope is set', async () => {
 		const wrapper = await mountBar({})
 

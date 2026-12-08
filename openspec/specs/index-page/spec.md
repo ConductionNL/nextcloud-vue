@@ -2095,6 +2095,19 @@ With `folderSidebar.pane: false` CnIndexPage SHALL NOT draw the folder pane, and
 - **WHEN** it renders
 - **THEN** no folder pane shows, and the list carries the title "Klachten" and the count line of the Klachten case type
 
+### Requirement: A folder scope without a pane follows the list's filter
+
+With `folderSidebar.pane: false`, CnIndexPage SHALL take the scope from the list's own filter on `filterField` whenever it changes, not only from the deep link it opened with: one value selects that folder and applies its scope, and no value or several values select no folder, so the page's own columns, title and sort return. Since no pane names the scope, its filter SHALL stay a chip on the Active line, where removing it clears the scope. A drawn pane SHALL NOT be moved by the list's filter.
+
+#### Scenario: All cases narrowed to one case type (dossiq#5321)
+
+@e2e exclude asserted by tests/components/CnIndexPageFolderPaneOff.spec.js; the dossiq Cases list covers it live.
+- **GIVEN** a Cases index with `folderSidebar: { source: "register", filterField: "caseType", pane: false }` and no case type filter
+- **WHEN** the person picks Woo-verzoek under Filter → Case type
+- **THEN** the list switches to the Woo-verzoek case type's `x-index` columns and title, and a Case type chip shows on the Active line
+- **WHEN** the person removes that chip
+- **THEN** the standard columns and title return
+
 ### Requirement: A count value can ignore the user's filters and fill the footer note
 
 A `countValues` entry with `unfiltered: true` MUST be read under the page's own `filter` only, without the active filters. The board footer note MUST fill `countValues` tokens (`{name}` or `{name|format}`) as the count line does; a value not read yet leaves its token empty.

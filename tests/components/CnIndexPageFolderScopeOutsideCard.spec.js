@@ -29,6 +29,7 @@ function chips(filters, folderSidebar) {
 		quickFilterActiveChips: [],
 		effectiveActiveFilters: filters,
 		folderSidebar,
+		showsFolderPane: Boolean(folderSidebar) && folderSidebar.pane !== false,
 		isFixedFilter: () => false,
 		filterChipsOf: (map, skip) => Object.entries(map).filter(([key, value]) => !skip(key, value)).map(([key]) => key),
 	}
@@ -40,6 +41,8 @@ describe('CnIndexPage folder scope (board look)', () => {
 	it('draws no chip for the folder pane\'s filter, and keeps the others', () => {
 		expect(chips({ group: ['zuiddrecht-vergunningen'], status: ['open'] }, { source: 'groups', filterField: 'group' })).toEqual(['status'])
 		expect(chips({ group: ['x'] }, null)).toEqual(['group'])
+		// Without a pane nothing else names the scope, so its filter keeps its chip (dossiq#5321).
+		expect(chips({ group: ['x'], status: ['open'] }, { source: 'groups', filterField: 'group', pane: false })).toEqual(['group', 'status'])
 	})
 
 	it('frames the table, not the list area, when a heading heads the list', () => {
