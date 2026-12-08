@@ -662,6 +662,12 @@
 	cursor: not-allowed;
 }
 
+/* The icon inside a disabled segment says so too (dossiq#5829). */
+.cn-actions-bar__view-toggle-btn--disabled,
+.cn-actions-bar__view-toggle-btn--disabled * {
+	cursor: not-allowed !important;
+}
+
 /* `searchPlacement: "toolbar"`: the search field on row 1 takes the room
    before Filter and the view switch, which keep the end of the row. */
 .cn-look-board .cn-actions-bar--board > .cn-actions-bar__row--views > .cn-actions-bar__search--toolbar {
@@ -1662,10 +1668,13 @@
 
 .cn-look-board .cn-card-grid__item {
 	display: flex;
+	/* A grid item never grows past its column for a long word (dossiq#5304, #5324). */
+	min-width: 0;
 }
 
 .cn-look-board .cn-card-grid__item > .cn-object-card {
 	flex: 1 1 auto;
+	min-width: 0;
 }
 
 /* The record card: white, 1px border, radius 12, padding 16, 12px between its
@@ -1774,10 +1783,22 @@
 }
 
 .cn-look-board .cn-object-card--board .cn-object-card__status.cn-status-badge {
+	max-width: 100%;
+	min-width: 0;
 	padding: 2px 8px;
 	border-radius: 10px;
 	font-size: 12px;
 	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* A flex box puts no ellipsis on its bare text: a pill without an icon is a
+   block of text, so the cut shows as "…". */
+.cn-look-board .cn-object-card--board .cn-object-card__status.cn-status-badge:not(:has(svg)) {
+	display: inline-block;
+	vertical-align: middle;
 }
 
 /* The row menu: a 34px round transparent button. */
@@ -1813,15 +1834,19 @@
 /* The footer: pushed to the bottom, a hairline, meta text and one button. */
 .cn-look-board .cn-object-card--board .cn-object-card__footer {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
+	min-width: 0;
 	margin-top: auto;
 	padding-top: 10px;
 	border-top: 1px solid var(--cn-board-hairline);
 }
 
 .cn-look-board .cn-object-card--board .cn-object-card__footer-meta {
+	flex-shrink: 0;
+	white-space: nowrap;
 	font-size: 13px;
 	color: var(--color-text-maxcontrast);
 }
@@ -3288,6 +3313,14 @@
 
 .cn-look-board .cn-index-page--sidebar-open .cn-table-container--board .cn-data-table td .cn-status-badge {
 	white-space: normal;
+}
+
+/* A long status name in a board table wraps inside its pill instead of being
+   cut off (dossiq#5319), as it already does with the side panel open. */
+.cn-look-board .cn-table-container--board .cn-data-table td .cn-status-badge {
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 .cn-look-board .cn-index-page--sidebar-open .cn-table-container--board .cn-data-table th .cn-table-header__sort {
