@@ -18,10 +18,34 @@
 		<!-- @slot miniature Replaces the drawn miniature, for a card that is no registry type. -->
 		<!-- @binding {object} card The picker card. -->
 		<slot name="miniature" :card="card">
-			<div v-if="renderer && !showFallback" class="cn-widget-miniature__card">
+			<!-- A Nextcloud dashboard widget of another app: its icon and title
+			     over the placeholder shape it declares (rows when it declares none). -->
+			<div
+				v-if="ncWidget"
+				class="cn-widget-miniature__nc"
+				data-testid="cn-widget-miniature-nc">
+				<div class="cn-widget-miniature__nc-head">
+					<img
+						v-if="ncWidget.iconUrl"
+						:src="ncWidget.iconUrl"
+						alt=""
+						class="cn-widget-miniature__nc-icon">
+					<span
+						v-else-if="ncWidget.iconClass"
+						:class="ncWidget.iconClass"
+						class="cn-widget-miniature__nc-icon" />
+					<span class="cn-widget-miniature__nc-title">{{ ncWidget.title }}</span>
+				</div>
+				<CnWidgetPlaceholder
+					class="cn-widget-miniature__nc-body"
+					:shape="ncPlaceholder.shape"
+					:count="ncPlaceholder.count || null" />
+			</div>
+			<div v-else-if="renderer && !showFallback" class="cn-widget-miniature__card">
 				<div class="cn-widget-miniature__stage">
 					<component
 						:is="renderer"
+						v-bind="rendererProps"
 						:content="sample"
 						:placement="samplePlacement"
 						:preview="true"
@@ -38,7 +62,9 @@
 <script>
 import { markRaw } from 'vue'
 import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { loadLazyComponent } from '../../utils/lazyComponent.js'
+import { resolveWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 import { getWidgetTypeEntry } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
 
 /** A renderer chunk that has not loaded after this long shows the icon. */
@@ -63,7 +89,7 @@ const LOAD_TIMEOUT = 10000
 export default {
 	name: 'CnWidgetMiniature',
 
-	components: { CnWidgetIcon },
+	components: { CnWidgetIcon, CnWidgetPlaceholder },
 
 	props: {
 		/**
@@ -74,6 +100,25 @@ export default {
 		card: { type: Object, required: true },
 		/** Sample content in place of the type's own `sampleContent`. */
 		content: { type: Object, default: null },
+		/**
+		 * The registry entry to draw, in place of the shared registry's entry for `card.miniature`
+		 * (a host that overlays its own renderer on a shared type passes its entry).
+		 *
+		 * @type {{renderer: object, sampleContent: object}}
+		 */
+		entry: { type: Object, default: null },
+		/**
+		 * Props besides the content the renderer needs to draw its sample without a request,
+		 * e.g. a sample `dataSource` or a fixed `now`; ignored when `content` is given.
+		 */
+		sampleProps: { type: Object, default: null },
+		/**
+		 * A Nextcloud dashboard widget of another app: draws its frame (icon, title and its
+		 * declared placeholder shape) in place of a renderer.
+		 *
+		 * @type {{iconUrl: string, iconClass: string, title: string, placeholder: (string|object)}}
+		 */
+		ncWidget: { type: Object, default: null },
 	},
 
 	data() {
@@ -81,12 +126,23 @@ export default {
 	},
 
 	computed: {
-		entry() {
+		resolvedEntry() {
+			if (this.entry) {
+				return this.entry
+			}
 			return this.card.miniature ? getWidgetTypeEntry(this.card.miniature) : null
 		},
 
+		rendererProps() {
+			return (!this.content && this.sampleProps) || {}
+		},
+
+		ncPlaceholder() {
+			return resolveWidgetPlaceholder({}, undefined, this.ncWidget || undefined)
+		},
+
 		sample() {
-			return this.content || (this.entry && this.entry.sampleContent) || null
+			return this.content || (this.resolvedEntry && this.resolvedEntry.sampleContent) || null
 		},
 
 		samplePlacement() {
@@ -94,10 +150,14 @@ export default {
 		},
 
 		showFallback() {
-			return Boolean(this.$slots.miniature) === false && (this.failed || !this.sample || !this.entry || !this.entry.renderer)
+			return Boolean(this.$slots.miniature) === false && !this.ncWidget
+				&& (this.failed || !this.sample || !this.resolvedEntry || !this.resolvedEntry.renderer)
 		},
 
 		state() {
+			if (this.ncWidget) {
+				return 'ready'
+			}
 			if (this.showFallback) {
 				return 'fallback'
 			}
@@ -106,7 +166,7 @@ export default {
 	},
 
 	mounted() {
-		if (this.showFallback || this.$slots.miniature) {
+		if (this.showFallback || this.ncWidget || this.$slots.miniature) {
 			return
 		}
 		if (typeof IntersectionObserver !== 'function') {
@@ -145,7 +205,7 @@ export default {
 			}
 			try {
 				const renderer = await Promise.race([
-					loadLazyComponent(this.entry.renderer),
+					loadLazyComponent(this.resolvedEntry.renderer),
 					new Promise((resolve) => setTimeout(() => resolve(null), LOAD_TIMEOUT)),
 				])
 				if (!renderer) {
@@ -199,6 +259,50 @@ export default {
 	padding: 8px;
 	transform: scale(0.5);
 	transform-origin: top left;
+}
+
+.cn-widget-miniature__nc {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	box-sizing: border-box;
+	height: 100%;
+	overflow: hidden;
+	padding: 10px 12px;
+	border: 1px solid var(--color-border);
+	border-radius: 0;
+	background: var(--color-main-background);
+}
+
+.cn-widget-miniature__nc-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.cn-widget-miniature__nc-icon {
+	display: inline-block;
+	flex-shrink: 0;
+	width: 18px;
+	height: 18px;
+	background-size: contain;
+}
+
+.cn-widget-miniature__nc-title {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--color-main-text);
+	font-size: 11px;
+	font-weight: 700;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.cn-widget-miniature__nc-body {
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
 }
 
 .cn-widget-miniature__icon {
