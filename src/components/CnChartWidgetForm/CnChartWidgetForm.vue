@@ -16,7 +16,14 @@
 				:options="chartKindOptions"
 				:inputLabel="t('nextcloud-vue', 'Chart type')"
 				:clearable="false"
-				@update:modelValue="updateField('chartKind', $event)" />
+				@update:modelValue="updateField('chartKind', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 			<NcSelect
 				:modelValue="mode"
 				:options="modeOptions"
@@ -61,7 +68,14 @@
 				:options="intervalOptions"
 				:inputLabel="t('nextcloud-vue', 'Interval')"
 				:clearable="false"
-				@update:modelValue="updateBucket('interval', $event)" />
+				@update:modelValue="updateBucket('interval', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 		</div>
 
 		<!-- Category breakdown. -->
@@ -77,7 +91,14 @@
 				:options="sortOptions"
 				:inputLabel="t('nextcloud-vue', 'Sort')"
 				:clearable="false"
-				@update:modelValue="updateGroup('sort', $event)" />
+				@update:modelValue="updateGroup('sort', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 			<NcTextField
 				:modelValue="String(group.limit)"
 				type="number"
@@ -92,7 +113,14 @@
 				:options="metricOptions"
 				:inputLabel="t('nextcloud-vue', 'Aggregation')"
 				:clearable="false"
-				@update:modelValue="updateField('metric', $event)" />
+				@update:modelValue="updateField('metric', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 			<CnFieldPicker
 				v-if="metric && metric !== 'count'"
 				:value="metricField"
@@ -117,6 +145,7 @@ import CnFieldPicker from '../CnFieldPicker/CnFieldPicker.vue'
 import CnFilterRowsEditor from '../CnFilterRowsEditor/CnFilterRowsEditor.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
 import { fetchSchemaProperties } from '../../utils/fetchSchemaProperties.js'
+import { widgetOptionLabel } from '../../utils/widgetOptionLabels.js'
 import { filterToRows, rowsToFilter } from '../CnFilterRowsEditor/filterRows.js'
 
 const DEFAULT_CONTENT = Object.freeze({
@@ -293,6 +322,16 @@ export default {
 
 	methods: {
 		t,
+
+		/**
+		 * The words a dropdown shows for a stored option value (#3221).
+		 *
+		 * @param {string} id The stored value.
+		 * @return {string} The label.
+		 */
+		optionLabel(id) {
+			return widgetOptionLabel(id)
+		},
 
 		/** Resolve the schema's field names for the dropdowns. */
 		async loadFields() {
