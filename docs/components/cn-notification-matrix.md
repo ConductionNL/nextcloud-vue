@@ -167,6 +167,8 @@ offer to overrule the thing that exists to overrule the person.
 | `digest-change` | `{ channelId, mode, timeOfDay }` | A channel's digest was set. Both fields are always sent, so changing one never silently clears the other. |
 | `test-send` | `{ channelId }` | A test was asked for. |
 
+The bundling controls are drawn only when the host listens for `digest-change`, and "Send a test" only when it listens for `test-send`. A control nobody handles is not offered.
+
 ## What a cell says
 
 | Level | The cell says |
