@@ -792,9 +792,11 @@ export default {
 			 * @spec openspec/specs/index-page/spec.md
 			 */
 			handler() {
-				// Re-anchor activeTab when the tab set changes so the
-				// active id stays valid (otherwise NcAppSidebar shows no
-				// active tab when the consumer swaps in a fresh array).
+				// A re-published array that still holds the open tab keeps it (#632).
+				if (this.activeTab && this.visibleTabIds().includes(this.activeTab)) {
+					return
+				}
+				// Otherwise re-anchor so NcAppSidebar still shows an active tab.
 				this.settleOnTab(this.requestedTab)
 			},
 		},
@@ -975,7 +977,7 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md
 		 */
 		resolveTabRequest(requested) {
-			const visible = this.visibleTabIds
+			const visible = this.visibleTabIds()
 			const fallback = visible[0] || this.computeInitialActiveTab()
 			if (!requested) {
 				return { tabId: fallback, canonicalising: true }

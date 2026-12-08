@@ -101,7 +101,7 @@ the page just works.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `openbuiltUrl` | String | `'/apps/openbuilt'` | URL for the sidebar's "Tweak it in OpenBuilt" CTA. |
+| `openbuiltUrl` | String | `''` (the view's default: `/apps/buildiq` when enabled) | URL for the sidebar's "Tweak it in OpenBuilt" CTA. |
 | `llmSkillsUrl` | String | — | URL for the sidebar's "Let AI build it" CTA (opens in a new tab). |
 | `suggestUrl` | String | `''` | Optional override target for the "Suggest a feature" CTA; when empty the CTA opens the in-product modal. |
 | `documentationUrl` | String | `''` | Per-app documentation site URL surfaced in the docs info card. |
@@ -139,6 +139,7 @@ the badge. "Learn more" goes to `docsUrl` when it is a web address, else to `doc
 | `subtitle` | `''` | Line under the title; `{count}` is the number of features, `{appVersion}` the app version. |
 | `notice` | `''` | Info notice under the groups. |
 | `noticeLink` | `null` | `{ text, href }`: the first occurrence of `text` (translated) in the notice becomes a link to `href`, opened in a new tab. Only `http(s)` and site-relative (`/...`) hrefs link; anything else, or no match, leaves the notice as plain text. |
+| `noticeLinks` | `[]` | More links in the notice, each `{ text, href }` with the same rules as `noticeLink` ("Missing something? Suggest a feature."). Each link is drawn in the link colour, underlined, with a focus ring. |
 | `summaries` | `true` | In the `rows` layout, the summary line under each feature's title. `false` shows the title and status only (DqFunctionaliteiten). |
 | `documentationButton` | `false` | A Documentation button in the header. |
 | `suggestButton` | `true` | The feature request as the header's primary button; `false` moves it into the Actions menu. |

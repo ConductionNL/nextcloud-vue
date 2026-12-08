@@ -119,7 +119,7 @@
 			:aria-label="isScrollable ? scrollRegionLabel : undefined">
 			<table
 				class="cn-data-table"
-				:class="{ 'cn-data-table--fixed': fixedLayout, 'cn-data-table--fit': fitWidth, 'cn-data-table--stack': stackOnPhone, 'cn-data-table--narrow': isNarrow }"
+				:class="{ 'cn-data-table--fixed': fixedLayout, 'cn-data-table--fit': fitWidth, 'cn-data-table--stack': stackOnPhone, 'cn-data-table--narrow': isNarrow, 'cn-data-table--title-takes-rest': titleTakesRest }"
 				data-testid="cn-object-list-table">
 				<!-- Without a drawn header row the columns are still named for a
 				     screen reader: plain header cells, collapsed and visually
@@ -412,6 +412,20 @@
 									v-if="overlineValue(row, col)"
 									class="cn-table-cell__overline"
 									data-testid="cn-cell-overline">{{ overlineValue(row, col) }}</span>
+								<!-- Pills beside the value, from `col.pills`: each one whose
+								     condition holds on the row ("Geheimhouding", DqContacten).
+								     BEFORE the value in the DOM and floated to the end, so a short
+								     cell's ellipsis cuts the value, never the pill (dossiq#5820). -->
+								<span
+									v-if="cellPills(row, col).length > 0"
+									class="cn-table-cell__pills">
+									<CnStatusBadge
+										v-for="(pill, pillIndex) in cellPills(row, col)"
+										:key="pillIndex"
+										:label="pill.label"
+										:variant="pill.variant"
+										data-testid="cn-cell-pill" />
+								</span>
 								<!-- @slot Per-column cell override (`#column-<key>`), scoped with { row, value }. Wins over CnCellRenderer. -->
 								<slot :name="'column-' + col.key" :row="row" :value="cellValue(row, col)">
 									<!-- Every column renders through CnCellRenderer: it resolves
@@ -450,18 +464,6 @@
 										:row="row"
 										:rowKey="rowKey" />
 								</slot>
-								<!-- Pills beside the value, from `col.pills`: each one whose
-								     condition holds on the row ("Geheimhouding", DqContacten). -->
-								<span
-									v-if="cellPills(row, col).length > 0"
-									class="cn-table-cell__pills">
-									<CnStatusBadge
-										v-for="(pill, pillIndex) in cellPills(row, col)"
-										:key="pillIndex"
-										:label="pill.label"
-										:variant="pill.variant"
-										data-testid="cn-cell-pill" />
-								</span>
 								<!-- A second, muted line under the value, from `col.secondary`:
 								     a field key, a "{field} · {other}" template, or a function
 								     of the row. Lets one column read "title" over "number ·
@@ -1601,6 +1603,24 @@ export default {
 			// A synthetic leading column (the follow toggle) never names the row.
 			const named = this.effectiveColumns.findIndex((c) => !isSyntheticColumn(c))
 			return named === -1 ? 0 : named
+		},
+
+		/**
+		 * Whether the title column is the only one without a declared width, so
+		 * it takes the table's spare width. The board look's fixed layout then
+		 * leaves it auto instead of 18%: with every column sized, the spare width
+		 * was shared by all of them, and the selection and icon columns grew
+		 * with the screen, pulling the icon away from the name (dossiq#5826).
+		 *
+		 * @return {boolean}
+		 */
+		titleTakesRest() {
+			const cols = this.effectiveColumns
+			const title = cols[this.titleColumnIndex]
+			if (!title || title.width) {
+				return false
+			}
+			return cols.every((col, index) => index === this.titleColumnIndex || isSyntheticColumn(col) || Boolean(col && col.width))
 		},
 
 		growColumnKey() {

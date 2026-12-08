@@ -155,6 +155,24 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px;
+	min-width: 0;
+	max-width: 100%;
+}
+
+/* A long label stays inside the card: cut with an ellipsis, the whole text
+   in its title (dossiq#5311). */
+.cn-board-view.cn-board-view--board .cn-board-view__pill {
+	max-width: 100%;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* A flex box puts no ellipsis on its bare text; a pill without an icon is a block of text. */
+.cn-board-view.cn-board-view--board .cn-board-view__pill:not(:has(svg)) {
+	display: inline-block;
+	vertical-align: middle;
 }
 
 .cn-board-view.cn-board-view--board .cn-board-view__card-footer {

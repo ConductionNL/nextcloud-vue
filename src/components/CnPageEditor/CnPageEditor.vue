@@ -5,72 +5,30 @@
 
 <template>
 	<div class="cn-page-editor" :class="{ 'cn-page-editor--editing': editing }" data-testid="cn-page-editor">
-		<!-- Board LpEdit: the edit bar with the draft pill, the columns, Add
-		     widget, page settings, undo and redo, Cancel and Save. -->
-		<div
+		<!-- Board LpEdit: the kit's one edit bar. Embedded, the host saves:
+		     no draft pill, Cancel or Save. -->
+		<CnPageEditBar
 			v-if="editing"
-			class="cn-page-editor__bar"
-			role="toolbar"
-			:aria-label="t('nextcloud-vue', 'Edit page')"
-			data-testid="cn-page-editor-bar">
-			<span
-				v-if="!embedded && changes > 0"
-				class="cn-page-editor__pill"
-				role="status"
-				data-testid="cn-page-editor-pill">
-				{{ n('nextcloud-vue', '{count} change not yet saved', '{count} changes not yet saved', changes, { count: changes }) }}
-			</span>
-			<div
-				v-if="columnChoices.length > 1"
-				class="cn-page-editor__columns"
-				role="group"
-				:aria-label="t('nextcloud-vue', 'Columns')">
-				<NcButton
-					v-for="choice in columnChoices"
-					:key="choice"
-					:variant="draftColumns === choice ? 'primary' : 'tertiary'"
-					:aria-pressed="draftColumns === choice ? 'true' : 'false'"
-					:data-testid="`cn-page-editor-columns-${choice}`"
-					@click="setColumns(choice)">
-					{{ choice }}
-				</NcButton>
-			</div>
-			<NcButton data-testid="cn-page-editor-add" @click="pickerOpen = true">
-				{{ t('nextcloud-vue', 'Add widget') }}
-			</NcButton>
-			<NcButton v-if="showSettings" data-testid="cn-page-editor-settings" @click="openSettings">
-				{{ settingsLabel || t('nextcloud-vue', 'Page settings') }}
-			</NcButton>
-			<NcButton
-				variant="tertiary"
-				:disabled="past.length === 0"
-				:aria-label="t('nextcloud-vue', 'Undo')"
-				data-testid="cn-page-editor-undo"
-				@click="undo">
-				{{ t('nextcloud-vue', 'Undo') }}
-			</NcButton>
-			<NcButton
-				variant="tertiary"
-				:disabled="future.length === 0"
-				:aria-label="t('nextcloud-vue', 'Redo')"
-				data-testid="cn-page-editor-redo"
-				@click="redo">
-				{{ t('nextcloud-vue', 'Redo') }}
-			</NcButton>
-			<template v-if="!embedded">
-				<span class="cn-page-editor__spacer" />
-				<NcButton data-testid="cn-page-editor-cancel" @click="requestLeave">
-					{{ t('nextcloud-vue', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="saving"
-					data-testid="cn-page-editor-save"
-					@click="save">
-					{{ t('nextcloud-vue', 'Save') }}
-				</NcButton>
-			</template>
-		</div>
+			:pageName="pageName"
+			:columns="draftColumns"
+			:columnChoices="columnChoices"
+			:showSettings="showSettings"
+			:settingsLabel="settingsLabel"
+			:changeCount="changes"
+			:saving="saving"
+			:showDraft="!embedded"
+			:undoable="true"
+			:canUndo="past.length > 0"
+			:canRedo="future.length > 0"
+			data-testid="cn-page-editor-bar"
+			@setColumns="setColumns"
+			@addWidget="pickerOpen = true"
+			@openSettings="openSettings"
+			@undo="undo"
+			@redo="redo"
+			@cancel="requestLeave"
+			@save="save"
+			@leave="onBarEscape" />
 
 		<CnDashboardGrid
 			ref="grid"
@@ -162,12 +120,13 @@
 
 <script>
 import { n, translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActions, NcButton } from '@nextcloud/vue'
+import { NcActionButton, NcActions } from '@nextcloud/vue'
 import CnPageLeaveDialog from '../../dialogs/CnPageLeaveDialog.vue'
 import CnRemoveWidgetDialog from '../../dialogs/CnRemoveWidgetDialog.vue'
 import CnWidgetPicker from '../../dialogs/CnWidgetPicker.vue'
 import CnWidgetSettingsModal from '../../dialogs/CnWidgetSettingsModal.vue'
 import CnDashboardGrid from '../CnDashboardGrid/CnDashboardGrid.vue'
+import CnPageEditBar from '../CnPageEditBar/CnPageEditBar.vue'
 import CnWidgetDropOutline from '../CnWidgetDropOutline/CnWidgetDropOutline.vue'
 import { CN_PAGE_COLUMNS, CN_PAGE_VERSION } from '../../utils/cnPage.js'
 import { pushedBy, shiftedDownBy } from '../../utils/widgetPlacement.js'
@@ -221,6 +180,7 @@ export default {
 
 	components: {
 		CnDashboardGrid,
+		CnPageEditBar,
 		CnPageLeaveDialog,
 		CnRemoveWidgetDialog,
 		CnWidgetDropOutline,
@@ -228,7 +188,6 @@ export default {
 		CnWidgetSettingsModal,
 		NcActionButton,
 		NcActions,
-		NcButton,
 	},
 
 	props: {
@@ -705,6 +664,13 @@ export default {
 			this.$emit('update:editing', false)
 		},
 
+		// Escape in the bar leaves edit mode the way Cancel does; embedded, there is no edit mode to leave.
+		onBarEscape() {
+			if (!this.embedded) {
+				this.requestLeave()
+			}
+		},
+
 		openSettings() {
 			/**
 			 * @event settings The toolbar's Settings button (with `showSettings`): the host opens its page settings.
@@ -716,35 +682,11 @@ export default {
 </script>
 
 <style scoped>
-.cn-page-editor__bar {
+/* The bar stays in view while the page scrolls. */
+.cn-page-editor > .cn-page-edit-bar {
 	position: sticky;
 	top: 0;
 	z-index: 2;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	align-items: center;
-	margin-bottom: 12px;
-	padding: 8px 12px;
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-large, 12px);
-	background: var(--color-main-background);
-}
-
-.cn-page-editor__pill {
-	padding: 2px 10px;
-	border-radius: var(--border-radius-pill, 999px);
-	background: var(--color-primary-element-light);
-	color: var(--color-primary-element-light-text);
-}
-
-.cn-page-editor__columns {
-	display: inline-flex;
-	gap: 2px;
-}
-
-.cn-page-editor__spacer {
-	flex: 1;
 }
 
 .cn-page-editor__cell {

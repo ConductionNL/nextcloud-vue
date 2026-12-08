@@ -361,7 +361,7 @@ function truncateString(str, maxLength) {
  * @param {unknown} ref A `$ref` value (`prop.$ref` or `prop.items.$ref`).
  * @return {string|number|null} The reference identifier, or null.
  */
-function normalizeRef(ref) {
+export function normalizeRef(ref) {
 	if (typeof ref === 'string' && ref !== '') {
 		const tail = ref.includes('/') ? ref.substring(ref.lastIndexOf('/') + 1) : ref
 		if (tail === '') {
@@ -1243,6 +1243,12 @@ export function fieldsFromSchema(schema, options = {}) {
 		// Apply per-field overrides
 		if (overrides[key]) {
 			Object.assign(field, overrides[key])
+			// An override that writes the help replaces the schema's text, the
+			// long form behind the info button included: that text documents the
+			// data model, and an emptied help must not leave a lone button.
+			if (typeof overrides[key].description === 'string' && overrides[key].descriptionLong === undefined) {
+				field.descriptionLong = ''
+			}
 			applyPickerOverride(field, overrides[key])
 			translateOverrideText(field, overrides[key], tr)
 		}

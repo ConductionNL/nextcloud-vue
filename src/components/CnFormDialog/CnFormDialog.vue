@@ -127,6 +127,14 @@
 							{{ sectionStarts[field.key] }}
 						</template>
 					</h3>
+					<!-- A section the chosen record opens (`x-openregister-extends-form`
+					     `section.note`) says where its fields come from. -->
+					<p
+						v-if="sectionStarts[field.key] && field.sectionNote"
+						class="cn-form-dialog__section-note"
+						data-testid="cn-form-dialog-section-note">
+						{{ typeof cnTranslate === 'function' ? cnTranslate(field.sectionNote) : field.sectionNote }}
+					</p>
 					<div
 						v-if="!isInFoldedSection(field)"
 						:data-cn-field="field.key"
@@ -1945,6 +1953,8 @@ export default {
 			 * all of them.
 			 */
 			dynamicOwners: {},
+			/** The chosen record's title per driving field, for a declaration's `section.heading`. */
+			dynamicSectionLabels: {},
 			/** Definition records behind the dynamic fields, for the confirm payload. */
 			dynamicDefinitions: [],
 			/** Whether a definitions fetch is in flight (the fields are announced as loading rather than absent). */
@@ -2311,10 +2321,11 @@ export default {
 			if (Object.keys(this.dynamicProperties).length === 0) {
 				return []
 			}
-			return fieldsFromSchema(
+			const fields = fieldsFromSchema(
 				{ properties: this.dynamicProperties, required: this.dynamicRequired },
 				{ translate: this.cnTranslate },
 			)
+			return fields.map((field) => this.withDeclaredSection(field))
 		},
 
 		/**
@@ -5063,6 +5074,67 @@ export default {
 		},
 
 		/**
+		 * A dynamic field placed in the section its declaration names.
+		 *
+		 * An `x-openregister-extends-form` block may carry `section: { heading,
+		 * note, fallback }`: the fields it adds then open a section of their own
+		 * under `heading`, where `{label}` is the chosen record's title (or
+		 * `fallback` while the title is unknown), with `note` as a line under it.
+		 *
+		 * @param {object} field A field built from the dynamic properties.
+		 * @return {object} The field, with `section` and `sectionNote` when declared.
+		 * @spec openspec/specs/extends-form-section/spec.md#requirement-a-chosen-records-fields-can-open-a-section-named-after-it
+		 */
+		withDeclaredSection(field) {
+			const owner = this.dynamicOwners[field.key]
+			const declaration = owner ? this.extendsDeclarations.find(({ key }) => key === owner) : null
+			const section = declaration && declaration.config && declaration.config.section
+			if (!section || typeof section !== 'object' || typeof section.heading !== 'string' || section.heading === '') {
+				return field
+			}
+			const tr = (text) => (typeof this.cnTranslate === 'function' ? this.cnTranslate(text) : text)
+			const label = this.dynamicSectionLabels[owner] || ''
+			const heading = label !== ''
+				? tr(section.heading).replace('{label}', label)
+				: tr(typeof section.fallback === 'string' && section.fallback !== '' ? section.fallback : section.heading.replace('{label}', '').trim())
+			return { ...field, section: heading, sectionNote: typeof section.note === 'string' ? section.note : '' }
+		},
+
+		/**
+		 * The title of the record a driving field holds, for its section heading.
+		 *
+		 * A picker holding the chosen option object answers from it; a bare id
+		 * is read from the store, as the prefill reads it.
+		 *
+		 * @param {string} key The driving field.
+		 * @param {object} store The object store.
+		 * @return {Promise<string>} The title, '' when it cannot be read.
+		 * @spec openspec/specs/extends-form-section/spec.md#requirement-a-chosen-records-fields-can-open-a-section-named-after-it
+		 */
+		async drivingRecordLabel(key, store) {
+			const value = this.formData[key]
+			if (value && typeof value === 'object') {
+				const own = value.label || value.title || value.name
+				if (typeof own === 'string' && own !== '') {
+					return own
+				}
+			}
+			const field = this.resolvedFields.find((f) => f.key === key)
+			const schemaSlug = field && field.reference && field.reference.schema
+			const register = field ? this.referenceRegister(field) : this.register
+			if (!schemaSlug || !register) {
+				return ''
+			}
+			const slug = store.createObjectTypeSlug(register, schemaSlug)
+			if (!store.objectTypeRegistry[slug]) {
+				store.registerObjectType(slug, schemaSlug, register)
+			}
+			const record = await store.fetchObject(slug, this.dynamicDriverValue(value))
+			const title = record && (record.title || record.name)
+			return typeof title === 'string' ? title : ''
+		},
+
+		/**
 		 * The definition records the caller handed over for a driving field,
 		 * when the field holds the value they were read for; null otherwise.
 		 *
@@ -5171,6 +5243,7 @@ export default {
 				this.dynamicProperties = {}
 				this.dynamicRequired = []
 				this.dynamicOwners = {}
+				this.dynamicSectionLabels = {}
 				this.dynamicLoading = false
 				return
 			}
@@ -5184,8 +5257,12 @@ export default {
 			const required = []
 			const owners = {}
 			const definitions = []
+			const labels = {}
 			try {
 				for (const { key, config } of active) {
+					if (config.section && typeof config.section === 'object') {
+						labels[key] = await this.drivingRecordLabel(key, store).catch(() => '')
+					}
 					const schemaSlug = config.definitions && config.definitions.schema
 					// A definitions schema normally lives beside the object's own,
 					// so the form's register is the default; `register` names
@@ -5235,6 +5312,7 @@ export default {
 				return
 			}
 			this.dynamicDefinitions = definitions
+			this.dynamicSectionLabels = labels
 			this.dynamicProperties = properties
 			this.dynamicRequired = required
 			this.dynamicOwners = owners
@@ -6767,6 +6845,12 @@ export default {
 	border-top: 1px solid var(--color-border);
 	font-size: 15px;
 	font-weight: 700;
+}
+
+/* The line under a section heading that says where its fields come from. */
+.cn-form-dialog__section-note {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
 }
 
 /* The first heading opens the form: no rule above it. */
