@@ -1639,6 +1639,15 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 		margin-top: 18px;
 	}
 
+	/* My views sits at the bottom of the list, above the footer entries, as
+	   DqSidebar draws it (margin-top: auto), not between the main entries
+	   (dossiq#5289). A list too tall for the window keeps the 18px gap.
+	   @spec openspec/specs/app-nav/spec.md#requirement-every-app-menu-ends-with-my-views */
+	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation__list > .app-navigation-caption.cn-app-nav__caption--bottom {
+		margin-top: auto;
+		padding-top: 18px;
+	}
+
 	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry,
 	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry-link {
 		min-height: 42px;
