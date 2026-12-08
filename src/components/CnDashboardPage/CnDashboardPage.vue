@@ -573,6 +573,14 @@
 		<!-- Loading state -->
 		<NcLoadingIcon v-if="loading" />
 
+		<!-- A body supplied whole by the host (CnPageRenderer hosts a page's
+		     ADR-036 `widgets[]` here, #1265): it replaces the empty state and
+		     the grid, the header and actions stay. -->
+		<div v-else-if="hasBodySlot" class="cn-dashboard-page__body-slot" data-testid="cn-dashboard-page-body-slot">
+			<!-- @slot body Replaces the empty state, the content items and the widget grid with the host's own body while the header and actions stay. CnPageRenderer puts a page's page-level body widgets here. -->
+			<slot name="body" />
+		</div>
+
 		<!-- Widget predicates still settling no longer hold the grid: every
 		     card renders at once and a conditional widget whose verdict is
 		     not in yet shows its own loading state in its cell
@@ -3800,6 +3808,15 @@ export default {
 		customRangeLabel() {
 			const c = this.effectivePresets.find((p) => p && p.id === 'custom')
 			return (c && c.label) || t('nextcloud-vue', 'Custom range')
+		},
+
+		/**
+		 * True when the host fills the `body` slot, which then owns the body.
+		 *
+		 * @return {boolean}
+		 */
+		hasBodySlot() {
+			return typeof this.$slots.body === 'function'
 		},
 
 		/**

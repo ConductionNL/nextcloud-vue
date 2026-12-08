@@ -1012,6 +1012,27 @@
 				placement="before-body"
 				data-testid="cn-detail-body-sections-before-body" />
 
+			<!-- A body supplied whole by the host (CnPageRenderer hosts a page's
+			     ADR-036 `widgets[]` here, #1265). It owns the body: no auto
+			     Data + Related grid and no create form beside it. -->
+			<div v-if="hasBodySlot" class="cn-detail-page__body-slot" data-testid="cn-detail-page-body-slot">
+				<!--
+					@slot body
+					@description Replaces the whole body (grid, auto Data + Related,
+					create form) with the host's own content while the header, actions,
+					sidebar and page states stay. CnPageRenderer puts a page's
+					page-level body widgets here.
+					@binding {object} object The resolved record.
+					@binding {object} schema The resolved schema.
+					@binding {string} objectId The resolved object id.
+				-->
+				<slot
+					name="body"
+					:object="resolvedObject"
+					:schema="currentSchema"
+					:objectId="objectId" />
+			</div>
+
 			<!-- Adjustable widget grid (GridStack). The detail body is, at its
 			     core, a real drag/resize grid: by default it is seeded with the
 			     schema-driven Data + Related widgets (see `bodyGridLayout`), but in
@@ -6114,7 +6135,7 @@ export default {
 			if (this.createForm === 'always') {
 				return schemaBound
 			}
-			return schemaBound && !this.hasDefaultSlotContent && !this.hasGridLayout
+			return schemaBound && !this.hasDefaultSlotContent && !this.hasGridLayout && !this.hasBodySlot
 		},
 
 		/**
@@ -6938,6 +6959,15 @@ export default {
 		},
 
 		/**
+		 * True when the host fills the `body` slot, which then owns the body.
+		 *
+		 * @return {boolean}
+		 */
+		hasBodySlot() {
+			return typeof this.$slots.body === 'function'
+		},
+
+		/**
 		 * True when the auto-body (CnObjectDataWidget + CnObjectMetadataWidget)
 		 * should render. Conditions: schema-driven mount, the object has
 		 * loaded, no consumer slot wins, and the grid-layout mode is not
@@ -6947,6 +6977,7 @@ export default {
 			return this.hasSchemaDrivenFetch
 				&& this.currentObject
 				&& !this.hasDefaultSlotContent
+				&& !this.hasBodySlot
 				&& !this.hasGridLayout
 				&& !this.hasViews
 		},
@@ -6991,6 +7022,9 @@ export default {
 			// on a detail page / grid ejection). See CnDashboardPage.hasWidgets.
 			// eslint-disable-next-line @typescript-eslint/no-unused-expressions -- reading the flag IS the effect: the read registers the reactive dependency, and there is nothing to assign it to
 			this.editingBody
+			if (this.hasBodySlot) {
+				return []
+			}
 			if (this.hasGridLayout) {
 				return this.closeDroppedRows(this.effectiveLayout)
 			}
