@@ -8,7 +8,7 @@ Every dialog in a board-look app dims the page the same way.
 
 ### Requirement: Every modal in a board app dims the page as the boards do
 
-While the page holds the board look and no Nextcloud-look page, every modal backdrop SHALL be the text colour at 45%,
+While the page holds the board look and no Nextcloud-look page, every modal backdrop SHALL be the shadow colour (`--color-box-shadow`, black in both themes) at 45%,
 whether the dialog was opened through CnDialog or as an app's own NcDialog or NcModal.
 
 #### Scenario: DqInstellen

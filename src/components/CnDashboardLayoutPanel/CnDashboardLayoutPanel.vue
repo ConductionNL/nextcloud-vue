@@ -255,7 +255,7 @@ export default {
 	border: 1px solid var(--color-border);
 	border-radius: var(--cn-board-card-radius, 12px);
 	background: var(--color-main-background);
-	box-shadow: 0 12px 40px color-mix(in srgb, var(--color-main-text) 18%, transparent);
+	box-shadow: 0 12px 40px color-mix(in srgb, var(--color-box-shadow) 18%, transparent);
 }
 
 .cn-dashboard-layout-panel__head {

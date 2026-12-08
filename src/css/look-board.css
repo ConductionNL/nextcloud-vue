@@ -1302,7 +1302,7 @@ html[data-cn-board-look][data-cn-board-overlays] .v-popper__popper.action-item__
 	padding: 6px;
 	border: 1px solid var(--color-border);
 	border-radius: 10px;
-	box-shadow: 0 12px 32px color-mix(in srgb, var(--color-main-text) 18%, transparent);
+	box-shadow: 0 12px 32px color-mix(in srgb, var(--color-box-shadow) 18%, transparent);
 }
 
 html[data-cn-board-look][data-cn-board-overlays] .v-popper__popper.action-item__popper ul[role="menu"] {
@@ -1448,7 +1448,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	margin-top: 4px;
 	border: 1px solid var(--color-border) !important;
 	border-radius: 8px !important;
-	box-shadow: 0 6px 16px color-mix(in srgb, var(--color-main-text) 12%, transparent) !important;
+	box-shadow: 0 6px 16px color-mix(in srgb, var(--color-box-shadow) 12%, transparent) !important;
 }
 
 html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-search-select__row).vs__dropdown-menu--floating-placement-top {

@@ -1547,7 +1547,7 @@ export default {
 	width: 360px;
 	padding: 14px var(--cn-walkthrough-inline);
 	border-radius: var(--cn-board-card-radius, 12px);
-	box-shadow: 0 16px 48px color-mix(in srgb, var(--color-main-text) 28%, transparent);
+	box-shadow: 0 16px 48px color-mix(in srgb, var(--color-box-shadow) 28%, transparent);
 }
 
 .cn-walkthrough--board .cn-walkthrough__card--centered {
