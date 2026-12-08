@@ -284,15 +284,17 @@
 					type="info"
 					class="cn-features-board__notice"
 					data-testid="cn-features-board-notice">
-					<template v-if="noticeParts.link">
-						{{ noticeParts.before }}<a
-							:href="noticeParts.link.href"
+					<template v-for="(segment, index) in noticeSegments">
+						<a v-if="segment.href"
+							:key="`link-${index}`"
+							:href="segment.href"
 							target="_blank"
 							rel="noopener noreferrer"
-							data-testid="cn-features-board-notice-link">{{ noticeParts.link.text }}</a>{{ noticeParts.after }}
-					</template>
-					<template v-else>
-						{{ noticeParts.before }}
+							class="cn-features-board__notice-link"
+							data-testid="cn-features-board-notice-link">{{ segment.text }}</a>
+						<template v-else>
+							{{ segment.text }}
+						</template>
 					</template>
 				</NcNoteCard>
 			</template>
@@ -445,6 +447,8 @@ export default {
 		summaries: { type: Boolean, default: true },
 		/** A link inside the notice: `{ text, href }`; the first occurrence of `text` in the translated notice opens `href` in a new tab. Only http(s) and site-relative hrefs link. */
 		noticeLink: { type: Object, default: null },
+		/** More links inside the notice, each `{ text, href }` as `noticeLink` ("Missing something? Suggest a feature."). */
+		noticeLinks: { type: Array, default: () => [] },
 		/** Target of the OpenBuilt entry in the Actions menu. */
 		openbuiltUrl: { type: String, default: '' },
 		/** Target of the AI skills entry in the Actions menu. */
@@ -530,24 +534,38 @@ export default {
 		},
 
 		/**
-		 * The notice split around its link: the text before, the link and the
-		 * text after. Without a usable `noticeLink` (no match in the
-		 * translated notice, or an href that is not http(s) or site-relative)
-		 * `before` is the whole notice.
+		 * The notice as text and link pieces in reading order: `noticeLink`
+		 * and each of `noticeLinks`, at the first place its translated text
+		 * occurs; a link whose text is not found or whose href is not http(s)
+		 * or site-relative stays plain text.
 		 *
-		 * @return {{before: string, link: ({text: string, href: string}|null), after: string}} The parts.
+		 * @return {Array<{text: string, href?: string}>}
 		 */
-		noticeParts() {
-			const text = this.notice ? this.tr(this.notice) : ''
-			const link = this.noticeLink
-			const label = link && typeof link.text === 'string' ? this.tr(link.text) : ''
-			const href = link && typeof link.href === 'string' ? link.href.trim() : ''
-			const index = label ? text.indexOf(label) : -1
-			const allowed = (/^https?:\/\//i.test(href) || href.startsWith('/')) && safeHref(href) === href
-			if (index === -1 || !allowed) {
-				return { before: text, link: null, after: '' }
+		noticeSegments() {
+			let segments = [{ text: this.notice ? this.tr(this.notice) : '' }]
+			const links = [this.noticeLink, ...(Array.isArray(this.noticeLinks) ? this.noticeLinks : [])]
+			for (const link of links) {
+				const label = link && typeof link.text === 'string' ? this.tr(link.text) : ''
+				const href = link && typeof link.href === 'string' ? link.href.trim() : ''
+				const allowed = (/^https?:\/\//i.test(href) || href.startsWith('/')) && safeHref(href) === href
+				if (!label || !allowed) {
+					continue
+				}
+				const at = segments.findIndex((segment) => !segment.href && segment.text.includes(label))
+				if (at === -1) {
+					continue
+				}
+				const text = segments[at].text
+				const index = text.indexOf(label)
+				segments = [
+					...segments.slice(0, at),
+					{ text: text.slice(0, index) },
+					{ text: label, href },
+					{ text: text.slice(index + label.length) },
+					...segments.slice(at + 1),
+				]
 			}
-			return { before: text.slice(0, index), link: { text: label, href }, after: text.slice(index + label.length) }
+			return segments.filter((segment) => segment.href || segment.text !== '')
 		},
 
 		resolvedSubtitle() {
@@ -1174,5 +1192,22 @@ export default {
    outranks a plain class, so the notice is held by its place in the panel. */
 .cn-features-board__panel > .cn-features-board__notice {
 	margin: 0;
+}
+
+/* A link in the notice reads as a link (dossiq#6034). */
+.cn-features-board__notice-link {
+	color: var(--color-primary-element);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.cn-features-board__notice-link:hover {
+	text-decoration-thickness: 2px;
+}
+
+.cn-features-board__notice-link:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: 2px;
+	border-radius: 2px;
 }
 </style>
