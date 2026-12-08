@@ -1,3 +1,4 @@
+import { mount } from '@vue/test-utils'
 /**
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
@@ -7,7 +8,8 @@
  *
  * @spec openspec/changes/translatable-widget-text-fields/specs/translatable-widget-text-fields/spec.md#requirement-the-widget-window-has-a-language-switch-for-the-texts-req-twt-003
  */
-import { mount } from '@vue/test-utils'
+import fs from 'fs'
+import path from 'path'
 import CnLanguageSwitch from '../../src/components/CnLanguageSwitch/CnLanguageSwitch.vue'
 
 const OPTIONS = [
@@ -79,5 +81,13 @@ describe('CnLanguageSwitch', () => {
 		const wrapper = mountSwitch({ testIdPrefix: 'cn-add-widget-modal' })
 		expect(wrapper.find('[data-testid="cn-add-widget-modal-languages"]').exists()).toBe(true)
 		expect(wrapper.find('[data-testid="cn-add-widget-modal-language-en"]').exists()).toBe(true)
+	})
+
+	it('zeroes the language buttons\' margin with a selector that outranks core\'s button rule', () => {
+		// Core's button:not(...):not(...) margin of 3px made the row 44px instead of 38px (board LpEditAnnouncement).
+		const sfc = fs.readFileSync(path.join(__dirname, '../../src/components/CnLanguageSwitch/CnLanguageSwitch.vue'), 'utf8')
+		const body = sfc.match(/\n\.cn-language-switch__buttons \.cn-language-switch__language \{([^}]*)\}/)
+		expect(body).not.toBeNull()
+		expect(body[1]).toMatch(/\bmargin: 0;/)
 	})
 })
