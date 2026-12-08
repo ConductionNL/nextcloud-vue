@@ -363,13 +363,34 @@ export function createSelfModeActions(ctx) {
 			// matches: never the whole schema by surprise.
 			const ids = typeof ctx.selectedIds === 'function' ? ctx.selectedIds() : []
 			const list = ctx.list()
-			await runSelfExportRequest({
-				register: ctx.register(),
-				schema: ctx.schema(),
-				format: payload && payload.format,
-				ids: ids.length > 0 ? ids : undefined,
-				query: list && typeof list.buildParams === 'function' ? list.buildParams(1) : undefined,
-			})
+			if (ids.length === 0) {
+				await runSelfExportRequest({
+					register: ctx.register(),
+					schema: ctx.schema(),
+					format: payload && payload.format,
+					query: list && typeof list.buildParams === 'function' ? list.buildParams(1) : undefined,
+				})
+			} else {
+				// One export per pair: selected rows of a mixed `collectionUrl`
+				// list are exported from their own register/schema (#1420).
+				const idsByPair = new Map()
+				for (const id of ids) {
+					const source = findSource(ctx, id)
+					const target = source && typeof ctx.rowTarget === 'function' ? ctx.rowTarget(source) : null
+					const key = target ? `${target.register}\u0000${target.schema}` : ''
+					const entry = idsByPair.get(key) || { register: target ? target.register : ctx.register(), schema: target ? target.schema : ctx.schema(), ids: [] }
+					entry.ids.push(id)
+					idsByPair.set(key, entry)
+				}
+				for (const entry of idsByPair.values()) {
+					await runSelfExportRequest({
+						register: entry.register,
+						schema: entry.schema,
+						format: payload && payload.format,
+						ids: entry.ids,
+					})
+				}
+			}
 			ctx.setResults.massExport({ success: true })
 		} catch (err) {
 			ctx.setResults.massExport({ error: (err && err.message) || 'Export failed' })
