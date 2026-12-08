@@ -433,7 +433,7 @@ import CnSavedViewsPanel from '../CnSavedViewsPanel/CnSavedViewsPanel.vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { METADATA_COLUMNS } from '../../constants/metadata.js'
-import { facetOptions, mergeFacet, MERGED_SEPARATOR, MISSING_VALUE } from '../../utils/facets.js'
+import { facetOptions, MERGED_SEPARATOR, mergeFacet, MISSING_VALUE } from '../../utils/facets.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { labelLang } from '../../utils/manifestTranslate.js'
 import { columnsFromSchema, filtersFromSchema } from '../../utils/schema.js'
@@ -1053,6 +1053,7 @@ export default {
 			handler() {
 				this.snapshotFacets()
 			},
+
 			immediate: true,
 		},
 
