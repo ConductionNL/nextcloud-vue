@@ -151,6 +151,8 @@ registerDashboardWidget('chart', {
 })
 
 registerDashboardWidget('stats-block', {
+	// Its form has an icon of its own (the number's), so Appearance names its icon the card's (#3226).
+	formHasIcon: true,
 	placeholder: 'counter',
 	renderer: LazyCnStatsBlockWidget,
 	form: LazyCnStatsBlockWidgetForm,

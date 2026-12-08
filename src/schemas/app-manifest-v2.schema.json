@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.245.0",
+	"version": "2.246.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -3740,6 +3740,14 @@
 				"formConfirmLabel": {
 					"type": "string",
 					"description": "open-form: the create dialog's confirm button label, e.g. 'Create case'. Through the host translate. Absent: 'Create' (or 'Save' when editing)."
+				},
+				"allowDraft": {
+					"type": "boolean",
+					"description": "open-form: offer Save draft on the create form (CnFormDialog's allowDraft). The draft is saved like a confirm, with the draft field set and @self.status draft. Inert unless the schema declares draftField. Default false."
+				},
+				"draftField": {
+					"type": "string",
+					"description": "open-form: the boolean property that marks a record as a draft. Default 'isDraft'."
 				},
 				"size": {
 					"type": "string",

@@ -154,6 +154,29 @@ describe('CnRelatedFieldFilters', () => {
 	})
 })
 
+describe('CnRelatedFieldFilters and labelled choices (dossiq#5321)', () => {
+	it('shows enumLabels on a select and still filters on the value', async () => {
+		const labelled = { ...DISTRICT, enumValues: ['N', 'Z'], enumLabels: { N: 'Noord', Z: 'Zuid' } }
+		axios.get.mockResolvedValue({ data: { results: [labelled] } })
+		const wrapper = await mountBar()
+		const bar = wrapper.findComponent({ name: 'CnFilterBar' })
+		const filter = bar.props('filters').find((f) => f.key === 'pd-4')
+		expect(filter.options).toEqual([{ id: 'N', label: 'Noord' }, { id: 'Z', label: 'Zuid' }])
+
+		bar.vm.$emit('filter-change', { key: 'pd-4', value: { id: 'Z', label: 'Zuid' } })
+		await flushPromises()
+		expect(calls().some((call) => (call.values || []).includes('Z'))).toBe(true)
+		const after = wrapper.findComponent({ name: 'CnFilterBar' }).props('filters').find((f) => f.key === 'pd-4')
+		expect(after.value).toEqual({ id: 'Z', label: 'Zuid' })
+	})
+
+	it('keeps plain values when the definition has no labels', async () => {
+		const wrapper = await mountBar()
+		const filter = wrapper.findComponent({ name: 'CnFilterBar' }).props('filters').find((f) => f.key === 'pd-4')
+		expect(filter.options).toEqual(['Noord', 'Zuid'])
+	})
+})
+
 describe('CnRelatedFieldFilters and a refused block', () => {
 	it('names the field the list refused, under the bar', async () => {
 		const { useObjectStore } = require('../../src/store/index.js')

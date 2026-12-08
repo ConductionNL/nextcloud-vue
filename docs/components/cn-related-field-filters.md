@@ -1,6 +1,6 @@
 # CnRelatedFieldFilters
 
-A filter bar whose filters come from a type's own field definitions. The values do not live on the listed row: each one is a row in a related schema that points back at it (a definition and a value). A number is asked as a range, a date as a date range, a declared list (`enumValues`) as a select, anything else as text. Only definitions with `filterable: true` are offered.
+A filter bar whose filters come from a type's own field definitions. The values do not live on the listed row: each one is a row in a related schema that points back at it (a definition and a value). A number is asked as a range, a date as a date range, a declared list (`enumValues`) as a select (with `enumLabels`, a `{ value: label }` map on the definition, each choice shows its label and still filters on its value), anything else as text. Only definitions with `filterable: true` are offered.
 
 It is drawn by [CnFilterBar](./cn-filter-bar.md) with `range` and `dateRange` filters and no search field.
 
