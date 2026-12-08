@@ -4094,7 +4094,19 @@
     "No changes": "Geen wijzigingen",
     "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.": "Deze zoekopdracht kan niet worden gelezen: {reason} (bij teken {position}). De resultaten van de vorige zoekopdracht blijven staan.",
     "This search cannot be read: {reason}. The results of the previous search are still shown.": "Deze zoekopdracht kan niet worden gelezen: {reason}. De resultaten van de vorige zoekopdracht blijven staan.",
-    "{title} (opens in a new tab)": "{title} (opent in een nieuw tabblad)"
+    "{title} (opens in a new tab)": "{title} (opent in een nieuw tabblad)",
+    "Add widget here": "Widget hier toevoegen",
+    "Nothing in this container yet.": "Er staat nog niets in deze container.",
+    "Save interaction": "Interactie opslaan",
+    "KvK company register": "KvK-handelsregister",
+    "KvK": "KvK",
+    "OpenCorporates": "OpenCorporates",
+    "Bold (Ctrl+B)": "Vet (Ctrl+B)",
+    "Italic (Ctrl+I)": "Cursief (Ctrl+I)",
+    "Heading 1": "Kop 1",
+    "Heading 2": "Kop 2",
+    "Inline code": "Code in de tekst",
+    "Quote": "Citaat"
   },
   "plurals": {
     "{count} page found": [

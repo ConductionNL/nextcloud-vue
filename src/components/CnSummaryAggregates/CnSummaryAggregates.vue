@@ -148,7 +148,7 @@ export default {
 				if (Number.isNaN(num)) {
 					return String(raw)
 				}
-				return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR' }).format(num)
+				return new Intl.NumberFormat(userLocale(), { style: 'currency', currency: 'EUR' }).format(num)
 			}
 			if (typeof raw === 'number') {
 				return raw.toLocaleString(userLocale())

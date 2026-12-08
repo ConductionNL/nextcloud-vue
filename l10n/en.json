@@ -3216,7 +3216,13 @@
     "No changes": "No changes",
     "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.": "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.",
     "This search cannot be read: {reason}. The results of the previous search are still shown.": "This search cannot be read: {reason}. The results of the previous search are still shown.",
-    "{title} (opens in a new tab)": "{title} (opens in a new tab)"
+    "{title} (opens in a new tab)": "{title} (opens in a new tab)",
+    "Add widget here": "Add widget here",
+    "Nothing in this container yet.": "Nothing in this container yet.",
+    "Save interaction": "Save interaction",
+    "KvK company register": "KvK company register",
+    "KvK": "KvK",
+    "OpenCorporates": "OpenCorporates"
   },
   "plurals": {
     "{count} page found": [

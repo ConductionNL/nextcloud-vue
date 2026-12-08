@@ -40,6 +40,7 @@ import ClipboardText from 'vue-material-design-icons/ClipboardText.vue'
 import Clock from 'vue-material-design-icons/Clock.vue'
 import CommentTextOutline from 'vue-material-design-icons/CommentTextOutline.vue'
 import CurrencyEur from 'vue-material-design-icons/CurrencyEur.vue'
+import Domain from 'vue-material-design-icons/Domain.vue'
 import Earth from 'vue-material-design-icons/Earth.vue'
 import Email from 'vue-material-design-icons/Email.vue'
 import FileCompare from 'vue-material-design-icons/FileCompare.vue'
@@ -48,6 +49,7 @@ import History from 'vue-material-design-icons/History.vue'
 import Image from 'vue-material-design-icons/Image.vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
 import MapMarker from 'vue-material-design-icons/MapMarker.vue'
+import OfficeBuilding from 'vue-material-design-icons/OfficeBuilding.vue'
 import Paperclip from 'vue-material-design-icons/Paperclip.vue'
 import PhoneOutline from 'vue-material-design-icons/PhoneOutline.vue'
 import Poll from 'vue-material-design-icons/Poll.vue'
@@ -85,6 +87,7 @@ export const INTEGRATION_ICON_COMPONENTS = {
 	Clock,
 	CommentTextOutline,
 	CurrencyEur,
+	Domain,
 	Earth,
 	Email,
 	FileCompare,
@@ -93,6 +96,7 @@ export const INTEGRATION_ICON_COMPONENTS = {
 	Image,
 	LinkVariant,
 	MapMarker,
+	OfficeBuilding,
 	Paperclip,
 	Poll,
 	SitemapOutline,

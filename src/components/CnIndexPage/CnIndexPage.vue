@@ -1890,6 +1890,7 @@ function declaredFilterFields(props) {
 
 /**
  * Fill a count line template: `{shown}`, `{total}`, `{term}`, `{view}`,
+ * `{sort}` (the order the list has now, as the Sort picker names it),
  * `{myTeam}` and the `countValues` names, after the app's translate.
  *
  * @param {object} vm The index page.
@@ -1905,6 +1906,7 @@ function fillCountText(vm, template, shown, total) {
 		.replace('{total}', String(total))
 		.replace(/\{term\}/g, vm.sourceTerm)
 		.replace(/\{view\}/g, vm.appliedViewConditionsText)
+		.replace(/\{sort\}/g, vm.sortText || '')
 		.replace(/\{(\w+)\|[^}]*\}|\{(\w+)\}/g, (token, a, b) => vm.countValueToken(token, a || b))
 }
 
@@ -7455,6 +7457,34 @@ export default {
 				return this.sortKeys
 			}
 			return this.sortKey ? [{ key: this.sortKey, order: this.sortOrder || 'asc' }] : []
+		},
+
+		/**
+		 * The order the list has now, as the Sort picker names it, for `{sort}`
+		 * in the count line ("sorted by {sort}", dossiq#6610): the chosen
+		 * option, else the option or column whose first key leads the current
+		 * order, else ''. Lower case after the first word is the picker's own.
+		 *
+		 * @return {string}
+		 */
+		sortText() {
+			const options = this.sidebarSortOptions
+			if (this.sortSource && this.sortSource.value) {
+				const chosen = options.find((option) => option.value === this.sortSource.value)
+				if (chosen) {
+					return chosen.label
+				}
+			}
+			const lead = this.currentSortKeys[0]
+			if (!lead || !lead.key) {
+				return ''
+			}
+			const byKeys = options.find((option) => Array.isArray(option.keys) && option.keys[0] && option.keys[0].key === lead.key)
+			if (byKeys) {
+				return byKeys.label
+			}
+			const column = (this.tableColumns || []).find((c) => c && c.key === lead.key)
+			return column ? this.cnTranslate(column.label || column.key) : ''
 		},
 
 		/**

@@ -66,7 +66,7 @@ describe('CnPageEditor', () => {
 		await wrapper.vm.$nextTick()
 		expect(wrapper.vm.draft[1]).toMatchObject({ gridX: 0, gridY: 3 })
 		expect(wrapper.props('page').widgets[1].gridY).toBe(0)
-		expect(wrapper.find('[data-testid="cn-page-editor-pill"]').text()).toBe('1 change not yet saved')
+		expect(wrapper.find('[data-testid="cn-page-edit-bar-draft"]').text()).toBe('Draft · 1 change')
 	})
 
 	it('ignores a layout event that moves nothing', async () => {
@@ -128,7 +128,8 @@ describe('CnPageEditor', () => {
 	it('saves the draft as a cnPage', async () => {
 		const wrapper = mountEditor()
 		wrapper.vm.setColumns(6)
-		await wrapper.find('[data-testid="cn-page-editor-save"]').trigger('click')
+		await wrapper.vm.$nextTick()
+		await wrapper.find('[data-testid="cn-page-edit-bar-save"]').trigger('click')
 		const [saved] = wrapper.emitted('save')[0]
 		expect(saved).toMatchObject({ version: 1, columns: 6 })
 		expect(saved.widgets).toHaveLength(2)
@@ -136,14 +137,14 @@ describe('CnPageEditor', () => {
 
 	it('leaves at once without changes', async () => {
 		const wrapper = mountEditor()
-		await wrapper.find('[data-testid="cn-page-editor-cancel"]').trigger('click')
+		await wrapper.find('[data-testid="cn-page-edit-bar-cancel"]').trigger('click')
 		expect(wrapper.emitted('update:editing')[0]).toEqual([false])
 	})
 
 	it('asks before leaving with changes, and Do not save drops the draft', async () => {
 		const wrapper = mountEditor()
 		wrapper.vm.duplicate(wrapper.vm.draft[0])
-		await wrapper.find('[data-testid="cn-page-editor-cancel"]').trigger('click')
+		await wrapper.find('[data-testid="cn-page-edit-bar-cancel"]').trigger('click')
 		expect(wrapper.vm.leaving).toBe(true)
 		expect(wrapper.emitted('update:editing')).toBeUndefined()
 		wrapper.vm.onLeaveChoice('keep')
@@ -160,15 +161,39 @@ describe('CnPageEditor', () => {
 		wrapper.vm.onLeaveChoice('save')
 		expect(wrapper.emitted('save')).toHaveLength(1)
 	})
+	it('draws the kit edit bar with undo and redo wired to the draft', async () => {
+		const wrapper = mountEditor()
+		const bar = wrapper.findComponent({ name: 'CnPageEditBar' })
+		expect(bar.props('pageName')).toBe('My workspace')
+		expect(bar.props('canUndo')).toBe(false)
+		wrapper.vm.duplicate(wrapper.vm.draft[0])
+		await wrapper.vm.$nextTick()
+		expect(bar.props('changeCount')).toBe(1)
+		await wrapper.find('[data-testid="cn-page-edit-bar-undo"]').trigger('click')
+		expect(ids(wrapper)).toEqual(['a', 'b'])
+		await wrapper.vm.$nextTick()
+		await wrapper.find('[data-testid="cn-page-edit-bar-redo"]').trigger('click')
+		expect(ids(wrapper)).toHaveLength(3)
+	})
+
+	it('Escape in the bar asks before leaving, and does nothing embedded', async () => {
+		const wrapper = mountEditor()
+		wrapper.findComponent({ name: 'CnPageEditBar' }).vm.$emit('leave')
+		expect(wrapper.emitted('update:editing')[0]).toEqual([false])
+		const embedded = mountEditor({ embedded: true })
+		embedded.findComponent({ name: 'CnPageEditBar' }).vm.$emit('leave')
+		expect(embedded.emitted('update:editing')).toBeUndefined()
+	})
+
 	describe('embedded in a host that saves itself', () => {
 		it('has no pill, Cancel or Save', () => {
 			const wrapper = mountEditor({ embedded: true })
 			wrapper.vm.duplicate(wrapper.vm.draft[0])
 			return wrapper.vm.$nextTick().then(() => {
-				expect(wrapper.find('[data-testid="cn-page-editor-add"]').exists()).toBe(true)
-				expect(wrapper.find('[data-testid="cn-page-editor-pill"]').exists()).toBe(false)
-				expect(wrapper.find('[data-testid="cn-page-editor-cancel"]').exists()).toBe(false)
-				expect(wrapper.find('[data-testid="cn-page-editor-save"]').exists()).toBe(false)
+				expect(wrapper.find('[data-testid="cn-page-edit-bar-add-widget"]').exists()).toBe(true)
+				expect(wrapper.find('[data-testid="cn-page-edit-bar-draft"]').exists()).toBe(false)
+				expect(wrapper.find('[data-testid="cn-page-edit-bar-cancel"]').exists()).toBe(false)
+				expect(wrapper.find('[data-testid="cn-page-edit-bar-save"]').exists()).toBe(false)
 			})
 		})
 
