@@ -486,10 +486,12 @@ export default {
 		/**
 		 * Numeric placement id used to scope the host Files endpoint.
 		 *
-		 * @return {number} the placement id, or `0` when no placement is bound.
+		 * @return {number} the placement id, or `0` when no stored placement is
+		 *   bound (none, or a host's unsaved draft id such as `draft-2`).
 		 */
 		placementId() {
-			return Number(this.placement?.id || 0)
+			const id = Number(this.placement?.id || 0)
+			return Number.isFinite(id) && id > 0 ? id : 0
 		},
 
 		/**
