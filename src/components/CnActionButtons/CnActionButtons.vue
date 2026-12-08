@@ -190,10 +190,13 @@
 			:fieldOverrides="formEntry.fieldOverrides || {}"
 			:layoutFrom="formEntry.layoutFrom || null"
 			:draftFrom="formEntry.draftFrom || null"
+			:allowDraft="formEntry.allowDraft === true"
+			:draftField="formEntry.draftField || 'isDraft'"
 			:preloadedDefinitions="formEntry.preloadedDefinitions || {}"
 			:size="formEntry.size || 'normal'"
 			:columns="formEntry.columns || 1"
 			@confirm="onFormConfirm"
+			@draftSaved="onFormConfirm"
 			@close="closeForm" />
 		<CnAdvancedFormDialog
 			v-if="formEntry && formSchema && formEntry.advanced"
