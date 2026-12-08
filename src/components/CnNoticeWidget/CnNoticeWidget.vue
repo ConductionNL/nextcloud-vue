@@ -439,7 +439,10 @@ export default {
 }
 
 .cn-notice-widget__link {
-	color: var(--color-primary-element-text, var(--color-primary-element));
+	/* Readable primary-tinted text on the card. Not --color-primary-element-text:
+	   that is text ON a primary fill, white on white in light and black on
+	   black in dark (dossiq#5371, WCAG 1.4.3). */
+	color: var(--color-primary-element-light-text, var(--color-main-text));
 	font-weight: 600;
 	text-decoration: underline;
 }

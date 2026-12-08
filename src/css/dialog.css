@@ -46,7 +46,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	width: var(--cn-dialog-width);
 	max-width: min(var(--cn-dialog-width), calc(100% - 32px));
 	border-radius: var(--cn-board-card-radius, 12px);
-	box-shadow: 0 12px 40px color-mix(in srgb, var(--color-main-text) 28%, transparent) !important;
+	box-shadow: 0 12px 40px color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 28%, transparent) !important;
 	overflow: hidden;
 }
 

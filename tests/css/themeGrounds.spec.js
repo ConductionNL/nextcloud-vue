@@ -59,3 +59,29 @@ describe('theme grounds', () => {
 		}
 	})
 })
+
+describe('board shadows in a dark theme', () => {
+	// dossiq#5307: shadows built from the text colour glowed white in the dark theme.
+	it('builds the dialog, actions menu and search dropdown shadows from the backdrop ink', () => {
+		const dialog = fs.readFileSync(path.resolve(__dirname, '../../src/css/dialog.css'), 'utf8')
+		const board = fs.readFileSync(path.resolve(__dirname, '../../src/css/look-board.css'), 'utf8')
+		expect(dialog).toContain('box-shadow: 0 12px 40px color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 28%, transparent) !important;')
+		expect(board).toContain('box-shadow: 0 12px 32px color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 18%, transparent);')
+		expect(board).toContain('box-shadow: 0 6px 16px color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 12%, transparent) !important;')
+	})
+})
+
+describe('links on a card are not drawn in the on-primary ink', () => {
+	// dossiq#5371: --color-primary-element-text is white on white in light, black on black in dark.
+	it.each([
+		['src/components/CnTasksWidget/CnTasksWidget.vue', '.cn-tasks-widget__view-all {'],
+		['src/components/CnNoticeWidget/CnNoticeWidget.vue', '.cn-notice-widget__link {'],
+	])('%s', (file, selector) => {
+		const text = fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8')
+		const at = text.indexOf(selector)
+		expect(at).toBeGreaterThan(-1)
+		const rule = text.slice(at, text.indexOf('}', at))
+		expect(rule).toContain('color: var(--color-primary-element-light-text, var(--color-main-text));')
+		expect(rule).not.toContain('var(--color-primary-element-text')
+	})
+})
