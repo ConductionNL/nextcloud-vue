@@ -964,7 +964,10 @@ function schemaConditionsOf(prop, key) {
  *
  * Reads `schema.properties` and creates field descriptor objects suitable
  * for auto-generating form UIs. Follows the same pattern as
- * `columnsFromSchema()` — filters, sorts, and supports overrides.
+ * `columnsFromSchema()` — filters, sorts, and supports overrides. A property
+ * flagged `x-openregister-inverse: true` (a back-reference OpenRegister derives
+ * from another table's foreign key) is left out unless `include` names it or
+ * `overrides[key].hidden === false`.
  *
  * @param {object} schema The schema object with a `properties` field
  * @param {object} [options] Configuration options
@@ -1002,6 +1005,16 @@ export function fieldsFromSchema(schema, options = {}) {
 			// Skip properties marked as not visible, unless an override brings
 			// the field back for this form (`overrides[key].hidden === false`).
 			if (prop.visible === false && overrides[key]?.hidden !== false) {
+				return false
+			}
+			// `x-openregister-inverse: true`: a back-reference OpenRegister
+			// derives from another table's foreign key (`<table>_via_<column>`
+			// on an introspected database register). It is a relation, not an
+			// attribute of the record, so it is left out of the Data card and
+			// the form; the Related widget and list columns still see it. A
+			// page that names it in `include`, or `overrides[key].hidden:
+			// false`, shows it (openregister#2181).
+			if (prop['x-openregister-inverse'] === true && overrides[key]?.hidden !== false && !(Array.isArray(include) && include.includes(key))) {
 				return false
 			}
 			// `x-admin-only: true`: only an instance administrator sees the

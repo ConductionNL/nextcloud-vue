@@ -78,14 +78,15 @@
 					:data-over-norm="row.overNorm ? 'true' : null"
 					:data-flagged="row.flagged > 0 ? String(row.flagged) : null">
 					<component
-						:is="row.drill ? 'button' : 'div'"
-						:type="row.drill ? 'button' : null"
+						:is="row.href ? 'a' : (row.drill ? 'button' : 'div')"
+						:href="row.href || null"
+						:type="row.drill && !row.href ? 'button' : null"
 						class="cn-chart-widget__bar-line"
 						:class="{ 'cn-chart-widget__bar-line--drill': row.drill, 'cn-chart-widget__bar-line--selected': row.selected }"
-						:aria-pressed="row.drill ? String(row.selected) : null"
+						:aria-pressed="row.drill && !row.href ? String(row.selected) : null"
 						:data-selected="row.selected ? 'true' : null"
 						data-testid="cn-chart-widget-bar-row"
-						@click="row.drill ? onDataPointSelection(null, null, { dataPointIndex: row.index }) : null">
+						@click="onBarRowClick(row, $event)">
 						<span v-if="barListAvatars" class="cn-chart-widget__bar-who">
 							<span class="cn-chart-widget__bar-avatar" aria-hidden="true" data-testid="cn-chart-widget-bar-avatar">{{ row.initials }}</span>
 							<span class="cn-chart-widget__bar-label">{{ row.label }}</span>
@@ -1927,6 +1928,7 @@ export default {
 				share: max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0,
 				text: this.formatPlain(value),
 				drill: drill && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY,
+				href: drill && !this.selectable && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY ? this.drilldownHref(this.drilldownKeys[index]) : null,
 				selected: this.selectedIndices.includes(index),
 			}))
 		},
@@ -3543,6 +3545,50 @@ export default {
 		},
 
 		/**
+		 * A bar-list row click: drill down or select. A row that is a link
+		 * leaves a modified or middle click to the browser (new tab, window).
+		 *
+		 * @param {object} row The bar-list row.
+		 * @param {MouseEvent} event The click.
+		 * @return {void}
+		 */
+		onBarRowClick(row, event) {
+			if (!row.drill) {
+				return
+			}
+			// A link's modified or middle click is the browser's: a new tab or window.
+			if (row.href && event && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || (typeof event.button === 'number' && event.button !== 0))) {
+				return
+			}
+			if (row.href && event) {
+				event.preventDefault()
+			}
+			this.onDataPointSelection(null, null, { dataPointIndex: row.index })
+		},
+
+		/**
+		 * The href of a drilldown to one category (dossiq#5296: a row that
+		 * navigates is a link), or null when the router cannot resolve one.
+		 *
+		 * @param {string} key The category's raw key.
+		 * @return {string|null}
+		 */
+		drilldownHref(key) {
+			const drill = this.drilldownDef
+			if (!drill || !this.$router || typeof this.$router.resolve !== 'function') {
+				return null
+			}
+			const query = { [drill.filterParam]: key }
+			const location = String(drill.route).startsWith('/') ? { path: drill.route, query } : { name: drill.route, query }
+			try {
+				const resolved = this.$router.resolve(location)
+				return (resolved && typeof resolved.href === 'string' && resolved.href !== '') ? resolved.href : null
+			} catch {
+				return null
+			}
+		},
+
+		/**
 		 * ApexCharts `dataPointSelection` handler backing the declarative
 		 * `dataSource.drilldown` (Wave 3, #91): navigate to the configured
 		 * route with the clicked category's RAW key in the query
@@ -3779,6 +3825,8 @@ export default {
 	background: none;
 	border: 0;
 	color: var(--color-main-text);
+	/* A row that navigates is a link (dossiq#5296); the label underlines on hover only. */
+	text-decoration: none;
 	display: grid;
 	font: inherit;
 	gap: 12px;
@@ -4077,20 +4125,34 @@ export default {
 	text-align: center;
 }
 
+/* The tone cells (board DqHandhaving: green remedial action, yellow warning,
+   red order, deeper red enforcement) mix the status colour into the card
+   itself rather than reading Nextcloud's *-light variables, which sit within
+   2% of the card in the light theme and are near-black in the dark one
+   (dossiq#6067). The shares keep the main ink at 4.5:1 or more on every tone
+   in both themes, and danger is the strongest. */
+.cn-chart-widget__matrix-cell--success,
+.cn-chart-widget__matrix-cell--warning,
+.cn-chart-widget__matrix-cell--error,
+.cn-chart-widget__matrix-cell--danger {
+	--nldesign-color-on-surface: var(--color-main-text);
+	color: var(--color-main-text);
+}
+
 .cn-chart-widget__matrix-cell--success {
-	background: var(--color-success-light, color-mix(in srgb, var(--color-success) 15%, var(--color-main-background)));
+	background: color-mix(in srgb, var(--color-success) 35%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--warning {
-	background: var(--color-warning-light, color-mix(in srgb, var(--color-warning) 15%, var(--color-main-background)));
+	background: color-mix(in srgb, var(--color-warning) 45%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--error {
-	background: var(--color-error-light, color-mix(in srgb, var(--color-error) 12%, var(--color-main-background)));
+	background: color-mix(in srgb, var(--color-error) 35%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--danger {
-	background: color-mix(in srgb, var(--color-error) 25%, var(--color-main-background));
+	background: color-mix(in srgb, var(--color-error) 60%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--current {

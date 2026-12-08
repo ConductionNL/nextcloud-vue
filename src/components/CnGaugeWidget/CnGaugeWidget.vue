@@ -5,6 +5,36 @@
 <template>
 	<component
 		:is="linkTag"
+		v-if="isBoardLook"
+		class="cn-kpi-card cn-kpi-card--stacked cn-kpi-card--board cn-gauge-widget cn-gauge-widget--board"
+		:class="{ 'cn-kpi-card--clickable': isLinked, 'cn-gauge-widget--linked': isLinked }"
+		v-bind="linkAttrs">
+		<!-- Board look: the screens' stacked KPI tile, as CnStatWidget and
+		     CnDeltaWidget draw it (nextcloud-vue#3225): the muted label, the
+		     percentage as the number, then the bar and "value / target" as the
+		     caption. The Nextcloud look keeps the label-and-percentage head row. -->
+		<div class="cn-kpi-card__body cn-gauge-widget__body">
+			<div v-if="content.label" class="cn-kpi-card__title cn-gauge-widget__label" :title="resolvedLabel">
+				{{ resolvedLabel }}
+			</div>
+			<div class="cn-kpi-card__value-row">
+				<NcLoadingIcon v-if="loading" :size="22" />
+				<span v-else-if="error" class="cn-kpi-card__value cn-gauge-widget__pct" :title="error">—</span>
+				<span v-else class="cn-kpi-card__value cn-gauge-widget__pct">{{ pctLabel }}</span>
+			</div>
+			<div class="cn-gauge-widget__track">
+				<div
+					class="cn-gauge-widget__fill"
+					:style="{ width: fillWidth, backgroundColor: barColor }" />
+			</div>
+			<span v-if="!loading && !error" class="cn-kpi-card__label cn-kpi-card__caption-line cn-gauge-widget__foot">
+				<span class="cn-gauge-widget__value">{{ formattedValue }}</span> <span class="cn-gauge-widget__target">/ {{ formattedTarget }}</span>
+			</span>
+		</div>
+	</component>
+	<component
+		:is="linkTag"
+		v-else
 		class="cn-gauge-widget"
 		:class="{ 'cn-gauge-widget--linked': isLinked }"
 		v-bind="linkAttrs">
@@ -32,6 +62,7 @@
 
 <script>
 import { NcLoadingIcon } from '@nextcloud/vue'
+import { normalizeLook } from '../../composables/useLook.js'
 import widgetLink from '../../mixins/widgetLink.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { fetchAggregateValue } from '../../utils/fetchAggregate.js'
@@ -39,6 +70,9 @@ import { formatMetricValue, unwrapAppConfig } from '../../utils/formatMetric.js'
 import { resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { sampleNumber } from '../../utils/sampleNumber.js'
 import { STATUS_FILL_COLORS, STATUS_TEXT_COLORS } from '../../utils/statusColors.js'
+
+// The stacked board tile the gauge takes in the board look.
+import '../../css/kpi-card.css'
 
 /**
  * CnGaugeWidget — an abstract utilization / progress-to-target gauge.
@@ -75,6 +109,11 @@ export default {
 	mixins: [widgetLoaded, widgetLink],
 
 	inject: {
+		/**
+		 * The look the app is drawn in (`board` or `nextcloud`), provided by
+		 * CnAppRoot. The board look draws the screens' KPI tile.
+		 */
+		cnLook: { default: 'nextcloud' },
 		/**
 		 * Page-level app config map (reactive `{ <key>: value }`) provided by
 		 * CnDashboardPage / CnDetailPage. Resolves `@config.<key>` tokens in the
@@ -260,6 +299,17 @@ export default {
 			return 'success'
 		},
 
+		/**
+		 * Whether the app is drawn in the board look (`cnLook`), where the
+		 * gauge takes the stacked KPI tile of its siblings.
+		 *
+		 * @spec openspec/specs/kpi-card-family/spec.md#requirement-the-one-number-widgets-share-the-board-tile
+		 * @return {boolean}
+		 */
+		isBoardLook() {
+			return normalizeLook(this.cnLook) === 'board'
+		},
+
 		/** The value, number-formatted per content.format. */
 		formattedValue() {
 			return this.formatNumber(this.value)
@@ -341,7 +391,18 @@ export default {
 </script>
 
 <style scoped>
-.cn-gauge-widget {
+/* Board look: the card, its padding, the label and the number come from the
+   stacked board tile in src/css/kpi-card.css; only the bar is the gauge's. */
+.cn-gauge-widget--board .cn-gauge-widget__track {
+	margin: 4px 0 2px;
+}
+
+.cn-gauge-widget--board .cn-gauge-widget__foot {
+	display: block;
+}
+
+/* The Nextcloud look's own box; the board tile's box is kpi-card.css's. */
+.cn-gauge-widget:not(.cn-gauge-widget--board) {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;

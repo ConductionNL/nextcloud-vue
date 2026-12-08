@@ -4092,9 +4092,7 @@
     "Not available here": "Hier niet beschikbaar",
     "You are editing {name}": "Je bewerkt {name}",
     "No changes": "Geen wijzigingen",
-    "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.": "Deze zoekopdracht kan niet worden gelezen: {reason} (bij teken {position}). De resultaten van de vorige zoekopdracht blijven staan.",
-    "This search cannot be read: {reason}. The results of the previous search are still shown.": "Deze zoekopdracht kan niet worden gelezen: {reason}. De resultaten van de vorige zoekopdracht blijven staan.",
-    "{title} (opens in a new tab)": "{title} (opent in een nieuw tabblad)",
+    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "Dit item zegt niet bij welk register en schema het hoort, dus het kan hier niet worden gewijzigd.",
     "Add widget here": "Widget hier toevoegen",
     "Nothing in this container yet.": "Er staat nog niets in deze container.",
     "Save interaction": "Interactie opslaan",
@@ -4107,7 +4105,10 @@
     "Heading 2": "Kop 2",
     "Inline code": "Code in de tekst",
     "Quote": "Citaat",
-    "Add to: {title}": "Toevoegen aan: {title}"
+    "Add to: {title}": "Toevoegen aan: {title}",
+    "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.": "Deze zoekopdracht kan niet worden gelezen: {reason} (bij teken {position}). De resultaten van de vorige zoekopdracht blijven staan.",
+    "This search cannot be read: {reason}. The results of the previous search are still shown.": "Deze zoekopdracht kan niet worden gelezen: {reason}. De resultaten van de vorige zoekopdracht blijven staan.",
+    "{title} (opens in a new tab)": "{title} (opent in een nieuw tabblad)"
   },
   "plurals": {
     "{count} page found": [

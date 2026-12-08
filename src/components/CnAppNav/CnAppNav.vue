@@ -213,6 +213,7 @@
 				<NcAppNavigationCaption
 					v-if="isCaption(item)"
 					:key="item.id"
+					:class="{ 'cn-app-nav__caption--bottom': item.id === savedViewCaptionId }"
 					:name="resolveLabel(item)"
 					:data-testid="`cn-nav-caption-${item.id}`">
 					<template v-if="item.href || item.action === 'user-settings'" #actions>
@@ -607,6 +608,7 @@ import { useLook } from '../../composables/useLook.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { isSvgPath } from '../../utils/iconUtils.js'
 import { resolveBrand } from '../../utils/resolveBrand.js'
+import { SAVED_VIEW_MENU_CAPTION, SAVED_VIEW_MENU_EMPTY, SAVED_VIEW_MENU_PREFIX } from '../../utils/savedViewMenu.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 // The legacy `icon-*` → MDI bridge lives beside CnIcon now, so the menu EDITOR
@@ -616,6 +618,17 @@ import { CnActionButtons } from '../CnActionButtons/index.js'
 import { bridgedMdiForCssIcon } from '../CnIcon/cssIconBridge.js'
 import { getSemanticIconComponent } from '../CnIcon/semanticIcons.js'
 import { hasRegistryIcon, isCustomIconUrl } from '../CnWidgetGrid/widgetIcons.js'
+
+/**
+ * Whether a menu entry belongs to the My views group (savedViewMenu.js).
+ *
+ * @param {object} item A menu entry.
+ * @return {boolean}
+ */
+function isSavedViewMenuItem(item) {
+	const id = item && typeof item.id === 'string' ? item.id : ''
+	return id === SAVED_VIEW_MENU_CAPTION || id === SAVED_VIEW_MENU_EMPTY || id.startsWith(SAVED_VIEW_MENU_PREFIX)
+}
 
 /**
  * Order two menu entries by their manifest `order`.
@@ -925,6 +938,8 @@ export default {
 	 */
 	data() {
 		return {
+			/** Id of the My views caption, anchored at the bottom of the list. */
+			savedViewCaptionId: SAVED_VIEW_MENU_CAPTION,
 			/**
 			 * Per-item expand/collapse state for menu groups, keyed by
 			 * item id. Seeded lazily from the manifest's `item.open` by
@@ -1214,7 +1229,11 @@ export default {
 		 * from.
 		 */
 		mainItems() {
-			return this.visibleItems.filter((item) => (item.section ?? 'main') === 'main')
+			const main = this.visibleItems.filter((item) => (item.section ?? 'main') === 'main')
+			// The My views group ends the list even when an entry above it has no
+			// `order` (those sort after every ordered one, so after the group; dossiq#5289).
+			const mine = main.filter((item) => isSavedViewMenuItem(item))
+			return mine.length === 0 ? main : [...main.filter((item) => !isSavedViewMenuItem(item)), ...mine]
 		},
 
 		/**
@@ -2021,6 +2040,9 @@ export default {
 			if (item.href || !item.route) {
 				return false
 			}
+			if (this.activeWhenMatches(item)) {
+				return true
+			}
 			if (item.route !== this.activeRouteName) {
 				return false
 			}
@@ -2028,9 +2050,26 @@ export default {
 				return this.narrowingMatches(item)
 			}
 			return !this.flatEntries.some((entry) => entry !== item
-				&& entry.route === item.route
-				&& this.isNarrowed(entry)
-				&& this.narrowingMatches(entry))
+				&& ((entry.route === item.route && this.isNarrowed(entry) && this.narrowingMatches(entry))
+					|| this.activeWhenMatches(entry)))
+		},
+
+		/**
+		 * Whether one of an entry's `activeWhen` addresses is the current
+		 * one: a view of another page that belongs under this entry
+		 * ("Assigned to me" is a Cases view that belongs under My work).
+		 *
+		 * @param {object} item Menu entry.
+		 * @return {boolean} True when an `activeWhen` route and query match.
+		 */
+		activeWhenMatches(item) {
+			if (!Array.isArray(item?.activeWhen)) {
+				return false
+			}
+			const name = this.$route?.name
+			const current = this.$route?.query ?? {}
+			return item.activeWhen.some((when) => when && when.route === name
+				&& Object.entries(when.query ?? {}).every(([key, value]) => String(current[key] ?? '') === String(value)))
 		},
 
 		/**

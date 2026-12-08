@@ -13,7 +13,7 @@ import CnPageEditor from '../../src/components/CnPageEditor/CnPageEditor.vue'
 
 const GridStub = {
 	name: 'CnDashboardGrid',
-	props: ['layout', 'editable', 'columns', 'cellHeight'],
+	props: ['layout', 'editable', 'columns', 'cellHeight', 'margin', 'float'],
 	emits: ['layout-change'],
 	render() {
 		return h('div', { class: 'grid-stub' }, this.layout.map((item) => h('div', { key: item.id }, this.$slots.widget ? this.$slots.widget({ item }) : [])))
@@ -68,6 +68,21 @@ describe('CnPageEditor', () => {
 		expect(wrapper.vm.draft[1]).toMatchObject({ gridX: 0, gridY: 3 })
 		expect(wrapper.props('page').widgets[1].gridY).toBe(0)
 		expect(wrapper.find('[data-testid="cn-page-edit-bar-draft"]').text()).toBe('Draft · 1 change')
+	})
+
+	it('passes gridProps on to the grid, its own bindings winning', () => {
+		const grid = mountEditor({ gridProps: { margin: 8, float: true, columns: 3 } }).findComponent(GridStub)
+		expect(grid.props()).toMatchObject({ margin: 8, float: true, columns: 12 })
+	})
+
+	it('offers no Remove for a widget canRemove refuses, and never asks for it', async () => {
+		const wrapper = mountEditor({ canRemove: (widget) => widget.id !== 'a' })
+		expect(wrapper.find('[data-testid="cn-page-editor-remove-a"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-page-editor-remove-b"]').exists()).toBe(true)
+		wrapper.vm.askRemove(wrapper.vm.draft[0])
+		expect(wrapper.vm.removing).toBe(null)
+		wrapper.vm.askRemove(wrapper.vm.draft[1])
+		expect(wrapper.vm.removing).toMatchObject({ id: 'b' })
 	})
 
 	it('ignores a layout event that moves nothing', async () => {
@@ -236,6 +251,15 @@ describe('CnPageEditor', () => {
 		expect(ids(wrapper)).toEqual(['a', 'b'])
 		expect(wrapper.emitted('change')).toBeUndefined()
 	})
+	it('hands Configure to the host with hostConfigures and opens no window', () => {
+		const wrapper = mountEditor({ hostConfigures: true })
+		wrapper.vm.configure(wrapper.vm.draft[0])
+		expect(wrapper.emitted('configure')[0][0]).toMatchObject({ id: 'a' })
+		expect(wrapper.emitted('configure')[0][0]).not.toBe(wrapper.vm.draft[0])
+		expect(wrapper.vm.configuring).toBeNull()
+		expect(wrapper.emitted('change')).toBeUndefined()
+	})
+
 	describe('adding into a holder (add-widgets-into-a-container)', () => {
 		const holderPage = () => ({
 			version: 1,
