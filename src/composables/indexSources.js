@@ -1573,7 +1573,8 @@ function searchSource(config = {}, context = {}) {
 					kindLabel: kind.label,
 					kindText: kindTextOf(kind, object),
 					title: String(readPath(object, kind.titleField || 'title') ?? object.name ?? id ?? ''),
-					subtitle: subtitleOf(kind, object, subtitleNames),
+					// Without its owner the subtitle template would name nobody; the plain field stands in.
+					subtitle: unlinked ? (kind.subtitleField ? String(readPath(object, kind.subtitleField) ?? '') : '') : subtitleOf(kind, object, subtitleNames),
 					status,
 					linked: unlinked ? '' : (userNames ? (userNames.get(linkedOf(kind, object)) || linkedOf(kind, object)) : linkedOf(kind, object)),
 					href: kind.href && !unlinked ? generateUrl(fillRowTemplate(kind.href, { ...object, id })) : '',

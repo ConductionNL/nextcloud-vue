@@ -22,6 +22,7 @@ const KIND = {
 	label: 'Documents',
 	register: 'dossiq',
 	schema: 'informatieobject',
+	subtitleTemplate: 'case file {case.identifier}',
 	linkedTemplate: 'Case {case.identifier}',
 	href: '/apps/dossiq/cases/{case.id}',
 	relatedThrough: { schema: 'zaakinformatieobject', field: 'informatieobject', target: 'case', targetSchema: 'case', as: 'case' },
@@ -70,6 +71,7 @@ describe('search source, relatedThrough', () => {
 		const source = resolveIndexSource('search', config, {})
 		await source.load({ ...config, kind: 'all' })
 		const row = source.rows().find((r) => r.title === 'Testaanvraag kapvergunning.pdf')
+		expect(row.subtitle).toBe('case file 2026-0110')
 		expect(row.linked).toBe('Case 2026-0110')
 		expect(row.href).toBe('/index.php/apps/dossiq/cases/case-1')
 	})
@@ -80,6 +82,7 @@ describe('search source, relatedThrough', () => {
 		await source.load({ ...config, kind: 'all' })
 		const row = source.rows().find((r) => r.title === 'Testaanvraag bijlage.pdf')
 		expect(row).toBeDefined()
+		expect(row.subtitle).toBe('')
 		expect(row.linked).toBe('')
 		expect(row.href).toBe('')
 	})
