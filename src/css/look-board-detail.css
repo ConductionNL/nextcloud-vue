@@ -2543,6 +2543,13 @@
 	display: none;
 }
 
+/* With the trail hidden nothing fills the bar, and its space-between spread the
+   buttons over the full width. They stay one group at the end, where they sit
+   beside a trail in a subfolder (#2188). */
+.cn-look-board .cn-files-browser__bar:has(> .cn-files-browser__crumbs--at-root):not(.cn-look-nextcloud *) {
+	justify-content: flex-end;
+}
+
 /* ---- A file list's bar (CnFilesBrowser) -------------------------------- */
 /* The boards draw the bar's buttons 16px over the list (DqZaakDocumenten,
    DqZaakDocumentenSlepen); the browser stacks its parts 8px apart.

@@ -338,13 +338,13 @@
 			@click="pickFiles">
 			<Upload :size="28" class="cn-files-browser__dropzone-icon" />
 			<span class="cn-files-browser__dropzone-line">{{ emptyLabel }}</span>
-			<span class="cn-files-browser__dropzone-hint">{{ emptyHint }}</span>
+			<span class="cn-files-browser__dropzone-hint">{{ emptyHintText }}</span>
 		</button>
 
 		<CnEmptyContent
 			v-else-if="sorted.length === 0 && linkedItems.length === 0"
 			:name="emptyLabel"
-			:description="canChange ? emptyHint : ''"
+			:description="canChange ? emptyHintText : ''"
 			class="cn-files-browser__state">
 			<template #icon>
 				<FolderOutline :size="44" />
@@ -451,7 +451,13 @@
 								:key="column.key"
 								:class="`cn-files-browser__col-${column.key}`"
 								:data-testid="`cn-files-browser-cell-${column.key}`">
-								<span v-if="column.key === 'name'" class="cn-files-browser__name">{{ node.basename }}</span>
+								<!-- A button, so the row opens from the keyboard too (#2190). -->
+								<button v-if="column.key === 'name'"
+									type="button"
+									class="cn-files-browser__name cn-files-browser__name-button"
+									@click.stop="onRowClick(node, $event)">
+									{{ node.basename }}
+								</button>
 								<span v-if="column.key === 'name' && commentsOnRow(node) && commentCountOf(node) > 0"
 									class="cn-files-browser__comments-count"
 									data-testid="cn-files-browser-comments-count"
@@ -614,7 +620,11 @@
 							:key="column.key"
 							:class="`cn-files-browser__col-${column.key}`">
 							<template v-if="column.key === 'name'">
-								<span class="cn-files-browser__name">{{ item.name }}</span>
+								<button type="button"
+									class="cn-files-browser__name cn-files-browser__name-button"
+									@click.stop="openLinked(item)">
+									{{ item.name }}
+								</button>
 								<span v-if="item.note" class="cn-files-browser__note">
 									<a
 										v-if="item.noteHref"
@@ -713,7 +723,7 @@
 			</Teleport>
 		</div>
 
-		<p v-if="dropHint && canChange && !loading && error === ''"
+		<p v-if="dropHint && canChange && !loading && error === '' && !listEmpty"
 			class="cn-files-browser__drop-hint"
 			data-testid="cn-files-browser-drop-hint">
 			<Upload :size="16" />
@@ -1298,10 +1308,14 @@ export default {
 			default: () => t('nextcloud-vue', 'This folder is empty'),
 		},
 
-		/** Line under the empty state's title. */
+		/**
+		 * Line under the empty state's title. Empty (the default) says what the
+		 * bar actually offers: "use New" only with the New menu, the upload
+		 * button's label with `uploadButton`, else only the drop (#2189).
+		 */
 		emptyHint: {
 			type: String,
-			default: () => t('nextcloud-vue', 'Drop files here, or use New'),
+			default: '',
 		},
 
 		/** Label of the retry button on a failed listing. */
@@ -1579,6 +1593,36 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether the folder shows nothing, so its empty state (which already
+		 * says files can be dropped) stands in for the drop hint line (#2189).
+		 *
+		 * @return {boolean}
+		 */
+		listEmpty() {
+			return this.sorted.length === 0 && this.linkedItems.length === 0
+		},
+
+		/**
+		 * The empty state's second line: the host's `emptyHint`, else what this
+		 * bar offers (#2189).
+		 *
+		 * @return {string}
+		 */
+		emptyHintText() {
+			if (this.emptyHint !== '') {
+				return this.emptyHint
+			}
+			if (this.newMenu) {
+				return t('nextcloud-vue', 'Drop files here, or use New')
+			}
+			if (this.uploadButton) {
+				return t('nextcloud-vue', 'Drop files here, or use {label}', { label: this.uploadButtonLabel })
+			}
+
+			return t('nextcloud-vue', 'Drop files here')
+		},
+
 		/** @return {boolean} Whether the page draws in the board look. */
 		boardLook() {
 			return normalizeLook(this.cnLook) === 'board'
@@ -4070,6 +4114,25 @@ export default {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+/* The name opens the row: a real button for the keyboard, drawn as text (#2190). */
+.cn-files-browser__name-button {
+	max-width: 100%;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.cn-files-browser__name-button:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: 2px;
 }
 
 .cn-files-browser__cell-subline {

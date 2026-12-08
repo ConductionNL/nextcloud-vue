@@ -4091,7 +4091,8 @@
     "Not on a public page": "Niet op een openbare pagina",
     "Not available here": "Hier niet beschikbaar",
     "You are editing {name}": "Je bewerkt {name}",
-    "No changes": "Geen wijzigingen"
+    "No changes": "Geen wijzigingen",
+    "Drop files here, or use {label}": "Sleep bestanden hierheen, of gebruik {label}"
   },
   "plurals": {
     "{count} page found": [
