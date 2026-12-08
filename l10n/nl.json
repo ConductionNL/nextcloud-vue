@@ -4111,7 +4111,10 @@
     "Add to: {title}": "Toevoegen aan: {title}",
     "{app} is not available. Everything else on this page stays as it is.": "{app} is niet beschikbaar. De rest van de pagina blijft gewoon staan.",
     "{app} is not configured. Everything else on this page stays as it is.": "{app} is niet ingesteld. De rest van de pagina blijft gewoon staan.",
-    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "Dit item zegt niet bij welk register en schema het hoort, dus het kan hier niet worden gewijzigd."
+    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "Dit item zegt niet bij welk register en schema het hoort, dus het kan hier niet worden gewijzigd.",
+    "You do not have a task list yet. Create one to add tasks here.": "Je hebt nog geen takenlijst. Maak er een aan om hier taken toe te voegen.",
+    "Create task list": "Takenlijst aanmaken",
+    "The task list could not be created. Try again.": "De takenlijst kon niet worden aangemaakt. Probeer het opnieuw."
   },
   "plurals": {
     "{count} page found": [

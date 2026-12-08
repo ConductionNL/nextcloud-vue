@@ -71,6 +71,24 @@
 
 		<!-- Tasks list -->
 		<NcLoadingIcon v-if="loading" />
+		<!-- No calendar takes tasks yet: say so and offer to make one (openregister#977). -->
+		<div v-else-if="calendarMissing" class="cn-sidebar-tab__empty cn-tasks-tab__no-list" data-testid="cn-tasks-tab-no-list">
+			<p>{{ noTaskListLabel }}</p>
+			<NcButton
+				type="primary"
+				:disabled="creatingList"
+				data-testid="cn-tasks-tab-create-list"
+				@click="createTaskList">
+				<template #icon>
+					<NcLoadingIcon v-if="creatingList" :size="20" />
+					<Plus v-else :size="20" />
+				</template>
+				{{ createTaskListLabel }}
+			</NcButton>
+			<p v-if="createListFailed" class="cn-tasks-tab__error" role="alert">
+				{{ createTaskListFailedLabel }}
+			</p>
+		</div>
 		<div v-else-if="filteredTasks.length === 0" class="cn-sidebar-tab__empty">
 			{{ noTasksLabel }}
 		</div>
@@ -199,6 +217,12 @@ export default {
 		deleteLabel: { type: String, default: () => t('nextcloud-vue', 'Delete') },
 		/** Text shown when no tasks are linked */
 		noTasksLabel: { type: String, default: () => t('nextcloud-vue', 'No linked tasks') },
+		/** Empty-state text when the user has no calendar that takes tasks yet. */
+		noTaskListLabel: { type: String, default: () => t('nextcloud-vue', 'You do not have a task list yet. Create one to add tasks here.') },
+		/** Label of the button that creates the user's first task list. */
+		createTaskListLabel: { type: String, default: () => t('nextcloud-vue', 'Create task list') },
+		/** Message shown when creating the task list failed. */
+		createTaskListFailedLabel: { type: String, default: () => t('nextcloud-vue', 'The task list could not be created. Try again.') },
 		/** Label for the load-more button */
 		loadMoreLabel: { type: String, default: () => t('nextcloud-vue', 'Load more') },
 		/** Label for the status filter control */
@@ -225,6 +249,9 @@ export default {
 			limit: 20,
 			filterStatus: null,
 			filterAssignee: null,
+			calendarMissing: false,
+			creatingList: false,
+			createListFailed: false,
 		}
 	},
 
@@ -282,6 +309,7 @@ export default {
 					const results = data.results || data || []
 					this.tasks = append ? [...this.tasks, ...results] : results
 					this.total = data.total || this.tasks.length
+					this.calendarMissing = data.calendarMissing === true
 				}
 			} catch (err) {
 				// eslint-disable-next-line no-console
@@ -289,6 +317,30 @@ export default {
 			} finally {
 				this.loading = false
 				this.loadingMore = false
+			}
+		},
+
+		/** Make the user's first task list, then load the tasks again. */
+		async createTaskList() {
+			this.creatingList = true
+			this.createListFailed = false
+			try {
+				const response = await fetch(
+					prefixUrl(`${this.apiBase}/integrations/tasks/lists`),
+					{ method: 'POST', headers: buildHeaders(), body: JSON.stringify({}) },
+				)
+				if (!response.ok) {
+					this.createListFailed = true
+					return
+				}
+				this.calendarMissing = false
+				await this.fetchTasks()
+			} catch (err) {
+				this.createListFailed = true
+				// eslint-disable-next-line no-console
+				console.error('CnTasksTab: Failed to create a task list', err)
+			} finally {
+				this.creatingList = false
 			}
 		},
 
@@ -521,6 +573,17 @@ export default {
 	padding: 24px 12px;
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
+}
+
+.cn-tasks-tab__no-list {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+}
+
+.cn-tasks-tab__error {
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-sidebar-tab__list {

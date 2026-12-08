@@ -3227,7 +3227,10 @@
     "Add to: {title}": "Add to: {title}",
     "{app} is not available. Everything else on this page stays as it is.": "{app} is not available. Everything else on this page stays as it is.",
     "{app} is not configured. Everything else on this page stays as it is.": "{app} is not configured. Everything else on this page stays as it is.",
-    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "This item does not say which register and schema it belongs to, so it cannot be changed here."
+    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "This item does not say which register and schema it belongs to, so it cannot be changed here.",
+    "You do not have a task list yet. Create one to add tasks here.": "You do not have a task list yet. Create one to add tasks here.",
+    "Create task list": "Create task list",
+    "The task list could not be created. Try again.": "The task list could not be created. Try again."
   },
   "plurals": {
     "{count} page found": [
