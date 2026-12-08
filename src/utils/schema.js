@@ -361,7 +361,7 @@ function truncateString(str, maxLength) {
  * @param {unknown} ref A `$ref` value (`prop.$ref` or `prop.items.$ref`).
  * @return {string|number|null} The reference identifier, or null.
  */
-function normalizeRef(ref) {
+export function normalizeRef(ref) {
 	if (typeof ref === 'string' && ref !== '') {
 		const tail = ref.includes('/') ? ref.substring(ref.lastIndexOf('/') + 1) : ref
 		if (tail === '') {
