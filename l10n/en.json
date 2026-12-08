@@ -3214,16 +3214,17 @@
     "This payment waits until the application it is for has been saved.": "This payment waits until the application it is for has been saved.",
     "You are editing {name}": "You are editing {name}",
     "No changes": "No changes",
-    "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.": "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.",
-    "This search cannot be read: {reason}. The results of the previous search are still shown.": "This search cannot be read: {reason}. The results of the previous search are still shown.",
-    "{title} (opens in a new tab)": "{title} (opens in a new tab)",
+    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "This item does not say which register and schema it belongs to, so it cannot be changed here.",
     "Add widget here": "Add widget here",
     "Nothing in this container yet.": "Nothing in this container yet.",
     "Save interaction": "Save interaction",
     "KvK company register": "KvK company register",
     "KvK": "KvK",
     "OpenCorporates": "OpenCorporates",
-    "Add to: {title}": "Add to: {title}"
+    "Add to: {title}": "Add to: {title}",
+    "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.": "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.",
+    "This search cannot be read: {reason}. The results of the previous search are still shown.": "This search cannot be read: {reason}. The results of the previous search are still shown.",
+    "{title} (opens in a new tab)": "{title} (opens in a new tab)"
   },
   "plurals": {
     "{count} page found": [
