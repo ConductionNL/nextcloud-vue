@@ -30,19 +30,21 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `embedded`        | `boolean`                                                    |          | `false`           | Embedded in a host that saves the page itself (buildiq's page designer): the edit bar has no draft pill, Cancel or Save, every change (undo and redo included) is emitted as `change`, and a new `page` from the host replaces the draft when it differs from it. Use with `editing`. |
 | `hostAdds`        | `boolean`                                                    |          | `false`           | The host places a picked card itself (a form first, or a block of several widgets): the picker's choice is emitted as `add` `{ card, spot }` and the editor adds nothing.                                                                                                             |
 | `dataContext`     | `object`                                                     |          | `null`            | The data the widget being configured reads, handed to `CnWidgetSettingsModal` (see its `dataContext`).                                                                                                                                                                                |
+| `maxDepth`        | `number`                                                     |          | `3`               | How many levels deep widgets may nest. A widget added into a holder sits one level below it; at the limit the picker leaves Container and Tabs out. Default 3: a page widget, a child, a grandchild.                                                                                  |
+| `holderColumns`   | `number`                                                     |          | `4`               | The columns of a holder's inner grid (as `CnContainerWidget` draws it).                                                                                                                                                                                                               |
 
 ### Events
 
-| Name             | Payload | Description                                                                                               |
-| ---------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `save`           | —       | Save: the page as `cnPage` v1. The host stores it and ends edit mode.                                     |
-| `update:editing` | —       | Edit mode ends (Cancel without changes, or Do not save).                                                  |
-| `settings`       | —       | The toolbar's Settings button (with `showSettings`): the host opens its page settings.                    |
-| `change`         | —       | The draft changed (an edit, an undo or a redo): the page as it would be saved.                            |
-| `add`            | —       | With `hostAdds`: a card was picked or dropped; the host places it (`spot` is `{ x, y, w, h, makeRoom }`). |
+| Name             | Payload | Description                                                                                                                                      |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `save`           | —       | Save: the page as `cnPage` v1. The host stores it and ends edit mode.                                                                            |
+| `update:editing` | —       | Edit mode ends (Cancel without changes, or Do not save).                                                                                         |
+| `settings`       | —       | The toolbar's Settings button (with `showSettings`): the host opens its page settings.                                                           |
+| `change`         | —       | The draft changed (an edit, an undo or a redo): the page as it would be saved.                                                                   |
+| `add`            | —       | With `hostAdds`: a card was picked or dropped; the host places it (`spot` is `{ x, y, w, h, makeRoom }`; `holderId` when it goes into a holder). |
 
 ### Slots
 
-| Name     | Bindings          | Description                  |
-| -------- | ----------------- | ---------------------------- |
-| `widget` | `item`, `editing` | widget The widget's content. |
+| Name     | Bindings                     | Description                  |
+| -------- | ---------------------------- | ---------------------------- |
+| `widget` | `item`, `editing`, `addInto` | widget The widget's content. |
