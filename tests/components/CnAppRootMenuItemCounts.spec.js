@@ -23,9 +23,12 @@ const CnAppRoot = require('../../src/components/CnAppRoot/CnAppRoot.vue').defaul
 const { countAnswers, countKey, trackCounts } = require('../../src/utils/countsInFlight.js')
 const { dispatchObjectsChanged } = require('../../src/utils/objectSignals.js')
 
-const tick = () => new Promise((resolve) => setTimeout(resolve))
+function tick() {
+	return new Promise((resolve) => setTimeout(resolve))
+}
+
 // A badge waits a task, joins the counts batch (a task), then reads alone.
-const flush = async () => {
+async function flush() {
 	for (let i = 0; i < 4; i++) {
 		await tick()
 	}
