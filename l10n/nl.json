@@ -4150,7 +4150,9 @@
     "For example: new, in progress, done": "Bijvoorbeeld: nieuw, in behandeling, klaar",
     "Page an item opens (optional)": "Pagina die een item opent (optioneel)",
     "That page gets the task it was opened for.": "Die pagina krijgt de taak waarvoor hij is geopend.",
-    "Page a task opens (optional)": "Pagina die een taak opent (optioneel)"
+    "Page a task opens (optional)": "Pagina die een taak opent (optioneel)",
+    "Slug (kebab-case, at most 48 characters)": "Slug (kebab-case, maximaal 48 tekens)",
+    "Category (for example list, detail, dashboard)": "Categorie (bijv. lijst, detail, dashboard)"
   },
   "plurals": {
     "{count} page found": [
