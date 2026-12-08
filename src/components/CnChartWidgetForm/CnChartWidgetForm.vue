@@ -37,6 +37,9 @@
 			{{ t('nextcloud-vue', 'Data source') }}
 		</h4>
 
+		<!-- @slot The host's own source choice (a register query or entered values), inside this one Data source section. -->
+		<slot name="source" />
+
 		<div class="cn-chart-widget-form__row2">
 			<CnRegisterSchemaSelect
 				:register="source.register"
@@ -101,8 +104,8 @@
 
 		<CnFilterRowsEditor :value="filterRows" :fields="availableFields" @input="onFilterRows" />
 
-		<p v-if="mode === 'timeseries'" class="cn-chart-widget-form__hint">
-			{{ t('nextcloud-vue', 'The time range follows the dashboard date chip.') }}
+		<p v-if="mode === 'timeseries' && timeRangeHint" class="cn-chart-widget-form__hint">
+			{{ timeRangeHint }}
 		</p>
 	</div>
 </template>
@@ -170,6 +173,19 @@ export default {
 			type: Object,
 			default: () => ({ ...DEFAULT_CONTENT }),
 		},
+
+		/**
+		 * The line under an Over time breakdown about where its time range
+		 * comes from. `null` keeps the built-in text; `''` hides it, for a
+		 * host that explains its own period choice (a period field that
+		 * starts on None, where the built-in text would not hold).
+		 *
+		 * @type {string|null}
+		 */
+		periodHint: {
+			type: String,
+			default: null,
+		},
 	},
 
 	emits: [
@@ -204,6 +220,16 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The time-range line under an Over time breakdown: the host's
+		 * `periodHint`, else the built-in text.
+		 *
+		 * @return {string}
+		 */
+		timeRangeHint() {
+			return this.periodHint ?? t('nextcloud-vue', 'The time range follows the dashboard date chip.')
+		},
+
 		/** Chart-type options understood by CnChartWidget / ApexCharts. */
 		chartKindOptions() {
 			return ['area', 'line', 'bar', 'pie', 'donut']
