@@ -760,6 +760,10 @@ export default {
 
 		setResult(resultData) {
 			this.loading = false
+			// A save called off on purpose: stay editable, show nothing.
+			if (resultData && resultData.cancelled === true) {
+				return
+			}
 			this.result = resultData
 			if (resultData?.success) {
 				this.closeTimeout = setTimeout(() => this.$emit('close'), 2000)

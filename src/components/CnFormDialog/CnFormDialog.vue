@@ -6444,11 +6444,18 @@ export default {
 		 * Set the result of the save operation. Call this from the parent
 		 * after the API call completes.
 		 *
-		 * @param {{ success?: boolean, error?: string }} resultData - Result data to pass to the dialog
+		 * `{ cancelled: true }` means the save was called off on purpose (a
+		 * create hook's own dialog was dismissed): the form stays open and
+		 * editable, with no result and no toast.
+		 *
+		 * @param {{ success?: boolean, error?: string, cancelled?: boolean }} resultData - Result data to pass to the dialog
 		 * @public
 		 */
 		setResult(resultData) {
 			this.loading = false
+			if (resultData && resultData.cancelled === true) {
+				return undefined
+			}
 			if (resultData && resultData.success && Object.keys(this.heldFiles).length > 0) {
 				const rows = this.resolvedFields.some((f) => f.widget === 'child-records') ? this.saveChildRecords(resultData) : Promise.resolve(resultData)
 				return rows.then((merged) => this.uploadHeld(merged)).then((merged) => this.applyResult(merged))

@@ -3213,7 +3213,10 @@
     "This payment cannot be taken here: no app for {provider} is available.": "This payment cannot be taken here: no app for {provider} is available.",
     "This payment waits until the application it is for has been saved.": "This payment waits until the application it is for has been saved.",
     "You are editing {name}": "You are editing {name}",
-    "No changes": "No changes"
+    "No changes": "No changes",
+    "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.": "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.",
+    "This search cannot be read: {reason}. The results of the previous search are still shown.": "This search cannot be read: {reason}. The results of the previous search are still shown.",
+    "{title} (opens in a new tab)": "{title} (opens in a new tab)"
   },
   "plurals": {
     "{count} page found": [

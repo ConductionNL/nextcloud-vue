@@ -4091,7 +4091,10 @@
     "Not on a public page": "Niet op een openbare pagina",
     "Not available here": "Hier niet beschikbaar",
     "You are editing {name}": "Je bewerkt {name}",
-    "No changes": "Geen wijzigingen"
+    "No changes": "Geen wijzigingen",
+    "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.": "Deze zoekopdracht kan niet worden gelezen: {reason} (bij teken {position}). De resultaten van de vorige zoekopdracht blijven staan.",
+    "This search cannot be read: {reason}. The results of the previous search are still shown.": "Deze zoekopdracht kan niet worden gelezen: {reason}. De resultaten van de vorige zoekopdracht blijven staan.",
+    "{title} (opens in a new tab)": "{title} (opent in een nieuw tabblad)"
   },
   "plurals": {
     "{count} page found": [
