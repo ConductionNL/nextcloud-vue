@@ -140,8 +140,8 @@
 							<span class="cn-credentials__custody-read">{{ lastReadText(cred) }}</span>
 						</p>
 
-						<!-- Personal: only toggle THIS app in/out of the credential. -->
-						<div v-if="scope === 'personal'" class="cn-credentials__item-toggle">
+						<!-- Personal inside an app: only toggle THIS app in/out of the credential. -->
+						<div v-if="!picksApps" class="cn-credentials__item-toggle">
 							<NcCheckboxRadioSwitch :modelValue="appAllowed(cred)"
 								:disabled="cred.saving"
 								type="switch"
@@ -153,7 +153,7 @@
 							</p>
 						</div>
 
-						<!-- Organisation: admin manages the full allowed-app list. -->
+						<!-- Organisation, or a personal wallet outside any app: the full allowed-app list. -->
 						<NcSelect v-else
 							class="cn-credentials__item-apps"
 							:options="appOptions"
@@ -254,8 +254,8 @@
 								autocomplete="new-password"
 								required />
 
-							<!-- Organisation add: admin also chooses the allowed apps up-front. -->
-							<NcSelect v-if="scope === 'organisation'"
+							<!-- Organisation add, or a personal wallet outside any app: choose the allowed apps up-front. -->
+							<NcSelect v-if="picksApps"
 								:options="appOptions"
 								:modelValue="form.allowedApps"
 								:multiple="true"
@@ -555,7 +555,21 @@ export default {
 		},
 
 		/**
-		 * The union of app ids the organisation allowed-apps picker offers.
+		 * Whether the full allowed-apps picker is drawn (create form and per credential).
+		 *
+		 * The organisation scope always picks. A personal wallet that no app mounts
+		 * (no `appId`, e.g. OpenRegister's own personal settings) picks too: its
+		 * "this app" switch would have no app to toggle, and a credential no app may
+		 * use is refused by the broker (openregister#4517).
+		 *
+		 * @return {boolean} True when the picker replaces the this-app switch.
+		 */
+		picksApps() {
+			return this.scope === 'organisation' || !this.appId
+		},
+
+		/**
+		 * The union of app ids the allowed-apps picker offers.
 		 *
 		 * @return {Array<string>} Distinct app ids.
 		 */
@@ -699,8 +713,9 @@ export default {
 		},
 
 		/**
-		 * Create a credential. Personal scope auto-adds the current app; org
-		 * scope sends the admin-chosen allowed apps and the organisation scope.
+		 * Create a credential. Inside an app the personal scope auto-adds that
+		 * app; the organisation scope and a personal wallet outside any app send
+		 * the chosen allowed apps, and the organisation scope says so.
 		 *
 		 * @return {Promise<void>}
 		 */
@@ -717,9 +732,11 @@ export default {
 				}
 				if (this.scope === 'organisation') {
 					body.scope = 'organisation'
+				}
+				if (this.picksApps) {
 					body.allowedApps = this.form.allowedApps.length ? this.form.allowedApps : (this.appId ? [this.appId] : [])
 				} else {
-					body.allowedApps = this.appId ? [this.appId] : []
+					body.allowedApps = [this.appId]
 				}
 				await axios.post(generateUrl(CREDENTIALS_PATH), body)
 				this.cancelAdd()
