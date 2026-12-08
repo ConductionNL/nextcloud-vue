@@ -5,9 +5,28 @@
 
 <template>
 	<div class="cn-container-widget" :style="wrapperStyle">
-		<component :is="innerHeadingTag" v-if="hasTitle" class="cn-container-widget__title cn-inner-heading">
-			{{ titleText }}
-		</component>
+		<div v-if="hasTitle || showHeaderAdd" class="cn-container-widget__head">
+			<component :is="innerHeadingTag" v-if="hasTitle" class="cn-container-widget__title cn-inner-heading">
+				{{ titleText }}
+			</component>
+			<NcButton
+				v-if="showHeaderAdd"
+				variant="tertiary"
+				class="cn-container-widget__add"
+				data-testid="cn-container-widget-add"
+				@click="addChild">
+				{{ t('nextcloud-vue', 'Add widget here') }}
+			</NcButton>
+		</div>
+
+		<div v-if="editMode && children.length === 0" class="cn-container-widget__empty" data-testid="cn-container-widget-empty">
+			<p class="cn-container-widget__empty-text">
+				{{ t('nextcloud-vue', 'Nothing in this container yet.') }}
+			</p>
+			<NcButton data-testid="cn-container-widget-add" @click="addChild">
+				{{ t('nextcloud-vue', 'Add widget here') }}
+			</NcButton>
+		</div>
 
 		<div ref="innerGrid" class="grid-stack cn-container-widget__grid">
 			<div
@@ -30,6 +49,8 @@
 </template>
 
 <script>
+import { translate as t } from '@nextcloud/l10n'
+import { NcButton } from '@nextcloud/vue'
 import CnContainerChild from './CnContainerChild.vue'
 import innerHeading from '../../mixins/innerHeading.js'
 
@@ -84,6 +105,7 @@ export default {
 
 	components: {
 		CnContainerChild,
+		NcButton,
 	},
 
 	mixins: [innerHeading],
@@ -113,6 +135,12 @@ export default {
 		 * @type {object}
 		 */
 		'update:content',
+		/**
+		 * Edit mode: Add widget here was chosen (the empty state, or the header
+		 * once the container holds widgets). The host knows which placement it
+		 * rendered and opens its widget picker for this container.
+		 */
+		'add-child',
 	],
 
 	data() {
@@ -130,6 +158,16 @@ export default {
 		children() {
 			const list = this.content?.placements
 			return Array.isArray(list) ? list : []
+		},
+
+		/**
+		 * Whether the header carries Add widget here: in edit mode, once the
+		 * container holds widgets (an empty one shows the empty state instead).
+		 *
+		 * @return {boolean} true to show it.
+		 */
+		showHeaderAdd() {
+			return this.editMode && this.children.length > 0
 		},
 
 		/**
@@ -207,6 +245,20 @@ export default {
 	},
 
 	methods: {
+		t,
+
+		/**
+		 * Ask the host to add a widget into this container.
+		 *
+		 * @return {void}
+		 */
+		addChild() {
+			/**
+			 * @event add-child Edit mode: Add widget here was chosen; the host opens its picker for this container.
+			 */
+			this.$emit('add-child')
+		},
+
 		/**
 		 * Stable v-for key for a child placement (id → uuid → index).
 		 *
@@ -324,6 +376,31 @@ export default {
 	flex-direction: column;
 	gap: 4px;
 	overflow: hidden;
+}
+
+.cn-container-widget__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	pointer-events: auto;
+}
+
+.cn-container-widget__empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 16px;
+	border: 1px dashed var(--color-border-dark);
+	border-radius: var(--border-radius-large);
+	color: var(--color-text-maxcontrast);
+	pointer-events: auto;
+}
+
+.cn-container-widget__empty-text {
+	margin: 0;
 }
 
 .cn-container-widget__title {
