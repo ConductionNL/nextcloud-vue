@@ -439,7 +439,9 @@ export default {
 }
 
 .cn-notice-widget__link {
-	color: var(--color-primary-element-text, var(--color-primary-element));
+	/* Primary-tinted text on the page background, not the text-on-a-primary-fill
+	   token, which is white in light and black in dark mode (dossiq#5371). */
+	color: var(--color-primary-element-light-text, var(--color-main-text));
 	font-weight: 600;
 	text-decoration: underline;
 }
