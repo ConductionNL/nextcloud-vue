@@ -984,7 +984,7 @@ A row whose `@self.register` / `@self.schema` names another pair behaves as a ro
 
 `register` may be a slug. The page then loads the register once to match it against the rows' `@self.register` ids; passing ids skips that request.
 
-Keep the columns to ones every pair has, such as `@self.name`, `@self.updated` and shared properties. Live updates follow the page's own pair only. In this mode, any `dispatchObjectsChanged` signal refreshes the list.
+Keep the columns to ones every pair has, such as `@self.name`, `@self.updated` and shared properties. Live updates follow the page's own pair only. Quick-filter and saved-view chips show no count in this mode: the counts can ask one pair's list endpoint, which would not match a list of several pairs. In this mode, any `dispatchObjectsChanged` signal refreshes the list.
 
 ## A view of the page's own
 
