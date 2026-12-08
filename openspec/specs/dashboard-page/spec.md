@@ -1557,3 +1557,17 @@ a widget whose input did not change. When a value of the content changed, the wi
 - GIVEN the same dashboard
 - WHEN the list widget's stored `schema` is changed in place
 - THEN the widget receives content with the new `schema` and `allowCreate: false`
+
+### Requirement: A page's widget renderers load as soon as the page is known
+
+When the route resolves to a manifest page whose `config` names widgets (`widgets`, and the `widgets` of each of its
+`views`), the library SHALL start loading the registry renderer of each widget type it names, each type once, at that
+moment rather than when the widget's cell first renders. A type the registry does not know, or whose renderer is not
+a lazily loaded one, SHALL be skipped. Loading SHALL NOT change what the page shows.
+
+#### Scenario: A dashboard with record lists below the first screen
+- **GIVEN** a dashboard page whose `config.widgets` hold `record-list`, `saved-views` and `workspace-filter` widgets
+- **WHEN** the route resolves to that page
+- **THEN** the renderers of those three types start loading before the grid first renders, and each widget sends its read as soon as its cell mounts
+- @e2e exclude {load timing; covered by tests/utils/preloadWidgetRenderers.spec.js}
+
