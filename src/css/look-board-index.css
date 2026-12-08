@@ -800,6 +800,12 @@
 	margin-bottom: 0;
 }
 
+/* A page with a side panel is a grid without row gaps, so there the band
+   keeps the 20px to the card itself (dossiq#5312). */
+.cn-look-board :is(.cn-index-page--with-side-panel, .cn-index-page--split-side):not(.cn-look-nextcloud *) > .cn-actions-bar__band {
+	margin-bottom: var(--cn-board-section-gap, 20px);
+}
+
 /* The band's text sits at the font's normal line height, and its lead keeps
    6px before the buttons (DqZaken "Met de geselecteerde zaken"). */
 .cn-look-board .cn-actions-bar__band:not(.cn-look-nextcloud *) {

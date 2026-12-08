@@ -1,3 +1,4 @@
+import { translate as t } from '@nextcloud/l10n'
 import { useObjectCopy } from '../../composables/useObjectCopy.js'
 import { saveEdited } from '../../utils/saveEdited.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
@@ -18,9 +19,55 @@ function copyOverridesOf(ctx) {
 	return copyOverrideValues(typeof ctx.copyOverrides === 'function' ? ctx.copyOverrides() : null)
 }
 
-function resolveNameField(ctx) {
+/**
+ * The field a copy's new name goes into: the row's own schema's when the row
+ * belongs to another pair (collectionUrl), else the page schema's.
+ *
+ * @param {object} ctx The page context.
+ * @param {object} [row] The row being copied.
+ * @return {string} The field key.
+ */
+function resolveNameField(ctx, row) {
+	const target = row && typeof ctx.rowTarget === 'function' ? ctx.rowTarget(row) : null
+	if (target) {
+		const store = typeof ctx.selfObjectStore === 'function' ? ctx.selfObjectStore() : null
+		const own = store && typeof store.getSchema === 'function' ? store.getSchema(target.type) : null
+		return own?.configuration?.objectNameField || ctx.massActionNameField()
+	}
 	return ctx.effectiveSchema()?.configuration?.objectNameField
 		|| ctx.massActionNameField()
+}
+
+/**
+ * A register or schema reference off `@self`: its id when it is an object.
+ *
+ * @param {unknown} value The `@self.register` or `@self.schema` value.
+ * @return {string} The id or slug, or ''.
+ */
+function pairPart(value) {
+	if (value && typeof value === 'object') {
+		const id = value.id ?? value.uuid ?? value.slug
+		return id === undefined || id === null ? '' : String(id)
+	}
+	return value === undefined || value === null ? '' : String(value)
+}
+
+/**
+ * Whether a row of a collectionUrl list does not say which register and
+ * schema it belongs to. Such a row is never written through the page's own
+ * pair: that write could land in another table.
+ *
+ * @param {object} opts Page context.
+ * @param {string} opts.collectionUrl The page's collection endpoint, or ''.
+ * @param {object} row The row.
+ * @return {boolean}
+ */
+export function rowPairUnknown({ collectionUrl }, row) {
+	if (!collectionUrl || !row) {
+		return false
+	}
+	const self = row['@self'] || {}
+	return pairPart(self.register) === '' || pairPart(self.schema) === ''
 }
 
 function findSource(ctx, id) {
@@ -49,8 +96,8 @@ export function resolveRowTarget({ collectionUrl, register, schema, primarySchem
 		return null
 	}
 	const self = row['@self'] || {}
-	const reg = self.register !== undefined && self.register !== null ? String(self.register) : ''
-	const sch = self.schema !== undefined && self.schema !== null ? String(self.schema) : ''
+	const reg = pairPart(self.register)
+	const sch = pairPart(self.schema)
 	if (!reg || !sch) {
 		return null
 	}
@@ -75,6 +122,9 @@ export function resolveRowTarget({ collectionUrl, register, schema, primarySchem
  * @return {string} The type slug.
  */
 function typeFor(ctx, row) {
+	if (row && typeof ctx.rowPairUnknown === 'function' && ctx.rowPairUnknown(row)) {
+		throw new Error(t('nextcloud-vue', 'This item does not say which register and schema it belongs to, so it cannot be changed here.'))
+	}
 	const target = row && typeof ctx.rowTarget === 'function' ? ctx.rowTarget(row) : null
 	return target ? target.type : ctx.selfObjectType()
 }
@@ -89,6 +139,10 @@ function typeFor(ctx, row) {
  */
 function copyAddress(ctx, source) {
 	const self = source['@self'] || {}
+	// A collectionUrl row without its own pair is not copied through the page's.
+	if (typeof ctx.rowPairUnknown === 'function' && ctx.rowPairUnknown(source)) {
+		return null
+	}
 	const target = typeof ctx.rowTarget === 'function' ? ctx.rowTarget(source) : null
 	if (target) {
 		return { register: target.register, schema: target.schema, id: String(source.id || self.id) }
@@ -214,7 +268,7 @@ export function createSelfModeActions(ctx) {
 			const address = include.length > 0 ? copyAddress(ctx, source) : null
 			if (address) {
 				try {
-					const copied = await useObjectCopy().copy(address, newName, include, { ...copyOverridesOf(ctx), [resolveNameField(ctx)]: newName })
+					const copied = await useObjectCopy().copy(address, newName, include, { ...copyOverridesOf(ctx), [resolveNameField(ctx, source)]: newName })
 					ctx.setResults.singleCopy({ success: true, object: copied.object, links: copied.links })
 					ctx.emit('copy', payload)
 					refreshList(ctx)
@@ -226,7 +280,7 @@ export function createSelfModeActions(ctx) {
 					}
 				}
 			}
-			const clone = cloneObjectForCopy(source, newName, resolveNameField(ctx), copyOverridesOf(ctx))
+			const clone = cloneObjectForCopy(source, newName, resolveNameField(ctx, source), copyOverridesOf(ctx))
 			const type = typeFor(ctx, source)
 			const saved = await ctx.selfObjectStore().saveObject(type, clone)
 			if (saved) {
@@ -247,7 +301,6 @@ export function createSelfModeActions(ctx) {
 			return false
 		}
 		const ids = (payload && payload.ids) || []
-		const nameField = resolveNameField(ctx)
 		const getName = (payload && payload.getName) || ((item) => item[ctx.massActionNameField()])
 		const successfulIds = []
 		const failedIds = []
@@ -263,7 +316,7 @@ export function createSelfModeActions(ctx) {
 			const address = serverCopy ? copyAddress(ctx, source) : null
 			if (address) {
 				try {
-					const copied = await useObjectCopy().copy(address, getName(source), payload.include, { ...copyOverridesOf(ctx), [nameField]: getName(source) })
+					const copied = await useObjectCopy().copy(address, getName(source), payload.include, { ...copyOverridesOf(ctx), [resolveNameField(ctx, source)]: getName(source) })
 					links.push(...copied.links.map((l) => ({ ...l, source: id })))
 					successfulIds.push(id)
 					continue
@@ -275,7 +328,7 @@ export function createSelfModeActions(ctx) {
 					serverCopy = false
 				}
 			}
-			const clone = cloneObjectForCopy(source, getName(source), nameField, copyOverridesOf(ctx))
+			const clone = cloneObjectForCopy(source, getName(source), resolveNameField(ctx, source), copyOverridesOf(ctx))
 			try {
 				const saved = await ctx.selfObjectStore().saveObject(typeFor(ctx, source), clone)
 				if (saved) {
