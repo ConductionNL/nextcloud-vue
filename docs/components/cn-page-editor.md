@@ -79,6 +79,9 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `dataContext` | `object` | `null` | The data the configured widget reads, handed to `CnWidgetSettingsModal`. |
 | `maxDepth` | `number` | `3` | How many levels deep widgets may nest. A widget added into a holder sits one level below it; at the limit the picker leaves Container and Tabs out. |
 | `holderColumns` | `number` | `4` | The columns of a holder's inner grid, as `CnContainerWidget` draws it. |
+| `bar` | `boolean` | `true` | Draw the edit bar. Off, the host draws its own bar (launchpad) and drives the editor through its methods `undo()`, `redo()`, `openPicker()` and the `history` event. |
+| `widgetMenu` | `boolean` | `true` | Draw each widget's menu (Configure, Duplicate, Remove) in edit mode. Off, the host's widget content carries its own menu. |
+| `hostHistory` | `boolean` | `false` | Embedded: a page the host changed itself (a widget it added, duplicated or removed) is an undoable step instead of a new starting point. |
 
 ## Events
 
@@ -90,6 +93,9 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `add` | `{ card, spot, holderId? }` | With `hostAdds`: the card picked or dropped, and the spot `{ x, y, w, h, makeRoom }`; `holderId` when it goes into a holder (then the spot is on the holder's inner grid). |
 | `configure` | `object` | With `hostConfigures`: a copy of the widget Configure was chosen on. |
 | `settings` | none | The page settings button. |
+| `history` | `{ canUndo, canRedo, changes }` | What undo and redo can do now; for a host that draws its own bar. Emitted on mount and whenever it changes. |
+
+Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redo while the page is in edit mode, except while typing in a field.
 
 ## Embedded in a host that saves
 
