@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 1 direct reference, 24 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 1 direct reference, 20 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`, `CnNoteComposer`, `CnTemplateSelect`.
 
