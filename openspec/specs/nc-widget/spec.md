@@ -44,3 +44,28 @@ render as before.
 - **GIVEN** the activity widget with `limit: 2` and seven items
 - **WHEN** it renders in a 240px cell
 - **THEN** two items show, the list does not scroll, and "Show all" links to the activity page
+
+### Requirement: A Nextcloud widget of a missing app says so
+
+When the items API has no entry for the widget and the widget has no metadata on `OCA.Dashboard`, CnNcWidgetWidget
+SHALL ask Nextcloud's widget list (`/apps/dashboard/api/v1/widgets`, once per page). A widget absent from a list that
+answered SHALL say that the app that provides it is not installed or not enabled. A widget that the list names, or a
+list that did not answer, SHALL keep the dashboard-only text (nextcloud-vue#2803).
+
+#### Scenario: Unread mail without the Mail app
+
+- **GIVEN** a Nextcloud widget with `widgetId: mail-unread` on a Nextcloud without the Mail app
+- **WHEN** it renders
+- **THEN** it says the widget's app is not installed or not enabled, not that it can only be shown on the dashboard
+
+### Requirement: An empty Nextcloud widget says it in its own words
+
+With no items, CnNcWidgetWidget SHALL show the widget's own `emptyContentMessage` (items API v2) when it has one, else
+"No items available", and SHALL draw the widget's `more` button (its text and link, from `OCA.Dashboard` or Nextcloud's
+widget list) under it when the widget has one (nextcloud-vue#3260).
+
+#### Scenario: No favorites
+
+- **GIVEN** the Favorite files widget for someone without favorites
+- **WHEN** it renders
+- **THEN** it says "No favorites" and links to "More favorites"

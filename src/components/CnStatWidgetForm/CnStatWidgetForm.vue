@@ -379,7 +379,8 @@ const DEFAULT_CONTENT = Object.freeze({
 	label: '',
 	icon: 'Cash',
 	iconColor: '',
-	valueColor: '#0082c9',
+	// Empty: the number takes the theme's colour (--color-primary-element), #3227.
+	valueColor: '',
 	caption: '',
 	format: { style: 'number', currency: 'EUR', decimals: 0 },
 	source: { register: '', schema: '', metric: 'count', field: '', filter: {} },
