@@ -35,9 +35,10 @@ function page() {
  * @param {object} props Props.
  * @return {object} The wrapper.
  */
-function mountEditor(props = {}) {
+function mountEditor(props = {}, slots = {}) {
 	return mount(CnPageEditor, {
 		props: { page: page(), editing: true, pageName: 'My workspace', ...props },
+		slots,
 		global: {
 			stubs: {
 				CnDashboardGrid: GridStub,
@@ -209,5 +210,69 @@ describe('CnPageEditor', () => {
 		expect(wrapper.emitted('add')[0]).toEqual([pick])
 		expect(ids(wrapper)).toEqual(['a', 'b'])
 		expect(wrapper.emitted('change')).toBeUndefined()
+	})
+	describe('adding into a holder (add-widgets-into-a-container)', () => {
+		const holderPage = () => ({
+			version: 1,
+			columns: 12,
+			widgets: [
+				{ id: 'box', type: 'container', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 4, title: 'Werk', content: { placements: [{ id: 'box-child-1', type: 'text', gridX: 0, gridY: 0, gridWidth: 2, gridHeight: 2, content: {} }] } },
+			],
+		})
+		const cards = [{ type: 'text', title: 'Text' }, { type: 'container', title: 'Container' }, { type: 'tabs', title: 'Tabs' }]
+		const withButton = {
+			widget: ({ item, addInto }) => h('button', { 'data-testid': `add-into-${item.id}`, onClick: addInto }),
+		}
+		const picker = (wrapper) => wrapper.findComponent({ name: 'CnWidgetPicker' })
+
+		it('opens the picker scoped to the holder: Add to: <title>, its inner grid', async () => {
+			const wrapper = mountEditor({ page: holderPage(), includeRegistry: false, catalogue: cards }, withButton)
+			await wrapper.find('[data-testid="add-into-box"]').trigger('click')
+			expect(picker(wrapper).props('open')).toBe(true)
+			expect(picker(wrapper).props('kicker')).toBe('Add to: Werk')
+			expect(picker(wrapper).props('columns')).toBe(4)
+			expect(picker(wrapper).props('placements').map((child) => child.id)).toEqual(['box-child-1'])
+			expect(picker(wrapper).props('catalogue').map((card) => card.type)).toEqual(['text', 'container', 'tabs'])
+		})
+
+		it('writes the chosen card into the holder content at the spot, as one undo step', async () => {
+			const wrapper = mountEditor({ page: holderPage(), includeRegistry: false, catalogue: cards, contentFor: () => ({ text: 'Nieuw' }) }, withButton)
+			await wrapper.find('[data-testid="add-into-box"]').trigger('click')
+			picker(wrapper).vm.$emit('add', { card: cards[0], spot: { x: 2, y: 0, w: 2, h: 2 } })
+			await wrapper.vm.$nextTick()
+			const children = wrapper.vm.draft[0].content.placements
+			expect(children.map((child) => child.id)).toEqual(['box-child-1', 'box-child-2'])
+			expect(children[1]).toMatchObject({ type: 'text', gridX: 2, gridY: 0, gridWidth: 2, gridHeight: 2, content: { text: 'Nieuw' } })
+			expect(ids(wrapper)).toEqual(['box'])
+			expect(wrapper.props('page').widgets[0].content.placements).toHaveLength(1)
+			expect(picker(wrapper).props('open')).toBe(false)
+			expect(picker(wrapper).props('kicker')).toBe('My workspace')
+			wrapper.vm.undo()
+			expect(wrapper.vm.draft[0].content.placements).toHaveLength(1)
+		})
+
+		it('leaves Container and Tabs out at the nesting limit', async () => {
+			const wrapper = mountEditor({ page: holderPage(), includeRegistry: false, catalogue: cards, maxDepth: 2 }, withButton)
+			await wrapper.find('[data-testid="add-into-box"]').trigger('click')
+			expect(picker(wrapper).props('catalogue').map((card) => card.type)).toEqual(['text'])
+		})
+
+		it('adds nothing on Cancel, and the next Add widget is for the page again', async () => {
+			const wrapper = mountEditor({ page: holderPage(), includeRegistry: false, catalogue: cards }, withButton)
+			await wrapper.find('[data-testid="add-into-box"]').trigger('click')
+			picker(wrapper).vm.$emit('close')
+			await wrapper.vm.$nextTick()
+			expect(wrapper.vm.changes).toBe(0)
+			expect(picker(wrapper).props('kicker')).toBe('My workspace')
+			expect(picker(wrapper).props('columns')).toBe(12)
+		})
+
+		it('hands the card with the holder id to a host that adds itself', async () => {
+			const wrapper = mountEditor({ page: holderPage(), includeRegistry: false, catalogue: cards, hostAdds: true }, withButton)
+			await wrapper.find('[data-testid="add-into-box"]').trigger('click')
+			picker(wrapper).vm.$emit('add', { card: cards[0], spot: { x: 2, y: 0, w: 2, h: 2 } })
+			expect(wrapper.emitted('add')[0][0]).toMatchObject({ card: cards[0], holderId: 'box' })
+			expect(wrapper.vm.draft[0].content.placements).toHaveLength(1)
+		})
 	})
 })

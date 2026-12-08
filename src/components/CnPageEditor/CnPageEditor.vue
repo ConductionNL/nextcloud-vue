@@ -99,7 +99,11 @@
 					<!-- @slot widget The widget's content. -->
 					<!-- @binding {object} item The cnPage widget `{ id, type, gridX, gridY, gridWidth, gridHeight, content, ... }`. -->
 					<!-- @binding {boolean} editing Whether the page is in edit mode. -->
-					<slot name="widget" :item="item" :editing="editing" />
+					<!-- @binding {Function} addInto Opens Add widget for this holder (a container or tabs): call it on the holder's `add-child`. -->
+					<slot name="widget"
+						:item="item"
+						:editing="editing"
+						:addInto="() => openAddInto(item)" />
 				</div>
 			</template>
 		</CnDashboardGrid>
@@ -107,16 +111,16 @@
 		<CnWidgetPicker
 			ref="picker"
 			:open="pickerOpen"
-			:kicker="pageName"
-			:catalogue="pickerCards"
+			:kicker="pickerKicker"
+			:catalogue="addTarget ? holderCards : pickerCards"
 			:kinds="kinds"
 			:sections="sections"
-			:placements="draft"
-			:columns="draftColumns"
+			:placements="addTarget ? holderPlacements : draft"
+			:columns="addTarget ? holderColumns : draftColumns"
 			@add="addWidget"
-			@dragStart="dragging = $event"
+			@dragStart="onPickerDrag"
 			@dragEnd="dragging = null"
-			@close="pickerOpen = false" />
+			@close="closePicker" />
 
 		<CnWidgetDropOutline
 			:active="dragging !== null"
@@ -169,6 +173,9 @@ import { CN_PAGE_COLUMNS, CN_PAGE_VERSION } from '../../utils/cnPage.js'
 import { pushedBy, shiftedDownBy } from '../../utils/widgetPlacement.js'
 import { getDefaultContent } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
 import { widgetCatalogue } from '../CnWidgetGrid/widgetCatalogue.js'
+
+// The widget types that hold other widgets.
+const HOLDER_TYPES = ['container', 'tabs']
 
 /**
  * @param {object|Array} value Plain JSON data.
@@ -295,6 +302,15 @@ export default {
 		 * @type {object}
 		 */
 		dataContext: { type: Object, default: null },
+
+		/**
+		 * How many levels deep widgets may nest. A widget added into a holder sits one level below it; at
+		 * the limit the picker leaves Container and Tabs out. Default 3: a page widget, a child, a grandchild.
+		 */
+		maxDepth: { type: Number, default: 3 },
+
+		/** The columns of a holder's inner grid (as `CnContainerWidget` draws it). */
+		holderColumns: { type: Number, default: 4 },
 	},
 
 	emits: ['save', 'update:editing', 'settings', 'change', 'add'],
@@ -311,6 +327,7 @@ export default {
 			configuringOriginal: null,
 			removing: null,
 			leaving: false,
+			addTarget: null,
 		}
 	},
 
@@ -320,6 +337,31 @@ export default {
 			const own = Array.isArray(this.catalogue) ? this.catalogue : []
 			const ownTypes = new Set(own.map((card) => card && card.type))
 			return [...registry.filter((card) => !ownTypes.has(card.type)), ...own]
+		},
+
+		pickerKicker() {
+			if (!this.addTarget) {
+				return this.pageName
+			}
+			return t('nextcloud-vue', 'Add to: {title}', { title: this.addTarget.title })
+		},
+
+		holder() {
+			return this.addTarget ? this.draft.find((widget) => String(widget.id) === String(this.addTarget.id)) || null : null
+		},
+
+		holderPlacements() {
+			const placements = this.holder?.content?.placements
+			return Array.isArray(placements) ? placements : []
+		},
+
+		// A widget added into a page-level holder sits at depth 2; at the limit no more holders.
+		holderCards() {
+			const childDepth = 2
+			if (childDepth < this.maxDepth) {
+				return this.pickerCards
+			}
+			return this.pickerCards.filter((card) => !HOLDER_TYPES.includes(card && card.type))
 		},
 
 		pageColumns() {
@@ -480,10 +522,14 @@ export default {
 
 		// The picker or the outline names the spot; the draft makes room where asked.
 		addWidget({ card, spot }) {
+			if (this.addTarget) {
+				this.addIntoHolder({ card, spot })
+				return
+			}
 			if (this.hostAdds) {
 				/**
-				 * @event add With `hostAdds`: a card was picked or dropped; the host places it (`spot` is `{ x, y, w, h, makeRoom }`).
-				 * @type {{card: object, spot: object}}
+				 * @event add With `hostAdds`: a card was picked or dropped; the host places it (`spot` is `{ x, y, w, h, makeRoom }`; `holderId` when it goes into a holder).
+				 * @type {{card: object, spot: object, holderId?: string}}
 				 */
 				this.$emit('add', { card, spot })
 				return
@@ -508,6 +554,65 @@ export default {
 					}
 				}
 				this.draft.push(widget)
+			})
+		},
+
+		openAddInto(item) {
+			if (!this.editing || !item) {
+				return
+			}
+			this.addTarget = { id: item.id, title: this.widgetName(item) }
+			this.pickerOpen = true
+		},
+
+		closePicker() {
+			this.pickerOpen = false
+			this.addTarget = null
+		},
+
+		// A drag places on the page, so it is not offered while adding into a holder.
+		onPickerDrag(event) {
+			if (this.addTarget) {
+				this.endDrag()
+				return
+			}
+			this.dragging = event
+		},
+
+		// Into the holder's content.placements, at the spot the picker found on its inner grid.
+		addIntoHolder({ card, spot }) {
+			const holderId = this.addTarget.id
+			this.closePicker()
+			if (this.hostAdds) {
+				this.$emit('add', { card, spot, holderId })
+				return
+			}
+			const holder = this.draft.find((widget) => String(widget.id) === String(holderId))
+			if (!holder) {
+				return
+			}
+			const columns = this.holderColumns
+			const width = Math.min(spot.w || 2, columns)
+			const content = this.contentFor ? this.contentFor(card) : getDefaultContent(card.type)
+			this.record(() => {
+				const live = this.draft.find((widget) => String(widget.id) === String(holderId))
+				live.content = live.content && typeof live.content === 'object' ? live.content : {}
+				const placements = Array.isArray(live.content.placements) ? live.content.placements : []
+				const taken = new Set(placements.map((child) => String(child.id)))
+				let index = placements.length + 1
+				while (taken.has(`${holderId}-child-${index}`)) {
+					index++
+				}
+				placements.push({
+					id: `${holderId}-child-${index}`,
+					type: card.type,
+					gridX: Math.min(Math.max(0, spot.x || 0), columns - width),
+					gridY: Math.max(0, spot.y || 0),
+					gridWidth: width,
+					gridHeight: spot.h || 3,
+					content: content && typeof content === 'object' ? content : {},
+				})
+				live.content.placements = placements
 			})
 		},
 
