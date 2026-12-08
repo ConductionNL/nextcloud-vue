@@ -5,72 +5,30 @@
 
 <template>
 	<div class="cn-page-editor" :class="{ 'cn-page-editor--editing': editing }" data-testid="cn-page-editor">
-		<!-- Board LpEdit: the edit bar with the draft pill, the columns, Add
-		     widget, page settings, undo and redo, Cancel and Save. -->
-		<div
+		<!-- Board LpEdit: the kit's one edit bar. Embedded, the host saves:
+		     no draft pill, Cancel or Save. -->
+		<CnPageEditBar
 			v-if="editing"
-			class="cn-page-editor__bar"
-			role="toolbar"
-			:aria-label="t('nextcloud-vue', 'Edit page')"
-			data-testid="cn-page-editor-bar">
-			<span
-				v-if="!embedded && changes > 0"
-				class="cn-page-editor__pill"
-				role="status"
-				data-testid="cn-page-editor-pill">
-				{{ n('nextcloud-vue', '{count} change not yet saved', '{count} changes not yet saved', changes, { count: changes }) }}
-			</span>
-			<div
-				v-if="columnChoices.length > 1"
-				class="cn-page-editor__columns"
-				role="group"
-				:aria-label="t('nextcloud-vue', 'Columns')">
-				<NcButton
-					v-for="choice in columnChoices"
-					:key="choice"
-					:variant="draftColumns === choice ? 'primary' : 'tertiary'"
-					:aria-pressed="draftColumns === choice ? 'true' : 'false'"
-					:data-testid="`cn-page-editor-columns-${choice}`"
-					@click="setColumns(choice)">
-					{{ choice }}
-				</NcButton>
-			</div>
-			<NcButton data-testid="cn-page-editor-add" @click="pickerOpen = true">
-				{{ t('nextcloud-vue', 'Add widget') }}
-			</NcButton>
-			<NcButton v-if="showSettings" data-testid="cn-page-editor-settings" @click="openSettings">
-				{{ settingsLabel || t('nextcloud-vue', 'Page settings') }}
-			</NcButton>
-			<NcButton
-				variant="tertiary"
-				:disabled="past.length === 0"
-				:aria-label="t('nextcloud-vue', 'Undo')"
-				data-testid="cn-page-editor-undo"
-				@click="undo">
-				{{ t('nextcloud-vue', 'Undo') }}
-			</NcButton>
-			<NcButton
-				variant="tertiary"
-				:disabled="future.length === 0"
-				:aria-label="t('nextcloud-vue', 'Redo')"
-				data-testid="cn-page-editor-redo"
-				@click="redo">
-				{{ t('nextcloud-vue', 'Redo') }}
-			</NcButton>
-			<template v-if="!embedded">
-				<span class="cn-page-editor__spacer" />
-				<NcButton data-testid="cn-page-editor-cancel" @click="requestLeave">
-					{{ t('nextcloud-vue', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="saving"
-					data-testid="cn-page-editor-save"
-					@click="save">
-					{{ t('nextcloud-vue', 'Save') }}
-				</NcButton>
-			</template>
-		</div>
+			:pageName="pageName"
+			:columns="draftColumns"
+			:columnChoices="columnChoices"
+			:showSettings="showSettings"
+			:settingsLabel="settingsLabel"
+			:changeCount="changes"
+			:saving="saving"
+			:showDraft="!embedded"
+			:undoable="true"
+			:canUndo="past.length > 0"
+			:canRedo="future.length > 0"
+			data-testid="cn-page-editor-bar"
+			@setColumns="setColumns"
+			@addWidget="pickerOpen = true"
+			@openSettings="openSettings"
+			@undo="undo"
+			@redo="redo"
+			@cancel="requestLeave"
+			@save="save"
+			@leave="onBarEscape" />
 
 		<CnDashboardGrid
 			ref="grid"
@@ -99,7 +57,11 @@
 					<!-- @slot widget The widget's content. -->
 					<!-- @binding {object} item The cnPage widget `{ id, type, gridX, gridY, gridWidth, gridHeight, content, ... }`. -->
 					<!-- @binding {boolean} editing Whether the page is in edit mode. -->
-					<slot name="widget" :item="item" :editing="editing" />
+					<!-- @binding {Function} addInto Opens Add widget for this holder (a container or tabs): call it on the holder's `add-child`. -->
+					<slot name="widget"
+						:item="item"
+						:editing="editing"
+						:addInto="() => openAddInto(item)" />
 				</div>
 			</template>
 		</CnDashboardGrid>
@@ -107,16 +69,16 @@
 		<CnWidgetPicker
 			ref="picker"
 			:open="pickerOpen"
-			:kicker="pageName"
-			:catalogue="pickerCards"
+			:kicker="pickerKicker"
+			:catalogue="addTarget ? holderCards : pickerCards"
 			:kinds="kinds"
 			:sections="sections"
-			:placements="draft"
-			:columns="draftColumns"
+			:placements="addTarget ? holderPlacements : draft"
+			:columns="addTarget ? holderColumns : draftColumns"
 			@add="addWidget"
-			@dragStart="dragging = $event"
+			@dragStart="onPickerDrag"
 			@dragEnd="dragging = null"
-			@close="pickerOpen = false" />
+			@close="closePicker" />
 
 		<CnWidgetDropOutline
 			:active="dragging !== null"
@@ -158,17 +120,21 @@
 
 <script>
 import { n, translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActions, NcButton } from '@nextcloud/vue'
+import { NcActionButton, NcActions } from '@nextcloud/vue'
 import CnPageLeaveDialog from '../../dialogs/CnPageLeaveDialog.vue'
 import CnRemoveWidgetDialog from '../../dialogs/CnRemoveWidgetDialog.vue'
 import CnWidgetPicker from '../../dialogs/CnWidgetPicker.vue'
 import CnWidgetSettingsModal from '../../dialogs/CnWidgetSettingsModal.vue'
 import CnDashboardGrid from '../CnDashboardGrid/CnDashboardGrid.vue'
+import CnPageEditBar from '../CnPageEditBar/CnPageEditBar.vue'
 import CnWidgetDropOutline from '../CnWidgetDropOutline/CnWidgetDropOutline.vue'
 import { CN_PAGE_COLUMNS, CN_PAGE_VERSION } from '../../utils/cnPage.js'
 import { pushedBy, shiftedDownBy } from '../../utils/widgetPlacement.js'
 import { getDefaultContent } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
 import { widgetCatalogue } from '../CnWidgetGrid/widgetCatalogue.js'
+
+// The widget types that hold other widgets.
+const HOLDER_TYPES = ['container', 'tabs']
 
 /**
  * @param {object|Array} value Plain JSON data.
@@ -214,6 +180,7 @@ export default {
 
 	components: {
 		CnDashboardGrid,
+		CnPageEditBar,
 		CnPageLeaveDialog,
 		CnRemoveWidgetDialog,
 		CnWidgetDropOutline,
@@ -221,7 +188,6 @@ export default {
 		CnWidgetSettingsModal,
 		NcActionButton,
 		NcActions,
-		NcButton,
 	},
 
 	props: {
@@ -295,6 +261,15 @@ export default {
 		 * @type {object}
 		 */
 		dataContext: { type: Object, default: null },
+
+		/**
+		 * How many levels deep widgets may nest. A widget added into a holder sits one level below it; at
+		 * the limit the picker leaves Container and Tabs out. Default 3: a page widget, a child, a grandchild.
+		 */
+		maxDepth: { type: Number, default: 3 },
+
+		/** The columns of a holder's inner grid (as `CnContainerWidget` draws it). */
+		holderColumns: { type: Number, default: 4 },
 	},
 
 	emits: ['save', 'update:editing', 'settings', 'change', 'add'],
@@ -311,6 +286,7 @@ export default {
 			configuringOriginal: null,
 			removing: null,
 			leaving: false,
+			addTarget: null,
 		}
 	},
 
@@ -320,6 +296,31 @@ export default {
 			const own = Array.isArray(this.catalogue) ? this.catalogue : []
 			const ownTypes = new Set(own.map((card) => card && card.type))
 			return [...registry.filter((card) => !ownTypes.has(card.type)), ...own]
+		},
+
+		pickerKicker() {
+			if (!this.addTarget) {
+				return this.pageName
+			}
+			return t('nextcloud-vue', 'Add to: {title}', { title: this.addTarget.title })
+		},
+
+		holder() {
+			return this.addTarget ? this.draft.find((widget) => String(widget.id) === String(this.addTarget.id)) || null : null
+		},
+
+		holderPlacements() {
+			const placements = this.holder?.content?.placements
+			return Array.isArray(placements) ? placements : []
+		},
+
+		// A widget added into a page-level holder sits at depth 2; at the limit no more holders.
+		holderCards() {
+			const childDepth = 2
+			if (childDepth < this.maxDepth) {
+				return this.pickerCards
+			}
+			return this.pickerCards.filter((card) => !HOLDER_TYPES.includes(card && card.type))
 		},
 
 		pageColumns() {
@@ -480,10 +481,14 @@ export default {
 
 		// The picker or the outline names the spot; the draft makes room where asked.
 		addWidget({ card, spot }) {
+			if (this.addTarget) {
+				this.addIntoHolder({ card, spot })
+				return
+			}
 			if (this.hostAdds) {
 				/**
-				 * @event add With `hostAdds`: a card was picked or dropped; the host places it (`spot` is `{ x, y, w, h, makeRoom }`).
-				 * @type {{card: object, spot: object}}
+				 * @event add With `hostAdds`: a card was picked or dropped; the host places it (`spot` is `{ x, y, w, h, makeRoom }`; `holderId` when it goes into a holder).
+				 * @type {{card: object, spot: object, holderId?: string}}
 				 */
 				this.$emit('add', { card, spot })
 				return
@@ -508,6 +513,65 @@ export default {
 					}
 				}
 				this.draft.push(widget)
+			})
+		},
+
+		openAddInto(item) {
+			if (!this.editing || !item) {
+				return
+			}
+			this.addTarget = { id: item.id, title: this.widgetName(item) }
+			this.pickerOpen = true
+		},
+
+		closePicker() {
+			this.pickerOpen = false
+			this.addTarget = null
+		},
+
+		// A drag places on the page, so it is not offered while adding into a holder.
+		onPickerDrag(event) {
+			if (this.addTarget) {
+				this.endDrag()
+				return
+			}
+			this.dragging = event
+		},
+
+		// Into the holder's content.placements, at the spot the picker found on its inner grid.
+		addIntoHolder({ card, spot }) {
+			const holderId = this.addTarget.id
+			this.closePicker()
+			if (this.hostAdds) {
+				this.$emit('add', { card, spot, holderId })
+				return
+			}
+			const holder = this.draft.find((widget) => String(widget.id) === String(holderId))
+			if (!holder) {
+				return
+			}
+			const columns = this.holderColumns
+			const width = Math.min(spot.w || 2, columns)
+			const content = this.contentFor ? this.contentFor(card) : getDefaultContent(card.type)
+			this.record(() => {
+				const live = this.draft.find((widget) => String(widget.id) === String(holderId))
+				live.content = live.content && typeof live.content === 'object' ? live.content : {}
+				const placements = Array.isArray(live.content.placements) ? live.content.placements : []
+				const taken = new Set(placements.map((child) => String(child.id)))
+				let index = placements.length + 1
+				while (taken.has(`${holderId}-child-${index}`)) {
+					index++
+				}
+				placements.push({
+					id: `${holderId}-child-${index}`,
+					type: card.type,
+					gridX: Math.min(Math.max(0, spot.x || 0), columns - width),
+					gridY: Math.max(0, spot.y || 0),
+					gridWidth: width,
+					gridHeight: spot.h || 3,
+					content: content && typeof content === 'object' ? content : {},
+				})
+				live.content.placements = placements
 			})
 		},
 
@@ -600,6 +664,13 @@ export default {
 			this.$emit('update:editing', false)
 		},
 
+		// Escape in the bar leaves edit mode the way Cancel does; embedded, there is no edit mode to leave.
+		onBarEscape() {
+			if (!this.embedded) {
+				this.requestLeave()
+			}
+		},
+
 		openSettings() {
 			/**
 			 * @event settings The toolbar's Settings button (with `showSettings`): the host opens its page settings.
@@ -611,35 +682,11 @@ export default {
 </script>
 
 <style scoped>
-.cn-page-editor__bar {
+/* The bar stays in view while the page scrolls. */
+.cn-page-editor > .cn-page-edit-bar {
 	position: sticky;
 	top: 0;
 	z-index: 2;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	align-items: center;
-	margin-bottom: 12px;
-	padding: 8px 12px;
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-large, 12px);
-	background: var(--color-main-background);
-}
-
-.cn-page-editor__pill {
-	padding: 2px 10px;
-	border-radius: var(--border-radius-pill, 999px);
-	background: var(--color-primary-element-light);
-	color: var(--color-primary-element-light-text);
-}
-
-.cn-page-editor__columns {
-	display: inline-flex;
-	gap: 2px;
-}
-
-.cn-page-editor__spacer {
-	flex: 1;
 }
 
 .cn-page-editor__cell {

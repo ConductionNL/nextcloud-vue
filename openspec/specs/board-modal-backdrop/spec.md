@@ -16,12 +16,12 @@ whether the dialog was opened through CnDialog or as an app's own NcDialog or Nc
 - **GIVEN** the "Voorbeeldgegevens" dialog of a board-look app, opened as an NcDialog
 - **THEN** the page behind it reads rgb(146, 148, 149) on the #f5f6f8 ground, not rgb(122, 123, 124)
 
-### Requirement: A dark theme dims and warns on dark grounds
+### Requirement: A dark theme shades and warns on dark grounds
 
-In a dark Nextcloud theme (`data-themes` naming dark, `data-theme-dark`, or the default theme under a dark system preference) the modal backdrop SHALL be black at 45%, and a warning drawn on the library's fixed light warning ground SHALL take a ground tinted from the theme's own warning colour (20% into the main background), so the theme's warning text stays readable (dossiq#5294, #5356). The light theme SHALL keep the text colour at 45% and the #fff4de ground. An app's `--color-warning-light` SHALL win in both. The board dialog's, the actions menu's and the search select dropdown's shadows SHALL be built from the same ink as the backdrop, so they are dark in a dark theme rather than a white glow (dossiq#5307).
+In a dark Nextcloud theme (`data-themes` naming dark, `data-theme-dark`, or the default theme under a dark system preference) a warning drawn on the library's fixed light warning ground SHALL take a ground tinted from the theme's own warning colour (20% into the main background), so the theme's warning text stays readable (dossiq#5356). The light theme SHALL keep the #fff4de ground. An app's `--color-warning-light` SHALL win in both. The board dialog's, the actions menu's and the search select dropdown's shadows SHALL be built from `--cn-backdrop-ink` (the text colour in a light theme, black in a dark one), so they are dark in a dark theme rather than a white glow (dossiq#5307).
 
 #### Scenario: New case in the dark theme
 
 - **GIVEN** Nextcloud in the dark theme and a board-look app
 - **WHEN** the reader opens New case
-- **THEN** the page behind the dialog SHALL be dimmed darker, not washed white
+- **THEN** the dialog's shadow SHALL be dark, not a white glow

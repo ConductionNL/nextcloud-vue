@@ -6,7 +6,7 @@
  * #5356); the light theme keeps the board's text-at-45% backdrop and its
  * #fff4de warning ground.
  *
- * @spec openspec/specs/board-modal-backdrop/spec.md#requirement-a-dark-theme-dims-and-warns-on-dark-grounds
+ * @spec openspec/specs/board-modal-backdrop/spec.md#requirement-a-dark-theme-shades-and-warns-on-dark-grounds
  */
 
 import fs from 'fs'

@@ -100,4 +100,12 @@ describe('resolveRegistryRenderer typeAsWritten', () => {
 		expect(resolveRegistryRenderer({ type: 'object-table' }, {}, { typeAsWritten: true })).toBe(objectTable)
 		expect(resolveRegistryRenderer({ type: 'map-viewer' }, {}, { typeAsWritten: true })).toBe(getWidgetTypeEntry('map').renderer)
 	})
+
+	it('takes the type as written for an endpointSource table on a detail page (#1281)', () => {
+		const objectTable = getWidgetTypeEntry('object-table').renderer
+		const endpointSource = { url: '/apps/humaniq/api/places' }
+		expect(resolveRegistryRenderer({ type: 'object-table', content: { endpointSource } })).toBe(objectTable)
+		expect(resolveRegistryRenderer({ type: 'object-table', props: { endpointSource } })).toBe(objectTable)
+		expect(resolveRegistryRenderer({ type: 'object-table', content: { register: 'r', schema: 's' } })).toBe(getWidgetTypeEntry('table').renderer)
+	})
 })

@@ -1,6 +1,6 @@
 # leafIntegrations
 
-Ordered array of 18 leaf integration descriptors that mirror OpenRegister's leaf `IntegrationProvider`s in `openregister/lib/Service/Integration/Providers/`. Each maps the registry surface to the generic [`CnIntegrationTab`](../components/cn-integration-tab.md) sidebar tab plus the generic [`CnIntegrationCard`](../components/cn-integration-card.md) widget.
+Ordered array of 20 leaf integration descriptors that mirror OpenRegister's leaf `IntegrationProvider`s in `openregister/lib/Service/Integration/Providers/`. Each maps the registry surface to the generic [`CnIntegrationTab`](../components/cn-integration-tab.md) sidebar tab plus the generic [`CnIntegrationCard`](../components/cn-integration-card.md) widget.
 
 Most consumers don't touch this directly — call [`registerLeafIntegrations()`](./register-leaf-integrations.md) instead. Use the array when you want to inspect or filter the leaf set (e.g. registering a subset for a specific app, or reading `defaultSize` for a custom layout).
 
@@ -14,7 +14,7 @@ leafIntegrations.map((d) => d.id)
 //  'bookmarks', 'collectives', 'maps', 'photos',
 //  'activity', 'analytics', 'cospend', 'deck',
 //  'flow', 'forms', 'polls', 'time-tracker',
-//  'shares', 'openproject']
+//  'shares', 'openproject', 'kvk', 'opencorporates']
 ```
 
 ## Descriptor shape
@@ -29,6 +29,8 @@ Each entry is a ready-to-`register()` integration descriptor: `{ id, label, icon
 | `email` | 22 | `comms` | `mail` |
 | `talk` | 23 | `comms` | `spreed` |
 | `openproject` | 31 | `external` | `openconnector` |
+| `kvk` | 33 | `external` | `openconnector` |
+| `opencorporates` | 34 | `external` | `openconnector` |
 | `bookmarks` | 40 | `docs` | `bookmarks` |
 | `collectives` | 41 | `docs` | `collectives` |
 | `maps` | 42 | `docs` | `maps` |

@@ -28,13 +28,27 @@
 				</NcButton>
 			</div>
 			<!-- `saveInline`: the save button beside the form instead of
-			     under it (DqBeheerinstellingen Serviceaccount). -->
+			     under it (DqBeheerinstellingen Serviceaccount). A status, note
+			     or heading before the first control sits above the row, so
+			     the button lines up with a field, not with a notice. -->
+			<div v-if="inlineSave && inlineLeadFields.length > 0"
+				class="cn-settings-fields__grid cn-settings-fields__inline-lead"
+				data-testid="cn-settings-fields-inline-lead">
+				<CnSettingsField
+					v-for="field in inlineLeadFields"
+					:key="field.key"
+					class="cn-settings-fields__field cn-settings-fields__field--wide"
+					:field="field"
+					:modelValue="form[field.key]"
+					:hint="field.hint"
+					@action="runAction(field)" />
+			</div>
 			<div v-if="inlineSave"
 				class="cn-settings-fields__inline-row"
 				data-testid="cn-settings-fields-inline-row">
 				<div class="cn-settings-fields__grid" :class="`cn-settings-fields__grid--${columnCount}`">
 					<CnSettingsField
-						v-for="field in mainFields"
+						v-for="field in inlineRowFields"
 						:key="field.key"
 						class="cn-settings-fields__field"
 						:class="{ 'cn-settings-fields__field--wide': field.wide || isFullWidth(field) }"
@@ -197,6 +211,8 @@ const LIST_TYPES = ['checkboxes']
 
 /** Types drawn across the whole grid. */
 const FULL_WIDTH_TYPES = ['heading', 'status']
+// Fields that carry no control: before the first control they sit above a `saveInline` row.
+const INLINE_LEAD_TYPES = ['heading', 'status', 'note']
 
 /**
  * Whether a stored value reads as on: a boolean, or `1`, `true`, `yes` or `on`.
@@ -723,7 +739,9 @@ export default {
 				.filter((field) => field && typeof field.key === 'string' && field.key !== '')
 				.map((field) => ({
 					...field,
-					label: this.tr(field.label || field.key),
+					// A note may go without a label: under a section of the same name
+					// it would only repeat the title (dossiq#6599).
+					label: field.type === 'note' && !field.label ? '' : this.tr(field.label || field.key),
 					hint: this.hintsToggle && !this.showHints ? '' : this.tr(field.hint || ''),
 					placeholder: this.trAttribute(field.placeholder || ''),
 					options: Array.isArray(field.options) ? field.options.map((option) => this.translateOption(option)) : field.options,
@@ -754,6 +772,28 @@ export default {
 		 */
 		mainFields() {
 			return this.visibleFields.filter((field) => field.advanced !== true && !this.inSaveRow(field))
+		},
+
+		/**
+		 * With `saveInline`, the status, note and heading fields before the
+		 * first control: drawn above the row so Save lines up with a field.
+		 *
+		 * @return {Array<object>}
+		 */
+		inlineLeadFields() {
+			const fields = this.mainFields
+			const first = fields.findIndex((field) => !INLINE_LEAD_TYPES.includes(field.type))
+			return first === -1 ? fields : fields.slice(0, first)
+		},
+
+		/**
+		 * With `saveInline`, the fields drawn in the row beside Save: the main
+		 * fields after the leading notices (`inlineLeadFields`).
+		 *
+		 * @return {Array<object>}
+		 */
+		inlineRowFields() {
+			return this.mainFields.slice(this.inlineLeadFields.length)
 		},
 
 		/**
@@ -1596,6 +1636,10 @@ export default {
 
 .cn-settings-fields__field--wide {
 	grid-column: 1 / -1;
+}
+
+.cn-settings-fields__inline-lead {
+	margin-block-end: 12px;
 }
 
 .cn-settings-fields__inline-row {

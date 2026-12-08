@@ -3223,7 +3223,7 @@ export default {
 			try {
 				today = new Intl.DateTimeFormat(getCanonicalLocale() || undefined, options).format(new Date())
 			} catch {
-				today = new Intl.DateTimeFormat(undefined, options).format(new Date())
+				today = new Intl.DateTimeFormat(userLocale(), options).format(new Date())
 			}
 			return meta.split('{today}').join(today)
 		},
@@ -3257,7 +3257,7 @@ export default {
 			try {
 				date = new Intl.DateTimeFormat(getCanonicalLocale() || undefined, options).format(new Date())
 			} catch {
-				date = new Intl.DateTimeFormat(undefined, options).format(new Date())
+				date = new Intl.DateTimeFormat(userLocale(), options).format(new Date())
 			}
 			if (dateOnly) {
 				date = date.charAt(0).toLocaleUpperCase() + date.slice(1)

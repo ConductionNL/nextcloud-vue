@@ -19,6 +19,25 @@ import CnContainerWidgetForm from '@/components/CnContainerWidgetForm/CnContaine
 import '@/components/CnVideoWidget/index.js'
 
 describe('CnContainerWidget renderer', () => {
+	it('shows Add widget here as an empty state in edit mode only, and emits add-child', async () => {
+		const viewing = mount(CnContainerWidget, { propsData: { content: { placements: [] } } })
+		expect(viewing.find('[data-testid="cn-container-widget-empty"]').exists()).toBe(false)
+		expect(viewing.find('[data-testid="cn-container-widget-add"]').exists()).toBe(false)
+
+		const editing = mount(CnContainerWidget, { propsData: { content: { placements: [] }, editMode: true } })
+		expect(editing.find('[data-testid="cn-container-widget-empty"]').exists()).toBe(true)
+		await editing.find('[data-testid="cn-container-widget-add"]').trigger('click')
+		expect(editing.emitted('add-child')).toHaveLength(1)
+	})
+
+	it('moves Add widget here into the header once the container holds widgets', () => {
+		const wrapper = mount(CnContainerWidget, {
+			propsData: { content: { title: 'Werk', placements: [{ id: 1, type: 'video', content: {} }] }, editMode: true },
+		})
+		expect(wrapper.find('[data-testid="cn-container-widget-empty"]').exists()).toBe(false)
+		expect(wrapper.find('.cn-container-widget__head [data-testid="cn-container-widget-add"]').exists()).toBe(true)
+	})
+
 	it('never takes itself, or a widget holding its grid, into its inner grid (launchpad#3480)', async () => {
 		const wrapper = mount(CnContainerWidget, {
 			attachTo: document.body,

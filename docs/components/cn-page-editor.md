@@ -13,6 +13,8 @@ Changes stay a draft until Save. The editor stores nothing: it emits `save` with
 and ends edit mode. The host renders each widget in the `#widget` slot and supplies the catalog; nothing else is app
 code.
 
+The edit bar is `CnPageEditBar` (board LpEdit), with undo and redo.
+
 ## Import
 
 ```js
@@ -69,9 +71,11 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `settingsLabel` | `string` | `''` | The page settings button's label; empty is "Page settings". |
 | `saving` | `boolean` | `false` | Whether the host is saving; Save is disabled meanwhile. |
 | `contentFor` | `Function` | `null` | `(item) => content` for a new widget; default the registry type's `defaultContent`. |
-| `embedded` | `boolean` | `false` | For a host that saves the page itself (buildiq's page designer): no draft pill, Cancel or Save; every change, undo and redo included, is emitted as `change`; a new `page` from the host replaces the draft when it differs. |
+| `embedded` | `boolean` | `false` | For a host that saves the page itself (the bar is `CnPageEditBar` with `showDraft` off) (buildiq's page designer): no draft pill, Cancel or Save; every change, undo and redo included, is emitted as `change`; a new `page` from the host replaces the draft when it differs. |
 | `hostAdds` | `boolean` | `false` | The host places a picked card itself (a form first, a block of several widgets): the choice is emitted as `add` and the editor adds nothing. |
 | `dataContext` | `object` | `null` | The data the configured widget reads, handed to `CnWidgetSettingsModal`. |
+| `maxDepth` | `number` | `3` | How many levels deep widgets may nest. A widget added into a holder sits one level below it; at the limit the picker leaves Container and Tabs out. |
+| `holderColumns` | `number` | `4` | The columns of a holder's inner grid, as `CnContainerWidget` draws it. |
 
 ## Events
 
@@ -80,7 +84,7 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `save` | `cnPage` | Save, or Save in the leave question. |
 | `update:editing` | `false` | Cancel without changes, or Do not save. |
 | `change` | `cnPage` | Every change to the draft, undo and redo included. |
-| `add` | `{ card, spot }` | With `hostAdds`: the card picked or dropped, and the spot `{ x, y, w, h, makeRoom }`. |
+| `add` | `{ card, spot, holderId? }` | With `hostAdds`: the card picked or dropped, and the spot `{ x, y, w, h, makeRoom }`; `holderId` when it goes into a holder (then the spot is on the holder's inner grid). |
 | `settings` | none | The page settings button. |
 
 ## Embedded in a host that saves
@@ -102,4 +106,21 @@ The host keeps the page: it converts each `change` back to its own format and pa
 
 | Slot | Props | Description |
 |------|-------|-------------|
-| `widget` | `{ item, editing }` | The widget's content. |
+| `widget` | `{ item, editing, addInto }` | The widget's content. `addInto()` opens Add widget for this holder: call it on a container's or tabs' `add-child`. |
+
+## Adding into a container or tabs
+
+```vue
+<CnPageEditor :page="page" v-model:editing="editing" @save="store">
+  <template #widget="{ item, editing, addInto }">
+    <CnContainerWidget
+      v-if="item.type === 'container'"
+      :content="item.content"
+      :edit-mode="editing"
+      @add-child="addInto()" />
+    <MyWidget v-else :item="item" />
+  </template>
+</CnPageEditor>
+```
+
+The picker opens titled "Add to: <holder>", on the holder's inner grid; the chosen card lands in the holder's `content.placements` in the draft, as one undo step. Cancel adds nothing. A drag from that picker is not offered (it would place on the page).

@@ -73,9 +73,9 @@
 				</template>
 			</NcButton>
 			<!-- @slot coachmark Override the whole coachmark body. Scope: { step, index, total, next, back, skip, skipLabel }.
-			     The default body has no Skip control (ADR-062 gives that job to
-			     the corner close button), so `skipLabel` reaches the only place
-			     a Skip control can live: a host-supplied coachmark. -->
+			     The default body has no Skip control unless the host asks for
+			     one with `showSkip` (ADR-062 gives that job to the corner close
+			     button); `skipLabel` also reaches a host-supplied coachmark. -->
 			<slot name="coachmark"
 				:step="step"
 				:index="index"
@@ -120,6 +120,14 @@
 							<ChevronLeft :size="20" />
 						</template>
 						{{ backLabel }}
+					</NcButton>
+					<!-- An opt-in Skip that ends the tour for good, for a host whose
+					     spec asks every stop to offer Skip (`showSkip`). -->
+					<NcButton v-if="showSkip && !isLast"
+						variant="tertiary"
+						data-testid="cn-walkthrough-skip"
+						@click="skip">
+						{{ skipLabel }}
 					</NcButton>
 					<span class="cn-walkthrough__spacer" />
 					<NcButton v-if="isHandoff"
@@ -211,6 +219,12 @@ export default {
 		backLabel: { type: String, default: () => t('nextcloud-vue', 'Back') },
 		/** Skip button label. */
 		skipLabel: { type: String, default: () => t('nextcloud-vue', 'Skip') },
+		/**
+		 * Draw a Skip button on every stop but the last, which ends the tour
+		 * for good (`dismiss` + `complete`). Off by default: the corner
+		 * close button pauses the tour instead (ADR-062).
+		 */
+		showSkip: { type: Boolean, default: false },
 		/** Final-step button label. */
 		finishLabel: { type: String, default: () => t('nextcloud-vue', 'Finish') },
 		/** Accessible label for the corner close button that ends the tour. */

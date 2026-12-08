@@ -53,6 +53,13 @@
 				v-show="!showTabs || activeTab === 'content'"
 				class="cn-widget-style-editor__section"
 				data-testid="cn-widget-settings-content">
+				<!-- Sectioned (board LpConfigureWidget): one scrolling form, Content then Appearance. -->
+				<h2
+					v-if="showSections"
+					class="cn-widget-style-editor__group-title"
+					data-testid="cn-widget-settings-heading-content">
+					{{ t('nextcloud-vue', 'Content') }}
+				</h2>
 				<!-- The host's notices about this widget (as on CnAddWidgetModal), above its form. -->
 				<div
 					v-if="notices.length > 0"
@@ -92,7 +99,13 @@
 				</ul>
 			</div>
 
-			<div v-show="!showTabs || activeTab === 'appearance'" data-testid="cn-widget-settings-appearance">
+			<div v-if="showAppearance" v-show="!showTabs || activeTab === 'appearance'" data-testid="cn-widget-settings-appearance">
+				<h2
+					v-if="showSections"
+					class="cn-widget-style-editor__group-title"
+					data-testid="cn-widget-settings-heading-appearance">
+					{{ t('nextcloud-vue', 'Appearance') }}
+				</h2>
 				<!-- Title section: toggle + override text. Rendered for every widget
 			     type — card widgets (stat / gauge / delta) default the toggle off,
 			     since the tile's own label is its headline, but a title is still
@@ -274,6 +287,28 @@
 						@input="draft.customIcon = $event || ''" />
 				</div>
 			</div>
+
+			<!-- Preview (board LpConfigureWidget's Voorbeeld): the widget as it will
+			     look, for a type whose registry entry sets `preview` (its renderer
+			     draws under `preview` and sends no request). Settings window only. -->
+			<div
+				v-if="showPreview"
+				class="cn-widget-style-editor__section cn-widget-style-editor__preview"
+				data-testid="cn-widget-settings-preview">
+				<h2 class="cn-widget-style-editor__group-title">
+					{{ t('nextcloud-vue', 'Preview') }}
+				</h2>
+				<div class="cn-widget-style-editor__preview-frame" :style="previewStyle">
+					<p v-if="showAppearance && draft.showTitle" class="cn-widget-style-editor__preview-title">
+						{{ previewTitle }}
+					</p>
+					<component
+						:is="previewRenderer"
+						:key="widget.type"
+						:content="previewContent"
+						preview />
+				</div>
+			</div>
 		</div>
 
 		<!-- Actions: optional delete, reset to defaults, save. -->
@@ -310,7 +345,14 @@ import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
 import CnLanguageSwitch from '../components/CnLanguageSwitch/CnLanguageSwitch.vue'
 import CnTranslatableTextField from '../components/CnTranslatableTextField/CnTranslatableTextField.vue'
 import { getWidgetTypeEntry } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
-import { baseLanguage, WIDGET_TEXT_LANGUAGE, widgetLanguageName } from '../utils/widgetText.js'
+import {
+	baseLanguage,
+	getTranslatableContentPaths,
+	resolveWidgetContent,
+	resolveWidgetText,
+	WIDGET_TEXT_LANGUAGE,
+	widgetLanguageName,
+} from '../utils/widgetText.js'
 
 // Hardcoded @mdi/js icon path strings (matching CnNoteCard's precedent) to
 // avoid pulling @mdi/js into this library's dependency tree and bundle.
@@ -401,6 +443,18 @@ export default {
 
 		/** Split the window into a Content tab (the type's own form) and an Appearance tab. Only when the type has a form. */
 		tabbed: {
+			type: Boolean,
+			default: false,
+		},
+
+		/** Offer the chrome (title, background, border, padding, header, icon). Off for a host that stores only the type's content; a type registered `noChrome` never offers it; ignored for a type without a form. */
+		appearance: {
+			type: Boolean,
+			default: true,
+		},
+
+		/** One scrolling form with a Content and an Appearance heading (board LpConfigureWidget). Only when the type has a form; `tabbed` wins. */
+		sectioned: {
 			type: Boolean,
 			default: false,
 		},
@@ -637,7 +691,50 @@ export default {
 		 * @return {Array<{id: string, label: string}>} the options.
 		 */
 		showTabs() {
-			return this.tabbed && this.hasTypeForm
+			return this.tabbed && this.hasTypeForm && this.showAppearance
+		},
+
+		showAppearance() {
+			return (this.appearance && !this.typeNoChrome) || !this.hasTypeForm
+		},
+
+		/** The type's renderer when its registry entry sets `preview`, else null. */
+		previewRenderer() {
+			const entry = this.widget && this.widget.type ? getWidgetTypeEntry(this.widget.type) : null
+			return entry && entry.preview === true && entry.renderer ? entry.renderer : null
+		},
+
+		/** Draw the Preview: the settings window's layouts only, a type with a form and a preview renderer. */
+		showPreview() {
+			return (this.sectioned || this.tabbed) && this.hasTypeForm && this.previewRenderer !== null
+		},
+
+		/** The draft content, its texts in the active language. */
+		previewContent() {
+			const content = this.draftContent || {}
+			const state = this.languageState
+			return resolveWidgetContent(content, getTranslatableContentPaths(this.widget.type), state?.active || '', state?.primary || '')
+		},
+
+		/** The preview's title in the active language. */
+		previewTitle() {
+			const state = this.languageState
+			return resolveWidgetText(this.draft.customTitle, state?.active || '', state?.primary || '') || this.titlePlaceholder
+		},
+
+		/** The preview frame's background, when one is chosen. */
+		previewStyle() {
+			return this.showAppearance && this.draft.backgroundColor ? { backgroundColor: this.draft.backgroundColor } : null
+		},
+
+		/** Whether the widget's type is registered `noChrome` (as on CnAddWidgetModal): no Appearance then. */
+		typeNoChrome() {
+			const entry = this.widget && this.widget.type ? getWidgetTypeEntry(this.widget.type) : null
+			return !!(entry && entry.noChrome)
+		},
+
+		showSections() {
+			return this.sectioned && !this.tabbed && this.hasTypeForm && this.showAppearance
 		},
 
 		tabs() {
@@ -881,6 +978,36 @@ export default {
 		 * @return {void}
 		 */
 		onSave() {
+			// Validate the type's form first, so a blocked Save leaves the widget untouched.
+			if (this.hasTypeForm) {
+				const form = this.$refs.typeForm
+				const errors = (form && typeof form.validate === 'function') ? form.validate() : []
+				if (errors.length > 0) {
+					this.contentErrors = errors
+					this.activeTab = 'content'
+					this.$nextTick(() => this.$refs.typeForm?.$el?.scrollIntoView?.({ block: 'nearest' }))
+					return
+				}
+				this.contentErrors = []
+			}
+
+			if (this.showAppearance) {
+				this.commitChrome()
+			}
+
+			if (this.hasTypeForm && this.draftContent !== null) {
+				this.widget.content = this.draftContent
+			}
+
+			this.$emit('save', this.widget)
+		},
+
+		/**
+		 * Write the chrome draft (styleConfig, title, icon) onto the widget.
+		 *
+		 * @return {void}
+		 */
+		commitChrome() {
 			if (!this.widget.styleConfig || typeof this.widget.styleConfig !== 'object') {
 				this.widget.styleConfig = {}
 			}
@@ -904,24 +1031,6 @@ export default {
 			this.widget.showTitle = this.draft.showTitle
 			this.widget.customTitle = this.draft.customTitle || null
 			this.widget.customIcon = this.draft.customIcon || null
-
-			// For typed widgets, also commit the content config edited via the
-			// registered sub-form (validated first; a non-empty result blocks save).
-			if (this.hasTypeForm) {
-				const form = this.$refs.typeForm
-				const errors = (form && typeof form.validate === 'function') ? form.validate() : []
-				if (errors.length > 0) {
-					this.contentErrors = errors
-					this.activeTab = 'content'
-					return
-				}
-				this.contentErrors = []
-				if (this.draftContent !== null) {
-					this.widget.content = this.draftContent
-				}
-			}
-
-			this.$emit('save', this.widget)
 		},
 
 		/**
@@ -990,6 +1099,25 @@ export default {
 
 .cn-widget-style-editor__section:last-of-type {
 	border-bottom: none;
+}
+
+.cn-widget-style-editor__group-title {
+	font-size: 16px;
+	font-weight: 600;
+	margin: 0 0 12px;
+	color: var(--color-main-text);
+}
+
+.cn-widget-style-editor__preview-frame {
+	padding: 12px 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	background: var(--color-main-background);
+}
+
+.cn-widget-style-editor__preview-title {
+	margin: 0 0 8px;
+	font-weight: 700;
 }
 
 .cn-widget-style-editor__section-title {

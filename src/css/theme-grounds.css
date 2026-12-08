@@ -5,12 +5,11 @@
  * Theme grounds the library's own surfaces read.
  */
 
-/* Grounds that must stay dark in a dark theme (dossiq#5294, #5356). The
-   board draws the backdrop as the text colour at 45%, which is a white wash
-   once the text is light, and a warning on a fixed light ground under light
-   theme text. A dark theme dims with black and tints the warning ground from
+/* Grounds that must stay dark in a dark theme (dossiq#5307, #5356). Shadows
+   built from the text colour glow white once the text is light (#5307), and
+   a warning on a fixed light ground takes light theme text. A dark theme shades with black and tints the warning ground from
    the theme's own warning colour; the light theme keeps the board's values.
-   @spec openspec/specs/board-modal-backdrop/spec.md#requirement-a-dark-theme-dims-and-warns-on-dark-grounds */
+   @spec openspec/specs/board-modal-backdrop/spec.md#requirement-a-dark-theme-shades-and-warns-on-dark-grounds */
 body {
 	--cn-backdrop-ink: var(--color-main-text);
 	--cn-warning-ground: var(--color-warning-light, #fff4de);

@@ -1890,6 +1890,7 @@ function declaredFilterFields(props) {
 
 /**
  * Fill a count line template: `{shown}`, `{total}`, `{term}`, `{view}`,
+ * `{sort}` (the order the list has now, as the Sort picker names it),
  * `{myTeam}` and the `countValues` names, after the app's translate.
  *
  * @param {object} vm The index page.
@@ -1905,6 +1906,7 @@ function fillCountText(vm, template, shown, total) {
 		.replace('{total}', String(total))
 		.replace(/\{term\}/g, vm.sourceTerm)
 		.replace(/\{view\}/g, vm.appliedViewConditionsText)
+		.replace(/\{sort\}/g, vm.sortText || '')
 		.replace(/\{(\w+)\|[^}]*\}|\{(\w+)\}/g, (token, a, b) => vm.countValueToken(token, a || b))
 }
 
@@ -4423,7 +4425,10 @@ export default {
 		 * created object (a truthy value) on success; return a falsy value to
 		 * signal failure. The returned object is used as the created result
 		 * (`@create` payload + dialog success). Throwing rejects with the
-		 * error surfaced in the form dialog. Edits are never routed here.
+		 * error surfaced in the form dialog. Return `{ cancelled: true }` when
+		 * the user called the create off (the hook's own picker or confirm was
+		 * dismissed): the form stays open and editable, no error, no toast, no
+		 * `@create`. Edits are never routed here.
 		 *
 		 * `ctx` carries `{ register, schema, objectType, effectiveSchema }`
 		 * so a single handler can branch per schema.
@@ -7452,6 +7457,34 @@ export default {
 				return this.sortKeys
 			}
 			return this.sortKey ? [{ key: this.sortKey, order: this.sortOrder || 'asc' }] : []
+		},
+
+		/**
+		 * The order the list has now, as the Sort picker names it, for `{sort}`
+		 * in the count line ("sorted by {sort}", dossiq#6610): the chosen
+		 * option, else the option or column whose first key leads the current
+		 * order, else ''. Lower case after the first word is the picker's own.
+		 *
+		 * @return {string}
+		 */
+		sortText() {
+			const options = this.sidebarSortOptions
+			if (this.sortSource && this.sortSource.value) {
+				const chosen = options.find((option) => option.value === this.sortSource.value)
+				if (chosen) {
+					return chosen.label
+				}
+			}
+			const lead = this.currentSortKeys[0]
+			if (!lead || !lead.key) {
+				return ''
+			}
+			const byKeys = options.find((option) => Array.isArray(option.keys) && option.keys[0] && option.keys[0].key === lead.key)
+			if (byKeys) {
+				return byKeys.label
+			}
+			const column = (this.tableColumns || []).find((c) => c && c.key === lead.key)
+			return column ? this.cnTranslate(column.label || column.key) : ''
 		},
 
 		/**
@@ -13427,6 +13460,21 @@ export default {
 		},
 
 		/**
+		 * The file name of a named source's download: the title as the page
+		 * shows it (translated, `{term}` filled in), as a slug; accented
+		 * letters keep their base letter.
+		 *
+		 * @return {string}
+		 */
+		namedDownloadName() {
+			const fn = typeof this.cnTranslate === 'function' ? this.cnTranslate : (k) => k
+			const shown = this.shownTitle
+			const title = typeof shown === 'string' && shown !== '' ? fn(shown) : ''
+			return String(title || this.entitySource || 'export').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+				.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export'
+		},
+
+		/**
 		 * Download the rows of a named or endpoint source as CSV: every row the
 		 * source holds for the current query, with the table's columns. Such a
 		 * source has no server export, and a Download that does nothing is
@@ -13440,9 +13488,8 @@ export default {
 			const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
 			const url = URL.createObjectURL(blob)
 			const link = document.createElement('a')
-			const name = String(this.title || this.entitySource || 'export').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export'
 			link.href = url
-			link.download = `${name}.csv`
+			link.download = `${this.namedDownloadName()}.csv`
 			document.body.appendChild(link)
 			link.click()
 			link.remove()
@@ -17147,7 +17194,9 @@ export default {
 						objectType: this.objectType || this.selfObjectType,
 						effectiveSchema: this.effectiveSchema,
 					})
-					if (created) {
+					if (created && created.cancelled === true) {
+						this.setFormResult({ cancelled: true })
+					} else if (created) {
 						this.setFormResult({ success: true })
 						/**
 						 * @event create Emitted after a create is confirmed (store, self-store, or createOverride).
