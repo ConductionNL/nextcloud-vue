@@ -1890,6 +1890,7 @@ function declaredFilterFields(props) {
 
 /**
  * Fill a count line template: `{shown}`, `{total}`, `{term}`, `{view}`,
+ * `{sort}` (the order the list has now, as the Sort picker names it),
  * `{myTeam}` and the `countValues` names, after the app's translate.
  *
  * @param {object} vm The index page.
@@ -1905,6 +1906,7 @@ function fillCountText(vm, template, shown, total) {
 		.replace('{total}', String(total))
 		.replace(/\{term\}/g, vm.sourceTerm)
 		.replace(/\{view\}/g, vm.appliedViewConditionsText)
+		.replace(/\{sort\}/g, vm.sortText || '')
 		.replace(/\{(\w+)\|[^}]*\}|\{(\w+)\}/g, (token, a, b) => vm.countValueToken(token, a || b))
 }
 
@@ -4562,6 +4564,7 @@ export default {
 		 * map from schema slug (or id) to a list, for a host whose rules differ
 		 * per schema. Merged with the schema's `required`; the server stays the
 		 * enforcement. Maps to manifest `config.requiredFields`.
+		 *
 		 * @type {string[]|Object<string, string[]>}
 		 */
 		requiredFields: {
@@ -6471,6 +6474,26 @@ export default {
 		},
 
 		/**
+		 * The filters of the selected quick-filter chips, merged and unresolved.
+		 *
+		 * @return {object} The filter map.
+		 */
+		activeQuickFilterFilters() {
+			const tabs = this.tabStripEntries || []
+			const indices = this.quickFilterMultiple
+				? (this.selectedQuickFilterIndices || [])
+				: [this.activeQuickFilterIndex]
+			const filters = {}
+			for (const index of indices) {
+				const tab = typeof index === 'number' ? tabs[index] : null
+				if (tab && tab.filter && typeof tab.filter === 'object' && !Array.isArray(tab.filter)) {
+					Object.assign(filters, tab.filter)
+				}
+			}
+			return filters
+		},
+
+		/**
 		 * What the selected lenses ask a sort source for: the `sourceParams` of
 		 * each selected quick filter, merged. A lens that changes WHICH rows an
 		 * endpoint answers ("Including work you cover") cannot say so through its
@@ -7431,6 +7454,34 @@ export default {
 				return this.sortKeys
 			}
 			return this.sortKey ? [{ key: this.sortKey, order: this.sortOrder || 'asc' }] : []
+		},
+
+		/**
+		 * The order the list has now, as the Sort picker names it, for `{sort}`
+		 * in the count line ("sorted by {sort}", dossiq#6610): the chosen
+		 * option, else the option or column whose first key leads the current
+		 * order, else ''. Lower case after the first word is the picker's own.
+		 *
+		 * @return {string}
+		 */
+		sortText() {
+			const options = this.sidebarSortOptions
+			if (this.sortSource && this.sortSource.value) {
+				const chosen = options.find((option) => option.value === this.sortSource.value)
+				if (chosen) {
+					return chosen.label
+				}
+			}
+			const lead = this.currentSortKeys[0]
+			if (!lead || !lead.key) {
+				return ''
+			}
+			const byKeys = options.find((option) => Array.isArray(option.keys) && option.keys[0] && option.keys[0].key === lead.key)
+			if (byKeys) {
+				return byKeys.label
+			}
+			const column = (this.tableColumns || []).find((c) => c && c.key === lead.key)
+			return column ? this.cnTranslate(column.label || column.key) : ''
 		},
 
 		/**
@@ -13605,10 +13656,18 @@ export default {
 		 */
 		onSidebarSortChange(keys, value) {
 			this.viewChanged = true
-			if (value !== undefined && this.selectSortOption(value)) {
-				return
+			// The keys carry the chosen direction; only an endpoint option is
+			// chosen by value, since choosing a plain option by value applied
+			// its declared order and dropped Descending (#2203).
+			const hasKeys = Array.isArray(keys) && keys.length > 0
+			if (value !== undefined) {
+				const option = (this.sortSelectOptions || []).find((o) => o && o.value !== undefined && String(o.value) === String(value))
+				const bySource = option && this.sourceSortOptions.includes(option) && this.isSelfFetchMode
+				if ((bySource || !hasKeys) && this.selectSortOption(value)) {
+					return
+				}
 			}
-			if (!Array.isArray(keys) || keys.length === 0) {
+			if (!hasKeys) {
 				return
 			}
 			this.onSortEvent({ key: keys[0].key, order: keys[0].order, keys })
@@ -16480,6 +16539,11 @@ export default {
 			const state = this.isSelfFetchMode
 				? this.currentViewState()
 				: extractViewStateFromRouteQuery((this.$route && this.$route.query) || {})
+			// The pressed quick-filter chip narrows the rows too, so the view
+			// keeps its filter (tokens as written); the person's own filters win
+			// on a shared key (#2205).
+			const filtersOnScreen = state.filters || {}
+			state.filters = { ...this.activeQuickFilterFilters, ...filtersOnScreen }
 			const payload = buildViewCreatePayload({
 				name,
 				description,
@@ -16505,6 +16569,13 @@ export default {
 					throw new Error(t('nextcloud-vue', 'The server did not return the saved view'))
 				}
 				this.savedViews = [...this.savedViews, view]
+				// The view just saved is the one on screen: mark it applied, so
+				// the switcher shows it and a later change reads as a change (#2196).
+				if (view.id || view.slug) {
+					this.appliedSavedViewId = String(view.id || view.slug)
+					this.appliedViewFiltersKey = this.viewFiltersKey(filtersOnScreen)
+					this.lensChosenByHand = true
+				}
 				this.showSaveViewDialog = false
 				this.viewChanged = false
 				this.sidebarActiveTab = 'filters-tab'

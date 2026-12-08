@@ -260,6 +260,8 @@ registerDashboardWidget('markdown', {
 	renderer: LazyCnMarkdownWidget2,
 	form: LazyCnMarkdownWidgetForm2,
 	defaultContent: { markdown: '' },
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { markdown: '## Notes\n\n- Agenda for Monday\n- Ask about the budget' },
 	displayName: 'Markdown',
 	translatable: ['markdown'],
 	icon: 'FormatTitle',
@@ -499,6 +501,26 @@ registerDashboardWidget('tabs', {
 	surfaces: ['detail-page'],
 })
 
+/**
+ * Sample items for the week strip's gallery miniature, on this week's days
+ * (Monday, Tuesday, Thursday), so the strip never draws an empty week.
+ *
+ * @param {Date} [now] Today.
+ * @return {Array<{title: string, meta: string, date: string}>} The items.
+ */
+export function weekStripSampleItems(now = new Date()) {
+	const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
+	const on = (offset) => {
+		const day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + offset)
+		return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+	}
+	return [
+		{ title: 'Team meeting', meta: '09:30', date: on(0) },
+		{ title: 'Site visit', meta: 'Harbour street', date: on(1) },
+		{ title: 'Report due', meta: 'Finance', date: on(3) },
+	]
+}
+
 // The current week as day columns, with the dated items under each day.
 // Registered inline for the same tree-shaking reason as `map` above.
 registerDashboardWidget('week-strip', {
@@ -514,6 +536,8 @@ registerDashboardWidget('week-strip', {
 		itemRoute: '',
 		emptyText: '',
 	},
+	// The gallery miniature (shared-widget-gallery REQ-SWG-014): static items, so no request.
+	sampleContent: { days: 5, items: weekStripSampleItems(), emptyText: '' },
 	displayName: 'Week strip',
 	icon: 'Calendar',
 })
@@ -529,6 +553,8 @@ registerDashboardWidget('stacked-bar', {
 		labels: {},
 		emptyText: '',
 	},
+	// What the picker's miniature draws with `preview` set: static segments, nothing read (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { segments: [{ key: 'new', label: 'New', value: 4 }, { key: 'open', label: 'In progress', value: 7 }, { key: 'done', label: 'Done', value: 12 }], order: [], labels: {}, emptyText: '' },
 	displayName: 'Stacked bar',
 	icon: 'ChartBar',
 })

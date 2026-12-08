@@ -53,6 +53,37 @@
 				v-show="!showTabs || activeTab === 'content'"
 				class="cn-widget-style-editor__section"
 				data-testid="cn-widget-settings-content">
+				<!-- Sectioned (board LpConfigureWidget): one scrolling form, Content then Appearance. -->
+				<h2
+					v-if="showSections"
+					class="cn-widget-style-editor__group-title"
+					data-testid="cn-widget-settings-heading-content">
+					{{ t('nextcloud-vue', 'Content') }}
+				</h2>
+				<!-- The host's notices about this widget (as on CnAddWidgetModal), above its form. -->
+				<div
+					v-if="notices.length > 0"
+					class="cn-widget-style-editor__notices"
+					data-testid="cn-widget-settings-notices">
+					<NcNoteCard
+						v-for="(notice, index) in notices"
+						:key="notice.id || index"
+						:type="noticeType(notice)"
+						data-testid="cn-widget-settings-notice">
+						<div class="cn-widget-style-editor__notice">
+							<span class="cn-widget-style-editor__notice-text">{{ notice.text }}</span>
+							<NcButton
+								v-if="notice.dismissible"
+								variant="tertiary"
+								:aria-label="t('nextcloud-vue', 'Dismiss')"
+								:title="t('nextcloud-vue', 'Dismiss')"
+								data-testid="cn-widget-settings-notice-dismiss"
+								@click="dismissNotice(notice, index)">
+								{{ t('nextcloud-vue', 'Dismiss') }}
+							</NcButton>
+						</div>
+					</NcNoteCard>
+				</div>
 				<component
 					:is="typeFormComponent"
 					ref="typeForm"
@@ -68,7 +99,13 @@
 				</ul>
 			</div>
 
-			<div v-show="!showTabs || activeTab === 'appearance'" data-testid="cn-widget-settings-appearance">
+			<div v-if="showAppearance" v-show="!showTabs || activeTab === 'appearance'" data-testid="cn-widget-settings-appearance">
+				<h2
+					v-if="showSections"
+					class="cn-widget-style-editor__group-title"
+					data-testid="cn-widget-settings-heading-appearance">
+					{{ t('nextcloud-vue', 'Appearance') }}
+				</h2>
 				<!-- Title section: toggle + override text. Rendered for every widget
 			     type — card widgets (stat / gauge / delta) default the toggle off,
 			     since the tile's own label is its headline, but a title is still
@@ -250,6 +287,28 @@
 						@input="draft.customIcon = $event || ''" />
 				</div>
 			</div>
+
+			<!-- Preview (board LpConfigureWidget's Voorbeeld): the widget as it will
+			     look, for a type whose registry entry sets `preview` (its renderer
+			     draws under `preview` and sends no request). Settings window only. -->
+			<div
+				v-if="showPreview"
+				class="cn-widget-style-editor__section cn-widget-style-editor__preview"
+				data-testid="cn-widget-settings-preview">
+				<h2 class="cn-widget-style-editor__group-title">
+					{{ t('nextcloud-vue', 'Preview') }}
+				</h2>
+				<div class="cn-widget-style-editor__preview-frame" :style="previewStyle">
+					<p v-if="showAppearance && draft.showTitle" class="cn-widget-style-editor__preview-title">
+						{{ previewTitle }}
+					</p>
+					<component
+						:is="previewRenderer"
+						:key="widget.type"
+						:content="previewContent"
+						preview />
+				</div>
+			</div>
 		</div>
 
 		<!-- Actions: optional delete, reset to defaults, save. -->
@@ -279,14 +338,21 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcSelect, NcTextField } from '@nextcloud/vue'
-import { computed, provide, ref } from 'vue'
+import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { computed, inject, isRef, provide, ref } from 'vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
 import CnLanguageSwitch from '../components/CnLanguageSwitch/CnLanguageSwitch.vue'
 import CnTranslatableTextField from '../components/CnTranslatableTextField/CnTranslatableTextField.vue'
 import { getWidgetTypeEntry } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
-import { baseLanguage, WIDGET_TEXT_LANGUAGE, widgetLanguageName } from '../utils/widgetText.js'
+import {
+	baseLanguage,
+	getTranslatableContentPaths,
+	resolveWidgetContent,
+	resolveWidgetText,
+	WIDGET_TEXT_LANGUAGE,
+	widgetLanguageName,
+} from '../utils/widgetText.js'
 
 // Hardcoded @mdi/js icon path strings (matching CnNoteCard's precedent) to
 // avoid pulling @mdi/js into this library's dependency tree and bundle.
@@ -353,6 +419,7 @@ export default {
 		NcSelect,
 		NcColorPicker,
 		NcCheckboxRadioSwitch,
+		NcNoteCard,
 		CnIconBrowser,
 	},
 
@@ -376,6 +443,18 @@ export default {
 
 		/** Split the window into a Content tab (the type's own form) and an Appearance tab. Only when the type has a form. */
 		tabbed: {
+			type: Boolean,
+			default: false,
+		},
+
+		/** Offer the chrome (title, background, border, padding, header, icon). Off for a host that stores only the type's content; a type registered `noChrome` never offers it; ignored for a type without a form. */
+		appearance: {
+			type: Boolean,
+			default: true,
+		},
+
+		/** One scrolling form with a Content and an Appearance heading (board LpConfigureWidget). Only when the type has a form; `tabbed` wins. */
+		sectioned: {
 			type: Boolean,
 			default: false,
 		},
@@ -412,6 +491,19 @@ export default {
 		},
 
 		/**
+		 * The object context `{ register, schema }` of the page the widget is on, as on
+		 * `CnAddWidgetModal`. Provided to the type form as `cnObjectContext`, so a data form loads
+		 * that schema even though the window teleports out of the page. Null keeps the context the
+		 * window sits in.
+		 *
+		 * @type {{register: string, schema: string}|null}
+		 */
+		dataContext: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Upload transport for a custom icon (the icon browser's Upload), as on `CnAddWidgetModal`.
 		 *
 		 * @type {((dataUrl: string) => Promise<{url: string}>)|null}
@@ -419,6 +511,19 @@ export default {
 		uploadFn: {
 			type: Function,
 			default: null,
+		},
+
+		/**
+		 * Non-fatal notices about the widget, shown above its form on the Content tab, as on
+		 * `CnAddWidgetModal`: each `{ text, type?, id?, dismissible? }`, `type` one of `warning`
+		 * (default), `info`, `error`, `success`. Dismiss emits `dismiss-notice` with the notice's
+		 * `id` (its index without one); the host drops it.
+		 *
+		 * @type {Array<{text: string, type?: string, id?: string, dismissible?: boolean}>}
+		 */
+		notices: {
+			type: Array,
+			default: () => [],
 		},
 
 		/** The window title; defaults to "Customize widget". */
@@ -467,6 +572,11 @@ export default {
 		'save',
 		/** Fired when the Delete button is clicked. Payload is the `widget`. */
 		'delete',
+		/**
+		 * @event dismiss-notice A notice's Dismiss was pressed. Payload is its `id`, or its index without one.
+		 * @type {string|number}
+		 */
+		'dismiss-notice',
 	],
 
 	setup(props) {
@@ -489,6 +599,12 @@ export default {
 			return { primary, available, active }
 		})
 		provide(WIDGET_TEXT_LANGUAGE, languageState)
+		// The page's object context for the type form; without dataContext the
+		// one the window sits in passes through unchanged.
+		const ambientContext = inject('cnObjectContext', null)
+		provide('cnObjectContext', computed(() => props.dataContext
+			|| (isRef(ambientContext) ? ambientContext.value : ambientContext)
+			|| null))
 		return { activeLanguage, languageState }
 	},
 
@@ -575,7 +691,50 @@ export default {
 		 * @return {Array<{id: string, label: string}>} the options.
 		 */
 		showTabs() {
-			return this.tabbed && this.hasTypeForm
+			return this.tabbed && this.hasTypeForm && this.showAppearance
+		},
+
+		showAppearance() {
+			return (this.appearance && !this.typeNoChrome) || !this.hasTypeForm
+		},
+
+		/** The type's renderer when its registry entry sets `preview`, else null. */
+		previewRenderer() {
+			const entry = this.widget && this.widget.type ? getWidgetTypeEntry(this.widget.type) : null
+			return entry && entry.preview === true && entry.renderer ? entry.renderer : null
+		},
+
+		/** Draw the Preview: the settings window's layouts only, a type with a form and a preview renderer. */
+		showPreview() {
+			return (this.sectioned || this.tabbed) && this.hasTypeForm && this.previewRenderer !== null
+		},
+
+		/** The draft content, its texts in the active language. */
+		previewContent() {
+			const content = this.draftContent || {}
+			const state = this.languageState
+			return resolveWidgetContent(content, getTranslatableContentPaths(this.widget.type), state?.active || '', state?.primary || '')
+		},
+
+		/** The preview's title in the active language. */
+		previewTitle() {
+			const state = this.languageState
+			return resolveWidgetText(this.draft.customTitle, state?.active || '', state?.primary || '') || this.titlePlaceholder
+		},
+
+		/** The preview frame's background, when one is chosen. */
+		previewStyle() {
+			return this.showAppearance && this.draft.backgroundColor ? { backgroundColor: this.draft.backgroundColor } : null
+		},
+
+		/** Whether the widget's type is registered `noChrome` (as on CnAddWidgetModal): no Appearance then. */
+		typeNoChrome() {
+			const entry = this.widget && this.widget.type ? getWidgetTypeEntry(this.widget.type) : null
+			return !!(entry && entry.noChrome)
+		},
+
+		showSections() {
+			return this.sectioned && !this.tabbed && this.hasTypeForm && this.showAppearance
 		},
 
 		tabs() {
@@ -726,6 +885,24 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The note card type of a notice: its own when known, else `warning`.
+		 *
+		 * @param {{type?: string}} notice The notice.
+		 * @return {string}
+		 */
+		noticeType(notice) {
+			return ['warning', 'info', 'error', 'success'].includes(notice && notice.type) ? notice.type : 'warning'
+		},
+
+		/**
+		 * @param {{id?: string}} notice The notice.
+		 * @param {number} index Its position.
+		 */
+		dismissNotice(notice, index) {
+			this.$emit('dismiss-notice', notice.id ?? index)
+		},
+
 		t,
 
 		/**
@@ -801,6 +978,36 @@ export default {
 		 * @return {void}
 		 */
 		onSave() {
+			// Validate the type's form first, so a blocked Save leaves the widget untouched.
+			if (this.hasTypeForm) {
+				const form = this.$refs.typeForm
+				const errors = (form && typeof form.validate === 'function') ? form.validate() : []
+				if (errors.length > 0) {
+					this.contentErrors = errors
+					this.activeTab = 'content'
+					this.$nextTick(() => this.$refs.typeForm?.$el?.scrollIntoView?.({ block: 'nearest' }))
+					return
+				}
+				this.contentErrors = []
+			}
+
+			if (this.showAppearance) {
+				this.commitChrome()
+			}
+
+			if (this.hasTypeForm && this.draftContent !== null) {
+				this.widget.content = this.draftContent
+			}
+
+			this.$emit('save', this.widget)
+		},
+
+		/**
+		 * Write the chrome draft (styleConfig, title, icon) onto the widget.
+		 *
+		 * @return {void}
+		 */
+		commitChrome() {
 			if (!this.widget.styleConfig || typeof this.widget.styleConfig !== 'object') {
 				this.widget.styleConfig = {}
 			}
@@ -824,24 +1031,6 @@ export default {
 			this.widget.showTitle = this.draft.showTitle
 			this.widget.customTitle = this.draft.customTitle || null
 			this.widget.customIcon = this.draft.customIcon || null
-
-			// For typed widgets, also commit the content config edited via the
-			// registered sub-form (validated first; a non-empty result blocks save).
-			if (this.hasTypeForm) {
-				const form = this.$refs.typeForm
-				const errors = (form && typeof form.validate === 'function') ? form.validate() : []
-				if (errors.length > 0) {
-					this.contentErrors = errors
-					this.activeTab = 'content'
-					return
-				}
-				this.contentErrors = []
-				if (this.draftContent !== null) {
-					this.widget.content = this.draftContent
-				}
-			}
-
-			this.$emit('save', this.widget)
 		},
 
 		/**
@@ -912,6 +1101,25 @@ export default {
 	border-bottom: none;
 }
 
+.cn-widget-style-editor__group-title {
+	font-size: 16px;
+	font-weight: 600;
+	margin: 0 0 12px;
+	color: var(--color-main-text);
+}
+
+.cn-widget-style-editor__preview-frame {
+	padding: 12px 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	background: var(--color-main-background);
+}
+
+.cn-widget-style-editor__preview-title {
+	margin: 0 0 8px;
+	font-weight: 700;
+}
+
 .cn-widget-style-editor__section-title {
 	font-size: 14px;
 	font-weight: 600;
@@ -966,5 +1174,24 @@ export default {
 
 .cn-widget-style-editor__icon-label {
 	flex: 1;
+}
+
+.cn-widget-style-editor__notices {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-block-end: 12px;
+}
+
+.cn-widget-style-editor__notice {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.cn-widget-style-editor__notice-text {
+	flex: 1 1 auto;
+	min-width: 0;
 }
 </style>

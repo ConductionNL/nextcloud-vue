@@ -421,7 +421,7 @@
 					class="cn-cell-renderer__swatch-dot"
 					:style="{ backgroundColor: swatchColor }"
 					aria-hidden="true" />
-				<span v-if="hasValue" :title="rawTitle">{{ labelledValue }}</span>
+				<span v-if="hasValue" class="cn-cell-renderer__swatch-text" :title="rawTitle || labelledValue">{{ labelledValue }}</span>
 				<span v-else class="cn-cell-renderer__dash">—</span>
 			</span>
 		</template>
@@ -517,6 +517,7 @@ import { indicatorApplies } from '../../utils/rowIndicators.js'
 import { safeHref } from '../../utils/safeHref.js'
 import { formatValue, isGroupProp } from '../../utils/schema.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
+import { userLocale } from '../../utils/userLocale.js'
 import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { isWithheld, withheldReason } from '../../utils/withheldValue.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
@@ -2201,12 +2202,12 @@ export default {
 				body = formatMoney(num, { currency: fmt.currency, currencyField: fmt.currencyField, decimals }, this.row)
 			} else if (fmt.style === 'percent') {
 				// Values are stored as the literal percent (83.3), not a 0–1 ratio.
-				body = new Intl.NumberFormat(undefined, {
+				body = new Intl.NumberFormat(userLocale(), {
 					minimumFractionDigits: decimals,
 					maximumFractionDigits: decimals,
 				}).format(num) + '%'
 			} else {
-				body = new Intl.NumberFormat(undefined, {
+				body = new Intl.NumberFormat(userLocale(), {
 					minimumFractionDigits: decimals,
 					maximumFractionDigits: decimals,
 				}).format(num)
@@ -2648,6 +2649,15 @@ export default {
 	align-items: center;
 	gap: 8px;
 	vertical-align: top;
+	max-width: 100%;
+}
+
+/* A narrow column cuts the text with an ellipsis, not mid-letter (#2149). */
+.cn-cell-renderer__swatch-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .cn-cell-renderer__swatch-dot {

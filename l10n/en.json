@@ -1,5 +1,7 @@
 {
   "translations": {
+    "Add widget here": "Add widget here",
+    "Nothing in this container yet.": "Nothing in this container yet.",
     "This feature needs another app": "This feature needs another app",
     "\"{page}\" needs the following app to be installed and enabled.": "\"{page}\" needs the following app to be installed and enabled.",
     "This page needs the following app to be installed and enabled.": "This page needs the following app to be installed and enabled.",
@@ -783,6 +785,7 @@
     "Refreshing...": "Refreshing...",
     "Documentation": "Documentation",
     "Register": "Register",
+    "Save interaction": "Save interaction",
     "Register (required when schema is selected)": "Register (required when schema is selected)",
     "Register configuration": "Register configuration",
     "Regex": "Regex",
@@ -1070,6 +1073,9 @@
     "Assigned to {name}": "Assigned to {name}",
     "Priority: {priority}": "Priority: {priority}",
     "Projects": "Projects",
+    "KvK company register": "KvK company register",
+    "KvK": "KvK",
+    "OpenCorporates": "OpenCorporates",
     "Search albums": "Search albums",
     "No albums available": "No albums available",
     "Create an album in NC Photos first, or use the create dialog.": "Create an album in NC Photos first, or use the create dialog.",
@@ -3211,7 +3217,9 @@
     "This step is complete once the payment is authorized.": "This step is complete once the payment is authorized.",
     "Continue without paying now": "Continue without paying now",
     "This payment cannot be taken here: no app for {provider} is available.": "This payment cannot be taken here: no app for {provider} is available.",
-    "This payment waits until the application it is for has been saved.": "This payment waits until the application it is for has been saved."
+    "This payment waits until the application it is for has been saved.": "This payment waits until the application it is for has been saved.",
+    "You are editing {name}": "You are editing {name}",
+    "No changes": "No changes"
   },
   "plurals": {
     "{count} page found": [

@@ -146,6 +146,20 @@ export function isCardWidgetDef(def) {
 }
 
 /**
+ * Whether a definition reads an endpoint (`endpointSource`). Only the type as
+ * written reads one: on a detail page an `object-table` with an `endpointSource`
+ * resolved through its alias to `table` and loaded nothing (#1281).
+ *
+ * @param {object} def The widget definition.
+ * @return {boolean} true when the definition carries its own source.
+ */
+function readsAnEndpoint(def) {
+	const bags = [def, def.content, def.props]
+	return bags.some((bag) => Boolean(bag) && typeof bag === 'object'
+		&& Boolean(bag.endpointSource) && typeof bag.endpointSource === 'object')
+}
+
+/**
  * Resolve the registered RENDERER for a content-driven catalog widget type.
  *
  * Integration widgets resolve separately, and `data` needs object context the
@@ -181,7 +195,8 @@ export function resolveRegistryRenderer(def, cnRegistry = {}, options = {}) {
 	if (consumer) {
 		return consumer.component ?? consumer
 	}
-	const entry = (options.typeAsWritten === true && getWidgetTypeEntry(def.type)) || getWidgetTypeEntry(canonicalWidgetType(def.type))
+	const asWritten = options.typeAsWritten === true || readsAnEndpoint(def)
+	const entry = (asWritten && getWidgetTypeEntry(def.type)) || getWidgetTypeEntry(canonicalWidgetType(def.type))
 	if (entry && entry.renderer) {
 		return entry.renderer
 	}

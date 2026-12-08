@@ -790,7 +790,10 @@ export default {
 			if (this.currentSortValue) {
 				const chosen = this.sortOptions.find((o) => o.value === this.currentSortValue)
 				if (chosen) {
-					return { option: chosen, direction: 'asc' }
+					const chosenKeys = Array.isArray(chosen.keys) ? chosen.keys : []
+					const reversed = chosen.fixed !== true && chosenKeys.length > 0
+						&& sameSortKeys(reverseSortKeys(chosenKeys), Array.isArray(this.currentSort) ? this.currentSort : [])
+					return { option: chosen, direction: reversed ? 'desc' : 'asc' }
 				}
 			}
 			const current = Array.isArray(this.currentSort) ? this.currentSort : []

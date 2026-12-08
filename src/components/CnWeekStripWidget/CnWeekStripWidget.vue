@@ -83,6 +83,7 @@ import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { objectDisplayName, objectFieldValue } from '../../utils/objectName.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { safeHref } from '../../utils/safeHref.js'
+import { userLocale } from '../../utils/userLocale.js'
 import { compareVisibleWhen } from '../../utils/visibleWhen.js'
 
 const DEFAULT_LIMIT = 100
@@ -397,7 +398,7 @@ export default {
 			try {
 				return new Intl.DateTimeFormat(locale || undefined, { weekday: 'short', day: 'numeric' })
 			} catch {
-				return new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' })
+				return new Intl.DateTimeFormat(userLocale(), { weekday: 'short', day: 'numeric' })
 			}
 		},
 

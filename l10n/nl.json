@@ -1,5 +1,7 @@
 {
   "translations": {
+    "Add widget here": "Widget hier toevoegen",
+    "Nothing in this container yet.": "Er staat nog niets in deze container.",
     "This feature needs another app": "Voor deze functie is een andere app nodig",
     "\"{page}\" needs the following app to be installed and enabled.": "\"{page}\" heeft de volgende app nodig, geïnstalleerd en geactiveerd.",
     "This page needs the following app to be installed and enabled.": "Deze pagina heeft de volgende app nodig, geïnstalleerd en geactiveerd.",
@@ -812,6 +814,7 @@
     "Refreshing...": "Verversen...",
     "Documentation": "Documentatie",
     "Register": "Register",
+    "Save interaction": "Interactie opslaan",
     "Register (required when schema is selected)": "Register (verplicht als schema is geselecteerd)",
     "Register configuration": "Registerconfiguratie",
     "Regex": "Regex",
@@ -1101,6 +1104,9 @@
     "Assigned to {name}": "Toegewezen aan {name}",
     "Priority: {priority}": "Prioriteit: {priority}",
     "Projects": "Projecten",
+    "KvK company register": "KvK-handelsregister",
+    "KvK": "KvK",
+    "OpenCorporates": "OpenCorporates",
     "Search albums": "Albums zoeken",
     "No albums available": "Geen albums beschikbaar",
     "Create an album in NC Photos first, or use the create dialog.": "Maak eerst een album aan in NC Foto's, of gebruik het aanmaakvenster.",
@@ -4089,7 +4095,15 @@
     "widgets below move down": "widgets eronder schuiven omlaag",
     "nothing shifts": "niets schuift",
     "Not on a public page": "Niet op een openbare pagina",
-    "Not available here": "Hier niet beschikbaar"
+    "Not available here": "Hier niet beschikbaar",
+    "You are editing {name}": "Je bewerkt {name}",
+    "No changes": "Geen wijzigingen",
+    "Bold (Ctrl+B)": "Vet (Ctrl+B)",
+    "Italic (Ctrl+I)": "Cursief (Ctrl+I)",
+    "Heading 1": "Kop 1",
+    "Heading 2": "Kop 2",
+    "Inline code": "Code in de tekst",
+    "Quote": "Citaat"
   },
   "plurals": {
     "{count} page found": [
@@ -4507,6 +4521,10 @@
     "Keep the selected widget as a block colleagues insert on other pages.": [
       "Bewaar de gekozen widget als blok dat collega's op andere pagina's invoegen.",
       "Bewaar de {count} gekozen widgets als blok dat collega's op andere pagina's invoegen."
+    ],
+    "Draft · {count} change": [
+      "Concept · {count} wijziging",
+      "Concept · {count} wijzigingen"
     ]
   }
 }

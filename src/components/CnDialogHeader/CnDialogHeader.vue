@@ -29,7 +29,8 @@
 				{{ subtitle }}
 			</p>
 		</div>
-		<NcButton class="cn-dialog-header__close"
+		<NcButton v-if="!hideClose"
+			class="cn-dialog-header__close"
 			variant="tertiary"
 			:aria-label="closeLabel"
 			:disabled="noClose"
@@ -78,6 +79,8 @@ export default {
 		subtitle: { type: String, default: '' },
 		/** Disable the close button (a loading dialog). */
 		noClose: { type: Boolean, default: false },
+		/** Draw no close button at all: a dialog that cannot be closed (#2636). */
+		hideClose: { type: Boolean, default: false },
 		/** Accessible name of the close button. */
 		closeLabel: { type: String, default: () => t('nextcloud-vue', 'Close') },
 	},

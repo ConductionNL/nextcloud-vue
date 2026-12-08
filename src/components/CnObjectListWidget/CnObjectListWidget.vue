@@ -36,7 +36,7 @@
 		     deliberate, and stays `compact` inside a fit-measured cell so it
 		     cannot outgrow a short tile (ADR-062). -->
 		<CnWidgetEmptyState
-			v-else-if="!loading && rows.length === 0 && readOnlyRows.length === 0"
+			v-else-if="!loading && rows.length === 0 && readOnlyRows.length === 0 && !hasHeaderFilters"
 			:name="resolvedEmptyText"
 			:compact="fitRows !== null && fitRows < 3"
 			class="cn-object-list-widget__empty">
@@ -160,6 +160,7 @@
 						:fixedLayout="fixedLayoutActive"
 						:hideHeader="content.hideHeader === true"
 						:filterable="content.filterable === true"
+						:filterSchema="content.filterable === true ? createSchema : null"
 						:activeFilters="headerFilters"
 						@rowClick="onRowClick"
 						@rowAuxClick="onRowAuxClick"
@@ -222,6 +223,7 @@
 					:fixedLayout="fixedLayoutActive"
 					:hideHeader="content.hideHeader === true"
 					:filterable="content.filterable === true"
+					:filterSchema="content.filterable === true ? createSchema : null"
 					:activeFilters="headerFilters"
 					@rowClick="onRowClick"
 					@rowAuxClick="onRowAuxClick"
@@ -229,6 +231,17 @@
 					@sort="onSort"
 					@columnFilter="onHeaderFilter"
 					@rowMove="onRowMove">
+					<!-- A column filter that matches nothing keeps the header (and so
+					     the filter) on screen, with a way to clear it (#2143). -->
+					<template v-if="hasHeaderFilters" #empty>
+						<span class="cn-object-list-widget__filter-empty">{{ t('nextcloud-vue', 'No items match this filter') }}</span>
+						<button type="button"
+							class="cn-object-list-widget__facet-clear"
+							data-testid="object-list-clear-header-filters"
+							@click="clearHeaderFilters">
+							{{ t('nextcloud-vue', 'Clear filter') }}
+						</button>
+					</template>
 					<!-- Declarative per-row actions (`content.rowActions`).
 					     CnDataTable only paints the trailing actions column
 					     when this slot is supplied, so a widget without
@@ -447,6 +460,7 @@
 			:register="content.register || ''"
 			:initialData="editingRow ? null : createInitialData"
 			:lockedFields="createLockedFields"
+			:dialogTitle="formTitle"
 			:size="formSize"
 			:columns="formColumns"
 			:includeFields="formIncludeFields"
@@ -462,6 +476,8 @@ import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton } from '@nextcloud/vue'
+import ArrowDown from 'vue-material-design-icons/ArrowDown.vue'
+import ArrowUp from 'vue-material-design-icons/ArrowUp.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import CnDataTable from '../CnDataTable/CnDataTable.vue'
 import CnFkResolveCell from '../CnFkResolveCell/CnFkResolveCell.vue'
@@ -498,6 +514,7 @@ import { ruleHolds } from '../../utils/rowClassRules.js'
 import { countColumnsOf, fillRowTokens as fillCountTokens } from '../../utils/rowCountColumns.js'
 import { actionForRow, fillRowTokens, hasRowTokens, resolveRowFilter, rowTokenField } from '../../utils/rowTokens.js'
 import { changedKeys } from '../../utils/saveEdited.js'
+import { normalizeRef } from '../../utils/schema.js'
 import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
 import { HOST_WIDGET_ID, WIDGET_SELECTION } from '../../utils/widgetSelection.js'
@@ -770,6 +787,13 @@ export default {
 			 */
 			createSchema: null,
 			/**
+			 * The properties of each `extend`-inlined reference a dotted column
+			 * reads, by the reference's key (`{ informatieobject: { status: … } }`),
+			 * so `informatieobject.status` takes that property's enum labels,
+			 * format and title (#1132).
+			 */
+			extendProps: {},
+			/**
 			 * Depth of nested dragenter/dragleave pairs over the widget.
 			 * A single counter, because `dragleave` fires when the pointer
 			 * crosses into a CHILD element: tracking a boolean instead makes
@@ -1009,12 +1033,10 @@ export default {
 		 *
 		 * `enumLabels` travels alongside `enum` for the same reason `enum`
 		 * itself is here: a list column often addresses a DOTTED path into an
-		 * `extend`-inlined reference (e.g. `informatieobject.direction`), and
-		 * this widget never fetches that reference's own schema to feed
-		 * CnDataTable's live `:schema` prop — only `openCreate()`'s create-form
-		 * schema is ever fetched. A column that needs its raw enum code
-		 * (`"incoming"`) to render as a human label (`"Incoming"`) has to carry
-		 * that mapping itself, the same way it already carries `enum`. This is
+		 * `extend`-inlined reference (e.g. `informatieobject.direction`). The
+		 * widget reads that reference's schema when the key's head is in
+		 * `extend` (#1132, `loadExtendSchemas`); a column can still carry the
+		 * mapping itself, which wins, the same way it already carries `enum`. This is
 		 * the same generic mechanism CnCellRenderer already applies to a real
 		 * schema property's `x-enum-labels`, completed here for the
 		 * manifest-column path rather than special-cased per column.
@@ -1069,9 +1091,23 @@ export default {
 			// and "Date received" — the same data, labelled twice, differently.
 			// The schema already holds the answer, so ask it, and keep the key
 			// only when it has nothing to say.
-			const props = (this.createSchema && this.createSchema.properties) || {}
+			const ownProps = (this.createSchema && this.createSchema.properties) || {}
+			const extendProps = this.extendProps
+			// A dotted key into an `extend`-inlined reference reads the
+			// reference's own schema (#1132); every other key the list's.
+			const propOf = (key) => {
+				if (typeof key !== 'string') {
+					return undefined
+				}
+				if (key in ownProps) {
+					return ownProps[key]
+				}
+				const dot = key.indexOf('.')
+				const nested = dot > 0 ? extendProps[key.slice(0, dot)] : null
+				return nested ? nested[key.slice(dot + 1)] : undefined
+			}
 			const headingFor = (key) => {
-				const prop = props[key]
+				const prop = propOf(key)
 				const title = prop && typeof prop.title === 'string' ? prop.title.trim() : ''
 				return title !== '' ? title : key
 			}
@@ -1079,7 +1115,7 @@ export default {
 			// schema property's `format` and enum (with its labels) itself,
 			// unless it says its own or draws a widget or formatter.
 			const withSchemaPresentation = (out) => {
-				const prop = props[out.key]
+				const prop = propOf(out.key)
 				// A formatter draws the cell itself, but one that prints an enum's
 				// label reads it from the cell's property: hand it the schema's.
 				// A free string with labels and no enum (pipelinq ticket.channel:
@@ -1140,6 +1176,11 @@ export default {
 					out.sortable = sortableConfig === true
 						|| (Array.isArray(sortableConfig) && sortableConfig.includes(out.key))
 				}
+				// A reorderable list is always fetched in its order field, so a
+				// header sort would do nothing (#2141).
+				if (this.reorderField !== '') {
+					out.sortable = false
+				}
 				if (out.widget === 'badge' && this.refLooks[out.key]) {
 					out.widgetProps = { ...(out.widgetProps || {}), looks: this.refLooks[out.key] }
 				}
@@ -1199,8 +1240,8 @@ export default {
 			// The keyboard half of the drag: one place up or down.
 			return [
 				...mapped,
-				{ label: t('nextcloud-vue', 'Move up'), icon: 'ArrowUp', handler: (row) => this.moveRowBy(row, -1) },
-				{ label: t('nextcloud-vue', 'Move down'), icon: 'ArrowDown', handler: (row) => this.moveRowBy(row, 1) },
+				{ label: t('nextcloud-vue', 'Move up'), icon: ArrowUp, handler: (row) => this.moveRowBy(row, -1) },
+				{ label: t('nextcloud-vue', 'Move down'), icon: ArrowDown, handler: (row) => this.moveRowBy(row, 1) },
 			]
 		},
 
@@ -1441,6 +1482,15 @@ export default {
 				.map((key, index) => ({ key, index }))
 				.sort((a, b) => rank(a.key) - rank(b.key) || a.index - b.index)
 				.map(({ key }) => byKey.get(key))
+		},
+
+		/**
+		 * Whether a column-head filter (`content.filterable`) is active.
+		 *
+		 * @return {boolean}
+		 */
+		hasHeaderFilters() {
+			return Object.keys(this.headerFilters || {}).length > 0
 		},
 
 		/** Empty-state text (overridable via `content.emptyText`). */
@@ -1726,6 +1776,22 @@ export default {
 		formSize() {
 			const c = this.content || {}
 			return c.formSize || 'normal'
+		},
+
+		/**
+		 * The create/edit dialog's title (`content.formTitle`): a string for
+		 * both, or `{ create, edit }` per mode, as CnIndexPage takes it. The
+		 * dialog translates it; '' keeps its own "Create/Edit <schema>".
+		 *
+		 * @return {string}
+		 */
+		formTitle() {
+			const value = (this.content || {}).formTitle
+			if (value && typeof value === 'object') {
+				const picked = this.editingRow ? value.edit : value.create
+				return typeof picked === 'string' ? picked : ''
+			}
+			return typeof value === 'string' ? value : ''
 		},
 
 		/** How many columns the create dialog flows its fields into (`content.formColumns`). */
@@ -2773,6 +2839,7 @@ export default {
 		 */
 		forgetCreateSchema() {
 			this.createSchema = null
+			this.extendProps = {}
 			this.schemaRequest = null
 			this.showCreate = false
 			this.editingRow = null
@@ -3007,12 +3074,14 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async loadHeadingsIfNeeded() {
+			this.loadExtendSchemas()
 			const cols = Array.isArray(this.content.columns) ? this.content.columns : []
 			const needsSchema = cols.some((c) => (typeof c === 'string')
 				|| !c.label
 				|| (typeof c.key === 'string' && !c.key.includes('.') && !c.key.startsWith('@')
 					&& c.enum === undefined && (c.formatter !== undefined || (c.format === undefined && c.widget === undefined))))
-			if (needsSchema === false) {
+			// Column-head filters read the property's type and enum (#2142).
+			if (needsSchema === false && this.content.filterable !== true) {
 				return
 			}
 
@@ -3021,6 +3090,62 @@ export default {
 			} catch {
 				// Headings only. Swallowed on purpose; see the docblock.
 			}
+		},
+
+		/**
+		 * Read the schema of each `extend`-inlined reference a dotted column
+		 * reads (`informatieobject.status` with `extend: ['informatieobject']`),
+		 * so its enum labels, format and title reach the column (#1132). The
+		 * reference's schema comes from the list schema's `$ref` (or
+		 * `items.$ref`) on that key. Silent on failure, as the headings are.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadExtendSchemas() {
+			const c = this.content || {}
+			const extend = Array.isArray(c.extend) ? c.extend.filter((e) => typeof e === 'string' && e !== '') : []
+			const cols = Array.isArray(c.columns) ? c.columns : []
+			const heads = new Set()
+			for (const col of cols) {
+				const key = typeof col === 'string' ? col : (col && col.key)
+				if (typeof key !== 'string' || key.startsWith('@') || !key.includes('.')) {
+					continue
+				}
+				const head = key.slice(0, key.indexOf('.'))
+				if (extend.includes(head) && !(head in this.extendProps)) {
+					heads.add(head)
+				}
+			}
+			if (heads.size === 0) {
+				return
+			}
+			try {
+				await this.ensureSchema()
+			} catch {
+				return
+			}
+			const listKey = `${c.register || ''}/${c.schema}`
+			const own = (this.createSchema && this.createSchema.properties) || {}
+			await Promise.all([...heads].map(async (head) => {
+				const prop = own[head] || {}
+				const ref = normalizeRef(prop.$ref) !== null ? normalizeRef(prop.$ref) : normalizeRef(prop.items && prop.items.$ref)
+				if (ref === null) {
+					return
+				}
+				const read = (cfg) => this.fetchSchema(cfg).catch(() => null)
+				let schema = await read({ register: c.register, schema: String(ref) })
+				if (!schema && c.register) {
+					// The reference may live in another register.
+					schema = await read({ schema: String(ref) })
+				}
+				const now = this.content || {}
+				if (`${now.register || ''}/${now.schema}` !== listKey) {
+					return
+				}
+				if (schema && schema.properties && typeof schema.properties === 'object') {
+					this.extendProps = { ...this.extendProps, [head]: schema.properties }
+				}
+			}))
 		},
 
 		/**
@@ -3375,9 +3500,17 @@ export default {
 		 * @return {void}
 		 */
 		runRowAction(action, row) {
-			const pending = this.dispatch(actionForRow(action, row), [row], { row })
+			const pending = this.dispatch(actionForRow(action, row), [row], { row }, this.objectOpContext(action, row))
 			if (action && action.type === 'object-op' && action.op === 'delete') {
 				this.reportDelete(row, pending)
+			}
+			if (action && action.type === 'object-op' && pending && typeof pending.then === 'function') {
+				// The store only updates its own cache; the list reads its rows itself.
+				pending.then((outcome) => {
+					if (outcome !== false) {
+						this.fetchRows()
+					}
+				}, () => {})
 			}
 		},
 
@@ -3487,9 +3620,10 @@ export default {
 		 * @param {object} action The declared action.
 		 * @param {Array} extraArgs Arguments appended for a `handler` action.
 		 * @param {object} extraProps Props merged for an `open-modal` action.
+		 * @param {object} extraContext Dispatch context merged over the page's (an `object-op`'s store, source and row).
 		 * @return {unknown} Whatever the dispatcher returns (a promise for a write).
 		 */
-		dispatch(action, extraArgs = [], extraProps = {}) {
+		dispatch(action, extraArgs = [], extraProps = {}, extraContext = {}) {
 			if (!action || typeof action !== 'object') {
 				return undefined
 			}
@@ -3501,9 +3635,42 @@ export default {
 				wrapped = { ...action, props: { ...(action.props || {}), ...extraProps } }
 			}
 			if (typeof this.cnDispatchAction === 'function') {
-				return this.cnDispatchAction(wrapped)
+				return Object.keys(extraContext).length > 0
+					? this.cnDispatchAction(wrapped, extraContext)
+					: this.cnDispatchAction(wrapped)
 			}
-			return dispatchAction(wrapped, { router: this.$router || null })
+			return dispatchAction(wrapped, { router: this.$router || null, ...extraContext })
+		},
+
+		/**
+		 * Dispatch context an `object-op` row action needs: the shared object
+		 * store, the list's register/schema as the source, the row and the
+		 * page tokens. Without it a declared Delete did nothing (#2148).
+		 *
+		 * @param {object} action The declared row action.
+		 * @param {object|null} row The row the action was triggered on.
+		 * @return {object} Extra dispatch context, `{}` for other action types.
+		 */
+		objectOpContext(action, row) {
+			if (!action || action.type !== 'object-op') {
+				return {}
+			}
+			const c = this.content || {}
+			const self = (row && row['@self']) || {}
+			const register = action.register || c.register || self.register
+			const schema = action.schema || c.schema || self.schema
+			let objectStore
+			try {
+				objectStore = useObjectStore()
+			} catch {
+				objectStore = null
+			}
+			return {
+				objectStore,
+				source: register && schema ? { register, schema } : null,
+				row,
+				tokenCtx: this.tokenCtx,
+			}
 		},
 
 		/**
@@ -3683,6 +3850,15 @@ export default {
 		 */
 		onHeaderFilter(payload) {
 			this.headerFilters = nextHeaderFilters(this.headerFilters, payload)
+		},
+
+		/**
+		 * Drop every column-head filter; the list fetches again.
+		 *
+		 * @return {void}
+		 */
+		clearHeaderFilters() {
+			this.headerFilters = {}
 		},
 
 		/**
@@ -3968,6 +4144,10 @@ export default {
 	font: inherit;
 	font-size: 0.85em;
 	padding: 2px 4px;
+}
+
+.cn-object-list-widget__filter-empty {
+	margin-inline-end: 8px;
 }
 
 .cn-object-list-widget__facet-clear:hover,
