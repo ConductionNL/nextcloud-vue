@@ -1325,7 +1325,6 @@
     "Scope": "Scope",
     "Rows to show": "Rows to show",
     "Refresh every (seconds, 0 = off)": "Refresh every (seconds, 0 = off)",
-    "Open route on row click (optional, receives the task id)": "Open route on row click (optional, receives the task id)",
     "Text when the inbox is empty": "Text when the inbox is empty",
     "this reference": "this reference",
     "Install {appLabel} to pick a {typeLabel}.": "Install {appLabel} to pick a {typeLabel}.",
@@ -1411,7 +1410,6 @@
     "Title field": "Title field",
     "Extra fields under the title (comma separated)": "Extra fields under the title (comma separated)",
     "Days shown": "Days shown",
-    "Page an item opens (page id, optional)": "Page an item opens (page id, optional)",
     "Text for a day without items": "Text for a day without items",
     "A date field is required": "A date field is required",
     "Field to group by": "Field to group by",
@@ -3262,6 +3260,10 @@
     "Property name": "Property name",
     "Number icon": "Number icon",
     "Card icon": "Card icon",
+    "For example: new, in progress, done": "For example: new, in progress, done",
+    "Page an item opens (optional)": "Page an item opens (optional)",
+    "That page gets the task it was opened for.": "That page gets the task it was opened for.",
+    "Page a task opens (optional)": "Page a task opens (optional)",
     "Widget settings: {type}": "Widget settings: {type}"
   },
   "plurals": {
