@@ -117,6 +117,16 @@
 			<h3 class="cn-add-widget-modal__section-title">
 				{{ t('nextcloud-vue', 'Content') }}
 			</h3>
+			<!-- A lazily registered form is on its way: say so instead of an
+			     empty section (nextcloud-vue#2812). -->
+			<div
+				v-if="activeFormLoading"
+				class="cn-add-widget-modal__form-loading"
+				role="status"
+				data-testid="cn-add-widget-modal-form-loading">
+				<NcLoadingIcon :size="20" />
+				<span>{{ t('nextcloud-vue', 'Loading…') }}</span>
+			</div>
 			<component
 				:is="activeSubFormComponent"
 				ref="activeSubForm"
@@ -218,6 +228,16 @@
 		</section>
 
 		<template #actions>
+			<!-- Why Save is off, on screen rather than only in a tooltip
+			     (nextcloud-vue#3234). -->
+			<p
+				v-if="saveBlockedReason"
+				:id="saveReasonId"
+				class="cn-add-widget-modal__save-reason"
+				aria-live="polite"
+				data-testid="cn-add-widget-modal-save-reason">
+				{{ saveBlockedReason }}
+			</p>
 			<NcButton variant="tertiary" :disabled="submitting" @click="onCancelButton">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
@@ -225,6 +245,7 @@
 				variant="primary"
 				:disabled="!canSubmit || submitting"
 				:title="firstError || ''"
+				:aria-describedby="saveBlockedReason ? saveReasonId : undefined"
 				data-testid="add-widget-save"
 				@click="onSubmit">
 				<template v-if="!submitting" #icon>
@@ -238,7 +259,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { computed, provide, ref } from 'vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import Close from 'vue-material-design-icons/Close.vue'
@@ -255,6 +276,7 @@ import {
 	userWidgetPresets,
 } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
 import { useWidgetForm } from '../composables/useWidgetForm.js'
+import { resolveLazyComponent } from '../utils/lazyComponent.js'
 import {
 	baseLanguage,
 	countWidgetTexts,
@@ -286,6 +308,7 @@ export default {
 		NcButton,
 		CnTranslatableTextField,
 		NcCheckboxRadioSwitch,
+		NcLoadingIcon,
 		NcNoteCard,
 		Check,
 		Close,
@@ -541,6 +564,7 @@ export default {
 			// existing widget only enables Save once something actually changed.
 			initialSnapshot: '',
 			titleId: `cn-add-widget-modal-title-${++titleIdCounter}`,
+			saveReasonId: `cn-add-widget-modal-save-reason-${titleIdCounter}`,
 			typeSelectId: `cn-add-widget-modal-type-${++selectIdCounter}`,
 			// Widget chrome (title / background / icon) edited in the same modal
 			// as the per-type content and emitted back under `payload.chrome`.
@@ -685,6 +709,30 @@ export default {
 		activeSubFormComponent() {
 			const entry = getWidgetTypeEntry(this.state.type)
 			return entry?.form || null
+		},
+
+		/**
+		 * Whether the active type's form is a lazy component still loading.
+		 *
+		 * @return {boolean}
+		 */
+		activeFormLoading() {
+			const form = this.activeSubFormComponent
+			return Boolean(form && form.__cnLazy) && resolveLazyComponent(form) === null
+		},
+
+		/**
+		 * Why Save is disabled, shown next to it: the form's first error, once
+		 * the form is there. Empty while loading, when valid, or while
+		 * submitting.
+		 *
+		 * @return {string}
+		 */
+		saveBlockedReason() {
+			if (this.activeFormLoading || this.submitting || this.isValid) {
+				return ''
+			}
+			return this.firstError
 		},
 
 		/**
@@ -889,6 +937,21 @@ export default {
 	},
 
 	watch: {
+		/**
+		 * Once a lazy form has loaded and mounted, validate again so Save and
+		 * its reason follow the real form.
+		 *
+		 * @param {boolean} loading Whether the form is still loading.
+		 * @return {void}
+		 */
+		activeFormLoading(loading) {
+			if (!loading) {
+				this.$nextTick(() => {
+					this.validationTick++
+				})
+			}
+		},
+
 		/**
 		 * Re-initialise the form when the modal opens.
 		 *
@@ -1305,6 +1368,21 @@ export default {
 	   Appearance and the actions stay visible. */
 	flex: 1 1 auto;
 	min-height: 0;
+}
+
+.cn-add-widget-modal__form-loading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-add-widget-modal__save-reason {
+	flex: 1 1 auto;
+	margin: 0;
+	align-self: center;
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-add-widget-modal__empty {

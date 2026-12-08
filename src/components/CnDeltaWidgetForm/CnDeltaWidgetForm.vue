@@ -29,7 +29,14 @@
 				:options="metricOptions"
 				:inputLabel="t('nextcloud-vue', 'Aggregation')"
 				:clearable="false"
-				@update:modelValue="updateField('metric', $event)" />
+				@update:modelValue="updateField('metric', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 			<CnFieldPicker
 				v-if="metric !== 'count'"
 				:value="field"
@@ -59,13 +66,27 @@
 				:options="directionOptions"
 				:inputLabel="t('nextcloud-vue', 'Good direction')"
 				:clearable="false"
-				@update:modelValue="updateField('goodDirection', $event)" />
+				@update:modelValue="updateField('goodDirection', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 			<NcSelect
 				:modelValue="formatStyle"
 				:options="formatOptions"
 				:inputLabel="t('nextcloud-vue', 'Number format')"
 				:clearable="false"
-				@update:modelValue="updateField('formatStyle', $event)" />
+				@update:modelValue="updateField('formatStyle', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 		</div>
 
 		<div class="cn-delta-form__row2">
@@ -91,6 +112,7 @@ import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
 import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { fetchSchemaProperties } from '../../utils/fetchSchemaProperties.js'
+import { widgetOptionLabel } from '../../utils/widgetOptionLabels.js'
 import { filterToRows, rowsToFilter } from '../CnFilterRowsEditor/filterRows.js'
 
 const DEFAULT_CONTENT = Object.freeze({
@@ -206,6 +228,17 @@ export default {
 
 	methods: {
 		t,
+
+		/**
+		 * The words a dropdown shows for a stored option value (#3221).
+		 *
+		 * @param {string} id The stored value.
+		 * @return {string} The label.
+		 */
+		optionLabel(id) {
+			return widgetOptionLabel(id)
+		},
+
 		/** Resolve the schema's field names for the dropdowns. */
 		async loadFields() {
 			this.availableFields = await fetchSchemaProperties(this.source.register, this.source.schema)

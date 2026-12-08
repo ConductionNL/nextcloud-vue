@@ -22,4 +22,4 @@ Each link's label always stays reachable via a native `title` tooltip when it is
 
 | Name   | Payload | Description                                                                                 |
 | ------ | ------- | ------------------------------------------------------------------------------------------- |
-| `edit` | —       | Emitted when the empty-state placeholder is clicked so a host can open the widget settings. |
+| `edit` | —       | Emitted when the empty state's Add quicklinks is clicked (edit mode only) so a host can open the widget settings. |
