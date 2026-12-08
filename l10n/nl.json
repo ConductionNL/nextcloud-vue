@@ -4106,7 +4106,8 @@
     "Heading 1": "Kop 1",
     "Heading 2": "Kop 2",
     "Inline code": "Code in de tekst",
-    "Quote": "Citaat"
+    "Quote": "Citaat",
+    "Add to: {title}": "Toevoegen aan: {title}"
   },
   "plurals": {
     "{count} page found": [
