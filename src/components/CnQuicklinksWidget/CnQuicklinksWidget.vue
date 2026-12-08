@@ -154,8 +154,8 @@ export default {
 
 	emits: [
 		/**
-		 * Emitted when the empty-state placeholder is clicked so a host can
-		 * open the widget settings.
+		 * Emitted when the empty state's Add quicklinks is clicked (edit mode
+		 * only) so a host can open the widget settings.
 		 *
 		 * @event edit
 		 */
