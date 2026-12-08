@@ -4790,7 +4790,9 @@ export default {
 		 *   "list"]`; other views keep the page's own look. Default: every view.
 		 * - `pane` — `false` draws no pane: the scope still comes from the
 		 *   deep-link filter (`?caseType=<id>`) and still applies its look, as
-		 *   a list narrowed to one case type does without a folder column.
+		 *   a list narrowed to one case type does without a folder column;
+		 *   it then follows the list's own filter on `filterField` (one value
+		 *   scopes, none or several do not).
 		 *
 		 * A folder entry is also a SCOPE: it may carry `columns`, `defaultSort`
 		 * and `searchFields`, and while it is selected the list is shown that
@@ -10210,6 +10212,27 @@ export default {
 		},
 
 		/**
+		 * The scope a pane-less folder scope (`folderSidebar.pane: false`) reads
+		 * off the list's own filter on `filterField`: the one value it holds,
+		 * else null (no value, or several). Undefined while a pane is drawn,
+		 * because then the pane picks the scope.
+		 *
+		 * @return {(string|null|undefined)} The folder id, null, or undefined.
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-folder-scope-without-a-pane-follows-the-list-s-filter
+		 */
+		paneLessScopeId() {
+			if (!this.folderSidebar || this.showsFolderPane) {
+				return undefined
+			}
+			const key = this.folderFilterKey
+			const value = key ? (this.effectiveActiveFilters || {})[key] : undefined
+			const values = Array.isArray(value)
+				? value.filter((v) => v !== undefined && v !== null && v !== '')
+				: ((value === undefined || value === null || value === '') ? [] : [value])
+			return values.length === 1 ? String(values[0]) : null
+		},
+
+		/**
 		 * The filters the table's header filters show: every active filter but
 		 * the selected folder's own, which the Active chip already names, so
 		 * the table draws no summary chip for it.
@@ -11486,6 +11509,21 @@ export default {
 			},
 		},
 
+		// A pane-less scope follows the list's filter on its field: picking one
+		// case type in the filter panel scopes the list as the pane would.
+		paneLessScopeId(id) {
+			if (id === undefined) {
+				return
+			}
+			const current = (this.selectedFolderId === null || this.selectedFolderId === undefined) ? null : String(this.selectedFolderId)
+			if (current === id) {
+				return
+			}
+			this.selectedFolderId = id
+			this.applyScopeSort()
+			this.$emit('folder-change', id)
+		},
+
 		// Remember the whole folder set whenever no folder narrows the query.
 		folderSidebarLiveFacetValues: {
 			immediate: true,
@@ -12167,6 +12205,10 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md#requirement-the-selected-folder-heads-the-list-from-outside-its-card
 		 */
 		isFolderFilter(key) {
+			// Without a pane nothing else names the scope, so its filter keeps its chip.
+			if (!this.showsFolderPane) {
+				return false
+			}
 			const field = this.folderSidebar && this.folderSidebar.filterField
 			return typeof field === 'string' && field !== '' && key === field
 		},
