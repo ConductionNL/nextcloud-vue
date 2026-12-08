@@ -772,3 +772,13 @@ arrive. `SENTINEL_TOKEN_PATTERNS.filter` and the manifest schema's
   - `extractId` is not included in the utils barrel export.
   - `prefixUrl` is exported from `headers.js` but not re-exported from `utils/index.js`.
 - **Consumer usage:** OpenRegister and Pipelinq define local `formatValue` helpers in their views rather than importing the shared utility — migration to the shared function would reduce duplication.
+
+### Requirement: A derived back-reference is not a field
+
+`fieldsFromSchema` MUST leave out a property flagged `x-openregister-inverse: true` (a back-reference OpenRegister derives from another table's foreign key, `<table>_via_<column>`) unless `include` names it or `overrides[key].hidden` is `false`. `columnsFromSchema` MUST NOT drop it (openregister#2181).
+
+#### Scenario: an introspected register's detail page
+
+- **GIVEN** a schema with `name` and `competitor_partnerships_via_source_competitor_id` flagged `x-openregister-inverse`
+- **WHEN** the Data card or the form lists its fields
+- **THEN** it lists `name` and not the back-reference
