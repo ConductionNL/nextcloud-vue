@@ -53,8 +53,8 @@
 			<CnFieldPicker
 				:value="bucket.field"
 				:label="t('nextcloud-vue', 'Date field')"
-				:options="availableFields"
-				placeholder="expectedCloseDate"
+				:options="dateFields"
+				:placeholder="t('nextcloud-vue', 'Name of a date property')"
 				@update="updateBucket('field', $event)" />
 			<NcSelect
 				:modelValue="bucket.interval"
@@ -116,7 +116,7 @@ import { NcSelect, NcTextField } from '@nextcloud/vue'
 import CnFieldPicker from '../CnFieldPicker/CnFieldPicker.vue'
 import CnFilterRowsEditor from '../CnFilterRowsEditor/CnFilterRowsEditor.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
-import { fetchSchemaProperties } from '../../utils/fetchSchemaProperties.js'
+import { fetchSchemaPropertyDetails } from '../../utils/fetchSchemaProperties.js'
 import { filterToRows, rowsToFilter } from '../CnFilterRowsEditor/filterRows.js'
 
 const DEFAULT_CONTENT = Object.freeze({
@@ -216,6 +216,8 @@ export default {
 			group: { field: group.field ?? '', sort: group.sort ?? 'desc', limit: Number.isFinite(group.limit) ? group.limit : 8 },
 			filterRows: filterToRows(filter),
 			availableFields: [],
+			/** The schema's date and date-time properties (#3222); every property when the schema gives no formats. */
+			dateFields: [],
 		}
 	},
 
@@ -294,9 +296,21 @@ export default {
 	methods: {
 		t,
 
-		/** Resolve the schema's field names for the dropdowns. */
+		/**
+		 * Resolve the schema's properties for the dropdowns: all of them, and
+		 * for the Date field only those with a date or date-time format (#3222).
+		 * A schema that gives no formats (its properties sampled from an
+		 * object) offers every property there too.
+		 *
+		 * @return {Promise<void>}
+		 */
 		async loadFields() {
-			this.availableFields = await fetchSchemaProperties(this.source.register, this.source.schema)
+			const details = await fetchSchemaPropertyDetails(this.source.register, this.source.schema)
+			this.availableFields = details.map((p) => p.key)
+			const typed = details.some((p) => p.format !== null || p.type !== null)
+			this.dateFields = typed
+				? details.filter((p) => p.format === 'date' || p.format === 'date-time').map((p) => p.key)
+				: this.availableFields
 		},
 
 		/**
