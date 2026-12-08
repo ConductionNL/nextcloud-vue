@@ -361,4 +361,6 @@ Exported alongside the component:
 
 ## Facets as a toolbar menu
 
+`facet-presentation="header"` draws each facet as a filter menu in its column's head instead, beside the column's label, with "all" and each value in use with its count, one value at a time (#2191). An active filter colours its button.
+
 `facet-presentation="menu"` draws each facet as a toolbar menu "\<column>: all" instead of a row of chips, as DqZaakDocumenten draws "Trefwoord: alle": the menu holds "all" and each value in use with its count, one value at a time. `facet-all-label` names "all". CnFilesTab forwards `facetPresentation`.

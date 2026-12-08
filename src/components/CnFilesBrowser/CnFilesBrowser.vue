@@ -256,7 +256,7 @@
 
 		<!-- The host's filter: per declared column, a chip per value in use
 		     with how many files carry it. Chips narrow the list. -->
-		<div v-if="facetPresentation !== 'menu' && facetGroups.length > 0 && !loading && error === ''"
+		<div v-if="facetPresentation === 'chips' && facetGroups.length > 0 && !loading && error === ''"
 			class="cn-files-browser__facets"
 			data-testid="cn-files-browser-facets">
 			<div v-for="facet in facetGroups"
@@ -391,6 +391,35 @@
 							<template v-else>
 								{{ columnLabel(column) }}
 							</template>
+							<!-- `facetPresentation: "header"`: the column's facet as a
+							     filter menu in its own head (#2191), one value at a time. -->
+							<NcActions v-if="facetPresentation === 'header' && facetByKey[column.key]"
+								class="cn-files-browser__head-filter"
+								:class="{ 'cn-files-browser__head-filter--active': facetByKey[column.key].values.some((option) => option.active) }"
+								:forceMenu="true"
+								variant="tertiary"
+								:ariaLabel="t('nextcloud-vue', 'Filter by {column}', { column: facetByKey[column.key].label })"
+								:data-testid="`cn-files-browser-head-filter-${column.key}`">
+								<template #icon>
+									<FilterVariant :size="16" />
+								</template>
+								<NcActionButton
+									:closeAfterClick="true"
+									:modelValue="!facetByKey[column.key].values.some((option) => option.active)"
+									type="radio"
+									@click="chooseFacet(column.key, null)">
+									{{ facetAllLabel }}
+								</NcActionButton>
+								<NcActionButton v-for="option in facetByKey[column.key].values"
+									:key="option.value"
+									:closeAfterClick="true"
+									:modelValue="option.active"
+									type="radio"
+									data-testid="cn-files-browser-head-filter-option"
+									@click="chooseFacet(column.key, option.value)">
+									{{ option.value }} ({{ option.count }})
+								</NcActionButton>
+							</NcActions>
 						</th>
 						<th class="cn-files-browser__col-actions" scope="col" :style="actionsColumnStyle">
 							<span class="hidden-visually">{{ t('nextcloud-vue', 'Actions') }}</span>
@@ -878,6 +907,7 @@ import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import CommentOutline from 'vue-material-design-icons/CommentOutline.vue'
 import Download from 'vue-material-design-icons/Download.vue'
 import FileOutline from 'vue-material-design-icons/FileOutline.vue'
+import FilterVariant from 'vue-material-design-icons/FilterVariant.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import FolderPlusOutline from 'vue-material-design-icons/FolderPlusOutline.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
@@ -934,6 +964,7 @@ export default {
 		CommentOutline,
 		Download,
 		FileOutline,
+		FilterVariant,
 		FolderOutline,
 		FolderPlusOutline,
 		NcActionButton,
@@ -1496,8 +1527,9 @@ export default {
 
 		/**
 		 * How the facets are drawn: `chips` (default, a row of chips with
-		 * counts under the toolbar) or `menu` (one toolbar menu per facet,
-		 * "<column>: <value>", one value at a time).
+		 * counts under the toolbar), `menu` (one toolbar menu per facet,
+		 * "<column>: <value>", one value at a time) or `header` (a filter menu
+		 * in each facet column's head, one value at a time).
 		 */
 		facetPresentation: {
 			type: String,
@@ -1960,6 +1992,15 @@ export default {
 		 */
 		facetActive() {
 			return Object.values(this.facetSelections).some((values) => Array.isArray(values) && values.length > 0)
+		},
+
+		/**
+		 * The facets by column key, for the column heads (#2191).
+		 *
+		 * @return {{[key: string]: object}} The facets.
+		 */
+		facetByKey() {
+			return Object.fromEntries(this.facetGroups.map((facet) => [facet.key, facet]))
 		},
 
 		/**
@@ -4117,6 +4158,17 @@ export default {
 }
 
 /* The name opens the row: a real button for the keyboard, drawn as text (#2190). */
+/* A column head's filter menu sits beside its label; an active one is marked (#2191). */
+.cn-files-browser__head-filter {
+	display: inline-flex;
+	vertical-align: middle;
+	margin-inline-start: 4px;
+}
+
+.cn-files-browser__head-filter--active :deep(.button-vue) {
+	color: var(--color-primary-element);
+}
+
 .cn-files-browser__name-button {
 	max-width: 100%;
 	min-height: 0;
