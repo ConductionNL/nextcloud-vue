@@ -127,6 +127,30 @@ describe('CnConflictResolveCard', () => {
 		expect(wrapper.findAll('.cn-conflict-resolve__field').map((node) => node.text())).toEqual(['Bevinding', 'b'])
 	})
 
+	it('writes who and when of a version as context, not as a field to choose', async () => {
+		mockGet.mockResolvedValue({ data: [{
+			id: 'c-4',
+			clientVersion: { answer: 'Bijgebouw 24 m², geen vergunning.', answeredBy: 'inspecteur' },
+			serverVersion: { answer: 'Bijgebouw 24 m², vergunning aangevraagd.', answeredBy: 'Piet' },
+		}] })
+		const wrapper = await mountCard({
+			...CONTENT,
+			fields: ['answer'],
+			localText: 'Op dit toestel: {value}',
+			officeText: 'Op kantoor{context}: {value}',
+			officeContext: '({answeredBy})',
+		})
+		expect(wrapper.find('[data-testid="cn-conflict-resolve-local"]').text()).toBe('Op dit toestel: Bijgebouw 24 m², geen vergunning.')
+		expect(wrapper.find('[data-testid="cn-conflict-resolve-office"]').text()).toBe('Op kantoor (Piet): Bijgebouw 24 m², vergunning aangevraagd.')
+		expect(wrapper.findAll('.cn-conflict-resolve__field')).toHaveLength(0)
+	})
+
+	it('leaves the context out whole when its value is missing', async () => {
+		mockGet.mockResolvedValue({ data: [{ id: 'c-5', clientVersion: { answer: 'a' }, serverVersion: { answer: 'b' } }] })
+		const wrapper = await mountCard({ ...CONTENT, fields: ['answer'], officeText: 'Op kantoor{context}: {value}', officeContext: '({answeredBy})' })
+		expect(wrapper.find('[data-testid="cn-conflict-resolve-office"]').text()).toBe('Op kantoor: b')
+	})
+
 	it('draws nothing without an open conflict', async () => {
 		mockGet.mockResolvedValue({ data: { results: [] } })
 		const wrapper = await mountCard()
