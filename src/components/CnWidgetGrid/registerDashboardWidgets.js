@@ -260,6 +260,8 @@ registerDashboardWidget('markdown', {
 	renderer: LazyCnMarkdownWidget2,
 	form: LazyCnMarkdownWidgetForm2,
 	defaultContent: { markdown: '' },
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { markdown: '## Notes\n\n- Agenda for Monday\n- Ask about the budget' },
 	displayName: 'Markdown',
 	translatable: ['markdown'],
 	icon: 'FormatTitle',
@@ -529,6 +531,8 @@ registerDashboardWidget('stacked-bar', {
 		labels: {},
 		emptyText: '',
 	},
+	// What the picker's miniature draws with `preview` set: static segments, nothing read (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { segments: [{ key: 'new', label: 'New', value: 4 }, { key: 'open', label: 'In progress', value: 7 }, { key: 'done', label: 'Done', value: 12 }], order: [], labels: {}, emptyText: '' },
 	displayName: 'Stacked bar',
 	icon: 'ChartBar',
 })

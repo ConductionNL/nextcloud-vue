@@ -215,7 +215,15 @@
 			</div>
 		</div>
 
-		<template #actions>
+		<!-- A card form (such as a tile form) brings its own Cancel and Save, so the
+		     picker's footer steps aside while it shows (launchpad#3497). -->
+		<template v-if="formCard" #actions>
+			<!-- @slot card-form-actions The footer while a card form shows; empty without it, as the form carries its own buttons. -->
+			<!-- @binding {object} card The card that opened the form. -->
+			<!-- @binding {Function} back Shows the cards again. -->
+			<slot name="card-form-actions" :card="formCard" :back="back" />
+		</template>
+		<template v-else #actions>
 			<NcButton data-cn-dialog-cancel data-testid="cn-widget-picker-cancel" @click="$emit('close')">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
@@ -748,6 +756,8 @@ export default {
 	width: 24px;
 	height: 24px;
 	object-fit: contain;
+	/* Other apps' widget icons are dark glyphs; invert them on a dark theme. */
+	filter: var(--background-invert-if-dark);
 }
 
 .cn-widget-picker__card-row {
