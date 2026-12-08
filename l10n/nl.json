@@ -4130,7 +4130,8 @@
     "Add to: {title}": "Toevoegen aan: {title}",
     "{app} is not available. Everything else on this page stays as it is.": "{app} is niet beschikbaar. De rest van de pagina blijft gewoon staan.",
     "{app} is not configured. Everything else on this page stays as it is.": "{app} is niet ingesteld. De rest van de pagina blijft gewoon staan.",
-    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "Dit item zegt niet bij welk register en schema het hoort, dus het kan hier niet worden gewijzigd."
+    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "Dit item zegt niet bij welk register en schema het hoort, dus het kan hier niet worden gewijzigd.",
+    "This widget is not available: the app that provides it is not installed or not enabled.": "Deze widget is niet beschikbaar: de app die hem levert is niet geïnstalleerd of niet geactiveerd."
   },
   "plurals": {
     "{count} page found": [

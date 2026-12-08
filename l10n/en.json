@@ -3248,7 +3248,8 @@
     "Add to: {title}": "Add to: {title}",
     "{app} is not available. Everything else on this page stays as it is.": "{app} is not available. Everything else on this page stays as it is.",
     "{app} is not configured. Everything else on this page stays as it is.": "{app} is not configured. Everything else on this page stays as it is.",
-    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "This item does not say which register and schema it belongs to, so it cannot be changed here."
+    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "This item does not say which register and schema it belongs to, so it cannot be changed here.",
+    "This widget is not available: the app that provides it is not installed or not enabled.": "This widget is not available: the app that provides it is not installed or not enabled."
   },
   "plurals": {
     "{count} page found": [
