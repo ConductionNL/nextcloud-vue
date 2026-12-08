@@ -161,4 +161,18 @@ describe('CnRelatedFieldFilters and a refused block', () => {
 
 		expect(wrapper.find('[data-testid="related-field-filters-refusal"]').exists()).toBe(false)
 	})
+
+	it('labels a filter with the labelKey field, else the title, else the internal name (dossiq#5321)', async () => {
+		axios.get.mockResolvedValue({ data: { results: [{ ...COST, definition: 'Bouwkosten' }, { ...DISTRICT, title: 'Wijk' }] } })
+		const bar = mount(CnRelatedFieldFilters, {
+			props: { ...CONFIG, definitions: { ...CONFIG.definitions, labelKey: 'definition' }, storeKey: 'dossiq-case' },
+			global: { provide: { sidebarState: { onFilterChange } }, mocks: { $route: { query: { caseType: 'ct-1' } }, $router: { replace } } },
+		})
+		await flushPromises()
+		expect(bar.vm.barFilters.map((filter) => filter.label)).toEqual(['Bouwkosten', 'Wijk'])
+
+		axios.get.mockResolvedValue({ data: { results: [COST, DISTRICT] } })
+		const plain = await mountBar()
+		expect(plain.vm.barFilters.map((filter) => filter.label)).toEqual(['bouwkosten', 'stadsdeel'])
+	})
 })

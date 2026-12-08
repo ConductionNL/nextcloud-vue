@@ -61,7 +61,13 @@
 				<li v-for="(req, index) in appCredentials"
 					:key="`req-${index}`"
 					class="cn-credentials__request">
-					<span class="cn-credentials__tile-dot" :style="dotStyle(req.provider)">{{ providerInitial(req.provider) }}</span>
+					<span class="cn-credentials__tile-dot" :style="dotStyle(req.provider)"><svg v-if="providerIconPath(req.provider)"
+						class="cn-credentials__tile-icon"
+						viewBox="0 0 24 24"
+						aria-hidden="true"><path :d="providerIconPath(req.provider)" /></svg><component :is="providerIconComponent(req.provider)"
+							v-else-if="providerIconComponent(req.provider)"
+							class="cn-credentials__tile-icon"
+							:size="20" /><template v-else>{{ providerInitial(req.provider) }}</template></span>
 					<span class="cn-credentials__request-body">
 						<span class="cn-credentials__request-provider">{{ providerTitle(req.provider) }}</span>
 						<span v-if="req.reason" class="cn-credentials__request-reason">{{ reasonText(req.reason) }}</span>
@@ -92,7 +98,13 @@
 						:key="cred.id"
 						class="cn-credentials__item">
 						<div class="cn-credentials__item-head">
-							<span class="cn-credentials__tile-dot" :style="dotStyle(cred.provider)">{{ providerInitial(cred.provider) }}</span>
+							<span class="cn-credentials__tile-dot" :style="dotStyle(cred.provider)"><svg v-if="providerIconPath(cred.provider)"
+								class="cn-credentials__tile-icon"
+								viewBox="0 0 24 24"
+								aria-hidden="true"><path :d="providerIconPath(cred.provider)" /></svg><component :is="providerIconComponent(cred.provider)"
+									v-else-if="providerIconComponent(cred.provider)"
+									class="cn-credentials__tile-icon"
+									:size="20" /><template v-else>{{ providerInitial(cred.provider) }}</template></span>
 							<div class="cn-credentials__item-meta">
 								<span class="cn-credentials__item-name">{{ cred.name }}</span>
 								<span class="cn-credentials__item-provider">{{ providerTitle(cred.provider) }}</span>
@@ -180,7 +192,13 @@
 								type="button"
 								class="cn-credentials__grid-tile"
 								@click="pickProvider(p.identifier)">
-								<span class="cn-credentials__tile-dot cn-credentials__tile-dot--lg" :style="dotStyle(p.identifier)">{{ providerInitial(p.identifier) }}</span>
+								<span class="cn-credentials__tile-dot cn-credentials__tile-dot--lg" :style="dotStyle(p.identifier)"><svg v-if="providerIconPath(p.identifier)"
+									class="cn-credentials__tile-icon"
+									viewBox="0 0 24 24"
+									aria-hidden="true"><path :d="providerIconPath(p.identifier)" /></svg><component :is="providerIconComponent(p.identifier)"
+										v-else-if="providerIconComponent(p.identifier)"
+										class="cn-credentials__tile-icon"
+										:size="20" /><template v-else>{{ providerInitial(p.identifier) }}</template></span>
 								<span class="cn-credentials__grid-title">{{ p.title }}</span>
 							</button>
 						</div>
@@ -200,7 +218,13 @@
 								</template>
 								{{ t('nextcloud-vue', 'Back') }}
 							</NcButton>
-							<span class="cn-credentials__tile-dot" :style="dotStyle(form.provider)">{{ providerInitial(form.provider) }}</span>
+							<span class="cn-credentials__tile-dot" :style="dotStyle(form.provider)"><svg v-if="providerIconPath(form.provider)"
+								class="cn-credentials__tile-icon"
+								viewBox="0 0 24 24"
+								aria-hidden="true"><path :d="providerIconPath(form.provider)" /></svg><component :is="providerIconComponent(form.provider)"
+									v-else-if="providerIconComponent(form.provider)"
+									class="cn-credentials__tile-icon"
+									:size="20" /><template v-else>{{ providerInitial(form.provider) }}</template></span>
 							<span class="cn-credentials__wizard-title">{{ providerTitle(form.provider) }}</span>
 						</div>
 
@@ -270,7 +294,9 @@ import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import ChevronLeft from 'vue-material-design-icons/ChevronLeft.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import { resolveIcon } from '../CnIcon/CnIcon.vue'
 import { appShownName } from '../../utils/appShownName.js'
+import { isSvgPath } from '../../utils/iconUtils.js'
 
 const CREDENTIALS_PATH = '/apps/openregister/api/credentials'
 const PROVIDERS_PATH = '/apps/openregister/api/credentials/providers'
@@ -403,7 +429,8 @@ export default {
 		 * merged over the built-in catalogue. An app that needs other access
 		 * than the default describes says so here, for example
 		 * `{ github: { setupHelp: 'Give the token Contents read and write.' } }`.
-		 * Recognised keys: `title`, `colour`, `setupUrl`, `setupHelp`,
+		 * Recognised keys: `title`, `colour`, `icon` (an MDI name or SVG path,
+		 * drawn in the tile instead of the initial), `setupUrl`, `setupHelp`,
 		 * `secretLabel`.
 		 *
 		 * @type {object}
@@ -851,6 +878,48 @@ export default {
 		},
 
 		/**
+		 * The icon a provider names (dossiq#5363): the app's providerMeta or the
+		 * library catalogue first, then OpenRegister's provider listing.
+		 *
+		 * @param {string} identifier The provider identifier.
+		 * @return {string} An MDI name or SVG path, or ''.
+		 */
+		providerIcon(identifier) {
+			const meta = this.metaFor(identifier)
+			if (typeof meta.icon === 'string' && meta.icon !== '') {
+				return meta.icon
+			}
+			const match = this.providers.find((p) => p.identifier === identifier)
+			return (match && typeof match.icon === 'string') ? match.icon : ''
+		},
+
+		/**
+		 * The provider's icon as an SVG path to draw, or ''.
+		 *
+		 * @param {string} identifier The provider identifier.
+		 * @return {string} The path data.
+		 */
+		providerIconPath(identifier) {
+			const icon = this.providerIcon(identifier)
+			return isSvgPath(icon) ? icon : ''
+		},
+
+		/**
+		 * The provider's icon as a component the icon registry resolves, or
+		 * null (then the tile keeps its initial).
+		 *
+		 * @param {string} identifier The provider identifier.
+		 * @return {object|null} The icon component.
+		 */
+		providerIconComponent(identifier) {
+			const icon = this.providerIcon(identifier)
+			if (icon === '' || isSvgPath(icon)) {
+				return null
+			}
+			return resolveIcon(icon) || null
+		},
+
+		/**
 		 * A one-letter badge for a provider tile.
 		 *
 		 * @param {string} identifier The provider identifier.
@@ -978,6 +1047,14 @@ export default {
 	font-weight: bold;
 	font-size: 0.95em;
 	line-height: 1;
+}
+
+/* A provider's own icon in place of its initial (dossiq#5363), white on its colour. */
+.cn-credentials__tile-icon {
+	width: 20px;
+	height: 20px;
+	display: inline-flex;
+	fill: currentColor;
 }
 
 .cn-credentials__tile-dot--lg {

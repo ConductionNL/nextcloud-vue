@@ -202,6 +202,7 @@ A widget definition's own `headerActions` (`[{ label, icon?, variant?, visibleWh
 |------|-------|-------------|
 | `header-actions` | — | Extra buttons in the page header (right side) |
 | `title-meta` | — | Content on the title's row, right of the title, such as a page-wide picker. A manifest fills it with `page.slots: { "title-meta": "<RegistryName>" }` |
+| `body` | — | Replaces the empty state, the content items and the widget grid with the host's own body; the header and actions stay. CnPageRenderer puts a page's page-level `widgets[]` with `slot: "body"` here (#1265) |
 | `widget-{widgetId}` | `{ item, widget }` | Custom content for a specific widget |
 | `widget-{widgetId}-actions` | `{ item, widget }` | Header action buttons for a specific widget |
 | `widget-{widgetId}-title-icon` | `{ item, widget }` | Extra icon in the widget header; position and color controlled by `titleIconPosition` / `titleIconColor` on the widget definition |

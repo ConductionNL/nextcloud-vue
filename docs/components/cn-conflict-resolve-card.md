@@ -30,6 +30,7 @@ The sync frame of an offline inspection ("Conflict: welke tekst houdt u?", with 
 | `fields` | Field paths to compare (dot paths, `responses.0.comment`). Without it the record's own list at `fieldsPath` (default `conflictFields`) is used, and without that every top-level key of the snapshots except `@self`, `id`, `uuid`, `created`, `updated`, `version` and keys starting with `_`. A field with the same value on both sides is left out, and a record with no differing field draws no card. |
 | `fieldLabels` | `{ path: label }`, shown above a field when more than one field differs. |
 | `title`, `localText`, `officeText` | Texts; `{value}` in the two line templates is the value (an object reads as JSON). |
+| `localContext`, `officeContext` | Who and when of that version, a template filled from its snapshot, e.g. `"({answeredBy\|user}, {answeredAt\|time})"`. It stands, after a space, where the line template writes `{context}` (`"At the office{context}: {value}"`), so author and moment read as context and are never offered as a choice. A missing value leaves the context out whole. |
 | `keepLocalLabel`, `keepOfficeLabel` | The button texts. |
 | `unavailableText`, `errorText` | Why the buttons are off, and the line shown when the records cannot be read. |
 | `resolve.url` | Template filled from the record (`{id}`), under the Nextcloud root. |

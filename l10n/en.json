@@ -3225,7 +3225,8 @@
     "OpenCorporates": "OpenCorporates",
     "Add to: {title}": "Add to: {title}",
     "{app} is not available. Everything else on this page stays as it is.": "{app} is not available. Everything else on this page stays as it is.",
-    "{app} is not configured. Everything else on this page stays as it is.": "{app} is not configured. Everything else on this page stays as it is."
+    "{app} is not configured. Everything else on this page stays as it is.": "{app} is not configured. Everything else on this page stays as it is.",
+    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "This item does not say which register and schema it belongs to, so it cannot be changed here."
   },
   "plurals": {
     "{count} page found": [

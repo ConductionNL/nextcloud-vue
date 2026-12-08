@@ -4109,7 +4109,8 @@
     "Quote": "Citaat",
     "Add to: {title}": "Toevoegen aan: {title}",
     "{app} is not available. Everything else on this page stays as it is.": "{app} is niet beschikbaar. De rest van de pagina blijft gewoon staan.",
-    "{app} is not configured. Everything else on this page stays as it is.": "{app} is niet ingesteld. De rest van de pagina blijft gewoon staan."
+    "{app} is not configured. Everything else on this page stays as it is.": "{app} is niet ingesteld. De rest van de pagina blijft gewoon staan.",
+    "This item does not say which register and schema it belongs to, so it cannot be changed here.": "Dit item zegt niet bij welk register en schema het hoort, dus het kan hier niet worden gewijzigd."
   },
   "plurals": {
     "{count} page found": [
