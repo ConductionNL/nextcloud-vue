@@ -232,6 +232,12 @@ describe('formatValue', () => {
 		expect(result).toBeTruthy()
 	})
 
+	it('renders a year without digit grouping (#551)', () => {
+		expect(formatValue(2022, { type: 'integer', format: 'year' })).toBe('2022')
+		expect(formatValue(2022, { type: 'integer', title: 'Boekjaar' })).toBe('2022')
+		expect(formatValue('2024', { type: 'integer', key: 'fiscalYear' })).toBe('2024')
+	})
+
 	it('returns NaN string for non-numeric numbers', () => {
 		expect(formatValue('not-a-number', { type: 'integer' })).toBe('not-a-number')
 	})

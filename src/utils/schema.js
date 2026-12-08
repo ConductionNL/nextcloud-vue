@@ -132,6 +132,21 @@ export function columnsFromSchema(schema, options = {}) {
 }
 
 /**
+ * Whether a numeric schema property holds a year: `format: 'year'` first, else a
+ * key, name or title that ends in "year" or "jaar".
+ *
+ * @param {object} property The schema property definition
+ * @return {boolean} True when the value should render without digit grouping
+ */
+function isYearProperty(property) {
+	if (property.format === 'year') {
+		return true
+	}
+	return [property.key, property.name, property.title]
+		.some((label) => typeof label === 'string' && /(year|jaar)$/i.test(label.trim()))
+}
+
+/**
  * Format a cell value based on its schema property definition.
  *
  * Handles dates, booleans, arrays, numbers, UUIDs, emails, and markdown.
@@ -163,6 +178,10 @@ export function formatValue(value, property = {}, options = {}) {
 		const num = Number(value)
 		if (Number.isNaN(num)) {
 			return String(value)
+		}
+		// A year reads as 2022, never as the grouped number 2,022 (#551).
+		if (isYearProperty(property) && Number.isInteger(num)) {
+			return String(num)
 		}
 		return num.toLocaleString(userLocale())
 	}
