@@ -2,8 +2,7 @@
 
 ### Props
 
-| Name       | Type      | Required | Default     | Description                                                                                                                                                |
-| ---------- | --------- | -------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `provider` | `object`  | ✓        | —           | Normalised registry descriptor for the unavailable leaf.                                                                                                   |
-| `reason`   | `string`  |          | `'unknown'` | Why it's unavailable: 'missing-app' \| 'not-configured' \| 'unknown'. Drives the name + description copy.                                                  |
-| `quiet`    | `boolean` |          | `false`     | Draw one muted line instead of the empty-state block: for a card that keeps its own title and subtitle. The set-up link then shows to administrators only. |
+| Name       | Type     | Required | Default     | Description                                                                                               |
+| ---------- | -------- | -------- | ----------- | --------------------------------------------------------------------------------------------------------- |
+| `provider` | `object` | ✓        | —           | Normalised registry descriptor for the unavailable leaf.                                                  |
+| `reason`   | `string` |          | `'unknown'` | Why it's unavailable: 'missing-app' \| 'not-configured' \| 'unknown'. Drives the name + description copy. |

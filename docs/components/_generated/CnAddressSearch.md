@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 16 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 12 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -35,4 +35,3 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | ------------------- | ------- | -------------------------------------------------------------------------------- |
 | `update:modelValue` | —       | The chosen address text, or null when cleared.                                   |
 | `select`            | —       | `{ result, coordinates, address }` for the chosen address, or null when cleared. |
-| `unavailable`       | —       | True when the address search stops answering, false when it answers again.       |
