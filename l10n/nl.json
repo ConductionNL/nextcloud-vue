@@ -3906,6 +3906,7 @@
     "This widget can only be shown on the Nextcloud dashboard itself.": "Deze widget kan alleen op het Nextcloud-dashboard zelf worden getoond.",
     "No widget selected": "Geen widget gekozen",
     "No items available": "Geen items beschikbaar",
+    "This widget is not available: the app that provides it is not installed or not enabled.": "Deze widget is niet beschikbaar: de app die hem levert is niet geïnstalleerd of niet geactiveerd.",
     "Step {current} of {total}, current step: {name}": "Stap {current} van {total}, huidige stap: {name}",
     "{count} missed": "{count} gemist",
     "missed: {names}": "gemist: {names}",

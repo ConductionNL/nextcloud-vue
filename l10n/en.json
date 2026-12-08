@@ -3129,6 +3129,7 @@
     "This widget can only be shown on the Nextcloud dashboard itself.": "This widget can only be shown on the Nextcloud dashboard itself.",
     "No widget selected": "No widget selected",
     "No items available": "No items available",
+    "This widget is not available: the app that provides it is not installed or not enabled.": "This widget is not available: the app that provides it is not installed or not enabled.",
     "Step {current} of {total}, current step: {name}": "Step {current} of {total}, current step: {name}",
     "{count} missed": "{count} missed",
     "missed: {names}": "missed: {names}",
