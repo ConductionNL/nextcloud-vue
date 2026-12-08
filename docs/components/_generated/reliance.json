@@ -4332,6 +4332,13 @@
 			"via": [],
 			"page": "cn-ordered-list-field"
 		},
+		"CnPageEditBar": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-page-edit-bar"
+		},
 		"CnPageEditor": {
 			"direct": 0,
 			"transitive": 12,

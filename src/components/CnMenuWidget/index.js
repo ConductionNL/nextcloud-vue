@@ -26,6 +26,8 @@ registerDashboardWidget('menu', {
 		expandedByDefault: true,
 		activeItemHighlight: 'background',
 	},
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { title: 'Menu', items: [{ id: 'm1', label: 'Overview', icon: 'Home' }, { id: 'm2', label: 'Cases', icon: 'Folder' }, { id: 'm3', label: 'Reports', icon: 'ChartBar' }], style: 'tree', showIcons: true, expandedByDefault: true, activeItemHighlight: 'background' },
 	displayName: 'Menu',
 	translatable: ['title', 'items[].label', 'items[].children[].label', 'items[].children[].children[].label'],
 	icon: 'ViewDashboard',

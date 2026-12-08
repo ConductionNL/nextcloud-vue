@@ -42,6 +42,7 @@ the widget.
 | `fileUploadFn` | `Function` | `null` | Upload transport handed to the type's form (image and file fields). |
 | `calendarsFetcher` | `Function` | `null` | Calendar list loader handed to the type's form (calendar widgets). |
 | `languages` | `object` | `null` | The page's languages `{ primary, available }`: with more than one, a language switch, and the title and the form's texts edit one language at a time. |
+| `dataContext` | `object` | `null` | The page's object context `{ register, schema }`, provided to the form as `cnObjectContext` so a data form loads that schema. Null keeps the surrounding context. |
 | `uploadFn` | `Function` | `null` | Upload transport for a custom icon. |
 
 ## Events

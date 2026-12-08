@@ -30,12 +30,12 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name             | Payload | Description                                                           |
-| ---------------- | ------- | --------------------------------------------------------------------- |
-| `settings`       | —       |                                                                       |
-| `save`           | —       | Save: the page as `cnPage` v1. The host stores it and ends edit mode. |
-| `update:editing` | —       | Edit mode ends (Cancel without changes, or Do not save).              |
-| `change`         | —       | The draft changed: the page as it would be saved.                     |
+| Name             | Payload | Description                                                                            |
+| ---------------- | ------- | -------------------------------------------------------------------------------------- |
+| `save`           | —       | Save: the page as `cnPage` v1. The host stores it and ends edit mode.                  |
+| `update:editing` | —       | Edit mode ends (Cancel without changes, or Do not save).                               |
+| `settings`       | —       | The toolbar's Settings button (with `showSettings`): the host opens its page settings. |
+| `change`         | —       | The draft changed: the page as it would be saved.                                      |
 
 ### Slots
 

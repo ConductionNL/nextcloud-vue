@@ -38,7 +38,7 @@
 			<NcButton data-testid="cn-page-editor-add" @click="pickerOpen = true">
 				{{ t('nextcloud-vue', 'Add widget') }}
 			</NcButton>
-			<NcButton v-if="showSettings" data-testid="cn-page-editor-settings" @click="$emit('settings')">
+			<NcButton v-if="showSettings" data-testid="cn-page-editor-settings" @click="openSettings">
 				{{ settingsLabel || t('nextcloud-vue', 'Page settings') }}
 			</NcButton>
 			<NcButton
@@ -544,6 +544,13 @@ export default {
 			 * @type {boolean}
 			 */
 			this.$emit('update:editing', false)
+		},
+
+		openSettings() {
+			/**
+			 * @event settings The toolbar's Settings button (with `showSettings`): the host opens its page settings.
+			 */
+			this.$emit('settings')
 		},
 	},
 }

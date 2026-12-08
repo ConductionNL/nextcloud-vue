@@ -287,6 +287,7 @@ export default {
 	width: 18px;
 	height: 18px;
 	background-size: contain;
+	filter: var(--background-invert-if-dark);
 }
 
 .cn-widget-miniature__nc-title {
