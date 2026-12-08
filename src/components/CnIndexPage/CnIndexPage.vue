@@ -515,8 +515,8 @@
 		<CnQuickEditDialog
 			v-if="quickEditRow !== null"
 			:object="quickEditRow"
-			:schema="effectiveSchema"
-			:register="register"
+			:schema="quickEditSchemaFor()"
+			:register="quickEditRegisterFor()"
 			:fields="quickEditFields"
 			:writableField="writableField"
 			:serverObject="quickEditServerRow"
@@ -14900,14 +14900,15 @@ export default {
 				this.quickEditRow = null
 				return
 			}
+			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
 			const current = this.splitRowPatches[id] || {}
 			this.splitRowPatches = { ...this.splitRowPatches, [id]: { ...current, ...patch } }
 			this.quickEditRow = null
 			/**
-			 * @event quick-edit-save Emitted with the fields a quick edit wrote onto a row.
-			 * @type {{id: (string|number), patch: object}}
+			 * @event quick-edit-save Emitted with the fields a quick edit wrote onto a row. A `collectionUrl` row of another register/schema pair than the page's carries that pair as `register` and `schema` (#1420).
+			 * @type {{id: (string|number), patch: object, register?: string, schema?: string}}
 			 */
-			this.$emit('quick-edit-save', { id, patch })
+			this.$emit('quick-edit-save', target ? { id, patch, register: target.register, schema: target.schema } : { id, patch })
 		},
 
 		/**
@@ -17368,6 +17369,32 @@ export default {
 		 * @param {object} row The row.
 		 * @return {{register: string, schema: string, type: string}|null} The pair, or null.
 		 */
+		/**
+		 * The schema the quick edit renders from: the row's own when a
+		 * `collectionUrl` row belongs to another register/schema pair and the
+		 * store holds that schema (#1420), else the page's.
+		 *
+		 * @return {object|null} The schema.
+		 */
+		quickEditSchemaFor() {
+			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
+			const own = target && this.selfObjectStore && typeof this.selfObjectStore.getSchema === 'function'
+				? this.selfObjectStore.getSchema(target.type)
+				: null
+			return own || this.effectiveSchema
+		},
+
+		/**
+		 * The register the quick edit resolves references in: the row's own
+		 * for a foreign `collectionUrl` row (#1420), else the page's.
+		 *
+		 * @return {string} The register.
+		 */
+		quickEditRegisterFor() {
+			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
+			return target ? target.register : (this.register || '')
+		},
+
 		rowTypeTarget(row) {
 			return resolveRowTarget({
 				collectionUrl: this.isSelfFetchMode ? this.collectionUrl : '',
