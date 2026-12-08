@@ -358,6 +358,7 @@ The tabless address is corrected with `replace`, not `push`, so the back button 
 | `#stats-rows` | — | Custom table body rows (replaces auto-generated rows) |
 | `#default` | — | Main content below the stats table |
 | `#sections` | — | Additional content below the default slot |
+| `#body` | `{ object, schema, objectId }` | Replaces the whole body (grid, auto Data + Related, create form) with the host's own content; header, actions, sidebar and page states stay. CnPageRenderer puts a page's page-level `widgets[]` with `slot: "body"` here (#1265). |
 | `#footer` | — | Footer content (separated by a border) |
 | `#widget-{widgetId}` | `{ item, widget }` | Per-widget slot in the body grid (name is `widget-<widgetId>`). Override the default render for one grid cell. `item` is the layout descriptor, `widget` the resolved definition. |
 
