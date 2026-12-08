@@ -427,6 +427,12 @@ export default {
 	align-items: flex-end;
 }
 
+/* A text field's box ends 4 px lower than a select's in a bottom-aligned row: NcSelect keeps a
+   4 px margin under its box, NcTextField none. Give it the same (nextcloud-vue#3223). */
+.cn-chart-widget-form__row2 > .input-field {
+	margin-block-end: var(--default-grid-baseline, 4px);
+}
+
 .cn-chart-widget-form__row2 > * {
 	flex: 1;
 	min-width: 0;

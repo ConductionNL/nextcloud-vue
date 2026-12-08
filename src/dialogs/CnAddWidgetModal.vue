@@ -148,28 +148,29 @@
 				<!-- Title chrome is hidden for types whose sub-form owns the title
 				     (e.g. the data widget's own Title field) so there aren't two
 				     title inputs. -->
-				<div v-if="!activeTypeOwnsTitle" data-testid="cn-add-widget-modal-title-field">
+				<!-- Every Appearance field has its label above its control, in one
+				     style (board LpConfigureWidget: 14 px / 600, 6 px gap), so the
+				     labels and the controls of a row line up (#2815, #3226). -->
+				<div v-if="!activeTypeOwnsTitle" class="cn-add-widget-modal__chrome-field" data-testid="cn-add-widget-modal-title-field">
+					<label :for="titleId + '-input'" class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Title') }}</label>
 					<CnTranslatableTextField
+						:id="titleId + '-input'"
 						:modelValue="chrome.customTitle"
 						:label="t('nextcloud-vue', 'Title')"
+						:labelOutside="true"
 						@update:modelValue="chrome.customTitle = $event" />
 				</div>
-				<div v-if="!activeTypeOwnsBackground" class="cn-add-widget-modal__chrome-row" data-testid="cn-add-widget-modal-background">
+				<div v-if="!activeTypeOwnsBackground" class="cn-add-widget-modal__chrome-field" data-testid="cn-add-widget-modal-background">
 					<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Color') }}</span>
-					<CnColorPicker
+					<CnColorField
 						:value="chrome.backgroundColor"
-						clearable
-						@input="chrome.backgroundColor = $event.hex"
-						@clear="chrome.backgroundColor = ''" />
-					<span class="cn-add-widget-modal__chrome-value">
-						{{ chrome.backgroundColor || t('nextcloud-vue', 'Default') }}
-					</span>
+						@input="chrome.backgroundColor = $event" />
 				</div>
 				<div
 					v-if="!activeTypeOwnsIcon"
-					class="cn-add-widget-modal__chrome-row cn-add-widget-modal__field--full"
+					class="cn-add-widget-modal__chrome-field cn-add-widget-modal__field--full"
 					data-testid="cn-add-widget-modal-icon">
-					<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Icon') }}</span>
+					<span class="cn-add-widget-modal__chrome-label">{{ iconChromeLabel }}</span>
 					<CnIconBrowser
 						:value="chrome.customIcon"
 						:uploadFn="uploadFn"
@@ -241,7 +242,7 @@ import { NcButton, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue'
 import { computed, provide, ref } from 'vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import Close from 'vue-material-design-icons/Close.vue'
-import CnColorPicker from '../components/CnColorPicker/CnColorPicker.vue'
+import CnColorField from '../components/CnColorPicker/CnColorField.vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
 import CnLanguageSwitch from '../components/CnLanguageSwitch/CnLanguageSwitch.vue'
@@ -290,7 +291,7 @@ export default {
 		Close,
 		CnIconBrowser,
 		CnLanguageSwitch,
-		CnColorPicker,
+		CnColorField,
 		CnWidgetIcon,
 	},
 
@@ -636,6 +637,17 @@ export default {
 		activeTypeOwnsBackground() {
 			const entry = getWidgetTypeEntry(this.state.type)
 			return !!(entry && entry.ownsBackground)
+		},
+
+		/**
+		 * The Appearance icon's label: "Card icon" for a type whose own form
+		 * has an icon too (registry `formHasIcon`), so the two say what each sets.
+		 *
+		 * @return {string} the label.
+		 */
+		iconChromeLabel() {
+			const entry = getWidgetTypeEntry(this.state.type)
+			return entry && entry.formHasIcon ? t('nextcloud-vue', 'Card icon') : t('nextcloud-vue', 'Icon')
 		},
 
 		/**
@@ -1317,8 +1329,8 @@ export default {
 .cn-add-widget-modal__grid {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	gap: 10px 16px;
-	align-items: center;
+	gap: 14px 18px;
+	align-items: start;
 }
 
 @media (min-width: 720px) {
@@ -1331,20 +1343,16 @@ export default {
 	}
 }
 
-.cn-add-widget-modal__chrome-row {
+.cn-add-widget-modal__chrome-field {
 	display: flex;
-	align-items: center;
-	gap: 12px;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
 }
 
 .cn-add-widget-modal__chrome-label {
-	min-width: 96px;
 	font-size: 14px;
-}
-
-.cn-add-widget-modal__chrome-value {
-	font-size: 13px;
-	color: var(--color-text-maxcontrast);
+	font-weight: 600;
 }
 
 .cn-add-widget-modal__notices {
