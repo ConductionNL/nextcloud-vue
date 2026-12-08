@@ -493,6 +493,7 @@
 
 <script>
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { NcAvatar, NcButton, NcCheckboxRadioSwitch, NcDateTime } from '@nextcloud/vue'
 import CheckBold from 'vue-material-design-icons/CheckBold.vue'
 import Lock from 'vue-material-design-icons/Lock.vue'
@@ -673,7 +674,9 @@ export default {
 		 * built-in `"link"` reads its target from here: `route` (a manifest
 		 * page id), `params` (route param to row field), `href` (URL with
 		 * `{field}` placeholders; a new tab unless `target: "_self"` or a `#`
-		 * anchor), and `routeField` + `routeMap` to pick the
+		 * anchor; with `base: "nextcloud"` a `/path` href is resolved against
+		 * the instance's web root and front controller), and `routeField` +
+		 * `routeMap` to pick the
 		 * page per row from a sibling field (`{ person: 'ContactDetail' }`),
 		 * with `route` as the fallback for a value the map does not hold.
 		 */
@@ -1880,6 +1883,7 @@ export default {
 		 * schemes: a `javascript:` or `data:` result renders as plain text
 		 * instead of a link. Returns null when `href` isn't set.
 		 *
+		 * @spec openspec/changes/cell-link-nextcloud-base/specs/cell-link-nextcloud-base/spec.md#requirement-a-link-cell-can-name-a-path-inside-nextcloud
 		 * @return {string|null}
 		 */
 		linkHref() {
@@ -1890,7 +1894,16 @@ export default {
 			if (!href) {
 				return null
 			}
-			const resolved = String(href).replace(/\{(\w+)\}/g, (_, key) => this.row && this.row[key] !== null && this.row[key] !== undefined ? String(this.row[key]) : '')
+			let resolved = String(href).replace(/\{(\w+)\}/g, (_, key) => this.row && this.row[key] !== null && this.row[key] !== undefined ? String(this.row[key]) : '')
+			// `base: "nextcloud"`: the href is a path inside this Nextcloud
+			// (`/settings/admin/dossiq?tab=advanced#section-kcc`). It goes through
+			// generateUrl, so it carries the web root and `/index.php` where the
+			// instance has no pretty URLs; as written it 404s there (dossiq#5868).
+			// The query and anchor are kept as they are.
+			if (this.widgetProps.base === 'nextcloud' && resolved.startsWith('/') && !resolved.startsWith('//')) {
+				const split = resolved.search(/[?#]/)
+				resolved = split === -1 ? generateUrl(resolved) : generateUrl(resolved.slice(0, split)) + resolved.slice(split)
+			}
 			// The safeHref retrofit (18700fd94) put this check here and a later
 			// lint pass (e5ea00d51) dropped it, leaving the docblock above
 			// promising a check the code no longer made: a template of `{url}`
