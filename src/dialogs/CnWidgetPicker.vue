@@ -748,6 +748,8 @@ export default {
 	width: 24px;
 	height: 24px;
 	object-fit: contain;
+	/* Other apps' widget icons are dark glyphs; invert them on a dark theme. */
+	filter: var(--background-invert-if-dark);
 }
 
 .cn-widget-picker__card-row {
