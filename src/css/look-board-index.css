@@ -1002,7 +1002,7 @@
 	width: 100%;
 }
 
-.cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table:not(.cn-data-table--fit) th.cn-table-head--title {
+.cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table:not(.cn-data-table--fit):not(.cn-data-table--title-takes-rest) th.cn-table-head--title {
 	width: 18%;
 }
 

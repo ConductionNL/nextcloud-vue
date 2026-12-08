@@ -119,7 +119,7 @@
 			:aria-label="isScrollable ? scrollRegionLabel : undefined">
 			<table
 				class="cn-data-table"
-				:class="{ 'cn-data-table--fixed': fixedLayout, 'cn-data-table--fit': fitWidth, 'cn-data-table--stack': stackOnPhone, 'cn-data-table--narrow': isNarrow }"
+				:class="{ 'cn-data-table--fixed': fixedLayout, 'cn-data-table--fit': fitWidth, 'cn-data-table--stack': stackOnPhone, 'cn-data-table--narrow': isNarrow, 'cn-data-table--title-takes-rest': titleTakesRest }"
 				data-testid="cn-object-list-table">
 				<!-- Without a drawn header row the columns are still named for a
 				     screen reader: plain header cells, collapsed and visually
@@ -1603,6 +1603,24 @@ export default {
 			// A synthetic leading column (the follow toggle) never names the row.
 			const named = this.effectiveColumns.findIndex((c) => !isSyntheticColumn(c))
 			return named === -1 ? 0 : named
+		},
+
+		/**
+		 * Whether the title column is the only one without a declared width, so
+		 * it takes the table's spare width. The board look's fixed layout then
+		 * leaves it auto instead of 18%: with every column sized, the spare width
+		 * was shared by all of them, and the selection and icon columns grew
+		 * with the screen, pulling the icon away from the name (dossiq#5826).
+		 *
+		 * @return {boolean}
+		 */
+		titleTakesRest() {
+			const cols = this.effectiveColumns
+			const title = cols[this.titleColumnIndex]
+			if (!title || title.width) {
+				return false
+			}
+			return cols.every((col, index) => index === this.titleColumnIndex || isSyntheticColumn(col) || Boolean(col && col.width))
 		},
 
 		growColumnKey() {
