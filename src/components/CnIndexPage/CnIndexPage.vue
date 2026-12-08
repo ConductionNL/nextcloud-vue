@@ -4793,6 +4793,10 @@ export default {
 		 *   a list narrowed to one case type does without a folder column;
 		 *   it then follows the list's own filter on `filterField` (one value
 		 *   scopes, none or several do not).
+		 * - `fieldColumns` — `{ element, nameKey?, valueKey? }`: a scope column
+		 *   the page does not declare is shown as a field of the picked type,
+		 *   read from the row's `element` list (`[{ name, value }]`) instead
+		 *   of being dropped.
 		 *
 		 * A folder entry is also a SCOPE: it may carry `columns`, `defaultSort`
 		 * and `searchFields`, and while it is selected the list is shown that
@@ -7567,6 +7571,7 @@ export default {
 				scope: this.activeScope,
 				row: this.activeScopeRow,
 				pageColumns: this.declaredColumns,
+				fieldColumns: this.folderSidebar.fieldColumns || null,
 			})
 		},
 
@@ -9528,7 +9533,7 @@ export default {
 		tableColumns() {
 			const reg = typeof this.register === 'string' && this.register ? this.register : undefined
 			// The active sidebar scope may narrow and reorder the page's
-			// declared columns; it cannot add to them.
+			// declared columns; it adds only fields of the picked type (`fieldColumns`).
 			let cols = this.activeScopeLayout.columns || this.declaredColumns
 			if (reg) {
 				cols = cols.map((c) => (
