@@ -171,6 +171,7 @@
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
 import { getLanguage, translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { clearPeoplePages, readPeoplePage, storePeoplePage } from './peopleCache.js'
 import { clearUserStatuses, fetchUserStatuses, fetchUserStatusesOf } from './peopleStatus.js'
@@ -847,7 +848,8 @@ export default {
 		 * @return {string} the profile URL.
 		 */
 		profileUrl(uid) {
-			return `/u/${encodeURIComponent(uid)}`
+			// Through the router so a non-root install keeps its web root (#2802).
+			return generateUrl('/u/{uid}', { uid })
 		},
 
 		/**
