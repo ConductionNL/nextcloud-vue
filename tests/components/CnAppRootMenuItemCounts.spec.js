@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * A menu entry whose `count` is `{ register, schema, filter }` gets the
- * total of that filtered list: one request per entry, straight through
- * axios with `_limit: 1` and the filter's tokens resolved, written under
- * the entry's id so the index page's whole-schema total is untouched.
+ * total of that filtered list, with the filter's tokens resolved, written
+ * under the entry's id so the index page's whole-schema total is untouched.
+ * The badges asked together share one `POST objects/counts`; a lone badge,
+ * or one the batch cannot answer, reads through axios with `_limit: 1`.
  *
  * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
  */
@@ -22,7 +23,13 @@ const CnAppRoot = require('../../src/components/CnAppRoot/CnAppRoot.vue').defaul
 const { countAnswers, countKey, trackCounts } = require('../../src/utils/countsInFlight.js')
 const { dispatchObjectsChanged } = require('../../src/utils/objectSignals.js')
 
-const flush = () => new Promise((resolve) => setTimeout(resolve))
+const tick = () => new Promise((resolve) => setTimeout(resolve))
+// A badge waits a task, joins the counts batch (a task), then reads alone.
+const flush = async () => {
+	for (let i = 0; i < 4; i++) {
+		await tick()
+	}
+}
 
 function mountRoot(menu) {
 	return mount(CnAppRoot, {
@@ -125,5 +132,29 @@ describe('CnAppRoot — filtered menu-entry counts', () => {
 		await flush()
 		expect(axios.get.mock.calls.filter(([url]) => String(url).includes('/api/objects/'))).toHaveLength(0)
 		expect(wrapper.vm.cnMenuItemCounts).toEqual({ queue: 5 })
+	})
+
+	it('sends the badges asked together as one counts batch, without a list read each', async () => {
+		// pipelinq: the Mine and Unassigned ticket badges were two GET ?_limit=1 in every page's boot burst.
+		const fetchMock = jest.fn(async (url, init) => ({
+			ok: true,
+			json: async () => ({ results: JSON.parse(init.body).counts.map(({ filter }) => ({ count: filter.assignee === 'pieter' ? 4 : 7 })) }),
+		}))
+		const saved = global.fetch
+		global.fetch = fetchMock
+		try {
+			const wrapper = mountRoot([
+				{ id: 'mine', label: 'Mine', route: 'Cases', count: { register: 'dossiq', schema: 'case', filter: { assignee: '@me', status: { notIn: ['resolved'] } } } },
+				{ id: 'open', label: 'Unassigned', route: 'Cases', count: { register: 'dossiq', schema: 'case', filter: { assignee: 'IS NULL' } } },
+			])
+			await flush()
+			expect(fetchMock).toHaveBeenCalledTimes(1)
+			expect(fetchMock.mock.calls[0][0]).toContain('/apps/openregister/api/objects/counts')
+			expect(JSON.parse(fetchMock.mock.calls[0][1].body).counts).toHaveLength(2)
+			expect(axios.get.mock.calls.filter(([url]) => String(url).includes('/api/objects/'))).toHaveLength(0)
+			expect(wrapper.vm.cnMenuItemCounts).toEqual({ mine: 4, open: 7 })
+		} finally {
+			global.fetch = saved
+		}
 	})
 })
