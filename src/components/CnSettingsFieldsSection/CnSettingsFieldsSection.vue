@@ -639,6 +639,8 @@ export default {
 			loading: true,
 			loadError: '',
 			saving: false,
+			// A change arrived while a save ran: save again once it finishes.
+			saveAgain: false,
 			notice: null,
 			// The values the section's own read target answered, for status
 			// notes, visibleWhen and placeholders that name a key no field holds.
@@ -1345,8 +1347,11 @@ export default {
 		 */
 		async save() {
 			if (this.saving) {
+				// Kept, not dropped: the running save sends this change when it ends.
+				this.saveAgain = true
 				return
 			}
+			this.saveAgain = false
 			this.errors = this.validate()
 			const failing = Object.keys(this.errors)
 			if (failing.length > 0) {
@@ -1395,20 +1400,27 @@ export default {
 			this.notice = null
 			const failed = []
 			const sent = {}
+			// The form as it is sent: a change made during the request stays dirty.
+			const sentForm = { ...this.form }
 			for (const group of groups.values()) {
 				try {
 					await axios.request({ url: prefixUrl(group.url), method: group.method, data: group.data, ...ocsConfig(group.url) })
 					Object.assign(sent, group.data)
 					this.keepJsonSettings(group)
-					this.acceptSaved(group.fields)
+					this.acceptSaved(group.fields, sentForm)
 				} catch (error) {
 					failed.push({ group, error })
 				}
 			}
-			if (failed.length === 0 && groups.size > 0 && this.reloadAfterSave) {
+			// A reload would overwrite a change made meanwhile; the next save reloads.
+			if (failed.length === 0 && groups.size > 0 && this.reloadAfterSave && !this.saveAgain) {
 				await this.load(true)
 			}
 			this.saving = false
+			if (this.saveAgain) {
+				this.saveAgain = false
+				this.$nextTick(() => this.save())
+			}
 			if (failed.length === 0) {
 				if (groups.size === 0) {
 					return
@@ -1481,9 +1493,10 @@ export default {
 		 * Take saved fields as the new baseline; a saved secret reads as stored.
 		 *
 		 * @param {Array<object>} fields The fields that saved.
+		 * @param {object|null} [sentForm] The form as it was sent; defaults to the current form.
 		 * @return {void}
 		 */
-		acceptSaved(fields) {
+		acceptSaved(fields, sentForm = null) {
 			const form = { ...this.form }
 			const baseline = { ...this.baseline }
 			const stored = { ...this.storedSecrets }
@@ -1494,7 +1507,8 @@ export default {
 					delete clearing[field.key]
 					form[field.key] = ''
 				}
-				baseline[field.key] = form[field.key]
+				// The value that was sent is now stored, not one typed since.
+				baseline[field.key] = (sentForm && field.type !== 'secret') ? sentForm[field.key] : form[field.key]
 			}
 			this.form = form
 			this.baseline = baseline

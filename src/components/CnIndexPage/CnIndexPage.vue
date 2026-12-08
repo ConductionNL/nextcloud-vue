@@ -563,7 +563,7 @@
 			v-if="showMassDeleteDialog"
 			ref="massDeleteDialog"
 			:items="selectedObjects"
-			:nameField="massActionNameField"
+			:nameField="dialogNameField"
 			:nameFormatter="nameFormatter"
 			@confirm="onMassDeleteConfirm"
 			@close="showMassDeleteDialog = false" />
@@ -573,7 +573,7 @@
 			v-if="showMassCopyDialog"
 			ref="massCopyDialog"
 			:items="selectedObjects"
-			:nameField="massActionNameField"
+			:nameField="dialogNameField"
 			:nameFormatter="nameFormatter"
 			:include="copyIncludeKinds"
 			:register="copyRegisterSlug"
@@ -684,7 +684,7 @@
 				v-if="showSingleDeleteDialog && actionTargetItem"
 				ref="singleDeleteDialog"
 				:item="actionTargetItem"
-				:nameField="massActionNameField"
+				:nameField="dialogNameField"
 				:nameFormatter="nameFormatter"
 				v-bind="singleDeleteDialogTexts"
 				@confirm="onSingleDeleteConfirm"
@@ -708,7 +708,7 @@
 				v-if="showSingleCopyDialog && actionTargetItem"
 				ref="singleCopyDialog"
 				:item="actionTargetItem"
-				:nameField="massActionNameField"
+				:nameField="dialogNameField"
 				:nameFormatter="nameFormatter"
 				:include="copyIncludeKinds"
 				:register="copyRegisterSlug"
@@ -750,7 +750,7 @@
 				:includeFields="rowFormTarget ? null : includeFields"
 				:fieldOverrides="rowFormTarget ? {} : fieldOverrides"
 				:requiredFields="rowFormTarget ? [] : formRequiredFields"
-				:nameField="massActionNameField"
+				:nameField="dialogNameField"
 				:size="formSize"
 				:columns="formColumns"
 				:eyebrow="formHeaderText(formEyebrow)"
@@ -777,7 +777,7 @@
 				:excludeFields="rowFormTarget ? [] : excludeFields"
 				:includeFields="rowFormTarget ? null : includeFields"
 				:fieldOverrides="rowFormTarget ? {} : fieldOverrides"
-				:nameField="massActionNameField"
+				:nameField="dialogNameField"
 				:eyebrow="formHeaderText(formEyebrow)"
 				:subtitle="formHeaderText(formSubtitle)"
 				:initialValues="resolvedCreateDefaults"
@@ -5788,6 +5788,17 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The field the dialogs name an item by: the schema's `objectNameField`,
+		 * else `massActionNameField`. The copy is saved under the same field, so
+		 * the name shown is the name stored (dossiq#5822).
+		 *
+		 * @return {string}
+		 */
+		dialogNameField() {
+			return this.effectiveSchema?.configuration?.objectNameField || this.massActionNameField
+		},
+
 		/**
 		 * The rendered columns that count related objects per row (`countFrom`),
 		 * without the ones a consumer `#column-<key>` slot draws.

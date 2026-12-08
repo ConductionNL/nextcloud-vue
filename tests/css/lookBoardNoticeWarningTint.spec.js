@@ -16,10 +16,10 @@ const path = require('path')
 const css = fs.readFileSync(path.join(__dirname, '../../src/css/look-board-detail.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('look-board-detail.css: the board notice ground', () => {
-	it('reads the theme\'s warning tint first and falls back to the boards\' #fff4de', () => {
+	it('reads the theme\'s warning tint first and falls back to a warning tint that follows the theme (dossiq#5356)', () => {
 		const m = css.match(/--cn-board-notice-bg:\s*([^;]+);/)
 		expect(m).not.toBeNull()
-		expect(m[1].replace(/\s+/g, ' ').trim()).toBe('var(--nl-color-orange-light, #fff4de)')
+		expect(m[1].replace(/\s+/g, ' ').trim()).toBe('var(--nl-color-orange-light, color-mix(in srgb, var(--color-warning) 16%, var(--color-main-background)))')
 	})
 
 	it('keeps the warning text as its ink', () => {

@@ -33,7 +33,7 @@
 							</span>
 
 							<template v-if="channelState(channel).usable !== false">
-								<label class="cn-notification-matrix__muted">
+								<label v-if="handlesDigest" class="cn-notification-matrix__muted">
 									{{ digestLabel }}
 									<select
 										data-testid="cn-nm-digest-mode"
@@ -50,7 +50,7 @@
 								</label>
 
 								<label
-									v-if="digestFor(channel).mode !== 'off'"
+									v-if="handlesDigest && digestFor(channel).mode !== 'off'"
 									class="cn-notification-matrix__muted">
 									{{ digestTimeLabel }}
 									<input
@@ -62,13 +62,14 @@
 								</label>
 
 								<span
-									v-if="digestFor(channel).mode !== 'off'"
+									v-if="handlesDigest && digestFor(channel).mode !== 'off'"
 									class="cn-notification-matrix__muted"
 									data-testid="cn-nm-digest-immediate-note">
 									{{ digestImmediateNote }}
 								</span>
 
 								<button
+									v-if="handlesTestSend"
 									class="cn-notification-matrix__test"
 									data-testid="cn-nm-test-send"
 									:data-channel="channel.id"
@@ -206,7 +207,7 @@
 				</span>
 
 				<template v-if="channelState(channel).usable !== false">
-					<label class="cn-notification-matrix__muted">
+					<label v-if="handlesDigest" class="cn-notification-matrix__muted">
 						{{ digestLabel }}
 						<select
 							data-testid="cn-nm-digest-mode"
@@ -223,7 +224,7 @@
 					</label>
 
 					<label
-						v-if="digestFor(channel).mode !== 'off'"
+						v-if="handlesDigest && digestFor(channel).mode !== 'off'"
 						class="cn-notification-matrix__muted">
 						{{ digestTimeLabel }}
 						<input
@@ -235,13 +236,14 @@
 					</label>
 
 					<span
-						v-if="digestFor(channel).mode !== 'off'"
+						v-if="handlesDigest && digestFor(channel).mode !== 'off'"
 						class="cn-notification-matrix__muted"
 						data-testid="cn-nm-digest-immediate-note">
 						{{ digestImmediateNote }}
 					</span>
 
 					<button
+						v-if="handlesTestSend"
 						class="cn-notification-matrix__test"
 						data-testid="cn-nm-test-send"
 						:data-channel="channel.id"
@@ -476,6 +478,25 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether the host handles `digest-change`. The bundling controls are
+		 * drawn only then: a control nobody acts on is not offered (dossiq#5352).
+		 *
+		 * @return {boolean}
+		 */
+		handlesDigest() {
+			return typeof this.$.vnode?.props?.onDigestChange === 'function' || Array.isArray(this.$.vnode?.props?.onDigestChange)
+		},
+
+		/**
+		 * Whether the host handles `test-send`; "Send a test" is drawn only then (dossiq#5352).
+		 *
+		 * @return {boolean}
+		 */
+		handlesTestSend() {
+			return typeof this.$.vnode?.props?.onTestSend === 'function' || Array.isArray(this.$.vnode?.props?.onTestSend)
+		},
+
 		/**
 		 * Whether the matrix draws the board's grid.
 		 *

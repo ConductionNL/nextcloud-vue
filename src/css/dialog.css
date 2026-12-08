@@ -25,9 +25,10 @@
 	--cn-dialog-eyebrow-tracking: 0;
 }
 
-/* Dimmed page behind the dialog: text colour at 45%. */
+/* Dimmed page behind the dialog: the shadow colour (black in both themes)
+   at 45%. The text colour turned it into a white wash in dark mode (dossiq#5294). */
 .modal-mask.cn-dialog-board {
-	background-color: color-mix(in srgb, var(--color-main-text) 45%, transparent);
+	background-color: color-mix(in srgb, var(--color-box-shadow) 45%, transparent);
 }
 
 /* Any modal of a board-look app (an app's own NcDialog or NcModal, not
@@ -35,7 +36,7 @@
    Nextcloud look keeps Nextcloud's backdrop.
    @spec openspec/specs/board-modal-backdrop/spec.md#requirement-every-modal-in-a-board-app-dims-the-page-as-the-boards-do */
 html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
-	background-color: color-mix(in srgb, var(--color-main-text) 45%, transparent);
+	background-color: color-mix(in srgb, var(--color-box-shadow) 45%, transparent);
 }
 
 /* Width by role, capped at the viewport minus a 16px gutter each side. The
@@ -46,7 +47,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	width: var(--cn-dialog-width);
 	max-width: min(var(--cn-dialog-width), calc(100% - 32px));
 	border-radius: var(--cn-board-card-radius, 12px);
-	box-shadow: 0 12px 40px color-mix(in srgb, var(--color-main-text) 28%, transparent) !important;
+	box-shadow: 0 12px 40px color-mix(in srgb, var(--color-box-shadow) 28%, transparent) !important;
 	overflow: hidden;
 }
 
@@ -905,7 +906,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	padding: 10px 14px;
 	border-inline-start-color: var(--note-theme);
 	border-radius: 8px;
-	background-color: var(--nldesign-component-status-badge-warning-background-color, var(--color-warning-light, #fff4de)) !important;
+	background-color: var(--nldesign-component-status-badge-warning-background-color, var(--color-warning-light, color-mix(in srgb, var(--color-warning) 16%, var(--color-main-background)))) !important;
 	color: var(--nldesign-component-status-badge-warning-color, var(--color-warning-text)) !important;
 }
 
@@ -934,7 +935,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	padding: 12px 14px;
 	border-inline-start-color: var(--note-theme);
 	border-radius: 8px;
-	background-color: var(--nldesign-component-status-badge-warning-background-color, var(--color-warning-light, #fff4de)) !important;
+	background-color: var(--nldesign-component-status-badge-warning-background-color, var(--color-warning-light, color-mix(in srgb, var(--color-warning) 16%, var(--color-main-background)))) !important;
 	color: var(--nldesign-component-status-badge-warning-color, var(--color-warning-text)) !important;
 	font-size: 15px;
 	font-weight: 600;

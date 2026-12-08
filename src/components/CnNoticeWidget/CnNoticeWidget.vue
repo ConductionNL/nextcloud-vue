@@ -383,7 +383,7 @@ export default {
 }
 
 .cn-notice-widget--warning {
-	background: var(--color-warning-light, #fff4de);
+	background: var(--color-warning-light, color-mix(in srgb, var(--color-warning) 16%, var(--color-main-background)));
 	color: var(--color-warning-text, #7a4f00);
 }
 
@@ -439,7 +439,9 @@ export default {
 }
 
 .cn-notice-widget__link {
-	color: var(--color-primary-element-text, var(--color-primary-element));
+	/* Primary-tinted text on the page background, not the text-on-a-primary-fill
+	   token, which is white in light and black in dark mode (dossiq#5371). */
+	color: var(--color-primary-element-light-text, var(--color-main-text));
 	font-weight: 600;
 	text-decoration: underline;
 }
