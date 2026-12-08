@@ -504,7 +504,8 @@
 									:href="entry.href"
 									:target="entry.linkTarget || undefined"
 									:data-testid="entry.testid"
-									:data-cn-admin-tag="adminTagFor(group)">
+									:data-cn-admin-tag="adminTagFor(group)"
+									:style="adminTagStyle(group)">
 									<template v-if="entry.iconName || entry.iconClass" #icon>
 										<CnIcon v-if="entry.iconName" :name="entry.iconName" :size="20" />
 										<span v-else :class="entry.iconClass" />
@@ -521,6 +522,7 @@
 									:aria-pressed="entry.pressed === null ? null : String(entry.pressed)"
 									:closeAfterClick="true"
 									:data-cn-admin-tag="adminTagFor(group)"
+									:style="adminTagStyle(group)"
 									@click="entry.run()">
 									<template v-if="entry.iconName || entry.iconClass" #icon>
 										<CnIcon v-if="entry.iconName" :name="entry.iconName" :size="20" />
@@ -7973,6 +7975,19 @@ export default {
 		 */
 		adminTagFor(group) {
 			return this.isBoard && group && group.key === 'cn-admin' ? t('nextcloud-vue', 'admin') : null
+		},
+
+		/**
+		 * The admin tag as a CSS string on the entry's <li> (`--cn-admin-tag`),
+		 * which the row's ::after reads. `attr()` there reads the button's own
+		 * attributes, not the <li>'s, so the tag never showed (dossiq#5379).
+		 *
+		 * @param {{key: string}} group The menu group the entry is in.
+		 * @return {object|undefined} The style, or undefined without a tag.
+		 */
+		adminTagStyle(group) {
+			const tag = this.adminTagFor(group)
+			return tag ? { '--cn-admin-tag': JSON.stringify(tag) } : undefined
 		},
 
 		/**
