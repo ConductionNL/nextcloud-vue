@@ -1115,6 +1115,12 @@ describe('splitDescription', () => {
 		expect(splitDescription(withAbbrev).short).not.toBe('Base URL, e.g.')
 	})
 
+	it('does not end the first sentence at a bracketed statute abbreviation', () => {
+		// dossiq#5330: "inzage (art." read as a whole sentence and cut the help off.
+		const dutch = 'Which right under the AVG this case answers: inzage (art. 15), correctie (art. 16) or verwijdering (art. 17). The term is one month, extendable by two.'
+		expect(splitDescription(dutch).short).toBe('Which right under the AVG this case answers: inzage (art. 15), correctie (art. 16) or verwijdering (art. 17).')
+	})
+
 	it('handles empty and non-string input', () => {
 		expect(splitDescription('')).toEqual({ short: '', long: '' })
 		expect(splitDescription(null)).toEqual({ short: '', long: '' })
