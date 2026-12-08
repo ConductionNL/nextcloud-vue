@@ -23,7 +23,7 @@ registerDashboardWidget('stat', {
 		label: '',
 		icon: 'Cash',
 		iconColor: '',
-		valueColor: '#0082c9',
+		valueColor: '',
 		caption: '',
 		format: { style: 'number', currency: 'EUR', decimals: 0 },
 		source: { register: '', schema: '', metric: 'count', field: '', filter: {} },
