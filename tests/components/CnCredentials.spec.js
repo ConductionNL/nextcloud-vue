@@ -185,4 +185,22 @@ describe('CnCredentials', () => {
 		expect(wrapper.vm.reasonText('Publish your app to GitHub')).toBe('Publiceer je app op GitHub')
 		expect(wrapper.vm.reasonText('')).toBe('')
 	})
+	it('shows the reason and the apps when a delete is refused because the credential is in use', () => {
+		const wrapper = mountPane()
+		const refusal = wrapper.vm.deleteRefusal({
+			response: {
+				status: 409,
+				data: { message: 'Still in use.', references: [{ app: 'hermiq', location: 'config:a' }, { app: 'hermiq', location: 'config:b' }, { app: 'dossiq' }] },
+			},
+		})
+
+		expect(refusal).toBe('Still in use. (hermiq, dossiq)')
+	})
+
+	it('keeps the generic message for any other failed delete', () => {
+		const wrapper = mountPane()
+
+		expect(wrapper.vm.deleteRefusal({ response: { status: 500, data: { message: 'boom' } } })).toBeNull()
+		expect(wrapper.vm.deleteRefusal(new Error('network'))).toBeNull()
+	})
 })
