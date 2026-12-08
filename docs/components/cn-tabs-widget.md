@@ -118,6 +118,7 @@ A tab can show a count, and a strip can keep to a few tabs and put the rest unde
 | `maxVisibleTabs` | `content` | The most tabs the strip shows. Later tabs go under "More". A tab that is already there does not use up a place. |
 | `hideEmpty` | `content` | Moves a tab whose count is 0 under "More". A tab without a count is never moved. |
 | `moreLabel` | `content` | Names the menu. Defaults to "More". |
+| `overflowMenu` | `content` | `"actions"` (default) lists the tabs off the strip at the top of the Actions menu in the board look; `"separate"` gives them a "More tabs" control of their own beside it (named by `moreLabel`), so the Actions menu holds only acts. |
 
 The strip opens on the tab marked `default`, else on the first tab that is in it. None of these keys is required, and a strip that sets none renders as before.
 
