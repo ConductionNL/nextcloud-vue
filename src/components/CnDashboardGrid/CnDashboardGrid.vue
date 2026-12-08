@@ -122,6 +122,32 @@ const MENU_ANCHOR_OFFSET = 8
  */
 const ROW_SPLIT = 80
 
+/** The properties a navigation slide animates: Nextcloud's app navigation moves by its margin. */
+const NAV_SLIDE_PROPERTIES = ['margin-left', 'margin-right', 'width', 'transform', 'left', 'right']
+
+/** How long a navigation slide may hold the grid's re-measures without ending, in ms. */
+const NAV_SLIDE_HOLD_CAP_MS = 1000
+
+/**
+ * Whether a transition event is the app navigation sliding open or closed.
+ *
+ * While it slides the grid's container gets a little wider or narrower on
+ * every frame (dossiq Dashboard: 18 widths in 300 ms). Each width made the
+ * grid re-measure every size-to-content cell and re-match the row heights,
+ * a forced layout per frame (dossiq#5285: one 347 ms frame on close).
+ *
+ * @param {Event} event A transitionrun, transitionend or transitioncancel event.
+ * @return {boolean} True for the app navigation's own slide.
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-grid-waits-for-the-navigation-to-finish-sliding
+ */
+export function isNavigationSlide(event) {
+	const target = event && event.target
+	if (!target || typeof target.closest !== 'function' || !NAV_SLIDE_PROPERTIES.includes(event.propertyName)) {
+		return false
+	}
+	return target.closest('.app-navigation') === target
+}
+
 /**
  * Whether a layout holds a size-to-content cell (`sizeToContent` true or a
  * positive row maximum).
@@ -594,6 +620,12 @@ export default {
 	data() {
 		return {
 			grid: null,
+			/** True while the app navigation slides; the grid's re-measures wait for it. */
+			navSliding: false,
+			/** Whether GridStack asked to resize while the navigation slid. */
+			heldGridResize: false,
+			/** The size-to-content cells that changed while the navigation slid. */
+			heldCells: null,
 			contentObserver: null,
 			contentSwapObserver: null,
 			scrollObserver: null,
@@ -876,6 +908,7 @@ export default {
 	},
 
 	mounted() {
+		this.watchNavigationSlide()
 		this.observeContainerWidth()
 		this.$nextTick(() => this.observeScrollableCells())
 		if (this.filling) {
@@ -886,6 +919,7 @@ export default {
 	},
 
 	beforeUnmount() {
+		this.unwatchNavigationSlide()
 		clearTimeout(this.heldReleaseTimer)
 		clearTimeout(this.heightSaveTimer)
 		if (this.sizeObserver) {
@@ -903,6 +937,78 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Hold the grid's re-measures while the app navigation slides, and run
+		 * each once when it has (dossiq#5285). The cells keep their column
+		 * fractions while the container widens, so only their heights wait,
+		 * for the length of the slide (300 ms in Nextcloud).
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-grid-waits-for-the-navigation-to-finish-sliding
+		 */
+		watchNavigationSlide() {
+			if (typeof document === 'undefined') {
+				return
+			}
+			this.onNavigationSlideStart = (event) => {
+				if (isNavigationSlide(event)) {
+					this.navSliding = true
+					clearTimeout(this.navSlideCapTimer)
+					// A slide whose end never comes (its element went) still lets go.
+					this.navSlideCapTimer = setTimeout(() => this.releaseNavigationSlide(), NAV_SLIDE_HOLD_CAP_MS)
+				}
+			}
+			this.onNavigationSlideEnd = (event) => {
+				if (isNavigationSlide(event)) {
+					this.releaseNavigationSlide()
+				}
+			}
+			document.addEventListener('transitionrun', this.onNavigationSlideStart, true)
+			document.addEventListener('transitionend', this.onNavigationSlideEnd, true)
+			document.addEventListener('transitioncancel', this.onNavigationSlideEnd, true)
+		},
+
+		/**
+		 * Stop watching the navigation slide.
+		 *
+		 * @return {void}
+		 */
+		unwatchNavigationSlide() {
+			clearTimeout(this.navSlideCapTimer)
+			if (typeof document === 'undefined' || !this.onNavigationSlideStart) {
+				return
+			}
+			document.removeEventListener('transitionrun', this.onNavigationSlideStart, true)
+			document.removeEventListener('transitionend', this.onNavigationSlideEnd, true)
+			document.removeEventListener('transitioncancel', this.onNavigationSlideEnd, true)
+		},
+
+		/**
+		 * The navigation has slid: run the resize and the re-measures it held, once.
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-grid-waits-for-the-navigation-to-finish-sliding
+		 */
+		releaseNavigationSlide() {
+			clearTimeout(this.navSlideCapTimer)
+			if (!this.navSliding) {
+				return
+			}
+			this.navSliding = false
+			const grid = toRaw(this.grid)
+			if (this.heldGridResize && grid && typeof grid.onResize === 'function') {
+				this.heldGridResize = false
+				grid.onResize()
+			}
+			this.heldGridResize = false
+			const cells = this.heldCells
+			this.heldCells = null
+			if (cells && cells.size > 0 && grid && typeof grid.resizeToContent === 'function') {
+				this.resizeCellsMeasuredFirst(cells)
+				this.noteFitContentChange()
+			}
+		},
+
 		/**
 		 * Derive the v-for render key for a layout item, honouring the optional
 		 * `itemKey` prop and falling back to `item.id`.
@@ -1508,6 +1614,11 @@ export default {
 			}
 			const onResize = grid.onResize.bind(grid)
 			grid.onResize = (...args) => {
+				// One resize when the navigation has slid, not one per frame of it.
+				if (this.navSliding) {
+					this.heldGridResize = true
+					return grid
+				}
 				const result = onResize(...args)
 				this.placeClearRows()
 				this.placeInRowOrder()
@@ -2463,6 +2574,10 @@ export default {
 				// it is an ordinary second pass that settles.
 				requestAnimationFrame(() => {
 					if (!this.contentObserver || !this.grid || typeof this.grid.resizeToContent !== 'function') {
+						return
+					}
+					if (this.navSliding) {
+						this.heldCells = new Set([...(this.heldCells || []), ...cells])
 						return
 					}
 					this.resizeCellsMeasuredFirst(cells)

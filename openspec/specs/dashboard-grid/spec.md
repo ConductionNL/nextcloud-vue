@@ -589,3 +589,14 @@ content (a stat tile).
 - **Vue 2 Options API** — Component uses `export default { name, props, data, watch, mounted, beforeDestroy, methods }`
 - **Nextcloud CSS variables** — Used for background, placeholder borders, and border-radius
 - **WCAG AA** — Drag-and-drop interaction inherits GridStack's accessibility model; no additional ARIA roles added by this component
+
+### Requirement: The grid waits for the navigation to finish sliding
+
+While the app navigation slides open or closed (a `margin-left`, `margin-right`, `width`, `transform`, `left` or `right` transition of `.app-navigation` itself), the grid SHALL NOT re-measure its size-to-content cells or run GridStack's resize for each width the container passes through. It SHALL run the held resize, and measure the cells that changed, once when the slide ends or is cancelled, and at the latest one second after it began. A resize outside a slide SHALL run at once, as before.
+
+#### Scenario: Closing the navigation on a dashboard (dossiq#5285)
+
+- **GIVEN** a dashboard with size-to-content cards
+- **WHEN** the navigation slides closed
+- **THEN** the grid resizes once, after the slide, and not on every frame of it
+
