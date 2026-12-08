@@ -12614,7 +12614,8 @@ export default {
 				return
 			}
 			const schema = this.exportSchemaSlug
-			if (requestKey === '' || !this.register || !schema) {
+			// A collectionUrl list mixes pairs; counting the page's own pair would show a wrong number (#1420).
+			if (requestKey === '' || !this.register || !schema || (this.isSelfFetchMode && this.collectionUrl)) {
 				this.tabCounts = null
 				this.savedViewCounts = null
 				return
