@@ -760,6 +760,7 @@ import { RegistryKindError } from '../../errors/RegistryKindError.js'
 import { useObjectStore } from '../../store/index.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { appShownName } from '../../utils/appShownName.js'
+import { batchedListCount } from '../../utils/batchedListCount.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveModalEntry } from '../../utils/builtInModals.js'
@@ -4692,7 +4693,9 @@ export default {
 		 * filter's tokens (`@me`, `@today`, ...) resolved at fetch time, the
 		 * total written to `cnMenuItemCounts[item.id]`: the answer of a counts
 		 * batch the page already has out for the same list and filter
-		 * (countsInFlight), else one `?_limit=1` read through axios, not the object store,
+		 * (countsInFlight), else the shared counts batch (batchedListCount: the
+		 * entries asked in the same task go out as one `POST objects/counts`),
+		 * else one `?_limit=1` read through axios, not the object store,
 		 * so the index page's whole-schema total in the store is left alone.
 		 * Failures leave the badge unrendered. Given a changed register and
 		 * schema, only the entries counting that list are read again.
@@ -4791,6 +4794,10 @@ export default {
 				await afterCurrentTask()
 				const onItsWay = countInFlight(countKey(register, schema, countFilterParams(resolved)))
 				let total = onItsWay === undefined ? undefined : await onItsWay
+				// The page's other badges asked in this task share one counts batch.
+				if (total === undefined) {
+					total = await batchedListCount(register, schema, resolved)
+				}
 				if (total === undefined) {
 					const url = generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`)
 					const { data } = await axios.get(url, { params: { _limit: 1, ...resolved } })
