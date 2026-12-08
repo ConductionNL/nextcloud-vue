@@ -8,7 +8,7 @@ import { computed, getCurrentInstance, inject, onMounted, onUnmounted, watch } f
 import { resolveIndexSource } from '../../composables/indexSources.js'
 import { withPersonalLenses } from '../../utils/personalLenses.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
-import { searchFieldParams } from '../../utils/searchFieldParams.js'
+import { narrowRangesWithinLens, searchFieldParams } from '../../utils/searchFieldParams.js'
 
 /**
  * The URL query keys a named source reads (`queryParams`), as loader
@@ -228,16 +228,26 @@ export function useNamedSource(props, options = {}) {
 		// ("on this case"). On the rare colliding key the field wins, because
 		// it is the thing the person just chose and can see selected. Both
 		// reach the SERVER: nothing here reduces a fetched page.
+		// A declared range is the exception: where the lens and the field
+		// both set a bound, the field narrows WITHIN the lens's window, so a
+		// default "Due by" month cannot widen "Due this week" (dossiq#5393).
 		const { searchFields: configSearchFields, ...sourceConfig } = props.sourceConfig || {}
+		const ctx = tokenCtx()
+		const declared = declaredSearchFields(source, configSearchFields)
+		const lens = resolveFilterTokens({ ...((tab && tab.filter) || {}) }, ctx)
+		const fields = narrowRangesWithinLens(
+			lens,
+			resolveFilterTokens(
+				searchFieldParams(declared, activeFilters ? activeFilters.value : null, props.entitySource),
+				ctx,
+			),
+			declared,
+		)
 		const config = resolveFilterTokens(
 			{
 				...sourceConfig,
-				...((tab && tab.filter) || {}),
-				...searchFieldParams(
-					declaredSearchFields(source, configSearchFields),
-					activeFilters ? activeFilters.value : null,
-					props.entitySource,
-				),
+				...lens,
+				...fields,
 				...(searchTerm && searchTerm.value ? { [source.searchParam]: searchTerm.value } : {}),
 				...(paging ? { limit: paging.value.limit, offset: (paging.value.page - 1) * paging.value.limit } : {}),
 				...((sort && sort.value && sort.value.key) ? (source.sortParam(sort.value.key, sort.value.order) || {}) : {}),
@@ -246,7 +256,7 @@ export function useNamedSource(props, options = {}) {
 				// the default "Assigned to me" tab.
 				...routeQueryParams(source, routeQuery()),
 			},
-			tokenCtx(),
+			ctx,
 		)
 		try {
 			await source.load(config)
