@@ -32,6 +32,7 @@
 
 		<CnDashboardGrid
 			ref="grid"
+			v-bind="gridProps"
 			:layout="shownWidgets"
 			:editable="editing"
 			:columns="editing ? draftColumns : pageColumns"
@@ -50,7 +51,7 @@
 						<NcActionButton :data-testid="`cn-page-editor-duplicate-${item.id}`" @click="duplicate(item)">
 							{{ t('nextcloud-vue', 'Duplicate') }}
 						</NcActionButton>
-						<NcActionButton :data-testid="`cn-page-editor-remove-${item.id}`" @click="askRemove(item)">
+						<NcActionButton v-if="removable(item)" :data-testid="`cn-page-editor-remove-${item.id}`" @click="askRemove(item)">
 							{{ t('nextcloud-vue', 'Remove') }}
 						</NcActionButton>
 					</NcActions>
@@ -99,6 +100,7 @@
 			:widget="configuring"
 			:pageName="pageName"
 			:dataContext="dataContext"
+			:deletable="removable(configuringOriginal)"
 			@save="onConfigured"
 			@delete="askRemove(configuringOriginal); configuring = null"
 			@close="configuring = null" />
@@ -205,6 +207,20 @@ export default {
 		columnChoices: { type: Array, default: () => [6, 8, 12] },
 		/** The grid's row height in pixels. */
 		cellHeight: { type: Number, default: 80 },
+		/**
+		 * More options for the grid, passed on to `CnDashboardGrid` as they are (`margin`, `float`, `fillHeight`,
+		 * `columnOpts`, `cellHeightCssVar`, `itemKey`, `itemLabel`), so a host keeps the look of its own grid.
+		 *
+		 * @type {object}
+		 */
+		gridProps: { type: Object, default: () => ({}) },
+		/**
+		 * Whether a widget may be removed (a compulsory widget may not): without it every widget may. A widget
+		 * that may not has no Remove in its menu and no Delete in its settings window.
+		 *
+		 * @type {((widget: object) => boolean)|null}
+		 */
+		canRemove: { type: Function, default: null },
 		/**
 		 * The app's own `CnWidgetPicker` cards, after the registry's (see `widgetCatalogue`).
 		 *
@@ -632,7 +648,14 @@ export default {
 			})
 		},
 
+		removable(item) {
+			return !item || typeof this.canRemove !== 'function' || this.canRemove(item) !== false
+		},
+
 		askRemove(item) {
+			if (!this.removable(item)) {
+				return
+			}
 			this.removing = item
 		},
 
