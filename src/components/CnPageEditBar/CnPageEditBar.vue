@@ -304,9 +304,11 @@ export default {
 <style scoped>
 /* Board LpEdit: edge to edge under the top bar, in the deep brand colour (an
    NL Design theme names it its primary hover colour). */
+/* One row on a wide screen: the title shrinks (ellipsis) before anything wraps.
+   Wrapping comes back on a narrow screen, where the actions cannot fit. */
 .cn-page-edit-bar {
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 	align-items: center;
 	gap: 12px;
 	margin: var(--cn-page-edit-bar-margin, 0 0 16px);
@@ -317,6 +319,12 @@ export default {
 
 .cn-page-edit-bar__icon {
 	flex: none;
+}
+
+@media (max-width: 1024px) {
+	.cn-page-edit-bar {
+		flex-wrap: wrap;
+	}
 }
 
 /* A long name is cut with an ellipsis (its full text in the tooltip), so the
