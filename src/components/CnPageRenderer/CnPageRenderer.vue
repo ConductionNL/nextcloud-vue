@@ -301,6 +301,14 @@
 			:description="exportAction.description || ''"
 			@confirm="onExportConfirm"
 			@close="exportAction = null" />
+
+		<!-- The host a card's `open-form` action opens its dialog through: no
+		     buttons of its own, the dialog teleports to <body>. -->
+		<CnActionButtons
+			v-if="cardFormHost"
+			ref="cardForms"
+			class="cn-page-renderer__card-forms"
+			:actions="[]" />
 	</div>
 </template>
 
@@ -388,6 +396,9 @@ import { defaultPageSidebars, defaultPageTypes } from './pageTypes.js'
 
 const CnWidgetGrid = defineAsyncComponent(() => import('../CnWidgetGrid/CnWidgetGrid.vue').then((m) => m.default))
 const CnMassExportDialog = defineAsyncComponent(() => import('../CnMassExportDialog/CnMassExportDialog.vue').then((m) => m.default))
+// The hidden form host an `open-form` card action opens its dialog through.
+const loadCardFormHost = () => import('../CnActionButtons/CnActionButtons.vue').then((m) => m.default)
+const CnActionButtons = defineAsyncComponent(loadCardFormHost)
 const CnPageConfigModal = defineAsyncComponent(() => import('../../dialogs/CnPageConfigModal.vue').then((m) => m.default))
 const CnBuildiqEditButton = defineAsyncComponent(() => import('../CnBuildiqEditButton/CnBuildiqEditButton.vue').then((m) => m.default))
 
@@ -468,6 +479,7 @@ export default {
 		CnPageConfigModal,
 		CnBuildiqEditButton,
 		CnMassExportDialog,
+		CnActionButtons,
 		NcEmptyContent,
 		ShapeOutline,
 		LockOutline,
@@ -611,6 +623,11 @@ export default {
 					openExport: (exportAction) => {
 						this.exportAction = exportAction
 					},
+					// `type:"open-form"` from a card (a detail widget's header or
+					// body action) opens the same dialog a page header button
+					// opens, through a hidden CnActionButtons in this page's tree,
+					// so it reads the page's object and store (dossiq#5374).
+					openForm: (formAction) => this.openCardForm(formAction),
 					// The host translate function, so an api-call/agent action's
 					// manifest-authored success/error toast localises exactly
 					// like the rest of the page chrome. Identity by default.
@@ -797,6 +814,8 @@ export default {
 			// CnMassExportDialog export launcher (null = dialog closed). Set
 			// by the `openExport` bound into the cnDispatchAction context.
 			exportAction: null,
+			/** Whether the hidden host for a card's `open-form` dialogs is mounted (on first use). */
+			cardFormHost: false,
 			// The page config overrides of the saved view the index page has
 			// applied (CnIndexPage `view-overrides`), or null.
 			viewOverrides: null,
@@ -2233,6 +2252,28 @@ export default {
 				return null
 			}
 			return { register: source.register, schema: source.schema, filter: source.filter || {} }
+		},
+
+		/**
+		 * Open a card's `open-form` action as the page header would.
+		 *
+		 * @param {object} formAction The `open-form` action.
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/card-open-form/spec.md#requirement-a-cards-open-form-action-opens-its-form
+		 */
+		async openCardForm(formAction) {
+			this.cardFormHost = true
+			await loadCardFormHost()
+			for (let tick = 0; tick < 10 && !(this.$refs.cardForms && typeof this.$refs.cardForms.openForm === 'function'); tick++) {
+				await nextTick()
+			}
+			const host = this.$refs.cardForms
+			if (!host || typeof host.openForm !== 'function') {
+				// eslint-disable-next-line no-console
+				console.warn('[CnPageRenderer] could not open the form for this card action.')
+				return
+			}
+			await host.openForm(formAction)
 		},
 
 		/**
