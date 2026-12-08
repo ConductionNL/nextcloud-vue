@@ -16,10 +16,12 @@
 		:languages="languages"
 		:dataContext="dataContext"
 		:uploadFn="uploadFn"
+		:notices="notices"
 		data-testid="cn-widget-settings"
 		@save="$emit('save', $event)"
 		@close="$emit('close')"
-		@delete="$emit('delete', $event)" />
+		@delete="$emit('delete', $event)"
+		@dismissNotice="dismissNotice" />
 </template>
 
 <script>
@@ -105,12 +107,27 @@ export default {
 		 * @type {((dataUrl: string) => Promise<{url: string}>)|null}
 		 */
 		uploadFn: { type: Function, default: null },
+		/**
+		 * Non-fatal notices about the widget above its form on Content, as on `CnAddWidgetModal`
+		 * (`{ text, type?, id?, dismissible? }`); Dismiss emits `dismiss-notice`.
+		 *
+		 * @type {Array<{text: string, type?: string, id?: string, dismissible?: boolean}>}
+		 */
+		notices: { type: Array, default: () => [] },
 	},
 
-	emits: ['save', 'close', 'delete'],
+	emits: ['save', 'close', 'delete', 'dismiss-notice'],
 
 	methods: {
 		t,
+
+		dismissNotice(id) {
+			/**
+			 * @event dismiss-notice A notice's Dismiss was pressed: its `id`, or its index without one. The host drops it.
+			 * @type {string|number}
+			 */
+			this.$emit('dismiss-notice', id)
+		},
 	},
 }
 </script>

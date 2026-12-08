@@ -53,6 +53,30 @@
 				v-show="!showTabs || activeTab === 'content'"
 				class="cn-widget-style-editor__section"
 				data-testid="cn-widget-settings-content">
+				<!-- The host's notices about this widget (as on CnAddWidgetModal), above its form. -->
+				<div
+					v-if="notices.length > 0"
+					class="cn-widget-style-editor__notices"
+					data-testid="cn-widget-settings-notices">
+					<NcNoteCard
+						v-for="(notice, index) in notices"
+						:key="notice.id || index"
+						:type="noticeType(notice)"
+						data-testid="cn-widget-settings-notice">
+						<div class="cn-widget-style-editor__notice">
+							<span class="cn-widget-style-editor__notice-text">{{ notice.text }}</span>
+							<NcButton
+								v-if="notice.dismissible"
+								variant="tertiary"
+								:aria-label="t('nextcloud-vue', 'Dismiss')"
+								:title="t('nextcloud-vue', 'Dismiss')"
+								data-testid="cn-widget-settings-notice-dismiss"
+								@click="dismissNotice(notice, index)">
+								{{ t('nextcloud-vue', 'Dismiss') }}
+							</NcButton>
+						</div>
+					</NcNoteCard>
+				</div>
 				<component
 					:is="typeFormComponent"
 					ref="typeForm"
@@ -279,7 +303,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcColorPicker, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import { computed, inject, isRef, provide, ref } from 'vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
@@ -353,6 +377,7 @@ export default {
 		NcSelect,
 		NcColorPicker,
 		NcCheckboxRadioSwitch,
+		NcNoteCard,
 		CnIconBrowser,
 	},
 
@@ -434,6 +459,19 @@ export default {
 			default: null,
 		},
 
+		/**
+		 * Non-fatal notices about the widget, shown above its form on the Content tab, as on
+		 * `CnAddWidgetModal`: each `{ text, type?, id?, dismissible? }`, `type` one of `warning`
+		 * (default), `info`, `error`, `success`. Dismiss emits `dismiss-notice` with the notice's
+		 * `id` (its index without one); the host drops it.
+		 *
+		 * @type {Array<{text: string, type?: string, id?: string, dismissible?: boolean}>}
+		 */
+		notices: {
+			type: Array,
+			default: () => [],
+		},
+
 		/** The window title; defaults to "Customize widget". */
 		title: {
 			type: String,
@@ -480,6 +518,11 @@ export default {
 		'save',
 		/** Fired when the Delete button is clicked. Payload is the `widget`. */
 		'delete',
+		/**
+		 * @event dismiss-notice A notice's Dismiss was pressed. Payload is its `id`, or its index without one.
+		 * @type {string|number}
+		 */
+		'dismiss-notice',
 	],
 
 	setup(props) {
@@ -745,6 +788,24 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The note card type of a notice: its own when known, else `warning`.
+		 *
+		 * @param {{type?: string}} notice The notice.
+		 * @return {string}
+		 */
+		noticeType(notice) {
+			return ['warning', 'info', 'error', 'success'].includes(notice && notice.type) ? notice.type : 'warning'
+		},
+
+		/**
+		 * @param {{id?: string}} notice The notice.
+		 * @param {number} index Its position.
+		 */
+		dismissNotice(notice, index) {
+			this.$emit('dismiss-notice', notice.id ?? index)
+		},
+
 		t,
 
 		/**
@@ -985,5 +1046,24 @@ export default {
 
 .cn-widget-style-editor__icon-label {
 	flex: 1;
+}
+
+.cn-widget-style-editor__notices {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-block-end: 12px;
+}
+
+.cn-widget-style-editor__notice {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.cn-widget-style-editor__notice-text {
+	flex: 1 1 auto;
+	min-width: 0;
 }
 </style>
