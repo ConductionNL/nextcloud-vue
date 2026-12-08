@@ -69,6 +69,9 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `settingsLabel` | `string` | `''` | The page settings button's label; empty is "Page settings". |
 | `saving` | `boolean` | `false` | Whether the host is saving; Save is disabled meanwhile. |
 | `contentFor` | `Function` | `null` | `(item) => content` for a new widget; default the registry type's `defaultContent`. |
+| `embedded` | `boolean` | `false` | For a host that saves the page itself (buildiq's page designer): no draft pill, Cancel or Save; every change, undo and redo included, is emitted as `change`; a new `page` from the host replaces the draft when it differs. |
+| `hostAdds` | `boolean` | `false` | The host places a picked card itself (a form first, a block of several widgets): the choice is emitted as `add` and the editor adds nothing. |
+| `dataContext` | `object` | `null` | The data the configured widget reads, handed to `CnWidgetSettingsModal`. |
 
 ## Events
 
@@ -76,8 +79,24 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 |-------|---------|-------------|
 | `save` | `cnPage` | Save, or Save in the leave question. |
 | `update:editing` | `false` | Cancel without changes, or Do not save. |
-| `change` | `cnPage` | Every change to the draft. |
+| `change` | `cnPage` | Every change to the draft, undo and redo included. |
+| `add` | `{ card, spot }` | With `hostAdds`: the card picked or dropped, and the spot `{ x, y, w, h, makeRoom }`. |
 | `settings` | none | The page settings button. |
+
+## Embedded in a host that saves
+
+```vue
+<CnPageEditor
+  :page="bodyPage"
+  :editing="true"
+  embedded
+  host-adds
+  :column-choices="[]"
+  @change="onPageChange"
+  @add="openTheTypeForm" />
+```
+
+The host keeps the page: it converts each `change` back to its own format and passes the result in as `page` again.
 
 ## Slots
 
