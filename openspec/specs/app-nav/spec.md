@@ -32,6 +32,12 @@ When the manifest has a page that offers saved views, CnAppRoot SHALL end the me
 - **WHEN** the menu renders
 - **THEN** "My views" ends the menu with the line "Zet een weergave in het menu via Filters"
 
+#### Scenario: A main entry without an order (dossiq#5289)
+
+- **GIVEN** the same app with a main entry Archive that carries no `order`
+- **WHEN** the menu renders
+- **THEN** Archive renders above "My views", and in the board look the group sits at the bottom of the list, just above the footer entries, as DqSidebar draws it
+
 ### Requirement: Default views from the user delta join the page defaults
 
 `mergeManifestDelta` SHALL merge an index page's `defaultSavedViews` by `slug`: a delta entry with a new slug SHALL be added, one with an existing slug SHALL patch it, and `$op: "remove"` SHALL delete it. A menu entry `default:<slug>` SHALL resolve against the merged list, so a default view that arrives through the per-user `/api/manifest` delta stays in the menu.

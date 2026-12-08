@@ -909,12 +909,12 @@
 				@cancel="accessPurposeAsking = false" />
 			<NcEmptyContent
 				v-else-if="accessPurposeRequired && !accessPurposeChecking"
-				:name="t('nextcloud-vue', 'State a purpose to open this')"
-				:description="t('nextcloud-vue', 'This record holds special categories of personal data. It opens once your purpose is recorded.')"
+				:name="accessPurposeText('closedTitle') || t('nextcloud-vue', 'State a purpose to open this')"
+				:description="accessPurposeText('closedDescription') || t('nextcloud-vue', 'This record holds special categories of personal data. It opens once your purpose is recorded.')"
 				data-testid="cn-detail-page-access-purpose-refused">
 				<template #action>
 					<NcButton variant="primary" data-testid="cn-detail-page-access-purpose-ask" @click="accessPurposeAsking = true">
-						{{ t('nextcloud-vue', 'State a purpose') }}
+						{{ accessPurposeText('closedAction') || t('nextcloud-vue', 'State a purpose') }}
 					</NcButton>
 				</template>
 			</NcEmptyContent>
@@ -1013,6 +1013,27 @@
 				:context="sectionContext"
 				placement="before-body"
 				data-testid="cn-detail-body-sections-before-body" />
+
+			<!-- A body supplied whole by the host (CnPageRenderer hosts a page's
+			     ADR-036 `widgets[]` here, #1265). It owns the body: no auto
+			     Data + Related grid and no create form beside it. -->
+			<div v-if="hasBodySlot" class="cn-detail-page__body-slot" data-testid="cn-detail-page-body-slot">
+				<!--
+					@slot body
+					@description Replaces the whole body (grid, auto Data + Related,
+					create form) with the host's own content while the header, actions,
+					sidebar and page states stay. CnPageRenderer puts a page's
+					page-level body widgets here.
+					@binding {object} object The resolved record.
+					@binding {object} schema The resolved schema.
+					@binding {string} objectId The resolved object id.
+				-->
+				<slot
+					name="body"
+					:object="resolvedObject"
+					:schema="currentSchema"
+					:objectId="objectId" />
+			</div>
 
 			<!-- Adjustable widget grid (GridStack). The detail body is, at its
 			     core, a real drag/resize grid: by default it is seeded with the
@@ -3774,6 +3795,9 @@ export default {
 		 * recorded the purpose itself, as for the case's own handler); any
 		 * other answer, or a failure, shows the dialog. An option's `hint`
 		 * is a line under it saying what choosing it does besides recording it.
+		 * `closedTitle`, `closedDescription` and `closedAction` replace the
+		 * library's wording of the closed page after the dialog is cancelled
+		 * ("This record ..."), so the app can name its own kind of record.
 		 *
 		 * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
 		 * @type {object|null}
@@ -6116,7 +6140,7 @@ export default {
 			if (this.createForm === 'always') {
 				return schemaBound
 			}
-			return schemaBound && !this.hasDefaultSlotContent && !this.hasGridLayout
+			return schemaBound && !this.hasDefaultSlotContent && !this.hasGridLayout && !this.hasBodySlot
 		},
 
 		/**
@@ -6940,6 +6964,15 @@ export default {
 		},
 
 		/**
+		 * True when the host fills the `body` slot, which then owns the body.
+		 *
+		 * @return {boolean}
+		 */
+		hasBodySlot() {
+			return typeof this.$slots.body === 'function'
+		},
+
+		/**
 		 * True when the auto-body (CnObjectDataWidget + CnObjectMetadataWidget)
 		 * should render. Conditions: schema-driven mount, the object has
 		 * loaded, no consumer slot wins, and the grid-layout mode is not
@@ -6949,6 +6982,7 @@ export default {
 			return this.hasSchemaDrivenFetch
 				&& this.currentObject
 				&& !this.hasDefaultSlotContent
+				&& !this.hasBodySlot
 				&& !this.hasGridLayout
 				&& !this.hasViews
 		},
@@ -6993,6 +7027,9 @@ export default {
 			// on a detail page / grid ejection). See CnDashboardPage.hasWidgets.
 			// eslint-disable-next-line @typescript-eslint/no-unused-expressions -- reading the flag IS the effect: the read registers the reactive dependency, and there is nothing to assign it to
 			this.editingBody
+			if (this.hasBodySlot) {
+				return []
+			}
 			if (this.hasGridLayout) {
 				return this.closeDroppedRows(this.effectiveLayout)
 			}

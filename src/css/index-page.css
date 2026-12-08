@@ -530,7 +530,7 @@
 .cn-index-page--split-side {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) var(--cn-index-side-panel-width, 300px);
-	grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr) auto;
+	grid-template-rows: auto auto auto auto auto auto auto minmax(0, 1fr) auto;
 	grid-template-areas:
 		"head head"
 		"below below"
@@ -538,6 +538,7 @@
 		"chips side"
 		"bar side"
 		"strip side"
+		"band side"
 		"body side"
 		"extra extra";
 	column-gap: 20px;
@@ -573,6 +574,13 @@
 	grid-area: strip;
 }
 
+/* The bulk band (board look) is its own row above the list, in the list's
+   column: in the catch-all `extra` area it landed under the side panel's
+   rows, over the list, and stayed there while the list scrolled (dossiq#5312). */
+:is(.cn-index-page--with-side-panel, .cn-index-page--split-side) > .cn-actions-bar__band {
+	grid-area: band;
+}
+
 :is(.cn-index-page--with-side-panel, .cn-index-page--split-side) > .cn-index-page__body {
 	grid-area: body;
 }
@@ -594,9 +602,10 @@
 			"chips"
 			"bar"
 			"strip"
+			"band"
 			"body"
 			"extra";
-		grid-template-rows: auto auto auto auto auto auto auto minmax(0, 1fr) auto;
+		grid-template-rows: auto auto auto auto auto auto auto auto minmax(0, 1fr) auto;
 	}
 
 	:is(.cn-index-page--with-side-panel, .cn-index-page--split-side) > .cn-index-page__side-panel {

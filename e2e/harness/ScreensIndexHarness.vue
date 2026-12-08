@@ -8,7 +8,8 @@
   (`cnLook: board`); `&plain=1` mounts the same page without it. `&w=<px>` sets
   the width of the box the page sits in. `&wide=1` swaps in a ticket list
   with seven columns and long values (PqTickets), the table that ran past
-  its card (screens-index-table-fit-parity). `&notice=1` adds a page notice
+  its card (screens-index-table-fit-parity). `&band=1` shows the bulk band
+  before a selection (`bulkBandAlways`, DqTeamwachtrij, dossiq#5312). `&notice=1` adds a page notice
   under the list (`notice.placement: 'page'`); `&h=<px>` makes the box a
   scroll container of that height, as #app-content is (dossiq#5305).
 -->
@@ -29,7 +30,8 @@
 			:filterMenu="queue"
 			:viewModes="queue ? ['table', 'cards'] : null"
 			:quickFilterPlacement="placement"
-			:notice="pageNotice ? { text: 'Cases you handle yourself. Team cases are in the team queue.', placement: 'page' } : null" />
+			:notice="pageNotice ? { text: 'Cases you handle yourself. Team cases are in the team queue.', placement: 'page' } : null"
+			:bulkBandAlways="band" />
 	</div>
 </template>
 
@@ -90,6 +92,7 @@ export default {
 			placement: params.get('qfp') || '',
 			pageNotice: params.get('notice') === '1',
 			height: Number(params.get('h') || 0),
+			band: params.get('band') === '1',
 			queueFilters: [
 				{ label: 'Alle', filter: {}, default: true },
 				{ label: 'Woo-verzoek', filter: { status: 'open' } },

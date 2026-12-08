@@ -573,6 +573,14 @@
 		<!-- Loading state -->
 		<NcLoadingIcon v-if="loading" />
 
+		<!-- A body supplied whole by the host (CnPageRenderer hosts a page's
+		     ADR-036 `widgets[]` here, #1265): it replaces the empty state and
+		     the grid, the header and actions stay. -->
+		<div v-else-if="hasBodySlot" class="cn-dashboard-page__body-slot" data-testid="cn-dashboard-page-body-slot">
+			<!-- @slot body Replaces the empty state, the content items and the widget grid with the host's own body while the header and actions stay. CnPageRenderer puts a page's page-level body widgets here. -->
+			<slot name="body" />
+		</div>
+
 		<!-- Widget predicates still settling no longer hold the grid: every
 		     card renders at once and a conditional widget whose verdict is
 		     not in yet shows its own loading state in its cell
@@ -1363,7 +1371,7 @@ import { generatedPageFilterOptions, periodText, rangePeriodText } from '../../u
 import { isOptionalUnresolved, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 import { userLocale } from '../../utils/userLocale.js'
-import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, readVisibleWhenValue } from '../../utils/visibleWhen.js'
+import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, namesConditionSubject, readVisibleWhenValue } from '../../utils/visibleWhen.js'
 import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
 import { getTranslatableContentPaths, readWidgetReaderLanguage, resolveWidgetContent, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
@@ -3803,6 +3811,15 @@ export default {
 		},
 
 		/**
+		 * True when the host fills the `body` slot, which then owns the body.
+		 *
+		 * @return {boolean}
+		 */
+		hasBodySlot() {
+			return typeof this.$slots.body === 'function'
+		},
+
+		/**
 		 * True when the dashboard has either classic grid widgets (via
 		 * `layout`) or declarative `content[]` widget-ref items to render.
 		 */
@@ -5884,12 +5901,14 @@ export default {
 					} else if (needsApp && !isAppInstalled(cond.appInstalled)) {
 						outcome = { met: false, value: null }
 					} else {
-						const sink = {}
+						// Only a banner naming its subject needs the row; a condition that only
+						// counts then shares the page's counts batch.
+						const sink = this.isBannerDef(def) && namesConditionSubject(def) ? {} : null
 						// The page context fills `@workspace.<key>` / `@config.<key>` in the url,
 						// as the widget's own endpointSource does.
 						const value = await readVisibleWhenValue(cond, ctx, sink)
 						outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value, ctx), value }
-						if (sink.row) {
+						if (sink && sink.row) {
 							outcome.row = sink.row
 						}
 					}
