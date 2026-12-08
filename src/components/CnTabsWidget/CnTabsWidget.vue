@@ -27,8 +27,36 @@
 					v-bind="activeHeaderLinkTarget.attrs">
 					{{ cnTranslate(activeHeaderLink.label) }}
 				</component>
+				<!-- `overflowMenu: "separate"`: the tabs that are not in the strip
+				     get a control of their own, so the Actions menu holds only
+				     acts (dossiq#5373). -->
+				<NcActions
+					v-if="separateTabs.length"
+					:forceMenu="true"
+					:forceName="true"
+					:menuName="separateMenuLabel"
+					:aria-label="separateMenuLabel"
+					variant="tertiary"
+					class="cn-tabs-widget__more-tabs"
+					data-testid="cn-tabs-widget-more-tabs">
+					<template #icon>
+						<CnIcon name="ChevronDown" :size="20" />
+					</template>
+					<NcActionButton
+						v-for="entry in separateTabs"
+						:key="entry.key"
+						:disabled="entry.pending || null"
+						:closeAfterClick="true"
+						data-testid="cn-tabs-widget-more-tab"
+						@click="openMenuTab(entry)">
+						<template v-if="entry.icon" #icon>
+							<CnIcon :name="entry.icon" :size="20" />
+						</template>
+						{{ menuTabLabel(entry) }}
+					</NcActionButton>
+				</NcActions>
 				<CnActionsMenu
-					v-if="showActions || menuTabs.length"
+					v-if="showActions || actionsMenuTabs.length"
 					:showRefresh="showActions && showRefresh"
 					:showRequestFeature="showActions && showRequestFeature"
 					:showDocumentation="showActions && showDocumentation"
@@ -42,9 +70,9 @@
 					testidBase="cn-tabs-widget">
 					<!-- Board look: the tabs that are not in the strip, at the
 					     top of the menu, in place of a "More" button. -->
-					<template v-if="menuTabs.length" #lead-items>
+					<template v-if="actionsMenuTabs.length" #lead-items>
 						<NcActionButton
-							v-for="entry in menuTabs"
+							v-for="entry in actionsMenuTabs"
 							:key="entry.key"
 							:disabled="entry.pending || null"
 							:closeAfterClick="true"
@@ -222,7 +250,7 @@
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionSeparator, NcLoadingIcon } from '@nextcloud/vue'
+import { NcActionButton, NcActions, NcActionSeparator, NcLoadingIcon } from '@nextcloud/vue'
 import CnDetailWidgetHost from '../CnDetailWidgetHost/CnDetailWidgetHost.vue'
 import CnEmptyContent from '../CnEmptyContent/CnEmptyContent.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
@@ -308,6 +336,7 @@ export default {
 		CnTabs,
 		CnWidgetHeaderActionButtons,
 		NcActionButton,
+		NcActions,
 		NcActionSeparator,
 		CnEmptyContent,
 		NcLoadingIcon,
@@ -461,10 +490,12 @@ export default {
 		 * `maxVisibleTabs` caps the strip: later tabs go under "More" (in the
 		 * board look: into the Actions menu, with History kept in the strip).
 		 * `hideEmpty: true` moves a tab whose count is 0 there too.
-		 * `moreLabel` names that menu. `variant: "segmented"` draws the strip
+		 * `moreLabel` names that menu. `overflowMenu: "separate"` gives those tabs
+		 * a "More tabs" control of their own beside the Actions menu (board
+		 * look), so the Actions menu holds only acts. `variant: "segmented"` draws the strip
 		 * as a pill switch (CnTabs' segmented variant); `line` is the default.
 		 *
-		 * @type {{ tabs?: Array<{widgetId?: string, widgetIds?: string[], label?: string, icon?: string, count?: number, countField?: string, countFrom?: ('widget'|{register: string, schema: string, filter?: object}|{endpoint: string, field?: string}|{auditTrail: true, excludeActions?: string[], excludeActors?: string[]}), overflow?: boolean, default?: boolean, showTitle?: boolean, columns?: number, layout?: Array<{widgetId: string, gridWidth: number}>}>, ariaLabel?: string, maxVisibleTabs?: number, hideEmpty?: boolean, moreLabel?: string, variant?: ('line'|'segmented') }}
+		 * @type {{ tabs?: Array<{widgetId?: string, widgetIds?: string[], label?: string, icon?: string, count?: number, countField?: string, countFrom?: ('widget'|{register: string, schema: string, filter?: object}|{endpoint: string, field?: string}|{auditTrail: true, excludeActions?: string[], excludeActors?: string[]}), overflow?: boolean, default?: boolean, showTitle?: boolean, columns?: number, layout?: Array<{widgetId: string, gridWidth: number}>}>, ariaLabel?: string, maxVisibleTabs?: number, hideEmpty?: boolean, moreLabel?: string, overflowMenu?: ('actions'|'separate'), variant?: ('line'|'segmented') }}
 		 */
 		content: {
 			type: Object,
@@ -681,6 +712,42 @@ export default {
 				return []
 			}
 			return this.resolvedTabs.filter((entry, index) => entry.overflow && index !== this.activeIndex)
+		},
+
+		/**
+		 * Whether the tabs off the strip get a control of their own
+		 * (`content.overflowMenu: "separate"`) instead of the top of the
+		 * Actions menu, which then holds only acts.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-a-separate-more-tabs-control-on-request
+		 */
+		overflowMenuSeparate() {
+			return this.content?.overflowMenu === 'separate'
+		},
+
+		/**
+		 * @return {object[]} The tabs the Actions menu lists at its top.
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-a-separate-more-tabs-control-on-request
+		 */
+		actionsMenuTabs() {
+			return this.overflowMenuSeparate ? [] : this.menuTabs
+		},
+
+		/**
+		 * @return {object[]} The tabs the separate "More tabs" control lists.
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-a-separate-more-tabs-control-on-request
+		 */
+		separateTabs() {
+			return this.overflowMenuSeparate ? this.menuTabs : []
+		},
+
+		/**
+		 * @return {string} The separate control's name: `moreLabel`, else "More tabs".
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-a-separate-more-tabs-control-on-request
+		 */
+		separateMenuLabel() {
+			return this.moreLabel || t('nextcloud-vue', 'More tabs')
 		},
 
 		/**
@@ -2143,6 +2210,10 @@ export default {
 
 /* The open panel's header link, beside the strip. Same look and theme hooks
    as a card header link (CnWidgetWrapper). */
+.cn-tabs-widget__more-tabs {
+	flex: none;
+}
+
 .cn-tabs-widget__header-link {
 	align-self: center;
 	padding: 0 calc(1 * var(--default-grid-baseline));
