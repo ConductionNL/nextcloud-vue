@@ -97,7 +97,7 @@
 				@update:modelValue="updateField('decimals', Number($event))" />
 			<CnIconBrowser
 				:value="icon"
-				:label="t('nextcloud-vue', 'Icon')"
+				:label="t('nextcloud-vue', 'Number icon')"
 				@input="updateField('icon', $event)" />
 		</div>
 	</div>
@@ -335,6 +335,12 @@ export default {
 	display: flex;
 	gap: 12px;
 	align-items: flex-end;
+}
+
+/* A text field's box ends 4 px lower than a select's in a bottom-aligned row: NcSelect keeps a
+   4 px margin under its box, NcTextField none. Give it the same (nextcloud-vue#3223). */
+.cn-delta-form__row2 > .input-field {
+	margin-block-end: var(--default-grid-baseline, 4px);
 }
 
 .cn-delta-form__row2 > * {

@@ -4144,7 +4144,11 @@
     "Name of a date property": "Naam van een datumeigenschap",
     "You do not have a task list yet. Create one to add tasks here.": "Je hebt nog geen takenlijst. Maak er een aan om hier taken toe te voegen.",
     "Create task list": "Takenlijst aanmaken",
-    "The task list could not be created. Try again.": "De takenlijst kon niet worden aangemaakt. Probeer het opnieuw."
+    "The task list could not be created. Try again.": "De takenlijst kon niet worden aangemaakt. Probeer het opnieuw.",
+    "Same as the property": "Zelfde als de eigenschap",
+    "Property name": "Naam van de eigenschap",
+    "Number icon": "Getalpictogram",
+    "Card icon": "Kaartpictogram"
   },
   "plurals": {
     "{count} page found": [

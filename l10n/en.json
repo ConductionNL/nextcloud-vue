@@ -3257,7 +3257,11 @@
     "You do not have a task list yet. Create one to add tasks here.": "You do not have a task list yet. Create one to add tasks here.",
     "Create task list": "Create task list",
     "The task list could not be created. Try again.": "The task list could not be created. Try again.",
-    "Neutral": "Neutral"
+    "Neutral": "Neutral",
+    "Same as the property": "Same as the property",
+    "Property name": "Property name",
+    "Number icon": "Number icon",
+    "Card icon": "Card icon"
   },
   "plurals": {
     "{count} page found": [
