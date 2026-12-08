@@ -43,6 +43,12 @@ export function widgetOptionLabel(id) {
 		case 'percent': return t('nextcloud-vue', 'Percentage')
 		case 'up': return t('nextcloud-vue', 'Up is good')
 		case 'down': return t('nextcloud-vue', 'Down is good')
+		case 'default': return t('nextcloud-vue', 'Neutral')
+		case 'primary': return t('nextcloud-vue', 'Primary')
+		case 'success': return t('nextcloud-vue', 'Success')
+		case 'warning': return t('nextcloud-vue', 'Warning')
+		case 'error': return t('nextcloud-vue', 'Error')
+		case 'info': return t('nextcloud-vue', 'Information')
 		default: return typeof id === 'string' ? id : ''
 	}
 }
