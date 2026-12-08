@@ -1258,7 +1258,7 @@ When the user clicks "Process queue" on a row, CnIndexPage looks up `queueProces
 
 Three keywords short-circuit the registry lookup:
 
-- `"navigate"` — calls `$router.push({ name: action.route, params: { id: row[rowKey], ...action.params } })`. The `route` field is required when this keyword is set. An optional `params` object holds **literal** route params merged over the default `{ id: row[rowKey] }` — so `params: { "id": "new" }` makes a "New X" action land on the detail route in create mode, and `params: { "mode": "edit" }` keeps the row id while adding an extra param. The same `params` works on `config.headerActions[]` (page-level — no row, so the literals are the whole param map).
+- `"navigate"` — calls `$router.push({ name: action.route, params: { id: row[rowKey], ...action.params } })`. The `route` field is required when this keyword is set. An optional `params` object holds **literal** route params merged over the default `{ id: row[rowKey] }` — so `params: { "id": "new" }` makes a "New X" action land on the detail route in create mode, and `params: { "mode": "edit" }` keeps the row id while adding an extra param. The same `params` works on `config.headerActions[]` (page-level — no row, so the literals are the whole param map). An optional `query` object is pushed as the route query, with the same `{field}` row tokens as `params` (a token the row lacks drops that key): `"query": { "object": "{id}" }` opens a logs page pre-filtered on the clicked row.
 - `"emit"` — explicit no-op handler that just bubbles `@action`. Identical to leaving `handler` unset, but makes intent visible in the manifest.
 - `"none"` — disables the action click entirely (no handler call, no `@action` emit).
 
