@@ -1243,6 +1243,12 @@ export function fieldsFromSchema(schema, options = {}) {
 		// Apply per-field overrides
 		if (overrides[key]) {
 			Object.assign(field, overrides[key])
+			// An override that writes the help replaces the schema's text, the
+			// long form behind the info button included: that text documents the
+			// data model, and an emptied help must not leave a lone button.
+			if (typeof overrides[key].description === 'string' && overrides[key].descriptionLong === undefined) {
+				field.descriptionLong = ''
+			}
 			applyPickerOverride(field, overrides[key])
 			translateOverrideText(field, overrides[key], tr)
 		}
