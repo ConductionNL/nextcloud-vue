@@ -222,6 +222,20 @@ describe('CnWidgetPicker', () => {
 		expect(wrapper.find('[data-testid="form-save"]').text()).toBe('App or link tile')
 	})
 
+	it('shows every badge of a card, and a single badge as before (launchpad#3785)', () => {
+		const wrapper = mountPicker({
+			catalogue: [
+				{ type: 'teams', title: 'Teams', kind: 'apps', badges: ['Already added', 'Older widget type'] },
+				{ type: 'news', title: 'News', kind: 'apps', badge: 'Already added' },
+				{ type: 'links', title: 'Links', kind: 'apps', badges: [], badge: 'Older widget type' },
+			],
+		})
+		const badges = (type) => card(wrapper, type).findAll('[data-testid="cn-widget-picker-card-badge"]').map((el) => el.text())
+		expect(badges('teams')).toEqual(['Already added', 'Older widget type'])
+		expect(badges('news')).toEqual(['Already added'])
+		expect(badges('links')).toEqual(['Older widget type'])
+	})
+
 	it('renders no slot areas without slot content', () => {
 		const wrapper = mountPicker()
 		expect(wrapper.find('[data-testid="before"]').exists()).toBe(false)

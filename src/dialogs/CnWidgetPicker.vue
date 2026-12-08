@@ -198,9 +198,10 @@
 													class="cn-widget-picker__card-reason"
 													data-testid="cn-widget-picker-card-reason">{{ card.unavailable.reason }}</span>
 												<span
-													v-if="card.badge"
+													v-for="badge in badgesOf(card)"
+													:key="badge"
 													class="cn-widget-picker__card-badge"
-													data-testid="cn-widget-picker-card-badge">{{ card.badge }}</span>
+													data-testid="cn-widget-picker-card-badge">{{ badge }}</span>
 											</span>
 											<span v-if="isChosen(card)" class="cn-widget-picker__card-check" aria-hidden="true">✓</span>
 										</span>
@@ -270,7 +271,8 @@ function fold(text) {
  * The host feeds it: the cards come from `catalogue` (build them from the
  * registry with `widgetCatalogue()` and add the host's own), the kinds and
  * sections from `kinds` and `sections`. A card is
- * `{ type, title, line?, kind, icon?, synonyms?, size: {w, h}, miniature?, section?, badge?, unavailable?: {reason}, opensForm? }`.
+ * `{ type, title, line?, kind, icon?, synonyms?, size: {w, h}, miniature?, section?, badge?, badges?, unavailable?: {reason}, opensForm? }`;
+ * `badges` lists every badge a card shows and wins over the single `badge`.
  * The picker makes no request, imports no store and never changes the
  * host's grid: it reports what the user does through events.
  *
@@ -316,7 +318,7 @@ export default {
 		/**
 		 * The cards, in order. Build registry cards with `widgetCatalogue()` and add the host's own.
 		 *
-		 * @type {Array<{type: string, title: string, line: string, kind: string, icon: string, iconUrl: string, synonyms: string[], size: {w: number, h: number}, miniature: string, section: string, badge: string, unavailable: {reason: string}, opensForm: boolean, testid: string}>}
+		 * @type {Array<{type: string, title: string, line: string, kind: string, icon: string, iconUrl: string, synonyms: string[], size: {w: number, h: number}, miniature: string, section: string, badge: string, badges: string[], unavailable: {reason: string}, opensForm: boolean, testid: string}>}
 		 */
 		catalogue: { type: Array, default: () => [] },
 		/**
@@ -485,6 +487,17 @@ export default {
 				w: Number(size.w) > 0 ? Number(size.w) : DEFAULT_WIDGET_SIZE.w,
 				h: Number(size.h) > 0 ? Number(size.h) : DEFAULT_WIDGET_SIZE.h,
 			}
+		},
+
+		/**
+		 * The badges a card shows: its `badges` when it has any, else its single `badge`.
+		 *
+		 * @param {object} card The card.
+		 * @return {string[]} The badge texts, in order.
+		 */
+		badgesOf(card) {
+			const list = Array.isArray(card.badges) && card.badges.length > 0 ? card.badges : [card.badge]
+			return list.filter((badge) => typeof badge === 'string' && badge !== '')
 		},
 
 		isUnavailable(card) {
