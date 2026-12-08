@@ -301,6 +301,13 @@
 			:description="exportAction.description || ''"
 			@confirm="onExportConfirm"
 			@close="exportAction = null" />
+		<!-- Form host for a card's `open-form` action (dossiq#5374): it draws
+		     no buttons, only the form dialog, and mounts on first use. -->
+		<CnActionButtons
+			v-if="formHostOn"
+			ref="formHost"
+			display="menu"
+			:actions="[]" />
 	</div>
 </template>
 
@@ -312,6 +319,7 @@ import { NcEmptyContent } from '@nextcloud/vue'
 import { computed, defineAsyncComponent, getCurrentInstance, h, markRaw, nextTick, ref } from 'vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import ShapeOutline from 'vue-material-design-icons/ShapeOutline.vue'
+import CnActionButtons from '../CnActionButtons/CnActionButtons.vue'
 import CnCodeFrameWidget from '../CnCodeFrameWidget/CnCodeFrameWidget.vue'
 import CnDependencyMissing from '../CnDependencyMissing/CnDependencyMissing.vue'
 import { useListNavigation } from '../../composables/useListNavigation.js'
@@ -468,6 +476,7 @@ export default {
 		CnPageConfigModal,
 		CnBuildiqEditButton,
 		CnMassExportDialog,
+		CnActionButtons,
 		NcEmptyContent,
 		ShapeOutline,
 		LockOutline,
@@ -611,6 +620,9 @@ export default {
 					openExport: (exportAction) => {
 						this.exportAction = exportAction
 					},
+					// `type:"open-form"` from a card opens the form through the
+					// renderer's form host; a caller's own openForm still wins.
+					openForm: (formAction) => this.openHostedForm(formAction),
 					// The host translate function, so an api-call/agent action's
 					// manifest-authored success/error toast localises exactly
 					// like the rest of the page chrome. Identity by default.
@@ -797,6 +809,8 @@ export default {
 			// CnMassExportDialog export launcher (null = dialog closed). Set
 			// by the `openExport` bound into the cnDispatchAction context.
 			exportAction: null,
+			// Whether the card form host (a button-less CnActionButtons) is mounted.
+			formHostOn: false,
 			// The page config overrides of the saved view the index page has
 			// applied (CnIndexPage `view-overrides`), or null.
 			viewOverrides: null,
@@ -2063,6 +2077,22 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Open an `open-form` action from a card in the renderer's form host,
+		 * mounting the host on first use (dossiq#5374).
+		 *
+		 * @param {object} formAction The open-form action.
+		 * @return {Promise<void>}
+		 */
+		async openHostedForm(formAction) {
+			this.formHostOn = true
+			await nextTick()
+			const host = this.$refs.formHost
+			if (host && typeof host.openForm === 'function') {
+				await host.openForm(formAction)
+			}
+		},
+
 		/**
 		 * One slot filled by several registry components, drawn in order with
 		 * the slot's props (a saved view's `slots: { 'below-header': [a, b] }`).
