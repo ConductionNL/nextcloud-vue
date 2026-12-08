@@ -3261,7 +3261,8 @@
     "Same as the property": "Same as the property",
     "Property name": "Property name",
     "Number icon": "Number icon",
-    "Card icon": "Card icon"
+    "Card icon": "Card icon",
+    "Widget settings: {type}": "Widget settings: {type}"
   },
   "plurals": {
     "{count} page found": [

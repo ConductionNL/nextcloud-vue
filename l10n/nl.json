@@ -4148,7 +4148,8 @@
     "Same as the property": "Zelfde als de eigenschap",
     "Property name": "Naam van de eigenschap",
     "Number icon": "Getalpictogram",
-    "Card icon": "Kaartpictogram"
+    "Card icon": "Kaartpictogram",
+    "Widget settings: {type}": "Widgetinstellingen: {type}"
   },
   "plurals": {
     "{count} page found": [
