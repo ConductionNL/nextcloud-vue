@@ -62,3 +62,13 @@ describe('CnObjectListWidgetForm', () => {
 		expect(w.vm.assembledContent.columns).toEqual([{ key: 'title', label: 'Title' }])
 	})
 })
+
+describe('CnObjectListWidgetForm examples (#3242)', () => {
+	it('shows no field name or sales term as an example', () => {
+		const html = shallowMount(CnObjectListWidgetForm, { propsData: {} }).html()
+		expect(html).not.toContain('placeholder="expectedCloseDate"')
+		expect(html).not.toContain('placeholder="Deal"')
+		expect(html).toContain('placeholder="Property name"')
+		expect(html).toContain('placeholder="Same as the property"')
+	})
+})

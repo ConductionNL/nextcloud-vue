@@ -77,6 +77,38 @@ const ROUTE_QUERY = '$route.query.'
  *
  * @spec openspec/specs/related-field-filters/spec.md
  */
+/**
+ * A select filter's choices. With `enumLabels` (`{ value: label }`) on the
+ * definition each choice shows its label and still filters on its value;
+ * without it the values are shown as they are.
+ *
+ * @param {object} definition The field definition.
+ * @return {Array<string|{id: string, label: string}>} The choices.
+ */
+function enumOptions(definition) {
+	const values = Array.isArray(definition.enumValues) ? definition.enumValues : []
+	const labels = definition.enumLabels && typeof definition.enumLabels === 'object' ? definition.enumLabels : null
+	if (labels === null) {
+		return values
+	}
+	return values.map((v) => ({ id: String(v), label: String(labels[v] ?? v) }))
+}
+
+/**
+ * The choice that matches the entered value, or the value itself for plain choices.
+ *
+ * @param {Array<string|{id: string, label: string}>} options The choices.
+ * @param {string|undefined} entered The entered value.
+ * @return {string|object|null} The selected choice.
+ */
+function selectedOption(options, entered) {
+	if (!entered) {
+		return null
+	}
+	const match = options.find((o) => o !== null && typeof o === 'object' && o.id === entered)
+	return match || entered
+}
+
 export default {
 	name: 'CnRelatedFieldFilters',
 
@@ -156,7 +188,8 @@ export default {
 				const entered = this.values[id] || {}
 				const base = { key: id, label: this.labelOf(definition, id), type: control, testid: `field-filter-${id}` }
 				if (control === 'select') {
-					return { ...base, options: definition.enumValues, value: entered.eq || null }
+					const options = enumOptions(definition)
+					return { ...base, options, value: selectedOption(options, entered.eq) }
 				}
 				if (control === 'text') {
 					return { ...base, value: entered.eq || '' }
@@ -270,7 +303,8 @@ export default {
 			if (control === 'range' || control === 'dateRange') {
 				entered = { gte: value?.gte ?? '', lte: value?.lte ?? '' }
 			} else {
-				entered = { eq: value === null || value === undefined ? '' : String(value) }
+				const raw = value !== null && typeof value === 'object' ? value.id : value
+				entered = { eq: raw === null || raw === undefined ? '' : String(raw) }
 			}
 			this.values = { ...this.values, [key]: entered }
 			const related = buildRelatedFilters(
