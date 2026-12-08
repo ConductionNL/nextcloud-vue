@@ -21,6 +21,7 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 - **files**: the library's `Cn*Widget.vue` renderers, their registrations, `tests/components/CnWidgetGrid/miniatureRegistry.spec.js` (new)
 - [ ] `preview` prop on every library renderer; `sampleContent` on every library registration
 - [ ] Registry-wide test with the network stubbed, shown failing on a type without sample content
+  - In progress on branch `app-lane/widget-kit-1/widget-gallery-previews` (stacked on #3246): `tests/components/miniatureRegistry.spec.js` mounts every gallery type that has sample content in preview with axios and fetch stubbed (20 today, no request), and fails on a type without sample content that is not in `miniatureRegistry.baseline.json`. The baseline (22 data-reading types) may only shrink.
 
 ## 2. Placement helpers and the drop outline
 

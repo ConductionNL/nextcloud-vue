@@ -3211,7 +3211,9 @@
     "This step is complete once the payment is authorized.": "This step is complete once the payment is authorized.",
     "Continue without paying now": "Continue without paying now",
     "This payment cannot be taken here: no app for {provider} is available.": "This payment cannot be taken here: no app for {provider} is available.",
-    "This payment waits until the application it is for has been saved.": "This payment waits until the application it is for has been saved."
+    "This payment waits until the application it is for has been saved.": "This payment waits until the application it is for has been saved.",
+    "You are editing {name}": "You are editing {name}",
+    "No changes": "No changes"
   },
   "plurals": {
     "{count} page found": [
