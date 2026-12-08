@@ -56,10 +56,20 @@
 	min-height: 0;
 }
 
-/* A notice under the list card, on the page ground (`notice.placement: 'page'`). */
-.cn-index-page__notice--page {
+/* A notice under the list card, on the page ground (`notice.placement: 'page'`).
+   Two classes, so the margin outweighs NcNoteCard's scoped one (1rem 0). */
+.cn-index-page__notice.cn-index-page__notice--page {
 	flex: none;
 	margin: 20px 0 0;
+}
+
+/* With that notice the page grows with its content instead of holding the
+   window's height, so when it scrolls its own bottom padding stays under
+   the notice rather than the notice touching the end of
+   the page (dossiq#5305). */
+.cn-index-page:has(> .cn-index-page__notice--page) {
+	height: auto;
+	min-height: 100%;
 }
 
 .cn-index-page__main {
