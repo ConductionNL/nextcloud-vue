@@ -14,6 +14,7 @@
 		:fileUploadFn="fileUploadFn"
 		:calendarsFetcher="calendarsFetcher"
 		:languages="languages"
+		:dataContext="dataContext"
 		:uploadFn="uploadFn"
 		data-testid="cn-widget-settings"
 		@save="$emit('save', $event)"
@@ -91,6 +92,13 @@ export default {
 		 * @type {{primary: string, available: string[]}|null}
 		 */
 		languages: { type: Object, default: null },
+		/**
+		 * The page's object context `{ register, schema }`, provided to the type's form as
+		 * `cnObjectContext` (a data form then loads that schema). Null keeps the surrounding context.
+		 *
+		 * @type {{register: string, schema: string}|null}
+		 */
+		dataContext: { type: Object, default: null },
 		/**
 		 * Upload transport for a custom icon.
 		 *
