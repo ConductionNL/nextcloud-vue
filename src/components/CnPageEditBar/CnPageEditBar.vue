@@ -321,6 +321,11 @@ export default {
 	flex: none;
 }
 
+/* Only the title gives way; buttons and the pill keep their labels on one line. */
+.cn-page-edit-bar > * {
+	flex-shrink: 0;
+}
+
 @media (max-width: 1024px) {
 	.cn-page-edit-bar {
 		flex-wrap: wrap;
@@ -329,7 +334,7 @@ export default {
 
 /* A long name is cut with an ellipsis (its full text in the tooltip), so the
    actions stay on the one row LpEdit draws. */
-.cn-page-edit-bar__title {
+.cn-page-edit-bar > .cn-page-edit-bar__title {
 	flex: 0 1 auto;
 	min-width: 0;
 	overflow: hidden;
