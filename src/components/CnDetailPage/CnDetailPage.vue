@@ -907,12 +907,12 @@
 				@cancel="accessPurposeAsking = false" />
 			<NcEmptyContent
 				v-else-if="accessPurposeRequired && !accessPurposeChecking"
-				:name="t('nextcloud-vue', 'State a purpose to open this')"
-				:description="t('nextcloud-vue', 'This record holds special categories of personal data. It opens once your purpose is recorded.')"
+				:name="accessPurposeText('closedTitle') || t('nextcloud-vue', 'State a purpose to open this')"
+				:description="accessPurposeText('closedDescription') || t('nextcloud-vue', 'This record holds special categories of personal data. It opens once your purpose is recorded.')"
 				data-testid="cn-detail-page-access-purpose-refused">
 				<template #action>
 					<NcButton variant="primary" data-testid="cn-detail-page-access-purpose-ask" @click="accessPurposeAsking = true">
-						{{ t('nextcloud-vue', 'State a purpose') }}
+						{{ accessPurposeText('closedAction') || t('nextcloud-vue', 'State a purpose') }}
 					</NcButton>
 				</template>
 			</NcEmptyContent>
@@ -3772,6 +3772,9 @@ export default {
 		 * recorded the purpose itself, as for the case's own handler); any
 		 * other answer, or a failure, shows the dialog. An option's `hint`
 		 * is a line under it saying what choosing it does besides recording it.
+		 * `closedTitle`, `closedDescription` and `closedAction` replace the
+		 * library's wording of the closed page after the dialog is cancelled
+		 * ("This record ..."), so the app can name its own kind of record.
 		 *
 		 * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
 		 * @type {object|null}
