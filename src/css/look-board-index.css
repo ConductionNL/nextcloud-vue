@@ -1120,9 +1120,7 @@
    keeps value and pills on one line.
    @spec openspec/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value */
 .cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table td:has(> .cn-table-cell__pills) > .cn-cell-renderer {
-	display: inline-block;
-	max-width: 100%;
-	vertical-align: middle;
+	display: inline;
 }
 
 /* A narrow header cuts its label, not its filter funnel. */

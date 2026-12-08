@@ -412,6 +412,20 @@
 									v-if="overlineValue(row, col)"
 									class="cn-table-cell__overline"
 									data-testid="cn-cell-overline">{{ overlineValue(row, col) }}</span>
+								<!-- Pills beside the value, from `col.pills`: each one whose
+								     condition holds on the row ("Geheimhouding", DqContacten).
+								     BEFORE the value in the DOM and floated to the end, so a short
+								     cell's ellipsis cuts the value, never the pill (dossiq#5820). -->
+								<span
+									v-if="cellPills(row, col).length > 0"
+									class="cn-table-cell__pills">
+									<CnStatusBadge
+										v-for="(pill, pillIndex) in cellPills(row, col)"
+										:key="pillIndex"
+										:label="pill.label"
+										:variant="pill.variant"
+										data-testid="cn-cell-pill" />
+								</span>
 								<!-- @slot Per-column cell override (`#column-<key>`), scoped with { row, value }. Wins over CnCellRenderer. -->
 								<slot :name="'column-' + col.key" :row="row" :value="cellValue(row, col)">
 									<!-- Every column renders through CnCellRenderer: it resolves
@@ -450,18 +464,6 @@
 										:row="row"
 										:rowKey="rowKey" />
 								</slot>
-								<!-- Pills beside the value, from `col.pills`: each one whose
-								     condition holds on the row ("Geheimhouding", DqContacten). -->
-								<span
-									v-if="cellPills(row, col).length > 0"
-									class="cn-table-cell__pills">
-									<CnStatusBadge
-										v-for="(pill, pillIndex) in cellPills(row, col)"
-										:key="pillIndex"
-										:label="pill.label"
-										:variant="pill.variant"
-										data-testid="cn-cell-pill" />
-								</span>
 								<!-- A second, muted line under the value, from `col.secondary`:
 								     a field key, a "{field} · {other}" template, or a function
 								     of the row. Lets one column read "title" over "number ·
