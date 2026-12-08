@@ -4568,6 +4568,33 @@ button.cn-record-list__row:hover,
 	gap: 3px;
 }
 
+/* dossiq#5297: a row that ends in an action takes the row hover like a
+   chosen row, and its title link covers the whole row, with the action
+   button stacked above it so it stays its own target. The ground reaches
+   8px past the text on both sides without moving it. */
+.cn-record-list__row--action {
+	position: relative;
+	margin-inline: -8px;
+	padding-inline: 8px;
+	border-radius: var(--border-radius-element, 8px);
+}
+
+.cn-record-list__row--action:hover,
+.cn-record-list__row--action:focus-within {
+	background: var(--color-background-hover);
+}
+
+.cn-record-list__row--action .cn-record-list__title--link::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+
+.cn-record-list__row--action .cn-record-list__action {
+	position: relative;
+	z-index: 1;
+}
+
 .cn-record-list__title--link {
 	color: var(--color-main-text);
 	text-decoration: underline;
