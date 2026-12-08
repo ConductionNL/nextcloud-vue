@@ -30,6 +30,18 @@ describe('CnRemoveWidgetDialog', () => {
 		expect(confirm(wrapper).text()).toBe('Remove')
 	})
 
+	it('board LpRemoveWidget: the widget\'s name is in bold, the sentence reads the same', () => {
+		const wrapper = mountDialog()
+		const what = wrapper.find('[data-testid="cn-remove-widget-what"]')
+		expect(what.find('.cn-remove-widget-dialog__name').text()).toBe('Weather')
+		expect(what.text()).toBe(wrapper.vm.whatSentence)
+	})
+
+	it('board LpRemoveWidget: Remove carries the bin icon', () => {
+		const confirm = mountDialog().find('[data-testid="cn-remove-widget-confirm"]')
+		expect(confirm.findComponent({ name: 'DeleteOutlineIcon' }).exists()).toBe(true)
+	})
+
 	it('says a tile leaves only the page', () => {
 		const wrapper = mountDialog({ kind: 'tile', widgetName: 'Talk' })
 		expect(wrapper.vm.dialogTitle).toBe('Remove tile?')
