@@ -759,11 +759,29 @@ export default {
 			try {
 				await axios.delete(generateUrl(`${CREDENTIALS_PATH}/${encodeURIComponent(cred.id)}`))
 				await this.load()
-			} catch {
-				this.showError(t('nextcloud-vue', 'Could not delete the credential'))
+			} catch (error) {
+				this.showError(this.deleteRefusal(error) ?? t('nextcloud-vue', 'Could not delete the credential'))
 				cred.saving = false
 				cred.confirmingDelete = false
 			}
+		},
+
+		/**
+		 * The server's reason when a delete is refused because the credential is still in use.
+		 *
+		 * OpenRegister answers 409 with a translated message and the apps that still point at
+		 * the credential; both are shown so the owner knows what to repoint first.
+		 *
+		 * @param {object} error The axios error.
+		 * @return {string|null} The reason, or null for any other failure.
+		 */
+		deleteRefusal(error) {
+			const data = error?.response?.data
+			if (error?.response?.status !== 409 || typeof data?.message !== 'string') {
+				return null
+			}
+			const apps = [...new Set((data.references ?? []).map((reference) => reference?.app).filter(Boolean))]
+			return apps.length > 0 ? `${data.message} (${apps.join(', ')})` : data.message
 		},
 
 		/**
