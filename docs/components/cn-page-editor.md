@@ -13,6 +13,8 @@ Changes stay a draft until Save. The editor stores nothing: it emits `save` with
 and ends edit mode. The host renders each widget in the `#widget` slot and supplies the catalog; nothing else is app
 code.
 
+The edit bar is `CnPageEditBar` (board LpEdit), with undo and redo.
+
 ## Import
 
 ```js
@@ -69,7 +71,7 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `settingsLabel` | `string` | `''` | The page settings button's label; empty is "Page settings". |
 | `saving` | `boolean` | `false` | Whether the host is saving; Save is disabled meanwhile. |
 | `contentFor` | `Function` | `null` | `(item) => content` for a new widget; default the registry type's `defaultContent`. |
-| `embedded` | `boolean` | `false` | For a host that saves the page itself (buildiq's page designer): no draft pill, Cancel or Save; every change, undo and redo included, is emitted as `change`; a new `page` from the host replaces the draft when it differs. |
+| `embedded` | `boolean` | `false` | For a host that saves the page itself (the bar is `CnPageEditBar` with `showDraft` off) (buildiq's page designer): no draft pill, Cancel or Save; every change, undo and redo included, is emitted as `change`; a new `page` from the host replaces the draft when it differs. |
 | `hostAdds` | `boolean` | `false` | The host places a picked card itself (a form first, a block of several widgets): the choice is emitted as `add` and the editor adds nothing. |
 | `dataContext` | `object` | `null` | The data the configured widget reads, handed to `CnWidgetSettingsModal`. |
 

@@ -3,7 +3,6 @@
 	"app-tiles",
 	"audit-trail",
 	"chart",
-	"container",
 	"countdown",
 	"data",
 	"files",
@@ -16,6 +15,5 @@
 	"stats-block",
 	"table",
 	"tabs",
-	"video",
-	"week-strip"
+	"video"
 ]

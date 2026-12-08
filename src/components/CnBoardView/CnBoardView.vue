@@ -240,6 +240,7 @@
 									<CnStatusBadge
 										class="cn-board-view__pill"
 										data-testid="cn-board-card-pill"
+										:title="roleText(card, roles.pill)"
 										:label="roleText(card, roles.pill)"
 										:variant="pillVariant(card)">
 										<template v-if="pillIcon(card)" #icon>

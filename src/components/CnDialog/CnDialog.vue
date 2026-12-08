@@ -21,6 +21,7 @@
 				:titleId="titleId"
 				:subtitle="subtitle"
 				:noClose="noClose || loading"
+				:hideClose="hideClose"
 				@close="onHeaderClose" />
 			<!-- @slot A tab strip under the header, part of the head that stays put while the body scrolls. -->
 			<slot name="tabs" />
@@ -172,6 +173,11 @@ export default {
 		size: { type: String, default: 'small' },
 		/** Block closing while an operation runs. */
 		noClose: { type: Boolean, default: false },
+		/**
+		 * Draw no close button in the board header: the dialog cannot be
+		 * closed at all, rather than for a moment (#2636). Use with noClose.
+		 */
+		hideClose: { type: Boolean, default: false },
 		/** The look; unset follows the injected `cnLook`. */
 		look: { type: String, default: undefined },
 		/** Width role in the board look (`confirm`, `form`, `wizard`). */

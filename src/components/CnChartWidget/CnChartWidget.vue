@@ -317,6 +317,43 @@ function themeColor(name, fallback) {
 	return value || fallback
 }
 
+/**
+ * The categorical palette of a pie, donut or radial bar (#3220): eight
+ * colours that differ from their neighbours, none of them Nextcloud's error
+ * red or success green, readable on a light and a dark page.
+ */
+export const CATEGORICAL_PALETTE = Object.freeze([
+	'#4e79a7',
+	'#f28e2b',
+	'#76b7b2',
+	'#edc948',
+	'#b07aa1',
+	'#ff9da7',
+	'#9c755f',
+	'#bab0ac',
+])
+
+/**
+ * The colour of a label drawn on a slice: black or white, whichever has the
+ * most contrast with the slice; one of the two always reaches 4.5:1 (#3220).
+ * A colour that is not `#rrggbb` keeps the white label.
+ *
+ * @param {string} color The slice colour.
+ * @return {string} `#000000` or `#ffffff`.
+ */
+export function sliceLabelColor(color) {
+	const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(color || '').trim())
+	if (!m) {
+		return '#ffffff'
+	}
+	const [r, g, b] = m.slice(1, 4).map((hex) => {
+		const v = parseInt(hex, 16) / 255
+		return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+	})
+	const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+	return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? '#000000' : '#ffffff'
+}
+
 /** Event-bus channel CnWidgetWrapper's Refresh action broadcasts on. */
 const REFRESH_BUS_CHANNEL = 'cn:widget:refresh'
 
@@ -437,7 +474,7 @@ function formatterFor(vf) {
 		return Number.isFinite(num) ? fmt(num) : v
 	}
 	if (name === 'currency') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			style: 'currency',
 			currency,
 			minimumFractionDigits: decimals ?? 0,
@@ -445,7 +482,7 @@ function formatterFor(vf) {
 		}).format(num))
 	}
 	if (name === 'currency-compact') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			style: 'currency',
 			currency,
 			notation: 'compact',
@@ -453,19 +490,19 @@ function formatterFor(vf) {
 		}).format(num))
 	}
 	if (name === 'compact') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			notation: 'compact',
 			maximumFractionDigits: decimals ?? 0,
 		}).format(num))
 	}
 	if (name === 'number') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			minimumFractionDigits: decimals ?? 0,
 			maximumFractionDigits: decimals ?? 0,
 		}).format(num) + suffix)
 	}
 	if (name === 'percent') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			minimumFractionDigits: decimals ?? 0,
 			maximumFractionDigits: decimals ?? 0,
 		}).format(num) + '%')
@@ -1545,6 +1582,10 @@ export default {
 			if (this.colors.length > 0) {
 				return this.colors
 			}
+			// #3220: slices are categories, not states: eight distinct colours.
+			if (['pie', 'donut', 'radialBar'].includes(this.type)) {
+				return [...CATEGORICAL_PALETTE]
+			}
 			// Element tokens stay bright in dark mode, where the plain status
 			// tokens are dark background tints. Each falls back for Nextcloud < 32.
 			return [
@@ -2277,9 +2318,15 @@ export default {
 					},
 				},
 
-				dataLabels: {
-					enabled: isPieType,
-				},
+				dataLabels: isPieType
+					? {
+							enabled: true,
+							// #3220: each slice's label in black or white, whichever
+							// reads on that slice; no shadow to blur it.
+							style: { colors: (this.mappedColors || this.defaultColors).map(sliceLabelColor) },
+							dropShadow: { enabled: false },
+						}
+					: { enabled: false },
 
 				tooltip: {
 					// Nominal: it only decides which class apexcharts stamps on
@@ -3420,7 +3467,7 @@ export default {
 			if (this.valueFormatterFn) {
 				return String(this.valueFormatterFn(value))
 			}
-			return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
+			return new Intl.NumberFormat(userLocale(), { maximumFractionDigits: 2 }).format(value)
 		},
 
 		/**

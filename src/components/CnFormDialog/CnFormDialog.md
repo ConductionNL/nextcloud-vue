@@ -198,6 +198,15 @@ async onConfirm(formData, dynamic) {
 
 Full reference: [fields the data decides](../../docs/utilities/dynamic-form-fields.md).
 
+### A section for the chosen record's fields
+
+The declaration may give the fields it adds a section of their own:
+`"section": { "heading": "Details of the {label}", "note": "These fields come
+from the case type. Another case type asks other fields.", "fallback": "Details
+of the case type" }`. `{label}` is the chosen record's title; the note is a line
+under the heading; `fallback` is the heading while no title can be read.
+Choosing another record renames the heading and replaces the fields under it.
+
 ## Fields the chosen record answers
 
 Where `x-openregister-extends-form` ADDS fields, `x-openregister-prefill` fills
