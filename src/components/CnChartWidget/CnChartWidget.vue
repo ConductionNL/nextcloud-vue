@@ -4077,20 +4077,34 @@ export default {
 	text-align: center;
 }
 
+/* The tone cells (board DqHandhaving: green remedial action, yellow warning,
+   red order, deeper red enforcement) mix the status colour into the card
+   itself rather than reading Nextcloud's *-light variables, which sit within
+   2% of the card in the light theme and are near-black in the dark one
+   (dossiq#6067). The shares keep the main ink at 4.5:1 or more on every tone
+   in both themes, and danger is the strongest. */
+.cn-chart-widget__matrix-cell--success,
+.cn-chart-widget__matrix-cell--warning,
+.cn-chart-widget__matrix-cell--error,
+.cn-chart-widget__matrix-cell--danger {
+	--nldesign-color-on-surface: var(--color-main-text);
+	color: var(--color-main-text);
+}
+
 .cn-chart-widget__matrix-cell--success {
-	background: var(--color-success-light, color-mix(in srgb, var(--color-success) 15%, var(--color-main-background)));
+	background: color-mix(in srgb, var(--color-success) 35%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--warning {
-	background: var(--color-warning-light, color-mix(in srgb, var(--color-warning) 15%, var(--color-main-background)));
+	background: color-mix(in srgb, var(--color-warning) 45%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--error {
-	background: var(--color-error-light, color-mix(in srgb, var(--color-error) 12%, var(--color-main-background)));
+	background: color-mix(in srgb, var(--color-error) 35%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--danger {
-	background: color-mix(in srgb, var(--color-error) 25%, var(--color-main-background));
+	background: color-mix(in srgb, var(--color-error) 60%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--current {
