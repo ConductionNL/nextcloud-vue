@@ -45,7 +45,7 @@
 				@update:modelValue="updateField('days', $event)" />
 			<NcTextField
 				:modelValue="itemRoute"
-				:label="t('nextcloud-vue', 'Page an item opens (page id, optional)')"
+				:label="t('nextcloud-vue', 'Page an item opens (optional)')"
 				@update:modelValue="updateField('itemRoute', $event)" />
 		</div>
 

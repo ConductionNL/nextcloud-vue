@@ -25,7 +25,7 @@
 		<NcTextField
 			:modelValue="orderText"
 			:label="t('nextcloud-vue', 'Order of the segments (values, comma separated)')"
-			placeholder="received, in_progress, decision"
+			:placeholder="t('nextcloud-vue', 'For example: new, in progress, done')"
 			@update:modelValue="updateField('orderText', $event)" />
 
 		<NcTextField
