@@ -178,18 +178,20 @@
 /* The secondary line of a cell (`columns[].secondary`): muted, smaller, on its
    own line under the value. Theme hooks: --cn-table-secondary-size and
    --cn-table-secondary-color. */
-/* Pills beside a cell's value (`col.pills`, "Geheimhouding"). */
+/* Pills beside a cell's value (`col.pills`, "Geheimhouding"). They come before
+   the value and float to the end of the line, so when the cell is short the
+   value's text takes the ellipsis and the pill stays whole (dossiq#5820). The
+   value is inline for the same reason: an inline-block is clipped as a whole. */
 .cn-data-table td > .cn-table-cell__pills {
 	display: inline-flex;
+	float: inline-end;
 	gap: 6px;
 	margin-inline-start: 8px;
-	vertical-align: middle;
+	white-space: nowrap;
 }
 
 .cn-data-table td:has(> .cn-table-cell__pills) > .cn-cell-renderer {
-	display: inline-block;
-	max-width: 100%;
-	vertical-align: middle;
+	display: inline;
 }
 
 .cn-data-table .cn-table-cell__secondary {
