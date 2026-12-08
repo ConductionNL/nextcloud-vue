@@ -2481,7 +2481,7 @@
 			"page": "cn-form-builder"
 		},
 		"CnFormDialog": {
-			"direct": 8,
+			"direct": 9,
 			"transitive": 132,
 			"tier": "heavy",
 			"via": [
