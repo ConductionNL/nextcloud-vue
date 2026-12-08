@@ -118,7 +118,14 @@
 					:options="metricOptions"
 					:inputLabel="t('nextcloud-vue', 'Aggregation')"
 					:clearable="false"
-					@update:modelValue="updateField('metric', $event)" />
+					@update:modelValue="updateField('metric', $event)">
+					<template #option="{ label: id }">
+						{{ optionLabel(id) }}
+					</template>
+					<template #selected-option="{ label: id }">
+						{{ optionLabel(id) }}
+					</template>
+				</NcSelect>
 				<CnFieldPicker
 					v-if="metric && metric !== 'count'"
 					:value="field"
@@ -344,7 +351,14 @@
 				:options="styleOptions"
 				:inputLabel="t('nextcloud-vue', 'Style')"
 				:clearable="false"
-				@update:modelValue="updateFormat('style', $event)" />
+				@update:modelValue="updateFormat('style', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 			<NcTextField
 				v-if="format.style === 'currency'"
 				:modelValue="format.currency"
@@ -373,6 +387,7 @@ import CnPeriodFieldSelect from '../CnPeriodFieldSelect/CnPeriodFieldSelect.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
 import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { fetchSchemaProperties } from '../../utils/fetchSchemaProperties.js'
+import { widgetOptionLabel } from '../../utils/widgetOptionLabels.js'
 import { filterToRows, rowsToFilter } from '../CnFilterRowsEditor/filterRows.js'
 
 const DEFAULT_CONTENT = Object.freeze({
@@ -814,6 +829,16 @@ export default {
 
 	methods: {
 		t,
+
+		/**
+		 * The words a dropdown shows for a stored option value (#3221).
+		 *
+		 * @param {string} id The stored value.
+		 * @return {string} The label.
+		 */
+		optionLabel(id) {
+			return widgetOptionLabel(id)
+		},
 
 		/** Resolve the schema's field names for the dropdowns. */
 		async loadFields() {

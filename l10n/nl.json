@@ -3897,11 +3897,9 @@
     "This widget can only be shown on the Nextcloud dashboard itself.": "Deze widget kan alleen op het Nextcloud-dashboard zelf worden getoond.",
     "No widget selected": "Geen widget gekozen",
     "No items available": "Geen items beschikbaar",
-    "No flows are running": "Er lopen geen flows",
-    "Only the flows of the record this page shows": "Alleen de flows van het record dat deze pagina toont",
-    "That page gets the run it was opened for.": "Die pagina krijgt de run waarvoor hij is geopend.",
-    "Page a run opens (optional)": "Pagina die een run opent (optioneel)",
-    "Page a flow opens (optional)": "Pagina die een flow opent (optioneel)",
+    "The file picker could not be opened.": "De bestandskiezer kon niet worden geopend.",
+    "Choose a video": "Kies een video",
+    "Choose a video from Files": "Kies een video uit Bestanden",
     "Down is good": "Omlaag is goed",
     "Up is good": "Omhoog is goed",
     "Percentage": "Percentage",
@@ -4143,7 +4141,12 @@
     "Name of a date property": "Naam van een datumeigenschap",
     "You do not have a task list yet. Create one to add tasks here.": "Je hebt nog geen takenlijst. Maak er een aan om hier taken toe te voegen.",
     "Create task list": "Takenlijst aanmaken",
-    "The task list could not be created. Try again.": "De takenlijst kon niet worden aangemaakt. Probeer het opnieuw."
+    "The task list could not be created. Try again.": "De takenlijst kon niet worden aangemaakt. Probeer het opnieuw.",
+    "No flows are running": "Er lopen geen flows",
+    "Only the flows of the record this page shows": "Alleen de flows van het record dat deze pagina toont",
+    "That page gets the run it was opened for.": "Die pagina krijgt de run waarvoor hij is geopend.",
+    "Page a run opens (optional)": "Pagina die een run opent (optioneel)",
+    "Page a flow opens (optional)": "Pagina die een flow opent (optioneel)"
   },
   "plurals": {
     "{count} page found": [

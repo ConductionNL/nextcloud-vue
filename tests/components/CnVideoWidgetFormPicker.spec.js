@@ -1,0 +1,50 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * CnVideoWidgetForm: a video in Nextcloud Files is chosen with the file picker,
+ * not typed as a numeric file id (#3251).
+ */
+
+import { FilePickerClosed, getFilePickerBuilder } from '@nextcloud/dialogs'
+import { flushPromises, shallowMount } from '@vue/test-utils'
+import CnVideoWidgetForm from '@/components/CnVideoWidgetForm/CnVideoWidgetForm.vue'
+
+jest.mock('@nextcloud/dialogs', () => {
+	class FilePickerClosed extends Error {}
+	const builder = {
+		setMultiSelect: jest.fn(() => builder),
+		allowDirectories: jest.fn(() => builder),
+		setMimeTypeFilter: jest.fn(() => builder),
+		addButton: jest.fn(() => builder),
+		build: jest.fn(() => ({ pickNodes: builder.pickNodes })),
+		pickNodes: jest.fn(),
+	}
+	return { FilePickerClosed, getFilePickerBuilder: jest.fn(() => builder), builder }
+})
+
+const { builder } = jest.requireMock('@nextcloud/dialogs')
+
+describe('CnVideoWidgetForm file picker (#3251)', () => {
+	it('takes the chosen video\'s id and link, on videos only', async () => {
+		builder.pickNodes.mockResolvedValueOnce([{ fileid: 4711, basename: 'Welkom.mp4', path: '/Video/Welkom.mp4' }])
+		const wrapper = shallowMount(CnVideoWidgetForm, { propsData: {} })
+		await wrapper.vm.chooseFile()
+		await flushPromises()
+
+		expect(getFilePickerBuilder).toHaveBeenCalled()
+		expect(builder.setMimeTypeFilter.mock.calls[0][0]).toContain('video/mp4')
+		expect(wrapper.vm).toMatchObject({ fileId: 4711, videoUrl: '/f/4711', sourceType: 'nc-file', pickedName: 'Welkom.mp4' })
+		const content = wrapper.emitted('update:content').at(-1)[0]
+		expect(content).toMatchObject({ fileId: 4711, sourceType: 'nc-file' })
+	})
+
+	it('changes nothing when the picker is closed', async () => {
+		builder.pickNodes.mockRejectedValueOnce(new FilePickerClosed())
+		const wrapper = shallowMount(CnVideoWidgetForm, { propsData: {} })
+		await wrapper.vm.chooseFile()
+		expect(wrapper.vm.fileId).toBeNull()
+		expect(wrapper.vm.pickError).toBe('')
+		expect(wrapper.emitted('update:content')).toBeFalsy()
+	})
+})

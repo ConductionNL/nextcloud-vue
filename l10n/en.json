@@ -3125,11 +3125,9 @@
     "This widget can only be shown on the Nextcloud dashboard itself.": "This widget can only be shown on the Nextcloud dashboard itself.",
     "No widget selected": "No widget selected",
     "No items available": "No items available",
-    "No flows are running": "No flows are running",
-    "Only the flows of the record this page shows": "Only the flows of the record this page shows",
-    "That page gets the run it was opened for.": "That page gets the run it was opened for.",
-    "Page a run opens (optional)": "Page a run opens (optional)",
-    "Page a flow opens (optional)": "Page a flow opens (optional)",
+    "The file picker could not be opened.": "The file picker could not be opened.",
+    "Choose a video": "Choose a video",
+    "Choose a video from Files": "Choose a video from Files",
     "Down is good": "Down is good",
     "Up is good": "Up is good",
     "Percentage": "Percentage",
@@ -3258,7 +3256,13 @@
     "Name of a date property": "Name of a date property",
     "You do not have a task list yet. Create one to add tasks here.": "You do not have a task list yet. Create one to add tasks here.",
     "Create task list": "Create task list",
-    "The task list could not be created. Try again.": "The task list could not be created. Try again."
+    "The task list could not be created. Try again.": "The task list could not be created. Try again.",
+    "Neutral": "Neutral",
+    "No flows are running": "No flows are running",
+    "Only the flows of the record this page shows": "Only the flows of the record this page shows",
+    "That page gets the run it was opened for.": "That page gets the run it was opened for.",
+    "Page a run opens (optional)": "Page a run opens (optional)",
+    "Page a flow opens (optional)": "Page a flow opens (optional)"
   },
   "plurals": {
     "{count} page found": [
