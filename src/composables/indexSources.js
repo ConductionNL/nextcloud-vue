@@ -979,6 +979,11 @@ function endpointSource(declared = {}, context = {}) {
 	let seq = 0
 	let warned = false
 	let recordConfig = null
+	// The request the rows on screen came from, and its total: a count of
+	// that same request is that total, not a second read. dossiq's Inbox
+	// counted its "all" tab with the very GET its list had just made (live,
+	// 8 Dec 2026: 2x the same /api/intake/triage on every open).
+	let answered = null
 
 	/**
 	 * The declared facets read off an answer: `{ <field>: [{ value, count }] }`.
@@ -1034,6 +1039,15 @@ function endpointSource(declared = {}, context = {}) {
 		}
 		return params
 	}
+
+	/**
+	 * One request as a key: the url and its parameters in a fixed order.
+	 *
+	 * @param {string} url The app path.
+	 * @param {object} params The query parameters.
+	 * @return {string} The key.
+	 */
+	const requestKeyOf = (url, params) => `${url}?${JSON.stringify(Object.keys(params).sort().map((key) => [key, params[key]]))}`
 
 	/**
 	 * Whether a config can be requested: it names a url and is not the page
@@ -1130,6 +1144,7 @@ function endpointSource(declared = {}, context = {}) {
 					state.rows = Array.isArray(rows) ? rows : []
 					const total = totalOf(body, state.rows, totalPath)
 					state.total = Number.isFinite(total) ? total : state.rows.length
+					answered = { key: requestKeyOf(url, params), total: state.total }
 					state.refusal = ''
 					state.failed = false
 					state.note = noteOf(body, notePath, noteText)
@@ -1139,6 +1154,7 @@ function endpointSource(declared = {}, context = {}) {
 				if (mine !== seq) {
 					return
 				}
+				answered = null
 				state.rows = []
 				state.total = 0
 				state.note = ''
@@ -1157,18 +1173,25 @@ function endpointSource(declared = {}, context = {}) {
 
 		/**
 		 * Count the rows for a config without touching the rows on screen, for
-		 * a quick-filter tab with `showCount`.
+		 * a quick-filter tab with `showCount`. A config that asks exactly what
+		 * the rows on screen were last read with is answered with their total,
+		 * without a request.
 		 *
 		 * @param {object} config The page's source config with the tab's filter merged in.
 		 * @return {Promise<number>} The total, or NaN when nothing can be requested.
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-named-source-counts-its-quick-filters
 		 */
 		count: async (config) => {
 			if (!requestable(config)) {
 				return Number.NaN
 			}
 			const { url, rowsPath, totalPath } = config
+			const params = paramsOf(config)
+			if (answered !== null && answered.key === requestKeyOf(url, params)) {
+				return answered.total
+			}
 			const { default: axios } = await import('@nextcloud/axios')
-			const res = await axios.get(generateUrl(url), { params: paramsOf(config) })
+			const res = await axios.get(generateUrl(url), { params })
 			const body = res ? res.data : null
 			const rows = Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results')
 			return totalOf(body, rows, totalPath)
