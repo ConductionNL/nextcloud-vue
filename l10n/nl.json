@@ -4093,7 +4093,13 @@
     "Not on a public page": "Niet op een openbare pagina",
     "Not available here": "Hier niet beschikbaar",
     "You are editing {name}": "Je bewerkt {name}",
-    "No changes": "Geen wijzigingen"
+    "No changes": "Geen wijzigingen",
+    "Bold (Ctrl+B)": "Vet (Ctrl+B)",
+    "Italic (Ctrl+I)": "Cursief (Ctrl+I)",
+    "Heading 1": "Kop 1",
+    "Heading 2": "Kop 2",
+    "Inline code": "Code in de tekst",
+    "Quote": "Citaat"
   },
   "plurals": {
     "{count} page found": [
