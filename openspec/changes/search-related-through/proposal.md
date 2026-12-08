@@ -7,4 +7,4 @@ dossiq#6606 (board DqZoekresultaten): a case document is a result "of kind Docum
 ## What changes
 
 - A search kind may set `relatedThrough` (`{ schema, field, target, targetSchema, register?, as }`): for each result the join row in `schema` whose `field` is the result's id names the owner in `target`; the owner is read from `targetSchema` as the reader and handed to the linked, subtitle and href templates as `{as}`.
-- A result without a join row, or whose owner the reader may not read, keeps no link and no href.
+- A result without a join row, or whose owner the reader may not read, keeps no link and no href, and its subtitle falls back to `subtitleField`.
