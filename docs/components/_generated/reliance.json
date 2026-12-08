@@ -4030,7 +4030,7 @@
 			"page": "cn-object-list"
 		},
 		"CnObjectListWidget": {
-			"direct": 11,
+			"direct": 12,
 			"transitive": 136,
 			"tier": "heavy",
 			"via": [
