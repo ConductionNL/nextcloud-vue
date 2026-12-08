@@ -41,14 +41,24 @@ const KpiForm = {
 	},
 }
 
+const PreviewRenderer = {
+	name: 'PreviewRenderer',
+	props: { content: { type: Object, default: () => ({}) }, preview: { type: Boolean, default: false } },
+	render() {
+		return h('div', { 'data-testid': 'preview-renderer', 'data-preview': String(this.preview) }, this.content.label || '')
+	},
+}
+
 beforeAll(() => {
 	registerDashboardWidget('test-kpi', { renderer: KpiForm, form: KpiForm, defaultContent: {}, displayName: 'KPI' })
+	registerDashboardWidget('test-previewed', { renderer: PreviewRenderer, form: KpiForm, defaultContent: {}, displayName: 'Previewed', preview: true })
 	registerDashboardWidget('test-plain', { renderer: KpiForm, form: KpiForm, defaultContent: {}, displayName: 'Plain', noChrome: true })
 })
 
 afterAll(() => {
 	delete dashboardWidgetRegistry['test-kpi']
 	delete dashboardWidgetRegistry['test-plain']
+	delete dashboardWidgetRegistry['test-previewed']
 })
 
 beforeEach(() => {
@@ -192,6 +202,22 @@ describe('CnWidgetSettingsModal', () => {
 		style(wrapper).vm.onSave()
 		expect(widget).not.toHaveProperty('styleConfig')
 		expect(widget.content).toEqual({ label: 'Open cases' })
+	})
+
+	it('draws the Preview below the form with the draft content (board Voorbeeld)', async () => {
+		const wrapper = mountSettings({ type: 'test-previewed', title: 'Wait', content: {}, showTitle: true, customTitle: 'Waiting time' })
+		await wrapper.vm.$nextTick()
+		const preview = wrapper.find('[data-testid="cn-widget-settings-preview"]')
+		expect(preview.exists()).toBe(true)
+		expect(preview.text()).toContain('Waiting time')
+		const drawn = preview.find('[data-testid="preview-renderer"]')
+		expect(drawn.text()).toBe('Open cases')
+		expect(drawn.attributes('data-preview')).toBe('true')
+	})
+
+	it('draws no Preview for a type without a preview renderer', () => {
+		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
+		expect(wrapper.find('[data-testid="cn-widget-settings-preview"]').exists()).toBe(false)
 	})
 
 	it('leaves the widget untouched when Save is blocked', () => {

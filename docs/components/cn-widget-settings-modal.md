@@ -3,7 +3,7 @@
 The one settings window for a placed widget in every Conduction widget builder (hydra change `shared-page-editor-kit`,
 board LpConfigureWidget). It is one scrolling form, as the board draws it: under **Content** the widget type's own form
 from the [`dashboardWidgetRegistry`](../utilities/dashboard-widget-registry.md), under **Appearance** the shared chrome:
-title, background, border, padding, header and icon. `layout="tabs"` puts the two on tabs instead. A type without a
+title, background, border, padding, header and icon. Under **Preview** (the board's Voorbeeld) the widget is drawn with the draft, for a type whose registry entry sets `preview` (its renderer draws under the `preview` prop and sends no request). `layout="tabs"` puts the two on tabs instead. A type without a
 form shows the appearance alone, without headings or tabs.
 
 It is the full face of [`CnWidgetStyleEditorModal`](./cn-widget-style-editor-modal.md), which keeps working as it

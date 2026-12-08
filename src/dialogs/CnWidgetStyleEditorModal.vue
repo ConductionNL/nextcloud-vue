@@ -287,6 +287,28 @@
 						@input="draft.customIcon = $event || ''" />
 				</div>
 			</div>
+
+			<!-- Preview (board LpConfigureWidget's Voorbeeld): the widget as it will
+			     look, for a type whose registry entry sets `preview` (its renderer
+			     draws under `preview` and sends no request). Settings window only. -->
+			<div
+				v-if="showPreview"
+				class="cn-widget-style-editor__section cn-widget-style-editor__preview"
+				data-testid="cn-widget-settings-preview">
+				<h2 class="cn-widget-style-editor__group-title">
+					{{ t('nextcloud-vue', 'Preview') }}
+				</h2>
+				<div class="cn-widget-style-editor__preview-frame" :style="previewStyle">
+					<p v-if="showAppearance && draft.showTitle" class="cn-widget-style-editor__preview-title">
+						{{ previewTitle }}
+					</p>
+					<component
+						:is="previewRenderer"
+						:key="widget.type"
+						:content="previewContent"
+						preview />
+				</div>
+			</div>
 		</div>
 
 		<!-- Actions: optional delete, reset to defaults, save. -->
@@ -323,7 +345,14 @@ import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
 import CnLanguageSwitch from '../components/CnLanguageSwitch/CnLanguageSwitch.vue'
 import CnTranslatableTextField from '../components/CnTranslatableTextField/CnTranslatableTextField.vue'
 import { getWidgetTypeEntry } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
-import { baseLanguage, WIDGET_TEXT_LANGUAGE, widgetLanguageName } from '../utils/widgetText.js'
+import {
+	baseLanguage,
+	getTranslatableContentPaths,
+	resolveWidgetContent,
+	resolveWidgetText,
+	WIDGET_TEXT_LANGUAGE,
+	widgetLanguageName,
+} from '../utils/widgetText.js'
 
 // Hardcoded @mdi/js icon path strings (matching CnNoteCard's precedent) to
 // avoid pulling @mdi/js into this library's dependency tree and bundle.
@@ -667,6 +696,35 @@ export default {
 
 		showAppearance() {
 			return (this.appearance && !this.typeNoChrome) || !this.hasTypeForm
+		},
+
+		/** The type's renderer when its registry entry sets `preview`, else null. */
+		previewRenderer() {
+			const entry = this.widget && this.widget.type ? getWidgetTypeEntry(this.widget.type) : null
+			return entry && entry.preview === true && entry.renderer ? entry.renderer : null
+		},
+
+		/** Draw the Preview: the settings window's layouts only, a type with a form and a preview renderer. */
+		showPreview() {
+			return (this.sectioned || this.tabbed) && this.hasTypeForm && this.previewRenderer !== null
+		},
+
+		/** The draft content, its texts in the active language. */
+		previewContent() {
+			const content = this.draftContent || {}
+			const state = this.languageState
+			return resolveWidgetContent(content, getTranslatableContentPaths(this.widget.type), state?.active || '', state?.primary || '')
+		},
+
+		/** The preview's title in the active language. */
+		previewTitle() {
+			const state = this.languageState
+			return resolveWidgetText(this.draft.customTitle, state?.active || '', state?.primary || '') || this.titlePlaceholder
+		},
+
+		/** The preview frame's background, when one is chosen. */
+		previewStyle() {
+			return this.showAppearance && this.draft.backgroundColor ? { backgroundColor: this.draft.backgroundColor } : null
 		},
 
 		/** Whether the widget's type is registered `noChrome` (as on CnAddWidgetModal): no Appearance then. */
@@ -1048,6 +1106,18 @@ export default {
 	font-weight: 600;
 	margin: 0 0 12px;
 	color: var(--color-main-text);
+}
+
+.cn-widget-style-editor__preview-frame {
+	padding: 12px 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	background: var(--color-main-background);
+}
+
+.cn-widget-style-editor__preview-title {
+	margin: 0 0 8px;
+	font-weight: 700;
 }
 
 .cn-widget-style-editor__section-title {
