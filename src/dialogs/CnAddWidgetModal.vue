@@ -217,7 +217,7 @@
 		</section>
 
 		<template #actions>
-			<NcButton variant="tertiary" :disabled="submitting" @click="onCancel">
+			<NcButton variant="tertiary" :disabled="submitting" @click="onCancelButton">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -490,6 +490,8 @@ export default {
 	emits: [
 		/** Fired on cancel button, backdrop click, or Esc key. */
 		'close',
+		/** Fired by the Cancel button alone, just before `close` (not by the close button, backdrop or Escape). */
+		'cancel',
 		/** Fired with the assembled `{type, content}` payload for the parent to persist. */
 		'submit',
 		/** Fired with a dismissible notice's id (its index without one) when the reader dismisses it. */
@@ -1104,6 +1106,25 @@ export default {
 				return
 			}
 			this.$emit('close')
+		},
+
+		/**
+		 * The footer's Cancel button: `cancel`, then the usual `close`, so a
+		 * host can tell Cancel ("back to where I came from") from the close
+		 * button and Escape ("close everything"), as launchpad#3500 asks.
+		 *
+		 * @return {void}
+		 */
+		onCancelButton() {
+			if (this.submitting) {
+				return
+			}
+			/**
+			 * @event cancel The Cancel button was pressed; `close` follows.
+			 * @type {void}
+			 */
+			this.$emit('cancel')
+			this.onCancel()
 		},
 
 		/**
