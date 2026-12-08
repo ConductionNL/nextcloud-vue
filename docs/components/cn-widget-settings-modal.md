@@ -28,7 +28,7 @@ import { CnWidgetSettingsModal } from '@conduction/nextcloud-vue'
 ```
 
 Save writes the draft onto `widget` (`content`, `styleConfig`, `showTitle`, `customTitle`, `customIcon`) and emits
-`save` with it. A form whose `validate()` returns errors blocks Save and brings the form back into view (with `layout="tabs"`: opens the Content tab). Cancel never changes
+`save` with it. A form whose `validate()` returns errors blocks Save, leaves the widget untouched and brings the form back into view (with `layout="tabs"`: opens the Content tab). Cancel never changes
 the widget.
 
 ## Props
@@ -40,6 +40,7 @@ the widget.
 | `widget` | `object` | required | The placed widget: `type`, `content`, `styleConfig` and the chrome fields. |
 | `pageName` | `string` | `''` | The page the widget is on, shown above the title. |
 | `title` | `string` | `'Widget settings'` | The window title. |
+| `appearance` | `boolean` | `true` | Offer the Appearance part (the chrome). Off for a host that stores only the type's content (portaliq's pages): the window shows the type's form alone and Save writes only `content`. Ignored for a type without a form. |
 | `deletable` | `boolean` | `true` | Whether to offer Delete. |
 | `fileUploadFn` | `Function` | `null` | Upload transport handed to the type's form (image and file fields). |
 | `calendarsFetcher` | `Function` | `null` | Calendar list loader handed to the type's form (calendar widgets). |

@@ -99,7 +99,7 @@
 				</ul>
 			</div>
 
-			<div v-show="!showTabs || activeTab === 'appearance'" data-testid="cn-widget-settings-appearance">
+			<div v-if="showAppearance" v-show="!showTabs || activeTab === 'appearance'" data-testid="cn-widget-settings-appearance">
 				<h2
 					v-if="showSections"
 					class="cn-widget-style-editor__group-title"
@@ -418,6 +418,12 @@ export default {
 			default: false,
 		},
 
+		/** Offer the chrome (title, background, border, padding, header, icon). Off for a host that stores only the type's content; ignored for a type without a form. */
+		appearance: {
+			type: Boolean,
+			default: true,
+		},
+
 		/** One scrolling form with a Content and an Appearance heading (board LpConfigureWidget). Only when the type has a form; `tabbed` wins. */
 		sectioned: {
 			type: Boolean,
@@ -656,11 +662,15 @@ export default {
 		 * @return {Array<{id: string, label: string}>} the options.
 		 */
 		showTabs() {
-			return this.tabbed && this.hasTypeForm
+			return this.tabbed && this.hasTypeForm && this.showAppearance
+		},
+
+		showAppearance() {
+			return this.appearance || !this.hasTypeForm
 		},
 
 		showSections() {
-			return this.sectioned && !this.tabbed && this.hasTypeForm
+			return this.sectioned && !this.tabbed && this.hasTypeForm && this.showAppearance
 		},
 
 		tabs() {
@@ -904,6 +914,36 @@ export default {
 		 * @return {void}
 		 */
 		onSave() {
+			// Validate the type's form first, so a blocked Save leaves the widget untouched.
+			if (this.hasTypeForm) {
+				const form = this.$refs.typeForm
+				const errors = (form && typeof form.validate === 'function') ? form.validate() : []
+				if (errors.length > 0) {
+					this.contentErrors = errors
+					this.activeTab = 'content'
+					this.$nextTick(() => this.$refs.typeForm?.$el?.scrollIntoView?.({ block: 'nearest' }))
+					return
+				}
+				this.contentErrors = []
+			}
+
+			if (this.showAppearance) {
+				this.commitChrome()
+			}
+
+			if (this.hasTypeForm && this.draftContent !== null) {
+				this.widget.content = this.draftContent
+			}
+
+			this.$emit('save', this.widget)
+		},
+
+		/**
+		 * Write the chrome draft (styleConfig, title, icon) onto the widget.
+		 *
+		 * @return {void}
+		 */
+		commitChrome() {
 			if (!this.widget.styleConfig || typeof this.widget.styleConfig !== 'object') {
 				this.widget.styleConfig = {}
 			}
@@ -927,25 +967,6 @@ export default {
 			this.widget.showTitle = this.draft.showTitle
 			this.widget.customTitle = this.draft.customTitle || null
 			this.widget.customIcon = this.draft.customIcon || null
-
-			// For typed widgets, also commit the content config edited via the
-			// registered sub-form (validated first; a non-empty result blocks save).
-			if (this.hasTypeForm) {
-				const form = this.$refs.typeForm
-				const errors = (form && typeof form.validate === 'function') ? form.validate() : []
-				if (errors.length > 0) {
-					this.contentErrors = errors
-					this.activeTab = 'content'
-					this.$nextTick(() => this.$refs.typeForm?.$el?.scrollIntoView?.({ block: 'nearest' }))
-					return
-				}
-				this.contentErrors = []
-				if (this.draftContent !== null) {
-					this.widget.content = this.draftContent
-				}
-			}
-
-			this.$emit('save', this.widget)
 		},
 
 		/**

@@ -170,6 +170,27 @@ describe('CnWidgetSettingsModal', () => {
 		expect(wrapper.text()).toContain('Choose a register')
 	})
 
+	it('leaves the Appearance part out with appearance off, and Save writes only content', async () => {
+		const widget = { type: 'test-kpi', title: 'KPI', content: {} }
+		const wrapper = mountSettings(widget, { appearance: false })
+		expect(wrapper.find('[data-testid="cn-widget-settings-appearance"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-widget-settings-heading-content"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="kpi-form"]').exists()).toBe(true)
+		style(wrapper).vm.onSave()
+		expect(widget.content).toEqual({ label: 'Open cases' })
+		expect(widget).not.toHaveProperty('styleConfig')
+		expect(widget).not.toHaveProperty('showTitle')
+		expect(wrapper.emitted('save')).toHaveLength(1)
+	})
+
+	it('leaves the widget untouched when Save is blocked', () => {
+		formErrors = ['Choose a register']
+		const widget = { type: 'test-kpi', title: 'KPI', content: {} }
+		const wrapper = mountSettings(widget)
+		style(wrapper).vm.onSave()
+		expect(widget).toEqual({ type: 'test-kpi', title: 'KPI', content: {} })
+	})
+
 	it('draws no headings for a type without a form', () => {
 		const wrapper = mountSettings({ type: 'unknown-type', title: 'Clock' })
 		expect(wrapper.find('[data-testid="cn-widget-settings-heading-content"]').exists()).toBe(false)
