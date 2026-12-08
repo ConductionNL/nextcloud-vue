@@ -19,6 +19,6 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name           | Payload | Description                                              |
-| -------------- | ------- | -------------------------------------------------------- |
-| `edit-request` | —       | Fired when the empty-state gear is clicked in edit mode. |
+| Name           | Payload | Description                                                              |
+| -------------- | ------- | ------------------------------------------------------------------------ |
+| `edit-request` | —       | Fired when the empty state's Add menu items is clicked (edit mode only). |
