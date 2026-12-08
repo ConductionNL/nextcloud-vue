@@ -1746,6 +1746,11 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	font-weight: 400;
 }
 
+/* The label too: a list entry's name is 500, the board's footer rows are 400. */
+.cn-look-board .app-navigation[data-testid="cn-nav"] .cn-app-nav__footer-list .app-navigation-entry__name {
+	font-weight: 400;
+}
+
 .cn-look-board .app-navigation[data-testid="cn-nav"] [data-testid="cn-nav-settings"] {
 	padding: 0;
 }
@@ -1768,6 +1773,27 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	font-size: 15px;
 	font-weight: 400;
 	justify-content: flex-start;
+}
+
+/* Advanced reads as the footer entry above it (dossiq#5288, DqSidebar): a 20px
+   cog in the 34px icon box 10px in, the label 12px after it, as Help draws.
+   NcButton drew a 16px icon flush at the start and its label 8px after it.
+   @spec openspec/specs/layout-components/spec.md#requirement-the-navigation-footer-reads-help-then-advanced */
+.cn-look-board .app-navigation[data-testid="cn-nav"] [data-testid="cn-nav-settings"] > :first-child .button-vue .button-vue__wrapper {
+	gap: 12px;
+	/* 10px in from the row: the button's own 1px border is the first pixel. */
+	padding-inline-start: 9px;
+}
+
+.cn-look-board .app-navigation[data-testid="cn-nav"] [data-testid="cn-nav-settings"] > :first-child .button-vue .button-vue__icon {
+	width: 34px;
+	min-width: 34px;
+	height: 34px;
+}
+
+.cn-look-board .app-navigation[data-testid="cn-nav"] [data-testid="cn-nav-settings"] > :first-child .button-vue .button-vue__icon svg {
+	width: 20px;
+	height: 20px;
 }
 
 /* The card above the footer, pushed down. */

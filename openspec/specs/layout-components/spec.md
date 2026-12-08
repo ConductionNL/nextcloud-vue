@@ -286,6 +286,11 @@ SHALL NOT render a "More" group. The card above the footer
 height 1.4 and a 14px weight 600 link, 8px apart, pushed down by
 `margin-top: auto`.
 
+#### Scenario: Advanced reads as a footer entry (dossiq#5288)
+
+- **GIVEN** the board look with Help and Advanced in the footer
+- **THEN** Advanced draws a 20px cog 17px in from its row and its label 56px in, at 15px weight 400, exactly where Help draws its icon and label, and Help's label is weight 400 too
+
 #### Scenario: A manifest lists Advanced first
 
 - **GIVEN** `nav.footer` with Advanced before Help, under the board look
