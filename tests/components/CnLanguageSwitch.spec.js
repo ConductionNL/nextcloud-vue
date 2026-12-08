@@ -1,4 +1,3 @@
-import { mount } from '@vue/test-utils'
 /**
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
@@ -8,6 +7,7 @@ import { mount } from '@vue/test-utils'
  *
  * @spec openspec/changes/translatable-widget-text-fields/specs/translatable-widget-text-fields/spec.md#requirement-the-widget-window-has-a-language-switch-for-the-texts-req-twt-003
  */
+import { mount } from '@vue/test-utils'
 import fs from 'fs'
 import path from 'path'
 import CnLanguageSwitch from '../../src/components/CnLanguageSwitch/CnLanguageSwitch.vue'
