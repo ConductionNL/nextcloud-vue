@@ -42,7 +42,7 @@ const DOCUMENT = {
 }
 
 let schemas
-const flush = async () => {
+async function flush() {
 	for (let i = 0; i < 6; i++) {
 		await new Promise((resolve) => setTimeout(resolve, 0))
 	}
