@@ -3220,7 +3220,8 @@
     "Save interaction": "Save interaction",
     "KvK company register": "KvK company register",
     "KvK": "KvK",
-    "OpenCorporates": "OpenCorporates"
+    "OpenCorporates": "OpenCorporates",
+    "Add to: {title}": "Add to: {title}"
   },
   "plurals": {
     "{count} page found": [
