@@ -71,8 +71,8 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Methods
 
-| Name                  | Description                                                                                                                                                                                         |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `validate`            | Run client-side validation on all form fields. Checks required, minLength, maxLength, pattern, minimum, maximum.                                                                                    |
-| `setResult`           | Set the result of the save operation. Call this from the parent after the API call completes.                                                                                                       |
-| `setValidationErrors` | Set validation errors from the server WITHOUT leaving the form phase, so the user can correct the data. Call this from the parent (instead of `setResult`) when the API returns a validation error. |
+| Name                  | Description                                                                                                                                                                                                                                                             |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `validate`            | Run client-side validation on all form fields. Checks required, minLength, maxLength, pattern, minimum, maximum.                                                                                                                                                        |
+| `setResult`           | Set the result of the save operation. Call this from the parent after the API call completes. `{ cancelled: true }` means the save was called off on purpose (a create hook's own dialog was dismissed): the form stays open and editable, with no result and no toast. |
+| `setValidationErrors` | Set validation errors from the server WITHOUT leaving the form phase, so the user can correct the data. Call this from the parent (instead of `setResult`) when the API returns a validation error.                                                                     |

@@ -3221,7 +3221,10 @@
     "KvK company register": "KvK company register",
     "KvK": "KvK",
     "OpenCorporates": "OpenCorporates",
-    "Add to: {title}": "Add to: {title}"
+    "Add to: {title}": "Add to: {title}",
+    "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.": "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.",
+    "This search cannot be read: {reason}. The results of the previous search are still shown.": "This search cannot be read: {reason}. The results of the previous search are still shown.",
+    "{title} (opens in a new tab)": "{title} (opens in a new tab)"
   },
   "plurals": {
     "{count} page found": [

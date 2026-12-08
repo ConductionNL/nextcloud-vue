@@ -4105,7 +4105,10 @@
     "Heading 2": "Kop 2",
     "Inline code": "Code in de tekst",
     "Quote": "Citaat",
-    "Add to: {title}": "Toevoegen aan: {title}"
+    "Add to: {title}": "Toevoegen aan: {title}",
+    "This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.": "Deze zoekopdracht kan niet worden gelezen: {reason} (bij teken {position}). De resultaten van de vorige zoekopdracht blijven staan.",
+    "This search cannot be read: {reason}. The results of the previous search are still shown.": "Deze zoekopdracht kan niet worden gelezen: {reason}. De resultaten van de vorige zoekopdracht blijven staan.",
+    "{title} (opens in a new tab)": "{title} (opent in een nieuw tabblad)"
   },
   "plurals": {
     "{count} page found": [
