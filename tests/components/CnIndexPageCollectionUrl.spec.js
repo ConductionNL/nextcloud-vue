@@ -100,6 +100,26 @@ describe('CnIndexPage — collectionUrl', () => {
 		expect(wrapper.vm.formSchema).toBe(wrapper.vm.effectiveSchema)
 	})
 
+	it('exports selected rows of several pairs from their own pairs, one export per pair (#1420)', async () => {
+		const wrapper = await mountPage()
+		const urls = []
+		const fetchBefore = global.fetch
+		global.fetch = jest.fn(async (url) => {
+			urls.push(url)
+			return { ok: true, blob: async () => new Blob(['x']), headers: { get: () => null } }
+		})
+		const createBefore = window.URL.createObjectURL
+		window.URL.createObjectURL = jest.fn(() => 'blob:x')
+		window.URL.revokeObjectURL = jest.fn()
+		wrapper.vm.internalSelectedIds = ['a', 'b']
+		await wrapper.vm.selfActions.handleMassExport({ format: 'csv' })
+		expect(urls).toHaveLength(2)
+		expect(urls.some((url) => url.includes('/api/objects/19/202/export') && url.includes('b'))).toBe(true)
+		expect(urls.some((url) => url.includes('/api/objects/19/24/export'))).toBe(true)
+		global.fetch = fetchBefore
+		window.URL.createObjectURL = createBefore
+	})
+
 	it('opens a row of the page\'s own pair with the page schema', async () => {
 		const wrapper = await mountPage()
 		wrapper.vm.openFormDialog(rowA)
