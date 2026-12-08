@@ -1,5 +1,11 @@
 {
   "translations": {
+    "No links yet": "Nog geen links",
+    "No quicklinks yet": "Nog geen snelkoppelingen",
+    "No menu items yet": "Nog geen menu-items",
+    "Add links": "Links toevoegen",
+    "Add quicklinks": "Snelkoppelingen toevoegen",
+    "Add menu items": "Menu-items toevoegen",
     "This feature needs another app": "Voor deze functie is een andere app nodig",
     "\"{page}\" needs the following app to be installed and enabled.": "\"{page}\" heeft de volgende app nodig, geïnstalleerd en geactiveerd.",
     "This page needs the following app to be installed and enabled.": "Deze pagina heeft de volgende app nodig, geïnstalleerd en geactiveerd.",
