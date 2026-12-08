@@ -739,7 +739,9 @@ export default {
 				.filter((field) => field && typeof field.key === 'string' && field.key !== '')
 				.map((field) => ({
 					...field,
-					label: this.tr(field.label || field.key),
+					// A note may go without a label: under a section of the same name
+					// it would only repeat the title (dossiq#6599).
+					label: field.type === 'note' && !field.label ? '' : this.tr(field.label || field.key),
 					hint: this.hintsToggle && !this.showHints ? '' : this.tr(field.hint || ''),
 					placeholder: this.trAttribute(field.placeholder || ''),
 					options: Array.isArray(field.options) ? field.options.map((option) => this.translateOption(option)) : field.options,
