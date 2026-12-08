@@ -4107,7 +4107,9 @@
     "Heading 2": "Kop 2",
     "Inline code": "Code in de tekst",
     "Quote": "Citaat",
-    "Add to: {title}": "Toevoegen aan: {title}"
+    "Add to: {title}": "Toevoegen aan: {title}",
+    "{app} is not available. Everything else on this page stays as it is.": "{app} is niet beschikbaar. De rest van de pagina blijft gewoon staan.",
+    "{app} is not configured. Everything else on this page stays as it is.": "{app} is niet ingesteld. De rest van de pagina blijft gewoon staan."
   },
   "plurals": {
     "{count} page found": [
