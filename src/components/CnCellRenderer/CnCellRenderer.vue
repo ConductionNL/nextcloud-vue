@@ -1864,8 +1864,8 @@ export default {
 		 * `{ name: route, params }`. Param map is `widgetProps.params`
 		 * (a map of route-param-name → row-field-name); when omitted,
 		 * defaults to `{ id: row[rowKey] }`. Returns null when no page id
-		 * resolves (the template falls through to `linkHref` or plain
-		 * text).
+		 * resolves, or when the row has no value for a param (the template
+		 * falls through to `linkHref` or plain text).
 		 *
 		 * @return {object|null}
 		 */
@@ -1881,7 +1881,15 @@ export default {
 				|| { id: this.rowKey || 'id' }
 			const params = {}
 			for (const [routeParam, rowField] of Object.entries(paramMap)) {
-				params[routeParam] = this.row && this.row[rowField]
+				const value = this.row && this.row[rowField]
+				// A row without the value a route param needs (a notice whose
+				// case is gone) cannot link anywhere: vue-router throws
+				// "Missing required param" while it resolves the link. The cell
+				// reads as plain text instead.
+				if (value === undefined || value === null || value === '') {
+					return null
+				}
+				params[routeParam] = value
 			}
 			return { name: route, params }
 		},
