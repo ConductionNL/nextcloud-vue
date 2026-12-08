@@ -87,6 +87,40 @@ describe('CnChartWidget bar-list', () => {
 	})
 })
 
+describe('CnChartWidget bar-list rows that navigate are links (dossiq#5296)', () => {
+	const props = {
+		type: 'bar-list',
+		categories: ['open', 'closed'],
+		series: [{ name: 'n', data: [3, 1] }],
+		dataSource: { register: 'r', schema: 's', drilldown: { route: 'Cases', filterParam: 'status' } },
+	}
+	const router = (push) => ({ push, resolve: (loc) => ({ href: `/apps/x/cases?status=${loc.query.status}` }) })
+
+	it('draws a drilldown row as a link to its filtered list, followed in place on a plain click', async () => {
+		const push = jest.fn(() => Promise.resolve())
+		const w = mount(CnChartWidget, { props, global: { provide: { cnWorkspaceContext: {} }, mocks: { $router: router(push) } } })
+		const links = w.findAll('a[data-testid="cn-chart-widget-bar-row"]')
+		expect(links).toHaveLength(2)
+		expect(links[1].attributes('href')).toBe('/apps/x/cases?status=closed')
+		expect(links[1].attributes('aria-pressed')).toBeUndefined()
+		expect(w.find('button[data-testid="cn-chart-widget-bar-row"]').exists()).toBe(false)
+		await links[1].trigger('click')
+		expect(push).toHaveBeenCalledWith({ name: 'Cases', query: { status: 'closed' } })
+	})
+
+	it('leaves a ctrl-click to the browser, so the list opens in a new tab', async () => {
+		const push = jest.fn(() => Promise.resolve())
+		const w = mount(CnChartWidget, { props, global: { provide: { cnWorkspaceContext: {} }, mocks: { $router: router(push) } } })
+		await w.findAll('a[data-testid="cn-chart-widget-bar-row"]')[0].trigger('click', { ctrlKey: true })
+		expect(push).not.toHaveBeenCalled()
+	})
+
+	it('keeps a row that toggles a selection a button', () => {
+		const w = mount(CnChartWidget, { props: { ...props, selectable: true }, global: { provide: { cnWorkspaceContext: {} }, mocks: { $router: router(jest.fn()) } } })
+		expect(w.findAll('button[data-testid="cn-chart-widget-bar-row"]')).toHaveLength(2)
+	})
+})
+
 describe('CnChartWidget matrix', () => {
 	beforeEach(() => {
 		axios.get.mockReset()

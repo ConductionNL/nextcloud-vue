@@ -524,7 +524,10 @@
 												class="cn-form-dialog__option-swatch"
 												:style="{ background: optionSwatch(field, optionProps) }"
 												aria-hidden="true" />
-											<CnIcon v-else-if="optionIcon(field, optionProps)" :name="optionIcon(field, optionProps)" :size="16" />
+											<CnIcon v-else-if="optionIcon(field, optionProps)"
+												class="cn-form-dialog__option-icon"
+												:name="optionIcon(field, optionProps)"
+												:size="16" />
 											<span v-if="optionProps.group" class="cn-form-dialog__option-group">{{ optionProps.group }} ·</span>
 											{{ optionText(optionProps) }}
 										</span>
@@ -545,7 +548,10 @@
 												class="cn-form-dialog__option-swatch"
 												:style="{ background: optionSwatch(field, optionProps) }"
 												aria-hidden="true" />
-											<CnIcon v-else-if="optionIcon(field, optionProps)" :name="optionIcon(field, optionProps)" :size="16" />
+											<CnIcon v-else-if="optionIcon(field, optionProps)"
+												class="cn-form-dialog__option-icon"
+												:name="optionIcon(field, optionProps)"
+												:size="16" />
 											{{ optionText(optionProps) }}
 										</span>
 									</template>
@@ -6725,6 +6731,15 @@ export default {
 
 .cn-form-dialog__option-group {
 	color: var(--color-text-maxcontrast);
+}
+
+/* The icon of an `optionIcons` option sits on the option's line, like the
+   swatch: an MDI icon is a flex box in Nextcloud's CSS and took a line of its
+   own above the name (dossiq#6337). */
+.cn-form-dialog__option .cn-form-dialog__option-icon {
+	display: inline-flex;
+	vertical-align: middle;
+	margin-inline-end: 6px;
 }
 
 .cn-form-dialog__warning {

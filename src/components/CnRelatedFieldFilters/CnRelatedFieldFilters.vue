@@ -67,7 +67,7 @@ const ROUTE_QUERY = '$route.query.'
  * Manifest (index page): `config.relatedFieldFilters`
  * ```json
  * {
- *   "definitions": { "register": "dossiq", "schema": "propertyDefinition", "filter": { "caseType": "$route.query.caseType" } },
+ *   "definitions": { "register": "dossiq", "schema": "propertyDefinition", "filter": { "caseType": "$route.query.caseType" }, "labelKey": "definition" },
  *   "related": { "schema": "caseProperty", "backref": "case", "definitionKey": "propertyDefinition", "valueKey": "value" }
  * }
  * ```
@@ -89,8 +89,10 @@ export default {
 
 	props: {
 		/**
-		 * Where the definitions are read: `{ register, schema, filter }`. A
-		 * filter value `$route.query.<key>` reads the route and scopes the bar.
+		 * Where the definitions are read: `{ register, schema, filter, labelKey? }`. A
+		 * filter value `$route.query.<key>` reads the route and scopes the bar;
+		 * `labelKey` names the definition field that labels a filter (else
+		 * `title`, else `name`).
 		 */
 		definitions: { type: Object, required: true },
 
@@ -148,7 +150,7 @@ export default {
 				const id = definitionId(definition)
 				const control = controlFor(definition)
 				const entered = this.values[id] || {}
-				const base = { key: id, label: String(definition.name || id), type: control, testid: `field-filter-${id}` }
+				const base = { key: id, label: this.labelOf(definition, id), type: control, testid: `field-filter-${id}` }
 				if (control === 'select') {
 					return { ...base, options: definition.enumValues, value: entered.eq || null }
 				}
@@ -218,6 +220,21 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The words a field filter is labelled with: the definition's
+		 * `definitions.labelKey` field when set, else its `title`, else its
+		 * `name` (a field's internal name is the last resort, not the label).
+		 *
+		 * @param {object} definition The field definition.
+		 * @param {string} id Its id, when it has no name either.
+		 * @return {string} The label.
+		 */
+		labelOf(definition, id) {
+			const key = this.definitions.labelKey
+			const label = (key && definition[key]) || definition.title || definition.name || id
+			return String(label)
+		},
+
 		/**
 		 * Read the definitions in scope. An unreadable list offers no filters,
 		 * the same as a type that declares none: nothing was applied.

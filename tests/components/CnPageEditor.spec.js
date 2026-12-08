@@ -236,6 +236,15 @@ describe('CnPageEditor', () => {
 		expect(ids(wrapper)).toEqual(['a', 'b'])
 		expect(wrapper.emitted('change')).toBeUndefined()
 	})
+	it('hands Configure to the host with hostConfigures and opens no window', () => {
+		const wrapper = mountEditor({ hostConfigures: true })
+		wrapper.vm.configure(wrapper.vm.draft[0])
+		expect(wrapper.emitted('configure')[0][0]).toMatchObject({ id: 'a' })
+		expect(wrapper.emitted('configure')[0][0]).not.toBe(wrapper.vm.draft[0])
+		expect(wrapper.vm.configuring).toBeNull()
+		expect(wrapper.emitted('change')).toBeUndefined()
+	})
+
 	describe('adding into a holder (add-widgets-into-a-container)', () => {
 		const holderPage = () => ({
 			version: 1,

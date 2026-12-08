@@ -94,6 +94,19 @@ export function addressCoordinates(doc) {
 }
 
 /**
+ * The Locatieserver id of a document: PDOK's own `id`, or `pdokId` where a
+ * proxy (integriq) normalised the document.
+ *
+ * @spec openspec/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
+ * @param {object|null|undefined} doc A Locatieserver document.
+ * @return {string} The id, or '' when the document has none.
+ */
+export function documentId(doc) {
+	const id = doc?.id || doc?.pdokId
+	return id ? String(id) : ''
+}
+
+/**
  * A Locatieserver document's display text.
  *
  * @param {object|null} doc The document.
@@ -362,7 +375,7 @@ export default {
 			}
 			const municipality = doc.gemeentenaam && !label.includes(doc.gemeentenaam) ? doc.gemeentenaam : ''
 			return {
-				id: doc.id || `${CURRENT_ID}-${index}`,
+				id: documentId(doc) || `${CURRENT_ID}-${index}`,
 				label,
 				secondary: [kinds[doc.type] || '', municipality].filter(Boolean).join(' · '),
 				icon: 'MapMarkerOutline',
@@ -448,8 +461,9 @@ export default {
 				return
 			}
 			let result = option.doc
-			if (option.doc.id) {
-				const [full] = await this.request(`lookup/${encodeURIComponent(option.doc.id)}`, {}, [])
+			const lookupId = documentId(option.doc)
+			if (lookupId) {
+				const [full] = await this.request(`lookup/${encodeURIComponent(lookupId)}`, {}, [])
 				result = full || option.doc
 			}
 			const address = addressText(result) || option.label

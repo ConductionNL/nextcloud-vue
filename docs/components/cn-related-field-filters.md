@@ -40,7 +40,7 @@ The filters travel twice. The route query is the record (a shared link, a whole-
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `definitions` | Object | required | `{ register, schema, filter }`; a filter value `$route.query.<key>` reads the route |
+| `definitions` | Object | required | `{ register, schema, filter, labelKey? }`; a filter value `$route.query.<key>` reads the route; `labelKey` names the definition field a filter is labelled with (else `title`, else `name`) |
 | `related` | Object | required | `{ schema, backref, definitionKey?, valueKey? }` (defaults `propertyDefinition`, `value`) |
 | `storeKey` | String | `''` | The object store key of the list, whose recorded error may be a refusal; CnIndexPage passes its own |
 
