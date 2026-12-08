@@ -218,7 +218,7 @@
 					<template v-if="item.href || item.action === 'user-settings'" #actions>
 						<NcActionLink
 							v-if="item.href"
-							:href="item.href"
+							:href="navHref(item.href)"
 							:aria-label="captionEditLabel(item)"
 							:data-testid="`cn-nav-caption-edit-${item.id}`">
 							<template #icon>
@@ -493,7 +493,7 @@
 							<template v-if="item.href || item.action === 'user-settings'" #actions>
 								<NcActionLink
 									v-if="item.href"
-									:href="item.href"
+									:href="navHref(item.href)"
 									:aria-label="captionEditLabel(item)"
 									:data-testid="`cn-nav-caption-edit-${item.id}`">
 									<template #icon>
@@ -604,6 +604,7 @@ import ShieldAccountOutline from 'vue-material-design-icons/ShieldAccountOutline
 import { ICON_MAP } from '../CnIcon/CnIcon.vue'
 import CnMenuItemIcon from '../CnMenuWidget/CnMenuItemIcon.vue'
 import { useLook } from '../../composables/useLook.js'
+import { resolveManifestHref } from '../../utils/actionLink.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { isSvgPath } from '../../utils/iconUtils.js'
 import { resolveBrand } from '../../utils/resolveBrand.js'
@@ -1056,7 +1057,7 @@ export default {
 					card.linkAttrs = { to: { name: link.route, ...(link.params && typeof link.params === 'object' ? { params: link.params } : {}) } }
 				} else if (typeof link.href === 'string' && link.href !== '') {
 					card.linkTag = 'a'
-					card.linkAttrs = { href: link.href }
+					card.linkAttrs = { href: resolveManifestHref(link.href) || link.href }
 				} else if (typeof link.action === 'string' && link.action !== '') {
 					card.linkTag = 'button'
 					card.linkAttrs = { type: 'button' }
@@ -1709,6 +1710,17 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * A menu entry's URL: an instance path through generateUrl(), so it
+		 * works without pretty URLs; anything unresolvable as written (dossiq#5364).
+		 *
+		 * @param {string} href The manifest href.
+		 * @return {string}
+		 */
+		navHref(href) {
+			return resolveManifestHref(href) || href
+		},
+
 		/**
 		 * Unfold the Settings foldout when it holds the current entry and is
 		 * closed. NcAppNavigationSettings keeps its open state to itself and
