@@ -108,6 +108,7 @@ import CnDialog from '../CnDialog/CnDialog.vue'
 import { confirmValueMixin } from '../../mixins/confirmValue.js'
 import { dialogBoardMixin } from '../../mixins/dialogBoard.js'
 import { splitAroundPlaceholder } from '../../utils/dialogSentence.js'
+import { itemDisplayName } from '../../utils/objectName.js'
 import { CnIcon } from '../CnIcon/index.js'
 
 /**
@@ -299,7 +300,7 @@ export default {
 			if (this.nameFormatter) {
 				return this.nameFormatter(item)
 			}
-			return item[this.nameField] || item.name || item.title || item.id
+			return itemDisplayName(item, this.nameField)
 		},
 
 		removeItem(id) {

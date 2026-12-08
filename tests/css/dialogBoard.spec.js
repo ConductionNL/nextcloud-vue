@@ -35,7 +35,7 @@ describe('dialog.css', () => {
 	it('dims the page behind any modal of a board-look app', () => {
 		const at = css.indexOf(`${BOARD_BODY} .modal-mask {`)
 		expect(at).toBeGreaterThan(-1)
-		expect(css.slice(at, css.indexOf('}', at))).toContain('background-color: color-mix(in srgb, var(--color-main-text) 45%, transparent)')
+		expect(css.slice(at, css.indexOf('}', at))).toContain('background-color: color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 45%, transparent)')
 	})
 
 	it('scopes every rule under the board container or the shell frame', () => {
@@ -59,7 +59,7 @@ describe('dialog.css', () => {
 	it('draws the frame: radius 12, shadow 0 12px 40px at 28%, backdrop at 45%', () => {
 		expect(css).toMatch(/border-radius:\s*var\(--cn-board-card-radius,\s*12px\)/)
 		expect(css).toMatch(/box-shadow:\s*0 12px 40px color-mix\(in srgb, var\(--color-main-text\) 28%, transparent\)/)
-		expect(css).toMatch(/color-mix\(in srgb, var\(--color-main-text\) 45%, transparent\)/)
+		expect(css).toMatch(/color-mix\(in srgb, var\(--cn-backdrop-ink, var\(--color-main-text\)\) 45%, transparent\)/)
 	})
 
 	it('draws the header: 20px/700 title, 13px/600 kicker, 36px round close', () => {

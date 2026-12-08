@@ -27,7 +27,7 @@
 
 /* Dimmed page behind the dialog: text colour at 45%. */
 .modal-mask.cn-dialog-board {
-	background-color: color-mix(in srgb, var(--color-main-text) 45%, transparent);
+	background-color: color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 45%, transparent);
 }
 
 /* Any modal of a board-look app (an app's own NcDialog or NcModal, not
@@ -35,7 +35,7 @@
    Nextcloud look keeps Nextcloud's backdrop.
    @spec openspec/specs/board-modal-backdrop/spec.md#requirement-every-modal-in-a-board-app-dims-the-page-as-the-boards-do */
 html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
-	background-color: color-mix(in srgb, var(--color-main-text) 45%, transparent);
+	background-color: color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 45%, transparent);
 }
 
 /* Width by role, capped at the viewport minus a 16px gutter each side. The
@@ -905,7 +905,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	padding: 10px 14px;
 	border-inline-start-color: var(--note-theme);
 	border-radius: 8px;
-	background-color: var(--nldesign-component-status-badge-warning-background-color, var(--color-warning-light, #fff4de)) !important;
+	background-color: var(--nldesign-component-status-badge-warning-background-color, var(--cn-warning-ground, var(--color-warning-light, #fff4de))) !important;
 	color: var(--nldesign-component-status-badge-warning-color, var(--color-warning-text)) !important;
 }
 
@@ -934,7 +934,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	padding: 12px 14px;
 	border-inline-start-color: var(--note-theme);
 	border-radius: 8px;
-	background-color: var(--nldesign-component-status-badge-warning-background-color, var(--color-warning-light, #fff4de)) !important;
+	background-color: var(--nldesign-component-status-badge-warning-background-color, var(--cn-warning-ground, var(--color-warning-light, #fff4de))) !important;
 	color: var(--nldesign-component-status-badge-warning-color, var(--color-warning-text)) !important;
 	font-size: 15px;
 	font-weight: 600;
