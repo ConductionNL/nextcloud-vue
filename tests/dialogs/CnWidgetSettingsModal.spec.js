@@ -57,8 +57,8 @@ beforeEach(() => {
  * @param {object} widget The widget.
  * @return {object} The wrapper.
  */
-function mountSettings(widget) {
-	return mount(CnWidgetSettingsModal, { props: { open: true, widget, pageName: 'My workspace' } })
+function mountSettings(widget, props = {}) {
+	return mount(CnWidgetSettingsModal, { props: { open: true, widget, pageName: 'My workspace', ...props } })
 }
 
 const style = (wrapper) => wrapper.findComponent({ name: 'CnWidgetStyleEditorModal' })
@@ -85,6 +85,33 @@ describe('CnWidgetSettingsModal', () => {
 		seenContext = undefined
 		mountSettings({ type: 'test-kpi', content: {} })
 		expect(seenContext).toBeNull()
+	})
+
+	it('shows the host notices above the form, warning by default', () => {
+		const notices = [
+			{ id: 'dim', text: 'This dashboard does not publish the filter "status".', dismissible: true },
+			{ text: 'Shown read-only.', type: 'info' },
+		]
+		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} }, { notices })
+		const cards = wrapper.findAll('[data-testid="cn-widget-settings-notice"]')
+		expect(cards).toHaveLength(2)
+		expect(cards[0].text()).toContain('does not publish the filter')
+		expect(cards.map((card) => card.attributes('type'))).toEqual(['warning', 'info'])
+		expect(cards[1].find('[data-testid="cn-widget-settings-notice-dismiss"]').exists()).toBe(false)
+	})
+
+	it('passes Dismiss on with the notice id, or its index', async () => {
+		const notices = [{ id: 'dim', text: 'One', dismissible: true }, { text: 'Two', dismissible: true }]
+		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} }, { notices })
+		const buttons = wrapper.findAll('[data-testid="cn-widget-settings-notice-dismiss"]')
+		await buttons[0].trigger('click')
+		await buttons[1].trigger('click')
+		expect(wrapper.emitted('dismiss-notice')).toEqual([['dim'], [1]])
+	})
+
+	it('shows no notice block without notices', () => {
+		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
+		expect(wrapper.find('[data-testid="cn-widget-settings-notices"]').exists()).toBe(false)
 	})
 
 	it('opens on Content with the type form and hides the appearance', () => {
