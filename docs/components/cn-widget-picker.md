@@ -73,6 +73,7 @@ A card with `unavailable` is shown grey with its reason and is never chosen, dra
 | `before-search` | | Above the search, such as an assistant line |
 | `after-sections` | | Below the last section, such as a request for a missing app |
 | `card-form` | `{ card, back }` | A form shown for a card with `opensForm` |
+| `card-form-actions` | `{ card, back }` | The footer while a card form shows. The picker's own Cancel and Add widget step aside then, as the form carries its own buttons; empty without this slot |
 | `miniature` | `{ card }` | A card's miniature in place of its registry renderer |
 
 ## Events

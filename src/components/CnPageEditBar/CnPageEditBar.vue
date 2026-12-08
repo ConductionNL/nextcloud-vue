@@ -170,7 +170,7 @@ export default {
 		/** The name of the page being edited, in "You are editing {name}". */
 		pageName: { type: String, default: '' },
 
-		/** The bar's title; default "You are editing {name}" with `pageName`, "Edit page" without. */
+		/** The bar's title; default "You are editing {name}" with `pageName`. */
 		title: { type: String, default: '' },
 
 		/** The toolbar's accessible name; default "Edit page". */
@@ -221,10 +221,7 @@ export default {
 
 	computed: {
 		editingLabel() {
-			if (this.title) {
-				return this.title
-			}
-			return this.pageName ? t('nextcloud-vue', 'You are editing {name}', { name: this.pageName }) : t('nextcloud-vue', 'Edit page')
+			return this.title || t('nextcloud-vue', 'You are editing {name}', { name: this.pageName })
 		},
 	},
 

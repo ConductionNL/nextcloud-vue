@@ -169,6 +169,15 @@ describe('CnFilesWidget — dashboard mode (regression)', () => {
 		expect(axios.get.mock.calls[0][0]).toBe('/index.php/apps/files/api/widgets/files/5/contents')
 	})
 
+	// launchpad#3749: a host's unsaved draft placement has no endpoint yet.
+	it('asks nothing for a draft placement id the host has not stored', async () => {
+		const wrapper = mount(CnFilesWidget, { propsData: { placement: { id: 'draft-2' } } })
+		await flush(wrapper)
+
+		expect(wrapper.vm.placementId).toBe(0)
+		expect(axios.get).not.toHaveBeenCalled()
+	})
+
 	it('renders file rows as new-tab links and folder rows as buttons', async () => {
 		axios.get.mockResolvedValue({
 			data: {

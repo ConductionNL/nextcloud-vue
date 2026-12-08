@@ -8,21 +8,21 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name            | Type       | Required | Default      | Description                                                                               |
-| --------------- | ---------- | -------- | ------------ | ----------------------------------------------------------------------------------------- |
-| `pageName`      | `string`   |          | `''`         | The name of the page being edited, in "You are editing \{name\}".                         |
-| `title`         | `string`   |          | `''`         | The bar's title; default "You are editing \{name\}" with `pageName`, "Edit page" without. |
-| `toolbarLabel`  | `string`   |          | `''`         | The toolbar's accessible name; default "Edit page".                                       |
-| `columns`       | `number`   |          | `12`         | The page's current number of grid columns.                                                |
-| `columnChoices` | `number[]` |          | `[6, 8, 12]` | The column counts offered; one entry or none hides the choice.                            |
-| `showSettings`  | `boolean`  |          | `false`      | Show the page settings button; it emits `open-settings`.                                  |
-| `settingsLabel` | `string`   |          | `''`         | The page settings button's label; default "Page settings".                                |
-| `changeCount`   | `number`   |          | `0`          | The number of changes in the draft, for the pill and Save.                                |
-| `saving`        | `boolean`  |          | `false`      | Whether a Save is under way; Save is disabled meanwhile.                                  |
-| `showDraft`     | `boolean`  |          | `true`       | Show the draft pill, Cancel and Save; off for a host that saves the page itself.          |
-| `undoable`      | `boolean`  |          | `false`      | Show undo and redo.                                                                       |
-| `canUndo`       | `boolean`  |          | `false`      | Whether there is a change to undo.                                                        |
-| `canRedo`       | `boolean`  |          | `false`      | Whether there is an undone change to redo.                                                |
+| Name            | Type       | Required | Default      | Description                                                                      |
+| --------------- | ---------- | -------- | ------------ | -------------------------------------------------------------------------------- |
+| `pageName`      | `string`   |          | `''`         | The name of the page being edited, in "You are editing \{name\}".                |
+| `title`         | `string`   |          | `''`         | The bar's title; default "You are editing \{name\}" with `pageName`.             |
+| `toolbarLabel`  | `string`   |          | `''`         | The toolbar's accessible name; default "Edit page".                              |
+| `columns`       | `number`   |          | `12`         | The page's current number of grid columns.                                       |
+| `columnChoices` | `number[]` |          | `[6, 8, 12]` | The column counts offered; one entry or none hides the choice.                   |
+| `showSettings`  | `boolean`  |          | `false`      | Show the page settings button; it emits `open-settings`.                         |
+| `settingsLabel` | `string`   |          | `''`         | The page settings button's label; default "Page settings".                       |
+| `changeCount`   | `number`   |          | `0`          | The number of changes in the draft, for the pill and Save.                       |
+| `saving`        | `boolean`  |          | `false`      | Whether a Save is under way; Save is disabled meanwhile.                         |
+| `showDraft`     | `boolean`  |          | `true`       | Show the draft pill, Cancel and Save; off for a host that saves the page itself. |
+| `undoable`      | `boolean`  |          | `false`      | Show undo and redo.                                                              |
+| `canUndo`       | `boolean`  |          | `false`      | Whether there is a change to undo.                                               |
+| `canRedo`       | `boolean`  |          | `false`      | Whether there is an undone change to redo.                                       |
 
 ### Events
 
