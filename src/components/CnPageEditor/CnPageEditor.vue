@@ -4,11 +4,14 @@
 -->
 
 <template>
-	<div class="cn-page-editor" :class="{ 'cn-page-editor--editing': editing }" data-testid="cn-page-editor">
+	<div class="cn-page-editor"
+		:class="{ 'cn-page-editor--editing': editing }"
+		data-testid="cn-page-editor"
+		@keydown="onKeydown">
 		<!-- Board LpEdit: the kit's one edit bar. Embedded, the host saves:
 		     no draft pill, Cancel or Save. -->
 		<CnPageEditBar
-			v-if="editing"
+			v-if="editing && bar"
 			:pageName="pageName"
 			:columns="draftColumns"
 			:columnChoices="columnChoices"
@@ -41,7 +44,7 @@
 			<template #widget="{ item }">
 				<div class="cn-page-editor__cell" :data-testid="`cn-page-editor-widget-${item.id}`">
 					<NcActions
-						v-if="editing"
+						v-if="editing && widgetMenu"
 						class="cn-page-editor__menu"
 						:ariaLabel="t('nextcloud-vue', 'Actions for {widget}', { widget: widgetName(item) })"
 						:data-testid="`cn-page-editor-menu-${item.id}`">
@@ -286,9 +289,28 @@ export default {
 
 		/** The columns of a holder's inner grid (as `CnContainerWidget` draws it). */
 		holderColumns: { type: Number, default: 4 },
+
+		/**
+		 * Draw the edit bar. Off, the host draws its own bar and drives the editor through its methods
+		 * (`undo`, `redo`, `openPicker`) and the `history` event.
+		 */
+		bar: { type: Boolean, default: true },
+
+		/**
+		 * Draw each widget's menu (Configure, Duplicate, Remove) in edit mode. Off, the host's own widget
+		 * content carries the menu.
+		 */
+		widgetMenu: { type: Boolean, default: true },
+
+		/**
+		 * Embedded, a page the host changed (a widget it added, duplicated or removed itself) is an
+		 * undoable step, not a new starting point. Off, the host's change replaces the draft and undo
+		 * reaches only the editor's own changes.
+		 */
+		hostHistory: { type: Boolean, default: false },
 	},
 
-	emits: ['save', 'update:editing', 'settings', 'change', 'add'],
+	emits: ['save', 'update:editing', 'settings', 'change', 'add', 'history'],
 
 	data() {
 		return {
@@ -350,6 +372,10 @@ export default {
 		changes() {
 			return this.past.length
 		},
+
+		history() {
+			return { canUndo: this.past.length > 0, canRedo: this.future.length > 0, changes: this.past.length }
+		},
 	},
 
 	watch: {
@@ -361,12 +387,32 @@ export default {
 					return
 				}
 				const widgets = Array.isArray(now?.widgets) ? now.widgets : []
-				if (JSON.stringify(widgets) !== JSON.stringify(this.draft)) {
+				const widgetsDiffer = JSON.stringify(widgets) !== JSON.stringify(this.draft)
+				const columnsDiffer = this.pageColumns !== this.draftColumns
+				if (this.hostHistory && (widgetsDiffer || columnsDiffer)) {
+					this.past.push(this.snapshot())
+					this.future = []
+				}
+				if (widgetsDiffer) {
 					this.draft = copy(widgets)
 				}
-				if (this.pageColumns !== this.draftColumns) {
+				if (columnsDiffer) {
 					this.draftColumns = this.pageColumns
 				}
+			},
+		},
+
+		history: {
+			immediate: true,
+			handler(now, before) {
+				if (before && now.canUndo === before.canUndo && now.canRedo === before.canRedo && now.changes === before.changes) {
+					return
+				}
+				/**
+				 * @event history What undo and redo can do now, for a host that draws its own bar (`bar` off).
+				 * @type {{ canUndo: boolean, canRedo: boolean, changes: number }}
+				 */
+				this.$emit('history', now)
 			},
 		},
 
@@ -699,6 +745,36 @@ export default {
 			 * @event settings The toolbar's Settings button (with `showSettings`): the host opens its page settings.
 			 */
 			this.$emit('settings')
+		},
+
+		/**
+		 * Open Add widget, as the bar's button does (for a host that draws its own bar).
+		 *
+		 * @public
+		 */
+		openPicker() {
+			if (this.editing) {
+				this.pickerOpen = true
+			}
+		},
+
+		// Ctrl+Z undoes, Ctrl+Shift+Z and Ctrl+Y redo, except while typing in a field.
+		onKeydown(event) {
+			if (!this.editing || !(event.ctrlKey || event.metaKey) || event.altKey) {
+				return
+			}
+			const target = event.target
+			if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) {
+				return
+			}
+			const key = String(event.key || '').toLowerCase()
+			if (key === 'z' && !event.shiftKey) {
+				event.preventDefault()
+				this.undo()
+			} else if ((key === 'z' && event.shiftKey) || key === 'y') {
+				event.preventDefault()
+				this.redo()
+			}
 		},
 	},
 }
