@@ -104,35 +104,13 @@
 		     (e.g. an `object-table` widget in `body`) still wins over
 		     the default. -->
 		<template v-else-if="isV2Manifest">
-			<!-- body slot — widgets first, default typed component otherwise.
-			     KNOWN GAP (ConductionNL/hrmq#112 follow-up): a body widget
-			     short-circuits the typed component, so a `type: "detail"` page
-			     that adopts ADR-036's page-level `widgets[]` never mounts
-			     CnDetailPage and loses its header, padding, sidebar and grid
-			     discipline. The same applies to `type: "dashboard"` pages and
-			     CnDashboardPage.
-
-			     NOTE the direction of the tension: the v2 schema DOCUMENTS
-			     page-level `widgets[]` as preferred and calls `config.widgets`
-			     legacy, yet only `config.widgets` reaches the typed component.
-			     An app following the documented advice gets the worse result.
-
-			     hrmq was the only app with `widgets[]` on detail pages and has
-			     since moved its 47 pages onto `config.widgets` (hrmq#115), so
-			     nothing in the fleet is currently mis-rendering — but the trap
-			     is still armed for the next app that follows the schema's own
-			     recommendation.
-
-			     Hosting the grid in the typed component's default slot was tried
-			     and REVERTED: the unit suite went green while the live page got
-			     worse — the body rendered empty (CnDetailPage gates its default
-			     slot against its own auto-body) and its sidebar fired ~20
-			     integration endpoints that 404 on an instance without them. The
-			     real fix is either to make the typed components accept a body
-			     grid as a first-class input, or to settle the schema on one
-			     spelling and translate the other here. -->
+			<!-- body slot. On a `detail` or `dashboard` page the typed component
+			     mounts and hosts the body widgets in its `body` slot, so the page
+			     keeps its header, actions, sidebar and states (#1265); the grid is
+			     still rendered here, so the live-context holder keeps feeding it.
+			     Every other page type: the widgets are the body. -->
 			<CnWidgetGrid
-				v-if="widgetsBySlot.has('body')"
+				v-if="widgetsBySlot.has('body') && !bodyHostedByTypedPage"
 				:widgets="widgetsBySlot.get('body')"
 				:editable="bodyEditable"
 				slotName="body"
@@ -163,6 +141,13 @@
 						:is="entry.component"
 						:key="entry.name"
 						v-bind="slotProps" />
+				</template>
+				<template v-if="bodyHostedByTypedPage" #body>
+					<CnWidgetGrid
+						:widgets="widgetsBySlot.get('body')"
+						:editable="bodyEditable"
+						slotName="body"
+						@selectObject="onRelatedObjectOpen" />
 				</template>
 				<!-- The open record, beside the list. The host never writes
 				     this slot: the renderer already knows which detail page
@@ -941,6 +926,22 @@ export default {
 		},
 
 		/**
+		 * Whether the page's body widgets are hosted in the typed page's `body`
+		 * slot: a `detail` or `dashboard` page on the library's own component
+		 * (an app's replacement may not have the slot), #1265.
+		 *
+		 * @return {boolean}
+		 */
+		bodyHostedByTypedPage() {
+			const type = this.currentPage?.type
+			if (!this.widgetsBySlot.has('body') || (type !== 'detail' && type !== 'dashboard')) {
+				return false
+			}
+			const component = this.resolvedComponent
+			return Boolean(component) && component === defaultPageTypes[type]
+		},
+
+		/**
 		 * Dynamic slot keys from widgetsBySlot that are not fixed known
 		 * slot names (i.e. `tab:*` and `section:*` patterns).
 		 *
@@ -1510,9 +1511,12 @@ export default {
 			// object.
 			//
 			// So the widgets keep being rendered by CnWidgetGrid, with the
-			// holder intact. The typed component supplies only what was
-			// actually missing — its chrome — by hosting the grid in its
-			// default slot (see the template).
+			// holder intact. The typed component supplies only its chrome, by
+			// hosting the grid in its `body` slot (see the template), and gets
+			// no slot-shaped entries as its own `widgets` prop.
+			if (this.bodyHostedByTypedPage) {
+				delete topLevel.widgets
+			}
 			// `config.actionToggles` is a typed object sugaring the nine
 			// show*/selectable toggles on type='index' pages. Flatten
 			// each key into the top-level config namespace UNDER any

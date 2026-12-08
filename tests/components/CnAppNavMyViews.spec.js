@@ -74,4 +74,22 @@ describe('the My views menu section', () => {
 		await pencil.trigger('click')
 		expect(open).toHaveBeenCalled()
 	})
+
+	it('keeps the section last when a main entry carries no order (dossiq#5289)', () => {
+		const menu = [...MENU, { id: 'Archive', route: 'Archive', label: 'Archive' }]
+		const out = withSavedViewMenu(menu, [{ id: '7', page: 'Cases', name: 'Mine, overdue' }], { showEmpty: true })
+		const w = mountNav(out)
+		expect(w.vm.mainItems.map((i) => i.id).slice(-3)).toEqual(['Archive', 'saved-views-caption', 'saved-view-7'])
+		const ids = w.findAll('[data-testid^="cn-nav-"]').map((el) => el.attributes('data-testid'))
+		expect(ids.indexOf('cn-nav-caption-saved-views-caption')).toBeGreaterThan(ids.indexOf('cn-nav-entry-Archive'))
+	})
+
+	it('anchors the section at the bottom of the list, as DqSidebar draws it', () => {
+		const out = withSavedViewMenu(MENU, [], { showEmpty: true })
+		const caption = mountNav(out).find('[data-testid="cn-nav-caption-saved-views-caption"]')
+		expect(caption.classes()).toContain('cn-app-nav__caption--bottom')
+		const fs = require('fs')
+		const css = fs.readFileSync(require('path').join(__dirname, '../../src/css/look-board.css'), 'utf8')
+		expect(css).toMatch(/\.app-navigation__list > \.app-navigation-caption\.cn-app-nav__caption--bottom\s*\{[^}]*margin-top:\s*auto/)
+	})
 })

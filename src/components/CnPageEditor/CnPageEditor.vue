@@ -275,6 +275,12 @@ export default {
 		hostAdds: { type: Boolean, default: false },
 
 		/**
+		 * The host edits a widget's settings itself (its own form, for content the kit's settings window
+		 * does not know): Configure emits `configure` with the widget and opens no window.
+		 */
+		hostConfigures: { type: Boolean, default: false },
+
+		/**
 		 * The data the widget being configured reads, handed to `CnWidgetSettingsModal` (see its `dataContext`).
 		 *
 		 * @type {object}
@@ -310,7 +316,7 @@ export default {
 		hostHistory: { type: Boolean, default: false },
 	},
 
-	emits: ['save', 'update:editing', 'settings', 'change', 'add', 'history'],
+	emits: ['save', 'update:editing', 'settings', 'change', 'add', 'configure', 'history'],
 
 	data() {
 		return {
@@ -658,6 +664,14 @@ export default {
 		},
 
 		configure(item) {
+			if (this.hostConfigures) {
+				/**
+				 * @event configure With `hostConfigures`: Configure was chosen on a widget; the host opens its own form.
+				 * @type {object} a copy of the cnPage widget.
+				 */
+				this.$emit('configure', copy(item))
+				return
+			}
 			this.configuringOriginal = item
 			this.configuring = copy(item)
 		},

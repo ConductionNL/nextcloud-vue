@@ -100,6 +100,24 @@ describe('CnIndexPage — collectionUrl', () => {
 		expect(wrapper.vm.formSchema).toBe(wrapper.vm.effectiveSchema)
 	})
 
+	it('quick edits a row of another pair with that pair\'s schema and names the pair on save (#1420)', async () => {
+		const rule = { id: 202, title: 'Rule', properties: { name: { type: 'string' } } }
+		mockStore.getSchema.mockImplementation((type) => (type === '19-202' ? rule : null))
+		const wrapper = await mountPage({ quickEditFields: ['name'] })
+		wrapper.vm.openQuickEdit(rowB)
+		expect(wrapper.vm.quickEditSchemaFor()).toBe(rule)
+		expect(wrapper.vm.quickEditRegisterFor()).toBe('19')
+		wrapper.vm.onQuickEditSave({ id: 'b', patch: { name: 'Changed' } })
+		expect(wrapper.emitted('quick-edit-save')[0]).toEqual([{ id: 'b', patch: { name: 'Changed' }, register: '19', schema: '202' }])
+
+		wrapper.vm.openQuickEdit(rowA)
+		expect(wrapper.vm.quickEditSchemaFor()).toBe(wrapper.vm.effectiveSchema)
+		wrapper.vm.onQuickEditSave({ id: 'a', patch: { title: 'X' } })
+		expect(wrapper.emitted('quick-edit-save')[1]).toEqual([{ id: 'a', patch: { title: 'X' } }])
+		mockStore.getSchema.mockReset()
+		mockStore.getSchema.mockImplementation(() => null)
+	})
+
 	it('opens a row of the page\'s own pair with the page schema', async () => {
 		const wrapper = await mountPage()
 		wrapper.vm.openFormDialog(rowA)

@@ -32,12 +32,12 @@
 					:showRefresh="showActions && showRefresh"
 					:showRequestFeature="showActions && showRequestFeature"
 					:showDocumentation="showActions && showDocumentation"
-					:showReportBug="showActions"
+					:showReportBug="showActions && showReportBug"
 					:documentationUrl="documentationUrl"
 					:widgetId="activeWidgetId"
 					:title="activeTitle"
 					:variant="isBoard ? 'secondary' : undefined"
-					:surface="`widget:${activeWidgetId}`"
+					:surface="activeSurface"
 					refreshChannel="cn:widget:refresh"
 					testidBase="cn-tabs-widget">
 					<!-- Board look: the tabs that are not in the strip, at the
@@ -576,6 +576,16 @@ export default {
 			default: true,
 		},
 
+		/**
+		 * Show the Report-a-bug entry in the hoisted Actions menu. `false` drops
+		 * it alone, keeping the overflow tabs and the panel's own items
+		 * (dossiq#6339). Manifest: `content.showReportBug`.
+		 */
+		showReportBug: {
+			type: Boolean,
+			default: true,
+		},
+
 		/** Documentation URL for the hoisted Actions menu. */
 		documentationUrl: {
 			type: String,
@@ -905,6 +915,21 @@ export default {
 		 */
 		activeWidgetId() {
 			return this.activeTab?.widgetId || ''
+		},
+
+		/**
+		 * What a help link from the strip's menu names: the open tab for a
+		 * stack of widgets, since its first widget is only one card of it
+		 * (dossiq#6339), else the open widget.
+		 *
+		 * @return {string} `tab:<label>` or `widget:<id>`.
+		 */
+		activeSurface() {
+			const tab = this.activeTab
+			if (tab && tab.isStack && tab.label) {
+				return `tab:${tab.label}`
+			}
+			return `widget:${this.activeWidgetId}`
 		},
 
 		/**

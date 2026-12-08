@@ -75,6 +75,7 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `contentFor` | `Function` | `null` | `(item) => content` for a new widget; default the registry type's `defaultContent`. |
 | `embedded` | `boolean` | `false` | For a host that saves the page itself (the bar is `CnPageEditBar` with `showDraft` off) (buildiq's page designer): no draft pill, Cancel or Save; every change, undo and redo included, is emitted as `change`; a new `page` from the host replaces the draft when it differs. |
 | `hostAdds` | `boolean` | `false` | The host places a picked card itself (a form first, a block of several widgets): the choice is emitted as `add` and the editor adds nothing. |
+| `hostConfigures` | `boolean` | `false` | The host edits a widget's settings in its own form: Configure emits `configure` and opens no window. |
 | `dataContext` | `object` | `null` | The data the configured widget reads, handed to `CnWidgetSettingsModal`. |
 | `maxDepth` | `number` | `3` | How many levels deep widgets may nest. A widget added into a holder sits one level below it; at the limit the picker leaves Container and Tabs out. |
 | `holderColumns` | `number` | `4` | The columns of a holder's inner grid, as `CnContainerWidget` draws it. |
@@ -87,6 +88,7 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `update:editing` | `false` | Cancel without changes, or Do not save. |
 | `change` | `cnPage` | Every change to the draft, undo and redo included. |
 | `add` | `{ card, spot, holderId? }` | With `hostAdds`: the card picked or dropped, and the spot `{ x, y, w, h, makeRoom }`; `holderId` when it goes into a holder (then the spot is on the holder's inner grid). |
+| `configure` | `object` | With `hostConfigures`: a copy of the widget Configure was chosen on. |
 | `settings` | none | The page settings button. |
 
 ## Embedded in a host that saves
