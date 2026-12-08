@@ -283,6 +283,7 @@ const IN_FLIGHT_READS = new Map()
  * @param {string} kind `endpoint` or `source`, for the error.
  * @return {Promise<unknown>} The parsed body.
  * @spec openspec/specs/visible-when-reads/spec.md#requirement-identical-condition-reads-that-run-at-the-same-time-are-asked-once
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-read-and-an-endpoint-source-read-of-one-url-share-one-get-while-it-runs
  */
 function inFlightRead(url, kind) {
 	if (IN_FLIGHT_READS.has(url)) {
@@ -292,15 +293,15 @@ function inFlightRead(url, kind) {
 	const joined = kind === 'endpoint' ? pendingEndpointRead(url) : null
 	const read = joined
 		? joined.catch((error) => {
-			throw new Error(`${kind} returned ${error?.response?.status ?? error?.message ?? 'an error'}`)
-		})
+				throw new Error(`${kind} returned ${error?.response?.status ?? error?.message ?? 'an error'}`)
+			})
 		: fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
-			if (!response.ok) {
-				discardResponseBody(response)
-				throw new Error(`${kind} returned ${response.status}`)
-			}
-			return response.json()
-		})
+				if (!response.ok) {
+					discardResponseBody(response)
+					throw new Error(`${kind} returned ${response.status}`)
+				}
+				return response.json()
+			})
 	// A widget whose endpointSource names this url joins this read, or is served its answer.
 	if (kind === 'endpoint' && !joined) {
 		shareEndpointRead(url, read)
