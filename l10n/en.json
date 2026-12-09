@@ -3265,7 +3265,8 @@
     "That page gets the task it was opened for.": "That page gets the task it was opened for.",
     "Page a task opens (optional)": "Page a task opens (optional)",
     "Slug (kebab-case, at most 48 characters)": "Slug (kebab-case, at most 48 characters)",
-    "Category (for example list, detail, dashboard)": "Category (for example list, detail, dashboard)"
+    "Category (for example list, detail, dashboard)": "Category (for example list, detail, dashboard)",
+    "Widget settings: {type}": "Widget settings: {type}"
   },
   "plurals": {
     "{count} page found": [

@@ -4152,7 +4152,8 @@
     "That page gets the task it was opened for.": "Die pagina krijgt de taak waarvoor hij is geopend.",
     "Page a task opens (optional)": "Pagina die een taak opent (optioneel)",
     "Slug (kebab-case, at most 48 characters)": "Slug (kebab-case, maximaal 48 tekens)",
-    "Category (for example list, detail, dashboard)": "Categorie (bijv. lijst, detail, dashboard)"
+    "Category (for example list, detail, dashboard)": "Categorie (bijv. lijst, detail, dashboard)",
+    "Widget settings: {type}": "Widgetinstellingen: {type}"
   },
   "plurals": {
     "{count} page found": [
