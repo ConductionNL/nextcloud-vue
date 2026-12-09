@@ -490,14 +490,15 @@ export default {
 		},
 
 		/**
-		 * The badges a card shows: its `badges` when it has any, else its single `badge`.
+		 * The badges a card shows: its `badges` when it has any, else its single `badge`. Each text shows once,
+		 * so it can serve as the pill's key.
 		 *
 		 * @param {object} card The card.
-		 * @return {string[]} The badge texts, in order.
+		 * @return {string[]} The distinct badge texts, in order.
 		 */
 		badgesOf(card) {
 			const list = Array.isArray(card.badges) && card.badges.length > 0 ? card.badges : [card.badge]
-			return list.filter((badge) => typeof badge === 'string' && badge !== '')
+			return [...new Set(list.filter((badge) => typeof badge === 'string' && badge !== ''))]
 		},
 
 		isUnavailable(card) {

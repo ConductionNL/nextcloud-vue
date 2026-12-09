@@ -47,9 +47,11 @@ A card:
 
 ```js
 { type: 'calendar', title: 'Calendar', line: 'Your appointments', kind: 'data', icon: 'Calendar', synonyms: ['agenda'],
-  size: { w: 4, h: 3 }, miniature: 'calendar', section: 'nextcloud', badge: 'New',
+  size: { w: 4, h: 3 }, miniature: 'calendar', section: 'nextcloud', badges: ['New'],
   unavailable: { reason: 'Not allowed for your role' }, opensForm: false }
 ```
+
+`badges` draws one pill per entry and wins over the single `badge`, which still works when a card has no `badges`.
 
 ## Placing
 

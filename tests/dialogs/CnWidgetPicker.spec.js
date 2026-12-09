@@ -236,6 +236,14 @@ describe('CnWidgetPicker', () => {
 		expect(badges('links')).toEqual(['Older widget type'])
 	})
 
+	it('shows a badge text once when a card lists it twice', () => {
+		const wrapper = mountPicker({
+			catalogue: [{ type: 'teams', title: 'Teams', kind: 'apps', badges: ['New', 'Already added', 'New'] }],
+		})
+		const badges = card(wrapper, 'teams').findAll('[data-testid="cn-widget-picker-card-badge"]').map((el) => el.text())
+		expect(badges).toEqual(['New', 'Already added'])
+	})
+
 	it('renders no slot areas without slot content', () => {
 		const wrapper = mountPicker()
 		expect(wrapper.find('[data-testid="before"]').exists()).toBe(false)
