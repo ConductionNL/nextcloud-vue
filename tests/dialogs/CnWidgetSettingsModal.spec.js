@@ -76,6 +76,15 @@ function mountSettings(widget, props = {}) {
 const style = (wrapper) => wrapper.findComponent({ name: 'CnWidgetStyleEditorModal' })
 
 describe('CnWidgetSettingsModal', () => {
+	it('names the widget type in the title (board LpConfigureWidget)', () => {
+		expect(style(mountSettings({ type: 'test-kpi', content: {} })).props('title')).toBe('Widget settings: KPI')
+	})
+
+	it('keeps the host\'s title, and falls back to plain without a known type', () => {
+		expect(style(mountSettings({ type: 'test-kpi', content: {} }, { title: 'Tile' })).props('title')).toBe('Tile')
+		expect(style(mountSettings({ type: 'no-such-type', content: {} })).props('title')).toBe('Widget settings')
+	})
+
 	it('provides dataContext to the type form as cnObjectContext', () => {
 		seenContext = undefined
 		mount(CnWidgetSettingsModal, {
@@ -242,7 +251,7 @@ describe('CnWidgetSettingsModal', () => {
 
 	it('names the window and the page', () => {
 		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
-		expect(style(wrapper).props('title')).toBe('Widget settings')
+		expect(style(wrapper).props('title')).toBe('Widget settings: KPI')
 		expect(style(wrapper).props('kicker')).toBe('My workspace')
 	})
 

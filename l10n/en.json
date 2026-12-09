@@ -3263,7 +3263,8 @@
     "For example: new, in progress, done": "For example: new, in progress, done",
     "Page an item opens (optional)": "Page an item opens (optional)",
     "That page gets the task it was opened for.": "That page gets the task it was opened for.",
-    "Page a task opens (optional)": "Page a task opens (optional)"
+    "Page a task opens (optional)": "Page a task opens (optional)",
+    "Widget settings: {type}": "Widget settings: {type}"
   },
   "plurals": {
     "{count} page found": [

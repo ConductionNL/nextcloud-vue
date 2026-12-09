@@ -4150,7 +4150,8 @@
     "For example: new, in progress, done": "Bijvoorbeeld: nieuw, in behandeling, klaar",
     "Page an item opens (optional)": "Pagina die een item opent (optioneel)",
     "That page gets the task it was opened for.": "Die pagina krijgt de taak waarvoor hij is geopend.",
-    "Page a task opens (optional)": "Pagina die een taak opent (optioneel)"
+    "Page a task opens (optional)": "Pagina die een taak opent (optioneel)",
+    "Widget settings: {type}": "Widgetinstellingen: {type}"
   },
   "plurals": {
     "{count} page found": [
