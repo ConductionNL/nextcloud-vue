@@ -334,6 +334,15 @@ registerDashboardWidget('countdown', {
 		thresholds: {},
 		showDate: true,
 	},
+	// The miniature counts down to a date twelve days from when the page loaded.
+	sampleContent: {
+		label: 'Decision due',
+		field: 'deadline',
+		icon: 'ClockOutline',
+		thresholds: { warn: 7, danger: 2 },
+		showDate: true,
+		sampleRecord: { deadline: new Date(Date.now() + 12 * 86400000).toISOString().slice(0, 10) },
+	},
 	displayName: 'Countdown',
 	translatable: ['label'],
 	icon: 'ClockOutline',

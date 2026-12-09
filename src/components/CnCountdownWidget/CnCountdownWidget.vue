@@ -223,6 +223,17 @@ export default {
 			type: Object,
 			default: null,
 		},
+
+		/**
+		 * A miniature in a widget picker: reads the date from
+		 * `content.sampleRecord` instead of a bound record.
+		 *
+		 * @type {boolean}
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
 	},
 
 	setup() {
@@ -243,6 +254,10 @@ export default {
 		 * @return {object|null} The bound record, or null.
 		 */
 		record() {
+			// A miniature counts down to its sample record and reads nothing.
+			if (this.preview) {
+				return this.content?.sampleRecord || null
+			}
 			if (this.objectData) {
 				return this.objectData
 			}
