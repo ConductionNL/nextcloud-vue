@@ -45,6 +45,18 @@ describe('CnSaveBlockDialog', () => {
 		expect(wrapper.emitted('save')[0][0]).toEqual({ name: 'Waste calendar', slug: 'waste-calendar', description: '', category: 'Forms' })
 	})
 
+	it('shows the slug beside the category: derived from the name until typed (board BqSaveBlock)', async () => {
+		const wrapper = mount(CnSaveBlockDialog, { props: { open: true, initialName: 'Waste calendar' } })
+		expect(wrapper.find('[data-testid="cn-save-block-slug"]').exists()).toBe(true)
+		expect(wrapper.vm.slug).toBe('waste-calendar')
+		wrapper.vm.editSlug('Bins Week')
+		await wrapper.vm.$nextTick()
+		await wrapper.find('[data-testid="cn-save-block-save"]').trigger('click')
+		expect(wrapper.emitted('save')[0][0].slug).toBe('bins-week')
+		wrapper.vm.editSlug('')
+		expect(wrapper.vm.slug).toBe('waste-calendar')
+	})
+
 	it('names a section of several widgets and shows the host errors', () => {
 		const wrapper = mount(CnSaveBlockDialog, { props: { open: true, widgetCount: 3, errors: ['That name is already used.'] } })
 		expect(wrapper.vm.dialogTitle).toBe('Save widgets as a block')
