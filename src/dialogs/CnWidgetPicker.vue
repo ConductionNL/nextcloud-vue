@@ -80,6 +80,7 @@
 				:showTrailingButton="query !== ''"
 				trailingButtonIcon="close"
 				data-testid="cn-widget-picker-search"
+				@keydown.esc.stop.prevent="onSearchEscape"
 				@trailingButtonClick="query = ''" />
 		</div>
 
@@ -549,6 +550,12 @@ export default {
 					first.focus()
 				}
 			})
+		},
+
+		// NcModal's Escape hotkey skips text fields, so Escape in the search did nothing:
+		// it closes the picker here, as it does everywhere else in the window.
+		onSearchEscape() {
+			this.$emit('close')
 		},
 
 		closeMenu() {
