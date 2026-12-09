@@ -3682,8 +3682,6 @@
     "Open Register decides which stages can be reached and checks every move. Nothing to configure here.": "Open Register bepaalt welke fasen bereikbaar zijn en controleert elke stap. Hier valt niets in te stellen.",
     "Open color picker": "Kleurkiezer openen",
     "Open detail panel inside the dashboard": "Detailpaneel in het dashboard openen",
-    "Open route on row click (optional)": "Route openen bij klikken op een rij (niet verplicht)",
-    "Open route on run click (optional, receives the run id)": "Route openen bij klikken op een run (niet verplicht, krijgt de run-id)",
     "OpenGemeenten": "OpenGemeenten",
     "Optional subtitle": "Ondertitel (niet verplicht)",
     "Or paste an image URL": "Of plak een URL van een afbeelding",
@@ -3772,7 +3770,6 @@
     "Start date (YYYY-MM-DD)": "Begindatum (JJJJ-MM-DD)",
     "Start time (HH:MM)": "Begintijd (UU:MM)",
     "Style": "Stijl",
-    "Subject object (uuid or @objectId, optional)": "Onderwerp (uuid of @objectId, niet verplicht)",
     "Subtitle (optional)": "Ondertitel (niet verplicht)",
     "Surface attached evidence documents": "Bijgevoegde bewijsstukken tonen",
     "Tab titles": "Titels van de tabbladen",
@@ -4168,7 +4165,12 @@
     "Page a task opens (optional)": "Pagina die een taak opent (optioneel)",
     "Widget settings: {type}": "Widgetinstellingen: {type}",
     "Leave out personal data": "Persoonsgegevens weglaten",
-    "Fields marked as personal data are not written to the file.": "Velden die als persoonsgegeven zijn gemarkeerd, komen niet in het bestand."
+    "Fields marked as personal data are not written to the file.": "Velden die als persoonsgegeven zijn gemarkeerd, komen niet in het bestand.",
+    "No flows are running": "Er lopen geen flows",
+    "Only the flows of the record this page shows": "Alleen de flows van het record dat deze pagina toont",
+    "That page gets the run it was opened for.": "Die pagina krijgt de run waarvoor hij is geopend.",
+    "Page a run opens (optional)": "Pagina die een run opent (optioneel)",
+    "Page a flow opens (optional)": "Pagina die een flow opent (optioneel)"
   },
   "plurals": {
     "{count} page found": [
