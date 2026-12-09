@@ -3270,6 +3270,11 @@
     "Widget settings: {type}": "Widget settings: {type}",
     "Leave out personal data": "Leave out personal data",
     "Fields marked as personal data are not written to the file.": "Fields marked as personal data are not written to the file.",
+    "No flows are running": "No flows are running",
+    "Only the flows of the record this page shows": "Only the flows of the record this page shows",
+    "That page gets the run it was opened for.": "That page gets the run it was opened for.",
+    "Page a run opens (optional)": "Page a run opens (optional)",
+    "Page a flow opens (optional)": "Page a flow opens (optional)",
     "Slug (kebab-case, at most 48 characters)": "Slug (kebab-case, at most 48 characters)",
     "Category (for example list, detail, dashboard)": "Category (for example list, detail, dashboard)"
   },

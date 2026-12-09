@@ -230,6 +230,15 @@ describe('CnWidgetPicker', () => {
 		expect(withSlots.find('[data-testid="after"]').exists()).toBe(true)
 	})
 
+	it('Escape in the search closes the picker (NcModal skips Escape in a text field)', async () => {
+		const wrapper = mountPicker()
+		const input = wrapper.find('[data-testid="cn-widget-picker-search"]')
+		expect(input.exists()).toBe(true)
+		await input.trigger('keydown', { key: 'Escape' })
+		expect(wrapper.emitted('close')).toHaveLength(1)
+		expect(wrapper.emitted('add')).toBeUndefined()
+	})
+
 	it('Cancel closes without adding', async () => {
 		const wrapper = mountPicker()
 		await card(wrapper, 'calendar').trigger('click')
