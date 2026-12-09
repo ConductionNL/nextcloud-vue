@@ -4163,7 +4163,9 @@
     "Page an item opens (optional)": "Pagina die een item opent (optioneel)",
     "That page gets the task it was opened for.": "Die pagina krijgt de taak waarvoor hij is geopend.",
     "Page a task opens (optional)": "Pagina die een taak opent (optioneel)",
-    "Widget settings: {type}": "Widgetinstellingen: {type}"
+    "Widget settings: {type}": "Widgetinstellingen: {type}",
+    "Leave out personal data": "Persoonsgegevens weglaten",
+    "Fields marked as personal data are not written to the file.": "Velden die als persoonsgegeven zijn gemarkeerd, komen niet in het bestand."
   },
   "plurals": {
     "{count} page found": [
