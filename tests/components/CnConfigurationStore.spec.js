@@ -18,7 +18,7 @@ jest.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,
-	default: { get: jest.fn(), put: jest.fn() },
+	default: { get: jest.fn(), put: jest.fn(), post: jest.fn() },
 }))
 
 const fs = require('fs')
@@ -32,6 +32,16 @@ const STUBS = {
 	NcAppSettingsSection: { props: ['name'], template: '<section><h2>{{ name }}</h2><slot /></section>' },
 	NcButton: { emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
 	NcLoadingIcon: true,
+	NcCheckboxRadioSwitch: {
+		props: ['modelValue'],
+		emits: ['update:modelValue'],
+		template: '<label><input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)"><slot /></label>',
+	},
+	NcTextField: {
+		props: ['modelValue', 'label'],
+		emits: ['update:modelValue'],
+		template: '<input :aria-label="label" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)">',
+	},
 	NcSelect: {
 		name: 'NcSelect',
 		props: ['modelValue', 'options', 'inputLabel'],
@@ -89,6 +99,7 @@ describe('CnConfigurationStore', () => {
 	beforeEach(() => {
 		axios.get.mockReset()
 		axios.put.mockReset()
+		axios.post.mockReset()
 	})
 
 	it('offers only GitHub credentials, plus none, and selects the stored choice', async () => {
@@ -156,6 +167,51 @@ describe('CnConfigurationStore', () => {
 		expect(wrapper.find('[data-testid="config-store-credentials-error"]').exists()).toBe(true)
 		expect(wrapper.find('[data-testid="config-store-key-error"]').exists()).toBe(true)
 		expect(wrapper.find('[data-testid="config-store-types-error"]').exists()).toBe(true)
+	})
+
+	it('offers publishing only once a credential is chosen', async () => {
+		const wrapper = await mountPane({ '/apps/openregister/api/preferences/federated-config-credential': { value: '' } })
+		expect(wrapper.find('[data-testid="config-store-publish"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="config-store-publish-unavailable"]').exists()).toBe(true)
+	})
+
+	it('publishes the chosen kind to the repository and file', async () => {
+		const wrapper = await mountPane()
+		axios.post.mockResolvedValue({ data: { published: true, path: 'openregister-configset.json', status: 201 } })
+		const type = selectWithLabel(wrapper, 'Kind of configuration to publish')
+		type.vm.$emit('update:modelValue', type.props('options')[0])
+		await flushPromises()
+		expect(wrapper.find('[data-testid="config-store-publish-path"]').element.value).toBe('openregister-configset.json')
+		expect(wrapper.find('[data-testid="config-store-publish-submit"]').attributes('disabled')).toBeDefined()
+		await wrapper.find('[data-testid="config-store-publish-repo"]').setValue('gemeente-x/configuratie')
+		await wrapper.find('[data-testid="config-store-publish-private"] input').setValue(true)
+		await wrapper.find('[data-testid="config-store-publish-submit"]').trigger('click')
+		await flushPromises()
+		expect(axios.post).toHaveBeenCalledWith('/apps/openregister/api/federated-config/publish', {
+			type: 'openregister.configset',
+			repo: 'gemeente-x/configuratie',
+			path: 'openregister-configset.json',
+			visibility: 'private',
+		})
+		expect(wrapper.find('[data-testid="config-store-published"] a').attributes('href'))
+			.toBe('https://github.com/gemeente-x/configuratie/blob/main/openregister-configset.json')
+		expect(wrapper.emitted('published')).toEqual([[{ type: 'openregister.configset', repo: 'gemeente-x/configuratie', path: 'openregister-configset.json' }]])
+	})
+
+	it('says why a publish was refused', async () => {
+		const wrapper = await mountPane()
+		axios.post.mockRejectedValue({ response: { status: 400, data: { error: 'No store credential selected.' } } })
+		const type = selectWithLabel(wrapper, 'Kind of configuration to publish')
+		type.vm.$emit('update:modelValue', type.props('options')[0])
+		await wrapper.find('[data-testid="config-store-publish-repo"]').setValue('gemeente-x/configuratie')
+		await wrapper.find('[data-testid="config-store-publish-submit"]').trigger('click')
+		await flushPromises()
+		expect(wrapper.find('[data-testid="config-store-publish-error"]').text()).toBe('Publishing failed: {message}')
+
+		axios.post.mockRejectedValue({ response: { status: 403, data: {} } })
+		await wrapper.find('[data-testid="config-store-publish-submit"]').trigger('click')
+		await flushPromises()
+		expect(wrapper.find('[data-testid="config-store-publish-error"]').text()).toBe('You are not allowed to publish configuration.')
 	})
 
 	it('has Dutch for every string and no em-dash', () => {
