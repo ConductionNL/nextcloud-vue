@@ -592,6 +592,7 @@
 			ref="exportDialog"
 			:formats="exportFormats"
 			:scopeText="massExportScopeText"
+			:personalDataOption="schemaHasPersonalData"
 			@confirm="onMassExportConfirm"
 			@close="showExportDialog = false" />
 
@@ -9120,6 +9121,21 @@ export default {
 			return Object.entries(properties)
 				.filter(([, prop]) => prop && prop.readOnly !== true)
 				.map(([key, prop]) => ({ key, label: propertyTitle(prop, key) }))
+		},
+
+		/**
+		 * Whether the schema on screen declares any field personal data
+		 * (`x-openregister-personal: true`), so the export dialog offers to
+		 * leave those fields out (dossiq#5323).
+		 *
+		 * @return {boolean}
+		 */
+		schemaHasPersonalData() {
+			const properties = this.effectiveSchema && this.effectiveSchema.properties
+			if (!properties || typeof properties !== 'object') {
+				return false
+			}
+			return Object.values(properties).some((property) => Boolean(property) && property['x-openregister-personal'] === true)
 		},
 
 		effectiveSchema() {

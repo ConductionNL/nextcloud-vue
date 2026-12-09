@@ -1799,6 +1799,9 @@
     "Only a published version can be deprecated.": "Only a published version can be deprecated.",
     "This flow has no published version, so it cannot run. Publish a version first.": "This flow has no published version, so it cannot run. Publish a version first.",
     "This version cannot be published while a step has nowhere to send its work.": "This version cannot be published while a step has nowhere to send its work.",
+    "This version cannot be published while a step cannot run. Use Check to see which step and why.": "This version cannot be published while a step cannot run. Use Check to see which step and why.",
+    "This version cannot be published while a trigger watches a field its schema does not have. That trigger would never start.": "This version cannot be published while a trigger watches a field its schema does not have. That trigger would never start.",
+    "This flow cannot be deleted while one of its runs has not finished. Wait for the run to finish or cancel it first.": "This flow cannot be deleted while one of its runs has not finished. Wait for the run to finish or cancel it first.",
     "This version cannot be removed while a run is still using it.": "This version cannot be removed while a run is still using it.",
     "Score: {score} of {max}": "Score: {score} of {max}",
     "(weight {weight})": "(weight {weight})",
@@ -3264,9 +3267,11 @@
     "Page an item opens (optional)": "Page an item opens (optional)",
     "That page gets the task it was opened for.": "That page gets the task it was opened for.",
     "Page a task opens (optional)": "Page a task opens (optional)",
+    "Widget settings: {type}": "Widget settings: {type}",
+    "Leave out personal data": "Leave out personal data",
+    "Fields marked as personal data are not written to the file.": "Fields marked as personal data are not written to the file.",
     "Slug (kebab-case, at most 48 characters)": "Slug (kebab-case, at most 48 characters)",
-    "Category (for example list, detail, dashboard)": "Category (for example list, detail, dashboard)",
-    "Widget settings: {type}": "Widget settings: {type}"
+    "Category (for example list, detail, dashboard)": "Category (for example list, detail, dashboard)"
   },
   "plurals": {
     "{count} page found": [
