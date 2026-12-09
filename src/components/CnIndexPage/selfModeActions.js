@@ -363,12 +363,14 @@ export function createSelfModeActions(ctx) {
 			// matches: never the whole schema by surprise.
 			const ids = typeof ctx.selectedIds === 'function' ? ctx.selectedIds() : []
 			const list = ctx.list()
+			const excludePersonal = Boolean(payload && payload.excludePersonal === true)
 			if (ids.length === 0) {
 				await runSelfExportRequest({
 					register: ctx.register(),
 					schema: ctx.schema(),
 					format: payload && payload.format,
 					query: list && typeof list.buildParams === 'function' ? list.buildParams(1) : undefined,
+					excludePersonal,
 				})
 			} else {
 				// One export per pair: selected rows of a mixed `collectionUrl`
@@ -388,6 +390,7 @@ export function createSelfModeActions(ctx) {
 						schema: entry.schema,
 						format: payload && payload.format,
 						ids: entry.ids,
+						excludePersonal,
 					})
 				}
 			}
