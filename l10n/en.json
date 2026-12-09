@@ -3268,7 +3268,8 @@
     "Only the flows of the record this page shows": "Only the flows of the record this page shows",
     "That page gets the run it was opened for.": "That page gets the run it was opened for.",
     "Page a run opens (optional)": "Page a run opens (optional)",
-    "Page a flow opens (optional)": "Page a flow opens (optional)"
+    "Page a flow opens (optional)": "Page a flow opens (optional)",
+    "Widget settings: {type}": "Widget settings: {type}"
   },
   "plurals": {
     "{count} page found": [

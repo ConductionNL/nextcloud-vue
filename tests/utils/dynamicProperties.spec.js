@@ -557,3 +557,34 @@ describe('dateAfter', () => {
 		expect(dateAfter(null, today)).toBeUndefined()
 	})
 })
+
+describe('propertiesFromDefinitions: a registry-backed field (dossiq#3188)', () => {
+	const config = { map: { 'x-openregister-property-source': 'propertySource' } }
+
+	it('binds a definition naming a provider to that provider, and the form draws the type-ahead', () => {
+		const { properties } = propertiesFromDefinitions([
+			{ id: 'adres', name: 'adres', propertyType: 'string', propertySource: 'bag' },
+			{ id: 'plain', name: 'plain', propertyType: 'string', propertySource: '' },
+		], config)
+		expect(properties[DYNAMIC_KEY_PREFIX + 'adres']['x-openregister-property-source']).toEqual({ provider: 'bag' })
+		expect(properties[DYNAMIC_KEY_PREFIX + 'plain']['x-openregister-property-source']).toBeUndefined()
+		const fields = fieldsFromSchema({ properties })
+		const adres = fields.find((field) => field.key === DYNAMIC_KEY_PREFIX + 'adres')
+		expect(adres.widget).toBe('property-source')
+		expect(adres.propertySource).toEqual({ provider: 'bag', mode: 'live', config: {} })
+	})
+
+	it('copies a full declaration and ignores one without a provider', () => {
+		const { properties } = propertiesFromDefinitions([
+			{ id: 'k', name: 'kvk', propertySource: { provider: 'kvk', mode: 'default', config: { field: 'kvkNummer' } } },
+			{ id: 'x', name: 'x', propertySource: { mode: 'live' } },
+		], config)
+		expect(properties[DYNAMIC_KEY_PREFIX + 'k']['x-openregister-property-source']).toEqual({ provider: 'kvk', mode: 'default', config: { field: 'kvkNummer' } })
+		expect(properties[DYNAMIC_KEY_PREFIX + 'x']['x-openregister-property-source']).toBeUndefined()
+	})
+
+	it('does not bind without the role in the map', () => {
+		const { properties } = propertiesFromDefinitions([{ id: 'adres', name: 'adres', propertySource: 'bag' }])
+		expect(properties[DYNAMIC_KEY_PREFIX + 'adres']['x-openregister-property-source']).toBeUndefined()
+	})
+})

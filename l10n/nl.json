@@ -4152,7 +4152,8 @@
     "Only the flows of the record this page shows": "Alleen de flows van het record dat deze pagina toont",
     "That page gets the run it was opened for.": "Die pagina krijgt de run waarvoor hij is geopend.",
     "Page a run opens (optional)": "Pagina die een run opent (optioneel)",
-    "Page a flow opens (optional)": "Pagina die een flow opent (optioneel)"
+    "Page a flow opens (optional)": "Pagina die een flow opent (optioneel)",
+    "Widget settings: {type}": "Widgetinstellingen: {type}"
   },
   "plurals": {
     "{count} page found": [
