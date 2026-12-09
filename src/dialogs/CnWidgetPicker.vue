@@ -81,7 +81,11 @@
 				trailingButtonIcon="close"
 				data-testid="cn-widget-picker-search"
 				@keydown.esc.stop.prevent="onSearchEscape"
-				@trailingButtonClick="query = ''" />
+				@trailingButtonClick="query = ''">
+				<template #icon>
+					<Magnify :size="20" />
+				</template>
+			</NcTextField>
 		</div>
 
 		<div class="cn-widget-picker__body">
@@ -242,6 +246,7 @@
 <script>
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcButton, NcTextField } from '@nextcloud/vue'
+import Magnify from 'vue-material-design-icons/Magnify.vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnWidgetIcon from '../components/CnWidgetGrid/CnWidgetIcon.vue'
 import CnWidgetMiniature from '../components/CnWidgetMiniature/CnWidgetMiniature.vue'
@@ -305,7 +310,7 @@ function fold(text) {
 export default {
 	name: 'CnWidgetPicker',
 
-	components: { CnDialog, CnWidgetIcon, CnWidgetMiniature, NcButton, NcTextField },
+	components: { CnDialog, CnWidgetIcon, CnWidgetMiniature, Magnify, NcButton, NcTextField },
 
 	props: {
 		/** Whether the picker is open. Opening it clears the search and the choice. */
@@ -696,6 +701,8 @@ export default {
 	border-radius: 4px;
 	background: transparent;
 	color: var(--color-main-text);
+	/* Nextcloud gives every button bold text; only the chosen kind is bold. */
+	font-weight: normal;
 	text-align: start;
 	cursor: pointer;
 }
@@ -715,7 +722,16 @@ export default {
 }
 
 .cn-widget-picker__kind-count {
+	/* Board LpChooseWidget: the count in a small pill beside the kind. */
+	min-width: 24px;
+	padding: 0 6px;
+	border-radius: var(--border-radius-pill, 999px);
+	background: var(--color-background-dark);
 	color: var(--color-text-maxcontrast);
+	font-size: 0.85em;
+	font-weight: normal;
+	line-height: 20px;
+	text-align: center;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -757,7 +773,20 @@ export default {
 
 .cn-widget-picker__card-icon {
 	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	/* Board LpChooseWidget: the icon on a light square of the primary colour. */
+	width: 32px;
+	height: 32px;
+	border-radius: var(--border-radius, 6px);
+	background: var(--color-primary-element-light);
 	color: var(--color-primary-element);
+}
+
+.cn-widget-picker__card--disabled .cn-widget-picker__card-icon {
+	background: var(--color-background-dark);
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-widget-picker__card-image {
@@ -779,6 +808,11 @@ export default {
 }
 
 .cn-widget-picker__section-head {
+	/* Board LpChooseWidget: the hint on the heading's line, after it. */
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 12px;
 	margin-bottom: 8px;
 }
 
@@ -791,6 +825,7 @@ export default {
 .cn-widget-picker__section-hint {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
+	font-size: 0.85em;
 }
 
 .cn-widget-picker__card-text {
@@ -811,6 +846,11 @@ export default {
 
 .cn-widget-picker__card-name {
 	font-weight: bold;
+}
+
+.cn-widget-picker__card-description {
+	font-size: 0.85em;
+	line-height: 1.4;
 }
 
 .cn-widget-picker__card-description,
