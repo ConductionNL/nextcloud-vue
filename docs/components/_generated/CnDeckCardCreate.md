@@ -10,10 +10,11 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name          | Type     | Required | Default                                                 | Description                  |
-| ------------- | -------- | -------- | ------------------------------------------------------- | ---------------------------- |
-| `apiBase`     | `string` |          | `'/apps/openregister/api'`                              | Base API URL for OR.         |
-| `dialogTitle` | `string` |          | `() =&gt; t('nextcloud-vue', 'Create a new Deck card')` | Pre-translated dialog title. |
+| Name          | Type     | Required | Default                                                 | Description                                                                                                                                                                                              |
+| ------------- | -------- | -------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apiBase`     | `string` |          | `'/apps/openregister/api'`                              | Base API URL for OR.                                                                                                                                                                                     |
+| `schema`      | `string` |          | `''`                                                    | Schema of the record the card is for (slug or id, as in the record's URL). With it, the board and stack last used for this schema are pre-selected (openregister stores that default after each create). |
+| `dialogTitle` | `string` |          | `() =&gt; t('nextcloud-vue', 'Create a new Deck card')` | Pre-translated dialog title.                                                                                                                                                                             |
 
 ### Events
 
