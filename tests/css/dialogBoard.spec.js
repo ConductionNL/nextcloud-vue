@@ -93,7 +93,8 @@ describe('dialog.css', () => {
 
 	// LpDiscardChanges: Discard is white, outlined and lettered #a30000 beside a filled Keep editing.
 	it('draws a danger-outline button for a destructive act that is not the primary', () => {
-		const at = css.indexOf('.cn-dialog-board .dialog__actions .cn-dialog__danger-outline {')
+		// (0,4,0), so look-board's neutral secondary (0,3,0) cannot win a tie by coming later.
+		const at = css.indexOf('.cn-dialog-board .dialog__actions .button-vue.cn-dialog__danger-outline,')
 		expect(at).toBeGreaterThan(-1)
 		const rule = css.slice(at, css.indexOf('}', at))
 		expect(rule).toContain('border: 1px solid var(--cn-dialog-danger)')
