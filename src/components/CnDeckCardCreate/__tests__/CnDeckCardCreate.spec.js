@@ -143,4 +143,17 @@ describe('CnDeckCardCreate', () => {
 		expect(wrapper.vm.selectedBoard).toBe(null)
 		wrapper.unmount()
 	})
+	it('shows each board and stack by its title, not by an undefined option key', async () => {
+		routeReads({ boardId: 5, stackId: 51 })
+		const wrapper = mount(CnDeckCardCreate, { propsData: { schema: 'melding' } })
+		await flushPromises()
+		// NcSelect's `label` prop names the option key to display; the field
+		// caption goes in `inputLabel`. A caption in `label` drew "undefined".
+		const selects = wrapper.findAllComponents({ name: 'NcSelect' })
+		expect(selects).toHaveLength(2)
+		for (const select of selects) {
+			expect([null, undefined, 'label']).toContain(select.props('label') ?? select.attributes('label'))
+		}
+		wrapper.unmount()
+	})
 })

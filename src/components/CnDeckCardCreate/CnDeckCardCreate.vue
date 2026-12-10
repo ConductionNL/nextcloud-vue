@@ -33,7 +33,6 @@
 
 			<NcSelect
 				v-model="selectedBoard"
-				:label="t('nextcloud-vue', 'Board')"
 				:inputLabel="t('nextcloud-vue', 'Board')"
 				:options="boardOptions"
 				:loading="loadingBoards"
@@ -44,7 +43,6 @@
 
 			<NcSelect
 				v-model="selectedStack"
-				:label="t('nextcloud-vue', 'Stack')"
 				:inputLabel="t('nextcloud-vue', 'Stack')"
 				:options="stackOptions"
 				:loading="loadingStacks"
