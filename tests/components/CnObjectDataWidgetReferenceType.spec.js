@@ -26,7 +26,7 @@ const RegistryTab = { name: 'RegistryTab', render: () => h('div') }
 const schema = {
 	properties: {
 		title: { type: 'string', title: 'Title' },
-		meeting: { type: 'object', title: 'Meeting', referenceType: 'calendar' },
+		meeting: { type: 'array', title: 'Meetings', items: { type: 'string' }, referenceType: 'calendar' },
 		owner: { type: 'string', title: 'Owner', referenceType: 'not-registered' },
 	},
 }
@@ -60,16 +60,16 @@ describe('CnObjectDataWidget: referenceType values', () => {
 
 	it('renders the integration single-entity widget for the value', () => {
 		integrations.register({ id: 'calendar', label: 'Calendar', tab: RegistryTab, widget: CalendarEntityWidget })
-		const wrapper = mountWidget({ title: 'Kick-off', meeting: { uid: 'ev-1' }, owner: 'u-1' })
+		const wrapper = mountWidget({ title: 'Kick-off', meeting: ['ev-1'], owner: 'u-1' })
 		const w = wrapper.find('[data-testid="cn-object-data-reference-meeting"]')
 		expect(w.exists()).toBe(true)
-		expect(w.text()).toBe('single-entity|{"uid":"ev-1"}|obj-1')
+		expect(w.text()).toBe('single-entity|["ev-1"]|obj-1')
 		wrapper.unmount()
 	})
 
 	it('leaves a property whose integration is not registered as a plain value', () => {
 		integrations.register({ id: 'calendar', label: 'Calendar', tab: RegistryTab, widget: CalendarEntityWidget })
-		const wrapper = mountWidget({ title: 'Kick-off', meeting: null, owner: 'u-1' })
+		const wrapper = mountWidget({ title: 'Kick-off', meeting: [], owner: 'u-1' })
 		expect(wrapper.find('[data-testid="cn-object-data-reference-owner"]').exists()).toBe(false)
 		expect(wrapper.find('[data-testid="cn-object-data-reference-meeting"]').exists()).toBe(false)
 		expect(wrapper.text()).toContain('u-1')
