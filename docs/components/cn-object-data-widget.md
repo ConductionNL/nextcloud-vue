@@ -138,6 +138,13 @@ The widget auto-detects the editor based on the JSON Schema property type:
 | `user` | `string` with `referenceType: "nextcloud-user"` (or `format: "user"`) | Searchable list of Nextcloud users |
 | `user-multiselect` | `array` whose `items` is a user | Searchable list of users, several at once |
 
+A property whose `referenceType` names a registered integration (`calendar`,
+`flow`, `contacts`, ... ; AD-18) shows that integration's single-entity widget
+when not editing (AD-19 falls back to its main widget), with the value, the
+field as `item` and the detail-page object context as props. A
+`#display-<key>` slot still wins. An unregistered `referenceType` keeps the
+plain value. Object-typed properties stay hidden unless they name a widget.
+
 A group or user field is picked by display name and stores the group id or
 uid, with the same search the create and edit dialogs use. When not editing, a
 group field shows the group's display name (cached per id, the id while it
