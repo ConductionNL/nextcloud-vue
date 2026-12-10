@@ -281,3 +281,14 @@ A field with `widget: 'object-switch'` SHALL render a switch. Turning it on SHAL
 - **WHEN** the reader turns on "Only in some cases" and picks "Field equals" with value "yes"
 - **THEN** the rule saves `condition: { kind: 'fieldEquals', value: 'yes' }`
 - **AND** turning it off again saves `condition: null`
+
+### Requirement: A record remembers the template it started from
+
+A schema property with `x-openregister-record-template: true` SHALL receive the id of the record template picked in a create form, so the record is saved with it and an app can count a template's use. Clearing the picker SHALL set it back to `null`. The property is normally `visible: false`, so the form never asks for it; a template's own value for it is ignored like any value of a field the form does not have.
+
+#### Scenario: A task started from a template keeps its id
+
+- **GIVEN** the crmTask schema has `recordTemplate` with `x-openregister-record-template: true` and `visible: false`
+- **WHEN** an agent picks the template `t1` on New task and saves
+- **THEN** the task is stored with `recordTemplate: "t1"`
+
