@@ -222,6 +222,20 @@ A field with `hintWidget` naming a registered component SHALL show that componen
 - **WHEN** the user enters "solar"
 - **THEN** CategoryRoutingHint under the field receives `value: 'solar'`
 
+### Requirement: A registered field control can follow and fill other answers
+
+A field whose `widget` names a registered component SHALL mount that component with every answer of the form as `formData`, besides the field's own value, so its choices can follow another field. The component SHALL be able to write an answer that goes with its value by emitting `set-field` with `{ key, value }`; the form SHALL write that answer as if the user had given it.
+
+#### Scenario: A stage list follows the chosen pipeline
+- **GIVEN** a ticket form whose `stage` field names a registered stage picker and whose `pipeline` answer is a pipeline's id
+- **WHEN** the form mounts the picker
+- **THEN** the picker SHALL receive `formData` holding that `pipeline` answer
+
+#### Scenario: Picking a stage writes its order too
+- **GIVEN** the stage picker of the scenario above
+- **WHEN** the user picks a stage and the picker emits `set-field` with `{ key: 'stageOrder', value: 2 }`
+- **THEN** the form SHALL hold the picked stage under `stage` and `2` under `stageOrder`
+
 ### Requirement: A create form offers a draft served for a chosen value
 
 CnFormDialog SHALL accept `draftFrom` with a field `key` and a `handler`. Whenever the `key` field of a create form holds

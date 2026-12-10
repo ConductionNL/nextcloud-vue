@@ -169,19 +169,22 @@
 
 						<!-- A `widget` naming a registered component (v2 registry or
 						     customComponents) mounts that component as the control.
-						     It gets `value`/`modelValue`, `field`, `error` and
-						     `disabled`, and writes back with `input` or
-						     `update:modelValue`. -->
+						     It gets `value`/`modelValue`, `field`, `formData`, `error`
+						     and `disabled`, and writes back with `input` or
+						     `update:modelValue`; `set-field` ({ key, value }) writes
+						     another answer the value goes with. -->
 						<component
 							:is="resolveFieldComponent(field)"
 							v-else-if="resolveFieldComponent(field)"
 							:value="formData[field.key]"
 							:modelValue="formData[field.key]"
 							:field="field"
+							:formData="formData"
 							:error="errors[field.key] || ''"
 							:disabled="!!field.readOnly"
 							@input="value => updateField(field.key, value)"
-							@update:modelValue="value => updateField(field.key, value)" />
+							@update:modelValue="value => updateField(field.key, value)"
+							@setField="payload => setFieldFromWidget(payload)" />
 
 						<!-- referenceType (AD-18): render the integration's
 						     single-entity widget instead of a plain input. -->
@@ -2862,6 +2865,21 @@ export default {
 			}
 			value = typeof value === 'string' && !value.startsWith('@') ? value : (typeof value === 'number' ? String(value) : '')
 			return { ...scope, value }
+		},
+
+		/**
+		 * Writes an answer a registered field component sets beside its own
+		 * value, such as a stage's order next to the stage.
+		 *
+		 * @spec openspec/specs/form-dialog/spec.md
+		 * @param {{key: string, value: unknown}} payload The answer to write.
+		 */
+		setFieldFromWidget(payload) {
+			const key = payload && payload.key
+			if (typeof key !== 'string' || key === '') {
+				return
+			}
+			this.updateField(key, payload.value)
 		},
 
 		/**
