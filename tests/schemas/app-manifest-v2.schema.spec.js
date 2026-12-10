@@ -67,6 +67,17 @@ describe('app-manifest-v2 — observability-only profile (ADR-040 Tier-0 adopter
 		expect(result.errors.some((e) => e.includes('observability'))).toBe(true)
 	})
 
+	it('a grouped metric takes labelMap and zeroLabels (2.248.0, openregister#2308)', () => {
+		const withSource = (source) => ({
+			...OBSERVABILITY_ONLY,
+			observability: { metrics: [{ name: 'calls_total', type: 'counter', source }] },
+		})
+		const source = { kind: 'objectCount', schema: 'call-log', groupBy: ['statusCode'], labelMap: { statusCode: 'status' } }
+		expect(validateManifestV2(withSource({ ...source, zeroLabels: [{ status: '200' }] })).valid).toBe(true)
+		expect(validateManifestV2(withSource({ ...source, zeroLabels: [{}] })).valid).toBe(false)
+		expect(validateManifestV2(withSource({ ...source, zeroLabels: { status: '200' } })).valid).toBe(false)
+	})
+
 	it('pages without menu still fails (UI-manifest coupling preserved)', () => {
 		const result = validateManifestV2({ $schema: V2_SCHEMA_URL, version: '0.1.0', pages: [] })
 		expect(result.valid).toBe(false)
@@ -1522,7 +1533,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.245.0: a menu entry takes `activeWhen` (a view of another page that belongs under it; dossiq#5303).
 		// 2.246.0: an open-form action takes `allowDraft` and `draftField` (dossiq#5329).
 		// 2.247.0: an optionsFrom block takes `emptyText`; `@item.`/`@group.` tokens for grouped-cards itemActions.
-		expect(schema.version).toBe('2.247.0')
+		// 2.248.0: a metric source takes `zeroLabels` (openregister#2308).
+		expect(schema.version).toBe('2.248.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
