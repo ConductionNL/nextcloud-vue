@@ -504,7 +504,8 @@
 									:href="entry.href"
 									:target="entry.linkTarget || undefined"
 									:data-testid="entry.testid"
-									:data-cn-admin-tag="adminTagFor(group)">
+									:data-cn-admin-tag="adminTagFor(group)"
+									:style="adminTagStyle(group)">
 									<template v-if="entry.iconName || entry.iconClass" #icon>
 										<CnIcon v-if="entry.iconName" :name="entry.iconName" :size="20" />
 										<span v-else :class="entry.iconClass" />
@@ -517,9 +518,11 @@
 									:data-testid="entry.testid"
 									:disabled="entry.disabled"
 									:title="entry.disabledReason || undefined"
+									:description="(entry.disabled && entry.disabledReason) || undefined"
 									:aria-pressed="entry.pressed === null ? null : String(entry.pressed)"
 									:closeAfterClick="true"
 									:data-cn-admin-tag="adminTagFor(group)"
+									:style="adminTagStyle(group)"
 									@click="entry.run()">
 									<template v-if="entry.iconName || entry.iconClass" #icon>
 										<CnIcon v-if="entry.iconName" :name="entry.iconName" :size="20" />
@@ -906,12 +909,12 @@
 				@cancel="accessPurposeAsking = false" />
 			<NcEmptyContent
 				v-else-if="accessPurposeRequired && !accessPurposeChecking"
-				:name="t('nextcloud-vue', 'State a purpose to open this')"
-				:description="t('nextcloud-vue', 'This record holds special categories of personal data. It opens once your purpose is recorded.')"
+				:name="accessPurposeText('closedTitle') || t('nextcloud-vue', 'State a purpose to open this')"
+				:description="accessPurposeText('closedDescription') || t('nextcloud-vue', 'This record holds special categories of personal data. It opens once your purpose is recorded.')"
 				data-testid="cn-detail-page-access-purpose-refused">
 				<template #action>
 					<NcButton variant="primary" data-testid="cn-detail-page-access-purpose-ask" @click="accessPurposeAsking = true">
-						{{ t('nextcloud-vue', 'State a purpose') }}
+						{{ accessPurposeText('closedAction') || t('nextcloud-vue', 'State a purpose') }}
 					</NcButton>
 				</template>
 			</NcEmptyContent>
@@ -1010,6 +1013,27 @@
 				:context="sectionContext"
 				placement="before-body"
 				data-testid="cn-detail-body-sections-before-body" />
+
+			<!-- A body supplied whole by the host (CnPageRenderer hosts a page's
+			     ADR-036 `widgets[]` here, #1265). It owns the body: no auto
+			     Data + Related grid and no create form beside it. -->
+			<div v-if="hasBodySlot" class="cn-detail-page__body-slot" data-testid="cn-detail-page-body-slot">
+				<!--
+					@slot body
+					@description Replaces the whole body (grid, auto Data + Related,
+					create form) with the host's own content while the header, actions,
+					sidebar and page states stay. CnPageRenderer puts a page's
+					page-level body widgets here.
+					@binding {object} object The resolved record.
+					@binding {object} schema The resolved schema.
+					@binding {string} objectId The resolved object id.
+				-->
+				<slot
+					name="body"
+					:object="resolvedObject"
+					:schema="currentSchema"
+					:objectId="objectId" />
+			</div>
 
 			<!-- Adjustable widget grid (GridStack). The detail body is, at its
 			     core, a real drag/resize grid: by default it is seeded with the
@@ -1701,6 +1725,38 @@ function isDefaultColumnOpts(opts) {
 const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
 const OBJECT_ACTION_NEXT_CHANNEL = 'cn:object-action:next'
 
+/**
+ * The declared header actions plus the actions OpenRegister lists. A declared
+ * `object-action` entry for a listed key takes the listing's availability,
+ * reason and inputs, and the listing adds no second entry for that key.
+ *
+ * @param {Array<object>} declared The page's own header actions.
+ * @param {Array<object>} listed The object-action entries `actionsFrom` lists.
+ * @return {Array<object>} The actions in menu order.
+ * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+ */
+function withListedObjectActions(declared, listed) {
+	if (listed.length === 0) {
+		return declared
+	}
+	const byKey = new Map(listed.map((entry) => [entry.action, entry]))
+	const taken = new Set()
+	const merged = declared.map((action) => {
+		const entry = action && action.type === 'object-action' ? byKey.get(action.action) : undefined
+		if (!entry) {
+			return action
+		}
+		taken.add(entry.action)
+		return {
+			inputsSchema: entry.inputsSchema,
+			...action,
+			available: entry.available,
+			disabledReason: action.disabledReason || entry.disabledReason,
+		}
+	})
+	return [...merged, ...listed.filter((entry) => !taken.has(entry.action))]
+}
+
 /** Header-action roles that change the record, off while the record refuses updates. */
 const EDIT_ROLES = ['edit', 'update']
 
@@ -1919,6 +1975,14 @@ export default {
 		 * this one, which is half of why the two paths disagreed.
 		 */
 		cnRegistry: { default: () => ({}) },
+		/**
+		 * The app's named formatters CnAppRoot provides, so a header line can
+		 * name a referenced record (`{parentCaseType|caseTypeName}`) the way a
+		 * record-list row does.
+		 *
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
+		 */
+		cnFormatters: { default: () => ({}) },
 		objectSidebarState: { default: null },
 		/**
 		 * Reactive AI context holder provided by CnAppRoot. This page
@@ -3731,6 +3795,9 @@ export default {
 		 * recorded the purpose itself, as for the case's own handler); any
 		 * other answer, or a failure, shows the dialog. An option's `hint`
 		 * is a line under it saying what choosing it does besides recording it.
+		 * `closedTitle`, `closedDescription` and `closedAction` replace the
+		 * library's wording of the closed page after the dialog is cancelled
+		 * ("This record ..."), so the app can name its own kind of record.
 		 *
 		 * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
 		 * @type {object|null}
@@ -4363,7 +4430,7 @@ export default {
 			if (typeof form !== 'string' || form === '') {
 				return ''
 			}
-			return resolveHeaderMeta(this.effectiveTranslate(form), record, { schema: this.currentSchema, translate: this.effectiveTranslate })
+			return resolveHeaderMeta(this.effectiveTranslate(form), record, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 		},
 
 		/**
@@ -4382,7 +4449,7 @@ export default {
 					if (!fact || typeof fact.label !== 'string' || typeof fact.text !== 'string' || (fact.when && !evaluateVisibleWhenLocal(fact.when, record))) {
 						return null
 					}
-					const text = resolveHeaderMeta(this.effectiveTranslate(fact.text), record, { schema: this.currentSchema, translate: this.effectiveTranslate })
+					const text = resolveHeaderMeta(this.effectiveTranslate(fact.text), record, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 					return text === '' ? null : { key: String(fact.key || index), label: this.effectiveTranslate(fact.label), text }
 				})
 				.filter(Boolean)
@@ -4483,7 +4550,7 @@ export default {
 				}
 				return String(value)
 			})
-			return missing ? '' : resolveHeaderMeta(template, record, { schema: this.currentSchema, translate: this.effectiveTranslate })
+			return missing ? '' : resolveHeaderMeta(template, record, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 		},
 
 		/**
@@ -4927,7 +4994,7 @@ export default {
 				|| this.declaredHeaderActions.find((action) => action && action.id === id)
 			const template = definition && typeof definition.primaryLabel === 'string' ? definition.primaryLabel : ''
 			const filled = template
-				? resolveHeaderMeta(this.effectiveTranslate(template), this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate })
+				? resolveHeaderMeta(this.effectiveTranslate(template), this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 				: ''
 			return filled || this.stagePrimaryEntry.label
 		},
@@ -5947,8 +6014,7 @@ export default {
 		 * @return {Array<object>} The action descriptors.
 		 */
 		effectiveHeaderActions() {
-			const headerDeclared = this.declaredHeaderActions
-			const authored = this.objectActionEntries.length > 0 ? [...headerDeclared, ...this.objectActionEntries] : headerDeclared
+			const authored = withListedObjectActions(this.declaredHeaderActions, this.objectActionEntries)
 			// Inline pinned actions (a stage's primary action, a quick action
 			// written out in place) join the list CnActionButtons dispatches,
 			// so they get the same dialogs, toasts and `visibleWhen` gating as
@@ -6074,7 +6140,7 @@ export default {
 			if (this.createForm === 'always') {
 				return schemaBound
 			}
-			return schemaBound && !this.hasDefaultSlotContent && !this.hasGridLayout
+			return schemaBound && !this.hasDefaultSlotContent && !this.hasGridLayout && !this.hasBodySlot
 		},
 
 		/**
@@ -6898,6 +6964,15 @@ export default {
 		},
 
 		/**
+		 * True when the host fills the `body` slot, which then owns the body.
+		 *
+		 * @return {boolean}
+		 */
+		hasBodySlot() {
+			return typeof this.$slots.body === 'function'
+		},
+
+		/**
 		 * True when the auto-body (CnObjectDataWidget + CnObjectMetadataWidget)
 		 * should render. Conditions: schema-driven mount, the object has
 		 * loaded, no consumer slot wins, and the grid-layout mode is not
@@ -6907,6 +6982,7 @@ export default {
 			return this.hasSchemaDrivenFetch
 				&& this.currentObject
 				&& !this.hasDefaultSlotContent
+				&& !this.hasBodySlot
 				&& !this.hasGridLayout
 				&& !this.hasViews
 		},
@@ -6951,6 +7027,9 @@ export default {
 			// on a detail page / grid ejection). See CnDashboardPage.hasWidgets.
 			// eslint-disable-next-line @typescript-eslint/no-unused-expressions -- reading the flag IS the effect: the read registers the reactive dependency, and there is nothing to assign it to
 			this.editingBody
+			if (this.hasBodySlot) {
+				return []
+			}
 			if (this.hasGridLayout) {
 				return this.closeDroppedRows(this.effectiveLayout)
 			}
@@ -7213,7 +7292,7 @@ export default {
 		/**
 		 * Switch the board-look rules on before the first render in the board look.
 		 *
-		 * @spec openspec/changes/board-look-sheet-on-demand/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
+		 * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
 		 */
 		isBoard: {
 			immediate: true,
@@ -7730,7 +7809,7 @@ export default {
 			if (!/\{[^}]+\}/.test(translated)) {
 				return translated
 			}
-			return resolveHeaderMeta(translated, this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate })
+			return resolveHeaderMeta(translated, this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 		},
 
 		/**
@@ -7936,6 +8015,19 @@ export default {
 		},
 
 		/**
+		 * The admin tag as a CSS string on the entry's <li> (`--cn-admin-tag`),
+		 * which the row's ::after reads. `attr()` there reads the button's own
+		 * attributes, not the <li>'s, so the tag never showed (dossiq#5379).
+		 *
+		 * @param {{key: string}} group The menu group the entry is in.
+		 * @return {object|undefined} The style, or undefined without a tag.
+		 */
+		adminTagStyle(group) {
+			const tag = this.adminTagFor(group)
+			return tag ? { '--cn-admin-tag': JSON.stringify(tag) } : undefined
+		},
+
+		/**
 		 * Open the object sidebar through the shared channel.
 		 *
 		 * @return {void}
@@ -8035,7 +8127,8 @@ export default {
 
 		/**
 		 * The NcButton variant of a quick action's button, from its declared
-		 * action's `variant`.
+		 * action's `variant`. `error-outline`, `outline` and anything unknown
+		 * draw as secondary; `quickActionClass` adds the outline.
 		 *
 		 * @param {object} entry The quick action entry.
 		 * @return {string} The variant.
@@ -8049,16 +8142,19 @@ export default {
 		},
 
 		/**
-		 * The extra class of a quick action's button: the outline or the tonal
-		 * pill its declared action's `variant` asks for.
+		 * The extra class of a quick action's button: the outline, the red
+		 * outline or the tonal pill its declared action's `variant` asks for,
+		 * as CnActionButtons draws the same variants.
 		 *
 		 * @param {object} entry The quick action entry.
 		 * @return {object} The class map.
+		 * @spec openspec/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
 		 */
 		quickActionClass(entry) {
 			const variant = this.headerActionsById[entry.id]?.variant
 			return {
 				'cn-button--outline': variant === 'outline',
+				'cn-button--error-outline': variant === 'error-outline',
 				'cn-button--tonal': variant === 'tonal',
 			}
 		},

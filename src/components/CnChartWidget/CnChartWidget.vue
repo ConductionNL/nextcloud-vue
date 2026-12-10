@@ -9,7 +9,11 @@
   install `apexcharts` and `vue-apexcharts` in their own package.json.
 -->
 <template>
-	<div class="cn-chart-widget" :class="{ 'cn-chart-widget--fit': fitToContainer }">
+	<CnChartWidget
+		v-if="preview"
+		v-bind="previewChart"
+		data-testid="cn-chart-widget-preview" />
+	<div v-else class="cn-chart-widget" :class="{ 'cn-chart-widget--fit': fitToContainer }">
 		<!-- In-widget view switcher (Wave-4 amendment folded into Wave 3,
 		     #91): a compact pill row that switches which named series /
 		     value format render. Pure display — no series arithmetic.
@@ -78,14 +82,15 @@
 					:data-over-norm="row.overNorm ? 'true' : null"
 					:data-flagged="row.flagged > 0 ? String(row.flagged) : null">
 					<component
-						:is="row.drill ? 'button' : 'div'"
-						:type="row.drill ? 'button' : null"
+						:is="row.href ? 'a' : (row.drill ? 'button' : 'div')"
+						:href="row.href || null"
+						:type="row.drill && !row.href ? 'button' : null"
 						class="cn-chart-widget__bar-line"
 						:class="{ 'cn-chart-widget__bar-line--drill': row.drill, 'cn-chart-widget__bar-line--selected': row.selected }"
-						:aria-pressed="row.drill ? String(row.selected) : null"
+						:aria-pressed="row.drill && !row.href ? String(row.selected) : null"
 						:data-selected="row.selected ? 'true' : null"
 						data-testid="cn-chart-widget-bar-row"
-						@click="row.drill ? onDataPointSelection(null, null, { dataPointIndex: row.index }) : null">
+						@click="onBarRowClick(row, $event)">
 						<span v-if="barListAvatars" class="cn-chart-widget__bar-who">
 							<span class="cn-chart-widget__bar-avatar" aria-hidden="true" data-testid="cn-chart-widget-bar-avatar">{{ row.initials }}</span>
 							<span class="cn-chart-widget__bar-label">{{ row.label }}</span>
@@ -127,8 +132,9 @@
 			<div
 				role="table"
 				class="cn-chart-widget__matrix"
+				:class="{ 'cn-chart-widget__matrix--scroll': matrixColumnTrack !== 'minmax(0, 1fr)' }"
 				:aria-label="matrixLabel"
-				:style="{ gridTemplateColumns: `${matrixLabelColumn} repeat(${matrix.columns.length}, minmax(0, 1fr))` }">
+				:style="{ gridTemplateColumns: `${matrixLabelColumn} repeat(${matrix.columns.length}, ${matrixColumnTrack})` }">
 				<div role="row" class="cn-chart-widget__matrix-row">
 					<span role="columnheader" class="cn-chart-widget__matrix-corner" />
 					<span
@@ -171,6 +177,11 @@
 					:series="apexSeries" />
 			</Teleport>
 		</div>
+		<div
+			v-else-if="!apexFailed"
+			class="cn-chart-widget__fallback cn-chart-widget__loading"
+			aria-busy="true"
+			data-testid="cn-chart-widget-loading" />
 		<div v-else class="cn-chart-widget__fallback">
 			<!-- @slot Rendered when the ApexCharts peer dependency is not available (defaults to the unavailableLabel text). -->
 			<slot name="fallback">
@@ -216,7 +227,7 @@ import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { safeCurrencyCode } from '../../utils/formatMetric.js'
 import { cellsFromRecord, pivotCells } from '../../utils/matrixCells.js'
-import { readRowsByIds } from '../../utils/readRowsByIds.js'
+import { readKeyVocabulary, readRowsByIds, vocabularyCovers } from '../../utils/readRowsByIds.js'
 import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { resolveNextcloudUser } from '../../utils/userAutocomplete.js'
 import { userLocale } from '../../utils/userLocale.js'
@@ -309,6 +320,43 @@ function themeColor(name, fallback) {
 	}
 	const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 	return value || fallback
+}
+
+/**
+ * The categorical palette of a pie, donut or radial bar (#3220): eight
+ * colours that differ from their neighbours, none of them Nextcloud's error
+ * red or success green, readable on a light and a dark page.
+ */
+export const CATEGORICAL_PALETTE = Object.freeze([
+	'#4e79a7',
+	'#f28e2b',
+	'#76b7b2',
+	'#edc948',
+	'#b07aa1',
+	'#ff9da7',
+	'#9c755f',
+	'#bab0ac',
+])
+
+/**
+ * The colour of a label drawn on a slice: black or white, whichever has the
+ * most contrast with the slice; one of the two always reaches 4.5:1 (#3220).
+ * A colour that is not `#rrggbb` keeps the white label.
+ *
+ * @param {string} color The slice colour.
+ * @return {string} `#000000` or `#ffffff`.
+ */
+export function sliceLabelColor(color) {
+	const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(color || '').trim())
+	if (!m) {
+		return '#ffffff'
+	}
+	const [r, g, b] = m.slice(1, 4).map((hex) => {
+		const v = parseInt(hex, 16) / 255
+		return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+	})
+	const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+	return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? '#000000' : '#ffffff'
 }
 
 /** Event-bus channel CnWidgetWrapper's Refresh action broadcasts on. */
@@ -431,7 +479,7 @@ function formatterFor(vf) {
 		return Number.isFinite(num) ? fmt(num) : v
 	}
 	if (name === 'currency') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			style: 'currency',
 			currency,
 			minimumFractionDigits: decimals ?? 0,
@@ -439,7 +487,7 @@ function formatterFor(vf) {
 		}).format(num))
 	}
 	if (name === 'currency-compact') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			style: 'currency',
 			currency,
 			notation: 'compact',
@@ -447,19 +495,19 @@ function formatterFor(vf) {
 		}).format(num))
 	}
 	if (name === 'compact') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			notation: 'compact',
 			maximumFractionDigits: decimals ?? 0,
 		}).format(num))
 	}
 	if (name === 'number') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			minimumFractionDigits: decimals ?? 0,
 			maximumFractionDigits: decimals ?? 0,
 		}).format(num) + suffix)
 	}
 	if (name === 'percent') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			minimumFractionDigits: decimals ?? 0,
 			maximumFractionDigits: decimals ?? 0,
 		}).format(num) + '%')
@@ -496,6 +544,27 @@ export default {
 	},
 
 	props: {
+		/**
+		 * The widget's stored content. Only read in `preview`: `chartKind`,
+		 * `sampleSeries`, `sampleCategories` and `sampleLabels`.
+		 *
+		 * @type {{chartKind?: string, sampleSeries?: Array, sampleCategories?: string[], sampleLabels?: string[]}|null}
+		 */
+		content: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it draws
+		 * `content.sampleSeries` as a `content.chartKind` chart (area by
+		 * default), without toolbar or legend, and sends no request.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
 		/**
 		 * Let a reader pick a category: a slice, bar or bar-list row click
 		 * emits `select` with the grouped field and the category's raw key,
@@ -623,10 +692,13 @@ export default {
 		 * the default, or `error`), and a thin mark on each track shows where
 		 * the norm lies. `valuePath` reads the norm from the endpoint answer,
 		 * as a reference line does. `mark: false` keeps the colouring but
-		 * draws no mark on the tracks. Null, the default, draws no norm.
+		 * draws no mark on the tracks. `comparePath` names a list in the
+		 * endpoint answer, one number per row (a rise in percent beside the
+		 * counts drawn): each row is then judged by that number instead of its
+		 * drawn value, and no mark is drawn. Null, the default, draws no norm.
 		 *
-		 * @type {{value?: number, valuePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error', mark?: boolean}|null}
-		 * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
+		 * @type {{value?: number, valuePath?: string, comparePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error', mark?: boolean}|null}
+		 * @spec openspec/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
 		 */
 		barNorm: {
 			type: Object,
@@ -641,6 +713,21 @@ export default {
 		 * @spec openspec/specs/chart-matrix-label-width/spec.md#requirement-a-matrix-can-give-its-row-labels-a-fixed-width
 		 */
 		matrixLabelWidth: {
+			type: Number,
+			default: null,
+		},
+
+		/**
+		 * A `matrix`'s smallest column width in px. Null, the default, lets
+		 * every column take its share of the width however narrow (a board's
+		 * five phases). With a width a column never gets narrower, and a
+		 * matrix of more columns than fit scrolls sideways instead of breaking
+		 * its heads letter by letter and clipping its cells (DqProcesanalyse
+		 * "Heatmap van doorlooptijd", 28 weeks: 48).
+		 *
+		 * @spec openspec/specs/chart-matrix-column-min-width/spec.md#requirement-a-matrix-can-keep-its-columns-legible
+		 */
+		matrixColumnMinWidth: {
 			type: Number,
 			default: null,
 		},
@@ -1168,6 +1255,8 @@ export default {
 	data() {
 		return {
 			chartComponent: null,
+			// ApexCharts could not be loaded: the fallback shows instead of the loading box.
+			apexFailed: false,
 			// Series/categories resolved from a categorical `dataSource.groupBy`
 			// (REST /grouped) or a time `dataSource.bucket` (REST /timeseries),
 			// kept separate from the raw-GraphQL path (`dsData`). Null until the
@@ -1212,6 +1301,27 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The props of the plain chart a preview (gallery miniature) draws in
+		 * place of the widget: its kind and sample data from `content`, no
+		 * data source, so it sends no request.
+		 *
+		 * @return {object}
+		 */
+		previewChart() {
+			const content = this.content || {}
+			const series = Array.isArray(content.sampleSeries) ? content.sampleSeries : []
+			const categories = Array.isArray(content.sampleCategories) ? content.sampleCategories : []
+			return {
+				type: typeof content.chartKind === 'string' && content.chartKind ? content.chartKind : 'area',
+				series,
+				categories,
+				labels: Array.isArray(content.sampleLabels) ? content.sampleLabels : categories,
+				toolbar: false,
+				legend: false,
+			}
+		},
+
 		/**
 		 * Whether the chart's first load is still open: a first REST fetch
 		 * started on mount, the GraphQL `dataSource` or the `endpointSource`.
@@ -1519,6 +1629,10 @@ export default {
 			if (this.colors.length > 0) {
 				return this.colors
 			}
+			// #3220: slices are categories, not states: eight distinct colours.
+			if (['pie', 'donut', 'radialBar'].includes(this.type)) {
+				return [...CATEGORICAL_PALETTE]
+			}
 			// Element tokens stay bright in dark mode, where the plain status
 			// tokens are dark background tints. Each falls back for Nextcloud < 32.
 			return [
@@ -1816,6 +1930,18 @@ export default {
 		},
 
 		/**
+		 * The matrix's value column track: its share of the width, at least
+		 * `matrixColumnMinWidth` px when that is a positive number.
+		 *
+		 * @return {string} The grid track.
+		 * @spec openspec/specs/chart-matrix-column-min-width/spec.md#requirement-a-matrix-can-keep-its-columns-legible
+		 */
+		matrixColumnTrack() {
+			const width = Number(this.matrixColumnMinWidth)
+			return this.matrixColumnMinWidth !== null && Number.isFinite(width) && width > 0 ? `minmax(${width}px, 1fr)` : 'minmax(0, 1fr)'
+		},
+
+		/**
 		 * The rows of a `bar-list`: the categories of the first displayed
 		 * series, each with its value's share of `barMax` (or the largest
 		 * value) and the formatted value.
@@ -1833,8 +1959,10 @@ export default {
 			const below = this.barNorm && this.barNorm.direction === 'below'
 			const flagged = this.barListFlagged
 			const flagLabel = this.dataSource?.groupBy?.flag?.label
+			const compared = this.barNormCompared
+			const past = (value) => norm !== null && Number.isFinite(value) && (below ? value < norm : value > norm)
 			return values.map((value, index) => ({
-				overNorm: norm !== null && (below ? value < norm : value > norm),
+				overNorm: past(compared ? compared[index] : value),
 				flagged: flagged && flagged.length === values.length ? flagged[index] : 0,
 				flagText: flagged && flagged[index] > 0 ? this.formatPlain(flagged[index]) : '',
 				flagTitle: flagged && flagged[index] > 0 && typeof flagLabel === 'string' && flagLabel !== ''
@@ -1846,6 +1974,7 @@ export default {
 				share: max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0,
 				text: this.formatPlain(value),
 				drill: drill && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY,
+				href: drill && !this.selectable && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY ? this.drilldownHref(this.drilldownKeys[index]) : null,
 				selected: this.selectedIndices.includes(index),
 			}))
 		},
@@ -1863,7 +1992,10 @@ export default {
 			}
 			const series = Array.isArray(this.plottedSeries) ? this.plottedSeries[0] : null
 			const values = Array.isArray(series?.data) ? series.data.map((v) => Number(v) || 0) : []
-			const norm = this.barNormValue
+			// A norm judged against another figure (`comparePath`, a rise in
+			// percent beside a count) is not on this track's scale: it would
+			// shrink every bar to its share of the norm (5 of 50 drew at 10 %).
+			const norm = this.barNormCompared === null ? this.barNormValue : null
 			return Math.max(0, ...values, norm === null ? 0 : norm)
 		},
 
@@ -1872,7 +2004,7 @@ export default {
 		 * `valuePath`; null when there is no usable norm.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
+		 * @spec openspec/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
 		 */
 		barNormValue() {
 			if (!this.barNorm || typeof this.barNorm !== 'object') {
@@ -1891,10 +2023,29 @@ export default {
 		 */
 		barNormShare() {
 			const norm = this.barNormValue
-			if (norm === null || this.barNorm.mark === false || this.barValueAtEnd || this.barListMax <= 0) {
+			if (norm === null || this.barNorm.mark === false || this.barNormCompared || this.barValueAtEnd || this.barListMax <= 0) {
 				return null
 			}
 			return Math.min(100, Math.max(0, (norm / this.barListMax) * 100))
+		},
+
+		/**
+		 * With `barNorm.comparePath`, the number each row is judged by, read
+		 * from the endpoint answer (a missing or empty entry is never past the
+		 * norm); null without it.
+		 *
+		 * @return {number[]|null}
+		 * @spec openspec/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-row-can-be-judged-by-a-figure-beside-its-value
+		 */
+		barNormCompared() {
+			const path = this.barNorm && typeof this.barNorm === 'object' ? this.barNorm.comparePath : ''
+			if (typeof path !== 'string' || path === '') {
+				return null
+			}
+			const list = this.epData ? getByPath(this.epData, path) : null
+			return Array.isArray(list)
+				? list.map((entry) => (entry === null || entry === undefined || entry === '' ? NaN : Number(entry)))
+				: []
 		},
 
 		/**
@@ -2215,9 +2366,15 @@ export default {
 					},
 				},
 
-				dataLabels: {
-					enabled: isPieType,
-				},
+				dataLabels: isPieType
+					? {
+							enabled: true,
+							// #3220: each slice's label in black or white, whichever
+							// reads on that slice; no shadow to blur it.
+							style: { colors: (this.mappedColors || this.defaultColors).map(sliceLabelColor) },
+							dropShadow: { enabled: false },
+						}
+					: { enabled: false },
 
 				tooltip: {
 					// Nominal: it only decides which class apexcharts stamps on
@@ -2377,6 +2534,8 @@ export default {
 			loadApexCharts().then((component) => {
 				if (component) {
 					this.chartComponent = markRaw(component)
+				} else {
+					this.apexFailed = true
 				}
 			})
 		}
@@ -2387,6 +2546,10 @@ export default {
 	},
 
 	mounted() {
+		// A preview's own chart draws the sample; this one reads nothing.
+		if (this.preview) {
+			return
+		}
 		this.trackFirstLoad([
 			this.fetchGroupBy(),
 			this.fetchTimeBucket(),
@@ -2870,8 +3033,9 @@ export default {
 				if (gb.sort === 'asc' || gb.sort === 'desc') {
 					params.sort = gb.sort
 				}
-				// A total line sums every group, so the list is cut after the read.
-				if (gb.limit && !this.barListTotal) {
+				// A total line sums every group, and an Other slice folds the
+				// groups past the limit, so both cut the list after the read.
+				if (gb.limit && !this.barListTotal && gb.otherBucket !== true) {
 					params.limit = gb.limit
 				}
 				const addFilter = (target, filter) => {
@@ -2902,6 +3066,11 @@ export default {
 						() => null,
 					)
 				}
+				// A reference keyed on a code field is a small vocabulary: read it
+				// beside the aggregation, not after it (resolveGroupByLabels).
+				const ref = gb.reference && gb.reference.schema ? gb.reference : null
+				const refKeyField = ref && typeof ref.keyField === 'string' && ref.keyField !== '' && ref.keyField !== 'id' ? ref.keyField : ''
+				const vocabularyRead = refKeyField ? readKeyVocabulary(ref.register || ds.register, ref.schema, refKeyField) : null
 				const res = await getAggregation(axios, url, { kind: 'grouped', register: ds.register, schema: ds.schema }, params)
 				const flagGroups = flagRead ? await flagRead : null
 				if (requestKey !== this.groupByKey) {
@@ -2930,7 +3099,7 @@ export default {
 				// When the grouped field is a reference (uuid), swap the raw ids for
 				// the referenced objects' display labels (e.g. client name).
 				if (gb.reference && gb.reference.schema) {
-					keys = await this.resolveGroupByLabels(ds.register, gb.reference, groups)
+					keys = await this.resolveGroupByLabels(ds.register, gb.reference, groups, vocabularyRead)
 					if (requestKey !== this.groupByKey) {
 						return
 					}
@@ -3316,7 +3485,7 @@ export default {
 		 * @param {string|null} type  The store's object type for the referenced schema.
 		 * @param {string[]}    keys  The raw group keys ('' entries skip).
 		 * @return {Promise<Map<string, object>>} Row by id.
-		 * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-06-ref-labels-batched-per-tick/tasks.md#task-3
 		 */
 		async readAggregateRefsBatched(store, type, keys) {
 			const rows = new Map()
@@ -3355,7 +3524,7 @@ export default {
 			if (this.valueFormatterFn) {
 				return String(this.valueFormatterFn(value))
 			}
-			return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
+			return new Intl.NumberFormat(userLocale(), { maximumFractionDigits: 2 }).format(value)
 		},
 
 		/**
@@ -3431,6 +3600,50 @@ export default {
 		},
 
 		/**
+		 * A bar-list row click: drill down or select. A row that is a link
+		 * leaves a modified or middle click to the browser (new tab, window).
+		 *
+		 * @param {object} row The bar-list row.
+		 * @param {MouseEvent} event The click.
+		 * @return {void}
+		 */
+		onBarRowClick(row, event) {
+			if (!row.drill) {
+				return
+			}
+			// A link's modified or middle click is the browser's: a new tab or window.
+			if (row.href && event && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || (typeof event.button === 'number' && event.button !== 0))) {
+				return
+			}
+			if (row.href && event) {
+				event.preventDefault()
+			}
+			this.onDataPointSelection(null, null, { dataPointIndex: row.index })
+		},
+
+		/**
+		 * The href of a drilldown to one category (dossiq#5296: a row that
+		 * navigates is a link), or null when the router cannot resolve one.
+		 *
+		 * @param {string} key The category's raw key.
+		 * @return {string|null}
+		 */
+		drilldownHref(key) {
+			const drill = this.drilldownDef
+			if (!drill || !this.$router || typeof this.$router.resolve !== 'function') {
+				return null
+			}
+			const query = { [drill.filterParam]: key }
+			const location = String(drill.route).startsWith('/') ? { path: drill.route, query } : { name: drill.route, query }
+			try {
+				const resolved = this.$router.resolve(location)
+				return (resolved && typeof resolved.href === 'string' && resolved.href !== '') ? resolved.href : null
+			} catch {
+				return null
+			}
+		},
+
+		/**
 		 * ApexCharts `dataPointSelection` handler backing the declarative
 		 * `dataSource.drilldown` (Wave 3, #91): navigate to the configured
 		 * route with the clicked category's RAW key in the query
@@ -3484,9 +3697,11 @@ export default {
 		 * @param {string} defaultRegister Register to use when the reference omits one.
 		 * @param {{ register?: string, schema: string, labelField?: string, keyField?: string }} reference Reference descriptor from `groupBy.reference` (`keyField`: the field the group keys match, default the id).
 		 * @param {Array<{ key: string|number|null }>} groups Raw grouped rows from OpenRegister.
+		 * @param {Promise<Map<string, object>>|null} [vocabularyRead] A keyed reference's vocabulary, read beside the aggregation; used when it names every group.
 		 * @return {Promise<string[]>} One resolved label per group, in order.
+		 * @spec openspec/specs/chart-widget/spec.md#requirement-a-charts-keyed-reference-labels-are-read-beside-its-aggregation
 		 */
-		async resolveGroupByLabels(defaultRegister, reference, groups) {
+		async resolveGroupByLabels(defaultRegister, reference, groups, vocabularyRead = null) {
 			const register = reference.register || defaultRegister
 			const schema = reference.schema
 			const labelField = reference.labelField || 'name'
@@ -3499,7 +3714,10 @@ export default {
 				// A reference keyed on another field than the id (`keyField`) is matched on
 				// that field, and a key the answered read lacks names no object.
 				const keyField = typeof reference.keyField === 'string' && reference.keyField !== '' && reference.keyField !== 'id' ? reference.keyField : ''
-				const batch = await readRowsByIds(register, schema, groups.map((g) => g.key), keyField || undefined)
+				const vocabulary = keyField && vocabularyRead ? await vocabularyRead : null
+				const batch = vocabularyCovers(vocabulary, groups.map((g) => g.key))
+					? vocabulary
+					: await readRowsByIds(register, schema, groups.map((g) => g.key), keyField || undefined)
 				return await Promise.all(groups.map(async (g) => {
 					const key = g.key
 					if (key === null || key === undefined || key === '') {
@@ -3667,6 +3885,8 @@ export default {
 	background: none;
 	border: 0;
 	color: var(--color-main-text);
+	/* A row that navigates is a link (dossiq#5296); the label underlines on hover only. */
+	text-decoration: none;
 	display: grid;
 	font: inherit;
 	gap: 12px;
@@ -3938,6 +4158,13 @@ export default {
 	display: contents;
 }
 
+/* `matrixColumnMinWidth`: columns that no longer fit scroll sideways inside
+   the card instead of narrowing below their minimum. */
+.cn-chart-widget__matrix--scroll {
+	overflow-x: auto;
+	padding-bottom: 4px;
+}
+
 /* A column takes its share of the width (minmax(0, 1fr)), so a long phase
    name breaks inside its own column instead of running into the next. */
 .cn-chart-widget__matrix-head {
@@ -3958,20 +4185,34 @@ export default {
 	text-align: center;
 }
 
+/* The tone cells (board DqHandhaving: green remedial action, yellow warning,
+   red order, deeper red enforcement) mix the status colour into the card
+   itself rather than reading Nextcloud's *-light variables, which sit within
+   2% of the card in the light theme and are near-black in the dark one
+   (dossiq#6067). The shares keep the main ink at 4.5:1 or more on every tone
+   in both themes, and danger is the strongest. */
+.cn-chart-widget__matrix-cell--success,
+.cn-chart-widget__matrix-cell--warning,
+.cn-chart-widget__matrix-cell--error,
+.cn-chart-widget__matrix-cell--danger {
+	--nldesign-color-on-surface: var(--color-main-text);
+	color: var(--color-main-text);
+}
+
 .cn-chart-widget__matrix-cell--success {
-	background: var(--color-success-light, color-mix(in srgb, var(--color-success) 15%, var(--color-main-background)));
+	background: color-mix(in srgb, var(--color-success) 35%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--warning {
-	background: var(--color-warning-light, color-mix(in srgb, var(--color-warning) 15%, var(--color-main-background)));
+	background: color-mix(in srgb, var(--color-warning) 45%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--error {
-	background: var(--color-error-light, color-mix(in srgb, var(--color-error) 12%, var(--color-main-background)));
+	background: color-mix(in srgb, var(--color-error) 35%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--danger {
-	background: color-mix(in srgb, var(--color-error) 25%, var(--color-main-background));
+	background: color-mix(in srgb, var(--color-error) 60%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--current {

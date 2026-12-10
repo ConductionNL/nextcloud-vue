@@ -5,7 +5,7 @@
  * DqTaak Afspraken: an appointment row reads "21 okt, 14:00 tot 15:00 ·
  * Stadskantoor, zaal 2.04 · Fatima El-Amrani" with "Uitgenodigd" at its end.
  *
- * @spec openspec/changes/events-card-board-row/specs/events-card/spec.md#requirement-an-appointment-row-names-who-is-invited-and-where-they-stand
+ * @spec openspec/specs/events-card/spec.md#requirement-an-appointment-row-names-who-is-invited-and-where-they-stand
  */
 import { mount } from '@vue/test-utils'
 import CnEventsCard from '../../src/components/CnEventsCard/CnEventsCard.vue'

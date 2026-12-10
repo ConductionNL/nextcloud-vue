@@ -29,14 +29,50 @@
 		     each a workspace filter of its own (chips, a switch, a select). -->
 		<template v-if="isBar">
 			<CnWorkspaceFilterWidget
-				v-for="(control, index) in barControls"
+				v-for="(control, index) in barRowControls"
 				:key="index"
 				:content="control"
 				@change="$emit('change', $event)" />
+			<!-- `filtersMenu`: the filter controls sit behind one "Filters (N)"
+			     button and open in a popover with a clear button (board
+			     PqMyWork's Filters menu), so the bar keeps one row. -->
+			<NcPopover
+				v-if="filtersMenu && barMenuControls.length"
+				v-model:shown="filtersMenuOpen"
+				placement="bottom-end"
+				class="cn-workspace-filter-widget__menu"
+				data-testid="cn-workspace-filter-menu">
+				<template #trigger>
+					<NcButton
+						type="button"
+						variant="secondary"
+						data-testid="cn-workspace-filter-menu-button">
+						{{ filtersMenuLabel }}
+					</NcButton>
+				</template>
+				<div class="cn-workspace-filter-widget__menu-panel" data-testid="cn-workspace-filter-menu-panel">
+					<h3 class="cn-workspace-filter-widget__menu-title">
+						{{ filtersTitle }}
+					</h3>
+					<CnWorkspaceFilterWidget
+						v-for="(control, index) in barMenuControls"
+						:key="`menu-${index}`"
+						:content="control"
+						@change="$emit('change', $event)" />
+					<NcButton
+						type="button"
+						variant="secondary"
+						:disabled="activeFilterCount === 0"
+						data-testid="cn-workspace-filter-menu-clear"
+						@click="clearFilters">
+						{{ clearFiltersLabel }}
+					</NcButton>
+				</div>
+			</NcPopover>
 			<!-- `clear`: how many filter controls are set, and one button that
 			     sets them all back to their default. -->
 			<div
-				v-if="barClear && activeFilterCount > 0"
+				v-if="barClear && activeFilterCount > 0 && !filtersMenu"
 				class="cn-workspace-filter-widget__clear"
 				data-testid="cn-workspace-filter-clear">
 				<span class="cn-workspace-filter-widget__active-count" data-testid="cn-workspace-filter-active-count">
@@ -119,6 +155,7 @@
 			:preload="objectSource.preload !== false"
 			:clearable="Boolean(content.allLabel)"
 			:allowCreate="false"
+			:appendToBody="content.inFiltersMenu !== true"
 			data-testid="cn-workspace-filter-object"
 			@update:modelValue="applySelection($event || '')" />
 
@@ -160,9 +197,10 @@
 			:options="selectOptions"
 			:multiple="isMultiple"
 			:clearable="isMultiple"
-			:inputLabel="content.inline ? '' : (tr(label) || writeKey)"
-			:labelOutside="content.inline === true"
+			:inputLabel="content.inline || content.inFiltersMenu ? '' : (tr(label) || writeKey)"
+			:labelOutside="content.inline === true || content.inFiltersMenu === true"
 			:ariaLabelCombobox="tr(label) || writeKey"
+			:appendToBody="content.inFiltersMenu !== true"
 			label="label"
 			data-testid="cn-workspace-filter-select"
 			@update:modelValue="onSelect" />
@@ -214,7 +252,7 @@
 <script>
 import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcPopover, NcSelect } from '@nextcloud/vue'
 import AccountSearch from 'vue-material-design-icons/AccountSearch.vue'
 import CnResourceSelect from '../CnResourceSelect/CnResourceSelect.vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
@@ -282,10 +320,22 @@ function splitValues(value) {
 	return String(value).split(',').map((part) => part.trim()).filter((part) => part !== '')
 }
 
+/**
+ * Whether a bar control goes into the bar's Filters popover (`filtersMenu`):
+ * a filter (`filter: true` with a `writes` key) that is a select or a picker.
+ * Lens chips and switches stay in the row, as board PqMyWork draws them.
+ *
+ * @param {object} control A bar control.
+ * @return {boolean}
+ */
+function inFiltersMenu(control) {
+	return control.filter === true && Boolean(control.writes) && control.style !== 'chips' && control.style !== 'toggle'
+}
+
 export default {
 	name: 'CnWorkspaceFilterWidget',
 
-	components: { AccountSearch, CnResourceSelect, CnSegmentedControl, NcButton, NcSelect, NcCheckboxRadioSwitch },
+	components: { AccountSearch, CnResourceSelect, CnSegmentedControl, NcButton, NcPopover, NcSelect, NcCheckboxRadioSwitch },
 
 	inject: {
 		/**
@@ -348,6 +398,8 @@ export default {
 
 	data() {
 		return {
+			/** Whether the bar's Filters popover is open (`filtersMenu`). */
+			filtersMenuOpen: false,
 			/** The input's text before it is loaded (`style: "input"`). */
 			draft: '',
 			/** Why the input's text was refused, or ''. */
@@ -474,6 +526,56 @@ export default {
 			return this.content.controls
 				.filter((control) => control && typeof control === 'object')
 				.map((control) => ({ ...control, inline: true }))
+		},
+
+		/**
+		 * Whether the bar puts its filter controls (`filter: true`) behind one
+		 * "Filters (N)" button with a popover (`filtersMenu: true`).
+		 *
+		 * @return {boolean}
+		 */
+		filtersMenu() {
+			return this.isBar && this.content.filtersMenu === true
+		},
+
+		/**
+		 * The controls drawn in the bar's row: all of them, or, with
+		 * `filtersMenu`, those that do not go into the Filters popover.
+		 *
+		 * @return {Array<object>}
+		 */
+		barRowControls() {
+			if (!this.filtersMenu) {
+				return this.barControls
+			}
+			return this.barControls.filter((control) => !inFiltersMenu(control))
+		},
+
+		/**
+		 * The filter controls drawn in the Filters popover, label above the
+		 * control: selects and pickers; lens chips and switches stay in the row.
+		 * Their option lists open inside the popover (`inFiltersMenu`), so
+		 * picking an option is not a click outside it and leaves it open.
+		 *
+		 * @return {Array<object>}
+		 */
+		barMenuControls() {
+			if (!this.filtersMenu) {
+				return []
+			}
+			return this.barControls
+				.filter(inFiltersMenu)
+				.map((control) => ({ ...control, inline: false, align: undefined, inFiltersMenu: true }))
+		},
+
+		/** @return {string} "Filters", or "Filters (N)" while N filters are set. */
+		filtersMenuLabel() {
+			return this.activeFilterCount > 0 ? this.activeFilterText : this.filtersTitle
+		},
+
+		/** @return {string} The Filters popover's title (the bar's `filtersLabel`). */
+		filtersTitle() {
+			return this.tr(this.content.filtersLabel || '') || t('nextcloud-vue', 'Filters')
 		},
 
 		/**
@@ -1320,6 +1422,26 @@ export default {
 	margin-inline-start: 0;
 }
 
+/* The Filters popover: the filter controls stacked, label above each. */
+.cn-workspace-filter-widget__menu-panel {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	min-width: 260px;
+	padding: 16px;
+}
+
+.cn-workspace-filter-widget__menu-panel > .cn-workspace-filter-widget {
+	align-self: stretch;
+}
+
+.cn-workspace-filter-widget__menu-title {
+	margin: 0;
+	font-size: 1em;
+	font-weight: 600;
+}
+
 .cn-workspace-filter-widget__clear {
 	display: flex;
 	align-items: center;
@@ -1376,16 +1498,27 @@ export default {
    room for it, and the chevron goes. */
 .cn-workspace-filter-widget__search-icon {
 	position: relative;
-	z-index: 1;
+	/* Above the select's search field, which stacks at 1; clicks go through to it. */
+	z-index: 2;
+	pointer-events: none;
 	flex: none;
 	width: 0;
 	overflow: visible;
+	/* The glyph starts where the span stands, not centred over its 0px. */
+	justify-content: flex-start;
 	color: var(--color-text-maxcontrast);
 	/* The row gap (20px) plus the 12px inset inside the field. */
 	transform: translateX(32px);
 }
 
-.cn-workspace-filter-widget__control--search :deep(.vs__dropdown-toggle) {
+/* The glyph keeps its 20px in the 0px wide span. */
+.cn-workspace-filter-widget__search-icon :deep(svg) {
+	flex: none;
+}
+
+/* The select's search is a text field of its own: its text starts after the glyph. */
+.cn-workspace-filter-widget__control--search :deep(.vs__dropdown-toggle),
+.cn-workspace-filter-widget__control--search :deep(.input-field__input) {
 	padding-inline-start: 36px;
 }
 

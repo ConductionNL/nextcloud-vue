@@ -15,7 +15,9 @@
 	<div ref="gridContainer"
 		class="cn-dashboard-grid"
 		:class="{ 'cn-dashboard-grid--side-column': sideColumnStyle !== null, 'cn-dashboard-grid--weighted': columnBounds !== null, 'cn-dashboard-grid--fill': filling }"
-		:style="sideColumnStyle">
+		:style="sideColumnStyle"
+		:data-cell-height="cellHeight"
+		:data-margin="margin">
 		<!--
 			Keyboard instructions, referenced by every grid item through
 			`aria-describedby`. Rendered once (not per item) so a screen
@@ -593,6 +595,7 @@ export default {
 		return {
 			grid: null,
 			contentObserver: null,
+			contentSwapObserver: null,
 			scrollObserver: null,
 			/** True while the grid moves an item to where the layout put it. */
 			applyingLayout: false,
@@ -1495,7 +1498,7 @@ export default {
 		 * hidden cards above them and only went back on the next growth, a
 		 * visible jump that also showed below-the-fold widgets as in view.
 		 *
-		 * @spec openspec/changes/dashboard-resize-keeps-row-order/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
 		 * @return {void}
 		 */
 		keepOrderOnResize() {
@@ -1801,7 +1804,8 @@ export default {
 		 * and after each round of cells measured to their content. Moves only;
 		 * nothing is measured or reported as the user's arrangement. Edit mode,
 		 * a reflowed or filling grid and a layout with `clear` rows (which
-		 * `placeClearRows` places) are left as they are.
+		 * `placeClearRows` places) are left as they are. A grid that does not
+		 * float packs: its cards close the gaps above them (`float: false`).
 		 *
 		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
 		 * @return {void}
@@ -1823,7 +1827,7 @@ export default {
 				}
 				nodes.push(Object.assign(Object.create(null), { node: n, x: n.x, y: n.y, w: n.w, h: n.h, row: this.scaledRow(item.gridY ?? 0) }))
 			}
-			const { down, up } = planRowOrder(nodes, typeof grid.getColumn === 'function' ? grid.getColumn() : this.columns)
+			const { down, up } = planRowOrder(nodes, typeof grid.getColumn === 'function' ? grid.getColumn() : this.columns, { pack: this.float === false })
 			if (down.length === 0 && up.length === 0) {
 				return
 			}
@@ -2467,11 +2471,44 @@ export default {
 			})
 
 			const cells = this.$refs.gridContainer.querySelectorAll('.grid-stack-item[gs-size-to-content]')
+			const contents = []
 			for (const cell of cells) {
-				const measured = cell.querySelector('.grid-stack-item-content')?.firstElementChild
+				const content = cell.querySelector('.grid-stack-item-content')
+				const measured = content?.firstElementChild
 				if (measured) {
 					this.contentObserver.observe(measured)
 				}
+				if (content) {
+					contents.push(content)
+				}
+			}
+
+			// A widget that swaps its root element (a loading wrapper replaced by
+			// the loaded one, as a banner does once its subject arrives) leaves the
+			// observer on the detached element, so the cell keeps the height of the
+			// first one. Observe the new child when it comes: the ResizeObserver
+			// reports a newly observed box once, which re-fits the cell.
+			if (typeof MutationObserver === 'undefined') {
+				return
+			}
+			this.contentSwapObserver = new MutationObserver((records) => {
+				if (!this.contentObserver) {
+					return
+				}
+				for (const record of records) {
+					for (const gone of record.removedNodes) {
+						if (gone.nodeType === 1) {
+							this.contentObserver.unobserve(gone)
+						}
+					}
+					const child = record.target.firstElementChild
+					if (child) {
+						this.contentObserver.observe(child)
+					}
+				}
+			})
+			for (const content of contents) {
+				this.contentSwapObserver.observe(content, { childList: true })
 			}
 		},
 
@@ -2525,6 +2562,10 @@ export default {
 			if (this.contentObserver) {
 				this.contentObserver.disconnect()
 				this.contentObserver = null
+			}
+			if (this.contentSwapObserver) {
+				this.contentSwapObserver.disconnect()
+				this.contentSwapObserver = null
 			}
 		},
 

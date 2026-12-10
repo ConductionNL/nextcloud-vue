@@ -258,7 +258,7 @@ export default {
 			default: 0,
 		},
 
-		/** Lines of description shown before clamping. */
+		/** Lines of description shown before clamping; 0 shows the whole description. */
 		descriptionLines: {
 			type: Number,
 			default: 4,

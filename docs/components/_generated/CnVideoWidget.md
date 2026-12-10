@@ -12,6 +12,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | ----------- | --------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `content`   | `object`  |          | `\{\}`  | Persisted content blob `{sourceType, videoUrl, fileId, fileStreamingUrl, autoplay, muted, loop, controls, aspectRatio, posterUrl, error}`. `videoUrl` is the canonical embed URL; `error` (when set) triggers the error placeholder. |
 | `canEdit`   | `boolean` |          | `false` | Whether the viewer may edit this placement (the host's edit mode). The empty state then offers "Configure now", which emits `edit`.                                                                                                  |
+| `preview`   | `boolean` |          | `false` | A miniature in a widget picker: draws a still frame with `content.sampleTitle` and loads no embed or file.                                                                                                                           |
 | `placement` | `object`  |          | `null`  | The placement record (reserved — kept to match the renderer contract).                                                                                                                                                               |
 
 ### Events

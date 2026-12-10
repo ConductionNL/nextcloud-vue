@@ -204,7 +204,8 @@ export default {
 		 */
 		alertFor(threshold) {
 			const user = getCurrentUser()
-			return { operator: 'gte', threshold, recipients: user && user.uid ? [user.uid] : [] }
+			// OpenRegister reads a bare id as a group; a person is `user:<uid>` (#2195).
+			return { operator: 'gte', threshold, recipients: user && user.uid ? [`user:${user.uid}`] : [] }
 		},
 
 		/**

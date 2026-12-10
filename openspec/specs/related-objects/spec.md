@@ -16,6 +16,16 @@ With `groupByRelation`, CnRelatedObjectsWidget SHALL split its Objects group int
 - **WHEN** the widget renders with `groupByRelation` and `layout: "sections"`
 - **THEN** three headings show in that order, each over its cases, and "Vervolg plannen" sits on the last heading
 
+### Requirement: Related objects can be grouped by the property that holds them
+
+An `includeGroups` entry SHALL be either a group key (`objects`, `files`, a leaf group) or `{ key, label, icon? }` naming a relation property of the record. With one or more property entries, CnRelatedObjectsWidget SHALL fetch the Objects rows and split them into one group per entry, in the declared order, holding the outgoing rows whose `relation.property` is that key, under the entry's label through the host translate. Rows that no entry names and incoming rows SHALL be left out, and a group without rows SHALL be hidden. Plain keys in the same list SHALL keep working as before.
+
+#### Scenario: A character's build
+
+- **GIVEN** a character whose `skills` holds "Herbalism", whose `items` holds "Healing kit", and which an XP award points at
+- **WHEN** the widget renders with `includeGroups: [{ key: "skills", label: "Skills" }, { key: "items", label: "Items" }, { key: "conditions", label: "Conditions" }]`
+- **THEN** a "Skills" group shows "Herbalism" and an "Items" group shows "Healing kit", the XP award shows nowhere, there is no "Conditions" group and no "No relations yet"
+
 ### Requirement: Related objects can start with configured link rows
 
 The related-objects card MUST draw its `links` above the related objects. A row MUST be drawn only once all of its label's placeholders are filled from its endpoint.

@@ -27,6 +27,8 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 
 With `layout: 'list'`, `listAvatar: 'initials'` starts each row with a filled initials badge (32px, primary light) instead of the profile picture; the default is `'image'`, and `showFields.avatar: false` hides either. Badge size and colours are CSS variables: `--cn-people-list-initials-size`, `--cn-people-list-initials-bg` / `-fg`, `--cn-people-list-initials-font-size`. The gap between badge, name and status is `--cn-people-list-gap` (8px). In the board look the row reads `--cn-people-list-row-padding` (10px 0), `--cn-people-list-name-size` (15px), `--cn-people-list-name-weight` (700) and `--cn-people-list-sub-size` (13px).
 
+`listAvatar: 'picture'` draws the same initials as a stand-in for the person's picture: an image named "Picture of <name>" instead of hidden decoration, with a frame from `--cn-people-list-picture-border` (none), `--cn-people-list-picture-ring` (a box shadow, none) and `--cn-people-list-picture-radius` (50%). The frame sits outside the badge size, so a 44px badge with a 2px border is a 48px tile.
+
 ```json
 { "type": "people", "content": { "layout": "list", "listAvatar": "initials", "showFields": { "role": true, "status": true } } }
 ```
@@ -36,6 +38,8 @@ With `layout: 'list'`, `listAvatar: 'initials'` starts each row with a filled in
 ```json
 { "type": "people", "content": { "layout": "list", "selectionMode": "new", "fieldsOnOneLine": true, "showFields": { "role": true, "organisation": true } } }
 ```
+
+`showFields.starts: false` leaves out the start label ("Starts Monday") of a new colleague who has not started yet, on its own line and in the joined line. Unlike role, organisation, email and phone it shows unless switched off, so a `showFields` without a `starts` key keeps it.
 
 `birthdayDay: true` (list layout only) ends each row with the day of the person's next birthday, read from their `birthdate`: "Today", "Tomorrow", the weekday up to six days ahead, else day and month, in the user's language. Today's chip uses `--cn-people-day-today-bg` / `-fg` (primary element light), the others `--cn-people-day-bg` / `-fg`; `--cn-people-day-padding` (2px 10px) and `--cn-people-day-radius` (12px). Pair it with `sortBy: 'birthday'`:
 

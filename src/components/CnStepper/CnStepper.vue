@@ -317,6 +317,10 @@ button.cn-stepper__step {
 
 .cn-stepper--board .cn-stepper__step {
 	flex-direction: row;
+	/* Next to nothing: a step gives up width only once its connector is down
+	   to its minimum, so a label is not cut while a connector could still
+	   shrink (DqSetup cut "Welkom" and "Organisatie" at 672px). */
+	flex-shrink: 0.001;
 	gap: 8px;
 	min-width: 0;
 }
@@ -338,21 +342,22 @@ button.cn-stepper__step {
 
 .cn-stepper--board .cn-stepper__connector {
 	position: static;
-	flex: 1 1 24px;
+	/* Shrinks first, down to its minimum, before the label beside it. */
+	flex: 1 1000 24px;
 	min-width: 8px;
 	height: 2px;
 	background: var(--color-border);
 }
 
 .cn-stepper--board .cn-stepper__connector--done {
-	background: var(--color-success);
+	background: var(--color-element-success, var(--color-success));
 }
 
 /* Done: filled success circle without an edge, 16px white check, label in
    the main text. */
 .cn-stepper--board .cn-stepper__item--done .cn-stepper__dot {
 	border-width: 0;
-	background: var(--color-success);
+	background: var(--color-element-success, var(--color-success));
 	/* A white check on the green, as the board draws it (DqInstellen); the
 	   theme's success text tone is a dark green meant for a light ground. */
 	color: var(--color-primary-element-text, #fff);

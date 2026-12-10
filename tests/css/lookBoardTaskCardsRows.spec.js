@@ -6,7 +6,7 @@
  * a 32px round tile, the title 15/600 and a 13px meta line joined with " · ".
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-task-cards-rows/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line
+ * @spec openspec/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line
  */
 const fs = require('fs')
 const path = require('path')
@@ -61,14 +61,14 @@ describe('look-board-detail.css: task card rows', () => {
 		selectors.forEach((one) => expect(one).toContain(':not(.cn-look-nextcloud *)'))
 	})
 
-	/** @spec openspec/changes/board-note-rows-tile-room/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines */
+	/** @spec openspec/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines */
 	it('keeps the tile\'s 44px for a note that is the last in its thread', () => {
 		const last = '.cn-look-board .cn-notes-card__note:not(.cn-look-nextcloud *):last-child'
 		expect(rule(last)).toContain('padding-inline: 44px 0;')
 		expect(rule(last)).not.toMatch(/padding:\s/)
 	})
 
-	/** @spec openspec/changes/board-note-rows-tile-room/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines */
+	/** @spec openspec/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines */
 	it('takes Reply out of the flow, shown on hover and focus', () => {
 		const reply = rule('.cn-look-board .cn-notes-card__note:not(.cn-look-nextcloud *) > .cn-notes-card__reply-btn')
 		expect(reply).toContain('position: absolute;')

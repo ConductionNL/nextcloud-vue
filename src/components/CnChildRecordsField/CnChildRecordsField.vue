@@ -138,7 +138,7 @@
 
 <script>
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 import { defineAsyncComponent } from 'vue'
@@ -403,7 +403,7 @@ export default {
 		},
 
 		moreLabel() {
-			return t('nextcloud-vue', 'Showing {shown} of {total} rows. Edit the rest on the list page.', { shown: this.list.length, total: this.total })
+			return n('nextcloud-vue', 'Showing {shown} of {total} row. Edit the rest on the list page.', 'Showing {shown} of {total} rows. Edit the rest on the list page.', this.total, { shown: this.list.length, total: this.total })
 		},
 
 		listUrl() {

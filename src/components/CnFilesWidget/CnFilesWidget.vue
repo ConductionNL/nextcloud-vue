@@ -332,6 +332,16 @@ export default {
 			default: () => ({}),
 		},
 
+		/**
+		 * The widget is a miniature in a widget picker: it lists
+		 * `content.sampleItems` (`[{ fileId, name, mimeType?, size?, isFolder? }]`, no
+		 * thumbnail) and reads nothing.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
 		/** Placement entity; its `id` scopes the host Files endpoint. */
 		placement: {
 			type: Object,
@@ -486,10 +496,12 @@ export default {
 		/**
 		 * Numeric placement id used to scope the host Files endpoint.
 		 *
-		 * @return {number} the placement id, or `0` when no placement is bound.
+		 * @return {number} the placement id, or `0` when no stored placement is
+		 *   bound (none, or a host's unsaved draft id such as `draft-2`).
 		 */
 		placementId() {
-			return Number(this.placement?.id || 0)
+			const id = Number(this.placement?.id || 0)
+			return Number.isFinite(id) && id > 0 ? id : 0
 		},
 
 		/**
@@ -768,6 +780,10 @@ export default {
 		 * @return {Promise<void>} resolves when the fetch settles.
 		 */
 		async fetchContents(append = false) {
+			if (this.preview) {
+				this.items = Array.isArray(this.content?.sampleItems) ? this.content.sampleItems : []
+				return
+			}
 			if (this.objectBound) {
 				return this.fetchObjectFiles()
 			}
@@ -1452,7 +1468,7 @@ export default {
 	/* The glyph's own box (18px), not the 24px thumbnail cell: the boards draw
 	   the file glyph on the card's content inset and the row's text line, so
 	   a centred 24px cell put it 3px in and 3px down (board LpDepartment;
-	   openspec/changes/files-compact-row-edges). */
+	   openspec/specs/files-compact-row-edges). */
 	width: auto;
 	height: auto;
 	justify-content: flex-start;

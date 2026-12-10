@@ -443,7 +443,7 @@ function isPresent(status) {
 }
 
 .cn-team-workload__bar-fill--hot {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .cn-team-workload__state-line {

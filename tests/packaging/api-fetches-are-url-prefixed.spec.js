@@ -41,6 +41,8 @@ const SRC = path.join(ROOT, 'src')
 /** URL helpers that make a path prefix-correct. */
 const URL_HELPERS = [
 	'prefixUrl',
+	// prefixUrl without the OpenRegister /api/v1 mapping; follows the public host too.
+	'prefixAppPath',
 	'generateUrl',
 	'generateOcsUrl',
 	'generateRemoteUrl',
@@ -74,6 +76,10 @@ const URL_HELPERS = [
 	'presenceUrl',
 	// useObjectStore's collection URL, built by `prefixUrl()`.
 	'_buildCollectionUrl',
+	// CnRelatedObjectsWidget's sub-resource address, built by `prefixAppPath()`.
+	'relatedUrl',
+	// indexExportHelpers' export leaf address, built by `prefixUrl()`.
+	'buildExportUrl',
 ]
 
 /**

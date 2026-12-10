@@ -202,6 +202,7 @@ A widget definition's own `headerActions` (`[{ label, icon?, variant?, visibleWh
 |------|-------|-------------|
 | `header-actions` | — | Extra buttons in the page header (right side) |
 | `title-meta` | — | Content on the title's row, right of the title, such as a page-wide picker. A manifest fills it with `page.slots: { "title-meta": "<RegistryName>" }` |
+| `body` | — | Replaces the empty state, the content items and the widget grid with the host's own body; the header and actions stay. CnPageRenderer puts a page's page-level `widgets[]` with `slot: "body"` here (#1265) |
 | `widget-{widgetId}` | `{ item, widget }` | Custom content for a specific widget |
 | `widget-{widgetId}-actions` | `{ item, widget }` | Header action buttons for a specific widget |
 | `widget-{widgetId}-title-icon` | `{ item, widget }` | Extra icon in the widget header; position and color controlled by `titleIconPosition` / `titleIconColor` on the widget definition |
@@ -553,7 +554,7 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 |------|------|---------|-------------|
 | `showHeader` | `Boolean` | `true` | `false` (manifest `config.showHeader: false`) drops the header row: title, description, header actions and the edit toggle, for a page that opens with its own heading such as a greeting widget. The title stays as a visually hidden heading so the page keeps an accessible name. |
 
-A widget definition or layout entry can carry `headerLink` (`{ label, route?, params?, query?, href? }`); the page forwards it to [CnWidgetWrapper](./cn-widget-wrapper.md), which draws it as a text link in the widget header. A registry widget that reports its own header (the `header` event of `record-list` and `facts`: the link with the total filled in, a note such as "3 in totaal", one action) gets it on its dashboard card as on a detail page; a `headerLink` on the placement or the definition still wins over the reported link.
+A widget definition or layout entry can carry `headerLink` (`{ label, route?, params?, query?, href? }`); the page forwards it to [CnWidgetWrapper](./cn-widget-wrapper.md), which draws it as a text link in the widget header. A registry widget that reports its own header (the `header` event of `record-list` and `facts`: the link with the total filled in, a note such as "3 in totaal", one action, a pill such as record-list's `headerPillFrom` "2 nieuw") gets it on its dashboard card as on a detail page; a `headerLink` on the placement or the definition still wins over the reported link.
 
 ## Views behind a switch (`views`)
 

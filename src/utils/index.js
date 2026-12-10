@@ -5,6 +5,7 @@ export { batchedObjectRead, objectReadBatchServed } from './batchedObjectReads.j
 export { cnFetch, cnFetchJson, CnHttpError, configureCnFetch } from './cnFetch.js'
 export { genericError, networkError, parseAxiosError, parseResponseError } from './errors.js'
 export { findRepeatingWrite, journeyItemTargets } from './journeyRepeatingWrite.js'
+export { isJourneyPaymentMountRenderer, JOURNEY_PAYMENT_RENDERERS_KEY, journeyPaymentRenderer, registerJourneyPaymentRenderer } from './journeyPaymentRenderers.js'
 export { columnsFromSchema, fieldsFromSchema, filtersFromSchema, formatValue, validateValue } from './schema.js'
 export { DYNAMIC_KEY_PREFIX, EXTENDS_FORM_KEY, mergeValueArray, PREFILL_KEY, splitDynamicFormData, storedAnswersFor, usesArrayValues, valueArrayFor, valueRecordsFor } from './dynamicProperties.js'
 export { deleteSchema, describeSchemaChange, saveSchema, SchemaBreakingChangeError, SchemaHasObjectsError } from './schemaApi.js'

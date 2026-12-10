@@ -10,7 +10,6 @@
 		<CnWidgetEmptyState
 			v-else-if="views.length === 0"
 			class="cn-saved-view-form__empty"
-			compact
 			:name="t('nextcloud-vue', 'No saved views yet')"
 			:description="t('nextcloud-vue', 'Save a view on a list page, then add it here.')" />
 		<template v-else>

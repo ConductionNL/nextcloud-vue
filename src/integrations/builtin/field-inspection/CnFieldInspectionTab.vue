@@ -372,11 +372,11 @@ export default {
 	border-radius: 50%;
 }
 
-.cn-field-inspection-tab__sync--success .cn-field-inspection-tab__dot { background: var(--color-success); }
+.cn-field-inspection-tab__sync--success .cn-field-inspection-tab__dot { background: var(--color-element-success, var(--color-success)); }
 
-.cn-field-inspection-tab__sync--warning .cn-field-inspection-tab__dot { background: var(--color-warning); }
+.cn-field-inspection-tab__sync--warning .cn-field-inspection-tab__dot { background: var(--color-element-warning, var(--color-warning)); }
 
-.cn-field-inspection-tab__sync--error .cn-field-inspection-tab__dot { background: var(--color-error); }
+.cn-field-inspection-tab__sync--error .cn-field-inspection-tab__dot { background: var(--color-element-error, var(--color-error)); }
 
 .cn-field-inspection-tab__stale {
 	font-size: 0.85em;

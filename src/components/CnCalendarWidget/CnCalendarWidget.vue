@@ -434,7 +434,7 @@ export default {
 		 * The empty-agenda message.
 		 *
 		 * @return {string} the empty message.
-		 * @spec openspec/changes/agenda-empty-one-day-text/specs/calendar-widget/spec.md
+		 * @spec openspec/specs/calendar-widget/spec.md
 		 */
 		emptyMessage() {
 			if (this.daysAhead === 0) {

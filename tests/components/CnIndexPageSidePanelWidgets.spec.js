@@ -71,32 +71,32 @@ describe('saved-view-alert widget', () => {
 	})
 
 	it('switching on stores OpenRegister\'s alert for the reader and hands the view back', async () => {
-		const saved = { ...VIEW, alert: { operator: 'gte', threshold: 10, recipients: ['pieter'] } }
+		const saved = { ...VIEW, alert: { operator: 'gte', threshold: 10, recipients: ['user:pieter'] } }
 		mockPatch.mockResolvedValue({ data: { view: saved } })
 		const replaceSavedView = jest.fn()
 		const w = mountAlert({ appliedView: VIEW, total: 9, replaceSavedView })
 		await w.find('.switch').trigger('click')
 		await flushPromises()
-		expect(mockPatch).toHaveBeenCalledWith('/index.php/apps/openregister/api/views/v-7', { alert: { operator: 'gte', threshold: 10, recipients: ['pieter'] } })
+		expect(mockPatch).toHaveBeenCalledWith('/index.php/apps/openregister/api/views/v-7', { alert: { operator: 'gte', threshold: 10, recipients: ['user:pieter'] } })
 		expect(replaceSavedView).toHaveBeenCalledWith(saved)
 	})
 
 	it('shows the threshold of a view with an alert, saves a new one, and switching off clears it', async () => {
 		mockPatch.mockResolvedValue({ data: { view: VIEW } })
-		const view = { ...VIEW, alert: { operator: 'gte', threshold: 12, recipients: ['pieter'] } }
+		const view = { ...VIEW, alert: { operator: 'gte', threshold: 12, recipients: ['user:pieter'] } }
 		const w = mountAlert({ appliedView: view, total: 9, replaceSavedView: jest.fn() })
 		expect(w.find('.switch').attributes('data-on')).toBe('true')
 		expect(w.text()).toContain('12 or more')
 		await w.findComponent({ name: 'NcTextField' }).vm.$emit('update:modelValue', '15')
 		await flushPromises()
-		expect(mockPatch).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/views/v-7', { alert: { operator: 'gte', threshold: 15, recipients: ['pieter'] } })
+		expect(mockPatch).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/views/v-7', { alert: { operator: 'gte', threshold: 15, recipients: ['user:pieter'] } })
 		await w.find('.switch').trigger('click')
 		await flushPromises()
 		expect(mockPatch).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/views/v-7', { alert: null })
 	})
 
 	it('names the threshold field with a label above it, tied to the field', () => {
-		const view = { ...VIEW, alert: { operator: 'gte', threshold: 12, recipients: ['pieter'] } }
+		const view = { ...VIEW, alert: { operator: 'gte', threshold: 12, recipients: ['user:pieter'] } }
 		const w = mountAlert({ appliedView: view, total: 9, replaceSavedView: jest.fn() })
 		const label = w.find('label.cn-saved-view-alert__label')
 		expect(label.exists()).toBe(true)

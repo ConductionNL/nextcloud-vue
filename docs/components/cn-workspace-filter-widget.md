@@ -161,6 +161,8 @@ A list says what the controls mean for it with `pageControls` (see the record li
 
 A bar with `clear` counts how many of its `filter: true` controls are set and offers one button that sets them all back. Each value of a multiple select counts, a single value counts once, and a control on its `default` (or empty) counts none. **Clear filters** writes each filter control's `default`, or empty, to the workspace and the address. Controls without `filter: true`, such as a sorting, stay as they are. The count and the button show only while something is set. `clear.label` and `clear.countLabel` (with `{count}`) replace "Clear filters" and "Filters (\{count\})".
 
+A bar with `filtersMenu: true` keeps its `filter: true` controls out of the row. They sit behind one **Filters** button, which reads "Filters (N)" while N filters are set (`clear.countLabel` applies). The button opens a popover with the title "Filters" (`filtersLabel` replaces it), each filter control with its label above it, and **Clear filters**, disabled while nothing is set. The other controls (lens chips, a switch, a sorting) stay in the row. Board PqMyWork draws My work's Prioriteit and Pijplijn this way.
+
 ```json
 {
   "layout": "bar",

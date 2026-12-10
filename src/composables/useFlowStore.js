@@ -71,6 +71,35 @@ export const FLOW_RUN_ACTIVE_STATUSES = ['queued', 'running', 'suspended']
 const WATCH_INTERVAL_DEFAULT_MS = 3000
 const WATCH_INTERVAL_FLOOR_MS = 2000
 
+// Per store: the catalogue loads in flight or done, so load() does not refetch them (#609).
+const catalogLoads = new WeakMap()
+
+/**
+ * Run `load` once per store and kind; a load that answers false is forgotten so the next call retries.
+ *
+ * @param {object}   store The flow store
+ * @param {string}   kind  'node' or 'event'
+ * @param {boolean}  force Reload even when a load is cached
+ * @param {() => Promise<boolean>} load Async loader resolving to true on success
+ * @return {Promise<void>}
+ */
+function cachedCatalogLoad(store, kind, force, load) {
+	if (!catalogLoads.has(store)) {
+		catalogLoads.set(store, {})
+	}
+	const loads = catalogLoads.get(store)
+	if (!force && loads[kind]) {
+		return loads[kind]
+	}
+	const promise = load().then((ok) => {
+		if (!ok && loads[kind] === promise) {
+			delete loads[kind]
+		}
+	})
+	loads[kind] = promise
+	return promise
+}
+
 function emptyFlow() {
 	return {
 		name: '',
@@ -201,6 +230,10 @@ export const useFlowStore = defineStore('cnFlow', {
 		// Per flow id: `{ lastRun, runsSince }` from `GET /api/flow-runs/summary`,
 		// the read behind a flow list's last-run and runs-this-week columns.
 		runSummary: {},
+		// The `since` the last `GET /api/flows` answered `runSummary` for, when
+		// `load({ runSummarySince })` asked the list to carry it; null otherwise.
+		// A list page reads it to skip the chained `GET /api/flow-runs/summary`.
+		runSummaryCarriedSince: null,
 		// The runs of every listed flow since `runSummarySince`, for a
 		// "runs this week" list. Separate from `runs`, which belongs to the
 		// flow open in the editor.
@@ -809,9 +842,13 @@ export const useFlowStore = defineStore('cnFlow', {
 		 * @param {object}      options     Load options.
 		 * @param {string|null} options.app Restrict to one owning app id.
 		 * @param {string|null} options.id  The flow to open, or 'new'.
+		 * @param {string|null} options.runSummarySince ISO 8601 moment: ask the
+		 *   list to carry each flow's last run and runs since then (OpenRegister
+		 *   answers `runSummary` with the list); `runSummaryCarriedSince` says
+		 *   whether it did, so the caller can skip `loadRunSummary()`.
 		 * @return {Promise<void>}
 		 */
-		async load({ app = null, id = null } = {}) {
+		async load({ app = null, id = null, runSummarySince = null } = {}) {
 			// A BLANK flow is initialised BEFORE the network, and this ordering
 			// is the fix for #607 rather than a tidy-up.
 			//
@@ -848,8 +885,19 @@ export const useFlowStore = defineStore('cnFlow', {
 			this.error = null
 			try {
 				const params = app ? { app } : {}
+				if (runSummarySince) {
+					params.runSummarySince = runSummarySince
+				}
+				this.runSummaryCarriedSince = null
 				const response = await axios.get(generateUrl('/apps/openregister/api/flows'), { params })
 				this.flows = response.data?.results || []
+				// An OpenRegister that predates the parameter answers the plain
+				// list: no `runSummary`, so the caller falls back to the summary read.
+				const carried = response.data?.runSummary
+				if (runSummarySince && carried && typeof carried === 'object' && !Array.isArray(carried)) {
+					this.runSummary = carried
+					this.runSummaryCarriedSince = runSummarySince
+				}
 			} catch (error) {
 				// Surfaced, not swallowed: an empty list with no trace of why is
 				// indistinguishable from "this instance has no flows".
@@ -929,29 +977,52 @@ export const useFlowStore = defineStore('cnFlow', {
 			}
 		},
 
-		async loadNodeCatalog() {
-			this.catalogLoading = true
-			try {
-				const response = await axios.get(generateUrl('/apps/openregister/api/flow/node-catalog'))
-				this.nodeCatalog = response.data?.results || []
-			} catch (error) {
-				// eslint-disable-next-line no-console
-				console.error('cn-flow: could not load the node catalogue', error)
-				this.nodeCatalog = []
-			} finally {
-				this.catalogLoading = false
-			}
+		/**
+		 * Load the node catalogue once per store; `force` reloads it (#609).
+		 * A failed load is not cached, so the next call asks again.
+		 *
+		 * @param {object}  [options]       Options
+		 * @param {boolean} [options.force] Reload even when already loaded
+		 * @return {Promise<void>}
+		 */
+		loadNodeCatalog({ force = false } = {}) {
+			return cachedCatalogLoad(this, 'node', force, async () => {
+				this.catalogLoading = true
+				try {
+					const response = await axios.get(generateUrl('/apps/openregister/api/flow/node-catalog'))
+					this.nodeCatalog = response.data?.results || []
+					return true
+				} catch (error) {
+					// eslint-disable-next-line no-console
+					console.error('cn-flow: could not load the node catalogue', error)
+					this.nodeCatalog = []
+					return false
+				} finally {
+					this.catalogLoading = false
+				}
+			})
 		},
 
-		async loadEventCatalog() {
-			try {
-				const response = await axios.get(generateUrl('/apps/openregister/api/flow/event-catalog'))
-				this.eventCatalog = response.data?.results || []
-			} catch (error) {
-				// eslint-disable-next-line no-console
-				console.error('cn-flow: could not load the event catalogue', error)
-				this.eventCatalog = []
-			}
+		/**
+		 * Load the event catalogue once per store; `force` reloads it (#609).
+		 *
+		 * @param {object}  [options]       Options
+		 * @param {boolean} [options.force] Reload even when already loaded
+		 * @return {Promise<void>}
+		 */
+		loadEventCatalog({ force = false } = {}) {
+			return cachedCatalogLoad(this, 'event', force, async () => {
+				try {
+					const response = await axios.get(generateUrl('/apps/openregister/api/flow/event-catalog'))
+					this.eventCatalog = response.data?.results || []
+					return true
+				} catch (error) {
+					// eslint-disable-next-line no-console
+					console.error('cn-flow: could not load the event catalogue', error)
+					this.eventCatalog = []
+					return false
+				}
+			})
 		},
 
 		/**
@@ -1676,6 +1747,41 @@ export const useFlowStore = defineStore('cnFlow', {
 				}
 				const { join: _dropped, ...rest } = n
 				return join === true ? { ...rest, join: true } : rest
+			})
+			this.dirty = true
+		},
+
+		/**
+		 * Gate one node per item: `condition` (a flow expression) with
+		 * `conditionMode` `skip` (the others pass through) or `drop` (the others
+		 * are removed). OpenRegister reads both on the step, beside `onError`
+		 * (openregister#14528). A null condition removes both keys.
+		 *
+		 * @param {string}      id        The node id.
+		 * @param {object|null} condition The expression, or null for every item.
+		 * @param {string|null} mode      `skip` or `drop`; ignored without a condition.
+		 * @return {void}
+		 */
+		setNodeCondition(id, condition, mode) {
+			const node = this.nodes.find((n) => n.id === id)
+			if (!node) {
+				return
+			}
+
+			const gated = condition !== null && condition !== undefined && (mode === 'skip' || mode === 'drop')
+			const same = gated
+				? JSON.stringify(node.condition) === JSON.stringify(condition) && node.conditionMode === mode
+				: node.condition === undefined && node.conditionMode === undefined
+			if (same || !this.pushUndo()) {
+				return
+			}
+
+			this.flow.nodes = this.nodes.map((n) => {
+				if (n.id !== id) {
+					return n
+				}
+				const { condition: _condition, conditionMode: _mode, ...rest } = n
+				return gated ? { ...rest, condition, conditionMode: mode } : rest
 			})
 			this.dirty = true
 		},

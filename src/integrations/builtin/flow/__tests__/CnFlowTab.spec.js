@@ -85,6 +85,22 @@ describe('CnFlowTab', () => {
 		wrapper.unmount()
 	})
 
+	it('names the operation type from the operation class', async () => {
+		global.fetch.mockReturnValueOnce(resolveOnce(envelope([makeOp({ operation: '' })], false)))
+		const wrapper = mount(CnFlowTab, { propsData: { ...DEFAULT_PROPS } })
+		await flushPromises()
+		expect(wrapper.find('.cn-flow-tab__summary').text()).toBe('Type: GenericOperation · Entity: File')
+		wrapper.unmount()
+	})
+
+	it('leaves the type out when the payload has no operation class', async () => {
+		global.fetch.mockReturnValueOnce(resolveOnce(envelope([makeOp({ operationClass: undefined, operation: '' })], false)))
+		const wrapper = mount(CnFlowTab, { propsData: { ...DEFAULT_PROPS } })
+		await flushPromises()
+		expect(wrapper.find('.cn-flow-tab__summary').text()).toBe('Entity: File')
+		wrapper.unmount()
+	})
+
 	it('renders trigger-event chips shortened to the method name', async () => {
 		global.fetch.mockReturnValueOnce(resolveOnce(envelope([makeOp()], false)))
 		const wrapper = mount(CnFlowTab, { propsData: { ...DEFAULT_PROPS } })
@@ -99,7 +115,7 @@ describe('CnFlowTab', () => {
 		global.fetch.mockReturnValueOnce(resolveOnce(envelope([makeOp()], false)))
 		const wrapper = mount(CnFlowTab, { propsData: { ...DEFAULT_PROPS } })
 		await flushPromises()
-		expect(wrapper.text()).toContain('1 conditions')
+		expect(wrapper.text()).toContain('1 condition')
 		wrapper.unmount()
 	})
 

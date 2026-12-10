@@ -8,8 +8,9 @@
  * The speed rule (Ruben, 27 Nov 2026, replacing the flat 300 ms): a main page
  * of an app may add at most 150 ms to the Nextcloud floor for a full page
  * load, warm (page total <= floor + 150 ms), and its first useful content (the
- * largest contentful paint inside the page's main region) appears within
- * 300 ms. The floor is the bare Nextcloud Dashboard, measured in the same run
+ * first frame after the largest element of the page's main region is in the
+ * document; Ruben, 5 Dec 2026, option (b)) appears within 300 ms. The main
+ * region's largest contentful paint is reported beside it. The floor is the bare Nextcloud Dashboard, measured in the same run
  * on the same stack. An app lists its main pages in
  * `tests/performance/budget.json` and adds one spec:
  *
@@ -66,7 +67,7 @@
 
 const fs = require('fs')
 const path = require('path')
-const { seedFirstVisitOverlaysSeen } = require('./playwright.js')
+const { seedFirstVisitOverlaysSeen, seedSetupWizardDismissed } = require('./playwright.js')
 
 /**
  * The scale the run budget is expressed in: `PERF_PAGE_BUDGET_MS / PAGE_TARGET_MS`
@@ -333,18 +334,110 @@ function isTracked(request) {
 
 /**
  * Installed before every document of a measured page: records each
- * largest-contentful-paint candidate with its element, so the first useful
- * content can be read for the page's main region after the load.
+ * largest-contentful-paint candidate with its element, and for every node put
+ * into the document (or text changed in it) the frame that followed: the first
+ * `requestAnimationFrame` after that DOM change. The first useful content is
+ * that frame for the main region's largest element, so it times when the app
+ * put its content on screen rather than when the browser presented the frame
+ * (a software-composited headless browser takes 90-150 ms per frame to present
+ * a 1920x1080 page, time a GPU browser does not spend).
+ *
+ * The frame is timed with `performance.now()` when its callback runs, not with
+ * the callback's timestamp argument: that is the time the frame was begun,
+ * which after a long task lies before the change itself (dossiq My work: page
+ * attached at 435-645 ms, argument 251-459 ms, callback 512-834 ms).
  */
 const PAINT_RECORDER = `(() => {
 	if (window.__cnPerfPaint) return
-	const store = window.__cnPerfPaint = { lcp: [] }
+	const store = window.__cnPerfPaint = { lcp: [], attached: new WeakMap() }
 	try {
 		new PerformanceObserver((list) => {
 			for (const e of list.getEntries()) store.lcp.push({ t: e.renderTime || e.loadTime || e.startTime, el: e.element || null })
 		}).observe({ type: 'largest-contentful-paint', buffered: true })
 	} catch (e) {}
+	try {
+		new MutationObserver((records) => {
+			const change = { frame: null }
+			requestAnimationFrame(() => { change.frame = performance.now() })
+			for (const record of records) {
+				if (record.type === 'characterData') {
+					store.attached.set(record.target, change)
+					continue
+				}
+				for (const node of record.addedNodes) store.attached.set(node, change)
+			}
+		}).observe(document, { childList: true, subtree: true, characterData: true })
+	} catch (e) {}
 })()`
+
+/**
+ * In the measured page: the paint times of the loaded document, from the
+ * recorder's store (see PAINT_RECORDER). Self-contained, because Playwright
+ * runs its source in the page.
+ *
+ * The main region is the first visible match of the ready selector. Its
+ * largest element is its last LCP candidate. Its attach frame is the latest
+ * frame among the change that put the element (or its nearest recorded
+ * ancestor) into the document and the changes to its own text children.
+ *
+ * With a cutoff (`[readySelector, cutoffMs]`, the moment the page became
+ * usable, in ms from navigation start) only candidates attached by then
+ * count: the read waits for late-presented frames, and content put in after
+ * the page was usable is not its first useful content.
+ *
+ * @param {string|Array} readySelector Ready selector, or `[readySelector, cutoffMs]`.
+ * @return {{firstContentMs: number|null, firstContentSource?: string, mainLcpMs?: number|null, lcpMs: number|null, fcpMs: number|null}}
+ * @spec openspec/specs/performance-budget/spec.md#requirement-first-useful-content-is-the-first-frame-after-the-main-regions-largest-element-is-attached
+ */
+function readPaintsInPage(readySelector) {
+	const [selector, cutoff] = Array.isArray(readySelector) ? readySelector : [readySelector, null]
+	const store = window.__cnPerfPaint
+	const fcp = performance.getEntriesByName('first-contentful-paint')[0]
+	const fcpMs = fcp ? Math.round(fcp.startTime) : null
+	if (!store || store.lcp.length === 0) {
+		return { firstContentMs: null, lcpMs: null, fcpMs }
+	}
+	const visible = (el) => {
+		const box = el.getBoundingClientRect()
+		return box.width > 0 && box.height > 0
+	}
+	const frameOf = (node) => {
+		const change = node && store.attached ? store.attached.get(node) : undefined
+		return change && Number.isFinite(change.frame) ? change.frame : null
+	}
+	const attachOf = (entry) => {
+		let frame = null
+		for (let node = entry.el; node && frame === null; node = node.parentNode) {
+			frame = frameOf(node)
+		}
+		if (entry.el) {
+			for (const child of Array.from(entry.el.childNodes)) {
+				const childFrame = frameOf(child)
+				if (childFrame !== null && (frame === null || childFrame > frame)) {
+					frame = childFrame
+				}
+			}
+		}
+		return frame
+	}
+	const inTime = (entry) => !Number.isFinite(cutoff) || attachOf(entry) === null || attachOf(entry) <= cutoff
+	const candidates = store.lcp.filter(inTime)
+	if (candidates.length === 0) {
+		return { firstContentMs: null, lcpMs: null, fcpMs }
+	}
+	const root = Array.from(document.querySelectorAll(selector)).find(visible)
+	const inMain = root ? candidates.filter((e) => e.el && root.contains(e.el)) : []
+	const largest = inMain.length ? inMain[inMain.length - 1] : candidates[candidates.length - 1]
+	const attachFrame = attachOf(largest)
+	const lcpOf = (entry) => Math.round(entry.t)
+	return {
+		firstContentMs: attachFrame === null ? lcpOf(largest) : Math.round(attachFrame),
+		firstContentSource: (inMain.length ? 'main' : 'page') + (attachFrame === null ? ' lcp' : ' frame'),
+		mainLcpMs: lcpOf(largest),
+		lcpMs: lcpOf(candidates[candidates.length - 1]),
+		fcpMs,
+	}
+}
 
 /** Pages that already carry the paint recorder. */
 const recording = new WeakSet()
@@ -366,43 +459,59 @@ async function recordPaints(page) {
 
 /**
  * Read the paint times of the loaded document, in ms from navigation start.
- * `firstContentMs` is the last LCP candidate inside the visible ready root
- * (the main region), else the last LCP candidate of the page
- * (`firstContentSource` says which); null when the browser reports no LCP
- * (not Chromium) or the recorder is absent. LCP only considers text and
- * images, so a main region holding neither falls back to the page's LCP.
+ * `firstContentMs` is the first frame after the largest element (last LCP
+ * candidate) inside the visible ready root (the main region) was put into the
+ * document, else that of the page's largest element; when no attach was
+ * recorded for it, its LCP time (`firstContentSource` says which: `main` or
+ * `page`, then `frame` or `lcp`). `mainLcpMs` is that element's LCP time,
+ * reported beside it, and `lcpMs` the page's. All null when the browser
+ * reports no LCP (not Chromium) or the recorder is absent. LCP only considers
+ * text and images, so a main region holding neither falls back to the page's
+ * largest element.
  *
  * @param {object} page Playwright `Page`.
  * @param {string} ready Ready selector.
- * @return {Promise<{firstContentMs: number|null, lcpMs: number|null, fcpMs: number|null}>}
+ * @param {number|null} [cutoffMs] When the page became usable, in ms from navigation start: later content does not count.
+ * @return {Promise<{firstContentMs: number|null, mainLcpMs?: number|null, lcpMs: number|null, fcpMs: number|null}>}
+ * @spec openspec/specs/performance-budget/spec.md#requirement-first-useful-content-is-the-first-frame-after-the-main-regions-largest-element-is-attached
  */
-async function readPaints(page, ready) {
+async function readPaints(page, ready, cutoffMs = null) {
 	const none = { firstContentMs: null, lcpMs: null, fcpMs: null }
 	if (typeof page.addInitScript !== 'function') {
 		return none
 	}
-	const paints = await page.evaluate((readySelector) => {
-		const store = window.__cnPerfPaint
-		const fcp = performance.getEntriesByName('first-contentful-paint')[0]
-		const fcpMs = fcp ? Math.round(fcp.startTime) : null
-		if (!store || store.lcp.length === 0) {
-			return { firstContentMs: null, lcpMs: null, fcpMs }
-		}
-		const visible = (el) => {
-			const box = el.getBoundingClientRect()
-			return box.width > 0 && box.height > 0
-		}
-		const root = Array.from(document.querySelectorAll(readySelector)).find(visible)
-		const inMain = root ? store.lcp.filter((e) => e.el && root.contains(e.el)) : []
-		const last = (list) => Math.round(list[list.length - 1].t)
-		return {
-			firstContentMs: inMain.length ? last(inMain) : last(store.lcp),
-			firstContentSource: inMain.length ? 'main' : 'page',
-			lcpMs: last(store.lcp),
-			fcpMs,
-		}
-	}, ready).catch(() => none)
+	// LCP entries arrive when their frame is presented, which a software-composited
+	// browser does 100-200 ms after painting it: let the frames in flight present.
+	await page.evaluate(presentPendingFrames).catch(() => {})
+	const arg = Number.isFinite(cutoffMs) ? [ready, cutoffMs] : ready
+	const paints = await page.evaluate(readPaintsInPage, arg).catch(() => none)
 	return paints || none
+}
+
+/**
+ * In the measured page: resolve once three more frames have run and 100 ms
+ * have passed (at most 1.5 s), so frames painted before the read are presented
+ * and their largest-contentful-paint entries delivered.
+ *
+ * @return {Promise<void>}
+ */
+function presentPendingFrames() {
+	return new Promise((resolve) => {
+		const cap = setTimeout(resolve, 1500)
+		let frames = 0
+		const step = () => {
+			frames += 1
+			if (frames < 3) {
+				requestAnimationFrame(step)
+				return
+			}
+			setTimeout(() => {
+				clearTimeout(cap)
+				resolve()
+			}, 100)
+		}
+		requestAnimationFrame(step)
+	})
 }
 
 /**
@@ -494,7 +603,10 @@ async function measureLoad(page, url, options = {}) {
 			await page.waitForTimeout(10)
 		}
 		if (usableAt !== null) {
-			paints = await readPaints(page, ready)
+			// The moment the page became usable, on the page's clock (ms from navigation start).
+			const pageNow = await page.evaluate(() => performance.now()).catch(() => null)
+			const cutoffMs = Number.isFinite(pageNow) ? pageNow - (clock() - usableAt) : null
+			paints = await readPaints(page, ready, cutoffMs)
 		}
 	} finally {
 		page.off('request', onRequest)
@@ -517,7 +629,8 @@ async function measureLoad(page, url, options = {}) {
  * @param {object} [options] Options for {@link measureLoad}, plus `runs`.
  * @return {Promise<{name: string, path: string, loads: number[], medianMs: number|null, firstContent: number[], firstContentMs: number|null, failure: string|null, slowest: object[]}>}
  *   `medianMs` is the median total full load; `firstContentMs` the median
- *   first useful content, null when the browser reported none.
+ *   first useful content and `mainLcpMs` the median largest contentful paint
+ *   of the same element, null when the browser reported none.
  */
 async function measurePage(page, target, options = {}) {
 	const runs = options.runs ?? 3
@@ -536,6 +649,7 @@ async function measurePage(page, target, options = {}) {
 	}
 	const loads = []
 	const firstContent = []
+	const mainLcp = []
 	const seen = []
 	for (let i = 0; i < runs; i++) {
 		const result = await measureLoad(page, target.path, { ...options, ready: target.ready })
@@ -556,6 +670,9 @@ async function measurePage(page, target, options = {}) {
 		if (Number.isFinite(result.firstContentMs)) {
 			firstContent.push(result.firstContentMs)
 		}
+		if (Number.isFinite(result.mainLcpMs)) {
+			mainLcp.push(result.mainLcpMs)
+		}
 	}
 	return {
 		name: target.name,
@@ -564,6 +681,7 @@ async function measurePage(page, target, options = {}) {
 		medianMs: median(loads),
 		firstContent,
 		firstContentMs: firstContent.length === loads.length ? median(firstContent) : null,
+		mainLcpMs: mainLcp.length === loads.length ? median(mainLcp) : null,
 		failure: null,
 		slowest: slowest(seen),
 	}
@@ -609,6 +727,7 @@ function formatSummary(result, limit) {
 	}
 	const content = Number.isFinite(result.firstContentMs)
 		? result.firstContentMs + ' ms (limit ' + limit.firstContentLimitMs + ')'
+		+ (Number.isFinite(result.mainLcpMs) ? ', its largest contentful paint ' + result.mainLcpMs + ' ms' : '')
 		: 'not reported'
 	if (limit.floorMs === null || limit.floorMs === undefined) {
 		return result.name + ': ' + result.medianMs + ' ms of ' + limit.limitMs + ' ms, first useful content ' + content
@@ -860,6 +979,9 @@ function definePerformanceSpec(test, options = {}) {
 				const timeoutMs = Math.max(10000, runLimit.limitMs * 10)
 				test.setTimeout(timeoutMs * (2 * runs + 4))
 				await seedFirstVisitOverlaysSeen(page, budget.app).catch(() => {})
+				// The page a returning user opens: the optional setup wizard is closed once per
+				// browser, and a fresh test context would otherwise time it on every load.
+				await seedSetupWizardDismissed(page, budget.app).catch(() => {})
 				const ownFloor = Boolean(target.floor || target.floorWithout)
 				const floor = await measureFloor(page, {
 					env,
@@ -919,6 +1041,8 @@ module.exports = {
 	isTracked,
 	measureLoad,
 	measurePage,
+	readPaintsInPage,
+	PAINT_RECORDER,
 	measureFloor,
 	withinLimits,
 	formatSummary,

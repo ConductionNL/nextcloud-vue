@@ -269,9 +269,15 @@ export default {
 					return
 				}
 
-				// Default: hit Deck's own stack endpoint, which returns
-				// a `cards` array. Shape: { cards: [{id, title}, ...] }.
-				const url = prefixUrl(`/apps/deck/stacks/${this.selectedBoardId}/${stackId}`)
+				// OpenRegister's stacks read carries each stack's cards.
+				const stack = this.stacks.find((s) => s.id === stackId)
+				if (Array.isArray(stack?.cards)) {
+					this.cards = stack.cards.map((c) => ({ id: c.id, title: c.title ?? `Card ${c.id}` }))
+					return
+				}
+
+				// Otherwise Deck's own REST read of one stack, which carries its cards.
+				const url = prefixUrl(`/apps/deck/api/v1.0/boards/${this.selectedBoardId}/stacks/${stackId}`)
 				const response = await fetch(url, { headers: buildHeaders() })
 				if (response.ok) {
 					const data = await response.json()

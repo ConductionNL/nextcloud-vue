@@ -277,6 +277,15 @@ describe('CnObjectPartiesWidget presentation "primary"', () => {
 		expect(w.find('[data-testid="cn-object-parties-main-link"]').text()).toBe('Alle 2 contactpersonen')
 	})
 
+	it('says one party in the singular when the link label carries word forms', async () => {
+		serveOrg({ ...ORG_LISTING, total: 1, results: ORG_LISTING.results.slice(1) })
+		const w = await mountParties({ ...PRIMARY, link: { label: '{total||Alle }{total} {total|contactpersoon|contactpersonen}', tab: 'contact-persons' } })
+		expect(w.find('[data-testid="cn-object-parties-main-link"]').text()).toBe('1 contactpersoon')
+		serveOrg(ORG_LISTING)
+		const two = await mountParties({ ...PRIMARY, link: { label: '{total||Alle }{total} {total|contactpersoon|contactpersonen}', tab: 'contact-persons' } })
+		expect(two.find('[data-testid="cn-object-parties-main-link"]').text()).toBe('Alle 2 contactpersonen')
+	})
+
 	it('draws no foot link when the record has no parties', async () => {
 		serveOrg({ primary: null, total: 0, byRole: {}, results: [], roles: [] })
 		const w = await mountParties(PRIMARY)
@@ -519,5 +528,61 @@ describe('CnObjectPartiesWidget in the board look (DqZaakBetrokkenen "Rollen")',
 		const w = await mountParties()
 		expect(w.find('.cn-object-parties__tile').exists()).toBe(false)
 		expect(w.find('[data-testid="cn-object-parties-meta"]').exists()).toBe(false)
+	})
+})
+
+describe('CnObjectPartiesWidget contact persons in the board look (DqOrganisation "Contactpersonen")', () => {
+	const PARTIES = '/apps/openregister/api/objects/x/item/r-1/parties'
+	const ORG = {
+		primary: 'p-marja',
+		roles: [{ key: 'chair', label: 'Chair' }, { key: 'secretary', label: 'Secretary' }],
+		kinds: [],
+		byRole: { chair: [{ partyUuid: 'p-marja', displayName: 'Marja Verbeek' }], secretary: [{ partyUuid: 'p-kees', displayName: 'Kees de Wit' }] },
+		results: [{ partyUuid: 'p-marja', displayName: 'Marja Verbeek' }, { partyUuid: 'p-kees', displayName: 'Kees de Wit' }],
+	}
+	const CONTACTS = { roleLabels: { chair: 'Voorzitter', secretary: 'Secretaris' }, labels: { primary: 'Hoofdcontact' }, primaryPill: true, manage: { makePrimary: { label: 'Hoofdcontact maken' } } }
+
+	async function mountOrg(content) {
+		mockGet.mockImplementation((url) => (url === PARTIES ? Promise.resolve({ data: ORG }) : Promise.reject(new Error(`404 ${url}`))))
+		const wrapper = mount(CnObjectPartiesWidget, {
+			props: { content, objectId: 'r-1', register: 'x', schema: 'item' },
+			global: { provide: { cnLook: 'board' }, stubs: { NcLoadingIcon: true, NcEmptyContent: true, NcNoteCard: { template: '<div class="note"><slot /></div>' } } },
+		})
+		await flush()
+		return wrapper
+	}
+
+	it('draws the primary mark as a pill at the row end, not on the meta line', async () => {
+		const w = await mountOrg(CONTACTS)
+		expect(w.find('[data-party="p-marja"] [data-testid="cn-object-parties-meta"]').text()).toBe('Voorzitter')
+		expect(w.find('[data-party="p-marja"] .cn-object-parties__end [data-testid="cn-object-parties-primary"]').text()).toBe('Hoofdcontact')
+		expect(w.find('[data-party="p-kees"] [data-testid="cn-object-parties-primary"]').exists()).toBe(false)
+	})
+
+	it('offers to make every other party the primary one, through the primary route, and reads again', async () => {
+		const w = await mountOrg(CONTACTS)
+		expect(w.find('[data-party="p-marja"] [data-testid="cn-object-parties-make-primary"]').exists()).toBe(false)
+		const make = w.find('[data-party="p-kees"] [data-testid="cn-object-parties-make-primary"]')
+		expect(make.text()).toBe('Hoofdcontact maken')
+		mockPut.mockResolvedValueOnce({ data: {} })
+		await make.trigger('click')
+		await flush()
+		expect(mockPut).toHaveBeenCalledWith(`${PARTIES}/primary`, { partyUuid: 'p-kees', role: 'secretary' })
+		expect(mockGet.mock.calls.filter(([url]) => url === PARTIES).length).toBeGreaterThan(1)
+	})
+
+	it('shows the refusal when the primary route says no, and leaves the mark where it was', async () => {
+		const w = await mountOrg(CONTACTS)
+		mockPut.mockRejectedValueOnce({ response: { status: 403, data: { message: 'You may not change who is on this record.' } } })
+		await w.find('[data-party="p-kees"] [data-testid="cn-object-parties-make-primary"]').trigger('click')
+		await flush()
+		expect(w.text()).toContain('You may not change who is on this record.')
+		expect(w.find('[data-party="p-marja"] [data-testid="cn-object-parties-primary"]').exists()).toBe(true)
+	})
+
+	it('keeps the primary mark on the meta line and draws no make-primary button without the options', async () => {
+		const w = await mountOrg({ roleLabels: CONTACTS.roleLabels, labels: CONTACTS.labels })
+		expect(w.find('[data-party="p-marja"] [data-testid="cn-object-parties-meta"]').text()).toBe('Hoofdcontact · voorzitter')
+		expect(w.find('[data-testid="cn-object-parties-make-primary"]').exists()).toBe(false)
 	})
 })

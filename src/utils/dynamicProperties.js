@@ -49,6 +49,15 @@ export const EXTENDS_FORM_KEY = 'x-openregister-extends-form'
 export const PREFILL_KEY = 'x-openregister-prefill'
 
 /**
+ * OpenRegister's per-field registry binding. A declaration's `map` names it
+ * as a role (no default) to say which definition field holds the provider.
+ *
+ * @spec openspec/changes/archive/2026-12-05-form-field-property-source/tasks.md#task-1
+ * @type {string}
+ */
+export const PROPERTY_SOURCE_KEY = 'x-openregister-property-source'
+
+/**
  * Prefix that namespaces a dynamic field's key inside form data.
  *
  * Definition records are named by a functional admin, so a definition called
@@ -231,11 +240,19 @@ export function prefillDeclarations(schema) {
  * prefills the status it does know and leaves the assignee alone, rather
  * than blanking a value.
  *
+ * A source may also be `{ from: sourceProperty, as: 'dateAfter' }`: the
+ * record's value is an ISO 8601 duration (`P28D`, `P6W`, `P1M`) and the target
+ * gets the date that long after today, as `YYYY-MM-DD`, so a case type's
+ * processing term fills a planned end date. A value that is no duration
+ * yields nothing.
+ *
  * @param {object} record The chosen record, as the API returned it.
  * @param {object} config The `x-openregister-prefill` block (needs `fields`).
+ * @param {Date} [today] The day a `dateAfter` source counts from; defaults to now.
  * @return {object} Target property keys mapped to the values to apply.
+ * @spec openspec/specs/prefill-duration-as-date/spec.md#requirement-a-prefill-source-can-turn-a-duration-into-a-date
  */
-export function prefillValues(record, config) {
+export function prefillValues(record, config, today = new Date()) {
 	const fields = (config && config.fields) || null
 	if (!record || !fields) {
 		return {}
@@ -243,10 +260,7 @@ export function prefillValues(record, config) {
 
 	const out = {}
 	for (const [target, source] of Object.entries(fields)) {
-		if (typeof source !== 'string' || !source) {
-			continue
-		}
-		const value = record[source]
+		const value = prefillSourceValue(record, source, today)
 		if (value === undefined || value === null || value === '') {
 			continue
 		}
@@ -256,6 +270,54 @@ export function prefillValues(record, config) {
 		out[target] = value
 	}
 	return out
+}
+
+/**
+ * The value one `fields` source takes from the chosen record.
+ *
+ * @param {object} record The chosen record.
+ * @param {string|object} source A property name, or `{ from, as: 'dateAfter' }`.
+ * @param {Date} today The day a `dateAfter` source counts from.
+ * @return {unknown} The value, or undefined when the source names nothing usable.
+ * @spec openspec/specs/prefill-duration-as-date/spec.md#requirement-a-prefill-source-can-turn-a-duration-into-a-date
+ */
+function prefillSourceValue(record, source, today) {
+	if (typeof source === 'string') {
+		return source ? record[source] : undefined
+	}
+	if (!source || typeof source !== 'object' || typeof source.from !== 'string' || !source.from) {
+		return undefined
+	}
+	if (source.as === 'dateAfter') {
+		return dateAfter(record[source.from], today)
+	}
+	return undefined
+}
+
+/**
+ * The date an ISO 8601 duration after `today`, as `YYYY-MM-DD` in local time.
+ *
+ * Years, months, weeks and days count; a time part (`PT8H`) adds nothing to a
+ * date. A month added to the 31st lands on the last day of a shorter month.
+ *
+ * @param {unknown} duration The duration, e.g. `P28D`.
+ * @param {Date} today The day to count from.
+ * @return {string|undefined} The date, or undefined when `duration` is no date duration.
+ * @spec openspec/specs/prefill-duration-as-date/spec.md#requirement-a-prefill-source-can-turn-a-duration-into-a-date
+ */
+export function dateAfter(duration, today) {
+	const match = typeof duration === 'string'
+		? /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?:\d+H)?(?:\d+M)?(?:\d+(?:\.\d+)?S)?)?$/.exec(duration.trim())
+		: null
+	if (!match || match.slice(1, 5).every((part) => part === undefined)) {
+		return undefined
+	}
+	const [years, months, weeks, days] = match.slice(1, 5).map((part) => Number(part || 0))
+	const target = new Date(today.getFullYear() + years, today.getMonth() + months, 1)
+	const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
+	target.setDate(Math.min(today.getDate(), lastDay) + weeks * 7 + days)
+	const pad = (n) => String(n).padStart(2, '0')
+	return `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}`
 }
 
 /**
@@ -373,6 +435,10 @@ export function propertiesFromDefinitions(definitions, config = {}, options = {}
 		if (typeof maxLength === 'number' && maxLength > 0) {
 			prop.maxLength = maxLength
 		}
+		const source = propertySourceDeclaration(mapped(record, map, PROPERTY_SOURCE_KEY))
+		if (source) {
+			prop[PROPERTY_SOURCE_KEY] = source
+		}
 		if (Array.isArray(enumValues) && enumValues.length > 0) {
 			prop.enum = [...enumValues]
 			// What each option reads ("digitaal" shown as "Digitaal"), when the definition says.
@@ -402,6 +468,25 @@ export function propertiesFromDefinitions(definitions, config = {}, options = {}
 	})
 
 	return { properties, required }
+}
+
+/**
+ * A definition's registry binding as the property key's object.
+ *
+ * A definition usually stores only the provider id (`bag`); a full
+ * `{provider, mode, config}` object is copied as given.
+ *
+ * @param {unknown} value The definition's mapped field.
+ * @return {object|null} The declaration, or null when there is no provider.
+ */
+function propertySourceDeclaration(value) {
+	if (typeof value === 'string') {
+		return value.trim() === '' ? null : { provider: value.trim() }
+	}
+	if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.provider === 'string' && value.provider !== '') {
+		return JSON.parse(JSON.stringify(value))
+	}
+	return null
 }
 
 /**

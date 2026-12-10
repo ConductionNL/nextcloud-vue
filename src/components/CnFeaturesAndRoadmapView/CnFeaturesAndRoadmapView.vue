@@ -107,8 +107,9 @@
  * freshly-mounted `CnSupportDialog`).
  *
  * Sidebar link targets are overridable via the `openbuiltUrl` and
- * `llmSkillsUrl` props. Defaults: in-instance `/apps/openbuilt` (via
- * `generateUrl`) and `https://docs.conduction.nl/ai-skills`.
+ * `llmSkillsUrl` props. Defaults: in-instance `/apps/buildiq` (via
+ * `generateUrl`) when buildiq is enabled, else no build link; no AI-skills
+ * link unless the host names one (the old docs page does not exist).
  *
  * Spec: features-roadmap-component — Requirement "CnFeaturesAndRoadmapView".
  */
@@ -131,8 +132,20 @@ import { normalizeLook } from '../../composables/useLook.js'
 import { warnCapabilityComparisonDeprecated } from '../../utils/capabilityComparison.js'
 import { buildFeatureRequestUrl, DEFAULT_FORGE } from '../../utils/forge.js'
 
-const DEFAULT_OPENBUILT_PATH = '/apps/openbuilt'
-const DEFAULT_LLM_SKILLS_URL = 'https://docs.conduction.nl/ai-skills'
+const DEFAULT_OPENBUILT_PATH = '/apps/buildiq'
+const DEFAULT_OPENBUILT_APP = 'buildiq'
+
+/**
+ * Whether an app is enabled here, as far as the page can tell: Nextcloud's
+ * `OC.appswebroots` lists the enabled apps; without it the answer is unknown.
+ *
+ * @param {string} appId The app id.
+ * @return {boolean|null} True or false when known, null when not.
+ */
+function appEnabled(appId) {
+	const roots = typeof window !== 'undefined' && window.OC && window.OC.appswebroots
+	return roots && typeof roots === 'object' ? Object.hasOwn(roots, appId) : null
+}
 const DEFAULT_DONATE_URL = 'https://github.com/sponsors/ConductionNL'
 const DEFAULT_SUPPORT_URL = 'https://www.conduction.nl/support'
 const DEFAULT_FOUNDER_NAME = 'Ruben van der Linde'
@@ -238,7 +251,7 @@ export default {
 		/**
 		 * Board look options, passed to CnFeaturesBoard: `layout` (`cards` or
 		 * `rows`), `tabs`, `filter` (`chips` or `segmented`), `statusLabels`, `statusVariants`,
-		 * `next`, `issueLabels`, `subtitle`, `notice`, `noticeLink`,
+		 * `next`, `issueLabels`, `subtitle`, `notice`, `noticeLink`, `noticeLinks`,
 		 * `summaries`, `documentationButton` and `suggestButton`. Ignored in the default look.
 		 *
 		 * @type {object}
@@ -500,7 +513,7 @@ export default {
 		 * @return {object}
 		 */
 		boardOptions() {
-			const keys = ['layout', 'tabs', 'filter', 'filterLabel', 'statusLabels', 'statusVariants', 'next', 'issueLabels', 'subtitle', 'notice', 'noticeLink', 'summaries', 'documentationButton', 'suggestButton', 'actionsMenu']
+			const keys = ['layout', 'tabs', 'filter', 'filterLabel', 'statusLabels', 'statusVariants', 'next', 'issueLabels', 'subtitle', 'notice', 'noticeLink', 'noticeLinks', 'summaries', 'documentationButton', 'suggestButton', 'actionsMenu']
 			const options = {}
 			for (const key of keys) {
 				if (this.board && this.board[key] !== undefined && this.board[key] !== null) {
@@ -561,11 +574,12 @@ export default {
 			if (this.openbuiltUrl) {
 				return this.openbuiltUrl
 			}
-			return generateUrl(DEFAULT_OPENBUILT_PATH)
+			// The page builder is buildiq; a link to an app that is not there is a 404.
+			return appEnabled(DEFAULT_OPENBUILT_APP) === false ? '' : generateUrl(DEFAULT_OPENBUILT_PATH)
 		},
 
 		resolvedLlmSkillsUrl() {
-			return this.llmSkillsUrl || DEFAULT_LLM_SKILLS_URL
+			return this.llmSkillsUrl || ''
 		},
 
 		resolvedDocumentationUrl() {

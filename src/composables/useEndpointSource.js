@@ -227,7 +227,7 @@ export function invalidateEndpointSourceCache() {
  * @param {string} url The app-relative url, as the endpointSource writes it (tokens resolved, no params).
  * @param {unknown} body The parsed JSON answer.
  * @return {void}
- * @spec openspec/changes/condition-reads-shared-with-endpoint-sources/specs/visible-when-reads/spec.md#requirement-a-condition-read-serves-the-same-endpoint-source-read
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-read-serves-the-same-endpoint-source-read
  */
 export function rememberEndpointResponse(url, body) {
 	if (typeof url !== 'string' || url === '') {
@@ -239,6 +239,58 @@ export function rememberEndpointResponse(url, body) {
 		return
 	}
 	responseCache.set(key, { promise: Promise.resolve(body), timestamp: Date.now(), refresh: null, pending: false })
+}
+
+/**
+ * The endpoint-source GET of a url without params that is still running, if any.
+ *
+ * A `visibleWhen` endpoint condition joins it instead of sending its own GET
+ * (OpenRegister's archival page: a banner's condition and three record lists
+ * name one overview url, and the condition read it a second time).
+ *
+ * @param {string} url The app-relative url, as the endpointSource writes it (tokens resolved, no params).
+ * @return {Promise<unknown>|null} The running read's body, or null.
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-read-and-an-endpoint-source-read-of-one-url-share-one-get-while-it-runs
+ */
+export function pendingEndpointRead(url) {
+	if (typeof url !== 'string' || url === '') {
+		return null
+	}
+	const entry = responseCache.get(endpointCacheKey({ method: 'GET', url, params: {} }))
+	return entry && entry.pending ? entry.promise : null
+}
+
+/**
+ * Hand a condition's GET of a url to this cache while it is still running.
+ *
+ * An endpoint-source GET of the same url without params that starts before it
+ * settles joins it, and once it answers it serves that read like
+ * {@link rememberEndpointResponse}. It never replaces an entry: a read in
+ * flight or a cached answer stays as it is. A refused read is dropped.
+ *
+ * @param {string} url The app-relative url, as the endpointSource writes it (tokens resolved, no params).
+ * @param {Promise<unknown>} read The running read, resolving to the parsed JSON answer.
+ * @return {void}
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-read-and-an-endpoint-source-read-of-one-url-share-one-get-while-it-runs
+ */
+export function shareEndpointRead(url, read) {
+	if (typeof url !== 'string' || url === '' || !read || typeof read.then !== 'function') {
+		return
+	}
+	const key = endpointCacheKey({ method: 'GET', url, params: {} })
+	const entry = responseCache.get(key)
+	if (entry && (entry.pending || (Date.now() - entry.timestamp) < ENDPOINT_SOURCE_TTL_MS)) {
+		return
+	}
+	const current = { promise: read, timestamp: Date.now(), refresh: null, pending: true }
+	responseCache.set(key, current)
+	read.then(() => {
+		current.pending = false
+	}, () => {
+		if (responseCache.get(key) === current) {
+			responseCache.delete(key)
+		}
+	})
 }
 
 /**

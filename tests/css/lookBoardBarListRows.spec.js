@@ -24,4 +24,14 @@ describe('look-board.css: a bar list row', () => {
 		expect(body).toContain('font-size: 14px;')
 		expect(body).toContain('line-height: normal;')
 	})
+
+	it('keeps a filter list\'s 22px line, so its rows stay 32px (LpDemoDrilldown)', () => {
+		const general = css.indexOf('.cn-look-board .cn-chart-widget__bar-line:not(.cn-look-nextcloud *) {')
+		const selector = '.cn-look-board .cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line:not(.cn-look-nextcloud *) {'
+		const at = css.indexOf(selector)
+		// after the general row rule, so it wins over its normal line height
+		expect(at).toBeGreaterThan(general)
+		const body = css.slice(at, css.indexOf('}', at))
+		expect(body).toContain('line-height: 22px;')
+	})
 })

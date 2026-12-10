@@ -25,6 +25,8 @@ registerDashboardWidget('links', {
 		showSectionTitles: true,
 		showLinkDescriptions: true,
 	},
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { sections: [{ title: 'Handy links', links: [{ label: 'Handbook', url: '#' }, { label: 'Holidays', url: '#' }, { label: 'Expenses', url: '#' }] }], columns: 3, linkLayout: 'card', iconSize: 'medium', openInNewTab: true, showSectionTitles: true, showLinkDescriptions: false },
 	displayName: 'Links',
 	translatable: ['sections[].title', 'sections[].links[].label', 'sections[].links[].description', 'sections[].links[].badge'],
 	icon: 'LinkBoxVariant',

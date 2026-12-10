@@ -29,6 +29,8 @@ registerDashboardWidget('tile', {
 		linkType: 'app',
 		linkValue: '',
 	},
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { title: 'Files', icon: 'icon-files', iconType: 'class', backgroundColor: '', textColor: '', linkType: 'url', linkValue: '#' },
 	displayName: 'Tile',
 	translatable: ['title'],
 	icon: 'ViewGrid',

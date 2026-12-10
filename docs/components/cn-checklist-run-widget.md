@@ -49,6 +49,9 @@ the wording are all configuration; nothing in the widget knows what is being ins
 | `keepOffline` | `true` keeps answers on the device when a save fails for want of a connection, and sends them when it returns. See [Working without a connection](#working-without-a-connection). |
 | `keptOfflineText` | What the run says while answers wait on the device. Default "Kept on this device. Sent when the connection returns." |
 | `submitLabel` | Adds a button that finishes from any page, such as "Toets inleveren". The last page then has no Finish. |
+| `confirmFinishText` | Asks the user to confirm a finish they asked for (the submit button, or Finish on the last page) before it happens, so a test is not handed in by one click (WCAG 2.1 SC 3.3.4). `{answered}` and `{total}` read the counts. Focus moves to the question and a live region reads it. A finish because the time ran out is never asked. |
+| `confirmFinishLabel` | The button that confirms the finish. Default: Finish. |
+| `cancelFinishLabel` | The button that goes back to the questions without finishing. Default: Back to the questions. |
 | `pageSize` | Questions per page (default 1). |
 | `startAt` | `"firstOpen"` opens a run started earlier at the page of its first unanswered question (the last page when all are answered), once per record. `"lastAnswered"` opens it at the page of its last answered question (the first page when none is). Without it the run opens at the first page. |
 | `allowNote` | Show a note field per question (default `true`). `noteLabel` names it. |

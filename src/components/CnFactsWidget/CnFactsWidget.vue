@@ -203,14 +203,22 @@
 						:label="pill.value"
 						:variant="pill.variant"
 						size="small"
-						:data-testid="`cn-fact-${pill.key}`" />
+						:data-testid="`cn-fact-${pill.key}`">
+						<template v-if="pill.pillIcon" #icon>
+							<CnIcon :name="pill.pillIcon" :size="14" :data-testid="`cn-fact-${pill.key}-icon`" />
+						</template>
+					</CnStatusBadge>
 				</div>
 				<div v-else-if="block.kind === 'pill'">
 					<CnStatusBadge
 						:label="block.value"
 						:variant="block.variant"
 						size="small"
-						:data-testid="`cn-fact-${block.key}`" />
+						:data-testid="`cn-fact-${block.key}`">
+						<template v-if="block.pillIcon" #icon>
+							<CnIcon :name="block.pillIcon" :size="14" :data-testid="`cn-fact-${block.key}-icon`" />
+						</template>
+					</CnStatusBadge>
 				</div>
 			</template>
 		</template>
@@ -506,7 +514,7 @@ export default {
 		 * The widget configuration.
 		 *
 		 * - `fields` — the entries, in order. Each is `{ path, label?, as?, from?, format?, map?, itemPath?, parts?, separator?, route?, variant?, variantMap?, colorMap?, icon?, copy?, reveal?, inline?, joinPrevious?, joinSeparator?, text?, title?, subtitle?, initialsPath?, tone? }`.
-		 *   `as` is `row` (default when `label` or `icon` is set), `title`, `line`, `text` (a line in the normal ink), `lead` (an icon tile or initials beside `title` and `subtitle`), `pill` or `meter`. A `title` takes `size` in px (a Termijn card's 26px figure). A `lead` takes `size` for its tile in px (under 32 it is a person chip: 12px initials 8px from the name in the normal weight), `initialsFrom: "title"` to take the initials from the name it shows, and `tone` (`success`, `info`, `warning`, `error`, `teal`).
+		 *   `as` is `row` (default when `label` or `icon` is set), `title`, `line`, `text` (a line in the normal ink), `lead` (an icon tile or initials beside `title` and `subtitle`), `pill` or `meter`. A `pill` takes `iconPath`, a dot path to an icon name on the record, drawn before its label (a case type's own icon); without a value the pill shows as before. A `title` takes `size` in px (a Termijn card's 26px figure). A `lead` takes `size` for its tile in px (under 32 it is a person chip: 12px initials 8px from the name in the normal weight), `initialsFrom: "title"` to take the initials from the name it shows, and `tone` (`success`, `info`, `warning`, `error`, `teal`).
 		 *   `countFrom` (`{ register, schema, filter? }`, `@objectId` / `@object.<field>` in the filter) shows how many records that list holds ("Lopende zaken 43"); the row is left out while the count cannot be read.
 		 *   A `meter` shows the amount at `path` against the limit at `limitPath` (or a constant `limit`) as "12 of 50" with a bar; past the limit the bar turns red and the text says "over the limit"; without a positive limit it shows the amount and no bar.
 		 *   A `line` or `text` with `joinPrevious: true` is written on after the line or text just before it, as one paragraph (`joinSeparator`, default a space); with none before it, it stands alone. A text joined with a line break (`joinSeparator: "\n"`) keeps it: two address lines as one block.
@@ -986,6 +994,10 @@ export default {
 					const hit = colours ? keys.map((candidate) => (typeof candidate === 'boolean' ? String(candidate) : candidate)).find((candidate) => (typeof candidate === 'string' || typeof candidate === 'number') && Object.hasOwn(colours, candidate)) : undefined
 					const variant = hit !== undefined ? colours[hit] : field.variant
 					block.variant = isBadgeVariant(variant) ? variant : 'default'
+					// `iconPath`: an icon name read from the record, drawn before the
+					// pill's label (a case type's own icon, dossiq#6344).
+					const iconName = typeof field.iconPath === 'string' && field.iconPath !== '' ? readPath(record, field.iconPath) : undefined
+					block.pillIcon = typeof iconName === 'string' && iconName !== '' ? iconName : ''
 				}
 				out.push(block)
 			})
@@ -2674,7 +2686,7 @@ export default {
 }
 
 .cn-facts-widget__meter--over .cn-facts-widget__meter-bar {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .cn-facts-widget__muted {
@@ -3008,7 +3020,11 @@ export default {
 	line-height: 1.2;
 }
 
+/* A fact's note reads under its value, never run on after it (DqCaseTypeFields
+   Formulieren en ontvangst: 'Geen formulier gekoppeld' over its muted line). */
 .cn-facts-widget__value-note {
+	display: block;
+	margin-top: 2px;
 	font-size: 13px;
 	font-weight: 400;
 	line-height: 1.4;

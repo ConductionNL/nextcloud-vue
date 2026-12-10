@@ -98,11 +98,21 @@
 							{{ boardBadge(card) }}
 						</span>
 
-						<a
-							:href="cardUrl(card)"
-							target="_blank"
-							rel="noopener"
-							class="cn-deck-tab__card-title">{{ cardTitle(card) }}</a>
+						<div class="cn-deck-tab__card-head">
+							<a
+								:href="cardUrl(card)"
+								target="_blank"
+								rel="noopener"
+								class="cn-deck-tab__card-title">{{ cardTitle(card) }}</a>
+							<NcActions class="cn-deck-tab__card-actions">
+								<NcActionButton :closeAfterClick="true" @click="unlinkCard(card)">
+									<template #icon>
+										<LinkOff :size="20" />
+									</template>
+									{{ t('nextcloud-vue', 'Unlink card') }}
+								</NcActionButton>
+							</NcActions>
+						</div>
 
 						<!-- Footer: due-date chip + assignee avatars, like Deck's card footer. -->
 						<div
@@ -151,6 +161,7 @@
 		<CnDeckCardCreate
 			v-if="createOpen"
 			:apiBase="apiBase"
+			:schema="schema"
 			@close="createOpen = false"
 			@create="onCreatePick" />
 	</div>
@@ -158,9 +169,10 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcAvatar, NcButton, NcLoadingIcon } from '@nextcloud/vue'
+import { NcActionButton, NcActions, NcAvatar, NcButton, NcLoadingIcon } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ClockOutline from 'vue-material-design-icons/ClockOutline.vue'
+import LinkOff from 'vue-material-design-icons/LinkOff.vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import ViewColumnOutline from 'vue-material-design-icons/ViewColumnOutline.vue'
@@ -185,11 +197,14 @@ export default {
 	name: 'CnDeckTab',
 
 	components: {
+		NcActionButton,
+		NcActions,
 		NcAvatar,
 		NcButton,
 		NcLoadingIcon,
 		AlertCircleOutline,
 		ClockOutline,
+		LinkOff,
 		LinkVariant,
 		Plus,
 		ViewColumnOutline,
@@ -342,6 +357,36 @@ export default {
 				// eslint-disable-next-line no-console
 				console.error('[CnDeckTab] create failed', err)
 				this.error = t('nextcloud-vue', 'Could not create card.')
+			}
+		},
+
+		/**
+		 * Remove the link between this record and a card. The card itself
+		 * stays in Deck as it was (integration-deck "Unlink preserves the
+		 * card in Deck"); only openregister's link row goes.
+		 *
+		 * @param {object} card the card row
+		 * @return {Promise<void>}
+		 */
+		async unlinkCard(card) {
+			const id = this.cardKey(card)
+			if (!id) {
+				return
+			}
+			try {
+				const response = await fetch(prefixUrl(`${this.deckEndpoint()}/${encodeURIComponent(id)}`), {
+					method: 'DELETE',
+					headers: buildHeaders(),
+				})
+				if (response.ok) {
+					await this.fetchCards()
+				} else {
+					this.error = t('nextcloud-vue', 'Could not unlink card.')
+				}
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error('[CnDeckTab] unlink failed', err)
+				this.error = t('nextcloud-vue', 'Could not unlink card.')
 			}
 		},
 
@@ -583,7 +628,7 @@ export default {
 	padding: 8px 10px;
 	margin-bottom: 10px;
 	border-radius: var(--border-radius);
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 	font-size: 0.9em;
 }
@@ -689,6 +734,22 @@ export default {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.cn-deck-tab__card-head {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+}
+
+.cn-deck-tab__card-head .cn-deck-tab__card-title {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.cn-deck-tab__card-actions {
+	flex: 0 0 auto;
 }
 
 .cn-deck-tab__card-title {

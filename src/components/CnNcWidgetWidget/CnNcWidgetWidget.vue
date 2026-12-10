@@ -38,16 +38,31 @@
 				{{ t('nextcloud-vue', 'Loading…') }}
 			</div>
 
-			<div v-else-if="!widgetId" class="cn-nc-widget-widget__state">
+			<div v-else-if="!widgetId && !preview" class="cn-nc-widget-widget__state">
 				{{ t('nextcloud-vue', 'No widget selected') }}
+			</div>
+
+			<div v-else-if="notRegistered" class="cn-nc-widget-widget__state" data-testid="nc-widget-not-registered">
+				{{ t('nextcloud-vue', 'This widget is not available: the app that provides it is not installed or not enabled.') }}
 			</div>
 
 			<div v-else-if="unsupported" class="cn-nc-widget-widget__state" data-testid="nc-widget-unsupported">
 				{{ t('nextcloud-vue', 'This widget can only be shown on the Nextcloud dashboard itself.') }}
 			</div>
 
-			<div v-else-if="shownItems.length === 0" class="cn-nc-widget-widget__state">
-				{{ t('nextcloud-vue', 'No items available') }}
+			<div
+				v-else-if="shownItems.length === 0"
+				class="cn-nc-widget-widget__state cn-nc-widget-widget__state--empty"
+				data-testid="nc-widget-empty">
+				<span>{{ emptyText }}</span>
+				<!-- The widget's own "more" button (Nextcloud's widget list), as its dashboard shows it. -->
+				<a
+					v-if="moreButton"
+					class="cn-nc-widget-widget__more"
+					data-testid="nc-widget-more"
+					:href="moreButton.link">
+					{{ moreButton.text }}
+				</a>
 			</div>
 
 			<template v-else>
@@ -60,8 +75,13 @@
 					:title="itemTitleOf(item)">
 					<span v-if="isMarked" class="cn-nc-widget-widget__item-mark" data-testid="nc-widget-item-mark" />
 					<span v-else class="cn-nc-widget-widget__item-icon-wrap">
+						<span
+							v-if="showsInitials"
+							class="cn-nc-widget-widget__item-initials"
+							data-testid="nc-widget-item-initials"
+							aria-hidden="true">{{ initialsOfItem(item) }}</span>
 						<img
-							v-if="item.iconUrl"
+							v-else-if="item.iconUrl"
 							class="cn-nc-widget-widget__item-icon"
 							:src="item.iconUrl"
 							alt="">
@@ -95,6 +115,8 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateOcsUrl } from '@nextcloud/router'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { firstFilled } from '../../utils/fillTemplate.js'
+import { initialsOf } from '../../utils/initials.js'
+import { fetchNcDashboardWidgetList } from '../../utils/ncDashboardWidgetList.js'
 
 /** The tones `content.itemTones` may give an item. */
 const ITEM_TONES = ['success', 'info', 'neutral', 'warning', 'error']
@@ -171,6 +193,16 @@ export default {
 			type: Object,
 			default: () => ({}),
 		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it lists
+		 * `content.sampleItems` under `content.sampleTitle` and reads nothing
+		 * (no items API, no native callback).
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
 	},
 
 	data() {
@@ -192,6 +224,17 @@ export default {
 			 * @type {boolean}
 			 */
 			unsupported: false,
+			/**
+			 * Whether Nextcloud's widget list has no such widget: its app is
+			 * not installed or not enabled (only set from a list that answered).
+			 *
+			 * @type {boolean}
+			 */
+			notRegistered: false,
+			/** @type {string} The widget's own text for an empty list (`emptyContentMessage`). */
+			emptyContentMessage: '',
+			/** @type {Array<{type: string, text: string, link: string}>} The widget's buttons from Nextcloud's widget list. */
+			listedButtons: [],
 			loading: false,
 			items: [],
 		}
@@ -268,6 +311,9 @@ export default {
 		 * @return {string} the title.
 		 */
 		widgetTitle() {
+			if (this.preview && typeof this.content?.sampleTitle === 'string' && this.content.sampleTitle !== '') {
+				return this.content.sampleTitle
+			}
 			return (this.widgetMeta && this.widgetMeta.title) || this.widgetId || t('nextcloud-vue', 'Widget')
 		},
 
@@ -352,6 +398,17 @@ export default {
 		},
 
 		/**
+		 * `content.itemIcon: 'initials'`: each row shows a tile with the initials
+		 * of its title instead of the item's icon or avatar image.
+		 *
+		 * @spec openspec/changes/nc-widget-initials-icons/specs/nc-widget-initials-icons/spec.md#requirement-a-nextcloud-widget-can-draw-initials-instead-of-item-icons
+		 * @return {boolean}
+		 */
+		showsInitials() {
+			return Boolean(this.content && this.content.itemIcon === 'initials')
+		},
+
+		/**
 		 * `content.itemSort: 'newest'`: the items newest first by the moment of
 		 * their numeric `sinceId`, whatever order the providing app sent.
 		 *
@@ -399,6 +456,30 @@ export default {
 		showAllLabel() {
 			const label = this.content && this.content.showAllLabel
 			return typeof label === 'string' && label !== '' ? label : t('nextcloud-vue', 'Show all')
+		},
+
+		/**
+		 * The empty-list text: the widget's own `emptyContentMessage`, else the library's.
+		 *
+		 * @spec openspec/specs/nc-widget/spec.md#requirement-an-empty-nextcloud-widget-says-it-in-its-own-words
+		 * @return {string}
+		 */
+		emptyText() {
+			return this.emptyContentMessage || t('nextcloud-vue', 'No items available')
+		},
+
+		/**
+		 * The widget's "more" button (`type: 'more'`) with a text and a link,
+		 * from its metadata on `OCA.Dashboard` or Nextcloud's widget list; null without one.
+		 *
+		 * @spec openspec/specs/nc-widget/spec.md#requirement-an-empty-nextcloud-widget-says-it-in-its-own-words
+		 * @return {{text: string, link: string}|null}
+		 */
+		moreButton() {
+			const own = this.widgetMeta && Array.isArray(this.widgetMeta.buttons) ? this.widgetMeta.buttons : []
+			const button = [...own, ...this.listedButtons].find((entry) => entry && entry.type === 'more'
+				&& typeof entry.link === 'string' && entry.link !== '' && typeof entry.text === 'string' && entry.text !== '')
+			return button ? { text: button.text, link: button.link } : null
 		},
 
 		/**
@@ -538,6 +619,18 @@ export default {
 		},
 
 		/**
+		 * The initials an item's tile shows with `content.itemIcon: 'initials'`:
+		 * the first letters of the first and last word of its title, or two
+		 * letters of a one-word title.
+		 *
+		 * @param {object} item A widget item.
+		 * @return {string} The initials.
+		 */
+		initialsOfItem(item) {
+			return initialsOf(this.itemTitleOf(item), 2)
+		},
+
+		/**
 		 * The item's grey line: `content.itemMeta` filled ('' when it does not
 		 * fill), else the item's subtitle.
 		 *
@@ -557,6 +650,11 @@ export default {
 		 * @return {void}
 		 */
 		tryMount() {
+			if (this.preview) {
+				this.mode = 'api'
+				this.items = Array.isArray(this.content?.sampleItems) ? this.content.sampleItems : []
+				return
+			}
 			if (!this.widgetId) {
 				this.mode = 'api'
 				this.items = []
@@ -572,8 +670,9 @@ export default {
 			// as many items as it likes. Its fallback to native stays.
 			// Leaving items out works on the API list only, so it skips native too.
 			// So does the marked row layout: the native markup cannot take it.
+			// Nor can it take initials tiles instead of the item icons.
 			// Item templates write the API list's rows, so they skip native too.
-			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked && !this.hasItemTemplates && !this.sortsNewest) {
+			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked && !this.showsInitials && !this.hasItemTemplates && !this.sortsNewest) {
 				const callback = this.resolveNativeCallback()
 				if (typeof callback === 'function') {
 					this.mountNative(callback)
@@ -582,7 +681,7 @@ export default {
 			}
 			this.mode = 'api'
 			this.loadApiItems()
-			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked) {
+			if (this.displayMode !== 'horizontal' && this.itemLimit === 0 && !this.hasExclusions && !this.isMarked && !this.showsInitials) {
 				this.startCallbackPoll()
 			}
 		},
@@ -695,7 +794,7 @@ export default {
 		 * one that declares none is not asked; otherwise v2 first, then v1 for
 		 * a widget that only v1 serves.
 		 *
-		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
+		 * @spec openspec/specs/nc-widget-v1-items/spec.md
 		 * @spec openspec/specs/nc-widget-v1-items/spec.md
 		 * @return {Promise<void>}
 		 */
@@ -727,10 +826,12 @@ export default {
 					}
 				}
 				this.items = this.extractItems(widgetData)
+				this.emptyContentMessage = this.emptyMessageOf(widgetData)
 				// Only a SUCCESSFUL response can say the widget is absent. A
 				// failed request says nothing about the widget, so it keeps
 				// the ordinary empty state rather than a claim about the app.
 				this.unsupported = data !== null && (widgetData === null || widgetData === undefined)
+				await this.checkWidgetList()
 			} catch {
 				this.items = []
 				this.unsupported = false
@@ -771,7 +872,9 @@ export default {
 					widgetData = data ? data[this.widgetId] : null
 				}
 				this.items = this.extractItems(widgetData)
+				this.emptyContentMessage = this.emptyMessageOf(widgetData)
 				this.unsupported = answered && (widgetData === null || widgetData === undefined)
+				await this.checkWidgetList()
 			} catch {
 				this.items = []
 				this.unsupported = false
@@ -790,7 +893,7 @@ export default {
 		 * Fetch one version of the OCS Dashboard widget-items endpoint for
 		 * this widget.
 		 *
-		 * @spec openspec/changes/nc-widget-v1-items/specs/nc-widget-v1-items/spec.md
+		 * @spec openspec/specs/nc-widget-v1-items/spec.md
 		 * @param {1|2} version the widget-items API version.
 		 * @return {Promise<object|Array|null>} the OCS `data` payload, or null when the response is malformed.
 		 */
@@ -800,6 +903,40 @@ export default {
 				params: { widgets: [this.widgetId], limit: this.requestLimit },
 			})
 			return response && response.data && response.data.ocs ? response.data.ocs.data : null
+		},
+
+		/**
+		 * With nothing to list and no metadata on `OCA.Dashboard`, ask Nextcloud's
+		 * widget list (once per page) whether the widget is registered at all,
+		 * and for its buttons. A widget absent from a list that answered belongs
+		 * to an app that is not installed or not enabled; an unknown list
+		 * claims nothing.
+		 *
+		 * @spec openspec/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-of-a-missing-app-says-so
+		 * @return {Promise<void>}
+		 */
+		async checkWidgetList() {
+			if (this.items.length > 0 || this.widgetMeta) {
+				return
+			}
+			const list = await fetchNcDashboardWidgetList()
+			if (list === null) {
+				return
+			}
+			const entry = list[this.widgetId]
+			this.notRegistered = !entry
+			this.listedButtons = entry && Array.isArray(entry.buttons) ? entry.buttons : []
+		},
+
+		/**
+		 * The widget's own empty-list text from a v2 items payload, '' without one.
+		 *
+		 * @param {unknown} widgetData the per-widget payload.
+		 * @return {string}
+		 */
+		emptyMessageOf(widgetData) {
+			const message = widgetData && !Array.isArray(widgetData) ? widgetData.emptyContentMessage : ''
+			return typeof message === 'string' ? message.trim() : ''
 		},
 
 		/**
@@ -857,6 +994,8 @@ export default {
 	width: 32px;
 	height: 32px;
 	flex: 0 0 auto;
+	/* Nextcloud hands out the dark variant of a widget icon; light it up on the dark theme. */
+	filter: var(--background-invert-if-dark);
 }
 
 .cn-nc-widget-widget__header-title {
@@ -965,6 +1104,21 @@ export default {
 	color: var(--color-text-maxcontrast);
 	font-style: italic;
 }
+.cn-nc-widget-widget__state--empty {
+	flex-direction: column;
+	gap: 8px;
+	text-align: center;
+}
+.cn-nc-widget-widget__more {
+	color: var(--color-primary-element);
+	font-style: normal;
+	font-weight: 600;
+	text-decoration: none;
+}
+.cn-nc-widget-widget__more:hover,
+.cn-nc-widget-widget__more:focus-visible {
+	text-decoration: underline;
+}
 
 /* A row is a link, but it reads as a list row: a theme that underlines and
    colours every link with !important (NL Design) otherwise underlines the
@@ -1018,6 +1172,23 @@ export default {
 .cn-nc-widget-widget__item--horizontal .cn-nc-widget-widget__item-icon {
 	width: 44px;
 	height: 44px;
+}
+
+/* `content.itemIcon: 'initials'`: a tile with the title's initials in the
+   icon's place. Square by default; a theme sets its look with the variables. */
+.cn-nc-widget-widget__item-initials {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	border-radius: var(--cn-nc-widget-initials-radius, 0);
+	background: var(--cn-nc-widget-initials-bg, var(--color-background-dark));
+	color: var(--cn-nc-widget-initials-color, var(--color-main-text));
+	font-size: var(--cn-nc-widget-initials-font-size, 11px);
+	font-weight: var(--cn-nc-widget-initials-font-weight, 700);
+	line-height: 1;
 }
 
 .cn-nc-widget-widget__item-overlay {

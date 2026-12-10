@@ -51,4 +51,35 @@ export function fieldErrorsFrom(fields) {
 	return result
 }
 
+/**
+ * The per-field errors of a refused write's response body, keyed by form field.
+ *
+ * Reads the shapes a refusal arrives in: OpenRegister's validation list
+ * (`errors: [{ property, message }]`), a hook's refusal that names its field
+ * (`errors: { message, property }`, or `errors: { fields: { name: message } }`).
+ * A refusal that names no field answers an empty map, so the caller keeps
+ * showing it as the form's own message.
+ *
+ * @param {object|null|undefined} data The response body.
+ * @return {{[key: string]: string}} One message per field key.
+ * @spec openspec/specs/object-list-widget/spec.md#requirement-a-refused-save-names-its-field
+ */
+export function refusalFieldErrors(data) {
+	const errors = data && typeof data === 'object' ? data.errors : null
+	if (!errors || typeof errors !== 'object') {
+		return {}
+	}
+	if (Array.isArray(errors)) {
+		return fieldErrorsFrom(errors)
+	}
+	if (errors.fields && typeof errors.fields === 'object') {
+		return fieldErrorsFrom(errors.fields)
+	}
+	if (typeof errors.property === 'string' && errors.property !== '') {
+		const message = [errors.message, data.message, data.error].find((text) => typeof text === 'string' && text !== '')
+		return message ? fieldErrorsFrom([{ property: errors.property, message }]) : {}
+	}
+	return {}
+}
+
 export default fieldErrorsFrom

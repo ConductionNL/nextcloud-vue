@@ -58,3 +58,7 @@ With `manual-fallback`, a search that answers 404 or 503 turns into a warning ("
 | `unavailableTitle`, `unavailableText` | String | | The warning's title and text. |
 
 Typing emits `update:modelValue` with the joined address ("Molenweg 4, 1234 AB") and `select` with `{ result: null, coordinates: null, address, manual: { street, postcode, city } }`.
+
+Each typed field has a visible label above it that names its input. What the reader typed in the search before it went down carries over: a Dutch postcode in the term ("1234ab") goes to the postcode field as "1234 AB", the rest to street and house number. `manualPartsOf(term)` is the named export that splits it.
+
+The `unavailable` event emits `true` when the search stops answering and `false` when it answers again, so the form around the field can change its own hints (dossiq's Add location swaps its BAG hint for one about typing the address).

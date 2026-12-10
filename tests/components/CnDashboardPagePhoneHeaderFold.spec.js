@@ -11,6 +11,7 @@
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'
+import { validateManifest } from '@/utils/validateManifest.js'
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })
 
@@ -105,5 +106,66 @@ describe('CnDashboardPage: the phone header folds into the Actions menu', () => 
 		const wrapper = await mountAt(true, { showActionsMenu: false })
 		expect(wrapper.find('.actions-menu').exists()).toBe(false)
 		expect(headerButton(wrapper, 'cn-dashboard-page-layout-panel-button')).toBe(true)
+	})
+})
+
+describe('CnDashboardPage: placement "menu" and layoutPanelPlacement "menu" (board PqMyWork)', () => {
+	const menuPlaced = [
+		{ ...headerActions[0], placement: 'menu' },
+		headerActions[1],
+	]
+
+	it('puts a placement "menu" action in the Actions menu on a wide window and keeps the rest in the header', async () => {
+		const wrapper = await mountAt(false, { headerActions: menuPlaced, layoutPanelPlacement: 'menu' })
+		expect(menuText(wrapper)).toContain('New ticket')
+		expect(menuText(wrapper)).toContain('Arrange page')
+		expect(headerButton(wrapper, 'cn-dashboard-page-layout-panel-button')).toBe(false)
+		const header = wrapper.find('[data-testid="cn-dashboard-page-header-actions"]')
+		expect(header.exists()).toBe(true)
+		expect(header.text()).toContain('Download')
+		expect(header.text()).not.toContain('New ticket')
+	})
+
+	it('keeps Arrange page in the header without layoutPanelPlacement', async () => {
+		const wrapper = await mountAt(false, { headerActions: menuPlaced })
+		expect(menuText(wrapper)).toContain('New ticket')
+		expect(menuText(wrapper)).not.toContain('Arrange page')
+		expect(headerButton(wrapper, 'cn-dashboard-page-layout-panel-button')).toBe(true)
+	})
+
+	it('folds everything on a phone, as before', async () => {
+		const wrapper = await mountAt(true, { headerActions: menuPlaced, layoutPanelPlacement: 'menu' })
+		expect(menuText(wrapper)).toContain('New ticket')
+		expect(menuText(wrapper)).toContain('Arrange page')
+		expect(wrapper.find('.actions-menu a.menu-link').attributes('href')).toBe('/apps/pipelinq/api/worklist/items?format=csv')
+	})
+})
+
+describe('the manifest accepts placement "menu" and layoutPanelPlacement', () => {
+	it('validates an open-modal and a link header action with placement "menu"', () => {
+		const result = validateManifest({
+			$schema: 'https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json',
+			version: '1.0.0',
+			dependencies: [],
+			menu: [],
+			pages: [{
+				id: 'MyWork',
+				route: '/my-work',
+				type: 'dashboard',
+				title: 'My work',
+				config: {
+					layoutPanel: true,
+					layoutPanelPlacement: 'menu',
+					widgets: [],
+					layout: [],
+					headerActions: [
+						{ id: 'new-ticket', label: 'New ticket', type: 'open-modal', target: 'RequestCreateDialog', placement: 'menu' },
+						{ id: 'download', label: 'Download', href: '/apps/x/export', placement: 'menu' },
+					],
+				},
+			}],
+		})
+		expect(result.errors || []).toEqual([])
+		expect(result.valid).toBe(true)
 	})
 })

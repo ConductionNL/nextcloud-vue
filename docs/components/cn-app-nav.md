@@ -89,6 +89,7 @@ landmark list a screen-reader user tabs through (WCAG 2.4.6 / 1.3.1).
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `ariaLabel` | String | `'Main navigation'` (translated) | Accessible name for the navigation landmark, forwarded to `NcAppNavigation`'s `aria-label`. |
+| `pageSearch` | Boolean | `null` (follows `nav.pageSearch`) | Shows a "Find a page" search at the top of the navigation that finds every menu entry by its name, entries inside groups included, with a live count. A second way to each page beside the menu (WCAG 2.1 SC 2.4.5). Hints and action entries are left out. |
 
 The default covers every consumer with no code change. Pass your own when an app
 renders more than one navigation — telling them apart is the entire purpose of
@@ -159,6 +160,7 @@ the name:
 | `route` | `string` | Vue Router named route. Resolved against `manifest.pages` for `exact` matching |
 | `query` | `object` | Optional query merged into the link (`{ name: route, query }`), e.g. `{ "caseType": "<uuid>" }` to deep-link to a pre-filtered list. The entry is active only while the address carries every key, see [Active entry and `query`](#active-entry-and-query) |
 | `params` | `object` | Optional route params for a parameterised route, string or number values. The link becomes `{ name: route, params, query }`, e.g. `{ "slug": "news" }` for a page at `/catalogs/:slug`. The entry is active only while every declared param equals the current route's param, see [Active entry and `params`](#active-entry-and-params) |
+| `activeWhen` | `array` | More addresses that mark the entry as the current page, each `{ route, query? }` (every query key must match, compared as strings). For a view of another page that belongs under this entry, e.g. `[{ "route": "Cases", "query": { "savedView": "default:my-work" } }]` on My work. While one matches, an entry marked only by its bare route steps back, so one entry stays marked. |
 | `href` | `string` | Destination URL. Renders the entry as a real anchor (visible on hover, native link cursor) instead of a router link. External URLs (`scheme://`) open in a new tab (`NcAppNavigationItem` adds `target="_blank"`); internal app paths (e.g. `/index.php/apps/foo/`) navigate in the same tab. Mutually exclusive with `route` |
 | `action` | `'user-settings'` | Built-in action. `user-settings` invokes the injected `cnOpenUserSettings()` (provided by [`CnAppRoot`](./cn-app-root.md)) and opens the host `NcAppSettingsDialog`. Both `route` and `href` are ignored when `action` is set |
 | `order` | `number` | Sort order (ascending). Items without `order` render after items with `order` |

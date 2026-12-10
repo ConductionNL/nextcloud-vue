@@ -25,7 +25,12 @@
   refetches every section.
 -->
 <template>
+	<CnRelatedObjectsWidget
+		v-if="preview"
+		v-bind="previewWidget"
+		data-testid="cn-related-objects-widget-preview" />
 	<CnWidgetWrapper
+		v-else
 		:title="title"
 		:showTitle="!bare"
 		:borderless="bare"
@@ -448,7 +453,7 @@ import { useObjectStore } from '../../store/index.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { fillTemplate, firstFilled } from '../../utils/fillTemplate.js'
-import { buildHeaders } from '../../utils/headers.js'
+import { buildHeaders, prefixAppPath } from '../../utils/headers.js'
 import { readPath } from '../../utils/readPath.js'
 import { resolveDeepTokens } from '../../utils/resolveFilterTokens.js'
 import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
@@ -603,6 +608,27 @@ export default {
 	},
 
 	props: {
+		/**
+		 * The widget's stored content. Only read in `preview`: `title` and
+		 * `sampleSections` (`[{ key, label, icon?, items: [{ id, title, subtitle? }] }]`).
+		 *
+		 * @type {{title?: string, sampleSections?: Array<{key: string, label: string, icon?: string, items: object[]}>}|null}
+		 */
+		content: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it draws
+		 * `content.sampleSections` as handed-in sections under `content.title`
+		 * and sends no request (no relations, files or integrations).
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
 		/** Widget title shown in the header. */
 		title: {
 			type: String,
@@ -719,7 +745,14 @@ export default {
 		 * Keys: `objects`, `files`, and the leaf groups (mails, events, contacts,
 		 * notes, tasks, deck, talk, forms, maps, polls, …).
 		 *
-		 * @type {string[]}
+		 * An entry may also be `{ key, label, icon? }`, where `key` names a
+		 * relation property of this record (`skills`, `effects`): the Objects
+		 * group then splits into one group per such entry, in the declared
+		 * order, holding the records that property points at, under `label`
+		 * (through the host translate). Records no entry names are left out.
+		 *
+		 * @type {Array<string|{key: string, label?: string, icon?: string}>}
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-the-property-that-holds-them
 		 */
 		includeGroups: {
 			type: Array,
@@ -1023,6 +1056,28 @@ export default {
 
 	computed: {
 		/**
+		 * The props of the widget a preview (gallery miniature) draws in its
+		 * place: the sample sections handed in, nothing of its own to fetch.
+		 *
+		 * @return {object}
+		 */
+		previewWidget() {
+			const content = this.content || {}
+			const props = {
+				extraSections: Array.isArray(content.sampleSections) ? content.sampleSections : [],
+				showObjects: false,
+				showFiles: false,
+				showIntegrations: false,
+				showContracts: false,
+				showAddFooter: false,
+			}
+			if (typeof content.title === 'string' && content.title !== '') {
+				props.title = content.title
+			}
+			return props
+		},
+
+		/**
 		 * The object-data record, guaranteed to be a plain object. The
 		 * `object-data` prop is often `null` while the host's object is still
 		 * loading (CnDetailPage binds `:object-data="currentObject"`), so guard
@@ -1150,11 +1205,52 @@ export default {
 		 * subject to `includeGroups` — see the prop's docblock.
 		 */
 		visibleGroups() {
-			const allow = Array.isArray(this.includeGroups) ? this.includeGroups : []
+			const allow = this.allowedGroupKeys
 			const own = this.groups.filter((group) => (group.total > 0 || group.items.length > 0)
 				&& (allow.length === 0 || allow.includes(group.key)))
-			const split = this.groupByRelation ? own.flatMap((group) => (group.key === 'objects' ? this.splitByRelation(group) : [group])) : own
+			const split = own.flatMap((group) => {
+				if (group.key !== 'objects') {
+					return [group]
+				}
+				if (this.propertyGroups.length > 0) {
+					return this.splitByProperty(group)
+				}
+				return this.groupByRelation ? this.splitByRelation(group) : [group]
+			})
 			return [...split, ...this.extraGroups]
+		},
+
+		/**
+		 * The `includeGroups` entries that name a relation property
+		 * (`{ key, label, icon? }`), in their declared order.
+		 *
+		 * @return {Array<{key: string, label: string, icon: string}>}
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-the-property-that-holds-them
+		 */
+		propertyGroups() {
+			const entries = Array.isArray(this.includeGroups) ? this.includeGroups : []
+			return entries
+				.filter((entry) => entry && typeof entry === 'object' && typeof entry.key === 'string' && entry.key !== '')
+				.map((entry) => ({
+					key: entry.key,
+					label: typeof entry.label === 'string' && entry.label !== '' ? entry.label : entry.key,
+					icon: typeof entry.icon === 'string' ? entry.icon : '',
+				}))
+		},
+
+		/**
+		 * The group keys `includeGroups` allows: its plain keys, plus `objects`
+		 * when a property entry needs the Objects rows.
+		 *
+		 * @return {string[]}
+		 */
+		allowedGroupKeys() {
+			const entries = Array.isArray(this.includeGroups) ? this.includeGroups : []
+			const keys = entries.filter((entry) => typeof entry === 'string')
+			if (this.propertyGroups.length > 0 && !keys.includes('objects')) {
+				keys.push('objects')
+			}
+			return keys
 		},
 
 		/**
@@ -1308,7 +1404,7 @@ export default {
 		/** Single configured relation group key, or '' when unscoped/multi. */
 		singleSourceKey() {
 			const allow = Array.isArray(this.includeGroups) ? this.includeGroups : []
-			return allow.length === 1 ? allow[0] : ''
+			return allow.length === 1 && typeof allow[0] === 'string' ? allow[0] : ''
 		},
 
 		/**
@@ -1351,8 +1447,9 @@ export default {
 				...(this.showFiles ? [{ key: 'files', label: this.filesLabel, icon: 'Paperclip' }] : []),
 				...LEAF_GROUPS.map((def) => ({ key: def.key, label: this.leafLabel(def.key), icon: def.icon })),
 			]
-			const allow = Array.isArray(this.includeGroups) ? this.includeGroups : []
-			if (allow.length === 0) {
+			const entries = Array.isArray(this.includeGroups) ? this.includeGroups : []
+			const allow = entries.filter((entry) => typeof entry === 'string')
+			if (entries.length === 0) {
 				// Unscoped widgets keep the footer focused on the two built-in
 				// flows instead of listing every conceivable leaf group.
 				return candidates.filter((g) => ['files', 'notes'].includes(g.key))
@@ -1373,11 +1470,17 @@ export default {
 
 	watch: {
 		resolvedId() {
-			this.loadAll()
+			if (!this.preview) {
+				this.loadAll()
+			}
 		},
 	},
 
 	mounted() {
+		// A preview's own widget draws the sample; this one reads nothing.
+		if (this.preview) {
+			return
+		}
 		this.loadAll()
 		subscribe(REFRESH_BUS_CHANNEL, this.onBusRefresh)
 	},
@@ -1585,6 +1688,35 @@ export default {
 		},
 
 		/**
+		 * The Objects group split by the property that holds each record: one
+		 * group per `includeGroups` property entry, in its declared order,
+		 * holding the outgoing rows whose `relation.property` is that key.
+		 * Rows no entry names, and incoming rows, are left out; empty groups too.
+		 *
+		 * @param {object} group The Objects group.
+		 * @return {Array<object>} The groups.
+		 * @spec openspec/specs/related-objects/spec.md#requirement-related-objects-can-be-grouped-by-the-property-that-holds-them
+		 */
+		splitByProperty(group) {
+			const byKey = new Map(this.propertyGroups.map((entry) => [entry.key, { ...group, key: `property:${entry.key}`, label: this.cnTranslate(entry.label), icon: entry.icon || group.icon, items: [], total: 0 }]))
+			for (const item of group.items) {
+				const relation = (item.raw && item.raw.relation) || {}
+				if (relation.direction === 'incoming') {
+					continue
+				}
+				const property = typeof relation.property === 'string' && relation.property !== ''
+					? relation.property
+					: String(relation.path || '').split('.')[0]
+				const target = byKey.get(property)
+				if (target) {
+					target.items.push(item)
+					target.total = target.items.length
+				}
+			}
+			return [...byKey.values()].filter((entry) => entry.items.length > 0)
+		},
+
+		/**
 		 * The Objects group split by relation type: one group per
 		 * `relation.displayLabel`, in the order they first appear; rows
 		 * without a label stay in an Objects group.
@@ -1737,6 +1869,7 @@ export default {
 		 * @param {string} groupKey - The group key (files, contacts, deck, …).
 		 * @param {object} raw - The leaf/file record.
 		 * @return {string} A Nextcloud URL, or '' when unresolved.
+		 * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
 		 */
 		resolveItemHref(groupKey, raw) {
 			// A record may carry its own absolute owning-app link.
@@ -1746,12 +1879,12 @@ export default {
 			// Files → canonical Nextcloud file permalink (Files + Viewer).
 			if (groupKey === 'files') {
 				const fileid = raw.id || raw.fileid
-				return fileid ? generateUrl('/f/{fileid}', { fileid: String(fileid) }) : ''
+				return fileid ? prefixAppPath(`/f/${encodeURIComponent(String(fileid))}`) : ''
 			}
 			// Contacts → open the contact card in the Contacts app.
 			if (groupKey === 'contacts' && raw.contactUid) {
 				const key = raw.addressbookId !== null && raw.addressbookId !== undefined ? `${raw.contactUid}~${raw.addressbookId}` : String(raw.contactUid)
-				return generateUrl('/apps/contacts/All contacts/{key}', { key })
+				return prefixAppPath(`/apps/contacts/All contacts/${encodeURIComponent(key)}`)
 			}
 			// Deck → open the card on its board.
 			if (groupKey === 'deck' && raw.boardId && (raw.cardId || raw.id)) {
@@ -1832,14 +1965,12 @@ export default {
 		 *
 		 * @param {string} suffix - The sub-resource (e.g. 'relations', 'uses', 'files').
 		 * @return {string} The fully-qualified API URL.
+		 * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
 		 */
 		relatedUrl(suffix) {
-			return generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}/{suffix}', {
-				register: this.resolvedRegister,
-				schema: this.resolvedSchema,
-				id: this.resolvedId,
-				suffix,
-			})
+			// Through the transport's prefix, so a public host resolves it from its own base.
+			const seg = (v) => encodeURIComponent(String(v))
+			return prefixAppPath(`/apps/openregister/api/objects/${seg(this.resolvedRegister)}/${seg(this.resolvedSchema)}/${seg(this.resolvedId)}/${seg(suffix)}`)
 		},
 
 		/**
@@ -1976,10 +2107,11 @@ export default {
 		 *
 		 * @param {string} id - The numeric schema id.
 		 * @return {Promise<string>}
+		 * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
 		 */
 		async fetchSchemaTitle(id) {
 			try {
-				const response = await fetch(generateUrl('/apps/openregister/api/schemas/{id}', { id }), { method: 'GET', headers: buildHeaders() })
+				const response = await fetch(prefixAppPath(`/apps/openregister/api/schemas/${encodeURIComponent(String(id))}`), { method: 'GET', headers: buildHeaders() })
 				if (!response.ok) {
 					discardResponseBody(response)
 					return ''

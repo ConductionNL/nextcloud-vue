@@ -7,12 +7,15 @@ import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import { reactive } from 'vue'
 import AccountOutline from 'vue-material-design-icons/AccountOutline.vue'
+import ArrowRight from 'vue-material-design-icons/ArrowRight.vue'
 import CalendarClock from 'vue-material-design-icons/CalendarClock.vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import Check from 'vue-material-design-icons/Check.vue'
+import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import EmailOutline from 'vue-material-design-icons/EmailOutline.vue'
 import HandBackRight from 'vue-material-design-icons/HandBackRight.vue'
 import LightningBolt from 'vue-material-design-icons/LightningBolt.vue'
+import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Play from 'vue-material-design-icons/Play.vue'
 import Undo from 'vue-material-design-icons/Undo.vue'
@@ -186,8 +189,14 @@ function flowsSource(config = {}) {
 			view.owners = [].concat(config?.owner ?? []).map(String).filter((owner) => owner !== '')
 			view.runsRoute = config?.runsRoute || '/flow-runs'
 			view.flowsRoute = config?.flowsRoute || '/flows'
-			await store.load({ app: config?.app })
-			await store.loadRunSummary((store.flows || []).map((flow) => flow.id || flow.uuid), startOfWeek())
+			// The list carries its run summary (one request instead of two
+			// chained ones); an OpenRegister without that answers the plain
+			// list and the summary is read as before.
+			const since = startOfWeek()
+			await store.load({ app: config?.app, runSummarySince: since })
+			if (store.runSummaryCarriedSince !== since) {
+				await store.loadRunSummary((store.flows || []).map((flow) => flow.id || flow.uuid), since)
+			}
 		},
 
 		/**
@@ -415,10 +424,13 @@ function flowRunsSource(config = {}) {
 		load: async (config) => {
 			view.runsRoute = config?.runsRoute || '/flow-runs'
 			view.flowsRoute = config?.flowsRoute || '/flows'
-			await store.load({ app: config?.app })
-			const ids = config?.flowId ? [config.flowId] : (store.flows || []).map((flow) => flow.id || flow.uuid)
 			const since = startOfWeek()
-			await Promise.all([store.loadRecentRuns(ids, since), store.loadRunSummary(ids, since)])
+			await store.load({ app: config?.app, runSummarySince: config?.flowId ? null : since })
+			const ids = config?.flowId ? [config.flowId] : (store.flows || []).map((flow) => flow.id || flow.uuid)
+			await Promise.all([
+				store.loadRecentRuns(ids, since),
+				store.runSummaryCarriedSince === since ? Promise.resolve() : store.loadRunSummary(ids, since),
+			])
 		},
 
 		/**
@@ -744,7 +756,7 @@ function tasksSource() {
 		 * @param {object} config The merged config, as for `load`.
 		 * @return {Promise<number>} The datastore total.
 		 */
-		count: async (config) => (await store.fetchFor({ ...(config || {}), limit: 1 })).total,
+		count: async (config) => store.countFor(config || {}),
 
 		columns: [
 			{ key: 'title', label: t('nextcloud-vue', 'Task') },
@@ -967,6 +979,11 @@ function endpointSource(declared = {}, context = {}) {
 	let seq = 0
 	let warned = false
 	let recordConfig = null
+	// The request the rows on screen came from, and its total: a count of
+	// that same request is that total, not a second read. dossiq's Inbox
+	// counted its "all" tab with the very GET its list had just made (live,
+	// 8 Dec 2026: 2x the same /api/intake/triage on every open).
+	let answered = null
 
 	/**
 	 * The declared facets read off an answer: `{ <field>: [{ value, count }] }`.
@@ -1022,6 +1039,15 @@ function endpointSource(declared = {}, context = {}) {
 		}
 		return params
 	}
+
+	/**
+	 * One request as a key: the url and its parameters in a fixed order.
+	 *
+	 * @param {string} url The app path.
+	 * @param {object} params The query parameters.
+	 * @return {string} The key.
+	 */
+	const requestKeyOf = (url, params) => `${url}?${JSON.stringify(Object.keys(params).sort().map((key) => [key, params[key]]))}`
 
 	/**
 	 * Whether a config can be requested: it names a url and is not the page
@@ -1118,6 +1144,7 @@ function endpointSource(declared = {}, context = {}) {
 					state.rows = Array.isArray(rows) ? rows : []
 					const total = totalOf(body, state.rows, totalPath)
 					state.total = Number.isFinite(total) ? total : state.rows.length
+					answered = { key: requestKeyOf(url, params), total: state.total }
 					state.refusal = ''
 					state.failed = false
 					state.note = noteOf(body, notePath, noteText)
@@ -1127,6 +1154,7 @@ function endpointSource(declared = {}, context = {}) {
 				if (mine !== seq) {
 					return
 				}
+				answered = null
 				state.rows = []
 				state.total = 0
 				state.note = ''
@@ -1145,18 +1173,25 @@ function endpointSource(declared = {}, context = {}) {
 
 		/**
 		 * Count the rows for a config without touching the rows on screen, for
-		 * a quick-filter tab with `showCount`.
+		 * a quick-filter tab with `showCount`. A config that asks exactly what
+		 * the rows on screen were last read with is answered with their total,
+		 * without a request.
 		 *
 		 * @param {object} config The page's source config with the tab's filter merged in.
 		 * @return {Promise<number>} The total, or NaN when nothing can be requested.
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-named-source-counts-its-quick-filters
 		 */
 		count: async (config) => {
 			if (!requestable(config)) {
 				return Number.NaN
 			}
 			const { url, rowsPath, totalPath } = config
+			const params = paramsOf(config)
+			if (answered !== null && answered.key === requestKeyOf(url, params)) {
+				return answered.total
+			}
 			const { default: axios } = await import('@nextcloud/axios')
-			const res = await axios.get(generateUrl(url), { params: paramsOf(config) })
+			const res = await axios.get(generateUrl(url), { params })
 			const body = res ? res.data : null
 			const rows = Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results')
 			return totalOf(body, rows, totalPath)
@@ -1291,8 +1326,13 @@ function fillRowTemplate(template, row) {
  * `sourceConfig.kinds` lists what is searched:
  * `{ id, label, register, schema, titleField?, subtitleField?, subtitleTemplate?, statusField?, statusResolve?, linkedField?, linkedTemplate?, linkedUser?, href?, limit? }`
  * for objects (OpenRegister's `_search`, so the reader sees what they may
- * read), or `{ id, label, files: true, limit? }` for the reader's files
- * (Nextcloud's unified search). The term is `sourceConfig.term`, else the
+ * read), or `{ id, label, files: true, limit?, folderObject? }` for the
+ * reader's files (Nextcloud's unified search). `folderObject: { register,
+ * schema, subtitleTemplate?, linkedTemplate? }` reads the OpenRegister object
+ * whose uuid names a file's folder (as the reader, once per folder) and fills
+ * the file's line and its Linked cell from it ("dossier zaak {identifier}",
+ * translated); a file outside such a folder, or whose object cannot be read,
+ * keeps the search's own line. The term is `sourceConfig.term`, else the
  * address's `?q=` (or `sourceConfig.termQuery`). A kind that fails shows no
  * rows and no count; the others still answer.
  *
@@ -1308,7 +1348,10 @@ function fillRowTemplate(template, row) {
  * as }`) names a referenced object for it as `{as}`. `sourceConfig.titleWrap`
  * wraps a long result title instead of cutting it.
  * `linkedUser: true` reads that value as a user id and shows the user's
- * display name. `sourceConfig.columnWidths` sets a width per column key.
+ * display name. `relatedThrough` (`{ schema, field, target, targetSchema,
+ * register?, as }`) reads the object a result belongs to through a join
+ * schema, as the reader, for the linked, subtitle and href templates as
+ * `{as}`; a result without a readable owner keeps no link. `sourceConfig.columnWidths` sets a width per column key.
  * The page's title and count line can name the term as `{term}`, and the
  * count is the active kind's total. Kind, link and status are filterable.
  *
@@ -1340,14 +1383,22 @@ function searchSource(config = {}, context = {}) {
 	const kinds = (Array.isArray(config && config.kinds) ? config.kinds : [])
 		.filter((kind) => kind && typeof kind.id === 'string' && kind.id !== '' && (kind.files === true || (kind.register && kind.schema)))
 		.map((kind) => ({ ...kind, label: translate(String(kind.label || kind.id)) }))
-	const hasLinked = kinds.some((kind) => kind.linkedTemplate || kind.linkedField)
+	const hasLinked = kinds.some((kind) => kind.linkedTemplate || kind.linkedField || (kind.folderObject && kind.folderObject.linkedTemplate))
 	// The All tab in the app's word when it has one ("Alles" in dossiq, as its
 	// other lists say), else the library's.
 	const allLabel = () => {
 		const own = translate('All')
 		return own !== 'All' ? own : t('nextcloud-vue', 'All')
 	}
-	const state = reactive({ rows: [], totals: {}, loading: false, kind: 'all', term: '', filters: {} })
+	const state = reactive({ rows: [], totals: {}, loading: false, kind: 'all', term: '', filters: {}, note: '' })
+
+	// OpenRegister answers a term its parser cannot read with a 400 that names
+	// the reason and the position ({ error, position, term }).
+	const refusedTerm = (error) => {
+		const response = error && error.response
+		const body = response && response.data
+		return response && response.status === 400 && body && typeof body.error === 'string' && body.error !== '' ? body : null
+	}
 	let seq = 0
 	// Once the page's search box has sent a term, an empty box means no term,
 	// not the address's `?q=` again.
@@ -1460,6 +1511,40 @@ function searchSource(config = {}, context = {}) {
 		return new Map(ids.map((id, index) => [id, (options[index] && options[index].label) || id]))
 	}
 
+	// @spec openspec/changes/search-related-through/specs/search-related-through/spec.md#requirement-a-search-result-names-the-object-it-belongs-to-through-a-join
+	// `relatedThrough`: `{ schema, field, target, targetSchema, register?, as }`
+	// finds the object a result belongs to through a join schema: the join row
+	// whose `field` is the result's id names the owner in `target`, which is read
+	// from `targetSchema` as the reader and handed to the templates as `{as}`
+	// ("Case {case.identifier}", href "/apps/dossiq/cases/{case.id}"). A result
+	// without a join row, or whose owner the reader may not read, keeps no link.
+	const relatedObjects = async (axios, kind, results) => {
+		const spec = kind.relatedThrough
+		if (!spec || !spec.schema || !spec.field || !spec.target || !spec.targetSchema) {
+			return null
+		}
+		const register = spec.register || kind.register
+		const joinUrl = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register, schema: spec.schema })
+		const ids = results.map((object) => String(object.id || object.uuid || (object['@self'] && object['@self'].id) || '')).filter((id) => id !== '')
+		const targets = await Promise.all(ids.map(async (id) => {
+			const res = await axios.get(joinUrl, { params: { [spec.field]: id, _limit: 1 } }).catch(() => null)
+			const rows = (res && res.data && Array.isArray(res.data.results)) ? res.data.results : []
+			const value = rows.length > 0 ? readPath(rows[0], spec.target) : undefined
+			const targetId = value && typeof value === 'object' ? (value.id || value.uuid) : value
+			return [id, targetId ? String(targetId) : '']
+		}))
+		const owners = new Map()
+		await Promise.all([...new Set(targets.map(([, targetId]) => targetId).filter((targetId) => targetId !== ''))].map(async (targetId) => {
+			const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register, schema: spec.targetSchema, id: targetId })
+			const res = await axios.get(url).catch(() => null)
+			const owner = res && res.data && typeof res.data === 'object' && !Array.isArray(res.data) ? res.data : null
+			if (owner && (owner.id || (owner['@self'] && owner['@self'].id))) {
+				owners.set(targetId, { ...owner, id: owner.id || owner['@self'].id })
+			}
+		}))
+		return new Map(targets.map(([id, targetId]) => [id, owners.get(targetId) || null]))
+	}
+
 	const searchObjects = async (axios, kind, term) => {
 		const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: kind.register, schema: kind.schema })
 		const res = await axios.get(url, { params: { _search: term, _limit: kind.limit || 20 } })
@@ -1468,10 +1553,16 @@ function searchSource(config = {}, context = {}) {
 		const labels = kind.statusResolve && kind.statusField ? await statusLabels(kind) : null
 		const userNames = kind.linkedUser === true ? await linkedUserNames(kind, results) : null
 		const subtitleNames = await subtitleLabels(kind)
+		const related = await relatedObjects(axios, kind, results)
 		return {
 			total: typeof body.total === 'number' ? body.total : results.length,
-			rows: results.map((object) => {
-				const id = object.id || object.uuid || (object['@self'] && object['@self'].id)
+			rows: results.map((found) => {
+				const id = found.id || found.uuid || (found['@self'] && found['@self'].id)
+				const owner = related ? related.get(String(id)) : undefined
+				// With relatedThrough the templates read the owner as `{as}`; a
+				// result without a readable owner keeps no link and no href.
+				const object = owner ? { ...found, [kind.relatedThrough.as || kind.relatedThrough.target]: owner } : found
+				const unlinked = related !== null && !owner
 				const rawStatus = kind.statusField ? readPath(object, kind.statusField) : undefined
 				const status = rawStatus === undefined || rawStatus === null
 					? ''
@@ -1482,14 +1573,46 @@ function searchSource(config = {}, context = {}) {
 					kindLabel: kind.label,
 					kindText: kindTextOf(kind, object),
 					title: String(readPath(object, kind.titleField || 'title') ?? object.name ?? id ?? ''),
-					subtitle: subtitleOf(kind, object, subtitleNames),
+					// Without its owner the subtitle template would name nobody; the plain field stands in.
+					subtitle: unlinked ? (kind.subtitleField ? String(readPath(object, kind.subtitleField) ?? '') : '') : subtitleOf(kind, object, subtitleNames),
 					status,
-					linked: userNames ? (userNames.get(linkedOf(kind, object)) || linkedOf(kind, object)) : linkedOf(kind, object),
-					href: kind.href ? generateUrl(fillRowTemplate(kind.href, { ...object, id })) : '',
+					linked: unlinked ? '' : (userNames ? (userNames.get(linkedOf(kind, object)) || linkedOf(kind, object)) : linkedOf(kind, object)),
+					href: kind.href && !unlinked ? generateUrl(fillRowTemplate(kind.href, { ...object, id })) : '',
 					object,
 				}
 			}),
 		}
+	}
+
+	// A file in an OpenRegister object's folder: the folder is named by the
+	// object's uuid, which the files search writes as its line ("in <uuid>").
+	const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+	const folderUuidOf = (entry) => {
+		const found = String(entry.subline || '').match(UUID) || String(entry.resourceUrl || '').match(UUID)
+		return found ? found[0].toLowerCase() : ''
+	}
+
+	// `folderObject`: read each folder's object once, as the reader; one that
+	// cannot be read leaves its files as the search wrote them.
+	const folderObjects = async (axios, kind, entries) => {
+		const spec = kind.folderObject
+		const found = new Map()
+		if (!spec || !spec.register || !spec.schema) {
+			return found
+		}
+		const uuids = [...new Set(entries.map(folderUuidOf).filter(Boolean))]
+		await Promise.all(uuids.map(async (uuid) => {
+			try {
+				const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register: spec.register, schema: spec.schema, id: uuid })
+				const res = await axios.get(url)
+				if (res && res.data && typeof res.data === 'object') {
+					found.set(uuid, res.data)
+				}
+			} catch {
+				// Not an object of this schema, or not readable: keep the line as it was.
+			}
+		}))
+		return found
 	}
 
 	const searchFiles = async (axios, kind, term) => {
@@ -1498,19 +1621,28 @@ function searchSource(config = {}, context = {}) {
 			headers: { 'OCS-APIRequest': 'true' },
 		})
 		const entries = (res && res.data && res.data.ocs && res.data.ocs.data && res.data.ocs.data.entries) || []
+		const owners = await folderObjects(axios, kind, entries)
+		const spec = kind.folderObject || {}
+		const filled = (template, object, fallback) => {
+			const text = template && object ? fillTemplate(translate(template), object) : ''
+			return text !== '' ? text : fallback
+		}
 		return {
 			total: entries.length,
-			rows: entries.map((entry, index) => ({
-				id: `${kind.id}:${entry.resourceUrl || index}`,
-				kind: kind.id,
-				kindLabel: kind.label,
-				kindText: kindTextOf(kind, entry),
-				title: entry.title || '',
-				subtitle: entry.subline || '',
-				status: '',
-				linked: '',
-				href: entry.resourceUrl || '',
-			})),
+			rows: entries.map((entry, index) => {
+				const owner = owners.get(folderUuidOf(entry)) || null
+				return {
+					id: `${kind.id}:${entry.resourceUrl || index}`,
+					kind: kind.id,
+					kindLabel: kind.label,
+					kindText: kindTextOf(kind, entry),
+					title: entry.title || '',
+					subtitle: filled(spec.subtitleTemplate, owner, entry.subline || ''),
+					status: '',
+					linked: filled(spec.linkedTemplate, owner, ''),
+					href: entry.resourceUrl || '',
+				}
+			}),
 		}
 	}
 
@@ -1538,18 +1670,35 @@ function searchSource(config = {}, context = {}) {
 			boxUsed = boxUsed || typed !== ''
 			const term = typed || (boxUsed ? '' : String((cfg && cfg.term) || addressTerm()).trim())
 			const mine = ++seq
+			const previousTerm = state.term
 			state.term = term
 			if (term === '' || kinds.length === 0) {
+				state.note = ''
 				state.rows = []
 				state.totals = {}
 				return
 			}
 			state.loading = true
 			const { default: axios } = await import('@nextcloud/axios')
-			const answers = await Promise.all(kinds.map((kind) => (kind.files === true ? searchFiles(axios, kind, term) : searchObjects(axios, kind, term)).catch(() => null)))
+			let refused = null
+			const answers = await Promise.all(kinds.map((kind) => (kind.files === true ? searchFiles(axios, kind, term) : searchObjects(axios, kind, term)).catch((error) => {
+				refused = refused || refusedTerm(error)
+				return null
+			})))
 			if (mine !== seq) {
 				return
 			}
+			// A refused term is not "nothing found": say why next to the search
+			// box and keep the previous search's results on screen.
+			if (refused) {
+				state.note = typeof refused.position === 'number'
+					? t('nextcloud-vue', 'This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.', { reason: refused.error, position: refused.position })
+					: t('nextcloud-vue', 'This search cannot be read: {reason}. The results of the previous search are still shown.', { reason: refused.error })
+				state.term = previousTerm
+				state.loading = false
+				return
+			}
+			state.note = ''
 			const totals = {}
 			const rows = []
 			answers.forEach((answer, index) => {
@@ -1573,6 +1722,11 @@ function searchSource(config = {}, context = {}) {
 		 * @return {string} The term searched for, for a `{term}` in the title or count line.
 		 */
 		term: () => state.term,
+
+		/**
+		 * @return {string} Why the last term was refused, shown above the results; empty otherwise.
+		 */
+		note: () => state.note,
 
 		// The page's search box searches again, and starts out holding the
 		// term from the address; the term shows as a removable chip.
@@ -1661,6 +1815,35 @@ function searchSource(config = {}, context = {}) {
 		 * @return {string|null} The URL the row opens, for a new tab.
 		 */
 		rowTarget: (row) => (row && row.href) || null,
+
+		/**
+		 * A result's row menu: open it, open it in a new tab, copy its link.
+		 * Only on rows that have somewhere to open (#2193).
+		 */
+		rowActions: [
+			{ id: 'open', label: t('nextcloud-vue', 'Open'), icon: ArrowRight, action: 'open', visible: (row) => Boolean(row && row.href) },
+			{ id: 'open-new-tab', label: t('nextcloud-vue', 'Open in new tab'), icon: OpenInNew, href: (row) => (row && row.href) || '', linkTarget: '_blank', visible: (row) => Boolean(row && row.href) },
+			{ id: 'copy-link', label: t('nextcloud-vue', 'Copy link'), icon: ContentCopy, handler: (row) => copyRowLink(row), visible: (row) => Boolean(row && row.href) },
+		],
+	}
+}
+
+/**
+ * Copy a row's link, made absolute, to the clipboard.
+ *
+ * @param {object} row The row with `href`.
+ * @return {Promise<void>}
+ */
+async function copyRowLink(row) {
+	const href = row && row.href
+	if (!href || typeof navigator === 'undefined' || !navigator.clipboard) {
+		return
+	}
+	const absolute = typeof window !== 'undefined' ? new URL(href, window.location.href).href : href
+	try {
+		await navigator.clipboard.writeText(absolute)
+	} catch {
+		// A refused clipboard leaves nothing to undo.
 	}
 }
 
@@ -1846,9 +2029,12 @@ function usersSource() {
 		loading: () => state.loading,
 
 		columns: [
-			{ key: 'displayname', label: t('nextcloud-vue', 'Employee'), secondary: 'function', sortable: true, cellClass: 'cn-cell--lead' },
+			// Board DqDepartments: the name and the address get the room they need
+			// (172 and 233 px of a 788 px table); Roles and Today share the rest.
+			// Split evenly, the name, the address and the Employee head were cut.
+			{ key: 'displayname', label: t('nextcloud-vue', 'Employee'), secondary: 'function', sortable: true, cellClass: 'cn-cell--lead', width: '172px' },
 			{ key: 'roles', label: t('nextcloud-vue', 'Roles'), sortable: true },
-			{ key: 'email', label: t('nextcloud-vue', 'E-mail'), sortable: true },
+			{ key: 'email', label: t('nextcloud-vue', 'E-mail'), sortable: true, width: '233px' },
 			{ key: 'today', label: t('nextcloud-vue', 'Today'), widget: 'badge', widgetProps: { colorMap: presenceColors, variant: 'info' }, sortable: true },
 		],
 
@@ -1868,7 +2054,7 @@ function usersSource() {
 		 * e-mail when they have an address. Both are links.
 		 */
 		rowActions: [
-			{ id: 'open-profile', label: t('nextcloud-vue', 'Open profile'), icon: AccountOutline, href: (row) => generateUrl(`/u/${encodeURIComponent(row.id)}`) },
+			{ id: 'open-profile', label: t('nextcloud-vue', 'Open profile'), icon: AccountOutline, href: (row) => (row && row.id ? generateUrl(`/u/${encodeURIComponent(row.id)}`) : ''), visible: (row) => Boolean(row && row.id) },
 			{ id: 'send-email', label: t('nextcloud-vue', 'Send email'), icon: EmailOutline, href: (row) => `mailto:${row.email}`, visible: (row) => Boolean(row && row.email) },
 		],
 

@@ -1302,7 +1302,7 @@ html[data-cn-board-look][data-cn-board-overlays] .v-popper__popper.action-item__
 	padding: 6px;
 	border: 1px solid var(--color-border);
 	border-radius: 10px;
-	box-shadow: 0 12px 32px color-mix(in srgb, var(--color-main-text) 18%, transparent);
+	box-shadow: 0 12px 32px color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 18%, transparent);
 }
 
 html[data-cn-board-look][data-cn-board-overlays] .v-popper__popper.action-item__popper ul[role="menu"] {
@@ -1448,7 +1448,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	margin-top: 4px;
 	border: 1px solid var(--color-border) !important;
 	border-radius: 8px !important;
-	box-shadow: 0 6px 16px color-mix(in srgb, var(--color-main-text) 12%, transparent) !important;
+	box-shadow: 0 6px 16px color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 12%, transparent) !important;
 }
 
 html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-search-select__row).vs__dropdown-menu--floating-placement-top {
@@ -1639,6 +1639,15 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 		margin-top: 18px;
 	}
 
+	/* My views sits at the bottom of the list, above the footer entries, as
+	   DqSidebar draws it (margin-top: auto), not between the main entries
+	   (dossiq#5289). A list too tall for the window keeps the 18px gap.
+	   @spec openspec/specs/app-nav/spec.md#requirement-every-app-menu-ends-with-my-views */
+	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation__list > .app-navigation-caption.cn-app-nav__caption--bottom {
+		margin-top: auto;
+		padding-top: 18px;
+	}
+
 	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry,
 	.cn-look-board .app-navigation[data-testid="cn-nav"] .app-navigation-entry-link {
 		min-height: 42px;
@@ -1712,7 +1721,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 /* White on the error colour: --color-error-text is the error colour for text on
    a light ground (#8A0000 under thematiq), not the text on an error pill. */
 .cn-look-board .cn-app-nav__count--attention {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 	color: var(--cn-nav-count-attention-text);
 }
 
@@ -1746,6 +1755,11 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	font-weight: 400;
 }
 
+/* The label too: a list entry's name is 500, the board's footer rows are 400. */
+.cn-look-board .app-navigation[data-testid="cn-nav"] .cn-app-nav__footer-list .app-navigation-entry__name {
+	font-weight: 400;
+}
+
 .cn-look-board .app-navigation[data-testid="cn-nav"] [data-testid="cn-nav-settings"] {
 	padding: 0;
 }
@@ -1768,6 +1782,27 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	font-size: 15px;
 	font-weight: 400;
 	justify-content: flex-start;
+}
+
+/* Advanced reads as the footer entry above it (dossiq#5288, DqSidebar): a 20px
+   cog in the 34px icon box 10px in, the label 12px after it, as Help draws.
+   NcButton drew a 16px icon flush at the start and its label 8px after it.
+   @spec openspec/specs/layout-components/spec.md#requirement-the-navigation-footer-reads-help-then-advanced */
+.cn-look-board .app-navigation[data-testid="cn-nav"] [data-testid="cn-nav-settings"] > :first-child .button-vue .button-vue__wrapper {
+	gap: 12px;
+	/* 10px in from the row: the button's own 1px border is the first pixel. */
+	padding-inline-start: 9px;
+}
+
+.cn-look-board .app-navigation[data-testid="cn-nav"] [data-testid="cn-nav-settings"] > :first-child .button-vue .button-vue__icon {
+	width: 34px;
+	min-width: 34px;
+	height: 34px;
+}
+
+.cn-look-board .app-navigation[data-testid="cn-nav"] [data-testid="cn-nav-settings"] > :first-child .button-vue .button-vue__icon svg {
+	width: 20px;
+	height: 20px;
 }
 
 /* The card above the footer, pushed down. */
@@ -3085,7 +3120,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
    tokens). The boards draw it as a list row: the title in the main ink, the
    meta muted, no underline (DqContact, DqOrganisatie "Zaken"); the row hands
    the theme the values its rules read. Hover still underlines the title.
-   @spec openspec/changes/board-record-list-row-link-ink/specs/record-widgets/spec.md#requirement-a-board-list-row-that-is-a-link-draws-no-link-ink */
+   @spec openspec/specs/record-widgets/spec.md#requirement-a-board-list-row-that-is-a-link-draws-no-link-ink */
 .cn-look-board a.cn-record-list__row--link:not(.cn-look-nextcloud *) {
 	--nldesign-color-on-surface: var(--color-main-text);
 	--nldesign-component-link-color: var(--color-main-text);
@@ -3659,6 +3694,15 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	border-radius: 8px;
 }
 
+/* Inside a group card the row does not bleed: the card clips it, so the
+   bleed put the title and the due date against the card's border (Mijn werk
+   on a phone, board PqMobile). The row keeps the card's inset instead. */
+.cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-record-list--group-cards .cn-record-list__row--link {
+	margin-inline: 0;
+	padding-inline: 14px;
+	border-radius: 0;
+}
+
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-record-list__row--link:hover,
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-record-list__row--link:focus-visible {
 	background: var(--color-background-hover);
@@ -3881,6 +3925,16 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	border-width: 0;
 }
 
+/* A stat-grid with `tiles: "card"` draws each figure as a card of its own,
+   so there the figure keeps its edge and inset (DqProcessAnalysis complaint
+   figures).
+   @spec openspec/specs/stat-grid-widget/spec.md#requirement-a-stat-grid-can-put-its-figures-on-cards */
+.cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-stat-grid.cn-stat-grid--tiles-card .cn-kpi-card.cn-kpi-card--stacked {
+	--cn-kpi-stacked-gap: 6px;
+	--cn-kpi-stacked-value-size: 28px;
+	border-width: 1px;
+}
+
 /* An activity item pads itself 4px, so the body takes 4px less. */
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-widget-wrapper:not(.cn-widget-wrapper--borderless) .cn-nc-widget-widget__body {
 	padding: 0 calc(var(--cn-board-dashboard-card-inset) - 4px) 16px;
@@ -3919,7 +3973,7 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
    reaction blue, a publication green, a handover grey).
    @spec openspec/specs/nc-widget-item-tones/spec.md#requirement-a-nextcloud-widget-item-can-take-a-tone-from-its-app-or-type */
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-nc-widget-widget__item--tone-success .cn-nc-widget-widget__item-icon-wrap {
-	background: var(--color-success);
+	background: var(--color-element-success, var(--color-success));
 }
 
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-nc-widget-widget__item--tone-neutral .cn-nc-widget-widget__item-icon-wrap {
@@ -3927,11 +3981,11 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 }
 
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-nc-widget-widget__item--tone-warning .cn-nc-widget-widget__item-icon-wrap {
-	background: var(--color-warning);
+	background: var(--color-element-warning, var(--color-warning));
 }
 
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-nc-widget-widget__item--tone-error .cn-nc-widget-widget__item-icon-wrap {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .cn-look-board .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-nc-widget-widget__item--vertical .cn-nc-widget-widget__item-icon-wrap img {
@@ -4522,6 +4576,14 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	margin: 0;
 	font-size: 14px;
 	line-height: normal;
+}
+
+/* A filter list keeps its 32px rows (LpDemoDrilldown: a 22px line and 5px
+   above and below). The rule above weighs as much as CnChartWidget's filter
+   rule and comes later, so its normal line height made the rows 28px.
+   @spec openspec/changes/chart-bar-list-filter/proposal.md */
+.cn-look-board .cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line:not(.cn-look-nextcloud *) {
+	line-height: 22px;
 }
 
 /* A bar list in a framed section of a sections card is the board's small

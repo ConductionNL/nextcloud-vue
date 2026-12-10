@@ -70,9 +70,14 @@
 								:variant="button.variant"
 								:href="button.link ? button.link.href : undefined"
 								:target="button.link ? button.link.target : undefined"
+								:disabled="button.action === 'export' && exportBusy"
+								:aria-busy="button.action === 'export' && exportBusy ? 'true' : undefined"
 								:data-testid="`cn-index-header-button-${button.key}`"
 								@click="onHeaderButton(button)">
-								<template v-if="button.icon" #icon>
+								<template v-if="button.action === 'export' && exportBusy" #icon>
+									<NcLoadingIcon :size="20" data-testid="cn-index-export-busy" />
+								</template>
+								<template v-else-if="button.icon" #icon>
 									<CnIcon :name="button.icon" :size="20" />
 								</template>
 								{{ button.label }}
@@ -515,8 +520,8 @@
 		<CnQuickEditDialog
 			v-if="quickEditRow !== null"
 			:object="quickEditRow"
-			:schema="effectiveSchema"
-			:register="register"
+			:schema="quickEditSchemaFor()"
+			:register="quickEditRegisterFor()"
 			:fields="quickEditFields"
 			:writableField="writableField"
 			:serverObject="quickEditServerRow"
@@ -587,6 +592,7 @@
 			ref="exportDialog"
 			:formats="exportFormats"
 			:scopeText="massExportScopeText"
+			:personalDataOption="schemaHasPersonalData"
 			@confirm="onMassExportConfirm"
 			@close="showExportDialog = false" />
 
@@ -1027,9 +1033,11 @@
 					:filterSchema="headerFilterSchema"
 					:activeFilters="tableActiveFilters"
 					:filterRegister="typeof register === 'string' ? register : ''"
+					:reorderable="rowsDraggable"
 					@columnFilter="onColumnFilterEvent"
 					@sort="onSortEvent"
 					@select="onSelect"
+					@rowMove="onTableRowMove"
 					@rowClick="onRowClick"
 					@rowAuxClick="onRowAuxClick"
 					@rowContextMenu="onRowContextMenu">
@@ -1665,6 +1673,7 @@ import { isColumnSortable } from '../../utils/columnFilters.js'
 import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
@@ -1674,6 +1683,7 @@ import { filterTokenWords, isFilterToken } from '../../utils/filterTokenWords.js
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { prefixUrl } from '../../utils/headers.js'
+import { buildHeaders } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { labelsByField } from '../../utils/labelsByField.js'
@@ -1742,7 +1752,8 @@ import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsO
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
 import { rowsToCsv } from './rowsToCsv.js'
 import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
-import { createSelfModeActions, resolveRowTarget } from './selfModeActions.js'
+import { createSelfModeActions, resolveRowTarget, rowPairUnknown } from './selfModeActions.js'
+import { parseDispositionFilename, triggerBlobDownload } from './selfModeIO.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
 import { BOARD_PAGE_SIZE, mapPlotAllLimitOf, resolveInitialQuickFilterIndex, useSelfFetchList } from './useSelfFetchList.js'
@@ -1773,6 +1784,28 @@ const RUNNING_JOBS_POLL_MS = 3000
 
 /** Rows fetched for one month in calendar mode. */
 const CALENDAR_PAGE_SIZE = 200
+
+/** The longest a named source's tab counts wait for its first page, in ms. */
+const NAMED_COUNTS_WAIT_CAP_MS = 1500
+
+/**
+ * Settles when `first` settles, or after `capMs`, whichever comes first.
+ *
+ * @param {Promise<unknown>|null|undefined} first The first load, or nothing to wait for.
+ * @param {number} capMs The cap in ms.
+ * @return {Promise<void>}
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-named-source-counts-its-quick-filters
+ */
+function firstLoadOrCap(first, capMs) {
+	if (!first || typeof first.then !== 'function') {
+		return Promise.resolve()
+	}
+	let timer = null
+	const cap = new Promise((resolve) => {
+		timer = setTimeout(resolve, capMs)
+	})
+	return Promise.race([first.then(() => undefined, () => undefined), cap]).finally(() => clearTimeout(timer))
+}
 
 /**
  * The separator a date-range filter uses in the URL: `2026-09-21..2026-09-25`.
@@ -1866,6 +1899,7 @@ function declaredFilterFields(props) {
 
 /**
  * Fill a count line template: `{shown}`, `{total}`, `{term}`, `{view}`,
+ * `{sort}` (the order the list has now, as the Sort picker names it),
  * `{myTeam}` and the `countValues` names, after the app's translate.
  *
  * @param {object} vm The index page.
@@ -1881,6 +1915,7 @@ function fillCountText(vm, template, shown, total) {
 		.replace('{total}', String(total))
 		.replace(/\{term\}/g, vm.sourceTerm)
 		.replace(/\{view\}/g, vm.appliedViewConditionsText)
+		.replace(/\{sort\}/g, vm.sortText || '')
 		.replace(/\{(\w+)\|[^}]*\}|\{(\w+)\}/g, (token, a, b) => vm.countValueToken(token, a || b))
 }
 
@@ -2001,7 +2036,7 @@ function namedFilterToQuery(values) {
  *
  * @param {object} filters The active filters.
  * @return {object} The filters as a header filter reads them.
- * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+ * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
  */
 function rangesAsBounds(filters) {
 	const out = {}
@@ -2026,7 +2061,7 @@ function rangesAsBounds(filters) {
  *
  * @param {object} params The header filter's params, `{ key: values[] }`.
  * @return {object} `{ key: values[] | { from, to } }`.
- * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+ * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
  */
 function boundsAsRanges(params) {
 	const out = {}
@@ -3484,7 +3519,7 @@ export default {
 		 * 600px (manifest `config.stackOnNarrow`): on a phone, or in a narrow
 		 * split pane. On by default; `false` keeps the table at every width.
 		 *
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
 		 */
 		stackOnNarrow: {
 			type: Boolean,
@@ -3706,7 +3741,7 @@ export default {
 		 * board look; absent, the board look draws all four.
 		 *
 		 * @type {Array<'table' | 'cards' | 'board' | 'map'>}
-		 * @spec openspec/changes/screens-view-switch-parity/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
 		 */
 		viewSwitch: {
 			type: Array,
@@ -4399,7 +4434,10 @@ export default {
 		 * created object (a truthy value) on success; return a falsy value to
 		 * signal failure. The returned object is used as the created result
 		 * (`@create` payload + dialog success). Throwing rejects with the
-		 * error surfaced in the form dialog. Edits are never routed here.
+		 * error surfaced in the form dialog. Return `{ cancelled: true }` when
+		 * the user called the create off (the hook's own picker or confirm was
+		 * dismissed): the form stays open and editable, no error, no toast, no
+		 * `@create`. Edits are never routed here.
 		 *
 		 * `ctx` carries `{ register, schema, objectType, effectiveSchema }`
 		 * so a single handler can branch per schema.
@@ -4538,6 +4576,7 @@ export default {
 		 * map from schema slug (or id) to a list, for a host whose rules differ
 		 * per schema. Merged with the schema's `required`; the server stays the
 		 * enforcement. Maps to manifest `config.requiredFields`.
+		 *
 		 * @type {string[]|Object<string, string[]>}
 		 */
 		requiredFields: {
@@ -4752,7 +4791,13 @@ export default {
 		 *   "list"]`; other views keep the page's own look. Default: every view.
 		 * - `pane` — `false` draws no pane: the scope still comes from the
 		 *   deep-link filter (`?caseType=<id>`) and still applies its look, as
-		 *   a list narrowed to one case type does without a folder column.
+		 *   a list narrowed to one case type does without a folder column;
+		 *   it then follows the list's own filter on `filterField` (one value
+		 *   scopes, none or several do not).
+		 * - `fieldColumns` — `{ element, nameKey?, valueKey? }`: a scope column
+		 *   the page does not declare is shown as a field of the picked type,
+		 *   read from the row's `element` list (`[{ name, value }]`) instead
+		 *   of being dropped.
 		 *
 		 * A folder entry is also a SCOPE: it may carry `columns`, `defaultSort`
 		 * and `searchFields`, and while it is selected the list is shown that
@@ -5522,6 +5567,7 @@ export default {
 			namedLoading,
 			namedQuickFilters,
 			namedReload,
+			namedFirstLoad,
 		} = useNamedSource(props, { activeQuickFilterIndex, activeFilters: namedActiveFilters, paging: namedPaging, searchTerm: namedSearchTerm, sort: namedSort })
 
 		return {
@@ -5537,6 +5583,7 @@ export default {
 			namedLoading,
 			namedQuickFilters,
 			namedReload,
+			namedFirstLoad,
 			namedActiveFilters,
 			namedPaging,
 			namedSearchTerm,
@@ -5579,6 +5626,10 @@ export default {
 			/** The code in the scan field, the code waiting to open its record, and whether the last scan found nothing. */
 			scanCode: null,
 			pendingScanOpen: null,
+			// The scan waiting for its answer: the field, the code, and the
+			// field's value in the address before the scan (to put back when
+			// nothing matches).
+			pendingScan: null,
 			scanNoMatch: false,
 			/**
 			 * The chosen sort option that names an endpoint `source`, its rows,
@@ -5697,6 +5748,8 @@ export default {
 			showMassDeleteDialog: false,
 			showMassCopyDialog: false,
 			showExportDialog: false,
+			// A download is being prepared (dossiq#5314): the header Download button shows it.
+			exportBusy: false,
 			showImportDialog: false,
 			// Single-object dialogs
 			showSingleDeleteDialog: false,
@@ -6441,6 +6494,26 @@ export default {
 		},
 
 		/**
+		 * The filters of the selected quick-filter chips, merged and unresolved.
+		 *
+		 * @return {object} The filter map.
+		 */
+		activeQuickFilterFilters() {
+			const tabs = this.tabStripEntries || []
+			const indices = this.quickFilterMultiple
+				? (this.selectedQuickFilterIndices || [])
+				: [this.activeQuickFilterIndex]
+			const filters = {}
+			for (const index of indices) {
+				const tab = typeof index === 'number' ? tabs[index] : null
+				if (tab && tab.filter && typeof tab.filter === 'object' && !Array.isArray(tab.filter)) {
+					Object.assign(filters, tab.filter)
+				}
+			}
+			return filters
+		},
+
+		/**
 		 * What the selected lenses ask a sort source for: the `sourceParams` of
 		 * each selected quick filter, merged. A lens that changes WHICH rows an
 		 * endpoint answers ("Including work you cover") cannot say so through its
@@ -6723,6 +6796,17 @@ export default {
 		},
 
 		/**
+		 * Whether the table's rows can be dragged into this person's order:
+		 * `manualOrder` is on and no sort is active (a sort stands the order down).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-person-orders-their-own-lists-and-their-own-navigation
+		 */
+		rowsDraggable() {
+			return this.manualOrder === true && !this.effectiveSortKey
+		},
+
+		/**
 		 * Whether the `map` segment is offered in the view toggle. An explicit
 		 * `viewModes` whitelist wins; otherwise map is available iff `mapConfig`
 		 * carries at least one field. Cards/table are always available.
@@ -6778,7 +6862,7 @@ export default {
 		 * drawn as disabled segments.
 		 *
 		 * @return {Array<string>} The disabled modes.
-		 * @spec openspec/changes/screens-view-switch-parity/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
 		 */
 		viewSwitchDisabledModes() {
 			if (!this.isBoardLook) {
@@ -7393,6 +7477,34 @@ export default {
 		},
 
 		/**
+		 * The order the list has now, as the Sort picker names it, for `{sort}`
+		 * in the count line ("sorted by {sort}", dossiq#6610): the chosen
+		 * option, else the option or column whose first key leads the current
+		 * order, else ''. Lower case after the first word is the picker's own.
+		 *
+		 * @return {string}
+		 */
+		sortText() {
+			const options = this.sidebarSortOptions
+			if (this.sortSource && this.sortSource.value) {
+				const chosen = options.find((option) => option.value === this.sortSource.value)
+				if (chosen) {
+					return chosen.label
+				}
+			}
+			const lead = this.currentSortKeys[0]
+			if (!lead || !lead.key) {
+				return ''
+			}
+			const byKeys = options.find((option) => Array.isArray(option.keys) && option.keys[0] && option.keys[0].key === lead.key)
+			if (byKeys) {
+				return byKeys.label
+			}
+			const column = (this.tableColumns || []).find((c) => c && c.key === lead.key)
+			return column ? this.cnTranslate(column.label || column.key) : ''
+		},
+
+		/**
 		 * The orders the index sidebar's Sort section offers: none in the table
 		 * view, which sorts by its column headers; else `sortSelectOptions`,
 		 * or else the sortable columns, ascending.
@@ -7460,6 +7572,7 @@ export default {
 				scope: this.activeScope,
 				row: this.activeScopeRow,
 				pageColumns: this.declaredColumns,
+				fieldColumns: this.folderSidebar.fieldColumns || null,
 			})
 		},
 
@@ -8221,7 +8334,7 @@ export default {
 					return {
 						...col,
 						widget: 'refLabel',
-						widgetProps: { ...(col.widgetProps || {}), labels: this.refLabels[spec.key] || {}, route: spec.route },
+						widgetProps: { ...(col.widgetProps || {}), labels: this.refLabels[spec.key] || {}, route: spec.route, labelField: spec.labelField },
 						sortable: spec.sortByLabel,
 					}
 				})
@@ -8259,7 +8372,7 @@ export default {
 		 * field pointed at its `optionsSource`. Null otherwise.
 		 *
 		 * @return {{properties: object}|null}
-		 * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
 		 */
 		headerFilterSchema() {
 			if (!this.isNamedSource || !this.namedSource || this.namedSource.headerFilters !== 'searchFields') {
@@ -8273,9 +8386,10 @@ export default {
 					continue
 				}
 				const options = field.optionsSource
+				const shown = this.headerFilterFieldInLanguage(field)
 				properties[key] = (field.inputControl === 'reference' && options && typeof options.schema === 'string')
-					? { ...field, $ref: options.schema, 'x-external-register': options.register || '' }
-					: field
+					? { ...shown, $ref: options.schema, 'x-external-register': options.register || '' }
+					: shown
 			}
 			return { properties }
 		},
@@ -9009,6 +9123,21 @@ export default {
 				.map(([key, prop]) => ({ key, label: propertyTitle(prop, key) }))
 		},
 
+		/**
+		 * Whether the schema on screen declares any field personal data
+		 * (`x-openregister-personal: true`), so the export dialog offers to
+		 * leave those fields out (dossiq#5323).
+		 *
+		 * @return {boolean}
+		 */
+		schemaHasPersonalData() {
+			const properties = this.effectiveSchema && this.effectiveSchema.properties
+			if (!properties || typeof properties !== 'object') {
+				return false
+			}
+			return Object.values(properties).some((property) => Boolean(property) && property['x-openregister-personal'] === true)
+		},
+
 		effectiveSchema() {
 			if (this.isSelfFetchMode) {
 				return this.list.schema.value
@@ -9420,7 +9549,7 @@ export default {
 		tableColumns() {
 			const reg = typeof this.register === 'string' && this.register ? this.register : undefined
 			// The active sidebar scope may narrow and reorder the page's
-			// declared columns; it cannot add to them.
+			// declared columns; it adds only fields of the picked type (`fieldColumns`).
 			let cols = this.activeScopeLayout.columns || this.declaredColumns
 			if (reg) {
 				cols = cols.map((c) => (
@@ -10101,6 +10230,27 @@ export default {
 		/** @return {string} The field the folder sidebar filters by, or ''. */
 		folderFilterKey() {
 			return (this.folderSidebar && (this.folderSidebar.filterField || this.folderSidebar.field)) || ''
+		},
+
+		/**
+		 * The scope a pane-less folder scope (`folderSidebar.pane: false`) reads
+		 * off the list's own filter on `filterField`: the one value it holds,
+		 * else null (no value, or several). Undefined while a pane is drawn,
+		 * because then the pane picks the scope.
+		 *
+		 * @return {(string|null|undefined)} The folder id, null, or undefined.
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-folder-scope-without-a-pane-follows-the-list-s-filter
+		 */
+		paneLessScopeId() {
+			if (!this.folderSidebar || this.showsFolderPane) {
+				return undefined
+			}
+			const key = this.folderFilterKey
+			const value = key ? (this.effectiveActiveFilters || {})[key] : undefined
+			const values = Array.isArray(value)
+				? value.filter((v) => v !== undefined && v !== null && v !== '')
+				: ((value === undefined || value === null || value === '') ? [] : [value])
+			return values.length === 1 ? String(values[0]) : null
 		},
 
 		/**
@@ -11134,15 +11284,20 @@ export default {
 					this.countsFirstLoadDone = true
 				})
 			}
-			if (loading || this.pendingScanOpen === null) {
+			if (loading || !this.pendingScan) {
 				return
 			}
+			const pending = this.pendingScan
 			const rows = this.effectiveObjects || []
 			this.scanNoMatch = rows.length === 0
-			if (rows.length === 1) {
+			if (rows.length === 1 && this.pendingScanOpen !== null) {
 				this.onView(rows[0])
 			}
+			this.pendingScan = null
 			this.pendingScanOpen = null
+			if (this.scanNoMatch) {
+				this.restoreScanQuery(pending)
+			}
 		},
 
 		// A group filter's chip names the group: ask for each id's display
@@ -11373,6 +11528,21 @@ export default {
 				}
 				this.loadFilterCounts()
 			},
+		},
+
+		// A pane-less scope follows the list's filter on its field: picking one
+		// case type in the filter panel scopes the list as the pane would.
+		paneLessScopeId(id) {
+			if (id === undefined) {
+				return
+			}
+			const current = (this.selectedFolderId === null || this.selectedFolderId === undefined) ? null : String(this.selectedFolderId)
+			if (current === id) {
+				return
+			}
+			this.selectedFolderId = id
+			this.applyScopeSort()
+			this.$emit('folder-change', id)
 		},
 
 		// Remember the whole folder set whenever no folder narrows the query.
@@ -11634,6 +11804,7 @@ export default {
 			isSelfFetchMode: () => this.isSelfFetchMode,
 			selfObjectStore: () => this.selfObjectStore,
 			rowTarget: (row) => this.rowTypeTarget(row),
+			rowPairUnknown: (row) => rowPairUnknown({ collectionUrl: this.isSelfFetchMode ? this.collectionUrl : '' }, row),
 			knownRow: (id) => this.collectionRowsById.get(id),
 			selfObjectType: () => this.selfObjectType,
 			list: () => this.list,
@@ -11708,6 +11879,24 @@ export default {
 					: state))
 			}
 			return out
+		},
+
+		/**
+		 * A sidebar search field with its title and choice labels in the reader's language, as the sidebar shows them.
+		 *
+		 * @param {object} field The field as the manifest declares it.
+		 * @return {object} A copy with `title` and `enumLabels` through the host's translate.
+		 */
+		headerFilterFieldInLanguage(field) {
+			const tr = (text) => (typeof text === 'string' && text !== '' ? this.cnTranslate(text) : text)
+			const shown = { ...field }
+			if (typeof field.title === 'string') {
+				shown.title = tr(field.title)
+			}
+			if (field.enumLabels && typeof field.enumLabels === 'object') {
+				shown.enumLabels = Object.fromEntries(Object.entries(field.enumLabels).map(([value, label]) => [value, tr(label)]))
+			}
+			return shown
 		},
 
 		/**
@@ -11869,7 +12058,32 @@ export default {
 			this.scanCode = value
 			this.scanNoMatch = false
 			this.pendingScanOpen = this.scan.onMatch === 'open' ? value : null
-			const query = { ...((this.$route && this.$route.query) || {}), [this.scan.field]: value }
+			const current = (this.$route && this.$route.query) || {}
+			const field = this.scan.field
+			this.pendingScan = { field, value, had: Object.hasOwn(current, field), previous: current[field] }
+			const query = { ...current, [field]: value }
+			if (this.$router && typeof this.$router.replace === 'function') {
+				this.$router.replace({ query }).catch(() => {})
+			}
+		},
+
+		/**
+		 * A scan that matched nothing leaves the list as it was: the scanned
+		 * code leaves the address again (or the field's earlier value returns).
+		 *
+		 * @param {{field: string, value: string, had: boolean, previous: (string|Array<string>|undefined)}} pending The scan.
+		 * @spec openspec/specs/index-scan/spec.md#requirement-an-index-page-finds-a-record-by-scanning-its-code
+		 */
+		restoreScanQuery(pending) {
+			const query = { ...((this.$route && this.$route.query) || {}) }
+			if (query[pending.field] !== pending.value) {
+				return
+			}
+			if (pending.had) {
+				query[pending.field] = pending.previous
+			} else {
+				delete query[pending.field]
+			}
 			if (this.$router && typeof this.$router.replace === 'function') {
 				this.$router.replace({ query }).catch(() => {})
 			}
@@ -12039,6 +12253,10 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md#requirement-the-selected-folder-heads-the-list-from-outside-its-card
 		 */
 		isFolderFilter(key) {
+			// Without a pane nothing else names the scope, so its filter keeps its chip.
+			if (!this.showsFolderPane) {
+				return false
+			}
 			const field = this.folderSidebar && this.folderSidebar.filterField
 			return typeof field === 'string' && field !== '' && key === field
 		},
@@ -12496,7 +12714,8 @@ export default {
 				return
 			}
 			const schema = this.exportSchemaSlug
-			if (requestKey === '' || !this.register || !schema) {
+			// A collectionUrl list mixes pairs; counting the page's own pair would show a wrong number (#1420).
+			if (requestKey === '' || !this.register || !schema || (this.isSelfFetchMode && this.collectionUrl)) {
 				this.tabCounts = null
 				this.savedViewCounts = null
 				return
@@ -12573,6 +12792,13 @@ export default {
 				this.savedViewCounts = null
 				return
 			}
+			// The rows first: one count request per tab beside the first page
+			// slows the page's own read (dossiq Tasks: six beside one). The
+			// first page's total moves the key; that move keeps these counts.
+			await firstLoadOrCap(this.namedFirstLoad, NAMED_COUNTS_WAIT_CAP_MS)
+			if (!this.countAnswersCurrentKey(requestKey)) {
+				return
+			}
 			const params = (this.$route && this.$route.params) || {}
 			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
 			const tabCounts = {}
@@ -12589,7 +12815,7 @@ export default {
 						// No number for this tab.
 					}
 				}))
-			if (requestKey !== this.countRequestKey) {
+			if (!this.countAnswersCurrentKey(requestKey)) {
 				return
 			}
 			this.tabCounts = tabCounts
@@ -12621,7 +12847,7 @@ export default {
 		 * already names the record being opened.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+		 * @spec openspec/specs/index-page-keeps-its-place-on-back/spec.md
 		 */
 		startScrollMemory() {
 			const route = this.$route
@@ -12645,7 +12871,7 @@ export default {
 		 * Keep where the list is scrolled to for the way back.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+		 * @spec openspec/specs/index-page-keeps-its-place-on-back/spec.md
 		 */
 		keepScrollForBack() {
 			if (typeof this.stopScrollRestore === 'function') {
@@ -12824,6 +13050,20 @@ export default {
 		 */
 		dropRowByHand(id, toIndex) {
 			return this.persistManualOrder(dropInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, toIndex))
+		},
+
+		/**
+		 * A table row dropped at another place: hold it there in this person's order.
+		 *
+		 * @param {{row: object, to: number}} move The table's `row-move` payload.
+		 * @return {Promise<void>|undefined}
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-person-orders-their-own-lists-and-their-own-navigation
+		 */
+		onTableRowMove({ row, to } = {}) {
+			if (!this.rowsDraggable || !row) {
+				return undefined
+			}
+			return this.dropRowByHand(String(row[this.rowKey]), to)
 		},
 
 		/**
@@ -13322,6 +13562,21 @@ export default {
 		},
 
 		/**
+		 * The file name of a named source's download: the title as the page
+		 * shows it (translated, `{term}` filled in), as a slug; accented
+		 * letters keep their base letter.
+		 *
+		 * @return {string}
+		 */
+		namedDownloadName() {
+			const fn = typeof this.cnTranslate === 'function' ? this.cnTranslate : (k) => k
+			const shown = this.shownTitle
+			const title = typeof shown === 'string' && shown !== '' ? fn(shown) : ''
+			return String(title || this.entitySource || 'export').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+				.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export'
+		},
+
+		/**
 		 * Download the rows of a named or endpoint source as CSV: every row the
 		 * source holds for the current query, with the table's columns. Such a
 		 * source has no server export, and a Download that does nothing is
@@ -13335,9 +13590,8 @@ export default {
 			const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
 			const url = URL.createObjectURL(blob)
 			const link = document.createElement('a')
-			const name = String(this.title || this.entitySource || 'export').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export'
 			link.href = url
-			link.download = `${name}.csv`
+			link.download = `${this.namedDownloadName()}.csv`
 			document.body.appendChild(link)
 			link.click()
 			link.remove()
@@ -13521,10 +13775,18 @@ export default {
 		 */
 		onSidebarSortChange(keys, value) {
 			this.viewChanged = true
-			if (value !== undefined && this.selectSortOption(value)) {
-				return
+			// The keys carry the chosen direction; only an endpoint option is
+			// chosen by value, since choosing a plain option by value applied
+			// its declared order and dropped Descending (#2203).
+			const hasKeys = Array.isArray(keys) && keys.length > 0
+			if (value !== undefined) {
+				const option = (this.sortSelectOptions || []).find((o) => o && o.value !== undefined && String(o.value) === String(value))
+				const bySource = option && this.sourceSortOptions.includes(option) && this.isSelfFetchMode
+				if ((bySource || !hasKeys) && this.selectSortOption(value)) {
+					return
+				}
 			}
-			if (!Array.isArray(keys) || keys.length === 0) {
+			if (!hasKeys) {
 				return
 			}
 			this.onSortEvent({ key: keys[0].key, order: keys[0].order, keys })
@@ -14740,14 +15002,15 @@ export default {
 				this.quickEditRow = null
 				return
 			}
+			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
 			const current = this.splitRowPatches[id] || {}
 			this.splitRowPatches = { ...this.splitRowPatches, [id]: { ...current, ...patch } }
 			this.quickEditRow = null
 			/**
-			 * @event quick-edit-save Emitted with the fields a quick edit wrote onto a row.
-			 * @type {{id: (string|number), patch: object}}
+			 * @event quick-edit-save Emitted with the fields a quick edit wrote onto a row. A `collectionUrl` row of another register/schema pair than the page's carries that pair as `register` and `schema` (#1420).
+			 * @type {{id: (string|number), patch: object, register?: string, schema?: string}}
 			 */
-			this.$emit('quick-edit-save', { id, patch })
+			this.$emit('quick-edit-save', target ? { id, patch, register: target.register, schema: target.schema } : { id, patch })
 		},
 
 		/**
@@ -16207,11 +16470,11 @@ export default {
 
 		/**
 		 * Native Export menu entry click (`allowExport` + `schema.exportable`).
-		 * Navigates the browser to OpenRegister's export leaf, passing the
-		 * list's own query (without paging) so the file holds the rows the
-		 * table is filtered to.
+		 * Downloads OpenRegister's export leaf, passing the list's own query
+		 * (without paging) so the file holds the rows the table is filtered to.
 		 *
 		 * @param {'csv'|'excel'} format The requested export format.
+		 * @return {Promise<void>}
 		 */
 		onExportClick(format) {
 			// The query the list itself sends, so the file follows the table:
@@ -16220,8 +16483,41 @@ export default {
 			const query = this.isSelfFetchMode && typeof this.list.buildParams === 'function'
 				? this.list.buildParams(1)
 				: ((this.$route && this.$route.query) || {})
-			const url = buildExportUrl(this.register, this.exportSchemaSlug, query, format)
-			window.location.assign(url)
+			return this.downloadExport(query, format)
+		},
+
+		/**
+		 * Fetch an export and save it, with the header Download button busy
+		 * meanwhile and a toast when it fails (dossiq#5314). A plain navigation
+		 * showed nothing while the server built the file. The file keeps the
+		 * name the server gives it.
+		 *
+		 * @param {object} query The list's query (paging is dropped).
+		 * @param {string} format The export format.
+		 * @return {Promise<void>}
+		 */
+		async downloadExport(query, format) {
+			if (this.exportBusy) {
+				return
+			}
+			this.exportBusy = true
+			try {
+				const url = buildExportUrl(this.register, this.exportSchemaSlug, query, format)
+				const response = await fetch(url, { method: 'GET', headers: buildHeaders() })
+				if (!response.ok) {
+					discardResponseBody(response)
+					throw new Error(`Export failed (${response.status})`)
+				}
+				const blob = await response.blob()
+				const ext = format === 'excel' ? 'xlsx' : (format || 'csv')
+				const fallback = `${this.register}_${this.exportSchemaSlug}.${ext}`
+				triggerBlobDownload(blob, parseDispositionFilename(response.headers.get('content-disposition'), fallback))
+			} catch {
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(t('nextcloud-vue', 'Export failed'))
+			} finally {
+				this.exportBusy = false
+			}
 		},
 
 		/**
@@ -16396,6 +16692,11 @@ export default {
 			const state = this.isSelfFetchMode
 				? this.currentViewState()
 				: extractViewStateFromRouteQuery((this.$route && this.$route.query) || {})
+			// The pressed quick-filter chip narrows the rows too, so the view
+			// keeps its filter (tokens as written); the person's own filters win
+			// on a shared key (#2205).
+			const filtersOnScreen = state.filters || {}
+			state.filters = { ...this.activeQuickFilterFilters, ...filtersOnScreen }
 			const payload = buildViewCreatePayload({
 				name,
 				description,
@@ -16421,6 +16722,13 @@ export default {
 					throw new Error(t('nextcloud-vue', 'The server did not return the saved view'))
 				}
 				this.savedViews = [...this.savedViews, view]
+				// The view just saved is the one on screen: mark it applied, so
+				// the switcher shows it and a later change reads as a change (#2196).
+				if (view.id || view.slug) {
+					this.appliedSavedViewId = String(view.id || view.slug)
+					this.appliedViewFiltersKey = this.viewFiltersKey(filtersOnScreen)
+					this.lensChosenByHand = true
+				}
 				this.showSaveViewDialog = false
 				this.viewChanged = false
 				this.sidebarActiveTab = 'filters-tab'
@@ -17022,7 +17330,9 @@ export default {
 						objectType: this.objectType || this.selfObjectType,
 						effectiveSchema: this.effectiveSchema,
 					})
-					if (created) {
+					if (created && created.cancelled === true) {
+						this.setFormResult({ cancelled: true })
+					} else if (created) {
 						this.setFormResult({ success: true })
 						/**
 						 * @event create Emitted after a create is confirmed (store, self-store, or createOverride).
@@ -17194,6 +17504,32 @@ export default {
 		 * @param {object} row The row.
 		 * @return {{register: string, schema: string, type: string}|null} The pair, or null.
 		 */
+		/**
+		 * The schema the quick edit renders from: the row's own when a
+		 * `collectionUrl` row belongs to another register/schema pair and the
+		 * store holds that schema (#1420), else the page's.
+		 *
+		 * @return {object|null} The schema.
+		 */
+		quickEditSchemaFor() {
+			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
+			const own = target && this.selfObjectStore && typeof this.selfObjectStore.getSchema === 'function'
+				? this.selfObjectStore.getSchema(target.type)
+				: null
+			return own || this.effectiveSchema
+		},
+
+		/**
+		 * The register the quick edit resolves references in: the row's own
+		 * for a foreign `collectionUrl` row (#1420), else the page's.
+		 *
+		 * @return {string} The register.
+		 */
+		quickEditRegisterFor() {
+			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
+			return target ? target.register : (this.register || '')
+		},
+
 		rowTypeTarget(row) {
 			return resolveRowTarget({
 				collectionUrl: this.isSelfFetchMode ? this.collectionUrl : '',

@@ -6,6 +6,7 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
+import { userLocale } from './userLocale.js'
 
 /**
  * The quarter a date falls in, as `YYYY-Qn`.
@@ -112,7 +113,7 @@ function monthText(date, withYear, locale) {
 	try {
 		return new Intl.DateTimeFormat(locale || undefined, options).format(date)
 	} catch {
-		return new Intl.DateTimeFormat(undefined, options).format(date)
+		return new Intl.DateTimeFormat(userLocale(), options).format(date)
 	}
 }
 

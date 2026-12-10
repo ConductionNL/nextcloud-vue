@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 1 direct reference, 135 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 1 direct reference, 137 files reached through imports.
 
 Through: `CnActionDialog`, `CnAnalyticsReportPicker`, `CnAssignDialog`, `CnAuditTrailCard`, `CnBookmarkPicker`, `CnBulkJobProgress`, `CnCalendarEventCreate`, `CnCalendarEventPicker`, `CnCellRenderer`, `CnChildRecordsField`, `CnCollectivePageCreate`, `CnCollectivePagePicker`, `CnContactPicker`, `CnCospendCreate`, `CnCospendPicker`, `CnDataTable`, `CnDeckCardCreate`, `CnDeckCardPicker`, `CnEmailPicker`, `CnFilesBrowser`, `CnFilesCard`, `CnFkResolveCell`, `CnFlowOperationPicker`, `CnFormDialog`, `CnFormPage`, `CnIndexPage`, `CnJourney`, `CnMapPoiPicker`, `CnMapWidget`, `CnNoteComposer`, `CnNotesCard`, `CnObjectSidebar`, `CnOpenProjectCreate`, `CnOpenProjectPicker`, `CnPartyPicker`, `CnPhotoAlbumPicker`, `CnPollPicker`, `CnResourceSelect`, `CnTagsCard`, `CnTalkRoomPicker`, `CnTasksCard`, `CnTemplateSelect`, `CnTimeTrackerCreate`, `CnTimeTrackerPicker`, `CnVersionHistory`, `CnXwikiPageCreate`, `CnXwikiPagePicker`.
 
@@ -10,13 +10,14 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name          | Type                                                 | Required | Default               | Description                                                   |
-| ------------- | ---------------------------------------------------- | -------- | --------------------- | ------------------------------------------------------------- |
-| `journey`     | `{id: string, title?: string, steps: Array<object>}` |          | `\{     steps: [] \}` | The journey to render (see `CnJourney`).                      |
-| `open`        | `boolean`                                            |          | `true`                | Whether the dialog is shown. Closing keeps the run.           |
-| `runId`       | `string`                                             |          | `''`                  | A recorded run to resume (for example one started in a page). |
-| `endpoint`    | `string`                                             |          | `''`                  | Run API base. Empty: OpenRegister's journey-run API.          |
-| `submitLabel` | `string`                                             |          | `''`                  | Label of the final Submit button. Empty: "Submit".            |
+| Name          | Type                                                 | Required | Default               | Description                                                                                                                                                                                          |
+| ------------- | ---------------------------------------------------- | -------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `journey`     | `{id: string, title?: string, steps: Array<object>}` |          | `\{     steps: [] \}` | The journey to render (see `CnJourney`).                                                                                                                                                             |
+| `open`        | `boolean`                                            |          | `true`                | Whether the dialog is shown. Closing keeps the run.                                                                                                                                                  |
+| `runId`       | `string`                                             |          | `''`                  | A recorded run to resume (for example one started in a page).                                                                                                                                        |
+| `endpoint`    | `string`                                             |          | `''`                  | Run API base of this journey for the created store. Empty: OpenRegister's `/apps/openregister/api/journeys/{id}/runs`.                                                                               |
+| `runHeaders`  | `object&#124;func`                                   |          | `null`                | Headers every run request of the created store carries, or a function answering them per request (a portal host's own session credential to its own `endpoint`). Empty: none beyond the store's own. |
+| `submitLabel` | `string`                                             |          | `''`                  | Label of the final Submit button. Empty: "Submit".                                                                                                                                                   |
 
 ### Events
 

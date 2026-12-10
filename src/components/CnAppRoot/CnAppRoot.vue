@@ -62,7 +62,7 @@
 	<NcContent
 		:appName="appDisplayName || (manifest && manifest.name) || appId"
 		:data-nldesign-theme-scope="appId"
-		:class="{ 'cn-app-root--with-environment': environmentName, 'cn-look-board': resolvedLook === 'board', 'cn-app-root--page-ground': pageGround }"
+		:class="{ 'cn-app-root--with-environment': environmentName, 'cn-look-board': resolvedLook === 'board', 'cn-app-root--page-ground': pageGround, 'cn-app-root--opaque-shell': isOpaqueShell(), 'cn-app-root--nav-blur': isNavBlurShell() }"
 		data-testid="cn-app-root">
 		<!-- Names a development, test or acceptance environment on every screen; cannot be dismissed. Production shows nothing. -->
 		<CnEnvironmentBanner
@@ -226,7 +226,8 @@
 				:isOwner="isOwner"
 				:isAdmin="isAdmin"
 				:appId="appId">
-				<CnAppNav :manifest="menuManifest"
+				<CnAppNav class="cn-app-root__nav"
+					:manifest="menuManifest"
 					:permissions="permissions"
 					:isOwner="isOwner"
 					:isAdmin="isAdmin"
@@ -670,7 +671,9 @@
 									glyph on a link that works fine.
 								-->
 								<NcButton variant="tertiary"
-									:href="entry.href"
+									:href="integrationHref(entry.href)"
+									target="_blank"
+									rel="noopener noreferrer"
 									:aria-label="manifestTranslate(entry.label)">
 									<template #icon>
 										<OpenInNew :size="20" />
@@ -757,8 +760,10 @@ import {
 } from '../../composables/useWalkthrough.js'
 import { RegistryKindError } from '../../errors/RegistryKindError.js'
 import { useObjectStore } from '../../store/index.js'
+import { resolveManifestHref } from '../../utils/actionLink.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { appShownName } from '../../utils/appShownName.js'
+import { batchedListCount } from '../../utils/batchedListCount.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveModalEntry } from '../../utils/builtInModals.js'
@@ -1269,6 +1274,7 @@ export default {
 		 * `({ appId, pageId, widgetId, kind }) => string`, `kind` being
 		 * `component` or `evaluator`. The host serves the document; without a
 		 * resolver a code page or code widget shows a placeholder.
+		 *
 		 * @type {Function|null}
 		 */
 		codeFrameUrl: {
@@ -3450,7 +3456,7 @@ export default {
 		/**
 		 * Switch the board-look rules on before the first render in the board look.
 		 *
-		 * @spec openspec/changes/board-look-sheet-on-demand/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
+		 * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
 		 */
 		resolvedLook: {
 			immediate: true,
@@ -3657,6 +3663,55 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * An integration link's URL: an instance path through generateUrl(), so
+		 * it works without pretty URLs; anything unresolvable as written (dossiq#5364).
+		 *
+		 * @param {string} href The manifest href.
+		 * @return {string}
+		 */
+		integrationHref(href) {
+			return resolveManifestHref(href) || href
+		},
+
+		/**
+		 * Whether the shell's panels cover the whole content area, so the
+		 * backdrop blur NcContent puts behind them cannot show: the board look
+		 * (it paints CnAppNav opaque), the shell phase, and the library's own
+		 * navigation or none. Chromium blurs a covered backdrop anyway, which
+		 * costs a software compositor 110-195 ms per frame. A method, not a
+		 * computed: `$slots` is not reactive.
+		 *
+		 * @spec openspec/specs/app-root/spec.md#requirement-a-board-look-shell-draws-no-backdrop-blur-it-cannot-show
+		 * @return {boolean} True when the root may drop the blur.
+		 */
+		isOpaqueShell() {
+			return this.resolvedLook === 'board'
+				&& !this.capabilitiesLoading
+				&& this.missingApps.length === 0
+				&& this.phase === 'shell'
+				&& (this.hideMenu || !this.$slots.menu)
+		},
+
+		/**
+		 * Whether a default-look shell blurs its navigation only: NcContent
+		 * blurs the whole content area, but only the see-through CnAppNav
+		 * shows it (NcAppContent and the sidebars are opaque). Same picture,
+		 * about a third of the software compositor's per-frame cost. A
+		 * `#menu` override keeps NcContent's blur.
+		 *
+		 * @spec openspec/changes/default-look-nav-blur/specs/app-root/spec.md
+		 * @return {boolean} True when the blur moves to the navigation.
+		 */
+		isNavBlurShell() {
+			return this.resolvedLook !== 'board'
+				&& !this.capabilitiesLoading
+				&& this.missingApps.length === 0
+				&& this.phase === 'shell'
+				&& !this.hideMenu
+				&& !this.$slots.menu
+		},
+
 		/**
 		 * Feature toggles: the manifest's declarations and the server's merged
 		 * map, from initial state `features` or else the manifest's
@@ -4653,7 +4708,9 @@ export default {
 		 * filter's tokens (`@me`, `@today`, ...) resolved at fetch time, the
 		 * total written to `cnMenuItemCounts[item.id]`: the answer of a counts
 		 * batch the page already has out for the same list and filter
-		 * (countsInFlight), else one `?_limit=1` read through axios, not the object store,
+		 * (countsInFlight), else the shared counts batch (batchedListCount: the
+		 * entries asked in the same task go out as one `POST objects/counts`),
+		 * else one `?_limit=1` read through axios, not the object store,
 		 * so the index page's whole-schema total in the store is left alone.
 		 * Failures leave the badge unrendered. Given a changed register and
 		 * schema, only the entries counting that list are read again.
@@ -4752,6 +4809,10 @@ export default {
 				await afterCurrentTask()
 				const onItsWay = countInFlight(countKey(register, schema, countFilterParams(resolved)))
 				let total = onItsWay === undefined ? undefined : await onItsWay
+				// The page's other badges asked in this task share one counts batch.
+				if (total === undefined) {
+					total = await batchedListCount(register, schema, resolved)
+				}
 				if (total === undefined) {
 					const url = generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`)
 					const { data } = await axios.get(url, { params: { _limit: 1, ...resolved } })
@@ -4877,6 +4938,26 @@ export default {
    NcAppContent's id outranks its scoped rule. */
 .cn-app-root--page-ground #app-content-vue {
 	background-color: var(--nldesign-component-content-surface-background-color, var(--color-background-hover));
+}
+
+/* A board-look shell's panels are opaque, so NcContent's backdrop blur
+   behind them cannot show; drop it (a covered blur still costs every frame).
+   The id outranks NcContent's scoped rule. */
+#content-vue.cn-app-root--opaque-shell {
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+
+/* A default-look shell keeps NcContent's tint but blurs only the see-through
+   navigation; the rest of the content area is covered by opaque panels. */
+#content-vue.cn-app-root--nav-blur {
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+
+#content-vue.cn-app-root--nav-blur .cn-app-root__nav {
+	-webkit-backdrop-filter: var(--filter-background-blur, none);
+	backdrop-filter: var(--filter-background-blur, none);
 }
 
 /* The environment banner runs along the top of the shell and cannot scroll away; the shell makes room for it. */

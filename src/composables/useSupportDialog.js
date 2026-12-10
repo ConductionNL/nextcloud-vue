@@ -29,6 +29,7 @@
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { ref } from 'vue'
+import { carriedUserPreference } from './useUserPreferences.js'
 
 const STORAGE_KEY_PREFIX = 'cn-support-dialog-shown:'
 const DEFAULT_PREFERENCE_KEY = 'support-dialog-seen'
@@ -134,7 +135,7 @@ export function useSupportDialog(appSlug, options = {}) {
 	cache.set(cacheKey, handle)
 
 	if (persistence === 'server') {
-		resolveServerVisibility(http, endpoint, storage, storageKey, visible, markSeen)
+		resolveServerVisibility(http, endpoint, storage, storageKey, visible, markSeen, carriedUserPreference(appSlug, prefKey))
 	} else if (visible.value) {
 		// Local mode decided synchronously to show: record "seen" now so a
 		// reload / route change never re-opens (and never re-traps clicks).
@@ -172,9 +173,10 @@ export function useSupportDialog(appSlug, options = {}) {
  * @param {string}  key      localStorage key.
  * @param {import('vue').Ref<boolean>} visible Visibility ref to update.
  * @param {() => void} markSeen Persist the "seen" flag (local + server).
+ * @param {{value: (string|null)}|null} [carried] The answer the page carries (`user_preferences`), or null to ask the endpoint.
  * @return {Promise<void>}
  */
-async function resolveServerVisibility(http, endpoint, storage, key, visible, markSeen) {
+async function resolveServerVisibility(http, endpoint, storage, key, visible, markSeen, carried = null) {
 	// A previously-recorded local flag is authoritative and zero-cost:
 	// if we've already shown the note in this browser, never re-open.
 	if (storage && hasRealFlag(storage, key)) {
@@ -183,7 +185,8 @@ async function resolveServerVisibility(http, endpoint, storage, key, visible, ma
 	}
 
 	try {
-		const { data } = await http.get(endpoint)
+		// The page may carry the answer (`user_preferences`): then no request.
+		const data = carried ?? (await http.get(endpoint)).data
 		// Only a proper JSON object with a `value` field counts as a real
 		// preferences response. An HTML string (SPA fallback) or any other
 		// non-object shape means the endpoint is not served → stay hidden.

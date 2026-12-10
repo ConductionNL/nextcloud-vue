@@ -35,14 +35,14 @@
 
 		<NcTextField
 			:modelValue="rowRoute"
-			:label="t('nextcloud-vue', 'Open route on row click (optional, receives the task id)')"
-			placeholder="TaskDetail"
+			:label="t('nextcloud-vue', 'Page a task opens (optional)')"
+			:helperText="t('nextcloud-vue', 'That page gets the task it was opened for.')"
 			@update:value="updateField('rowRoute', $event)" />
 
 		<CnTranslatableTextField
 			:modelValue="emptyText"
 			:label="t('nextcloud-vue', 'Text when the inbox is empty')"
-			placeholder="No open tasks"
+			:placeholder="t('nextcloud-vue', 'No open tasks')"
 			@update:modelValue="updateField('emptyText', $event)" />
 	</div>
 </template>

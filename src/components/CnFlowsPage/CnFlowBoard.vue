@@ -577,7 +577,7 @@
 
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActions, NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
 import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
 import Autorenew from 'vue-material-design-icons/Autorenew.vue'
@@ -1030,7 +1030,7 @@ export default {
 				return { tone: 'error', text: result.message || this.t('nextcloud-vue', 'The flow cannot run as it is. See the messages on the canvas.') }
 			}
 			if (warnings > 0) {
-				return { tone: 'warning', text: this.t('nextcloud-vue', 'The flow is valid, with {count} warnings.', { count: warnings }) }
+				return { tone: 'warning', text: this.n('nextcloud-vue', 'The flow is valid, with {count} warning.', 'The flow is valid, with {count} warnings.', warnings, { count: warnings }) }
 			}
 			return { tone: 'success', text: this.t('nextcloud-vue', 'The flow is valid.') }
 		},
@@ -1589,6 +1589,7 @@ export default {
 			await this.store.dryRun(this.store.dryRunResult.subject)
 		},
 
+		n,
 		t,
 
 		/**

@@ -24,6 +24,8 @@ import {
 	measurePage,
 	median,
 	pageLimit,
+	PAINT_RECORDER,
+	readPaintsInPage,
 	validateBudget,
 	withinLimits,
 } from '../../testing/performance.js'
@@ -322,6 +324,100 @@ describe('measureLoad paint times', () => {
 	})
 })
 
+describe('first useful content: the first frame after the main region\'s largest element is attached', () => {
+	let main
+	let outside
+	const ownGetEntriesByName = performance.getEntriesByName
+	beforeAll(() => {
+		performance.getEntriesByName = () => []
+	})
+	afterAll(() => {
+		performance.getEntriesByName = ownGetEntriesByName
+	})
+	beforeEach(() => {
+		document.body.innerHTML = '<div id="outside"><p>Header</p></div><main id="main"><section><h2>Schemas</h2></section></main>'
+		main = document.getElementById('main')
+		main.getBoundingClientRect = () => ({ width: 800, height: 600 })
+		outside = document.querySelector('#outside p')
+	})
+	afterEach(() => {
+		delete window.__cnPerfPaint
+	})
+
+	it('times the frame after the change that attached the element, with its LCP beside it', () => {
+		const heading = main.querySelector('h2')
+		const attached = new WeakMap([[main.querySelector('section'), { frame: 181.6 }]])
+		window.__cnPerfPaint = { lcp: [{ t: 300, el: outside }, { t: 433.2, el: heading }], attached }
+		expect(readPaintsInPage('#main')).toMatchObject({ firstContentMs: 182, firstContentSource: 'main frame', mainLcpMs: 433, lcpMs: 433 })
+	})
+
+	it('takes the later frame when the element\'s text arrived after the element', () => {
+		const heading = main.querySelector('h2')
+		const attached = new WeakMap([[heading, { frame: 120 }], [heading.firstChild, { frame: 260 }]])
+		window.__cnPerfPaint = { lcp: [{ t: 400, el: heading }], attached }
+		expect(readPaintsInPage('#main').firstContentMs).toBe(260)
+	})
+
+	it('falls back to the LCP time when no attach was recorded for the element', () => {
+		const heading = main.querySelector('h2')
+		window.__cnPerfPaint = { lcp: [{ t: 410.4, el: heading }], attached: new WeakMap() }
+		expect(readPaintsInPage('#main')).toMatchObject({ firstContentMs: 410, firstContentSource: 'main lcp', mainLcpMs: 410 })
+	})
+
+	it('ignores a change whose frame has not run', () => {
+		const heading = main.querySelector('h2')
+		window.__cnPerfPaint = { lcp: [{ t: 410, el: heading }], attached: new WeakMap([[heading, { frame: null }]]) }
+		expect(readPaintsInPage('#main').firstContentSource).toBe('main lcp')
+	})
+
+	it('uses the page\'s largest element when the main region has no LCP candidate', () => {
+		const attached = new WeakMap([[outside, { frame: 90 }]])
+		window.__cnPerfPaint = { lcp: [{ t: 150, el: outside }], attached }
+		expect(readPaintsInPage('#main')).toMatchObject({ firstContentMs: 90, firstContentSource: 'page frame', lcpMs: 150 })
+	})
+
+	it('with a cutoff, counts only candidates attached by the time the page was usable', () => {
+		const section = main.querySelector('section')
+		const late = document.createElement('p')
+		late.textContent = 'A late, larger line'
+		main.appendChild(late)
+		const attached = new WeakMap([[section, { frame: 180 }], [late, { frame: 900 }]])
+		window.__cnPerfPaint = { lcp: [{ t: 433, el: section }, { t: 1010, el: late }], attached }
+		expect(readPaintsInPage('#main')).toMatchObject({ firstContentMs: 900, mainLcpMs: 1010 })
+		expect(readPaintsInPage(['#main', 600])).toMatchObject({ firstContentMs: 180, firstContentSource: 'main frame', mainLcpMs: 433, lcpMs: 433 })
+	})
+
+	it('with a cutoff, keeps the last candidate attached in time even when its LCP entry is presented after it', () => {
+		const section = main.querySelector('section')
+		const heading = main.querySelector('h2')
+		const attached = new WeakMap([[section, { frame: 180 }], [heading.firstChild, { frame: 540 }]])
+		window.__cnPerfPaint = { lcp: [{ t: 433, el: section }, { t: 760, el: heading }], attached }
+		expect(readPaintsInPage(['#main', 600])).toMatchObject({ firstContentMs: 540, mainLcpMs: 760 })
+	})
+
+	it('reports nothing without the recorder or an LCP', () => {
+		expect(readPaintsInPage('#main')).toMatchObject({ firstContentMs: null, lcpMs: null })
+		window.__cnPerfPaint = { lcp: [], attached: new WeakMap() }
+		expect(readPaintsInPage('#main').firstContentMs).toBeNull()
+	})
+
+	it('records the frame after a node is put into the document', async () => {
+		const { page, clock } = scriptedPage({ 0: { ready: true } })
+		const scripts = []
+		page.addInitScript = async (script) => {
+			scripts.push(script)
+		}
+		page.evaluate = async () => ({ ready: true, busy: false })
+		await measureLoad(page, '/x', { clock, quietMs: 100 })
+		// eslint-disable-next-line no-eval
+		window.eval(scripts[0])
+		const node = document.createElement('div')
+		document.body.appendChild(node)
+		await new Promise((resolve) => setTimeout(resolve, 60))
+		expect(Number.isFinite(window.__cnPerfPaint.attached.get(node).frame)).toBe(true)
+	})
+})
+
 describe('findBudgetFile and loadBudget', () => {
 	it('finds tests/performance/budget.json from a subdirectory of the app', () => {
 		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'perf-'))
@@ -465,6 +561,31 @@ describe('definePerformanceSpec', () => {
 		definePerformanceSpec(test, { file, env: {} })
 		expect(calls).toEqual([{ fixtures: { trace: 'off' }, inDescribe: false }, 'describe'])
 	})
+
+	it('marks the app\'s optional setup wizard as closed before the first load', async () => {
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'perf-'))
+		const file = path.join(root, 'budget.json')
+		fs.writeFileSync(file, JSON.stringify(VALID))
+		const bodies = []
+		const test = (title, body) => bodies.push(body)
+		test.describe = (title, body) => body()
+		test.setTimeout = () => {}
+		definePerformanceSpec(test, { file, env: { PERF_FLOOR_MS: '500' } })
+		const seeds = []
+		const page = {
+			addInitScript: async (fn, arg) => {
+				if (arg && arg.prefix) {
+					seeds.push(arg.prefix + arg.ids.join(','))
+				}
+			},
+			evaluate: async () => 0,
+			on: () => {},
+			off: () => {},
+			goto: async () => { throw new Error('no browser here') },
+		}
+		await expect(bodies[0]({ page }, { annotations: [], attach: async () => {} })).rejects.toThrow()
+		expect(seeds).toContain('cn-setup-wizard-dismissed:' + VALID.app)
+	})
 })
 
 describe('a restyled core page judged without its app (Ruben, 28 Nov 2026)', () => {
@@ -550,5 +671,59 @@ describe('a restyled core page judged without its app (Ruben, 28 Nov 2026)', () 
 		}
 		await measureFloor(page, { env: {}, runs: 1, floorPath: '/index.php/apps/files-y/', withoutApp: 'thematiq' }).catch(() => {})
 		expect(calls).toEqual(['off', 'on'])
+	})
+})
+
+describe('PAINT_RECORDER', () => {
+	let frames
+	let now
+	const ownRaf = window.requestAnimationFrame
+	const ownNow = performance.now
+	// Every recorder installed by earlier evals still observes the document; run what they queued.
+	const runFrames = (time) => frames.splice(0).forEach((cb) => cb(time))
+
+	beforeEach(async () => {
+		frames = []
+		now = 0
+		window.requestAnimationFrame = (cb) => frames.push(cb)
+		performance.now = () => now
+		delete window.__cnPerfPaint
+		document.body.innerHTML = '<main id="main"></main>'
+		// eslint-disable-next-line no-eval
+		window.eval(PAINT_RECORDER)
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		frames = []
+	})
+	afterEach(() => {
+		window.requestAnimationFrame = ownRaf
+		performance.now = ownNow
+		delete window.__cnPerfPaint
+	})
+
+	it('times the frame after an attach when its callback runs, not by the frame timestamp a long task left behind', async () => {
+		const section = document.createElement('section')
+		now = 470
+		document.getElementById('main').appendChild(section)
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(frames.length).toBeGreaterThan(0)
+		// The frame was begun at 291 ms, before a long task; its callback runs at 555 ms, after the attach at 470.
+		now = 555
+		runFrames(291)
+		expect(window.__cnPerfPaint.attached.get(section).frame).toBe(555)
+	})
+
+	it('records text changes to an attached node', async () => {
+		const p = document.createElement('p')
+		p.textContent = 'one'
+		document.getElementById('main').appendChild(p)
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		now = 100
+		runFrames(90)
+		p.firstChild.data = 'two'
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		now = 260
+		runFrames(240)
+		expect(window.__cnPerfPaint.attached.get(p).frame).toBe(100)
+		expect(window.__cnPerfPaint.attached.get(p.firstChild).frame).toBe(260)
 	})
 })

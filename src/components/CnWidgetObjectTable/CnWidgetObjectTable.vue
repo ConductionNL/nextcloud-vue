@@ -54,7 +54,7 @@
 					<slot :name="name" v-bind="slotData" />
 				</template>
 				<template v-if="rowScopedActions.length > 0" #row-actions="{ row }">
-					<CnRowActions :actions="mappedRowActions" :row="row" />
+					<CnRowActions :actions="mappedRowActions" :row="row" :rowLabel="rowActionsLabel(row)" />
 				</template>
 			</CnDataTable>
 
@@ -131,6 +131,7 @@ import { dispatchAction, interpolateActionTarget, resolveObjectOpType } from '..
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { headerFilterParams, nextHeaderFilters, withSortableColumns } from '../../utils/headerFilterState.js'
 import { localHeaderRows } from '../../utils/localHeaderRows.js'
+import { objectDisplayName } from '../../utils/objectName.js'
 import { pageFilter, pageSort } from '../../utils/pageControls.js'
 import { readPath } from '../../utils/readPath.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
@@ -1169,6 +1170,22 @@ export default {
 		/**
 		 * Close/cancel the confirm dialog and clear the pending action.
 		 */
+		/**
+		 * The row's name for its action menu ("Actions for <name>", #2186): the
+		 * first column's value, else the object's display name.
+		 *
+		 * @param {object} row The row.
+		 * @return {string} The name, '' when the row has none.
+		 */
+		rowActionsLabel(row) {
+			const first = (this.columns || []).find((col) => col && typeof col === 'object' && typeof col.key === 'string' && col.key !== '')
+			const value = first ? readPath(row || {}, first.key) : undefined
+			if (typeof value === 'string' || typeof value === 'number') {
+				return String(value)
+			}
+			return objectDisplayName(row || {})
+		},
+
 		closeConfirm() {
 			this.confirmAction = null
 			this.confirmRow = null

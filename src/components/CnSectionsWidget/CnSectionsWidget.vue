@@ -132,6 +132,13 @@ export default {
 		cnHeadingLevel: { from: HEADING_LEVEL, default: DEFAULT_HEADING_LEVEL },
 		/** The app's look; the outline level applies in the board look only, the Nextcloud look keeps h3. */
 		cnLook: { default: 'nextcloud' },
+		/**
+		 * The records the detail page's `visibilityContext` names, keyed by
+		 * name (a case's case type), provided by CnDetailPage. A section's
+		 * `visibleWhen` reads them as `@context.<name>`, as a tab's does.
+		 * Null on any other page.
+		 */
+		cnDetailVisibilityRows: { default: null },
 	},
 
 	props: {
@@ -444,8 +451,11 @@ export default {
 
 		/**
 		 * Whether the record hides a section: its widget's own `visibleWhen`
-		 * reads a field of the record and does not hold. Without a record, and
-		 * for a workspace condition or one that needs a request, nothing hides.
+		 * reads a field of the record, or of a record the detail page loads
+		 * beside it (`@context.<name>`, such as a case's case type), and does
+		 * not hold. Without a record, and for a workspace condition or one that
+		 * needs a request, nothing hides. While the page is still loading those
+		 * records, `@context` reads as empty.
 		 *
 		 * @param {object} widget The section's widget definition.
 		 * @return {boolean}
@@ -456,7 +466,10 @@ export default {
 			if (!this.objectData || !cond || typeof cond !== 'object' || isWorkspaceCondition(cond) || !isLocallyDecidableVisibleWhen(cond)) {
 				return false
 			}
-			return !detailWidgetVisible(widget, this.objectData)
+			const holder = this.cnDetailVisibilityRows
+			const rows = holder ? holder.value : null
+			const data = holder ? { ...this.objectData, '@context': rows || {} } : this.objectData
+			return !detailWidgetVisible(widget, data)
 		},
 
 		/**
@@ -521,7 +534,14 @@ export default {
 			if (el.textContent && el.textContent.trim().length > 0) {
 				return true
 			}
-			return el.querySelector('img, svg, canvas, table, input, button, select, textarea') !== null
+			if (el.querySelector('img, svg, canvas, table, input, button, select, textarea') !== null) {
+				return true
+			}
+			// A chart draws inside a shadow root (CnChartWidget's chartShadow.js),
+			// which neither textContent nor querySelector reaches: without this
+			// every ApexCharts section read as empty and stayed hidden (dossiq
+			// DqLeadTime Naleving drew one of its four charts).
+			return Array.from(el.querySelectorAll('*')).some((node) => node.shadowRoot && node.shadowRoot.childElementCount > 0)
 		},
 
 		/**

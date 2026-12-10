@@ -85,6 +85,8 @@ Attributes it does not declare (`open`, `data-testid`, listeners such as `update
 | `subtitle` | `string` | `''` | Sentence under the title. |
 | `headless` | `boolean` | `false` | Leave out the shell header, for a body that draws its own title and close button (CnUserSettingsDialog). `name` stays the accessible name. |
 
+A destructive act that stays a secondary button (the board LpDiscardChanges draws Discard beside a filled Keep editing) takes the class `cn-dialog__danger-outline` on its `NcButton` in the `actions` slot: a white button outlined and lettered in the danger colour (`--cn-dialog-danger`).
+
 ## Events
 
 | Event | Payload | Description |

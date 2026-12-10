@@ -28,6 +28,27 @@
     "docsUrl": "openspec/specs/board-facts-columns-plain/spec.md"
   },
   {
+    "slug": "board-notice-slotted-icon",
+    "title": "Board notice slotted icon",
+    "summary": "How a side notice's slotted icon draws in the board look.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-notice-slotted-icon/spec.md"
+  },
+  {
+    "slug": "board-r30-facts-gap-person-tile",
+    "title": "Board r30 facts gap person tile",
+    "summary": "How facts cards and person tiles draw in the board look.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-r30-facts-gap-person-tile/spec.md"
+  },
+  {
+    "slug": "board-r31-chip-ink-notes-date",
+    "title": "Board R31 Chip Ink Notes Date",
+    "summary": "The grey person chip's ink and a note's moment in the board look, as the DqContacten and DqTaak boards draw them.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/board-r31-chip-ink-notes-date/spec.md"
+  },
+  {
     "slug": "board-ruled-list-card-start",
     "title": "Board ruled list card start",
     "summary": "A board ruled list in a page card starts 12px under the title.",
@@ -49,11 +70,25 @@
     "docsUrl": "openspec/specs/board-side-person-rows/spec.md"
   },
   {
+    "slug": "body-tabs-in-the-address",
+    "title": "Body tabs in the address",
+    "summary": "A body tab strip that keeps the open tab in the page address.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/body-tabs-in-the-address/spec.md"
+  },
+  {
     "slug": "checklist-run-resumes-at-last-answer",
     "title": "Checklist run resumes at last answer",
     "summary": "A run can open where the inspector last answered.",
     "status": "stable",
     "docsUrl": "openspec/specs/checklist-run-resumes-at-last-answer/spec.md"
+  },
+  {
+    "slug": "checklist-widget",
+    "title": "Checklist widget",
+    "summary": "How the checklist widget draws in the board look.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/checklist-widget/spec.md"
   },
   {
     "slug": "component-library",
@@ -126,6 +161,13 @@
     "docsUrl": "openspec/specs/due-text/spec.md"
   },
   {
+    "slug": "events-card",
+    "title": "Events Card",
+    "summary": "How the events card draws an appointment row in the board look, as the DqTaak board draws it.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/events-card/spec.md"
+  },
+  {
     "slug": "facts-widget",
     "title": "Facts widget",
     "summary": "CnFactsWidget draws a card of labelled facts read from an object, one entry per row, in the board look.",
@@ -133,11 +175,32 @@
     "docsUrl": "openspec/specs/facts-widget/spec.md"
   },
   {
+    "slug": "files-compact-row-edges",
+    "title": "Files Compact Row Edges",
+    "summary": "Where the compact files list draws its row glyph, as the LpDepartment board draws it.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/files-compact-row-edges/spec.md"
+  },
+  {
+    "slug": "flow-canvas-run-animation",
+    "title": "Flow Canvas Run Animation",
+    "summary": "How the flow canvas follows a run it started, and replays a stored one, from the run's real steps.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/flow-canvas-run-animation/spec.md"
+  },
+  {
     "slug": "getting-started-guide",
     "title": "Getting Started Guide",
     "summary": "Provides a quick-start guide for building a new Nextcloud app using @conduction/nextcloud-vue.",
     "status": "stable",
     "docsUrl": "openspec/specs/getting-started-guide/spec.md"
+  },
+  {
+    "slug": "header-figure-note-variant",
+    "title": "Header Figure Note Variant",
+    "summary": "How a header figure's lines keep the colour variant they ask for.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/header-figure-note-variant/spec.md"
   },
   {
     "slug": "index-page",
@@ -152,6 +215,13 @@
     "summary": "A named source can sort on the server.",
     "status": "stable",
     "docsUrl": "openspec/specs/index-sources/spec.md"
+  },
+  {
+    "slug": "index-table-fit",
+    "title": "Index Table Fit",
+    "summary": "The index table inside its card at 1440px, as the PqTickets board draws it.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/index-table-fit/spec.md"
   },
   {
     "slug": "integration-cards",
@@ -203,6 +273,13 @@
     "docsUrl": "openspec/specs/pages-editor-data-sources/spec.md"
   },
   {
+    "slug": "performance-budget",
+    "title": "Performance Budget",
+    "summary": "How the library's perf spec (testing/performance.js) times a page's first useful content against the 300 ms target.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/performance-budget/spec.md"
+  },
+  {
     "slug": "record-widgets",
     "title": "Record widgets",
     "summary": "A facts link can open a sidebar tab.",
@@ -236,6 +313,13 @@
     "summary": "Specifies the Pinia object store (useObjectStore), factory function (createObjectStore), sub-resource plugin factory (createSubResourcePlugin), built-in plugins, and all supporting utilities for OpenRegister CRUD operations.",
     "status": "stable",
     "docsUrl": "openspec/specs/store/spec.md"
+  },
+  {
+    "slug": "task-cards",
+    "title": "Task Cards",
+    "summary": "How the task page's cards (notes, appointments) draw their rows in the board look, as the DqTaak board draws them.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/task-cards/spec.md"
   },
   {
     "slug": "tile-widget",

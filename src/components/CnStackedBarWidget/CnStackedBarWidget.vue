@@ -129,7 +129,8 @@ export function rampColor(index, count) {
  *
  * Segments come from one grouped count request against an OpenRegister
  * source (`source.groupBy`), or from static `segments`. `order` fixes the
- * order of the segments, and `labels` gives a group key a readable name.
+ * order of the segments, and `labels` gives a group key a readable name;
+ * groups that read the same name are one segment.
  * Colours come from one ramp built on the theme's primary colour; the steps
  * differ in lightness, never in hue alone. Resolved by its registry type key
  * `stacked-bar`.
@@ -396,12 +397,28 @@ export default {
 					ordered.push(group)
 				}
 			}
+			// Groups whose keys read the same label (two codes for one channel,
+			// `telefoon` and `phone`) are one segment: their counts add up, the
+			// first group's key and colour stay.
+			const merged = []
+			const byLabel = new Map()
+			for (const group of ordered) {
+				const label = this.effectiveTranslate(typeof labels[group.key] === 'string' ? labels[group.key] : group.label)
+				const same = label !== '' ? byLabel.get(label) : undefined
+				if (same) {
+					same.count += group.count
+					continue
+				}
+				const segment = { key: group.key, label, count: group.count }
+				merged.push(segment)
+				if (label !== '') {
+					byLabel.set(label, segment)
+				}
+			}
 			const colors = (this.content.colors && typeof this.content.colors === 'object') ? this.content.colors : {}
-			const segments = ordered.map((group, index) => ({
-				key: group.key,
-				label: this.effectiveTranslate(typeof labels[group.key] === 'string' ? labels[group.key] : group.label),
-				count: group.count,
-				color: this.colorOf(colors[group.key]) || rampColor(index, ordered.length),
+			const segments = merged.map((segment, index) => ({
+				...segment,
+				color: this.colorOf(colors[segment.key]) || rampColor(index, merged.length),
 			}))
 			const remainder = this.content.remainder
 			if (remainder && typeof remainder === 'object' && this.remaining > 0) {
