@@ -2841,6 +2841,8 @@
     "Link an existing card": "Bestaande kaart koppelen",
     "New card": "Nieuwe kaart",
     "Could not link card.": "De kaart kon niet worden gekoppeld.",
+    "Unlink card": "Kaart ontkoppelen",
+    "Could not unlink card.": "De kaart kon niet worden ontkoppeld.",
     "Could not create card.": "De kaart kon niet worden gemaakt.",
     "This card is already linked.": "Deze kaart is al gekoppeld.",
     "From {date}": "Vanaf {date}",
