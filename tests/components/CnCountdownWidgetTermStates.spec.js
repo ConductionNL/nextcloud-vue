@@ -124,6 +124,18 @@ describe('CnCountdownWidget term states', () => {
 		expect(buttons(done).map((b) => b.label)).toEqual(['Termijn opschorten'])
 	})
 
+	it('leaves out an action whose visibleWhen does not hold on the record', () => {
+		const content = { ...TERM, actions: [{ ...TERM.actions[0], visibleWhen: { field: 'extensionAllowed', value: true } }, TERM.actions[1]] }
+		const allowed = mountTile({ id: 'c1', deadline: daysFromToday(27), extensionAllowed: true }, content)
+		expect(buttons(allowed).map((b) => b.label)).toEqual(['Verdagen', 'Termijn opschorten'])
+		const dispatch = jest.fn()
+		const refused = mountTile({ id: 'c1', deadline: daysFromToday(27), extensionAllowed: false }, content, { cnDispatchAction: dispatch })
+		expect(buttons(refused).map((b) => b.label)).toEqual(['Termijn opschorten'])
+		refused.vm.runAction(content.actions[0])
+		expect(dispatch).not.toHaveBeenCalled()
+		allowed.vm.runAction(content.actions[1])
+	})
+
 	it('does not run a greyed-out action', () => {
 		const dispatch = jest.fn()
 		const w = mountTile({ id: 'c1', deadline: daysFromToday(-1) }, TERM, { cnDispatchAction: dispatch })
