@@ -57,8 +57,8 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 - **spec_ref**: `.../widget-picker/spec.md` REQ-SWG-006, REQ-SWG-008
 - **files**: `src/dialogs/CnWidgetPicker.vue`, `tests/dialogs/CnWidgetPicker.drag.spec.js`
 - [x] Tray without backdrop, `drag-start` and `drag-end`, Escape; the Add at… menu; a click selects, Add widget and a double click place at the first free spot (REQ-SWG-004)
-- [ ] Jest ported from launchpad's `WidgetPickerModal.dragAndAddAt.spec.js`; an element-from-point test that the grid takes the pointer during a drag
-  - Partly done: `tests/dialogs/CnWidgetPicker.spec.js` covers the tray, no backdrop, Escape, a drop ending the drag and Add at…. The `elementFromPoint` check needs a real layout engine, so it goes into the Playwright test of the first adopting app.
+- [x] Jest ported from launchpad's `WidgetPickerModal.dragAndAddAt.spec.js`; an element-from-point test that the grid takes the pointer during a drag
+  - `tests/dialogs/CnWidgetPicker.spec.js` covers the tray, no backdrop, Escape, a drop ending the drag and Add at…; `tests/dialogs/CnWidgetPicker.drag.spec.js` (10 Dec 2026, widget-kit-4) ports launchpad's drag and Add at… spec onto the kit's events: draggable cards and the dataTransfer, the dragend, the named menu, Bottom after the last widget, Top making room, Choose without placing, Escape back to the card, the tray's dragged card, Add at… and Close. The `elementFromPoint` check needs a real layout engine: it is covered by launchpad's Playwright `drag-widget-onto-grid` (4/4 on the kit picker, launchpad#3943).
 
 ## 5. The public buildiq square
 
