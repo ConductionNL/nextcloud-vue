@@ -2645,12 +2645,15 @@ export default {
 		 * Accepts plain strings or objects with id/label properties.
 		 *
 		 * @param {string|object} val - Raw option value to normalize.
+		 * @param {object|null} labels - The field's enum labels (raw value -> English label), translated here.
 		 */
-		_normalizeOption(val) {
+		_normalizeOption(val, labels = null) {
 			if (val && typeof val === 'object' && val.id !== undefined) {
 				return { id: val.id, label: val.label || val.id }
 			}
-			return { id: val, label: String(val) }
+			// The picker reads the same label as the value beside it, not the stored code.
+			const label = labels && typeof labels[val] === 'string' && labels[val] !== '' ? this.cnTranslate(labels[val]) : String(val)
+			return { id: val, label }
 		},
 
 		/**
@@ -2698,7 +2701,7 @@ export default {
 				return sourced.map((option) => ({ id: option.id, label: option.label }))
 			}
 			if (field.enum) {
-				return field.enum.map((val) => this._normalizeOption(val))
+				return field.enum.map((val) => this._normalizeOption(val, field.enumLabels))
 			}
 			return []
 		},
@@ -2921,11 +2924,11 @@ export default {
 		getMultiselectOptions(field) {
 			// Check override enum first, then schema items.enum
 			if (field.enum) {
-				return field.enum.map((val) => this._normalizeOption(val))
+				return field.enum.map((val) => this._normalizeOption(val, field.enumLabels))
 			}
 			const itemsEnum = field.items && field.items.enum
 			if (itemsEnum) {
-				return itemsEnum.map((val) => this._normalizeOption(val))
+				return itemsEnum.map((val) => this._normalizeOption(val, field.enumLabels))
 			}
 			return []
 		},
