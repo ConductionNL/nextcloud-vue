@@ -45,7 +45,7 @@
 			</li>
 		</ul>
 		<p class="cn-widget-picker-tray__hint">
-			{{ t('nextcloud-vue', 'Drag a card onto the dashboard. The window comes back when you drop or press Esc.') }}
+			{{ t('nextcloud-vue', 'Drag a card into place. The window comes back when you drop or press Esc.') }}
 		</p>
 	</div>
 
