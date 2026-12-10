@@ -9,7 +9,12 @@
   Supports per-property overrides for order, grid span, visibility, editability, and widget type.
 -->
 <template>
+	<CnObjectDataWidget
+		v-if="preview"
+		v-bind="previewWidget"
+		data-testid="cn-object-data-widget-preview" />
 	<CnWidgetWrapper
+		v-else
 		:title="title"
 		:showTitle="showTitle"
 		:showActions="showActions"
@@ -627,6 +632,27 @@ export default {
 	},
 
 	props: {
+		/**
+		 * The widget's stored content. Only read in `preview`: `title`,
+		 * `columns`, `sampleSchema` and `sampleObject`.
+		 *
+		 * @type {{title?: string, columns?: number, sampleSchema?: object, sampleObject?: object}|null}
+		 */
+		content: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it shows
+		 * `content.sampleObject` through `content.sampleSchema`, read-only and
+		 * without actions, and reads nothing.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
 		/** Widget title shown in the widget header. */
 		title: {
 			type: String,
@@ -1015,6 +1041,29 @@ export default {
 
 	computed: {
 		/**
+		 * The props of the widget a preview (gallery miniature) draws in its
+		 * place: the sample object through the sample schema, read-only.
+		 *
+		 * @return {object}
+		 */
+		previewWidget() {
+			const content = this.content || {}
+			const props = {
+				schema: content.sampleSchema && typeof content.sampleSchema === 'object' ? content.sampleSchema : null,
+				objectData: content.sampleObject && typeof content.sampleObject === 'object' ? content.sampleObject : {},
+				editable: false,
+				showActions: false,
+			}
+			if (typeof content.title === 'string' && content.title !== '') {
+				props.title = content.title
+			}
+			if (Number(content.columns) > 0) {
+				props.columns = Number(content.columns)
+			}
+			return props
+		},
+
+		/**
 		 * The items this widget offers to a host surface's overflow menu.
 		 *
 		 * Exactly the two that live in `#action-items` on its own header, as
@@ -1388,6 +1437,10 @@ export default {
 	},
 
 	mounted() {
+		// A preview's own widget draws the sample; this one reads nothing.
+		if (this.preview) {
+			return
+		}
 		this.resolveRelations()
 		this.resolveUserNames()
 		this.publishPanelActions()
