@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **A metric source in the app manifest takes `zeroLabels` (schema 2.248.0).** A grouped `objectCount`/`objectSum`/`tableCount` metric may list label sets that OpenRegister's metrics engine emits as `0` when the count produced none of them, and `labelMap` is documented for object sources too (openregister#2308, #14437). **Consumer impact:** none; a manifest that uses `zeroLabels` now validates.
+
 ### Changed
 - **A read-only tree no longer loads vuedraggable (`CnTreeView`).** `CnTreeView` and its `CnTreeNode` imported vuedraggable (with sortablejs, ~97 KB minified) at module load, though they draw it only with `reorderable`; an app that registers `CnTreeView` as a widget (opencatalogi's `tree-view`) carried it in its eager chunk. It now loads on first use of a `reorderable` tree (`lazyDraggable.js`). Measured on opencatalogi development: eager `opencatalogi-shared-nc-vue.js` 2,796,079 -> 2,698,997 bytes; vuedraggable is its own 99 KB chunk. **Consumer impact:** a `reorderable` tree draws its rows once that chunk has loaded (one tick when cached); props, events and slots are unchanged.
 
