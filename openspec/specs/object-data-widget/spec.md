@@ -27,3 +27,16 @@ without it the board look SHALL keep fitting 200px columns.
 - **GIVEN** a data card with `columns: 2` and `fixedColumns: true`
 - **WHEN** it renders in the board look
 - **THEN** its grid SHALL be `repeat(2, minmax(0, 1fr))`
+
+### Requirement: The inline picker offers an enum's labels
+
+The data widget's inline select and multiselect SHALL list an enum value by its label (`enumLabels` from the schema
+property or the field's override, translated), the same text the read view shows; the value written back SHALL stay the
+stored code. A value without a label SHALL read as its code.
+
+#### Scenario: Confidentiality picker on a case
+
+- **GIVEN** a case field `confidentiality` with enum `openbaar, geheim` and override `enumLabels: { openbaar: "Public", geheim: "Secret" }`
+- **WHEN** the user opens its inline editor
+- **THEN** the options SHALL read "Public" and "Secret"
+- **AND** choosing "Secret" SHALL write `geheim`
