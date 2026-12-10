@@ -24,7 +24,20 @@
 		     card). The card's title is the widget wrapper's, as on every other
 		     card (`showTitle: true` on the widget): a heading drawn here took
 		     the page's h2 size under a theme. -->
-		<template v-if="isGrid">
+		<!-- Gallery miniature: the sample title and number, no request. -->
+		<CnStatsBlock
+			v-if="preview"
+			:title="previewContent.title || ''"
+			:count="previewCount"
+			:countLabel="previewProps.countLabel || ''"
+			:variant="previewProps.variant || 'default'"
+			:showZeroCount="true"
+			:horizontal="horizontal"
+			:vertical="vertical"
+			:layout="layout"
+			:filled="filled"
+			data-testid="cn-stats-block-preview" />
+		<template v-else-if="isGrid">
 			<div
 				class="cn-stats-block-widget__grid"
 				:style="{ '--cn-stats-block-columns': gridColumns }"
@@ -131,6 +144,7 @@ import { aggFilterParam, countBatchFilter } from '../../utils/fetchAggregate.js'
 import { formatMetricValue, normalizeMetricFormat, unwrapAppConfig } from '../../utils/formatMetric.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
+import { sampleNumber } from '../../utils/sampleNumber.js'
 
 // The canonical KPI scale (`--cn-kpi-*`) lives in one stylesheet. Imported
 // here as well as from css/index.css so the tokens resolve even when the
@@ -233,6 +247,26 @@ export default {
 	},
 
 	props: {
+		/**
+		 * The widget's stored content. Only read in `preview`: `title`,
+		 * `props.countLabel`, `props.variant` and `sampleValue`.
+		 *
+		 * @type {{title?: string, props?: object, sampleValue?: number}|null}
+		 */
+		content: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it draws
+		 * `content.sampleValue` under `content.title` and sends no request.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
 		/**
 		 * Manifest dataSource block. See `useDataSource`. Exactly one of
 		 * `dataSource` / `entries` must be provided — a stats-block widget
@@ -428,7 +462,7 @@ export default {
 		// (fetchRest) against OpenRegister's /value aggregation, which is more
 		// robust than the GraphQL count shorthand. Raw `graphql` still flows here.
 		const dsForGraphql = () => {
-			const ds = props.dataSource
+			const ds = props.preview ? null : props.dataSource
 			if (ds && ds.register && ds.schema && !ds.graphql) {
 				return null
 			}
@@ -451,6 +485,21 @@ export default {
 	},
 
 	computed: {
+		/** The content a preview reads; empty outside one. */
+		previewContent() {
+			return (this.preview && this.content) || {}
+		},
+
+		/** The card's look keys in a preview's content. */
+		previewProps() {
+			return this.previewContent.props || {}
+		},
+
+		/** The sample number a preview draws. */
+		previewCount() {
+			return sampleNumber(this.previewContent.sampleValue) ?? 0
+		},
+
 		/**
 		 * Whether the widget runs in multi-entry mode (`entries[]` supplied).
 		 *
@@ -714,11 +763,15 @@ export default {
 
 	watch: {
 		restKey() {
-			this.fetchRest()
+			if (!this.preview) {
+				this.fetchRest()
+			}
 		},
 
 		entriesKey() {
-			this.fetchEntries()
+			if (!this.preview) {
+				this.fetchEntries()
+			}
 		},
 	},
 
@@ -728,6 +781,9 @@ export default {
 		// ambiguous card. Vue 2 prop validators cannot see sibling props, so
 		// the cross-prop rule lives here (and, for manifests, in
 		// validateManifestV2's post-schema check).
+		if (this.preview) {
+			return
+		}
 		const hasDataSource = !!this.dataSource
 		// A grid of stat tiles carries its sources in `stats`.
 		if (!this.isGrid && hasDataSource === this.hasEntries) {
@@ -737,6 +793,9 @@ export default {
 	},
 
 	mounted() {
+		if (this.preview) {
+			return
+		}
 		this.fetchRest()
 		this.fetchEntries()
 		// Page-level Refresh. This tile is now rendered inside CnWidgetWrapper
