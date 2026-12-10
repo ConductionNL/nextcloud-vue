@@ -1922,6 +1922,7 @@ export default {
 			sourcedOptions: {},
 			// Whether a field's `optionsFrom` failed or gave no options, by field key: it falls back to text.
 			sourcedFailed: {},
+			sourcedErrored: {},
 			// The resolved source each field's options were read from, by field key.
 			sourcedSignatures: {},
 			// Set while a save that passed its uniqueness check goes on.
@@ -3345,8 +3346,8 @@ export default {
 
 		/**
 		 * The line under a choice drawn as a text input: the source's
-		 * `missingText` when its `requiresApp` is missing, else that the list
-		 * could not be loaded.
+		 * `missingText` when its `requiresApp` is missing, its `emptyText` when
+		 * it answered with no options, else that the list could not be loaded.
 		 *
 		 * @param {object} field The field.
 		 * @return {string} The hint.
@@ -3356,6 +3357,10 @@ export default {
 			const from = field.optionsFrom
 			if (optionsFromAppMissing(from) && typeof from.missingText === 'string' && from.missingText !== '') {
 				return this.cnTranslate(from.missingText)
+			}
+			// A source that answered, with no options yet, did not fail to load.
+			if (from && this.sourcedErrored[field.key] === false && typeof from.emptyText === 'string' && from.emptyText !== '') {
+				return this.cnTranslate(from.emptyText)
 			}
 			return t('nextcloud-vue', 'The list of choices could not be loaded. Enter the value by hand.')
 		},
@@ -3377,11 +3382,14 @@ export default {
 			const signature = JSON.stringify(from)
 			let all = this.sourcedSignatures[field.key] === signature ? this.sourcedOptions[field.key] : null
 			if (!all) {
+				let errored = false
 				try {
 					all = await loadOptionsFrom(from, resolveObjectTokenContext(this.cnObjectContext, this.cnDetailObjectContext) || {})
 				} catch {
 					all = []
+					errored = true
 				}
+				this.sourcedErrored = { ...this.sourcedErrored, [field.key]: errored }
 				this.sourcedSignatures = { ...this.sourcedSignatures, [field.key]: signature }
 				this.sourcedOptions = { ...this.sourcedOptions, [field.key]: all }
 				this.sourcedFailed = { ...this.sourcedFailed, [field.key]: all.length === 0 }
