@@ -1239,6 +1239,7 @@
     "NC Flow is currently unavailable.": "NC Flow is momenteel niet beschikbaar.",
     "Flow operations are configured by administrators. You can view existing automations but cannot link new ones.": "Flow-bewerkingen worden door beheerders geconfigureerd. Je kunt bestaande automatiseringen bekijken, maar geen nieuwe koppelen.",
     "Entity: {entity}": "Entiteit: {entity}",
+    "Type: {type}": "Soort: {type}",
     "Operation: {op}": "Bewerking: {op}",
     "Search bookmarks": "Bladwijzers zoeken",
     "No bookmarks available": "Geen bladwijzers beschikbaar",
