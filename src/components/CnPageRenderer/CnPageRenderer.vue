@@ -320,6 +320,7 @@ import { resolveLazyComponent } from '../../utils/lazyComponent.js'
 import { openRowTarget } from '../../utils/linkNavigation.js'
 import { listContextFromRoute, listContextToQuery } from '../../utils/listNavigation.js'
 import { hasOfflineBlock, offlineForms, takeAlongFor } from '../../utils/offlineManifest.js'
+import { preloadWidgetRenderers } from '../../utils/preloadWidgetRenderers.js'
 import { applyQueryPreset, matchQueryPreset } from '../../utils/queryPresets.js'
 import { resolveRouteSentinels } from '../../utils/resolveRouteSentinels.js'
 import { parseSortKeys } from '../../utils/routeFilters.js'
@@ -1998,8 +1999,10 @@ export default {
 		 */
 		currentPage: {
 			immediate: true,
-			handler() {
+			handler(page) {
 				this.autoRegisterCustomTypes()
+				// The widgets' renderer chunks load now, not when the grid first renders.
+				preloadWidgetRenderers(page && page.config)
 			},
 		},
 
