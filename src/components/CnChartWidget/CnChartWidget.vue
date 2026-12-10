@@ -227,7 +227,7 @@ import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { safeCurrencyCode } from '../../utils/formatMetric.js'
 import { cellsFromRecord, pivotCells } from '../../utils/matrixCells.js'
-import { readRowsByIds } from '../../utils/readRowsByIds.js'
+import { readKeyVocabulary, readRowsByIds, vocabularyCovers } from '../../utils/readRowsByIds.js'
 import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { resolveNextcloudUser } from '../../utils/userAutocomplete.js'
 import { userLocale } from '../../utils/userLocale.js'
@@ -3066,6 +3066,11 @@ export default {
 						() => null,
 					)
 				}
+				// A reference keyed on a code field is a small vocabulary: read it
+				// beside the aggregation, not after it (resolveGroupByLabels).
+				const ref = gb.reference && gb.reference.schema ? gb.reference : null
+				const refKeyField = ref && typeof ref.keyField === 'string' && ref.keyField !== '' && ref.keyField !== 'id' ? ref.keyField : ''
+				const vocabularyRead = refKeyField ? readKeyVocabulary(ref.register || ds.register, ref.schema, refKeyField) : null
 				const res = await getAggregation(axios, url, { kind: 'grouped', register: ds.register, schema: ds.schema }, params)
 				const flagGroups = flagRead ? await flagRead : null
 				if (requestKey !== this.groupByKey) {
@@ -3094,7 +3099,7 @@ export default {
 				// When the grouped field is a reference (uuid), swap the raw ids for
 				// the referenced objects' display labels (e.g. client name).
 				if (gb.reference && gb.reference.schema) {
-					keys = await this.resolveGroupByLabels(ds.register, gb.reference, groups)
+					keys = await this.resolveGroupByLabels(ds.register, gb.reference, groups, vocabularyRead)
 					if (requestKey !== this.groupByKey) {
 						return
 					}
@@ -3692,9 +3697,11 @@ export default {
 		 * @param {string} defaultRegister Register to use when the reference omits one.
 		 * @param {{ register?: string, schema: string, labelField?: string, keyField?: string }} reference Reference descriptor from `groupBy.reference` (`keyField`: the field the group keys match, default the id).
 		 * @param {Array<{ key: string|number|null }>} groups Raw grouped rows from OpenRegister.
+		 * @param {Promise<Map<string, object>>|null} [vocabularyRead] A keyed reference's vocabulary, read beside the aggregation; used when it names every group.
 		 * @return {Promise<string[]>} One resolved label per group, in order.
+		 * @spec openspec/specs/chart-widget/spec.md#requirement-a-charts-keyed-reference-labels-are-read-beside-its-aggregation
 		 */
-		async resolveGroupByLabels(defaultRegister, reference, groups) {
+		async resolveGroupByLabels(defaultRegister, reference, groups, vocabularyRead = null) {
 			const register = reference.register || defaultRegister
 			const schema = reference.schema
 			const labelField = reference.labelField || 'name'
@@ -3707,7 +3714,10 @@ export default {
 				// A reference keyed on another field than the id (`keyField`) is matched on
 				// that field, and a key the answered read lacks names no object.
 				const keyField = typeof reference.keyField === 'string' && reference.keyField !== '' && reference.keyField !== 'id' ? reference.keyField : ''
-				const batch = await readRowsByIds(register, schema, groups.map((g) => g.key), keyField || undefined)
+				const vocabulary = keyField && vocabularyRead ? await vocabularyRead : null
+				const batch = vocabularyCovers(vocabulary, groups.map((g) => g.key))
+					? vocabulary
+					: await readRowsByIds(register, schema, groups.map((g) => g.key), keyField || undefined)
 				return await Promise.all(groups.map(async (g) => {
 					const key = g.key
 					if (key === null || key === undefined || key === '') {
