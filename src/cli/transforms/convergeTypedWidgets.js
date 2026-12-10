@@ -6,6 +6,17 @@
 'use strict'
 
 /**
+ * Dialect-B def keys that are `widgetEntry` fields in the v2 schema, so they
+ * stay on the entry instead of being folded into `props`.
+ *
+ * @type {Set<string>}
+ */
+const ENTRY_LEVEL_KEYS = new Set(['roles', 'visibleWhen', 'requiredApp', 'code', 'headerWrap', 'headerLink', 'showButtons', 'track', 'clear', 'sameHeight', 'sizeToContent', 'eager', 'tabGroup', 'dateChip', '_note', 'ncDashboard'])
+
+/** The v2 schema's `widgetEntry.id` pattern. */
+const ENTRY_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+/**
  * convergeTypedWidgets — dialect-B → canonical widget convergence.
  *
  * Dialect-B expresses a page's widgets as typed defs `{ id, type, ... }`
@@ -126,12 +137,14 @@ function convertDef(def, layoutById, nextRow, advanceRow) {
 	const gridHeight = grid.gridHeight ?? 2
 
 	const {
-		id: _id,
+		id,
 		type,
 		widgetKey,
 		slot,
 		title,
 		dataSource,
+		props: ownProps,
+		integrationId,
 		gridX: _gx,
 		gridY: _gy,
 		gridWidth: _gw,
@@ -140,15 +153,27 @@ function convertDef(def, layoutById, nextRow, advanceRow) {
 	} = def
 
 	const resolveEntries = Object.entries(rest).filter(([k]) => k.startsWith('@resolve:'))
-	const propEntries = Object.entries(rest).filter(([k]) => !k.startsWith('@resolve:'))
+	const entryLevel = Object.entries(rest).filter(([k]) => ENTRY_LEVEL_KEYS.has(k))
+	const propEntries = Object.entries(rest).filter(([k]) => !k.startsWith('@resolve:') && !ENTRY_LEVEL_KEYS.has(k))
 
-	const entry = {
-		widgetKey: widgetKey || type || _id,
+	const entry = {}
+	// Keep the identity when it is a valid entry id: user layouts and `delta`
+	// merges key widgets by it, so dropping it orphans both.
+	if (typeof id === 'string' && ENTRY_ID_PATTERN.test(id)) {
+		entry.id = id
+	}
+	Object.assign(entry, {
+		widgetKey: widgetKey || type || id,
 		slot: slot || 'body',
 		gridX,
 		gridY,
 		gridWidth,
 		gridHeight,
+	})
+	// Placement keys (visibleWhen, roles, _note, …) are widgetEntry fields;
+	// inside `props` they would be forwarded to the component and ignored.
+	for (const [k, v] of entryLevel) {
+		entry[k] = v
 	}
 
 	const props = {}
@@ -158,6 +183,18 @@ function convertDef(def, layoutById, nextRow, advanceRow) {
 	for (const [k, v] of propEntries) {
 		props[k] = v
 	}
+	// A dialect-B `integrationId` names the leaf; CnIntegrationWidget reads it as `only`.
+	if (integrationId !== undefined && (entry.widgetKey === 'integration')) {
+		props.only = integrationId
+	} else if (integrationId !== undefined) {
+		props.integrationId = integrationId
+	}
+	// The def's own `props` are already component props: merge, never nest.
+	if (ownProps && typeof ownProps === 'object' && !Array.isArray(ownProps)) {
+		Object.assign(props, ownProps)
+	} else if (ownProps !== undefined) {
+		props.props = ownProps
+	}
 	// showTitle from the layout entry is a per-widget presentation flag.
 	if (typeof layout.showTitle === 'boolean') {
 		props.showTitle = layout.showTitle
@@ -165,7 +202,6 @@ function convertDef(def, layoutById, nextRow, advanceRow) {
 	if (Object.keys(props).length > 0) {
 		entry.props = props
 	}
-
 	if (dataSource !== undefined) {
 		entry.dataSource = dataSource
 	}
