@@ -67,6 +67,18 @@ describe('CnFormDialog record templates', () => {
 		}
 	})
 
+	it('records the template a record started from, and forgets it when cleared', async () => {
+		const schema = { type: 'object', properties: { ...SCHEMA.properties, recordTemplate: { type: 'string', visible: false, 'x-openregister-record-template': true } } }
+		const w = mountForm({ schema })
+		await flushPromises()
+		w.vm.applyRecordTemplate(TEMPLATE)
+		expect(w.vm.buildSubmitPayload().recordTemplate).toBe('t1')
+		expect(w.vm.templateDropped).not.toContain('recordTemplate')
+		w.vm.applyRecordTemplate(null)
+		expect(w.vm.buildSubmitPayload().recordTemplate).toBeNull()
+		expect(w.vm.appliedTemplate).toBeNull()
+	})
+
 	it('offers nothing on an edit form or without a source', async () => {
 		mountForm({ item: { id: 'e1', title: 'x' } })
 		mountForm({ templateSource: null })

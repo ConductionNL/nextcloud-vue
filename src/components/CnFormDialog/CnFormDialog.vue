@@ -6670,14 +6670,24 @@ export default {
 		 * left out and named; a field the person already changed keeps what
 		 * they typed.
 		 *
-		 * @param {{name: string, values: object}|null} template The template.
+		 * A property marked `x-openregister-record-template` records the id of
+		 * the template the record started from; clearing the picker clears it.
+		 *
+		 * @param {{id: string, name: string, values: object}|null} template The template.
 		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-create-form-can-start-from-a-saved-template
 		 */
 		applyRecordTemplate(template) {
+			const properties = (this.schema && this.schema.properties) || {}
+			for (const [key, prop] of Object.entries(properties)) {
+				if (prop && prop['x-openregister-record-template'] === true) {
+					this.formData[key] = template && template.id !== undefined && template.id !== null ? String(template.id) : null
+				}
+			}
 			if (!template || !template.values) {
+				this.appliedTemplate = null
+				this.templateDropped = []
 				return
 			}
-			const properties = (this.schema && this.schema.properties) || {}
 			const fields = new Map(this.resolvedFields.map((field) => [field.key, field]))
 			const dropped = []
 			for (const [key, stored] of Object.entries(template.values)) {
