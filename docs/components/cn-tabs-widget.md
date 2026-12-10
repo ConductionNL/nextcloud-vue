@@ -209,6 +209,7 @@ cards in `overviewCards` so gets them in its own order:
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `content` | `Object` | `{}` | The widget config: `{ tabs, ariaLabel, variant? }`. `variant: "segmented"` draws the strip as a pill switch (CnTabs' segmented variant); the default is the line strip. `tabs[]` entries are `{ widgetId, label?, icon? }` or `{ widgetIds, label?, icon?, columns?, layout?, sections?, orderFrom? }`, or a bare widget-id string. |
+| `preview` | `Boolean` | `false` | Widget picker miniature: draws the strip of `content.tabs[]` (labels, static counts) and leaves the page alone: no request, no header strip, no tab address or hash. |
 | `availableWidgets` | `Array` | `[]` | Every widget definition on the surface, so `content.tabs[]` can reference siblings by id. |
 | `objectId` | `String \| Number` | `''` | The bound record's id. |
 | `objectData` | `Object` | `null` | The loaded record, or null while it is still being fetched. |

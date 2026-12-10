@@ -509,6 +509,11 @@ registerDashboardWidget('tabs', {
 		ariaLabel: '',
 	},
 	displayName: 'Tabs',
+	// The strip alone: the children are the page's own widgets, which a picker does not have.
+	sampleContent: {
+		tabs: [{ widgetId: 'sample-overview', label: 'Overview' }, { widgetId: 'sample-documents', label: 'Documents', count: 3 }, { widgetId: 'sample-notes', label: 'Notes' }],
+		ariaLabel: 'Sections',
+	},
 	translatable: ['tabs[].label', 'ariaLabel'],
 	icon: 'TabPlus',
 	// Renders OTHER widgets, so CnDetailWidgetHost hands it the surface's

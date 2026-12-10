@@ -22,7 +22,7 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 - [ ] `preview` prop on every library renderer; `sampleContent` on every library registration
 - [ ] Registry-wide test with the network stubbed, shown failing on a type without sample content
   - In progress on branch `app-lane/widget-kit-1/widget-gallery-previews` (stacked on #3246): `tests/components/miniatureRegistry.spec.js` mounts every gallery type that has sample content in preview with axios and fetch stubbed (20 today, no request), and fails on a type without sample content that is not in `miniatureRegistry.baseline.json`. The baseline (22 data-reading types) may only shrink.
-  - 10 Dec 2026 (widget-kit-4): baseline 11 after video (#3412), stats-block (#3413), stages (#3414) and the two legacy aliases `table` / `object-list` leaving the gallery set (surface `legacy`, never offered by a picker). Left: app-tile, app-tiles, audit-trail, chart, data, files, map, nc-widget, object-geo, related, tabs.
+  - 10 Dec 2026 (widget-kit-4): baseline 11 after video (#3412), stats-block (#3413), stages (#3414) and the two legacy aliases `table` / `object-list` leaving the gallery set (surface `legacy`, never offered by a picker). Then tabs (strip only, #3416): left app-tile, app-tiles, audit-trail, chart, data, files, map, nc-widget, object-geo, related.
 
 ## 2. Placement helpers and the drop outline
 
@@ -58,8 +58,8 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 - **spec_ref**: `.../widget-picker/spec.md` REQ-SWG-006, REQ-SWG-008
 - **files**: `src/dialogs/CnWidgetPicker.vue`, `tests/dialogs/CnWidgetPicker.drag.spec.js`
 - [x] Tray without backdrop, `drag-start` and `drag-end`, Escape; the Add at… menu; a click selects, Add widget and a double click place at the first free spot (REQ-SWG-004)
-- [x] Jest ported from launchpad's `WidgetPickerModal.dragAndAddAt.spec.js`; an element-from-point test that the grid takes the pointer during a drag
-  - `tests/dialogs/CnWidgetPicker.spec.js` covers the tray, no backdrop, Escape, a drop ending the drag and Add at…; `tests/dialogs/CnWidgetPicker.drag.spec.js` (10 Dec 2026, widget-kit-4) ports launchpad's drag and Add at… spec onto the kit's events: draggable cards and the dataTransfer, the dragend, the named menu, Bottom after the last widget, Top making room, Choose without placing, Escape back to the card, the tray's dragged card, Add at… and Close. The `elementFromPoint` check needs a real layout engine: it is covered by launchpad's Playwright `drag-widget-onto-grid` (4/4 on the kit picker, launchpad#3943).
+- [ ] Jest ported from launchpad's `WidgetPickerModal.dragAndAddAt.spec.js`; an element-from-point test that the grid takes the pointer during a drag
+  - Partly done: `tests/dialogs/CnWidgetPicker.spec.js` covers the tray, no backdrop, Escape, a drop ending the drag and Add at…. The `elementFromPoint` check needs a real layout engine, so it goes into the Playwright test of the first adopting app.
 
 ## 5. The public buildiq square
 
@@ -72,4 +72,3 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 ## 6. Release
 
 - [ ] Changelog entry; minor version bump; publish to npm before launchpad task 1 and portaliq task 1 start
-  - 10 Dec 2026 (widget-kit-4): changelog entry under [Unreleased] Added. The version bump and npm publish are the release window's (coordinator RELEASE PLEASE); launchpad, buildiq and portaliq already run the picker from the -dev releases (launchpad#3943, buildiq#2313, portaliq#4085).

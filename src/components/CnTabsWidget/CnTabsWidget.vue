@@ -503,6 +503,16 @@ export default {
 		},
 
 		/**
+		 * The widget is a miniature in a widget picker: it draws the tab strip
+		 * of `content.tabs[]` (labels and static counts) and leaves the page
+		 * alone: no request, no header strip, no address or hash.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Every widget definition available on the surface, for `content.tabs[]`
 		 * to reference by id.
 		 *
@@ -961,7 +971,7 @@ export default {
 		 * @spec openspec/specs/body-tabs-in-the-address/spec.md
 		 */
 		keepsTabInAddress() {
-			return Boolean(this.cnDetailTabAddress && this.cnDetailTabAddress.enabled)
+			return !this.preview && Boolean(this.cnDetailTabAddress && this.cnDetailTabAddress.enabled)
 		},
 
 		/**
@@ -1094,7 +1104,7 @@ export default {
 		headerStrip: {
 			immediate: true,
 			handler(strip) {
-				if (this.cnDetailHeaderTabs && typeof this.cnDetailHeaderTabs.publish === 'function') {
+				if (!this.preview && this.cnDetailHeaderTabs && typeof this.cnDetailHeaderTabs.publish === 'function') {
 					this.stripInHeader = this.cnDetailHeaderTabs.publish(this, strip) === true
 				}
 			},
@@ -1199,7 +1209,7 @@ export default {
 		if (this.keepsTabInAddress) {
 			this.cnDetailTabAddress.claim()
 		}
-		const wanted = this.currentHash() || this.addressTab || ''
+		const wanted = this.preview ? '' : (this.currentHash() || this.addressTab || '')
 		const named = wanted === '' ? -1 : this.resolvedTabs.findIndex((tab) => tab.id === wanted)
 		if (named >= 0 && !this.resolvedTabs[named].pending) {
 			this.activeIndex = named
@@ -1215,12 +1225,18 @@ export default {
 			}
 		}
 		this.activeKey = this.resolvedTabs[this.activeIndex]?.key || ''
+		if (this.preview) {
+			return
+		}
 		this.refreshSourceVisibility()
 		this.refreshStackConditions()
 		this.refreshWidgetCounts()
 	},
 
 	mounted() {
+		if (this.preview) {
+			return
+		}
 		this._onRefresh = () => {
 			this.refreshSourceVisibility()
 			this.refreshWidgetCounts()
@@ -1236,9 +1252,13 @@ export default {
 		if (this.stripInHeader) {
 			this.cnDetailHeaderTabs.publish(this, null)
 		}
-		unsubscribe('cn:page:refresh', this._onRefresh)
-		unsubscribe('cn:widget:refresh', this._onRefresh)
-		window.removeEventListener('hashchange', this._onHashChange)
+		if (this._onRefresh) {
+			unsubscribe('cn:page:refresh', this._onRefresh)
+			unsubscribe('cn:widget:refresh', this._onRefresh)
+		}
+		if (this._onHashChange) {
+			window.removeEventListener('hashchange', this._onHashChange)
+		}
 	},
 
 	methods: {
@@ -1871,6 +1891,9 @@ export default {
 		 * @return {void}
 		 */
 		syncHash() {
+			if (this.preview) {
+				return
+			}
 			const id = this.activeTab?.id
 			if (this.keepsTabInAddress && id && this.addressTab) {
 				this.cnDetailTabAddress.report(id, true)
