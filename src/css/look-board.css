@@ -4578,6 +4578,14 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 	line-height: normal;
 }
 
+/* A filter list keeps its 32px rows (LpDemoDrilldown: a 22px line and 5px
+   above and below). The rule above weighs as much as CnChartWidget's filter
+   rule and comes later, so its normal line height made the rows 28px.
+   @spec openspec/changes/chart-bar-list-filter/proposal.md */
+.cn-look-board .cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line:not(.cn-look-nextcloud *) {
+	line-height: 22px;
+}
+
 /* A bar list in a framed section of a sections card is the board's small
    list: 13px rows 8px apart, a 150px label column, a 10px bar and a 48px
    value column (DqDoorlooptijd "Naleving per zaaktype").
