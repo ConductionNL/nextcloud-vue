@@ -322,7 +322,7 @@ function inFlightRead(url, kind) {
  *
  * @param {object} filter The resolved filter.
  * @return {boolean} true when the batch's count equals the list read's total.
- * @spec openspec/changes/condition-counts-share-the-counts-batch/specs/visible-when-reads/spec.md#requirement-a-condition-that-only-counts-shares-the-pages-counts
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-that-only-counts-shares-the-pages-counts
  */
 function isCountableSourceFilter(filter) {
 	return isBatchableFilter(filter) && Object.values(filter).every((value) => value !== null)
@@ -335,7 +335,7 @@ function isCountableSourceFilter(filter) {
  *
  * @param {object|null|undefined} def The widget definition (or its content).
  * @return {boolean} true when the widget names its condition's subject.
- * @spec openspec/changes/condition-counts-share-the-counts-batch/specs/visible-when-reads/spec.md#requirement-a-condition-that-only-counts-shares-the-pages-counts
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-that-only-counts-shares-the-pages-counts
  */
 export function namesConditionSubject(def) {
 	if (!def || typeof def !== 'object') {
