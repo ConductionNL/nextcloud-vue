@@ -16,7 +16,7 @@ jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,
 	default: { get: jest.fn(() => Promise.resolve({ data: { results: [] } })) },
 }))
-jest.mock('@nextcloud/router', () => ({ generateUrl: (u) => u }))
+jest.mock('@nextcloud/router', () => ({ generateUrl: (u) => u, generateOcsUrl: (u) => `/ocs/v2.php/${u}` }))
 
 const catalog = [{
 	type: 'openregister.wait',
