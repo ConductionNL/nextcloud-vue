@@ -7,7 +7,7 @@
 	<div class="cn-notepad-widget-form">
 		<CnTranslatableTextField
 			:modelValue="title"
-			:label="t('nextcloud-vue', 'Title')"
+			:label="t('nextcloud-vue', 'Name')"
 			@update:modelValue="updateField('title', $event)" />
 		<NcTextField
 			:modelValue="height"

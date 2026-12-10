@@ -11,7 +11,7 @@
 
 		<NcTextField
 			:modelValue="title"
-			:label="t('nextcloud-vue', 'Title')"
+			:label="t('nextcloud-vue', 'Label')"
 			placeholder="Sources"
 			@update:modelValue="updateField('title', $event)" />
 
