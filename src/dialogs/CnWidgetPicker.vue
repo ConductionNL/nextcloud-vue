@@ -75,6 +75,7 @@
 		</p>
 		<div class="cn-widget-picker__search">
 			<NcTextField
+				ref="search"
 				v-model="query"
 				:label="t('nextcloud-vue', 'Search widgets')"
 				:showTrailingButton="query !== ''"
@@ -347,6 +348,12 @@ export default {
 		titleOf: { type: Function, default: (placement) => String(placement.title || placement.customTitle || placement.type || '') },
 		/** The kind chosen when the picker opens. */
 		initialKind: { type: String, default: ALL },
+		/**
+		 * Open where the person left off: when `open` turns true, keep the search text, the kind and the chosen
+		 * card of the last time and focus that card (or the search field), instead of starting afresh. For a
+		 * host that returns to the picker from a set-up form's Cancel.
+		 */
+		resume: { type: Boolean, default: false },
 	},
 
 	emits: ['add', 'drag-start', 'drag-end', 'card-form', 'close', 'search'],
@@ -451,12 +458,17 @@ export default {
 	watch: {
 		open(now) {
 			if (now) {
-				this.query = ''
-				this.chosenKey = ''
-				this.chosenKind = this.initialKind
+				if (!this.resume) {
+					this.query = ''
+					this.chosenKey = ''
+					this.chosenKind = this.initialKind
+				}
 				this.formCard = null
 				this.menu = null
 				this.dragging = null
+				if (this.resume) {
+					this.focusResumed()
+				}
 			}
 		},
 
@@ -594,6 +606,22 @@ export default {
 			}
 			this.emitAdd(card, choice.spot)
 			this.focusCard(card)
+		},
+
+		// The dialog moves focus to its first control once it is up, so the chosen card is focused after that.
+		focusResumed() {
+			this.$nextTick(() => setTimeout(() => {
+				if (!this.open || this.dragging) {
+					return
+				}
+				const ref = this.chosen ? this.$refs[`card-${this.chosenKey}`] : null
+				const card = Array.isArray(ref) ? ref[0] : ref
+				const search = this.$refs.search && this.$refs.search.$el
+				const target = card || (search && typeof search.querySelector === 'function' ? search.querySelector('input') : null)
+				if (target && typeof target.focus === 'function') {
+					target.focus()
+				}
+			}, 50))
 		},
 
 		focusCard(card) {
