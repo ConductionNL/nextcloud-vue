@@ -3400,7 +3400,7 @@
     "2 columns": "2 kolommen",
     "3 columns": "3 kolommen",
     "A banner text is required": "Een bannertekst is verplicht",
-    "A container holds a sub-grid of child widgets. Add child widgets via the container’s own grid once it is on the dashboard.": "Een container bevat een eigen raster met widgets. Voeg widgets toe via het raster van de container zodra die op het dashboard staat.",
+    "A container holds its own grid of widgets. Once it is on the dashboard, choose Add widget here on it in edit mode.": "Een container heeft een eigen raster met widgets. Kies in de bewerkmodus Widget hier toevoegen op de container zodra die op het dashboard staat.",
     "A field and weight field are required": "Een veld en een gewichtsveld zijn verplicht",
     "A field is required for sum / avg / min / max": "Voor som / gemiddelde / min / max is een veld verplicht",
     "A filter value can name this record, for example @object.caseType.": "Een filterwaarde kan naar dit record verwijzen, bijvoorbeeld @object.caseType.",
