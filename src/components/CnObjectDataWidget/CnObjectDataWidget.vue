@@ -454,6 +454,12 @@
 						class="hidden-visually"
 						data-testid="cn-object-data-widget-edit-hint">{{ t('nextcloud-vue', 'Edit {title}', { title: field.label }) }}</span>
 					<span v-if="hintFor(field)" class="cn-object-data-widget__hint">{{ hintFor(field) }}</span>
+					<!-- A refused save names the field it refused under that field. -->
+					<span
+						v-if="saveFieldErrors[field.key]"
+						class="cn-object-data-widget__field-error"
+						role="alert"
+						:data-testid="`cn-object-data-field-error-${field.key}`">{{ saveFieldErrors[field.key] }}</span>
 				</div>
 			</div>
 			<NcButton
@@ -466,6 +472,14 @@
 				{{ expanded ? collapseFieldsLabel : showAllFieldsLabel }}
 			</NcButton>
 		</div>
+
+		<p
+			v-if="saveErrorMessage"
+			class="cn-object-data-widget__save-error"
+			role="alert"
+			data-testid="cn-object-data-widget-save-error">
+			{{ saveErrorMessage }}
+		</p>
 
 		<p v-if="footnote" class="cn-object-data-widget__footnote" data-testid="cn-object-data-widget-footnote">
 			{{ cnTranslate(footnote) }}
@@ -1006,6 +1020,10 @@ export default {
 
 	data() {
 		return {
+			/** Per field, why the last save refused it (the server's validation message). */
+			saveFieldErrors: {},
+			/** Why the last save was refused, when the refusal names none of the shown fields. */
+			saveErrorMessage: '',
 			/** Whether the read-only metadata modal is open. */
 			metadataModalOpen: false,
 			/** Whether the full-form edit dialog is open. */
@@ -2469,7 +2487,35 @@ export default {
 			this.dirtyFields = {}
 			this.editData = {}
 			this.editingField = null
+			this.showSaveError(null)
 			this.$emit('discard')
+		},
+
+		/**
+		 * Show why a save was refused: under each field the refusal names, else
+		 * as one line under the grid. Null clears it.
+		 *
+		 * @param {object|null} error The store's error (parseResponseError shape: `message`, `fields`).
+		 */
+		showSaveError(error) {
+			if (!error) {
+				this.saveFieldErrors = {}
+				this.saveErrorMessage = ''
+				return
+			}
+			const shown = new Set(this.resolvedFields.map((field) => field.key))
+			const fields = {}
+			const named = error.fields && typeof error.fields === 'object' && !Array.isArray(error.fields) ? error.fields : {}
+			for (const [key, message] of Object.entries(named)) {
+				const text = Array.isArray(message) ? message.filter((m) => typeof m === 'string').join(' ') : message
+				if (shown.has(key) && typeof text === 'string' && text !== '') {
+					fields[key] = text
+				}
+			}
+			this.saveFieldErrors = fields
+			this.saveErrorMessage = Object.keys(fields).length > 0
+				? ''
+				: String(error.message || t('nextcloud-vue', 'The changes could not be saved.'))
 		},
 
 		/**
@@ -2497,9 +2543,11 @@ export default {
 						if (result) {
 							this.dirtyFields = {}
 							this.editData = {}
+							this.showSaveError(null)
 							this.$emit('saved', result)
 						} else {
 							const error = store.getError(this.objectType)
+							this.showSaveError(error)
 							this.$emit('save-error', error)
 						}
 						return
@@ -2928,6 +2976,16 @@ export default {
 
 @media (prefers-reduced-motion: reduce) {
 	.cn-object-data-widget__skeleton { animation: none; }
+}
+
+.cn-object-data-widget__field-error,
+.cn-object-data-widget__save-error {
+	color: var(--color-error-text, var(--color-error));
+	font-size: var(--font-size-small, 13px);
+}
+
+.cn-object-data-widget__save-error {
+	margin: 8px 0 0;
 }
 
 .cn-object-data-widget__grid {

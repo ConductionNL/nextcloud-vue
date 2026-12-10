@@ -171,6 +171,8 @@ describe('CnWidgetPicker', () => {
 		expect(tray.exists()).toBe(true)
 		expect(tray.text()).toContain('Add widget, collapsed while dragging')
 		expect(tray.text()).toContain('The window comes back when you drop or press Esc.')
+		expect(tray.text()).toContain('Drag a card into place.')
+		expect(tray.text()).not.toMatch(/dashboard/i)
 		expect(wrapper.find('[data-testid="cn-widget-picker"]').exists()).toBe(false)
 		expect(document.querySelector('.modal-mask, .cn-dialog__backdrop')).toBeNull()
 		await tray.trigger('keydown', { key: 'Escape' })

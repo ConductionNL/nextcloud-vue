@@ -4110,7 +4110,7 @@
     "Add widget, collapsed while dragging": "Widget toevoegen, ingeklapt tijdens het slepen",
     "Add at…": "Toevoegen op…",
     "Open window": "Venster openen",
-    "Drag a card onto the dashboard. The window comes back when you drop or press Esc.": "Sleep een kaart naar het dashboard. Het venster komt terug als je loslaat of op Esc drukt.",
+    "Drag a card into place. The window comes back when you drop or press Esc.": "Sleep een kaart naar zijn plek. Het venster komt terug als je loslaat of op Esc drukt.",
     "No widgets found": "Geen widgets gevonden",
     "{widget} goes here": "{widget} komt hier",
     "Arrow keys choose, Enter places, Esc goes back to the card.": "Pijltjestoetsen kiezen, Enter plaatst, Esc gaat terug naar de kaart.",
@@ -4173,7 +4173,8 @@
     "Page a run opens (optional)": "Pagina die een run opent (optioneel)",
     "Page a flow opens (optional)": "Pagina die een flow opent (optioneel)",
     "Slug (kebab-case, at most 48 characters)": "Slug (kebab-case, maximaal 48 tekens)",
-    "Category (for example list, detail, dashboard)": "Categorie (bijv. lijst, detail, dashboard)"
+    "Category (for example list, detail, dashboard)": "Categorie (bijv. lijst, detail, dashboard)",
+    "The changes could not be saved.": "De wijzigingen zijn niet opgeslagen."
   },
   "plurals": {
     "{count} page found": [

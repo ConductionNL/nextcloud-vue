@@ -63,7 +63,7 @@ A plain-object value shows as a definition list, with one nested list for an obj
 | Event | Payload | Description |
 |-------|---------|-------------|
 | `@saved` | result object | Emitted after a successful objectStore save |
-| `@save-error` | error message | Emitted when the objectStore save fails |
+| `@save-error` | error message | Emitted when the objectStore save fails. The widget also shows why: under each shown field the refusal names (`error.fields`), else as one line under the grid; a later good save or Discard clears it. |
 | `@save` | merged data object | Emitted when no `objectType` is set — lets the parent handle the save |
 | `@discard` | — | Emitted when the user clicks the discard button |
 
