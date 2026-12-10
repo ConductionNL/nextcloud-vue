@@ -13,7 +13,7 @@ import CnPageEditor from '../../src/components/CnPageEditor/CnPageEditor.vue'
 
 const GridStub = {
 	name: 'CnDashboardGrid',
-	props: ['layout', 'editable', 'columns', 'cellHeight'],
+	props: ['layout', 'editable', 'columns', 'cellHeight', 'margin', 'float'],
 	emits: ['layout-change'],
 	render() {
 		return h('div', { class: 'grid-stub' }, this.layout.map((item) => h('div', { key: item.id }, this.$slots.widget ? this.$slots.widget({ item }) : [])))
@@ -35,9 +35,10 @@ function page() {
  * @param {object} props Props.
  * @return {object} The wrapper.
  */
-function mountEditor(props = {}) {
+function mountEditor(props = {}, slots = {}) {
 	return mount(CnPageEditor, {
 		props: { page: page(), editing: true, pageName: 'My workspace', ...props },
+		slots,
 		global: {
 			stubs: {
 				CnDashboardGrid: GridStub,
@@ -66,7 +67,22 @@ describe('CnPageEditor', () => {
 		await wrapper.vm.$nextTick()
 		expect(wrapper.vm.draft[1]).toMatchObject({ gridX: 0, gridY: 3 })
 		expect(wrapper.props('page').widgets[1].gridY).toBe(0)
-		expect(wrapper.find('[data-testid="cn-page-editor-pill"]').text()).toBe('1 change not yet saved')
+		expect(wrapper.find('[data-testid="cn-page-edit-bar-draft"]').text()).toBe('Draft · 1 change')
+	})
+
+	it('passes gridProps on to the grid, its own bindings winning', () => {
+		const grid = mountEditor({ gridProps: { margin: 8, float: true, columns: 3 } }).findComponent(GridStub)
+		expect(grid.props()).toMatchObject({ margin: 8, float: true, columns: 12 })
+	})
+
+	it('offers no Remove for a widget canRemove refuses, and never asks for it', async () => {
+		const wrapper = mountEditor({ canRemove: (widget) => widget.id !== 'a' })
+		expect(wrapper.find('[data-testid="cn-page-editor-remove-a"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-page-editor-remove-b"]').exists()).toBe(true)
+		wrapper.vm.askRemove(wrapper.vm.draft[0])
+		expect(wrapper.vm.removing).toBe(null)
+		wrapper.vm.askRemove(wrapper.vm.draft[1])
+		expect(wrapper.vm.removing).toMatchObject({ id: 'b' })
 	})
 
 	it('ignores a layout event that moves nothing', async () => {
@@ -128,7 +144,8 @@ describe('CnPageEditor', () => {
 	it('saves the draft as a cnPage', async () => {
 		const wrapper = mountEditor()
 		wrapper.vm.setColumns(6)
-		await wrapper.find('[data-testid="cn-page-editor-save"]').trigger('click')
+		await wrapper.vm.$nextTick()
+		await wrapper.find('[data-testid="cn-page-edit-bar-save"]').trigger('click')
 		const [saved] = wrapper.emitted('save')[0]
 		expect(saved).toMatchObject({ version: 1, columns: 6 })
 		expect(saved.widgets).toHaveLength(2)
@@ -136,14 +153,14 @@ describe('CnPageEditor', () => {
 
 	it('leaves at once without changes', async () => {
 		const wrapper = mountEditor()
-		await wrapper.find('[data-testid="cn-page-editor-cancel"]').trigger('click')
+		await wrapper.find('[data-testid="cn-page-edit-bar-cancel"]').trigger('click')
 		expect(wrapper.emitted('update:editing')[0]).toEqual([false])
 	})
 
 	it('asks before leaving with changes, and Do not save drops the draft', async () => {
 		const wrapper = mountEditor()
 		wrapper.vm.duplicate(wrapper.vm.draft[0])
-		await wrapper.find('[data-testid="cn-page-editor-cancel"]').trigger('click')
+		await wrapper.find('[data-testid="cn-page-edit-bar-cancel"]').trigger('click')
 		expect(wrapper.vm.leaving).toBe(true)
 		expect(wrapper.emitted('update:editing')).toBeUndefined()
 		wrapper.vm.onLeaveChoice('keep')
@@ -160,15 +177,39 @@ describe('CnPageEditor', () => {
 		wrapper.vm.onLeaveChoice('save')
 		expect(wrapper.emitted('save')).toHaveLength(1)
 	})
+	it('draws the kit edit bar with undo and redo wired to the draft', async () => {
+		const wrapper = mountEditor()
+		const bar = wrapper.findComponent({ name: 'CnPageEditBar' })
+		expect(bar.props('pageName')).toBe('My workspace')
+		expect(bar.props('canUndo')).toBe(false)
+		wrapper.vm.duplicate(wrapper.vm.draft[0])
+		await wrapper.vm.$nextTick()
+		expect(bar.props('changeCount')).toBe(1)
+		await wrapper.find('[data-testid="cn-page-edit-bar-undo"]').trigger('click')
+		expect(ids(wrapper)).toEqual(['a', 'b'])
+		await wrapper.vm.$nextTick()
+		await wrapper.find('[data-testid="cn-page-edit-bar-redo"]').trigger('click')
+		expect(ids(wrapper)).toHaveLength(3)
+	})
+
+	it('Escape in the bar asks before leaving, and does nothing embedded', async () => {
+		const wrapper = mountEditor()
+		wrapper.findComponent({ name: 'CnPageEditBar' }).vm.$emit('leave')
+		expect(wrapper.emitted('update:editing')[0]).toEqual([false])
+		const embedded = mountEditor({ embedded: true })
+		embedded.findComponent({ name: 'CnPageEditBar' }).vm.$emit('leave')
+		expect(embedded.emitted('update:editing')).toBeUndefined()
+	})
+
 	describe('embedded in a host that saves itself', () => {
 		it('has no pill, Cancel or Save', () => {
 			const wrapper = mountEditor({ embedded: true })
 			wrapper.vm.duplicate(wrapper.vm.draft[0])
 			return wrapper.vm.$nextTick().then(() => {
-				expect(wrapper.find('[data-testid="cn-page-editor-add"]').exists()).toBe(true)
-				expect(wrapper.find('[data-testid="cn-page-editor-pill"]').exists()).toBe(false)
-				expect(wrapper.find('[data-testid="cn-page-editor-cancel"]').exists()).toBe(false)
-				expect(wrapper.find('[data-testid="cn-page-editor-save"]').exists()).toBe(false)
+				expect(wrapper.find('[data-testid="cn-page-edit-bar-add-widget"]').exists()).toBe(true)
+				expect(wrapper.find('[data-testid="cn-page-edit-bar-draft"]').exists()).toBe(false)
+				expect(wrapper.find('[data-testid="cn-page-edit-bar-cancel"]').exists()).toBe(false)
+				expect(wrapper.find('[data-testid="cn-page-edit-bar-save"]').exists()).toBe(false)
 			})
 		})
 
@@ -202,6 +243,80 @@ describe('CnPageEditor', () => {
 		})
 	})
 
+	describe('a host that draws its own bar (launchpad)', () => {
+		it('draws no bar and no widget menu when told', () => {
+			const wrapper = mountEditor({ embedded: true, bar: false, widgetMenu: false })
+			expect(wrapper.find('[data-testid="cn-page-editor-bar"]').exists()).toBe(false)
+			expect(wrapper.find('[data-testid="cn-page-editor-menu-a"]').exists()).toBe(false)
+			expect(wrapper.find('[data-testid="cn-page-editor-widget-a"]').exists()).toBe(true)
+		})
+
+		it('reports what undo and redo can do', async () => {
+			const wrapper = mountEditor({ embedded: true, bar: false })
+			expect(wrapper.emitted('history')[0][0]).toEqual({ canUndo: false, canRedo: false, changes: 0 })
+			wrapper.vm.duplicate(wrapper.vm.draft[0])
+			await wrapper.vm.$nextTick()
+			expect(wrapper.emitted('history').at(-1)[0]).toEqual({ canUndo: true, canRedo: false, changes: 1 })
+			wrapper.vm.undo()
+			await wrapper.vm.$nextTick()
+			expect(wrapper.emitted('history').at(-1)[0]).toEqual({ canUndo: false, canRedo: true, changes: 0 })
+		})
+
+		it('makes a host change an undoable step with hostHistory', async () => {
+			const wrapper = mountEditor({ embedded: true, hostHistory: true })
+			const next = page()
+			next.widgets.pop()
+			await wrapper.setProps({ page: next })
+			expect(ids(wrapper)).toEqual(['a'])
+			wrapper.vm.undo()
+			expect(ids(wrapper)).toEqual(['a', 'b'])
+			expect(wrapper.emitted('change').at(-1)[0].widgets).toHaveLength(2)
+		})
+
+		it('records no step when the host hands back the page it was sent', async () => {
+			const wrapper = mountEditor({ embedded: true, hostHistory: true })
+			wrapper.vm.duplicate(wrapper.vm.draft[0])
+			await wrapper.setProps({ page: wrapper.emitted('change')[0][0] })
+			expect(wrapper.vm.past).toHaveLength(1)
+		})
+
+		it('keeps a host change out of the history without hostHistory', async () => {
+			const wrapper = mountEditor({ embedded: true })
+			const next = page()
+			next.widgets.pop()
+			await wrapper.setProps({ page: next })
+			expect(wrapper.vm.past).toHaveLength(0)
+		})
+
+		it('opens Add widget from the host', async () => {
+			const wrapper = mountEditor({ bar: false })
+			wrapper.vm.openPicker()
+			expect(wrapper.vm.pickerOpen).toBe(true)
+		})
+
+		it('undoes on Ctrl+Z and redoes on Ctrl+Shift+Z and Ctrl+Y, but not while typing', async () => {
+			const wrapper = mountEditor({ embedded: true, bar: false })
+			wrapper.vm.duplicate(wrapper.vm.draft[0])
+			const root = wrapper.find('[data-testid="cn-page-editor"]')
+			await root.trigger('keydown', { key: 'z', ctrlKey: true })
+			expect(ids(wrapper)).toEqual(['a', 'b'])
+			await root.trigger('keydown', { key: 'Z', ctrlKey: true, shiftKey: true })
+			expect(ids(wrapper)).toHaveLength(3)
+			await root.trigger('keydown', { key: 'z', metaKey: true })
+			await root.trigger('keydown', { key: 'y', ctrlKey: true })
+			expect(ids(wrapper)).toHaveLength(3)
+			wrapper.vm.onKeydown({ key: 'z', ctrlKey: true, target: { tagName: 'INPUT' }, preventDefault() {} })
+			expect(ids(wrapper)).toHaveLength(3)
+		})
+
+		it('ignores the keys outside edit mode', async () => {
+			const wrapper = mountEditor({ editing: false })
+			wrapper.vm.past.push({ widgets: [], columns: 12 })
+			await wrapper.find('[data-testid="cn-page-editor"]').trigger('keydown', { key: 'z', ctrlKey: true })
+			expect(wrapper.vm.past).toHaveLength(1)
+		})
+	})
+
 	it('hands a picked card to the host with hostAdds and adds nothing itself', () => {
 		const wrapper = mountEditor({ hostAdds: true })
 		const pick = { card: { type: 'note' }, spot: { x: 0, y: 3, w: 4, h: 2 } }
@@ -209,5 +324,78 @@ describe('CnPageEditor', () => {
 		expect(wrapper.emitted('add')[0]).toEqual([pick])
 		expect(ids(wrapper)).toEqual(['a', 'b'])
 		expect(wrapper.emitted('change')).toBeUndefined()
+	})
+	it('hands Configure to the host with hostConfigures and opens no window', () => {
+		const wrapper = mountEditor({ hostConfigures: true })
+		wrapper.vm.configure(wrapper.vm.draft[0])
+		expect(wrapper.emitted('configure')[0][0]).toMatchObject({ id: 'a' })
+		expect(wrapper.emitted('configure')[0][0]).not.toBe(wrapper.vm.draft[0])
+		expect(wrapper.vm.configuring).toBeNull()
+		expect(wrapper.emitted('change')).toBeUndefined()
+	})
+
+	describe('adding into a holder (add-widgets-into-a-container)', () => {
+		const holderPage = () => ({
+			version: 1,
+			columns: 12,
+			widgets: [
+				{ id: 'box', type: 'container', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 4, title: 'Werk', content: { placements: [{ id: 'box-child-1', type: 'text', gridX: 0, gridY: 0, gridWidth: 2, gridHeight: 2, content: {} }] } },
+			],
+		})
+		const cards = [{ type: 'text', title: 'Text' }, { type: 'container', title: 'Container' }, { type: 'tabs', title: 'Tabs' }]
+		const withButton = {
+			widget: ({ item, addInto }) => h('button', { 'data-testid': `add-into-${item.id}`, onClick: addInto }),
+		}
+		const picker = (wrapper) => wrapper.findComponent({ name: 'CnWidgetPicker' })
+
+		it('opens the picker scoped to the holder: Add to: <title>, its inner grid', async () => {
+			const wrapper = mountEditor({ page: holderPage(), includeRegistry: false, catalogue: cards }, withButton)
+			await wrapper.find('[data-testid="add-into-box"]').trigger('click')
+			expect(picker(wrapper).props('open')).toBe(true)
+			expect(picker(wrapper).props('kicker')).toBe('Add to: Werk')
+			expect(picker(wrapper).props('columns')).toBe(4)
+			expect(picker(wrapper).props('placements').map((child) => child.id)).toEqual(['box-child-1'])
+			expect(picker(wrapper).props('catalogue').map((card) => card.type)).toEqual(['text', 'container', 'tabs'])
+		})
+
+		it('writes the chosen card into the holder content at the spot, as one undo step', async () => {
+			const wrapper = mountEditor({ page: holderPage(), includeRegistry: false, catalogue: cards, contentFor: () => ({ text: 'Nieuw' }) }, withButton)
+			await wrapper.find('[data-testid="add-into-box"]').trigger('click')
+			picker(wrapper).vm.$emit('add', { card: cards[0], spot: { x: 2, y: 0, w: 2, h: 2 } })
+			await wrapper.vm.$nextTick()
+			const children = wrapper.vm.draft[0].content.placements
+			expect(children.map((child) => child.id)).toEqual(['box-child-1', 'box-child-2'])
+			expect(children[1]).toMatchObject({ type: 'text', gridX: 2, gridY: 0, gridWidth: 2, gridHeight: 2, content: { text: 'Nieuw' } })
+			expect(ids(wrapper)).toEqual(['box'])
+			expect(wrapper.props('page').widgets[0].content.placements).toHaveLength(1)
+			expect(picker(wrapper).props('open')).toBe(false)
+			expect(picker(wrapper).props('kicker')).toBe('My workspace')
+			wrapper.vm.undo()
+			expect(wrapper.vm.draft[0].content.placements).toHaveLength(1)
+		})
+
+		it('leaves Container and Tabs out at the nesting limit', async () => {
+			const wrapper = mountEditor({ page: holderPage(), includeRegistry: false, catalogue: cards, maxDepth: 2 }, withButton)
+			await wrapper.find('[data-testid="add-into-box"]').trigger('click')
+			expect(picker(wrapper).props('catalogue').map((card) => card.type)).toEqual(['text'])
+		})
+
+		it('adds nothing on Cancel, and the next Add widget is for the page again', async () => {
+			const wrapper = mountEditor({ page: holderPage(), includeRegistry: false, catalogue: cards }, withButton)
+			await wrapper.find('[data-testid="add-into-box"]').trigger('click')
+			picker(wrapper).vm.$emit('close')
+			await wrapper.vm.$nextTick()
+			expect(wrapper.vm.changes).toBe(0)
+			expect(picker(wrapper).props('kicker')).toBe('My workspace')
+			expect(picker(wrapper).props('columns')).toBe(12)
+		})
+
+		it('hands the card with the holder id to a host that adds itself', async () => {
+			const wrapper = mountEditor({ page: holderPage(), includeRegistry: false, catalogue: cards, hostAdds: true }, withButton)
+			await wrapper.find('[data-testid="add-into-box"]').trigger('click')
+			picker(wrapper).vm.$emit('add', { card: cards[0], spot: { x: 2, y: 0, w: 2, h: 2 } })
+			expect(wrapper.emitted('add')[0][0]).toMatchObject({ card: cards[0], holderId: 'box' })
+			expect(wrapper.vm.draft[0].content.placements).toHaveLength(1)
+		})
 	})
 })

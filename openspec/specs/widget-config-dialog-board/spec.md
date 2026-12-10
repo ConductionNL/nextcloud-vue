@@ -49,3 +49,17 @@ hosts MUST expose `validate()`.
 #### Scenario: A countdown needs its date property
 - GIVEN the countdown form has no date property
 - THEN its `validate()` returns one error and Save stays disabled
+
+### Requirement: Every Appearance field has its label above its control
+
+The Appearance fields of CnAddWidgetModal (Title, Color, Icon) MUST draw their label above their control, all in one
+label style (board LpConfigureWidget: 14 px, weight 600, 6 px above the control), and a row of two fields MUST start
+both labels and both controls on one line (nextcloud-vue#2815). For a type whose registry entry sets `formHasIcon`
+(its own form has an icon, such as the number's), the Appearance icon MUST be labelled "Card icon" and the form's own
+"Number icon" (#3226). A colour field in a widget form MUST use the same control as Appearance's Color: swatch, clear
+and the value, or "Default" when empty (#3236). Two fields side by side in a widget form MUST end on one line: a text
+field next to a select carries the select's 4 px bottom margin (#3223, #3242).
+
+#### Scenario: Title and Color on one row
+- GIVEN the window is wider than 720 px
+- THEN the Title and Color labels sit at the same height in the same size and weight, the controls on one line below

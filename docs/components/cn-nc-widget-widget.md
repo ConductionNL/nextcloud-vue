@@ -57,3 +57,4 @@ A native widget draws as many items as it has, so in a short dashboard cell its 
 | Name      | Type     | Required | Default | Description                                         |
 | --------- | -------- | -------- | ------- | --------------------------------------------------- |
 | `content` | `object` |          | `\{\}`  | Persisted widget content `{widgetId, displayMode}`. |
+| `preview` | `boolean` | | `false` | The widget is a miniature in a widget picker: it lists `content.sampleItems` under `content.sampleTitle` and reads nothing (no items API, no native callback). |

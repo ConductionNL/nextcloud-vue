@@ -561,6 +561,31 @@ describe('definePerformanceSpec', () => {
 		definePerformanceSpec(test, { file, env: {} })
 		expect(calls).toEqual([{ fixtures: { trace: 'off' }, inDescribe: false }, 'describe'])
 	})
+
+	it('marks the app\'s optional setup wizard as closed before the first load', async () => {
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'perf-'))
+		const file = path.join(root, 'budget.json')
+		fs.writeFileSync(file, JSON.stringify(VALID))
+		const bodies = []
+		const test = (title, body) => bodies.push(body)
+		test.describe = (title, body) => body()
+		test.setTimeout = () => {}
+		definePerformanceSpec(test, { file, env: { PERF_FLOOR_MS: '500' } })
+		const seeds = []
+		const page = {
+			addInitScript: async (fn, arg) => {
+				if (arg && arg.prefix) {
+					seeds.push(arg.prefix + arg.ids.join(','))
+				}
+			},
+			evaluate: async () => 0,
+			on: () => {},
+			off: () => {},
+			goto: async () => { throw new Error('no browser here') },
+		}
+		await expect(bodies[0]({ page }, { annotations: [], attach: async () => {} })).rejects.toThrow()
+		expect(seeds).toContain('cn-setup-wizard-dismissed:' + VALID.app)
+	})
 })
 
 describe('a restyled core page judged without its app (Ruben, 28 Nov 2026)', () => {

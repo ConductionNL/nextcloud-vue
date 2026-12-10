@@ -17,7 +17,9 @@ registerDashboardWidget('divider', {
 		headingText: '',
 	},
 	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
-	sampleContent: { style: 'line', lineThickness: 1, lineStyle: 'solid', whitespaceSize: 'medium', headingText: 'Section' },
+	// A 4 px line in the muted text colour: the 1 px border colour drew a faint
+	// hairline at miniature scale in both themes (launchpad#3484).
+	sampleContent: { style: 'line', lineColor: 'var(--color-text-maxcontrast)', lineThickness: 4, lineStyle: 'solid', whitespaceSize: 'medium', headingText: 'Section' },
 	displayName: 'Divider',
 	translatable: ['headingText'],
 	icon: 'Minus',

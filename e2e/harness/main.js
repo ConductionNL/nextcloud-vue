@@ -56,6 +56,9 @@ if (filesBar) {
 	root = (await import('./FilesBarHarness.vue')).default
 } else if (journeyReview) {
 	root = (await import('./JourneyReviewHarness.vue')).default
+} else if (/[?&]kpifamily=/.test(window.location.search)) {
+	// The four one-number widgets side by side (?kpifamily=1), nextcloud-vue#3225.
+	root = (await import('./KpiFamilyHarness.vue')).default
 } else if (/[?&]manifesti18n=/.test(window.location.search)) {
 	// A whole app from a Dutch manifest with English labels (?manifesti18n=1).
 	root = (await import('./ManifestI18nHarness.vue')).default

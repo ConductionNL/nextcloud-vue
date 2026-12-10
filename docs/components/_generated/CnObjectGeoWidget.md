@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 3 direct references, 14 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 3 direct references, 18 files reached through imports.
 
 Through: `CnActionDialog`, `CnActionsMenu`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`, `CnMapWidget`.
 
@@ -12,6 +12,8 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 | Name                 | Type                 | Required | Default                                               | Description                                                                                                                                                                                                                                                                                |
 | -------------------- | -------------------- | -------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `content` | `object` | | `null` | The widget's stored content. Only read in `preview`: `samplePins`. |
+| `preview` | `boolean` | | `false` | The widget is a miniature in a widget picker: it draws a still map frame with `content.samplePins` (`[\{ x, y \}]`, fractions of the frame) and loads no Leaflet, tile or object. |
 | `title`              | `string`             |          | `() =&gt; t('nextcloud-vue', 'Location')`             | Widget title shown in the header.                                                                                                                                                                                                                                                          |
 | `objectData`         | `object`             |          | `\{\}`                                                | The object data — its `@self.geo` seeds the marker; `@self` also supplies register/schema/id fallbacks.                                                                                                                                                                                    |
 | `objectId`           | `string&#124;number` |          | `''`                                                  | The object's id. Explicit prop wins over `objectData['@self'].id`.                                                                                                                                                                                                                         |

@@ -361,7 +361,7 @@ function truncateString(str, maxLength) {
  * @param {unknown} ref A `$ref` value (`prop.$ref` or `prop.items.$ref`).
  * @return {string|number|null} The reference identifier, or null.
  */
-function normalizeRef(ref) {
+export function normalizeRef(ref) {
 	if (typeof ref === 'string' && ref !== '') {
 		const tail = ref.includes('/') ? ref.substring(ref.lastIndexOf('/') + 1) : ref
 		if (tail === '') {
@@ -964,7 +964,10 @@ function schemaConditionsOf(prop, key) {
  *
  * Reads `schema.properties` and creates field descriptor objects suitable
  * for auto-generating form UIs. Follows the same pattern as
- * `columnsFromSchema()` — filters, sorts, and supports overrides.
+ * `columnsFromSchema()` — filters, sorts, and supports overrides. A property
+ * flagged `x-openregister-inverse: true` (a back-reference OpenRegister derives
+ * from another table's foreign key) is left out unless `include` names it or
+ * `overrides[key].hidden === false`.
  *
  * @param {object} schema The schema object with a `properties` field
  * @param {object} [options] Configuration options
@@ -1002,6 +1005,16 @@ export function fieldsFromSchema(schema, options = {}) {
 			// Skip properties marked as not visible, unless an override brings
 			// the field back for this form (`overrides[key].hidden === false`).
 			if (prop.visible === false && overrides[key]?.hidden !== false) {
+				return false
+			}
+			// `x-openregister-inverse: true`: a back-reference OpenRegister
+			// derives from another table's foreign key (`<table>_via_<column>`
+			// on an introspected database register). It is a relation, not an
+			// attribute of the record, so it is left out of the Data card and
+			// the form; the Related widget and list columns still see it. A
+			// page that names it in `include`, or `overrides[key].hidden:
+			// false`, shows it (openregister#2181).
+			if (prop['x-openregister-inverse'] === true && overrides[key]?.hidden !== false && !(Array.isArray(include) && include.includes(key))) {
 				return false
 			}
 			// `x-admin-only: true`: only an instance administrator sees the
@@ -1243,6 +1256,12 @@ export function fieldsFromSchema(schema, options = {}) {
 		// Apply per-field overrides
 		if (overrides[key]) {
 			Object.assign(field, overrides[key])
+			// An override that writes the help replaces the schema's text, the
+			// long form behind the info button included: that text documents the
+			// data model, and an emptied help must not leave a lone button.
+			if (typeof overrides[key].description === 'string' && overrides[key].descriptionLong === undefined) {
+				field.descriptionLong = ''
+			}
 			applyPickerOverride(field, overrides[key])
 			translateOverrideText(field, overrides[key], tr)
 		}

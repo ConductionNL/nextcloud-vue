@@ -1150,6 +1150,18 @@ describe('fieldsFromSchema — description splitting', () => {
 		expect(fields.find((f) => f.key === 'bare')).toMatchObject({ description: '', descriptionLong: '' })
 	})
 
+	it('drops the schema text behind the info button when an override writes the help', () => {
+		// dossiq#5332: an emptied or rewritten help left the data-model notes behind the button.
+		const emptied = fieldsFromSchema(schema, { overrides: { type: { description: '' } } }).find((f) => f.key === 'type')
+		expect(emptied).toMatchObject({ description: '', descriptionLong: '' })
+		const rewritten = fieldsFromSchema(schema, { overrides: { type: { description: 'How the source is called' } } }).find((f) => f.key === 'type')
+		expect(rewritten).toMatchObject({ description: 'How the source is called', descriptionLong: '' })
+		const kept = fieldsFromSchema(schema, { overrides: { type: { description: 'Short', descriptionLong: 'Longer words for people' } } }).find((f) => f.key === 'type')
+		expect(kept.descriptionLong).toBe('Longer words for people')
+		const untouched = fieldsFromSchema(schema, { overrides: { type: { order: 1 } } }).find((f) => f.key === 'type')
+		expect(untouched.descriptionLong).toBe(schema.properties.type.description)
+	})
+
 	it('splits the translated text, not the source string', () => {
 		const fields = fieldsFromSchema(schema, { translate: (text) => text.toUpperCase() })
 		const type = fields.find((f) => f.key === 'type')

@@ -433,7 +433,7 @@ import CnSavedViewsPanel from '../CnSavedViewsPanel/CnSavedViewsPanel.vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { METADATA_COLUMNS } from '../../constants/metadata.js'
-import { facetOptions, MERGED_SEPARATOR, MISSING_VALUE } from '../../utils/facets.js'
+import { facetOptions, MERGED_SEPARATOR, mergeFacet, MISSING_VALUE } from '../../utils/facets.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { labelLang } from '../../utils/manifestTranslate.js'
 import { columnsFromSchema, filtersFromSchema } from '../../utils/schema.js'
@@ -760,6 +760,13 @@ export default {
 			/** Whether the sidebar has been open; the date-range pickers mount from then on. */
 			hasBeenOpen: this.open !== false,
 			internalActiveTab: this.defaultTab,
+			/**
+			 * Each facet as last seen while its own property was not filtered,
+			 * so a ticked value does not hide its siblings (disjunctive facets).
+			 *
+			 * @type {Record<string, object>}
+			 */
+			facetSnapshots: {},
 			/** Index of the column being dragged in the Order and pin list, or -1. */
 			dragFrom: -1,
 			propertiesExpanded: true,
@@ -1042,6 +1049,14 @@ export default {
 	},
 
 	watch: {
+		facetData: {
+			handler() {
+				this.snapshotFacets()
+			},
+
+			immediate: true,
+		},
+
 		activeTab(tab) {
 			if (tab) {
 				this.internalActiveTab = tab
@@ -1320,13 +1335,57 @@ export default {
 		},
 
 		/**
+		 * Whether a filter currently holds a selection.
+		 *
+		 * @param {string} key The filter key.
+		 * @return {boolean} True when it narrows the list.
+		 */
+		hasSelection(key) {
+			const value = this.activeFilters[key]
+			if (Array.isArray(value)) {
+				return value.length > 0
+			}
+			return value !== undefined && value !== null && value !== ''
+		},
+
+		/**
+		 * Remember each facet whose own property is not filtered.
+		 *
+		 * @return {void}
+		 */
+		snapshotFacets() {
+			const next = { ...this.facetSnapshots }
+			for (const [key, facet] of Object.entries(this.facetData || {})) {
+				if (!this.hasSelection(key) && facet && Array.isArray(facet.values)) {
+					next[key] = facet
+				}
+			}
+			this.facetSnapshots = next
+		},
+
+		/**
+		 * The facet a filter's options are drawn from: the live one, or while
+		 * the filter holds a selection the one seen before it, with live counts.
+		 *
+		 * @param {string} key The filter key.
+		 * @return {object|undefined} The facet.
+		 */
+		facetFor(key) {
+			const live = this.facetData[key]
+			if (!this.hasSelection(key) || !this.facetSnapshots[key]) {
+				return live
+			}
+			return mergeFacet(this.facetSnapshots[key], live)
+		},
+
+		/**
 		 * Get filter options for a filter definition
 		 *
 		 * @param {object} filter Filter object
 		 */
 		getFilterOptions(filter) {
 			const live = facetOptions(
-				this.facetData[filter.key],
+				this.facetFor(filter.key),
 				(count) => t('nextcloud-vue', 'No value ({count})', { count }),
 			)
 			if (live !== null) {
@@ -1553,7 +1612,7 @@ export default {
 			if (!this.isBoardLook) {
 				return null
 			}
-			const facet = this.facetData[filter.key]
+			const facet = this.facetFor(filter.key)
 			const hasBuckets = Boolean(facet && Array.isArray(facet.values) && facet.values.length > 0)
 			if (filter.type === 'reference' && !hasBuckets) {
 				return null

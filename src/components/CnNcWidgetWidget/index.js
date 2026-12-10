@@ -26,6 +26,16 @@ registerDashboardWidget('nc-widget', {
 	displayName: 'Nextcloud widget',
 	translatable: ['title', 'headerLink.label'],
 	icon: 'ViewDashboard',
+	sampleContent: {
+		widgetId: '',
+		displayMode: 'vertical',
+		sampleTitle: 'Recent activity',
+		sampleItems: [
+			{ id: 'sample-1', title: 'Jan de Vries shared Annual report 2026.pdf', subtitle: '2 hours ago' },
+			{ id: 'sample-2', title: 'Fatima Bakker commented on Budget.ods', subtitle: 'Yesterday' },
+			{ id: 'sample-3', title: 'You created Meeting notes.md', subtitle: 'Monday' },
+		],
+	},
 })
 
 export { default as CnNcWidgetWidget } from './CnNcWidgetWidget.vue'

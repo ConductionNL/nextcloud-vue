@@ -117,6 +117,16 @@
 			<h3 class="cn-add-widget-modal__section-title">
 				{{ t('nextcloud-vue', 'Content') }}
 			</h3>
+			<!-- A lazily registered form is on its way: say so instead of an
+			     empty section (nextcloud-vue#2812). -->
+			<div
+				v-if="activeFormLoading"
+				class="cn-add-widget-modal__form-loading"
+				role="status"
+				data-testid="cn-add-widget-modal-form-loading">
+				<NcLoadingIcon :size="20" />
+				<span>{{ t('nextcloud-vue', 'Loading…') }}</span>
+			</div>
 			<component
 				:is="activeSubFormComponent"
 				ref="activeSubForm"
@@ -148,28 +158,29 @@
 				<!-- Title chrome is hidden for types whose sub-form owns the title
 				     (e.g. the data widget's own Title field) so there aren't two
 				     title inputs. -->
-				<div v-if="!activeTypeOwnsTitle" data-testid="cn-add-widget-modal-title-field">
+				<!-- Every Appearance field has its label above its control, in one
+				     style (board LpConfigureWidget: 14 px / 600, 6 px gap), so the
+				     labels and the controls of a row line up (#2815, #3226). -->
+				<div v-if="!activeTypeOwnsTitle" class="cn-add-widget-modal__chrome-field" data-testid="cn-add-widget-modal-title-field">
+					<label :for="titleId + '-input'" class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Title') }}</label>
 					<CnTranslatableTextField
+						:id="titleId + '-input'"
 						:modelValue="chrome.customTitle"
 						:label="t('nextcloud-vue', 'Title')"
+						:labelOutside="true"
 						@update:modelValue="chrome.customTitle = $event" />
 				</div>
-				<div v-if="!activeTypeOwnsBackground" class="cn-add-widget-modal__chrome-row" data-testid="cn-add-widget-modal-background">
+				<div v-if="!activeTypeOwnsBackground" class="cn-add-widget-modal__chrome-field" data-testid="cn-add-widget-modal-background">
 					<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Color') }}</span>
-					<CnColorPicker
+					<CnColorField
 						:value="chrome.backgroundColor"
-						clearable
-						@input="chrome.backgroundColor = $event.hex"
-						@clear="chrome.backgroundColor = ''" />
-					<span class="cn-add-widget-modal__chrome-value">
-						{{ chrome.backgroundColor || t('nextcloud-vue', 'Default') }}
-					</span>
+						@input="chrome.backgroundColor = $event" />
 				</div>
 				<div
 					v-if="!activeTypeOwnsIcon"
-					class="cn-add-widget-modal__chrome-row cn-add-widget-modal__field--full"
+					class="cn-add-widget-modal__chrome-field cn-add-widget-modal__field--full"
 					data-testid="cn-add-widget-modal-icon">
-					<span class="cn-add-widget-modal__chrome-label">{{ t('nextcloud-vue', 'Icon') }}</span>
+					<span class="cn-add-widget-modal__chrome-label">{{ iconChromeLabel }}</span>
 					<CnIconBrowser
 						:value="chrome.customIcon"
 						:uploadFn="uploadFn"
@@ -217,13 +228,24 @@
 		</section>
 
 		<template #actions>
-			<NcButton variant="tertiary" :disabled="submitting" @click="onCancel">
+			<!-- Why Save is off, on screen rather than only in a tooltip
+			     (nextcloud-vue#3234). -->
+			<p
+				v-if="saveBlockedReason"
+				:id="saveReasonId"
+				class="cn-add-widget-modal__save-reason"
+				aria-live="polite"
+				data-testid="cn-add-widget-modal-save-reason">
+				{{ saveBlockedReason }}
+			</p>
+			<NcButton variant="tertiary" :disabled="submitting" @click="onCancelButton">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
 				variant="primary"
 				:disabled="!canSubmit || submitting"
 				:title="firstError || ''"
+				:aria-describedby="saveBlockedReason ? saveReasonId : undefined"
 				data-testid="add-widget-save"
 				@click="onSubmit">
 				<template v-if="!submitting" #icon>
@@ -237,11 +259,11 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { computed, provide, ref } from 'vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import Close from 'vue-material-design-icons/Close.vue'
-import CnColorPicker from '../components/CnColorPicker/CnColorPicker.vue'
+import CnColorField from '../components/CnColorPicker/CnColorField.vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnIconBrowser from '../components/CnIconBrowser/CnIconBrowser.vue'
 import CnLanguageSwitch from '../components/CnLanguageSwitch/CnLanguageSwitch.vue'
@@ -254,6 +276,7 @@ import {
 	userWidgetPresets,
 } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
 import { useWidgetForm } from '../composables/useWidgetForm.js'
+import { resolveLazyComponent } from '../utils/lazyComponent.js'
 import {
 	baseLanguage,
 	countWidgetTexts,
@@ -285,12 +308,13 @@ export default {
 		NcButton,
 		CnTranslatableTextField,
 		NcCheckboxRadioSwitch,
+		NcLoadingIcon,
 		NcNoteCard,
 		Check,
 		Close,
 		CnIconBrowser,
 		CnLanguageSwitch,
-		CnColorPicker,
+		CnColorField,
 		CnWidgetIcon,
 	},
 
@@ -490,6 +514,8 @@ export default {
 	emits: [
 		/** Fired on cancel button, backdrop click, or Esc key. */
 		'close',
+		/** Fired by the Cancel button alone, just before `close` (not by the close button, backdrop or Escape). */
+		'cancel',
 		/** Fired with the assembled `{type, content}` payload for the parent to persist. */
 		'submit',
 		/** Fired with a dismissible notice's id (its index without one) when the reader dismisses it. */
@@ -538,6 +564,7 @@ export default {
 			// existing widget only enables Save once something actually changed.
 			initialSnapshot: '',
 			titleId: `cn-add-widget-modal-title-${++titleIdCounter}`,
+			saveReasonId: `cn-add-widget-modal-save-reason-${titleIdCounter}`,
 			typeSelectId: `cn-add-widget-modal-type-${++selectIdCounter}`,
 			// Widget chrome (title / background / icon) edited in the same modal
 			// as the per-type content and emitted back under `payload.chrome`.
@@ -639,6 +666,17 @@ export default {
 		},
 
 		/**
+		 * The Appearance icon's label: "Card icon" for a type whose own form
+		 * has an icon too (registry `formHasIcon`), so the two say what each sets.
+		 *
+		 * @return {string} the label.
+		 */
+		iconChromeLabel() {
+			const entry = getWidgetTypeEntry(this.state.type)
+			return entry && entry.formHasIcon ? t('nextcloud-vue', 'Card icon') : t('nextcloud-vue', 'Icon')
+		},
+
+		/**
 		 * Whether the active type's sub-form draws its own icon (registry
 		 * `ownsIcon`), so the Appearance section does not repeat it.
 		 *
@@ -671,6 +709,30 @@ export default {
 		activeSubFormComponent() {
 			const entry = getWidgetTypeEntry(this.state.type)
 			return entry?.form || null
+		},
+
+		/**
+		 * Whether the active type's form is a lazy component still loading.
+		 *
+		 * @return {boolean}
+		 */
+		activeFormLoading() {
+			const form = this.activeSubFormComponent
+			return Boolean(form && form.__cnLazy) && resolveLazyComponent(form) === null
+		},
+
+		/**
+		 * Why Save is disabled, shown next to it: the form's first error, once
+		 * the form is there. Empty while loading, when valid, or while
+		 * submitting.
+		 *
+		 * @return {string}
+		 */
+		saveBlockedReason() {
+			if (this.activeFormLoading || this.submitting || this.isValid) {
+				return ''
+			}
+			return this.firstError
 		},
 
 		/**
@@ -875,6 +937,21 @@ export default {
 	},
 
 	watch: {
+		/**
+		 * Once a lazy form has loaded and mounted, validate again so Save and
+		 * its reason follow the real form.
+		 *
+		 * @param {boolean} loading Whether the form is still loading.
+		 * @return {void}
+		 */
+		activeFormLoading(loading) {
+			if (!loading) {
+				this.$nextTick(() => {
+					this.validationTick++
+				})
+			}
+		},
+
 		/**
 		 * Re-initialise the form when the modal opens.
 		 *
@@ -1107,6 +1184,25 @@ export default {
 		},
 
 		/**
+		 * The footer's Cancel button: `cancel`, then the usual `close`, so a
+		 * host can tell Cancel ("back to where I came from") from the close
+		 * button and Escape ("close everything"), as launchpad#3500 asks.
+		 *
+		 * @return {void}
+		 */
+		onCancelButton() {
+			if (this.submitting) {
+				return
+			}
+			/**
+			 * @event cancel The Cancel button was pressed; `close` follows.
+			 * @type {void}
+			 */
+			this.$emit('cancel')
+			this.onCancel()
+		},
+
+		/**
 		 * Esc-key fallback listener (in case NcModal's own handler is
 		 * suppressed by a parent focus-trap). Emits `close`, never `submit`.
 		 * Suppressed while a commit() is in flight (see `onCancel`).
@@ -1274,6 +1370,21 @@ export default {
 	min-height: 0;
 }
 
+.cn-add-widget-modal__form-loading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-add-widget-modal__save-reason {
+	flex: 1 1 auto;
+	margin: 0;
+	align-self: center;
+	color: var(--color-text-maxcontrast);
+}
+
 .cn-add-widget-modal__empty {
 	padding: 16px;
 	text-align: center;
@@ -1317,8 +1428,8 @@ export default {
 .cn-add-widget-modal__grid {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	gap: 10px 16px;
-	align-items: center;
+	gap: 14px 18px;
+	align-items: start;
 }
 
 @media (min-width: 720px) {
@@ -1331,20 +1442,16 @@ export default {
 	}
 }
 
-.cn-add-widget-modal__chrome-row {
+.cn-add-widget-modal__chrome-field {
 	display: flex;
-	align-items: center;
-	gap: 12px;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
 }
 
 .cn-add-widget-modal__chrome-label {
-	min-width: 96px;
 	font-size: 14px;
-}
-
-.cn-add-widget-modal__chrome-value {
-	font-size: 13px;
-	color: var(--color-text-maxcontrast);
+	font-weight: 600;
 }
 
 .cn-add-widget-modal__notices {
@@ -1378,5 +1485,12 @@ export default {
 /* 24 px either side of a 592 px body, as drawn (the container adds 12 px left). */
 .modal-container .cn-add-widget-modal .dialog__content {
 	padding-inline: 12px 24px;
+}
+
+/* In the board look the dialog shell pads the body 24 px on both sides and
+   the container adds nothing, so the 12 px start above would set the title
+   and fields 12 px left of the board (LpConfigureWidget, LpConfigureWell). */
+.cn-dialog-board .modal-container .cn-add-widget-modal .dialog__content {
+	padding-inline: 24px;
 }
 </style>

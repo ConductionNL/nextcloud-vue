@@ -120,12 +120,21 @@ brand link followed, 12px on, by a 1px by 28px divider (250px in all), as
 padding 0 6px, radius 8px and 10px between the emblem and the text, and be at
 least 48px high. The emblem SHALL be 34px high. The organisation (`caption`)
 SHALL be 13px above the app name (`name`), which SHALL be 18px at weight 700.
-The library SHALL add exactly one node of its own to the header and SHALL NOT
+The block SHALL start 14px into the header, so its divider meets the 264px
+navigation's edge. While the block is in the header, Nextcloud's own logo link
+(`#nextcloud`) and current-app button (`.app-menu__current-app`) SHALL be
+hidden by the stylesheet, as the block already shows both; the apps button
+stays. The library SHALL add exactly one node of its own to the header and SHALL NOT
 move, edit or remove a node Nextcloud drew. When Nextcloud re-renders the
 header the library SHALL put its same node back and SHALL NOT add a second.
 When `#header` is absent, or disappears, the bar SHALL NOT render and
 `CnAppNav` SHALL draw the brand block. Without the board look, or without a
 brand, `CnAppRoot` SHALL render exactly as before.
+
+#### Scenario: One logo and one app name in the header (dossiq#5287)
+
+- **GIVEN** the block in Nextcloud 34's header, which draws its logo link and the current app's icon and name
+- **THEN** the header shows the logo and the app name once, in the block, then the divider at 264px, then the apps button 12px after it
 
 #### Scenario: An app without CnAppNav gets the block
 
@@ -285,6 +294,11 @@ SHALL NOT render a "More" group. The card above the footer
 `--color-background-hover`, a 15px bold title, a 14px muted text at line
 height 1.4 and a 14px weight 600 link, 8px apart, pushed down by
 `margin-top: auto`.
+
+#### Scenario: Advanced reads as a footer entry (dossiq#5288)
+
+- **GIVEN** the board look with Help and Advanced in the footer
+- **THEN** Advanced draws a 20px cog 17px in from its row and its label 56px in, at 15px weight 400, exactly where Help draws its icon and label, and Help's label is weight 400 too
 
 #### Scenario: A manifest lists Advanced first
 

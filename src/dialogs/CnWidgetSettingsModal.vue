@@ -8,8 +8,10 @@
 		:show="open"
 		:widget="widget"
 		:deletable="deletable"
-		:tabbed="true"
-		:title="title || t('nextcloud-vue', 'Widget settings')"
+		:tabbed="layout === 'tabs'"
+		:sectioned="layout === 'sections'"
+		:appearance="appearance"
+		:title="shownTitle"
 		:kicker="pageName"
 		:fileUploadFn="fileUploadFn"
 		:calendarsFetcher="calendarsFetcher"
@@ -27,21 +29,23 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import CnWidgetStyleEditorModal from './CnWidgetStyleEditorModal.vue'
+import { getWidgetTypeEntry } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
 
 /**
  * CnWidgetSettingsModal — the one settings window for a placed widget in every
  * Conduction widget builder (hydra change shared-page-editor-kit, board
- * LpConfigureWidget). The Content tab holds the widget type's own form from
- * `dashboardWidgetRegistry` (its `form`), the Appearance tab the shared chrome:
- * title, background, border, padding, header and icon. A type without a form
- * shows the appearance alone, without tabs.
+ * LpConfigureWidget). One scrolling form, as the board draws it: under Content
+ * the widget type's own form from `dashboardWidgetRegistry` (its `form`), under
+ * Appearance the shared chrome: title, background, border, padding, header and
+ * icon. `layout="tabs"` puts the two on tabs instead. A type without a form
+ * shows the appearance alone, without headings or tabs.
  *
  * Save writes the draft onto `widget` (its `content`, `styleConfig`,
  * `showTitle`, `customTitle`, `customIcon`) and emits `save` with it; a form
- * that reports errors blocks Save and opens the Content tab. Cancel never
+ * that reports errors blocks Save and brings the form back into view (on tabs: opens Content). Cancel never
  * changes the widget.
  *
- * It is the tabbed face of `CnWidgetStyleEditorModal`, which keeps working
+ * It is the full face of `CnWidgetStyleEditorModal`, which keeps working
  * as it was for the apps that still use it.
  *
  * ```vue
@@ -72,8 +76,22 @@ export default {
 		widget: { type: Object, required: true },
 		/** The page the widget is on, shown above the title. */
 		pageName: { type: String, default: '' },
-		/** The title; defaults to "Widget settings". */
+		/** The title; defaults to "Widget settings: <type>" (the type's registry name), or "Widget settings". */
 		title: { type: String, default: '' },
+		/**
+		 * `sections` (default, board LpConfigureWidget): one scrolling form with a Content and an
+		 * Appearance heading. `tabs`: the two on tabs.
+		 *
+		 * @type {'sections'|'tabs'}
+		 */
+		layout: {
+			type: String,
+			default: 'sections',
+			validator: (value) => ['sections', 'tabs'].includes(value),
+		},
+
+		/** Offer the Appearance part (the chrome). Off for a host that stores only the type's content; a type registered `noChrome` never shows it. Without it Save writes only `content`. */
+		appearance: { type: Boolean, default: true },
 		/** Whether to offer Delete (off for a compulsory widget). */
 		deletable: { type: Boolean, default: true },
 		/**
@@ -117,6 +135,25 @@ export default {
 	},
 
 	emits: ['save', 'close', 'delete', 'dismiss-notice'],
+
+	computed: {
+		/**
+		 * The window's title: the host's, else "Widget settings: <type>" with
+		 * the type's registry name (board LpConfigureWidget), else plain.
+		 *
+		 * @return {string}
+		 */
+		shownTitle() {
+			if (this.title) {
+				return this.title
+			}
+			const type = this.widget?.type
+			const name = type ? getWidgetTypeEntry(type)?.displayName : ''
+			return name
+				? t('nextcloud-vue', 'Widget settings: {type}', { type: name })
+				: t('nextcloud-vue', 'Widget settings')
+		},
+	},
 
 	methods: {
 		t,

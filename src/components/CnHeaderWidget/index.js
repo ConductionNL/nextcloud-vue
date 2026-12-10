@@ -33,6 +33,8 @@ registerDashboardWidget('header', {
 	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
 	sampleContent: { title: 'Welcome back', subtitle: 'Your work at a glance', backgroundImageUrl: '', backgroundImageFileId: null, textAlign: 'center', verticalAlign: 'middle', height: 'medium', cta: null },
 	displayName: 'Header Banner',
+	// Its Content title is the banner's heading; no second chrome Title (launchpad#3488).
+	ownsTitle: true,
 	translatable: ['title', 'subtitle', 'cta.label', 'figures[].label', 'figures[].caption'],
 	icon: 'ViewHeadline',
 })

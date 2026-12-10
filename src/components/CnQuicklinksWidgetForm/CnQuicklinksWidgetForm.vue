@@ -24,13 +24,11 @@
 				:clearable="false"
 				@update:modelValue="updateOption('iconShape', $event)" />
 
-			<label class="cn-quicklinks-widget-form__checkbox-label">
-				<input
-					type="checkbox"
-					:checked="showLabels"
-					@change="updateOption('showLabels', $event.target.checked)">
+			<NcCheckboxRadioSwitch
+				:modelValue="showLabels"
+				@update:modelValue="updateOption('showLabels', $event)">
 				{{ t('nextcloud-vue', 'Show labels') }}
-			</label>
+			</NcCheckboxRadioSwitch>
 
 			<NcSelect
 				:modelValue="labelPosition"
@@ -98,13 +96,13 @@
 								@update:modelValue="link.label = $event; onContentChange()" />
 						</td>
 						<td>
-							<input
-								v-model="link.url"
-								type="text"
-								class="cn-quicklinks-widget-form__input"
+							<NcTextField
 								:class="{ 'cn-quicklinks-widget-form__input--invalid': !isLinkUrlValid(link) }"
+								:modelValue="link.url"
+								:label="t('nextcloud-vue', 'URL')"
+								:error="!isLinkUrlValid(link)"
 								placeholder="https://..."
-								@input="onContentChange">
+								@update:modelValue="link.url = $event; onContentChange()" />
 							<small
 								v-if="!isLinkUrlValid(link)"
 								class="cn-quicklinks-widget-form__inline-error">
@@ -148,10 +146,11 @@
 
 			<details class="cn-quicklinks-widget-form__bulk">
 				<summary>{{ t('nextcloud-vue', 'Paste CSV (label,url)') }}</summary>
-				<textarea
+				<NcTextArea
 					v-model="csvDraft"
 					class="cn-quicklinks-widget-form__bulk-input"
 					rows="4"
+					:label="t('nextcloud-vue', 'Paste CSV (label,url)')"
 					:placeholder="bulkPlaceholder" />
 				<button
 					type="button"
@@ -166,7 +165,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcSelect } from '@nextcloud/vue'
+import { NcCheckboxRadioSwitch, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
 import CnColorPicker from '../CnColorPicker/CnColorPicker.vue'
 import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
 import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
@@ -199,7 +198,10 @@ export default {
 
 	components: {
 		CnTranslatableTextField,
+		NcCheckboxRadioSwitch,
 		NcSelect,
+		NcTextArea,
+		NcTextField,
 		CnIconBrowser,
 		CnColorPicker,
 	},
@@ -530,13 +532,6 @@ export default {
 	gap: 12px;
 }
 
-.cn-quicklinks-widget-form__checkbox-label {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	font-size: 14px;
-}
-
 .cn-quicklinks-widget-form__links {
 	display: flex;
 	flex-direction: column;
@@ -611,13 +606,6 @@ export default {
 }
 
 .cn-quicklinks-widget-form__bulk-input {
-	width: 100%;
-	padding: 6px;
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius);
-	font-family: monospace;
-	font-size: 12px;
-	box-sizing: border-box;
 	margin-bottom: 8px;
 }
 </style>
