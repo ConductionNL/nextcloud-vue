@@ -71,3 +71,4 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 ## 6. Release
 
 - [ ] Changelog entry; minor version bump; publish to npm before launchpad task 1 and portaliq task 1 start
+  - 10 Dec 2026 (widget-kit-4): changelog entry under [Unreleased] Added. The version bump and npm publish are the release window's (coordinator RELEASE PLEASE); launchpad, buildiq and portaliq already run the picker from the -dev releases (launchpad#3943, buildiq#2313, portaliq#4085).
