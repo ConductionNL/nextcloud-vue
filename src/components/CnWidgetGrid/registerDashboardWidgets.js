@@ -283,6 +283,13 @@ registerDashboardWidget('related', {
 	defaultContent: { title: '', groups: [], hideSingleTabTitle: true, showTotalCount: true },
 	displayName: 'Object relations',
 	icon: 'FileTreeOutline',
+	sampleContent: {
+		title: 'Related',
+		sampleSections: [
+			{ key: 'cases', label: 'Cases', icon: 'BriefcaseOutline', items: [{ id: 'sample-1', title: 'Building permit, 4 Main Street' }, { id: 'sample-2', title: 'Report about a street light' }] },
+			{ key: 'contacts', label: 'Contacts', icon: 'AccountOutline', items: [{ id: 'sample-3', title: 'Jan de Vries' }] },
+		],
+	},
 	surfaces: ['detail-page'],
 	ownsTitle: true,
 })
