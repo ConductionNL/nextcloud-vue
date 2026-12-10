@@ -22,7 +22,7 @@ jest.mock('@nextcloud/axios', () => ({
 	},
 }))
 
-jest.mock('@nextcloud/router', () => ({ generateUrl: (u) => u }))
+jest.mock('@nextcloud/router', () => ({ generateUrl: (u) => u, generateOcsUrl: (u) => `/ocs/v2.php/${u}` }))
 
 function mountFor(nodeId) {
 	const store = useFlowStore()

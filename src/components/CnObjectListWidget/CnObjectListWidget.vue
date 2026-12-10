@@ -496,6 +496,7 @@ import { actionLink, dispatchAction, hasActionTargetTokens } from '../../utils/a
 import { createConfirmationFor } from '../../utils/createConfirmation.js'
 import { dueStateForRow } from '../../utils/dueRule.js'
 import { fetchListTotals } from '../../utils/fetchFilterCounts.js'
+import { refusalFieldErrors } from '../../utils/fieldErrors.js'
 import { fillCountLabel } from '../../utils/fillCountLabel.js'
 import { formatMoney } from '../../utils/formatMetric.js'
 import { headerFilterParams, nextHeaderFilters } from '../../utils/headerFilterState.js'
@@ -2944,12 +2945,34 @@ export default {
 				this.$emit('updated', { id, changes })
 				this.fetchRows()
 			} catch (e) {
-				const data = e && e.response && e.response.data
-				const refusal = data && (data.message || data.error)
-				if (this.$refs.createDialog) {
-					this.$refs.createDialog.setResult({ error: (typeof refusal === 'string' && refusal) || (e && e.message) || 'error' })
-				}
+				this.showSaveRefusal(e)
 			}
+		},
+
+		/**
+		 * Show a refused create or edit in the open form: under the field the
+		 * refusal names (`errors.property`, `errors.fields` or a validation
+		 * list), with its message as the form's note; otherwise as the form's
+		 * result. The server's words say more than the transport's
+		 * "Request failed with status 422".
+		 *
+		 * @param {Error} e The failed request.
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-refused-save-names-its-field
+		 */
+		showSaveRefusal(e) {
+			const dialog = this.$refs.createDialog
+			if (!dialog) {
+				return
+			}
+			const data = e && e.response && e.response.data
+			const refusal = data && (data.message || data.error)
+			const message = (typeof refusal === 'string' && refusal) || (e && e.message) || 'error'
+			const fields = refusalFieldErrors(data)
+			if (Object.keys(fields).length > 0 && typeof dialog.setValidationErrors === 'function') {
+				dialog.setValidationErrors(fields, message)
+				return
+			}
+			dialog.setResult({ error: message })
 		},
 
 		/**
@@ -3293,13 +3316,7 @@ export default {
 				this.$emit('created', payload)
 				this.fetchRows()
 			} catch (e) {
-				// The server's own refusal ("a case type keeps one final status")
-				// says more than the transport's "Request failed with status 422".
-				const data = e && e.response && e.response.data
-				const refusal = data && (data.message || data.error)
-				if (this.$refs.createDialog) {
-					this.$refs.createDialog.setResult({ error: (typeof refusal === 'string' && refusal) || (e && e.message) || 'error' })
-				}
+				this.showSaveRefusal(e)
 			}
 		},
 

@@ -13,6 +13,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'
 import CnPeopleWidgetForm from '@/components/CnPeopleWidgetForm/CnPeopleWidgetForm.vue'
+import { NcCheckboxRadioSwitchStub, NcTextFieldStub } from '../helpers/ncFieldStubs.js'
 
 jest.mock('@nextcloud/l10n', () => ({
 	getLanguage: () => 'en',
@@ -22,6 +23,8 @@ jest.mock('@nextcloud/l10n', () => ({
 const nl = require('../../l10n/nl.json').translations
 
 const stubs = {
+	NcTextField: NcTextFieldStub,
+	NcCheckboxRadioSwitch: NcCheckboxRadioSwitchStub,
 	NcSelect: {
 		name: 'NcSelect',
 		props: ['modelValue', 'options', 'inputLabel'],

@@ -11,7 +11,7 @@
 		:tabbed="layout === 'tabs'"
 		:sectioned="layout === 'sections'"
 		:appearance="appearance"
-		:title="title || t('nextcloud-vue', 'Widget settings')"
+		:title="shownTitle"
 		:kicker="pageName"
 		:fileUploadFn="fileUploadFn"
 		:calendarsFetcher="calendarsFetcher"
@@ -29,6 +29,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import CnWidgetStyleEditorModal from './CnWidgetStyleEditorModal.vue'
+import { getWidgetTypeEntry } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
 
 /**
  * CnWidgetSettingsModal — the one settings window for a placed widget in every
@@ -75,7 +76,7 @@ export default {
 		widget: { type: Object, required: true },
 		/** The page the widget is on, shown above the title. */
 		pageName: { type: String, default: '' },
-		/** The title; defaults to "Widget settings". */
+		/** The title; defaults to "Widget settings: <type>" (the type's registry name), or "Widget settings". */
 		title: { type: String, default: '' },
 		/**
 		 * `sections` (default, board LpConfigureWidget): one scrolling form with a Content and an
@@ -134,6 +135,25 @@ export default {
 	},
 
 	emits: ['save', 'close', 'delete', 'dismiss-notice'],
+
+	computed: {
+		/**
+		 * The window's title: the host's, else "Widget settings: <type>" with
+		 * the type's registry name (board LpConfigureWidget), else plain.
+		 *
+		 * @return {string}
+		 */
+		shownTitle() {
+			if (this.title) {
+				return this.title
+			}
+			const type = this.widget?.type
+			const name = type ? getWidgetTypeEntry(type)?.displayName : ''
+			return name
+				? t('nextcloud-vue', 'Widget settings: {type}', { type: name })
+				: t('nextcloud-vue', 'Widget settings')
+		},
+	},
 
 	methods: {
 		t,

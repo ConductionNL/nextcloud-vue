@@ -51,3 +51,15 @@ decides the state. `disabledIn` SHALL NOT be sent with the dispatched action.
 
 - **GIVEN** the same actions and a case 5 days from its deadline with `extendedOn` set
 - **THEN** the danger notice shows and "Verdagen" stays disabled
+
+### Requirement: An action can be left out by a condition on the record
+
+An entry of `actions` MAY carry `visibleWhen`, a condition over the record in the shape `facts` rows take. Where it does
+not hold, the button SHALL be left out and `runAction` SHALL NOT dispatch it. `visibleWhen` SHALL NOT be sent with the
+dispatched action.
+
+#### Scenario: Extend only where the case type allows it
+
+- **GIVEN** `actions` "Verdagen" with `visibleWhen: { field: "extensionAllowed", value: true }` and "Termijn opschorten"
+- **AND** a case whose record carries `extensionAllowed: false`
+- **THEN** only "Termijn opschorten" is drawn

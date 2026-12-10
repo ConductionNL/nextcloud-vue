@@ -656,10 +656,12 @@
    ("beheerder", DqZaakMeer): 12px muted text at the end of the row. The menu
    opens outside the page, so the rule keys on the attribute CnDetailPage sets
    only in the board look. NcActionButton and NcActionLink put it on their
-   <li>, not on the button inside. */
+   <li>, not on the button inside, and attr() on the button's ::after reads
+   the button's attributes: the text comes from `--cn-admin-tag`, which
+   CnDetailPage sets on the same <li> (dossiq#5379). */
 li[data-cn-admin-tag] > .action-button::after,
 li[data-cn-admin-tag] > .action-link::after {
-	content: attr(data-cn-admin-tag);
+	content: var(--cn-admin-tag, "");
 	margin-inline-start: auto;
 	padding-inline: 12px 4px;
 	color: var(--color-text-maxcontrast);

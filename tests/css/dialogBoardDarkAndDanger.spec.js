@@ -13,6 +13,8 @@ const path = require('path')
 const strip = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '')
 const dialog = strip(fs.readFileSync(path.join(__dirname, '../../src/css/dialog.css'), 'utf8'))
 const badge = strip(fs.readFileSync(path.join(__dirname, '../../src/css/badge.css'), 'utf8'))
+const walkthroughSfc = fs.readFileSync(path.join(__dirname, '../../src/components/CnWalkthrough/CnWalkthrough.vue'), 'utf8')
+const walkthrough = strip(walkthroughSfc.slice(walkthroughSfc.indexOf('<style')))
 
 /**
  * The declarations of every rule whose selector list holds `selector`.
@@ -44,6 +46,12 @@ describe('board dialog in NC34 and dark (#2208 #2635 #2811)', () => {
 			expect(rules).toContain('background-color: var(--cn-dialog-backdrop, rgba(0, 0, 0, 0.45))')
 			expect(rules).not.toContain('--color-main-text')
 		}
+	})
+
+	it('dims the page behind a board walkthrough as the board dialog does', () => {
+		const rules = rulesFor(walkthrough, '.cn-walkthrough--board .cn-walkthrough__dim')
+		expect(rules).toContain('background: var(--cn-dialog-backdrop, rgba(0, 0, 0, 0.45))')
+		expect(rules).not.toContain('--color-main-text')
 	})
 
 	it('draws no footer band for a dialog without buttons', () => {

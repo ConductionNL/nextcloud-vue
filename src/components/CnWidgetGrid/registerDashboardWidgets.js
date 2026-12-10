@@ -148,9 +148,16 @@ registerDashboardWidget('chart', {
 	displayName: 'Chart',
 	translatable: ['props.categories[]', 'props.labels[]', 'props.series[].name'],
 	icon: 'ChartLine',
+	sampleContent: {
+		chartKind: 'area',
+		sampleSeries: [{ name: 'Cases', data: [12, 19, 15, 24, 21, 30] }],
+		sampleCategories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+	},
 })
 
 registerDashboardWidget('stats-block', {
+	// Its form has an icon of its own (the number's), so Appearance names its icon the card's (#3226).
+	formHasIcon: true,
 	placeholder: 'counter',
 	renderer: LazyCnStatsBlockWidget,
 	form: LazyCnStatsBlockWidgetForm,
@@ -161,6 +168,7 @@ registerDashboardWidget('stats-block', {
 	},
 	displayName: 'Statistic card',
 	icon: 'ChartBar',
+	sampleContent: { title: 'Open cases', props: { countLabel: 'cases', variant: 'default', iconClass: '' }, sampleValue: 42 },
 	// Card family (docs/architecture/cards-and-widgets.md), like `stat` and
 	// `delta`: the tile headlines itself with its own title, so the wrapper
 	// renders no header of its own and would otherwise show the title twice.
@@ -275,6 +283,13 @@ registerDashboardWidget('related', {
 	defaultContent: { title: '', groups: [], hideSingleTabTitle: true, showTotalCount: true },
 	displayName: 'Object relations',
 	icon: 'FileTreeOutline',
+	sampleContent: {
+		title: 'Related',
+		sampleSections: [
+			{ key: 'cases', label: 'Cases', icon: 'BriefcaseOutline', items: [{ id: 'sample-1', title: 'Building permit, 4 Main Street' }, { id: 'sample-2', title: 'Report about a street light' }] },
+			{ key: 'contacts', label: 'Contacts', icon: 'AccountOutline', items: [{ id: 'sample-3', title: 'Jan de Vries' }] },
+		],
+	},
 	surfaces: ['detail-page'],
 	ownsTitle: true,
 })
@@ -319,6 +334,7 @@ registerDashboardWidget('map', {
 	},
 	displayName: 'Map',
 	icon: 'Map',
+	sampleContent: { samplePins: [{ x: 0.3, y: 0.4 }, { x: 0.55, y: 0.3 }, { x: 0.62, y: 0.65 }, { x: 0.8, y: 0.5 }] },
 })
 
 registerDashboardWidget('countdown', {
@@ -331,6 +347,15 @@ registerDashboardWidget('countdown', {
 		icon: 'ClockOutline',
 		thresholds: {},
 		showDate: true,
+	},
+	// The miniature counts down to a date twelve days from when the page loaded.
+	sampleContent: {
+		label: 'Decision due',
+		field: 'deadline',
+		icon: 'ClockOutline',
+		thresholds: { warn: 7, danger: 2 },
+		showDate: true,
+		sampleRecord: { deadline: new Date(Date.now() + 12 * 86400000).toISOString().slice(0, 10) },
 	},
 	displayName: 'Countdown',
 	translatable: ['label'],
@@ -474,6 +499,13 @@ registerDashboardWidget('stages', {
 	},
 	displayName: 'Stages',
 	icon: 'Timeline',
+	sampleContent: {
+		currentField: 'status',
+		orientation: 'horizontal',
+		size: 'medium',
+		stages: [{ id: 'received', label: 'Received' }, { id: 'assessment', label: 'Assessment' }, { id: 'decision', label: 'Decision' }, { id: 'closed', label: 'Closed', final: true }],
+		sampleRecord: { status: 'assessment' },
+	},
 	// Card family on the detail grid: a titled wrapper around a self-contained
 	// strip, like the KPI tiles it usually sits beside.
 	card: true,
@@ -490,6 +522,11 @@ registerDashboardWidget('tabs', {
 		ariaLabel: '',
 	},
 	displayName: 'Tabs',
+	// The strip alone: the children are the page's own widgets, which a picker does not have.
+	sampleContent: {
+		tabs: [{ widgetId: 'sample-overview', label: 'Overview' }, { widgetId: 'sample-documents', label: 'Documents', count: 3 }, { widgetId: 'sample-notes', label: 'Notes' }],
+		ariaLabel: 'Sections',
+	},
 	translatable: ['tabs[].label', 'ariaLabel'],
 	icon: 'TabPlus',
 	// Renders OTHER widgets, so CnDetailWidgetHost hands it the surface's

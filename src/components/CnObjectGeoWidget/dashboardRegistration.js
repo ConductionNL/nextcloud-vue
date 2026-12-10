@@ -37,6 +37,7 @@ registerDashboardWidget('object-geo', {
 	},
 	displayName: 'Location / map',
 	icon: 'MapMarker',
+	sampleContent: { samplePins: [{ x: 0.5, y: 0.5 }] },
 	surfaces: ['detail-page'],
 	// The sub-form (CnObjectGeoWidgetForm) has its own Title field, so the
 	// Add-widget modal hides its generic "Custom title" chrome control.

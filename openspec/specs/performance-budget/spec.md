@@ -62,3 +62,19 @@ unchanged.
 - **GIVEN** no DOM change was recorded for the largest element
 - **WHEN** the page is measured
 - **THEN** first useful content is its LCP time
+
+### Requirement: The perf spec measures the page a returning user opens
+
+Before measuring an app's pages, the perf spec SHALL mark that app's non-gating
+setup wizard (`CnAppRoot`'s optional-setup dialog,
+`cn-setup-wizard-dismissed:{appId}:{setup.version}`) as dismissed in the test
+page, for every manifest `setup.version`, as it already marks the support
+dialog and the walkthrough as seen. A user closes that wizard once per browser;
+every later load is the one the speed rule judges. A gating (required) setup
+step is not affected.
+
+#### Scenario: An app with an optional setup wizard
+
+- **GIVEN** an app whose manifest declares only optional setup steps and whose status carries no server-side dismissal
+- **WHEN** the perf spec measures one of its pages in a fresh browser context
+- **THEN** the setup wizard does not open on the priming load or on any measured load
