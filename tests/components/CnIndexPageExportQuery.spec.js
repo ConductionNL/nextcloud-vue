@@ -25,7 +25,6 @@ jest.mock('../../src/store/index.js', () => ({
 
 const { mount } = require('@vue/test-utils')
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
-const { stubLocationMethod } = require('../support/stubLocation.js')
 
 const stubs = {
 	CnDataTable: true,
@@ -60,21 +59,32 @@ function mountPage(propsData, routeQuery = {}) {
 }
 
 describe('CnIndexPage export follows the list', () => {
-	let assignSpy
+	let fetchMock
 
 	beforeEach(() => {
-		assignSpy = stubLocationMethod('assign')
+		fetchMock = jest.fn().mockResolvedValue({
+			ok: true,
+			blob: async () => new Blob(['x']),
+			headers: { get: () => 'attachment; filename="Contracts.xlsx"' },
+		})
+		global.fetch = fetchMock
+		window.URL.createObjectURL = jest.fn(() => 'blob:x')
+		window.URL.revokeObjectURL = jest.fn()
+		jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
 		mockStore.fetchCollection.mockClear()
 	})
 
-	afterEach(() => assignSpy.mockRestore())
+	afterEach(() => {
+		jest.restoreAllMocks()
+		delete global.fetch
+	})
 
 	it('sends the page filter, the search and no paging', async () => {
 		const wrapper = mountPage({ filter: { status: 'Active' }, schema: 'contract' })
 		await tick()
 		wrapper.vm.list.searchTerm.value = 'gemeente'
-		wrapper.vm.onExportClick('excel')
-		const url = assignSpy.mock.calls[0][0]
+		await wrapper.vm.onExportClick('excel')
+		const url = fetchMock.mock.calls[0][0]
 		expect(url).toContain('/apps/openregister/api/objects/stackiq/contract/export')
 		expect(url).toContain('format=excel')
 		expect(url).toContain('status=Active')
@@ -88,8 +98,39 @@ describe('CnIndexPage export follows the list', () => {
 		await tick()
 		wrapper.vm.activeQuickFilterIndex = 1
 		await tick()
-		wrapper.vm.onExportClick('csv')
-		expect(assignSpy.mock.calls[0][0]).toContain('status=Active')
+		await wrapper.vm.onExportClick('csv')
+		expect(fetchMock.mock.calls[0][0]).toContain('status=Active')
+	})
+
+	// dossiq#5314: the Download button is busy while the file is prepared.
+	it('is busy while the file is prepared and saves it under the server name', async () => {
+		let release
+		fetchMock.mockReturnValue(new Promise((resolve) => {
+			release = () => resolve({ ok: true, blob: async () => new Blob(['x']), headers: { get: () => 'attachment; filename="Contracts.xlsx"' } })
+		}))
+		const wrapper = mountPage({})
+		await tick()
+		const running = wrapper.vm.onExportClick('excel')
+		expect(wrapper.vm.exportBusy).toBe(true)
+		// A second click while busy starts no second download.
+		await wrapper.vm.onExportClick('excel')
+		expect(fetchMock).toHaveBeenCalledTimes(1)
+		release()
+		await running
+		expect(wrapper.vm.exportBusy).toBe(false)
+		expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1)
+	})
+
+	it('says so in a toast when the export fails', async () => {
+		const { showError } = require('@nextcloud/dialogs')
+		showError.mockClear && showError.mockClear()
+		fetchMock.mockResolvedValue({ ok: false, status: 500, headers: { get: () => null } })
+		const wrapper = mountPage({})
+		await tick()
+		await wrapper.vm.onExportClick('csv')
+		expect(showError).toHaveBeenCalledWith('Export failed')
+		expect(wrapper.vm.exportBusy).toBe(false)
+		expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled()
 	})
 })
 

@@ -407,6 +407,8 @@ That override is why `options.tooltip.theme` has no visible effect: both apexcha
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `type` | String | `'area'` | Chart type: `'area'`, `'line'`, `'bar'`, `'pie'`, `'donut'`, `'radialBar'`, `'bar-list'`, `'matrix'` |
+| `content` | Object | `null` | The widget's stored content; read only in `preview` (`chartKind`, `sampleSeries`, `sampleCategories`, `sampleLabels`). |
+| `preview` | Boolean | `false` | Widget picker miniature: draws `content.sampleSeries` as a `content.chartKind` chart (area by default) without toolbar or legend, and sends no request. |
 | `selectable` | Boolean | `false` | A slice, bar or bar-list row click emits `select` `{ field, value, label, index }` with the grouped field and the category's raw key. |
 | `selected` | Array | `[]` | The raw keys of the categories to show as selected: a ringed, pressed bar-list row or an outlined bar or slice. |
 | `series` | Array | `[]` | Data series. Format: `[{ name, data[] }]` for cartesian charts; `number[]` for pie/donut |

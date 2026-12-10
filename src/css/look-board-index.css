@@ -662,6 +662,12 @@
 	cursor: not-allowed;
 }
 
+/* The icon inside a disabled segment says so too (dossiq#5829). */
+.cn-actions-bar__view-toggle-btn--disabled,
+.cn-actions-bar__view-toggle-btn--disabled * {
+	cursor: not-allowed !important;
+}
+
 /* `searchPlacement: "toolbar"`: the search field on row 1 takes the room
    before Filter and the view switch, which keep the end of the row. */
 .cn-look-board .cn-actions-bar--board > .cn-actions-bar__row--views > .cn-actions-bar__search--toolbar {
@@ -792,6 +798,12 @@
    card, so the band adds no margin of its own (DqZaken: card 20px under it). */
 .cn-look-board .cn-index-page:not(.cn-look-nextcloud *) > .cn-actions-bar__band {
 	margin-bottom: 0;
+}
+
+/* A page with a side panel is a grid without row gaps, so there the band
+   keeps the 20px to the card itself (dossiq#5312). */
+.cn-look-board :is(.cn-index-page--with-side-panel, .cn-index-page--split-side):not(.cn-look-nextcloud *) > .cn-actions-bar__band {
+	margin-bottom: var(--cn-board-section-gap, 20px);
 }
 
 /* The band's text sits at the font's normal line height, and its lead keeps
@@ -1002,7 +1014,7 @@
 	width: 100%;
 }
 
-.cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table:not(.cn-data-table--fit) th.cn-table-head--title {
+.cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table:not(.cn-data-table--fit):not(.cn-data-table--title-takes-rest) th.cn-table-head--title {
 	width: 18%;
 }
 
@@ -1120,9 +1132,7 @@
    keeps value and pills on one line.
    @spec openspec/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value */
 .cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table td:has(> .cn-table-cell__pills) > .cn-cell-renderer {
-	display: inline-block;
-	max-width: 100%;
-	vertical-align: middle;
+	display: inline;
 }
 
 /* A narrow header cuts its label, not its filter funnel. */
@@ -1662,10 +1672,13 @@
 
 .cn-look-board .cn-card-grid__item {
 	display: flex;
+	/* A grid item never grows past its column for a long word (dossiq#5304, #5324). */
+	min-width: 0;
 }
 
 .cn-look-board .cn-card-grid__item > .cn-object-card {
 	flex: 1 1 auto;
+	min-width: 0;
 }
 
 /* The record card: white, 1px border, radius 12, padding 16, 12px between its
@@ -1774,10 +1787,22 @@
 }
 
 .cn-look-board .cn-object-card--board .cn-object-card__status.cn-status-badge {
+	max-width: 100%;
+	min-width: 0;
 	padding: 2px 8px;
 	border-radius: 10px;
 	font-size: 12px;
 	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* A flex box puts no ellipsis on its bare text: a pill without an icon is a
+   block of text, so the cut shows as "…". */
+.cn-look-board .cn-object-card--board .cn-object-card__status.cn-status-badge:not(:has(svg)) {
+	display: inline-block;
+	vertical-align: middle;
 }
 
 /* The row menu: a 34px round transparent button. */
@@ -1813,15 +1838,19 @@
 /* The footer: pushed to the bottom, a hairline, meta text and one button. */
 .cn-look-board .cn-object-card--board .cn-object-card__footer {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
+	min-width: 0;
 	margin-top: auto;
 	padding-top: 10px;
 	border-top: 1px solid var(--cn-board-hairline);
 }
 
 .cn-look-board .cn-object-card--board .cn-object-card__footer-meta {
+	flex-shrink: 0;
+	white-space: nowrap;
 	font-size: 13px;
 	color: var(--color-text-maxcontrast);
 }
@@ -3288,6 +3317,14 @@
 
 .cn-look-board .cn-index-page--sidebar-open .cn-table-container--board .cn-data-table td .cn-status-badge {
 	white-space: normal;
+}
+
+/* A long status name in a board table wraps inside its pill instead of being
+   cut off (dossiq#5319), as it already does with the side panel open. */
+.cn-look-board .cn-table-container--board .cn-data-table td .cn-status-badge {
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 .cn-look-board .cn-index-page--sidebar-open .cn-table-container--board .cn-data-table th .cn-table-header__sort {

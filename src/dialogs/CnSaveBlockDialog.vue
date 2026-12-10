@@ -20,14 +20,21 @@
 			v-model="form.name"
 			:label="t('nextcloud-vue', 'Block name')"
 			data-testid="cn-save-block-name" />
+		<div class="cn-save-block-dialog__row">
+			<NcTextField
+				:modelValue="slug"
+				:label="t('nextcloud-vue', 'Slug (kebab-case, at most 48 characters)')"
+				data-testid="cn-save-block-slug"
+				@update:modelValue="editSlug" />
+			<NcTextField
+				v-model="form.category"
+				:label="t('nextcloud-vue', 'Category (for example list, detail, dashboard)')"
+				data-testid="cn-save-block-category" />
+		</div>
 		<NcTextArea
 			v-model="form.description"
 			:label="t('nextcloud-vue', 'Description')"
 			data-testid="cn-save-block-description" />
-		<NcTextField
-			v-model="form.category"
-			:label="t('nextcloud-vue', 'Category')"
-			data-testid="cn-save-block-category" />
 		<!-- @slot summary What the block captures, such as the schemas its widgets read. -->
 		<slot name="summary" />
 		<p
@@ -47,6 +54,9 @@
 				:disabled="!canSave"
 				data-testid="cn-save-block-save"
 				@click="save">
+				<template #icon>
+					<ContentSaveOutline :size="20" />
+				</template>
 				{{ saving ? t('nextcloud-vue', 'Saving…') : t('nextcloud-vue', 'Save block') }}
 			</NcButton>
 		</template>
@@ -56,6 +66,7 @@
 <script>
 import { n, translate as t } from '@nextcloud/l10n'
 import { NcButton, NcTextArea, NcTextField } from '@nextcloud/vue'
+import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 
 /**
@@ -78,8 +89,8 @@ export function blockSlug(name) {
 /**
  * CnSaveBlockDialog — keep a widget, or a selection of widgets, as a block
  * colleagues insert on other pages (hydra change shared-page-editor-kit,
- * board BqSaveBlock). The dialog asks the name, a description and a
- * category, shows what the block captures in the `summary` slot, and emits
+ * board BqSaveBlock). The dialog asks the name, the slug (derived from the
+ * name until the user types one), a category and a description, shows what the block captures in the `summary` slot, and emits
  * `save` with `{ name, slug, description, category }`; the host writes the
  * block and reports problems back through `errors`. A saved block appears
  * in `CnWidgetPicker` as a card of the kind Blocks.
@@ -93,7 +104,7 @@ export function blockSlug(name) {
 export default {
 	name: 'CnSaveBlockDialog',
 
-	components: { CnDialog, NcButton, NcTextArea, NcTextField },
+	components: { CnDialog, ContentSaveOutline, NcButton, NcTextArea, NcTextField },
 
 	props: {
 		/** Whether the dialog is open. Opening it starts from `initialName`. */
@@ -118,7 +129,7 @@ export default {
 
 	data() {
 		return {
-			form: { name: this.initialName, description: '', category: '' },
+			form: { name: this.initialName, slug: '', description: '', category: '' },
 		}
 	},
 
@@ -133,25 +144,35 @@ export default {
 				: t('nextcloud-vue', 'Keep this widget as a block colleagues insert on other pages.')
 		},
 
+		/** The slug the user typed, else the one derived from the name. */
 		slug() {
-			return blockSlug(this.form.name)
+			return this.form.slug !== '' ? this.form.slug : blockSlug(this.form.name)
 		},
 
 		canSave() {
-			return !this.saving && this.form.name.trim() !== '' && this.slug !== ''
+			return !this.saving && this.form.name.trim() !== '' && blockSlug(this.slug) !== ''
 		},
 	},
 
 	watch: {
 		open(now) {
 			if (now) {
-				this.form = { name: this.initialName, description: '', category: '' }
+				this.form = { name: this.initialName, slug: '', description: '', category: '' }
 			}
 		},
 	},
 
 	methods: {
 		t,
+		/**
+		 * Keep what the user types as the slug; emptied, it follows the name again.
+		 *
+		 * @param {string} value The typed slug.
+		 */
+		editSlug(value) {
+			this.form.slug = String(value || '')
+		},
+
 		save() {
 			if (!this.canSave) {
 				return
@@ -162,7 +183,7 @@ export default {
 			 */
 			this.$emit('save', {
 				name: this.form.name.trim(),
-				slug: this.slug,
+				slug: blockSlug(this.slug),
 				description: this.form.description.trim(),
 				category: this.form.category.trim(),
 			})
@@ -172,6 +193,12 @@ export default {
 </script>
 
 <style scoped>
+.cn-save-block-dialog__row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 12px;
+}
+
 .cn-save-block-dialog__error {
 	color: var(--color-error-text, var(--color-error));
 }

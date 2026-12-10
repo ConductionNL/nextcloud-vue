@@ -31,6 +31,7 @@ const DEF_FOR_CONTEXT = {
 	context: 'sentinelContextToken',
 	source: 'sentinelSourceToken',
 	input: 'sentinelInputToken',
+	item: 'sentinelItemToken',
 	deprecated: 'sentinelDeprecatedToken',
 	link: 'sentinelLinkToken',
 }

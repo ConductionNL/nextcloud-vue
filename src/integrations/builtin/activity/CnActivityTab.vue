@@ -325,6 +325,7 @@ import { ACTIVITY_FEED_KINDS, exportBody, feedPath, feedQuery, isReadRow, parseF
 
 const DEFAULT_PAGE_SIZE = 25
 const READS_PREFERENCE_KEY = 'activity.showReads'
+const KINDS_PREFERENCE_KEY = 'activity.kinds'
 const SECONDS_PER_DAY = 86400
 
 /**
@@ -882,7 +883,48 @@ export default {
 			this.selectedKinds = this.selectedKinds.includes(kind)
 				? this.selectedKinds.filter((k) => k !== kind)
 				: [...this.selectedKinds, kind]
+			this.rememberPreference(KINDS_PREFERENCE_KEY, this.selectedKinds)
 			this.resetAndFetch()
+		},
+
+		/**
+		 * Remember one of the reader's choices, in their preferences or else the browser.
+		 *
+		 * @param {string} key The preference key.
+		 * @param {unknown} value The value to remember.
+		 * @return {Promise<void>}
+		 */
+		async rememberPreference(key, value) {
+			const write = this.cnUserPreferences && this.cnUserPreferences.write
+			try {
+				if (typeof write === 'function') {
+					await write(key, value)
+				} else if (typeof localStorage !== 'undefined') {
+					localStorage.setItem(`cn-pref:${key}`, JSON.stringify(value))
+				}
+			} catch {
+				// Not remembered; the choice still holds for this session.
+			}
+		},
+
+		/**
+		 * Read the reader's remembered kind chips; unknown kinds are dropped.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadSelectedKinds() {
+			let kinds = []
+			try {
+				const read = this.cnUserPreferences && this.cnUserPreferences.read
+				if (typeof read === 'function') {
+					kinds = await read(KINDS_PREFERENCE_KEY, [])
+				} else if (typeof localStorage !== 'undefined') {
+					kinds = JSON.parse(localStorage.getItem(`cn-pref:${KINDS_PREFERENCE_KEY}`) || '[]')
+				}
+			} catch {
+				kinds = []
+			}
+			this.selectedKinds = Array.isArray(kinds) ? kinds.filter((kind) => ACTIVITY_FEED_KINDS.includes(kind)) : []
 		},
 
 		/**
@@ -977,7 +1019,7 @@ export default {
 			}
 			this.fetchDropdowns()
 			if (!this.legacy) {
-				this.loadShowReads().then(() => this.resetAndFetch())
+				Promise.all([this.loadShowReads(), this.loadSelectedKinds()]).then(() => this.resetAndFetch())
 				return
 			}
 			this.resetAndFetch()

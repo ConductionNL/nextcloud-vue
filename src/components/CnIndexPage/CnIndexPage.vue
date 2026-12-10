@@ -70,9 +70,14 @@
 								:variant="button.variant"
 								:href="button.link ? button.link.href : undefined"
 								:target="button.link ? button.link.target : undefined"
+								:disabled="button.action === 'export' && exportBusy"
+								:aria-busy="button.action === 'export' && exportBusy ? 'true' : undefined"
 								:data-testid="`cn-index-header-button-${button.key}`"
 								@click="onHeaderButton(button)">
-								<template v-if="button.icon" #icon>
+								<template v-if="button.action === 'export' && exportBusy" #icon>
+									<NcLoadingIcon :size="20" data-testid="cn-index-export-busy" />
+								</template>
+								<template v-else-if="button.icon" #icon>
 									<CnIcon :name="button.icon" :size="20" />
 								</template>
 								{{ button.label }}
@@ -515,8 +520,8 @@
 		<CnQuickEditDialog
 			v-if="quickEditRow !== null"
 			:object="quickEditRow"
-			:schema="effectiveSchema"
-			:register="register"
+			:schema="quickEditSchemaFor()"
+			:register="quickEditRegisterFor()"
 			:fields="quickEditFields"
 			:writableField="writableField"
 			:serverObject="quickEditServerRow"
@@ -587,6 +592,7 @@
 			ref="exportDialog"
 			:formats="exportFormats"
 			:scopeText="massExportScopeText"
+			:personalDataOption="schemaHasPersonalData"
 			@confirm="onMassExportConfirm"
 			@close="showExportDialog = false" />
 
@@ -1667,6 +1673,7 @@ import { isColumnSortable } from '../../utils/columnFilters.js'
 import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
@@ -1676,6 +1683,7 @@ import { filterTokenWords, isFilterToken } from '../../utils/filterTokenWords.js
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { prefixUrl } from '../../utils/headers.js'
+import { buildHeaders } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { labelsByField } from '../../utils/labelsByField.js'
@@ -1744,7 +1752,8 @@ import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsO
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
 import { rowsToCsv } from './rowsToCsv.js'
 import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
-import { createSelfModeActions, resolveRowTarget } from './selfModeActions.js'
+import { createSelfModeActions, resolveRowTarget, rowPairUnknown } from './selfModeActions.js'
+import { parseDispositionFilename, triggerBlobDownload } from './selfModeIO.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
 import { BOARD_PAGE_SIZE, mapPlotAllLimitOf, resolveInitialQuickFilterIndex, useSelfFetchList } from './useSelfFetchList.js'
@@ -1890,6 +1899,7 @@ function declaredFilterFields(props) {
 
 /**
  * Fill a count line template: `{shown}`, `{total}`, `{term}`, `{view}`,
+ * `{sort}` (the order the list has now, as the Sort picker names it),
  * `{myTeam}` and the `countValues` names, after the app's translate.
  *
  * @param {object} vm The index page.
@@ -1905,6 +1915,7 @@ function fillCountText(vm, template, shown, total) {
 		.replace('{total}', String(total))
 		.replace(/\{term\}/g, vm.sourceTerm)
 		.replace(/\{view\}/g, vm.appliedViewConditionsText)
+		.replace(/\{sort\}/g, vm.sortText || '')
 		.replace(/\{(\w+)\|[^}]*\}|\{(\w+)\}/g, (token, a, b) => vm.countValueToken(token, a || b))
 }
 
@@ -4423,7 +4434,10 @@ export default {
 		 * created object (a truthy value) on success; return a falsy value to
 		 * signal failure. The returned object is used as the created result
 		 * (`@create` payload + dialog success). Throwing rejects with the
-		 * error surfaced in the form dialog. Edits are never routed here.
+		 * error surfaced in the form dialog. Return `{ cancelled: true }` when
+		 * the user called the create off (the hook's own picker or confirm was
+		 * dismissed): the form stays open and editable, no error, no toast, no
+		 * `@create`. Edits are never routed here.
 		 *
 		 * `ctx` carries `{ register, schema, objectType, effectiveSchema }`
 		 * so a single handler can branch per schema.
@@ -4777,7 +4791,13 @@ export default {
 		 *   "list"]`; other views keep the page's own look. Default: every view.
 		 * - `pane` — `false` draws no pane: the scope still comes from the
 		 *   deep-link filter (`?caseType=<id>`) and still applies its look, as
-		 *   a list narrowed to one case type does without a folder column.
+		 *   a list narrowed to one case type does without a folder column;
+		 *   it then follows the list's own filter on `filterField` (one value
+		 *   scopes, none or several do not).
+		 * - `fieldColumns` — `{ element, nameKey?, valueKey? }`: a scope column
+		 *   the page does not declare is shown as a field of the picked type,
+		 *   read from the row's `element` list (`[{ name, value }]`) instead
+		 *   of being dropped.
 		 *
 		 * A folder entry is also a SCOPE: it may carry `columns`, `defaultSort`
 		 * and `searchFields`, and while it is selected the list is shown that
@@ -5728,6 +5748,8 @@ export default {
 			showMassDeleteDialog: false,
 			showMassCopyDialog: false,
 			showExportDialog: false,
+			// A download is being prepared (dossiq#5314): the header Download button shows it.
+			exportBusy: false,
 			showImportDialog: false,
 			// Single-object dialogs
 			showSingleDeleteDialog: false,
@@ -7455,6 +7477,34 @@ export default {
 		},
 
 		/**
+		 * The order the list has now, as the Sort picker names it, for `{sort}`
+		 * in the count line ("sorted by {sort}", dossiq#6610): the chosen
+		 * option, else the option or column whose first key leads the current
+		 * order, else ''. Lower case after the first word is the picker's own.
+		 *
+		 * @return {string}
+		 */
+		sortText() {
+			const options = this.sidebarSortOptions
+			if (this.sortSource && this.sortSource.value) {
+				const chosen = options.find((option) => option.value === this.sortSource.value)
+				if (chosen) {
+					return chosen.label
+				}
+			}
+			const lead = this.currentSortKeys[0]
+			if (!lead || !lead.key) {
+				return ''
+			}
+			const byKeys = options.find((option) => Array.isArray(option.keys) && option.keys[0] && option.keys[0].key === lead.key)
+			if (byKeys) {
+				return byKeys.label
+			}
+			const column = (this.tableColumns || []).find((c) => c && c.key === lead.key)
+			return column ? this.cnTranslate(column.label || column.key) : ''
+		},
+
+		/**
 		 * The orders the index sidebar's Sort section offers: none in the table
 		 * view, which sorts by its column headers; else `sortSelectOptions`,
 		 * or else the sortable columns, ascending.
@@ -7522,6 +7572,7 @@ export default {
 				scope: this.activeScope,
 				row: this.activeScopeRow,
 				pageColumns: this.declaredColumns,
+				fieldColumns: this.folderSidebar.fieldColumns || null,
 			})
 		},
 
@@ -9072,6 +9123,21 @@ export default {
 				.map(([key, prop]) => ({ key, label: propertyTitle(prop, key) }))
 		},
 
+		/**
+		 * Whether the schema on screen declares any field personal data
+		 * (`x-openregister-personal: true`), so the export dialog offers to
+		 * leave those fields out (dossiq#5323).
+		 *
+		 * @return {boolean}
+		 */
+		schemaHasPersonalData() {
+			const properties = this.effectiveSchema && this.effectiveSchema.properties
+			if (!properties || typeof properties !== 'object') {
+				return false
+			}
+			return Object.values(properties).some((property) => Boolean(property) && property['x-openregister-personal'] === true)
+		},
+
 		effectiveSchema() {
 			if (this.isSelfFetchMode) {
 				return this.list.schema.value
@@ -9483,7 +9549,7 @@ export default {
 		tableColumns() {
 			const reg = typeof this.register === 'string' && this.register ? this.register : undefined
 			// The active sidebar scope may narrow and reorder the page's
-			// declared columns; it cannot add to them.
+			// declared columns; it adds only fields of the picked type (`fieldColumns`).
 			let cols = this.activeScopeLayout.columns || this.declaredColumns
 			if (reg) {
 				cols = cols.map((c) => (
@@ -10164,6 +10230,27 @@ export default {
 		/** @return {string} The field the folder sidebar filters by, or ''. */
 		folderFilterKey() {
 			return (this.folderSidebar && (this.folderSidebar.filterField || this.folderSidebar.field)) || ''
+		},
+
+		/**
+		 * The scope a pane-less folder scope (`folderSidebar.pane: false`) reads
+		 * off the list's own filter on `filterField`: the one value it holds,
+		 * else null (no value, or several). Undefined while a pane is drawn,
+		 * because then the pane picks the scope.
+		 *
+		 * @return {(string|null|undefined)} The folder id, null, or undefined.
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-folder-scope-without-a-pane-follows-the-list-s-filter
+		 */
+		paneLessScopeId() {
+			if (!this.folderSidebar || this.showsFolderPane) {
+				return undefined
+			}
+			const key = this.folderFilterKey
+			const value = key ? (this.effectiveActiveFilters || {})[key] : undefined
+			const values = Array.isArray(value)
+				? value.filter((v) => v !== undefined && v !== null && v !== '')
+				: ((value === undefined || value === null || value === '') ? [] : [value])
+			return values.length === 1 ? String(values[0]) : null
 		},
 
 		/**
@@ -11443,6 +11530,21 @@ export default {
 			},
 		},
 
+		// A pane-less scope follows the list's filter on its field: picking one
+		// case type in the filter panel scopes the list as the pane would.
+		paneLessScopeId(id) {
+			if (id === undefined) {
+				return
+			}
+			const current = (this.selectedFolderId === null || this.selectedFolderId === undefined) ? null : String(this.selectedFolderId)
+			if (current === id) {
+				return
+			}
+			this.selectedFolderId = id
+			this.applyScopeSort()
+			this.$emit('folder-change', id)
+		},
+
 		// Remember the whole folder set whenever no folder narrows the query.
 		folderSidebarLiveFacetValues: {
 			immediate: true,
@@ -11702,6 +11804,7 @@ export default {
 			isSelfFetchMode: () => this.isSelfFetchMode,
 			selfObjectStore: () => this.selfObjectStore,
 			rowTarget: (row) => this.rowTypeTarget(row),
+			rowPairUnknown: (row) => rowPairUnknown({ collectionUrl: this.isSelfFetchMode ? this.collectionUrl : '' }, row),
 			knownRow: (id) => this.collectionRowsById.get(id),
 			selfObjectType: () => this.selfObjectType,
 			list: () => this.list,
@@ -12123,6 +12226,10 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md#requirement-the-selected-folder-heads-the-list-from-outside-its-card
 		 */
 		isFolderFilter(key) {
+			// Without a pane nothing else names the scope, so its filter keeps its chip.
+			if (!this.showsFolderPane) {
+				return false
+			}
 			const field = this.folderSidebar && this.folderSidebar.filterField
 			return typeof field === 'string' && field !== '' && key === field
 		},
@@ -12580,7 +12687,8 @@ export default {
 				return
 			}
 			const schema = this.exportSchemaSlug
-			if (requestKey === '' || !this.register || !schema) {
+			// A collectionUrl list mixes pairs; counting the page's own pair would show a wrong number (#1420).
+			if (requestKey === '' || !this.register || !schema || (this.isSelfFetchMode && this.collectionUrl)) {
 				this.tabCounts = null
 				this.savedViewCounts = null
 				return
@@ -13427,6 +13535,21 @@ export default {
 		},
 
 		/**
+		 * The file name of a named source's download: the title as the page
+		 * shows it (translated, `{term}` filled in), as a slug; accented
+		 * letters keep their base letter.
+		 *
+		 * @return {string}
+		 */
+		namedDownloadName() {
+			const fn = typeof this.cnTranslate === 'function' ? this.cnTranslate : (k) => k
+			const shown = this.shownTitle
+			const title = typeof shown === 'string' && shown !== '' ? fn(shown) : ''
+			return String(title || this.entitySource || 'export').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+				.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export'
+		},
+
+		/**
 		 * Download the rows of a named or endpoint source as CSV: every row the
 		 * source holds for the current query, with the table's columns. Such a
 		 * source has no server export, and a Download that does nothing is
@@ -13440,9 +13563,8 @@ export default {
 			const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
 			const url = URL.createObjectURL(blob)
 			const link = document.createElement('a')
-			const name = String(this.title || this.entitySource || 'export').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export'
 			link.href = url
-			link.download = `${name}.csv`
+			link.download = `${this.namedDownloadName()}.csv`
 			document.body.appendChild(link)
 			link.click()
 			link.remove()
@@ -14853,14 +14975,15 @@ export default {
 				this.quickEditRow = null
 				return
 			}
+			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
 			const current = this.splitRowPatches[id] || {}
 			this.splitRowPatches = { ...this.splitRowPatches, [id]: { ...current, ...patch } }
 			this.quickEditRow = null
 			/**
-			 * @event quick-edit-save Emitted with the fields a quick edit wrote onto a row.
-			 * @type {{id: (string|number), patch: object}}
+			 * @event quick-edit-save Emitted with the fields a quick edit wrote onto a row. A `collectionUrl` row of another register/schema pair than the page's carries that pair as `register` and `schema` (#1420).
+			 * @type {{id: (string|number), patch: object, register?: string, schema?: string}}
 			 */
-			this.$emit('quick-edit-save', { id, patch })
+			this.$emit('quick-edit-save', target ? { id, patch, register: target.register, schema: target.schema } : { id, patch })
 		},
 
 		/**
@@ -16320,11 +16443,11 @@ export default {
 
 		/**
 		 * Native Export menu entry click (`allowExport` + `schema.exportable`).
-		 * Navigates the browser to OpenRegister's export leaf, passing the
-		 * list's own query (without paging) so the file holds the rows the
-		 * table is filtered to.
+		 * Downloads OpenRegister's export leaf, passing the list's own query
+		 * (without paging) so the file holds the rows the table is filtered to.
 		 *
 		 * @param {'csv'|'excel'} format The requested export format.
+		 * @return {Promise<void>}
 		 */
 		onExportClick(format) {
 			// The query the list itself sends, so the file follows the table:
@@ -16333,8 +16456,41 @@ export default {
 			const query = this.isSelfFetchMode && typeof this.list.buildParams === 'function'
 				? this.list.buildParams(1)
 				: ((this.$route && this.$route.query) || {})
-			const url = buildExportUrl(this.register, this.exportSchemaSlug, query, format)
-			window.location.assign(url)
+			return this.downloadExport(query, format)
+		},
+
+		/**
+		 * Fetch an export and save it, with the header Download button busy
+		 * meanwhile and a toast when it fails (dossiq#5314). A plain navigation
+		 * showed nothing while the server built the file. The file keeps the
+		 * name the server gives it.
+		 *
+		 * @param {object} query The list's query (paging is dropped).
+		 * @param {string} format The export format.
+		 * @return {Promise<void>}
+		 */
+		async downloadExport(query, format) {
+			if (this.exportBusy) {
+				return
+			}
+			this.exportBusy = true
+			try {
+				const url = buildExportUrl(this.register, this.exportSchemaSlug, query, format)
+				const response = await fetch(url, { method: 'GET', headers: buildHeaders() })
+				if (!response.ok) {
+					discardResponseBody(response)
+					throw new Error(`Export failed (${response.status})`)
+				}
+				const blob = await response.blob()
+				const ext = format === 'excel' ? 'xlsx' : (format || 'csv')
+				const fallback = `${this.register}_${this.exportSchemaSlug}.${ext}`
+				triggerBlobDownload(blob, parseDispositionFilename(response.headers.get('content-disposition'), fallback))
+			} catch {
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(t('nextcloud-vue', 'Export failed'))
+			} finally {
+				this.exportBusy = false
+			}
 		},
 
 		/**
@@ -17147,7 +17303,9 @@ export default {
 						objectType: this.objectType || this.selfObjectType,
 						effectiveSchema: this.effectiveSchema,
 					})
-					if (created) {
+					if (created && created.cancelled === true) {
+						this.setFormResult({ cancelled: true })
+					} else if (created) {
 						this.setFormResult({ success: true })
 						/**
 						 * @event create Emitted after a create is confirmed (store, self-store, or createOverride).
@@ -17319,6 +17477,32 @@ export default {
 		 * @param {object} row The row.
 		 * @return {{register: string, schema: string, type: string}|null} The pair, or null.
 		 */
+		/**
+		 * The schema the quick edit renders from: the row's own when a
+		 * `collectionUrl` row belongs to another register/schema pair and the
+		 * store holds that schema (#1420), else the page's.
+		 *
+		 * @return {object|null} The schema.
+		 */
+		quickEditSchemaFor() {
+			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
+			const own = target && this.selfObjectStore && typeof this.selfObjectStore.getSchema === 'function'
+				? this.selfObjectStore.getSchema(target.type)
+				: null
+			return own || this.effectiveSchema
+		},
+
+		/**
+		 * The register the quick edit resolves references in: the row's own
+		 * for a foreign `collectionUrl` row (#1420), else the page's.
+		 *
+		 * @return {string} The register.
+		 */
+		quickEditRegisterFor() {
+			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
+			return target ? target.register : (this.register || '')
+		},
+
 		rowTypeTarget(row) {
 			return resolveRowTarget({
 				collectionUrl: this.isSelfFetchMode ? this.collectionUrl : '',

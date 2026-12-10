@@ -19,7 +19,10 @@
 		data-testid="cn-remove-widget-dialog"
 		@closing="$emit('close')">
 		<p class="cn-dialog__sentence" data-testid="cn-remove-widget-what">
-			{{ whatSentence }}
+			<span
+				v-for="(part, index) in whatParts"
+				:key="index"
+				:class="{ 'cn-remove-widget-dialog__name': part.name }">{{ part.text }}</span>
 		</p>
 		<ul
 			v-if="kind === 'container' && children.length > 0"
@@ -37,6 +40,9 @@
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton variant="error" data-testid="cn-remove-widget-confirm" @click="onConfirm">
+				<template #icon>
+					<DeleteOutline :size="20" />
+				</template>
 				{{ confirmLabel }}
 			</NcButton>
 		</template>
@@ -46,6 +52,7 @@
 <script>
 import { n, translate as t } from '@nextcloud/l10n'
 import { NcButton } from '@nextcloud/vue'
+import DeleteOutline from 'vue-material-design-icons/DeleteOutline.vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 
 /**
@@ -74,7 +81,7 @@ import CnDialog from '../components/CnDialog/CnDialog.vue'
 export default {
 	name: 'CnRemoveWidgetDialog',
 
-	components: { CnDialog, NcButton },
+	components: { CnDialog, DeleteOutline, NcButton },
 
 	props: {
 		/** Whether the question is shown. */
@@ -152,6 +159,26 @@ export default {
 				: t('nextcloud-vue', 'The widget {name} leaves this page, with its own settings.', vars)
 		},
 
+		/**
+		 * The what-sentence in parts, the widget's name marked so it shows in
+		 * bold (board LpRemoveWidget). The text is the same as `whatSentence`.
+		 *
+		 * @return {Array<{text: string, name: boolean}>}
+		 */
+		whatParts() {
+			const sentence = this.whatSentence
+			const name = String(this.shownName ?? '')
+			const at = name === '' ? -1 : sentence.indexOf(name)
+			if (at < 0) {
+				return [{ text: sentence, name: false }]
+			}
+			return [
+				{ text: sentence.slice(0, at), name: false },
+				{ text: name, name: true },
+				{ text: sentence.slice(at + name.length), name: false },
+			].filter((part) => part.text !== '')
+		},
+
 		draftSentence() {
 			if (this.kind === 'container' && this.count > 0) {
 				return t('nextcloud-vue', 'Want to keep them? Drag them out of the container first.')
@@ -188,6 +215,10 @@ export default {
 </script>
 
 <style scoped>
+.cn-remove-widget-dialog__name {
+	font-weight: 600;
+}
+
 .cn-remove-widget-dialog__children {
 	margin: 8px 0;
 	padding-inline-start: 20px;

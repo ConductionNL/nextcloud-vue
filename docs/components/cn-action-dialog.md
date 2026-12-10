@@ -2,7 +2,7 @@
 
 The generic dialog for an act on a record: what it is about, whether it is ready, why, and a confirm. One component, configured from the manifest, in place of a hand-built dialog per act. Board DqArchiveren draws the first one: the case, what its case type keeps, a readiness checklist, a reason, a read-only note and **Archive it**.
 
-Every app can open it by name with an `open-modal` action, without registering it: the dialog's configuration goes in the action's `props.config`, the record in `props.objectId` (and `props.object` when the host has it). `"objectId": "@objectId"` resolves against the page's object when the action is dispatched; when nothing could resolve it, the dialog reads the record id from the route's `id`. An app's own registry entry named `CnActionDialog` wins.
+Every app can open it by name with an `open-modal` action, without registering it: the dialog's configuration goes in the action's `props.config`, the record in `props.objectId` (and `props.object` when the host has it). `"objectId": "@objectId"` resolves against the page's object when the action is dispatched; a record list's row action passes its row, which then stands for the record (a release of a legal hold from a list of held records); when nothing could resolve it, the dialog reads the record id from the route's `id`. An app's own registry entry named `CnActionDialog` wins.
 
 ## Usage
 
@@ -55,7 +55,7 @@ Every app can open it by name with an `open-modal` action, without registering i
 | `source` | An endpoint source the record is read from, beside or in place of `summary.source`: a policy that a field's `visibleWhen` reads (`{ path: 'allowed', includes: 'documents' }`). |
 | `requireOneOf` | Names of sent values of which at least one must hold something (a split that moves documents, parties, or both). |
 
-Every url takes `@objectId` and `@object.<field>`. After the act the page refreshes (`cn:page:refresh`).
+Every url takes `@objectId` and `@object.<field>`. A `DELETE` request sends its body (the reason and the fields) as the request body too. After the act the page refreshes (`cn:page:refresh`).
 
 ## Acts, conditional fields and options from an endpoint
 
@@ -138,6 +138,7 @@ A `checks` field with `columns: [{ field, label }]` draws one checkbox per colum
 | `config` | Object | `{}` | The dialog, see above |
 | `objectId` | String \| Number | `''` | The record's id, for `@objectId` |
 | `object` | Object \| null | `null` | The record, when the host has it |
+| `row` | Object \| null | `null` | The list row the dialog was opened from (a record list's `open-modal` row action): the record, and its `uuid` (else `id`) as the record's id, wherever `object` or `objectId` is not given |
 
 ## Events
 

@@ -118,6 +118,7 @@ A tab can show a count, and a strip can keep to a few tabs and put the rest unde
 | `maxVisibleTabs` | `content` | The most tabs the strip shows. Later tabs go under "More". A tab that is already there does not use up a place. |
 | `hideEmpty` | `content` | Moves a tab whose count is 0 under "More". A tab without a count is never moved. |
 | `moreLabel` | `content` | Names the menu. Defaults to "More". |
+| `overflowMenu` | `content` | `"actions"` (default) lists the tabs off the strip at the top of the Actions menu in the board look; `"separate"` gives them a "More tabs" control of their own beside it (named by `moreLabel`), so the Actions menu holds only acts. |
 
 The strip opens on the tab marked `default`, else on the first tab that is in it. None of these keys is required, and a strip that sets none renders as before.
 
@@ -208,6 +209,7 @@ cards in `overviewCards` so gets them in its own order:
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `content` | `Object` | `{}` | The widget config: `{ tabs, ariaLabel, variant? }`. `variant: "segmented"` draws the strip as a pill switch (CnTabs' segmented variant); the default is the line strip. `tabs[]` entries are `{ widgetId, label?, icon? }` or `{ widgetIds, label?, icon?, columns?, layout?, sections?, orderFrom? }`, or a bare widget-id string. |
+| `preview` | `Boolean` | `false` | Widget picker miniature: draws the strip of `content.tabs[]` (labels, static counts) and leaves the page alone: no request, no header strip, no tab address or hash. |
 | `availableWidgets` | `Array` | `[]` | Every widget definition on the surface, so `content.tabs[]` can reference siblings by id. |
 | `objectId` | `String \| Number` | `''` | The bound record's id. |
 | `objectData` | `Object` | `null` | The loaded record, or null while it is still being fetched. |
@@ -223,6 +225,7 @@ cards in `overviewCards` so gets them in its own order:
 | `showRefresh` | `Boolean` | `true` | Show Refresh in the hoisted Actions menu. |
 | `showRequestFeature` | `Boolean` | `true` | Show Request a feature in the hoisted Actions menu. |
 | `showDocumentation` | `Boolean` | `true` | Show Documentation in the hoisted Actions menu. |
+| `showReportBug` | `Boolean` | `true` | Show Report a bug in the hoisted Actions menu. `false` drops it alone and keeps the overflow tabs and the panel's own items (manifest: `content.showReportBug`). A help link from a stacked tab names the tab (`tab:<label>`), not its first widget. |
 | `documentationUrl` | `String` | `''` | Documentation URL for the hoisted Actions menu. |
 
 ## Events

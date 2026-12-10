@@ -190,10 +190,13 @@
 			:fieldOverrides="formEntry.fieldOverrides || {}"
 			:layoutFrom="formEntry.layoutFrom || null"
 			:draftFrom="formEntry.draftFrom || null"
+			:allowDraft="formEntry.allowDraft === true"
+			:draftField="formEntry.draftField || 'isDraft'"
 			:preloadedDefinitions="formEntry.preloadedDefinitions || {}"
 			:size="formEntry.size || 'normal'"
 			:columns="formEntry.columns || 1"
 			@confirm="onFormConfirm"
+			@draftSaved="onFormConfirm"
 			@close="closeForm" />
 		<CnAdvancedFormDialog
 			v-if="formEntry && formSchema && formEntry.advanced"
@@ -289,7 +292,9 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
  *    (so one schema can back several buttons, each fixing its own
  *    discriminator), and `createOverride` names a registry handler that owns
  *    the persist instead of `objectStore.saveObject` (for a schema requiring
- *    a server-minted field the form cannot supply). `includeFields` /
+ *    a server-minted field the form cannot supply; the handler returns
+ *    `{ cancelled: true }` when the user called it off, and the form stays
+ *    open without an error). `includeFields` /
  *    `excludeFields` / `fieldOverrides` narrow what the button asks for, which
  *    is how one schema serves both a full editor and a quick-create button.
  *    `advanced: true` swaps in the properties/JSON table for a power user.
@@ -1819,6 +1824,13 @@ export default {
 				const saved = override
 					? await override(payload, { register, schema, type })
 					: await store.saveObject(type, payload)
+				// The handler's own step was dismissed: keep the form open, say nothing.
+				if (override && saved && saved.cancelled === true) {
+					if (dialog && typeof dialog.setResult === 'function') {
+						dialog.setResult({ cancelled: true })
+					}
+					return
+				}
 				if (!saved) {
 					throw new Error('save rejected')
 				}

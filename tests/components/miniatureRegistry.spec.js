@@ -19,9 +19,17 @@ import WITHOUT_SAMPLE from './miniatureRegistry.baseline.json'
 
 import '../../src/index.js'
 
+// The legacy aliases (`table`, `object-list`) sit on a surface no picker asks
+// for, so no gallery ever offers them; `object-table` is the one shown.
+const NO_PICKER_SURFACE = 'legacy'
+
 function galleryTypes() {
 	return Object.keys(dashboardWidgetRegistry)
 		.filter((type) => dashboardWidgetRegistry[type].form !== null && dashboardWidgetRegistry[type].form !== undefined)
+		.filter((type) => {
+			const surfaces = dashboardWidgetRegistry[type].surfaces
+			return !(Array.isArray(surfaces) && surfaces.length > 0 && surfaces.every((surface) => surface === NO_PICKER_SURFACE))
+		})
 		.sort()
 }
 
