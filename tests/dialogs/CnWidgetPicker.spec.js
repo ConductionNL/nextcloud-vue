@@ -268,4 +268,55 @@ describe('CnWidgetPicker', () => {
 		expect(wrapper.emitted('close')).toHaveLength(1)
 		expect(wrapper.emitted('add')).toBeUndefined()
 	})
+
+	it('opens afresh by default: search, kind and chosen card are reset', async () => {
+		const wrapper = mountPicker()
+		wrapper.vm.query = 'cal'
+		await wrapper.find('[data-testid="cn-widget-picker-kind-data"]').trigger('click')
+		await card(wrapper, 'calendar').trigger('click')
+		await wrapper.setProps({ open: false })
+		await wrapper.setProps({ open: true })
+		expect(wrapper.vm.query).toBe('')
+		expect(wrapper.vm.chosenKind).toBe('all')
+		expect(wrapper.vm.chosenKey).toBe('')
+	})
+
+	it('resume keeps the search, kind and chosen card and focuses that card (launchpad#3500)', async () => {
+		jest.useFakeTimers()
+		try {
+			const wrapper = mountPicker()
+			wrapper.vm.query = 'cal'
+			await wrapper.find('[data-testid="cn-widget-picker-kind-data"]').trigger('click')
+			await card(wrapper, 'calendar').trigger('click')
+			await wrapper.setProps({ open: false })
+			await wrapper.setProps({ open: true, resume: true })
+			expect(wrapper.vm.query).toBe('cal')
+			expect(wrapper.vm.chosenKind).toBe('data')
+			expect(card(wrapper, 'calendar').attributes('aria-pressed')).toBe('true')
+			await wrapper.vm.$nextTick()
+			jest.runAllTimers()
+			expect(document.activeElement).toBe(card(wrapper, 'calendar').element)
+		} finally {
+			jest.useRealTimers()
+		}
+	})
+
+	it('resume without a chosen card focuses the search field', async () => {
+		jest.useFakeTimers()
+		try {
+			const wrapper = mountPicker()
+			wrapper.vm.query = 'no'
+			await wrapper.setProps({ open: false })
+			await wrapper.setProps({ open: true, resume: true })
+			await wrapper.vm.$nextTick()
+			// The NcTextField stub draws no input: give it the one the real field has.
+			const input = document.createElement('input')
+			wrapper.vm.$refs.search.$el.appendChild(input)
+			jest.runAllTimers()
+			expect(wrapper.vm.query).toBe('no')
+			expect(document.activeElement).toBe(input)
+		} finally {
+			jest.useRealTimers()
+		}
+	})
 })
