@@ -202,7 +202,7 @@
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
-import { generateUrl } from '@nextcloud/router'
+import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
@@ -660,7 +660,7 @@ export default {
 			this.principalsLoading = true
 			try {
 				const response = await axios.get(
-					generateUrl('/ocs/v2.php/core/autocomplete/get'),
+					generateOcsUrl('core/autocomplete/get'),
 					{
 						params: {
 							search: String(query || ''),
@@ -707,7 +707,7 @@ export default {
 				// users, keeping groups and circles out of a field that takes a
 				// single uid.
 				const response = await axios.get(
-					generateUrl('/ocs/v2.php/core/autocomplete/get'),
+					generateOcsUrl('core/autocomplete/get'),
 					{
 						params: { search: '', itemType: '', itemId: '', 'shareTypes[]': 0, limit: 50 },
 						headers: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
