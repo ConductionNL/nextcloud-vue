@@ -25,7 +25,12 @@
   refetches every section.
 -->
 <template>
+	<CnRelatedObjectsWidget
+		v-if="preview"
+		v-bind="previewWidget"
+		data-testid="cn-related-objects-widget-preview" />
 	<CnWidgetWrapper
+		v-else
 		:title="title"
 		:showTitle="!bare"
 		:borderless="bare"
@@ -603,6 +608,27 @@ export default {
 	},
 
 	props: {
+		/**
+		 * The widget's stored content. Only read in `preview`: `title` and
+		 * `sampleSections` (`[{ key, label, icon?, items: [{ id, title, subtitle? }] }]`).
+		 *
+		 * @type {{title?: string, sampleSections?: Array<{key: string, label: string, icon?: string, items: object[]}>}|null}
+		 */
+		content: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it draws
+		 * `content.sampleSections` as handed-in sections under `content.title`
+		 * and sends no request (no relations, files or integrations).
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
 		/** Widget title shown in the header. */
 		title: {
 			type: String,
@@ -1030,6 +1056,28 @@ export default {
 
 	computed: {
 		/**
+		 * The props of the widget a preview (gallery miniature) draws in its
+		 * place: the sample sections handed in, nothing of its own to fetch.
+		 *
+		 * @return {object}
+		 */
+		previewWidget() {
+			const content = this.content || {}
+			const props = {
+				extraSections: Array.isArray(content.sampleSections) ? content.sampleSections : [],
+				showObjects: false,
+				showFiles: false,
+				showIntegrations: false,
+				showContracts: false,
+				showAddFooter: false,
+			}
+			if (typeof content.title === 'string' && content.title !== '') {
+				props.title = content.title
+			}
+			return props
+		},
+
+		/**
 		 * The object-data record, guaranteed to be a plain object. The
 		 * `object-data` prop is often `null` while the host's object is still
 		 * loading (CnDetailPage binds `:object-data="currentObject"`), so guard
@@ -1422,11 +1470,17 @@ export default {
 
 	watch: {
 		resolvedId() {
-			this.loadAll()
+			if (!this.preview) {
+				this.loadAll()
+			}
 		},
 	},
 
 	mounted() {
+		// A preview's own widget draws the sample; this one reads nothing.
+		if (this.preview) {
+			return
+		}
 		this.loadAll()
 		subscribe(REFRESH_BUS_CHANNEL, this.onBusRefresh)
 	},

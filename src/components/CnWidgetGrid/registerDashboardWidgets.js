@@ -148,6 +148,11 @@ registerDashboardWidget('chart', {
 	displayName: 'Chart',
 	translatable: ['props.categories[]', 'props.labels[]', 'props.series[].name'],
 	icon: 'ChartLine',
+	sampleContent: {
+		chartKind: 'area',
+		sampleSeries: [{ name: 'Cases', data: [12, 19, 15, 24, 21, 30] }],
+		sampleCategories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+	},
 })
 
 registerDashboardWidget('stats-block', {
@@ -278,6 +283,13 @@ registerDashboardWidget('related', {
 	defaultContent: { title: '', groups: [], hideSingleTabTitle: true, showTotalCount: true },
 	displayName: 'Object relations',
 	icon: 'FileTreeOutline',
+	sampleContent: {
+		title: 'Related',
+		sampleSections: [
+			{ key: 'cases', label: 'Cases', icon: 'BriefcaseOutline', items: [{ id: 'sample-1', title: 'Building permit, 4 Main Street' }, { id: 'sample-2', title: 'Report about a street light' }] },
+			{ key: 'contacts', label: 'Contacts', icon: 'AccountOutline', items: [{ id: 'sample-3', title: 'Jan de Vries' }] },
+		],
+	},
 	surfaces: ['detail-page'],
 	ownsTitle: true,
 })
@@ -322,6 +334,7 @@ registerDashboardWidget('map', {
 	},
 	displayName: 'Map',
 	icon: 'Map',
+	sampleContent: { samplePins: [{ x: 0.3, y: 0.4 }, { x: 0.55, y: 0.3 }, { x: 0.62, y: 0.65 }, { x: 0.8, y: 0.5 }] },
 })
 
 registerDashboardWidget('countdown', {

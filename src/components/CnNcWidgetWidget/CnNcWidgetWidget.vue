@@ -38,7 +38,7 @@
 				{{ t('nextcloud-vue', 'Loading…') }}
 			</div>
 
-			<div v-else-if="!widgetId" class="cn-nc-widget-widget__state">
+			<div v-else-if="!widgetId && !preview" class="cn-nc-widget-widget__state">
 				{{ t('nextcloud-vue', 'No widget selected') }}
 			</div>
 
@@ -193,6 +193,16 @@ export default {
 			type: Object,
 			default: () => ({}),
 		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it lists
+		 * `content.sampleItems` under `content.sampleTitle` and reads nothing
+		 * (no items API, no native callback).
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
 	},
 
 	data() {
@@ -301,6 +311,9 @@ export default {
 		 * @return {string} the title.
 		 */
 		widgetTitle() {
+			if (this.preview && typeof this.content?.sampleTitle === 'string' && this.content.sampleTitle !== '') {
+				return this.content.sampleTitle
+			}
 			return (this.widgetMeta && this.widgetMeta.title) || this.widgetId || t('nextcloud-vue', 'Widget')
 		},
 
@@ -637,6 +650,11 @@ export default {
 		 * @return {void}
 		 */
 		tryMount() {
+			if (this.preview) {
+				this.mode = 'api'
+				this.items = Array.isArray(this.content?.sampleItems) ? this.content.sampleItems : []
+				return
+			}
 			if (!this.widgetId) {
 				this.mode = 'api'
 				this.items = []

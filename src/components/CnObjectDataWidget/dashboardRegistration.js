@@ -32,6 +32,20 @@ registerDashboardWidget('data', {
 	},
 	displayName: 'Object data',
 	icon: 'TableColumn',
+	sampleContent: {
+		title: 'Details',
+		columns: 2,
+		sampleSchema: {
+			title: 'Case',
+			properties: {
+				title: { type: 'string', title: 'Title' },
+				status: { type: 'string', title: 'Status' },
+				owner: { type: 'string', title: 'Owner' },
+				deadline: { type: 'string', format: 'date', title: 'Deadline' },
+			},
+		},
+		sampleObject: { title: 'Building permit, 4 Main Street', status: 'In progress', owner: 'Jan de Vries', deadline: '2026-11-30' },
+	},
 	surfaces: ['detail-page'],
 	// The sub-form (CnObjectDataWidgetForm) has its own Title field, so the
 	// Add-widget modal hides its generic "Custom title" chrome control to avoid

@@ -19,10 +19,10 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 ### Task 1.3: Preview renders and sample content
 - **spec_ref**: `.../cn-widget-library/spec.md#requirement-a-renderer-in-preview-sends-no-request-req-swg-014`
 - **files**: the library's `Cn*Widget.vue` renderers, their registrations, `tests/components/CnWidgetGrid/miniatureRegistry.spec.js` (new)
-- [ ] `preview` prop on every library renderer; `sampleContent` on every library registration
-- [ ] Registry-wide test with the network stubbed, shown failing on a type without sample content
+- [x] `preview` prop on every library renderer; `sampleContent` on every library registration
+- [x] Registry-wide test with the network stubbed, shown failing on a type without sample content
   - In progress on branch `app-lane/widget-kit-1/widget-gallery-previews` (stacked on #3246): `tests/components/miniatureRegistry.spec.js` mounts every gallery type that has sample content in preview with axios and fetch stubbed (20 today, no request), and fails on a type without sample content that is not in `miniatureRegistry.baseline.json`. The baseline (22 data-reading types) may only shrink.
-  - 10 Dec 2026 (widget-kit-4): baseline 11 after video (#3412), stats-block (#3413), stages (#3414) and the two legacy aliases `table` / `object-list` leaving the gallery set (surface `legacy`, never offered by a picker). Then tabs (strip only, #3416): then app-tile + app-tiles (#3417): left audit-trail, chart, data, files, map, nc-widget, object-geo, related.
+  - 10 Dec 2026 (widget-kit-4): baseline 11 after video (#3412), stats-block (#3413), stages (#3414) and the two legacy aliases `table` / `object-list` leaving the gallery set (surface `legacy`, never offered by a picker). Then tabs (strip only, #3416): then app-tile + app-tiles (#3417): Then chart (sample series through a plain chart of the same kind, no data source): Then related (sample sections handed in through a plain widget, no relations, files or integrations): Then audit-trail (CnAuditTrailCard `sampleEntries`, no read): Then files (sample items, no thumbnail): Then data (sample object through a sample schema, read-only): Then nc-widget (sample items under a sample title, no items API or native callback): Then map and object-geo (a still frame with sample pins, no Leaflet or tiles): baseline empty, every library gallery type has sample content and a preview.
 
 ## 2. Placement helpers and the drop outline
 
@@ -58,8 +58,8 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 - **spec_ref**: `.../widget-picker/spec.md` REQ-SWG-006, REQ-SWG-008
 - **files**: `src/dialogs/CnWidgetPicker.vue`, `tests/dialogs/CnWidgetPicker.drag.spec.js`
 - [x] Tray without backdrop, `drag-start` and `drag-end`, Escape; the Add at… menu; a click selects, Add widget and a double click place at the first free spot (REQ-SWG-004)
-- [ ] Jest ported from launchpad's `WidgetPickerModal.dragAndAddAt.spec.js`; an element-from-point test that the grid takes the pointer during a drag
-  - Partly done: `tests/dialogs/CnWidgetPicker.spec.js` covers the tray, no backdrop, Escape, a drop ending the drag and Add at…. The `elementFromPoint` check needs a real layout engine, so it goes into the Playwright test of the first adopting app.
+- [x] Jest ported from launchpad's `WidgetPickerModal.dragAndAddAt.spec.js`; an element-from-point test that the grid takes the pointer during a drag
+  - `tests/dialogs/CnWidgetPicker.spec.js` covers the tray, no backdrop, Escape, a drop ending the drag and Add at…; `tests/dialogs/CnWidgetPicker.drag.spec.js` (10 Dec 2026, widget-kit-4) ports launchpad's drag and Add at… spec onto the kit's events: draggable cards and the dataTransfer, the dragend, the named menu, Bottom after the last widget, Top making room, Choose without placing, Escape back to the card, the tray's dragged card, Add at… and Close. The `elementFromPoint` check needs a real layout engine: it is covered by launchpad's Playwright `drag-widget-onto-grid` (4/4 on the kit picker, launchpad#3943).
 
 ## 5. The public buildiq square
 
@@ -72,3 +72,4 @@ Each numbered group is one small PR on `development`, mergeable on its own, in t
 ## 6. Release
 
 - [ ] Changelog entry; minor version bump; publish to npm before launchpad task 1 and portaliq task 1 start
+  - 10 Dec 2026 (widget-kit-4): changelog entry under [Unreleased] Added (#3427). The picker ships in the -dev line (2.312.0-dev.97), which launchpad, buildiq and portaliq already run (launchpad#3943, buildiq#2313, portaliq#4085); stable 2.312.2 does not carry it yet. Open only for the minor bump and the stable npm publish, which are the release window's (RELEASE PLEASE). Archive this change once that release is out.
