@@ -334,6 +334,7 @@ registerDashboardWidget('map', {
 	},
 	displayName: 'Map',
 	icon: 'Map',
+	sampleContent: { samplePins: [{ x: 0.3, y: 0.4 }, { x: 0.55, y: 0.3 }, { x: 0.62, y: 0.65 }, { x: 0.8, y: 0.5 }] },
 })
 
 registerDashboardWidget('countdown', {
