@@ -61,6 +61,37 @@ describe('CnIndexPage folderSidebar pane: false', () => {
 		expect(w.vm.resolvedAddLabel).toBe('Klacht registreren')
 	})
 
+	it('follows the list filter when one value is picked, and drops the scope when it is cleared (dossiq#5321)', async () => {
+		const w = mountPage({ pane: false }, {})
+		await nextTick()
+		expect(w.vm.selectedFolderId).toBe(null)
+		await w.setProps({ activeFilters: { caseType: ['klacht'] } })
+		expect(w.vm.selectedFolderId).toBe('klacht')
+		expect(w.find('h1').text()).toBe('Klachten')
+		expect(w.emitted('folder-change')).toEqual([['klacht']])
+		await w.setProps({ activeFilters: { caseType: ['klacht', 'woo'] } })
+		expect(w.vm.selectedFolderId).toBe(null)
+		expect(w.find('h1').text()).toBe('Alle zaken')
+		await w.setProps({ activeFilters: { caseType: 'woo' } })
+		expect(w.vm.selectedFolderId).toBe('woo')
+		await w.setProps({ activeFilters: {} })
+		expect(w.vm.selectedFolderId).toBe(null)
+	})
+
+	it('keeps the scope filter as an Active chip, since no pane names it', async () => {
+		const w = mountPage({ pane: false })
+		await nextTick()
+		expect(w.vm.isFolderFilter('caseType')).toBe(false)
+		const withPane = mountPage({})
+		expect(withPane.vm.isFolderFilter('caseType')).toBe(true)
+	})
+
+	it('a drawn pane is not moved by the list filter', async () => {
+		const w = mountPage({}, {})
+		await w.setProps({ activeFilters: { caseType: ['klacht'] } })
+		expect(w.vm.selectedFolderId).toBe(null)
+	})
+
 	it('still draws the pane without the key', () => {
 		const w = mountPage({})
 		expect(w.find('.cn-index-page__folder-pane').exists()).toBe(true)

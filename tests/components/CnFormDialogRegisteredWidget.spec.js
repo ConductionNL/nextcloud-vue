@@ -67,6 +67,24 @@ describe('CnFormDialog registered field widget', () => {
 		expect(wrapper.findComponent(ApplicantPicker).props('value')).toBe('person-1')
 	})
 
+	it('hands the component every answer and lets it write one beside its own', async () => {
+		const StagePicker = {
+			name: 'StagePicker',
+			props: { value: { type: null, default: null }, formData: { type: Object, default: () => ({}) } },
+			template: '<button class="stage-picker" @click="$emit(\'input\', \'Review\'); $emit(\'setField\', { key: \'stageOrder\', value: 2 })">{{ formData.title }}</button>',
+		}
+		const wrapper = mount(CnFormDialog, {
+			propsData: { schema, item: { title: 'Permit', applicant: '' }, fieldOverrides: { applicant: { widget: 'StagePicker' } } },
+			provide: { cnRegistry: { StagePicker: { component: StagePicker } } },
+			stubs,
+		})
+		const picker = wrapper.findComponent(StagePicker)
+		expect(picker.props('formData').title).toBe('Permit')
+		await wrapper.find('.stage-picker').trigger('click')
+		expect(wrapper.vm.formData.applicant).toBe('Review')
+		expect(wrapper.vm.formData.stageOrder).toBe(2)
+	})
+
 	it('keeps a built-in widget name for the built-in control', () => {
 		const Rogue = { name: 'Rogue', template: '<i class="rogue" />' }
 		const wrapper = mountDialog({ cnRegistry: { textarea: { component: Rogue } } }, { applicant: { widget: 'textarea' } })

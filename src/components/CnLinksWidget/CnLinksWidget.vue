@@ -5,9 +5,21 @@
 
 <template>
 	<div class="cn-links-widget" :class="layoutClass" :style="rootStyle">
-		<div v-if="!hasVisibleSections" class="cn-links-widget__empty">
-			{{ emptyStateText }}
-		</div>
+		<CnWidgetEmptyState
+			v-if="!hasVisibleSections"
+			class="cn-links-widget__empty"
+			:name="emptyStateText"
+			:icon="emptyIcon"
+			compact>
+			<template v-if="isInEditMode" #action>
+				<NcButton
+					variant="secondary"
+					data-testid="cn-links-widget-empty-add"
+					@click="$emit('edit')">
+					{{ t('nextcloud-vue', 'Add links') }}
+				</NcButton>
+			</template>
+		</CnWidgetEmptyState>
 		<template v-else>
 			<section
 				v-for="(section, sIdx) in visibleSections"
@@ -79,6 +91,9 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import { NcButton } from '@nextcloud/vue'
+import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
+import CnWidgetEmptyState from '../CnWidgetEmptyState/CnWidgetEmptyState.vue'
 import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
 import { isSafeRelativePath } from '../../utils/widgetUrl.js'
@@ -109,7 +124,9 @@ export default {
 	name: 'CnLinksWidget',
 
 	components: {
+		CnWidgetEmptyState,
 		CnWidgetIcon,
+		NcButton,
 	},
 
 	props: {
@@ -137,7 +154,26 @@ export default {
 		},
 	},
 
+	emits: [
+		/**
+		 * Emitted when the empty state's Add links is clicked (edit mode only),
+		 * so the host can open the widget's settings.
+		 *
+		 * @event edit
+		 */
+		'edit',
+	],
+
 	computed: {
+		/**
+		 * The empty state's icon.
+		 *
+		 * @return {object}
+		 */
+		emptyIcon() {
+			return LinkVariant
+		},
+
 		/**
 		 * The configured sections.
 		 *
@@ -282,7 +318,7 @@ export default {
 		 * @return {string} the empty-state message.
 		 */
 		emptyStateText() {
-			return t('nextcloud-vue', 'No links yet — click the gear icon to add some.')
+			return t('nextcloud-vue', 'No links yet')
 		},
 
 		/**
@@ -393,9 +429,6 @@ export default {
 
 .cn-links-widget__empty {
 	margin: auto;
-	color: var(--color-text-maxcontrast);
-	text-align: center;
-	font-size: 14px;
 }
 
 .cn-links-widget__section {

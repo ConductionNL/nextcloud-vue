@@ -1752,6 +1752,41 @@ export const useFlowStore = defineStore('cnFlow', {
 		},
 
 		/**
+		 * Gate one node per item: `condition` (a flow expression) with
+		 * `conditionMode` `skip` (the others pass through) or `drop` (the others
+		 * are removed). OpenRegister reads both on the step, beside `onError`
+		 * (openregister#14528). A null condition removes both keys.
+		 *
+		 * @param {string}      id        The node id.
+		 * @param {object|null} condition The expression, or null for every item.
+		 * @param {string|null} mode      `skip` or `drop`; ignored without a condition.
+		 * @return {void}
+		 */
+		setNodeCondition(id, condition, mode) {
+			const node = this.nodes.find((n) => n.id === id)
+			if (!node) {
+				return
+			}
+
+			const gated = condition !== null && condition !== undefined && (mode === 'skip' || mode === 'drop')
+			const same = gated
+				? JSON.stringify(node.condition) === JSON.stringify(condition) && node.conditionMode === mode
+				: node.condition === undefined && node.conditionMode === undefined
+			if (same || !this.pushUndo()) {
+				return
+			}
+
+			this.flow.nodes = this.nodes.map((n) => {
+				if (n.id !== id) {
+					return n
+				}
+				const { condition: _condition, conditionMode: _mode, ...rest } = n
+				return gated ? { ...rest, condition, conditionMode: mode } : rest
+			})
+			this.dirty = true
+		},
+
+		/**
 		 * Rename one node. The name is display only — the card's headline —
 		 * so it does not invalidate a check verdict.
 		 *

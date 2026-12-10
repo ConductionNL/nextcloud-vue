@@ -58,7 +58,7 @@ describe('dialog.css', () => {
 
 	it('draws the frame: radius 12, shadow 0 12px 40px at 28%, backdrop at 45%', () => {
 		expect(css).toMatch(/border-radius:\s*var\(--cn-board-card-radius,\s*12px\)/)
-		expect(css).toMatch(/box-shadow:\s*0 12px 40px color-mix\(in srgb, var\(--color-main-text\) 28%, transparent\)/)
+		expect(css).toMatch(/box-shadow:\s*0 12px 40px color-mix\(in srgb, var\(--cn-backdrop-ink, var\(--color-main-text\)\) 28%, transparent\)/)
 		expect(css).toMatch(/var\(--cn-dialog-backdrop, rgba\(0, 0, 0, 0\.45\)\)/)
 	})
 
@@ -93,7 +93,8 @@ describe('dialog.css', () => {
 
 	// LpDiscardChanges: Discard is white, outlined and lettered #a30000 beside a filled Keep editing.
 	it('draws a danger-outline button for a destructive act that is not the primary', () => {
-		const at = css.indexOf('.cn-dialog-board .dialog__actions .cn-dialog__danger-outline {')
+		// (0,4,0), so look-board's neutral secondary (0,3,0) cannot win a tie by coming later.
+		const at = css.indexOf('.cn-dialog-board .dialog__actions .button-vue.cn-dialog__danger-outline,')
 		expect(at).toBeGreaterThan(-1)
 		const rule = css.slice(at, css.indexOf('}', at))
 		expect(rule).toContain('border: 1px solid var(--cn-dialog-danger)')

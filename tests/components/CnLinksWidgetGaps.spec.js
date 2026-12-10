@@ -11,6 +11,7 @@ import HelpCircleOutline from 'vue-material-design-icons/HelpCircleOutline.vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
 import CnLinksWidget from '@/components/CnLinksWidget/CnLinksWidget.vue'
 import CnLinksWidgetForm from '@/components/CnLinksWidgetForm/CnLinksWidgetForm.vue'
+import { NcTextFieldStub } from '../helpers/ncFieldStubs.js'
 import { isSafeRelativePath } from '@/utils/widgetUrl.js'
 
 /**
@@ -85,17 +86,16 @@ describe('CnLinksWidgetForm', () => {
 	})
 
 	it('clamps 7 columns to 6 and says so', async () => {
-		const wrapper = mount(CnLinksWidgetForm)
-		const input = wrapper.find('input[type="number"]')
-		await input.setValue('7')
-		expect(input.element.value).toBe('6')
+		const wrapper = mount(CnLinksWidgetForm, { global: { stubs: { NcTextField: NcTextFieldStub } } })
+		await wrapper.find('input[type="number"]').setValue('7')
+		expect(wrapper.find('input[type="number"]').element.value).toBe('6')
 		expect(wrapper.vm.columns).toBe(6)
 		const notice = wrapper.find('.cn-links-form__notice')
 		expect(notice.exists()).toBe(true)
 		expect(notice.attributes('role')).toBe('alert')
 		expect(notice.text()).toContain('7')
 
-		await input.setValue('4')
+		await wrapper.find('input[type="number"]').setValue('4')
 		expect(wrapper.vm.columns).toBe(4)
 		expect(wrapper.find('.cn-links-form__notice').exists()).toBe(false)
 	})

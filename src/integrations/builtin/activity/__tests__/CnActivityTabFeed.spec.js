@@ -176,6 +176,50 @@ describe('CnActivityTab reads', () => {
 	})
 })
 
+describe('CnActivityTab remembered kind chips', () => {
+	afterEach(() => {
+		localStorage.clear()
+	})
+
+	const notes = {
+		results: [row({ id: 'n1', kind: 'note', action: 'create', subject: 'A note' })],
+		cursor: null,
+		counts: { note: 1 },
+	}
+
+	it('the chip selection survives a remount, per user, through the preferences', async () => {
+		global.fetch = routed(() => ok(notes))
+		const store = {}
+		const prefs = {
+			read: jest.fn(async (key, fallback) => (key in store ? store[key] : fallback)),
+			write: jest.fn(async (key, value) => {
+				store[key] = value
+			}),
+		}
+		const first = await mountTab({}, { cnUserPreferences: prefs })
+		await first.get('[data-testid="cn-activity-kind-note"]').trigger('click')
+		await flushPromises()
+		expect(prefs.write).toHaveBeenCalledWith('activity.kinds', ['note'])
+		first.unmount()
+
+		const second = await mountTab({}, { cnUserPreferences: prefs })
+		expect(second.get('[data-testid="cn-activity-kind-note"]').attributes('aria-pressed')).toBe('true')
+		expect(feedCalls().at(-1)[0]).toContain('kinds=note')
+	})
+
+	it('without a preference group it remembers in the browser, and drops unknown kinds', async () => {
+		global.fetch = routed(() => ok(notes))
+		localStorage.setItem('cn-pref:activity.kinds', JSON.stringify(['bogus']))
+		const first = await mountTab()
+		expect(first.get('[data-testid="cn-activity-kind-note"]').attributes('aria-pressed')).toBe('false')
+		await first.get('[data-testid="cn-activity-kind-note"]').trigger('click')
+		await flushPromises()
+		first.unmount()
+		const second = await mountTab()
+		expect(second.get('[data-testid="cn-activity-kind-note"]').attributes('aria-pressed')).toBe('true')
+	})
+})
+
 describe('CnActivityTab range and export', () => {
 	afterEach(() => {
 		delete global.fetch

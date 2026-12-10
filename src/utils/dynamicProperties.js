@@ -49,6 +49,15 @@ export const EXTENDS_FORM_KEY = 'x-openregister-extends-form'
 export const PREFILL_KEY = 'x-openregister-prefill'
 
 /**
+ * OpenRegister's per-field registry binding. A declaration's `map` names it
+ * as a role (no default) to say which definition field holds the provider.
+ *
+ * @spec openspec/changes/archive/2026-12-05-form-field-property-source/tasks.md#task-1
+ * @type {string}
+ */
+export const PROPERTY_SOURCE_KEY = 'x-openregister-property-source'
+
+/**
  * Prefix that namespaces a dynamic field's key inside form data.
  *
  * Definition records are named by a functional admin, so a definition called
@@ -426,6 +435,10 @@ export function propertiesFromDefinitions(definitions, config = {}, options = {}
 		if (typeof maxLength === 'number' && maxLength > 0) {
 			prop.maxLength = maxLength
 		}
+		const source = propertySourceDeclaration(mapped(record, map, PROPERTY_SOURCE_KEY))
+		if (source) {
+			prop[PROPERTY_SOURCE_KEY] = source
+		}
 		if (Array.isArray(enumValues) && enumValues.length > 0) {
 			prop.enum = [...enumValues]
 			// What each option reads ("digitaal" shown as "Digitaal"), when the definition says.
@@ -455,6 +468,25 @@ export function propertiesFromDefinitions(definitions, config = {}, options = {}
 	})
 
 	return { properties, required }
+}
+
+/**
+ * A definition's registry binding as the property key's object.
+ *
+ * A definition usually stores only the provider id (`bag`); a full
+ * `{provider, mode, config}` object is copied as given.
+ *
+ * @param {unknown} value The definition's mapped field.
+ * @return {object|null} The declaration, or null when there is no provider.
+ */
+function propertySourceDeclaration(value) {
+	if (typeof value === 'string') {
+		return value.trim() === '' ? null : { provider: value.trim() }
+	}
+	if (value && typeof value === 'object' && !Array.isArray(value) && typeof value.provider === 'string' && value.provider !== '') {
+		return JSON.parse(JSON.stringify(value))
+	}
+	return null
 }
 
 /**

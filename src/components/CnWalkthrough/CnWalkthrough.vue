@@ -1553,8 +1553,10 @@ export default {
 	--cn-walkthrough-inline: 16px;
 }
 
+/* Black at 45%, as behind a board dialog: the text colour lightened the page in
+   a dark theme (#2635). */
 .cn-walkthrough--board .cn-walkthrough__dim {
-	background: color-mix(in srgb, var(--color-main-text) 45%, transparent);
+	background: var(--cn-dialog-backdrop, rgba(0, 0, 0, 0.45));
 }
 
 .cn-walkthrough--board .cn-walkthrough__card {
