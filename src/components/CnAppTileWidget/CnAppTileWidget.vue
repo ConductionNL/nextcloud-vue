@@ -69,6 +69,16 @@ export default {
 			default: () => ({}),
 		},
 
+		/**
+		 * The widget is a miniature in a widget picker: it draws
+		 * `content.sampleApp` (`{ id, label, href, icon }`) with
+		 * `content.sampleCount` and reads neither the navigation nor a count.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
 		/* eslint-disable vue/no-unused-properties -- part of the widget contract: the dashboard pages bind :placement on every widget, so declaring it keeps it out of $attrs */
 		/** The placement, reserved to match the renderer contract. */
 		placement: {
@@ -99,6 +109,9 @@ export default {
 			if (!this.app || this.content?.showCount === false) {
 				return null
 			}
+			if (this.preview) {
+				return Number.isFinite(this.content?.sampleCount) ? this.content.sampleCount : null
+			}
 			if (this.ownCount !== null) {
 				return this.ownCount
 			}
@@ -107,6 +120,12 @@ export default {
 	},
 
 	async mounted() {
+		if (this.preview) {
+			const sample = this.content?.sampleApp
+			this.navigation = sample && typeof sample === 'object' ? [sample] : []
+			this.loading = false
+			return
+		}
 		try {
 			this.navigation = await navigationApps(axios)
 		} finally {

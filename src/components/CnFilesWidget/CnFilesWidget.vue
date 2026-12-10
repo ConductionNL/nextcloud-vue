@@ -332,6 +332,16 @@ export default {
 			default: () => ({}),
 		},
 
+		/**
+		 * The widget is a miniature in a widget picker: it lists
+		 * `content.sampleItems` (`[{ fileId, name, mimeType?, size?, isFolder? }]`, no
+		 * thumbnail) and reads nothing.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
 		/** Placement entity; its `id` scopes the host Files endpoint. */
 		placement: {
 			type: Object,
@@ -770,6 +780,10 @@ export default {
 		 * @return {Promise<void>} resolves when the fetch settles.
 		 */
 		async fetchContents(append = false) {
+			if (this.preview) {
+				this.items = Array.isArray(this.content?.sampleItems) ? this.content.sampleItems : []
+				return
+			}
 			if (this.objectBound) {
 				return this.fetchObjectFiles()
 			}

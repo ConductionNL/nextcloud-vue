@@ -87,6 +87,43 @@ describe('CnDeckCardPicker', () => {
 		wrapper.unmount()
 	})
 
+	it('offers the cards the stacks read carries, without another request', async () => {
+		global.fetch
+			.mockReturnValueOnce(resolveOnce({ results: [{ id: 7, title: 'Sprint' }] }))
+			.mockReturnValueOnce(resolveOnce({ results: [{ id: 70, title: 'To Do', cards: [{ id: 700, title: 'Investigate' }] }] }))
+
+		const wrapper = mount(CnDeckCardPicker)
+		await flushPromises()
+		await wrapper.find('.cn-deck-card-picker__row-button').trigger('click')
+		await flushPromises()
+		await wrapper.find('.cn-deck-card-picker__row-button').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.vm.step).toBe(3)
+		expect(wrapper.text()).toContain('Investigate')
+		expect(wrapper.text()).not.toContain('Could not load cards.')
+		expect(global.fetch).toHaveBeenCalledTimes(2)
+		wrapper.unmount()
+	})
+
+	it('reads a stack without cards from Deck\'s REST API', async () => {
+		global.fetch
+			.mockReturnValueOnce(resolveOnce({ results: [{ id: 7, title: 'Sprint' }] }))
+			.mockReturnValueOnce(resolveOnce({ results: [{ id: 70, title: 'To Do' }] }))
+			.mockReturnValueOnce(resolveOnce({ id: 70, cards: [{ id: 701, title: 'Repair' }] }))
+
+		const wrapper = mount(CnDeckCardPicker)
+		await flushPromises()
+		await wrapper.find('.cn-deck-card-picker__row-button').trigger('click')
+		await flushPromises()
+		await wrapper.find('.cn-deck-card-picker__row-button').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.text()).toContain('Repair')
+		expect(String(global.fetch.mock.calls[2][0])).toContain('/apps/deck/api/v1.0/boards/7/stacks/70')
+		wrapper.unmount()
+	})
+
 	it('surfaces an inline error when /boards fails', async () => {
 		const spy = jest.spyOn(console, 'error').mockImplementation(() => {})
 		global.fetch.mockRejectedValueOnce(new Error('boom'))

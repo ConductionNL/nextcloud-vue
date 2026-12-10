@@ -16,6 +16,9 @@ import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetail
 import CnIntegrationWidget from '../../src/components/CnIntegrationWidget/CnIntegrationWidget.vue'
 import { createIntegrationRegistry } from '../../src/integrations/registry.js'
 
+let mockCurrentUser = { uid: 'jan', isAdmin: false }
+jest.mock('@nextcloud/auth', () => ({ __esModule: true, getCurrentUser: () => mockCurrentUser }))
+
 const EmptyStub = {
 	name: 'NcEmptyContent',
 	props: ['name', 'description'],
@@ -88,7 +91,9 @@ describe('CnIntegrationWidget single mode', () => {
 			props: { registry: createIntegrationRegistry(), only: 'decidesk-decisions', appName: 'Decidiq' },
 			global: { stubs: { NcEmptyContent: EmptyStub, NcButton: true } },
 		})
-		expect(w.find('.nc-empty').attributes('data-name')).toBe('Decidiq not available')
+		// dossiq#5367: one muted line, not the empty-state block.
+		expect(w.find('.cn-integration-widget-empty--quiet span').text()).toBe('Decidiq is not available. Everything else on this page stays as it is.')
+		expect(w.find('.nc-empty').exists()).toBe(false)
 	})
 
 	it('keeps the plain line without an app name', () => {
@@ -141,15 +146,38 @@ describe('CnIntegrationWidget tabbed mode', () => {
 })
 
 describe('CnDetailWidgetHost with an absent leaf', () => {
-	it('shows the not-available state instead of nothing', () => {
-		const w = mount(CnDetailWidgetHost, {
-			props: { widget: { id: 'case-decisions', type: 'integration', integrationId: 'decidesk-decisions', appName: 'Decidiq', title: 'Decisions' }, objectId: 'case-1' },
+	/**
+	 * dossiq#5367: the card stays with its title and subtitle and says in one
+	 * muted line that the part is not available; only an administrator gets
+	 * the set-up link.
+	 *
+	 * @return {object} The mounted host.
+	 */
+	function mountAbsent() {
+		return mount(CnDetailWidgetHost, {
+			props: { widget: { id: 'case-decisions', type: 'integration', integrationId: 'decidesk-decisions', appName: 'Decidiq', title: 'Decisions', subtitle: 'From decidiq, shown on the case' }, objectId: 'case-1' },
 			global: {
 				provide: { getRegistryProvider: () => null },
 				stubs: { NcEmptyContent: EmptyStub, NcButton: true },
 			},
 		})
-		expect(w.find('[data-testid="cn-detail-widget-integration-absent"]').exists()).toBe(true)
-		expect(w.find('.nc-empty').attributes('data-name')).toBe('Decidiq not available')
+	}
+
+	it('keeps the card with its title and says so in one muted line', () => {
+		mockCurrentUser = { uid: 'jan', isAdmin: false }
+		const w = mountAbsent()
+		expect(w.find('[data-testid="cn-detail-widget-integration-absent-card"]').exists()).toBe(true)
+		expect(w.text()).toContain('Decisions')
+		expect(w.text()).toContain('From decidiq, shown on the case')
+		const line = w.find('.cn-integration-widget-empty--quiet')
+		expect(line.text()).toBe('Decidiq is not available. Everything else on this page stays as it is.')
+		expect(w.find('.nc-empty').exists()).toBe(false)
+		expect(w.find('a.cn-integration-widget-empty__setup').exists()).toBe(false)
+	})
+
+	it('offers the set-up link to an administrator only', () => {
+		mockCurrentUser = { uid: 'admin', isAdmin: true }
+		const w = mountAbsent()
+		expect(w.find('a.cn-integration-widget-empty__setup').text()).toBe('Set up Decidiq')
 	})
 })

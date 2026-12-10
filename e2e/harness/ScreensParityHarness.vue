@@ -80,6 +80,7 @@
 			statusField="status"
 			:cardFields="['title']"
 			:cardRoles="{ title: 'title', sub: ['id'], owner: 'owner' }"
+			:selectable="selectable"
 			:columnLimit="4" />
 	</div>
 </template>
@@ -117,6 +118,7 @@ export default {
 		return {
 			scenario: params.get('screens') || 'segmented',
 			width: Number(params.get('w') || 1184),
+			selectable: params.get('select') === '1',
 			states,
 			rows,
 			captionTiles: [

@@ -43,4 +43,4 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 
 | Name           | Payload | Description                                              |
 | -------------- | ------- | -------------------------------------------------------- |
-| `edit-request` | —       | Fired when the empty-state gear is clicked in edit mode. |
+| `edit-request` | —       | Fired when the empty state's Add menu items is clicked (edit mode only). |

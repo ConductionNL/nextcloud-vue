@@ -130,6 +130,8 @@ efficiëntie":
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
+| `content` | `object\|null` | `null` | The widget's stored content; only read in `preview` (`title`, `props.countLabel`, `props.variant`, `sampleValue`). |
+| `preview` | `boolean` | `false` | Gallery miniature: draws `content.sampleValue` under `content.title` and sends no request (shared-widget-gallery). |
 | `dataSource` | `object` | `null` | Manifest dataSource block (single-KPI mode). See [`useDataSource`](../utilities/composables/use-data-source.md). Exactly one of `dataSource` / `entries` must be provided. |
 | `entries` | `array` | `[]` | Multi-entry declarative sources — one KPI per entry: `{ title, register, schema, metric, field, filter, route, variant, countLabel, hideWhenZero, format, currency, currencyField }`, or `{ title, endpointSource, valueField, … }` to read the value from an app endpoint (see *Entries that read an endpoint*). Mutually exclusive with `dataSource`. |
 | `format` | `string\|object\|null` | `null` | How the single-KPI value is shown: a style name or `{ style, currency, currencyField, decimals, prefix, suffix }`. See [Money in its own currency](#money-in-its-own-currency-format-currencyfield-currency). |

@@ -24,6 +24,8 @@ registerDashboardWidget('app-tile', {
 	},
 	displayName: 'App tile',
 	icon: 'ApplicationOutline',
+	// A miniature draws this app, without reading the navigation or a count.
+	sampleContent: { appId: 'files', colour: '', showCount: true, pinned: false, sampleApp: { id: 'files', label: 'Files', href: '#', icon: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%222%22 y=%222%22 width=%2212%22 height=%2212%22 rx=%223%22 fill=%22%230082c9%22/%3E%3C/svg%3E' }, sampleCount: 3 },
 	surfaces: ['app-dashboard'],
 	// One cell: the boards draw each app tile as a widget of its own.
 	minWidth: 1,

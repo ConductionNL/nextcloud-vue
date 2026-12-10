@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 19 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 23 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnAuditTrailCard`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -22,3 +22,4 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `endpoint`       | `string` |          | `''`    | A trail URL of its own; also read from `content.endpoint`.                                                                                                                                                                                                                                                                                                                                                      |
 | `excludeActions` | `array`  |          | `[]`    | Actions to leave out (`['read']`); also read from `content.excludeActions`.                                                                                                                                                                                                                                                                                                                                     |
 | `content`        | `object` |          | `\{\}`  | Stored widget content blob (CnDashboardPage registry branch): `{ title, maxDisplay, register?, schema?, objectId?, source?, endpoint?, emptyText?, excludeActions?, actionLabels?, valueLabels?, relatedSources?, excludeActors?, layout?, density?, order? }`. `order` is `newest` or `oldest` first (CnAuditTrailCard's `order`); left out, a `source` trail reads oldest first and an object's newest first. |
+| `preview` | `boolean` | | `false` | The widget is a miniature in a widget picker: it draws `content.sampleEntries` under `content.title` and reads nothing. |
