@@ -7,8 +7,8 @@
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
-import CnAuditTrailWidget from '../../src/components/CnAuditTrailWidget/CnAuditTrailWidget.vue'
 import CnAuditTrailCard from '../../src/components/CnAuditTrailCard/CnAuditTrailCard.vue'
+import CnAuditTrailWidget from '../../src/components/CnAuditTrailWidget/CnAuditTrailWidget.vue'
 
 const sampleEntries = [
 	{ id: 's1', action: 'update', actorDisplayName: 'Jan de Vries', created: '2026-10-02T09:15:00Z' },
