@@ -66,6 +66,7 @@
 - [ ] 3.5 Pixel check against LpWidgetKiezen, LpWidgetInstellen, LpDashboardInstellingen, LpVersies and, once on design-system main, LpWijzigingenWeggooien, LpWidgetVerwijderen, LpDashboardVerwijderen, LpVersieTerugzetten
 
 ## 4. Fleet migration (one PR per app, after launchpad)
+  - Progress 10 Dec 2026 (widget-kit-4), at 1440x1000 on Nextcloud 34: LpDeleteDashboard matches (width 560, radius 12, title 20/700, kicker, close on the header line, footer rule, Cancel before Delete, 40px buttons); its trash icon on Delete was missing, added in launchpad#3983. LpRestoreVersion differs in content, not shell: the board lists What changes (widgets that come back, disappear or resize) and has an open-draft variant (Restore without saving / Save first); RestoreVersionDialog has neither yet. Left: LpWidgetKiezen, LpWidgetInstellen, LpDashboardInstellingen, LpVersies, LpDiscardChanges, LpRemoveWidget.
 
 - [ ] 4.1 Inventory per app: every `src/dialogs/` and `src/modals/` file that mounts `NcDialog` or `NcModal` or draws its own title
   - Inventory 6 Dec 2026 (or-x8), `src/dialogs/` + `src/modals/` files that mount `NcDialog` or `NcModal` on the development heads: dossiq fdafd835 58 (26 already on a Cn shell), 41 once dossiq#8458 and #8461 land; pipelinq f01bc4d 0 (73 on the shell); portaliq 2f87873 3 (`ExampleModal`, `ArticleEditModal`, `TrafficRecordingPlayer`; 14 on the shell). None of the three mounts either outside those folders. Still to count: shillinq, learniq, planninq and the rest; own-title CSS not yet counted.
