@@ -8127,7 +8127,8 @@ export default {
 
 		/**
 		 * The NcButton variant of a quick action's button, from its declared
-		 * action's `variant`.
+		 * action's `variant`. `error-outline`, `outline` and anything unknown
+		 * draw as secondary; `quickActionClass` adds the outline.
 		 *
 		 * @param {object} entry The quick action entry.
 		 * @return {string} The variant.
@@ -8141,16 +8142,19 @@ export default {
 		},
 
 		/**
-		 * The extra class of a quick action's button: the outline or the tonal
-		 * pill its declared action's `variant` asks for.
+		 * The extra class of a quick action's button: the outline, the red
+		 * outline or the tonal pill its declared action's `variant` asks for,
+		 * as CnActionButtons draws the same variants.
 		 *
 		 * @param {object} entry The quick action entry.
 		 * @return {object} The class map.
+		 * @spec openspec/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
 		 */
 		quickActionClass(entry) {
 			const variant = this.headerActionsById[entry.id]?.variant
 			return {
 				'cn-button--outline': variant === 'outline',
+				'cn-button--error-outline': variant === 'error-outline',
 				'cn-button--tonal': variant === 'tonal',
 			}
 		},
