@@ -17,6 +17,18 @@ the variant `variantMap` names for the raw value, else the default tone. A field
 - **WHEN** the data widget draws the status
 - **THEN** it is a green "Settled" pill
 
+### Requirement: A field can show its value as a link
+
+A data widget field whose override carries `widget: 'link'` SHALL draw an http(s) value as a link that opens in a new
+tab (`rel="noopener noreferrer"`), its text the shown value. Such a cell SHALL NOT be an inline editor; the form dialog
+edits it. A value that is not an http(s) address SHALL stay text.
+
+#### Scenario: A case handled elsewhere
+
+- **GIVEN** a case whose `externalUrl` is `https://squit.example.org/zaak/42` and the override `externalUrl: { widget: 'link' }`
+- **WHEN** the data widget draws 'Link to the work'
+- **THEN** it is a link to that address that opens in a new tab, and clicking it opens no editor
+
 ### Requirement: A data card can keep its declared columns in the board look
 
 With `fixedColumns: true` the data widget SHALL lay its fields out in exactly `columns` columns under the board look;

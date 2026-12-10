@@ -350,6 +350,16 @@
 								:variant="pillOf(field)"
 								size="small"
 								:data-testid="`cn-object-data-pill-${field.key}`" />
+							<!-- `widget: 'link'`: a web address as a link that opens in a
+							     new tab. It has no inline editor; the form dialog edits it. -->
+							<a
+								v-else-if="linkHrefOf(field)"
+								:href="linkHrefOf(field)"
+								target="_blank"
+								rel="noopener noreferrer"
+								class="cn-object-data-widget__link"
+								:data-testid="`cn-object-data-link-${field.key}`"
+								@click.stop>{{ displayValues[field.key] }}</a>
 							<!-- A Nextcloud group (or list): its display name, cached
 							     per id; the id while the name loads or when unknown. -->
 							<span
@@ -1499,6 +1509,23 @@ export default {
 
 	methods: {
 		/**
+		 * The address a `widget: 'link'` field opens: its value when that is an
+		 * http(s) address, '' otherwise (other schemes are not followed).
+		 *
+		 * @param {object} field The resolved field.
+		 * @return {string} The address, or ''.
+		 * @spec openspec/specs/object-data-widget/spec.md#requirement-a-field-can-show-its-value-as-a-link
+		 */
+		linkHrefOf(field) {
+			if (!field || field.widget !== 'link') {
+				return ''
+			}
+			const raw = this.rawOf(field)
+			const href = typeof raw === 'string' ? raw.trim() : ''
+			return /^https?:\/\/\S+$/i.test(href) ? href : ''
+		},
+
+		/**
 		 * The pill tone of a field whose override asks for a pill
 		 * (`pill: { variantMap }`): the raw value's variant, else `default`;
 		 * '' when the field is not a pill.
@@ -2196,6 +2223,10 @@ export default {
 		 */
 		hasNoInlineEditor(field) {
 			if (STRUCTURED_WIDGETS.includes(field.widget)) {
+				return true
+			}
+			// A link is followed on click, so the cell cannot also open an editor.
+			if (field.widget === 'link') {
 				return true
 			}
 			const prop = ((this.schema && this.schema.properties) || {})[field.key]
@@ -3152,6 +3183,12 @@ export default {
    which drew a horizontal scrollbar under every data widget in a tab (dossiq's
    case page, Data tab). The end padding drops by the same 4px so the text and
    the edit icon sit where they sat. */
+.cn-object-data-widget__link {
+	color: var(--color-primary-element);
+	text-decoration: underline;
+	overflow-wrap: anywhere;
+}
+
 .cn-object-data-widget__value--editable {
 	cursor: pointer;
 	border-radius: var(--border-radius);

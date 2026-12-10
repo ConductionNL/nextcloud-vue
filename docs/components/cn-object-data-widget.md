@@ -230,6 +230,15 @@ reload on every edit start for the same reason.
 
 An `overrides` key or an `include` entry can be a dotted path such as `handling.teams`: the widget shows and edits that key inside the `handling` object, and saves `handling` with its other keys kept. See [`CnFormDialog`](./cn-form-dialog.md#a-key-inside-an-object-handlingteams).
 
+## A value as a link
+
+A field override `widget: 'link'` draws an http(s) value as a link that opens in a new tab. The cell is not an inline
+editor (a click follows the link); the full edit dialog edits it. Any other value stays text:
+
+```json
+{ "externalUrl": { "widget": "link" } }
+```
+
 ## A value as a pill
 
 A field override `pill: { variantMap }` draws the shown value as a status pill, toned by the raw value:
