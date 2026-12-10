@@ -9,7 +9,11 @@
   install `apexcharts` and `vue-apexcharts` in their own package.json.
 -->
 <template>
-	<div class="cn-chart-widget" :class="{ 'cn-chart-widget--fit': fitToContainer }">
+	<CnChartWidget
+		v-if="preview"
+		v-bind="previewChart"
+		data-testid="cn-chart-widget-preview" />
+	<div v-else class="cn-chart-widget" :class="{ 'cn-chart-widget--fit': fitToContainer }">
 		<!-- In-widget view switcher (Wave-4 amendment folded into Wave 3,
 		     #91): a compact pill row that switches which named series /
 		     value format render. Pure display — no series arithmetic.
@@ -540,6 +544,27 @@ export default {
 	},
 
 	props: {
+		/**
+		 * The widget's stored content. Only read in `preview`: `chartKind`,
+		 * `sampleSeries`, `sampleCategories` and `sampleLabels`.
+		 *
+		 * @type {{chartKind?: string, sampleSeries?: Array, sampleCategories?: string[], sampleLabels?: string[]}|null}
+		 */
+		content: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it draws
+		 * `content.sampleSeries` as a `content.chartKind` chart (area by
+		 * default), without toolbar or legend, and sends no request.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
 		/**
 		 * Let a reader pick a category: a slice, bar or bar-list row click
 		 * emits `select` with the grouped field and the category's raw key,
@@ -1276,6 +1301,27 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The props of the plain chart a preview (gallery miniature) draws in
+		 * place of the widget: its kind and sample data from `content`, no
+		 * data source, so it sends no request.
+		 *
+		 * @return {object}
+		 */
+		previewChart() {
+			const content = this.content || {}
+			const series = Array.isArray(content.sampleSeries) ? content.sampleSeries : []
+			const categories = Array.isArray(content.sampleCategories) ? content.sampleCategories : []
+			return {
+				type: typeof content.chartKind === 'string' && content.chartKind ? content.chartKind : 'area',
+				series,
+				categories,
+				labels: Array.isArray(content.sampleLabels) ? content.sampleLabels : categories,
+				toolbar: false,
+				legend: false,
+			}
+		},
+
 		/**
 		 * Whether the chart's first load is still open: a first REST fetch
 		 * started on mount, the GraphQL `dataSource` or the `endpointSource`.
@@ -2500,6 +2546,10 @@ export default {
 	},
 
 	mounted() {
+		// A preview's own chart draws the sample; this one reads nothing.
+		if (this.preview) {
+			return
+		}
 		this.trackFirstLoad([
 			this.fetchGroupBy(),
 			this.fetchTimeBucket(),

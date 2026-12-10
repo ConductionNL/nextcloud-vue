@@ -148,6 +148,11 @@ registerDashboardWidget('chart', {
 	displayName: 'Chart',
 	translatable: ['props.categories[]', 'props.labels[]', 'props.series[].name'],
 	icon: 'ChartLine',
+	sampleContent: {
+		chartKind: 'area',
+		sampleSeries: [{ name: 'Cases', data: [12, 19, 15, 24, 21, 30] }],
+		sampleCategories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+	},
 })
 
 registerDashboardWidget('stats-block', {
