@@ -1193,6 +1193,11 @@
 			"pattern": "^@subject\\.[A-Za-z][A-Za-z0-9_.]*$",
 			"description": "Subject context: a field of the record an attention card names (the first row of its ordered `visibleWhen` source query), read by the banner widget's action route params and query (@subject.<field>, dot path allowed). Mirrors SENTINEL_TOKEN_PATTERNS.subject."
 		},
+		"sentinelItemToken": {
+			"type": "string",
+			"pattern": "^@(?:item|group)\\.[A-Za-z][A-Za-z0-9_.@]*$",
+			"description": "Item context: a field of the card an item action runs on, or of its group (@item.<path>, @group.<path>, dot path allowed), read by the grouped-cards widget's itemActions (2.247.0). Mirrors SENTINEL_TOKEN_PATTERNS.item."
+		},
 		"sentinelTokenAny": {
 			"$comment": "Union of every canonical context plus the deprecated-during-window overlay. Single source the shared resolver + gate import.",
 			"anyOf": [
@@ -1210,6 +1215,7 @@
 				{ "$ref": "#/$defs/sentinelContextToken" },
 				{ "$ref": "#/$defs/sentinelSourceToken" },
 				{ "$ref": "#/$defs/sentinelInputToken" },
+				{ "$ref": "#/$defs/sentinelItemToken" },
 				{ "$ref": "#/$defs/sentinelDeprecatedToken" }
 			]
 		},

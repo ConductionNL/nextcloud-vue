@@ -1521,7 +1521,7 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.244.0: a page declares `icon` and `description` (#598); a navigate action takes `query` (#330).
 		// 2.245.0: a menu entry takes `activeWhen` (a view of another page that belongs under it; dossiq#5303).
 		// 2.246.0: an open-form action takes `allowDraft` and `draftField` (dossiq#5329).
-		// 2.247.0: an optionsFrom block takes `emptyText` (a source that answered with no options yet).
+		// 2.247.0: an optionsFrom block takes `emptyText`; `@item.`/`@group.` tokens for grouped-cards itemActions.
 		expect(schema.version).toBe('2.247.0')
 	})
 
