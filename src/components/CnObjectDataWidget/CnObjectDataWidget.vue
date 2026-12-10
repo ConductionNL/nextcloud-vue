@@ -301,10 +301,18 @@
 							:value="displayValues[field.key]"
 							:raw="(objectData || {})[field.key]" />
 						<template v-else>
+							<!-- referenceType (AD-18): a property pointing at a registered
+							     integration (calendar, flow, contacts, ...) renders that
+							     integration's single-entity widget, not the raw value. -->
+							<component
+								:is="referenceWidgetOf(field)"
+								v-if="referenceWidgetOf(field) && !isValueEmpty(field.key)"
+								v-bind="referenceWidgetProps(field)"
+								:data-testid="`cn-object-data-reference-${field.key}`" />
 							<!-- `tagPills`: a tags field as pills, each with a remove
 							     button, and "+ Label" to add one (DqZaak Zaakgegevens). -->
 							<span
-								v-if="hasTagPills(field)"
+								v-else-if="hasTagPills(field)"
 								class="cn-object-data-widget__tags"
 								:data-testid="`cn-object-data-tags-${field.key}`">
 								<span
@@ -522,6 +530,7 @@ import Pencil from 'vue-material-design-icons/Pencil.vue'
 import CnGroupNameCell from '../CnCellRenderer/CnGroupNameCell.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import { normalizeLook } from '../../composables/useLook.js'
+import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { useObjectStore } from '../../store/index.js'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
 import { formatBoardDate } from '../../utils/boardDate.js'
@@ -1017,6 +1026,15 @@ export default {
 	},
 
 	emits: ['discard', 'save', 'save-error', 'saved'],
+
+	setup() {
+		// Integration registry: properties with `referenceType: '<integration-id>'` (AD-18).
+		const { resolveWidget, getById } = useIntegrationRegistry()
+		return {
+			resolveRegistryWidget: resolveWidget,
+			getRegistryIntegration: getById,
+		}
+	},
 
 	data() {
 		return {
@@ -2322,6 +2340,44 @@ export default {
 				return current === rule.equals
 			}
 			return false
+		},
+
+		/**
+		 * The single-entity widget of the integration a field's schema property
+		 * names in `referenceType` (AD-18, AD-19 fallback to its main widget);
+		 * null when the property has none or the integration is not registered.
+		 *
+		 * @spec openspec/specs/data-display/spec.md
+		 * @param {object} field Field descriptor.
+		 * @return {object|null} Vue component, or null.
+		 */
+		referenceWidgetOf(field) {
+			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const type = prop && prop.referenceType
+			if (typeof type !== 'string' || type === '' || !this.getRegistryIntegration(type)) {
+				return null
+			}
+			return this.resolveRegistryWidget(type, 'single-entity') || null
+		},
+
+		/**
+		 * Props for a field's integration widget: the value, the surface, the
+		 * field as an item, and the detail-page object context.
+		 *
+		 * @spec openspec/specs/data-display/spec.md
+		 * @param {object} field Field descriptor.
+		 * @return {object} Props for the widget component.
+		 */
+		referenceWidgetProps(field) {
+			const c = this.cnObjectContext
+			const context = (c && typeof c === 'object' && 'value' in c) ? c.value : c
+			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			return {
+				surface: 'single-entity',
+				value: (this.objectData || {})[field.key],
+				item: { key: field.key, label: field.label, value: (this.objectData || {})[field.key], referenceType: prop.referenceType },
+				...(context && typeof context === 'object' ? context : {}),
+			}
 		},
 
 		/**
