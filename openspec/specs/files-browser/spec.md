@@ -455,3 +455,21 @@ CnFilesBrowser SHALL take `toolbarSelectionActions` (the files widget's `toolbar
 - **GIVEN** a toolbar selection action and no ticked file
 - **WHEN** the browser renders
 - **THEN** the button is disabled with "Select files first" as its description and no bulk bar is drawn
+
+### Requirement: The files browser asks for the Files app's scripts when it mounts
+
+A files browser SHALL emit `cn:files:surfaces-needed` on the Nextcloud event bus when it mounts, with `actions` false
+for an OpenRegister `source` listing (whose files still open in the Viewer), so a host can load the Files app's, its
+plugins' and the Viewer's scripts only on a page that shows files. When the host emits `cn:files:surfaces-loaded`, every mounted files
+browser SHALL read its row actions and its New menu entries again.
+
+#### Scenario: a host that loads the Files scripts on demand
+- **GIVEN** a case page whose files browser sits in a tab, and a host that loads the Files scripts on `cn:files:surfaces-needed`
+- **WHEN** the tab is opened and the browser mounts
+- **THEN** `cn:files:surfaces-needed` is emitted once
+- **AND** once the host emits `cn:files:surfaces-loaded`, the rows' menus hold the actions the scripts registered and the New menu its entries
+
+#### Scenario: a host that loads nothing on demand
+- **GIVEN** a page that loads the Files scripts with the page, or not at all
+- **WHEN** the browser mounts
+- **THEN** it reads the actions as before; the emitted event has no listener and changes nothing

@@ -835,6 +835,11 @@ import axios from '@nextcloud/axios'
  *   dispatches `LoadAdditionalScriptsEvent` and asks for the Files app's `init`
  *   script server-side. On a page that did not, the menu holds only Show in
  *   Files, which is the honest fallback.
+ *   A host may instead load those scripts (and the Viewer's) only when a files
+ *   browser is on the page: the browser emits `cn:files:surfaces-needed` on the
+ *   event bus when it mounts, and reads its row actions and New menu again when
+ *   the host emits `cn:files:surfaces-loaded`. Megabytes of Files scripts then
+ *   stay off every page that shows no files.
  * - The New menu is `getNewFileMenuEntries(folder)`: new folder, a template,
  *   a file request, whatever the plugins offer for this folder, beside a plain
  *   upload that PUTs over DAV.
@@ -856,7 +861,7 @@ import axios from '@nextcloud/axios'
  * copy read `window._nc_fileactions`, which the server's plugins never write,
  * and saw nothing while the page held thirty actions.
  */
-import { subscribe, unsubscribe } from '@nextcloud/event-bus'
+import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { FileType, formatFileSize, getFileActions, getNewFileMenuEntries, sortNodes, View } from '@nextcloud/files'
 import { getClient, getDefaultPropfind, getRemoteURL, getRootPath, resultToNode } from '@nextcloud/files/dav'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
@@ -910,6 +915,12 @@ const VIEW_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><
 const FOLDER_CHANGED_CHANNELS = ['cn:page:refresh', 'files:node:created', 'files:node:deleted', 'files:node:updated', 'files:node:moved']
 
 const FOLDER_CHANGED_DEBOUNCE_MS = 300
+
+/** Emitted on the event bus when a files browser mounts: the host may load the Files app's scripts now. */
+const FILES_SURFACES_NEEDED = 'cn:files:surfaces-needed'
+
+/** Emitted by the host on the event bus once those scripts have run: the browser reads its actions again. */
+const FILES_SURFACES_LOADED = 'cn:files:surfaces-loaded'
 
 let reasonUid = 0
 
@@ -1513,6 +1524,8 @@ export default {
 			/** The actions column's measured width while a row button stands in it, else null. */
 			actionsColumnWidth: null,
 			currentPath: this.rootPath,
+			/** Bumped when the host says the Files app's scripts have run, so actions and the New menu are read again. */
+			surfacesRevision: 0,
 			/** Whether the comments endpoint answers; null until asked. */
 			commentsReachable: null,
 			/** The file whose comments panel is open, else null. */
@@ -2032,7 +2045,8 @@ export default {
 		 * @return {Array<object>} The entries, in the plugins' order.
 		 */
 		newMenuEntries() {
-			if (this.folder === null || this.source) {
+			// surfacesRevision is read so the entries are read again once the host loaded the Files scripts.
+			if (this.folder === null || this.source || this.surfacesRevision < 0) {
 				return []
 			}
 			try {
@@ -2078,6 +2092,9 @@ export default {
 		for (const channel of FOLDER_CHANGED_CHANNELS) {
 			subscribe(channel, this.onFolderChanged)
 		}
+		subscribe(FILES_SURFACES_LOADED, this.onSurfacesLoaded)
+		// Every mode asks: an OpenRegister listing has no Files actions, but its files open in the Viewer.
+		emit(FILES_SURFACES_NEEDED, { source: 'cn-files-browser', actions: !this.source })
 	},
 
 	updated() {
@@ -2089,10 +2106,20 @@ export default {
 		for (const channel of FOLDER_CHANGED_CHANNELS) {
 			unsubscribe(channel, this.onFolderChanged)
 		}
+		unsubscribe(FILES_SURFACES_LOADED, this.onSurfacesLoaded)
 		clearTimeout(this._folderChangedTimer)
 	},
 
 	methods: {
+		/**
+		 * The host loaded the Files app's scripts: read the row actions and the New menu again.
+		 *
+		 * @return {void}
+		 */
+		onSurfacesLoaded() {
+			this.surfacesRevision += 1
+		},
+
 		/**
 		 * Measure the first row's actions cell (padding, the row button, the
 		 * gap and the menu) and keep it as the column's width, so a fixed
@@ -2444,7 +2471,8 @@ export default {
 		 * @return {Array<object>} The actions.
 		 */
 		actionsFor(node) {
-			if (this.source) {
+			// Read at render; surfacesRevision makes a cn:files:surfaces-loaded render the rows again.
+			if (this.source || this.surfacesRevision < 0) {
 				return []
 			}
 			let actions
