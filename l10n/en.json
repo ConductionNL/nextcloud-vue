@@ -1208,6 +1208,7 @@
     "NC Flow is currently unavailable.": "NC Flow is currently unavailable.",
     "Flow operations are configured by administrators. You can view existing automations but cannot link new ones.": "Flow operations are configured by administrators. You can view existing automations but cannot link new ones.",
     "Entity: {entity}": "Entity: {entity}",
+    "Type: {type}": "Type: {type}",
     "Operation: {op}": "Operation: {op}",
     "Search bookmarks": "Search bookmarks",
     "No bookmarks available": "No bookmarks available",
