@@ -3276,7 +3276,8 @@
     "Page a run opens (optional)": "Page a run opens (optional)",
     "Page a flow opens (optional)": "Page a flow opens (optional)",
     "Slug (kebab-case, at most 48 characters)": "Slug (kebab-case, at most 48 characters)",
-    "Category (for example list, detail, dashboard)": "Category (for example list, detail, dashboard)"
+    "Category (for example list, detail, dashboard)": "Category (for example list, detail, dashboard)",
+    "The changes could not be saved.": "The changes could not be saved."
   },
   "plurals": {
     "{count} page found": [
