@@ -684,7 +684,12 @@
 					v-bind="kpiWrapperProps(item)"
 					@refresh="onWidgetRefresh(item)"
 					@requestFeature="onWidgetRequestFeature(item)">
-					<template v-if="widgetHeaderNote(item) || widgetHeaderAction(item)" #actions>
+					<template v-if="widgetHeaderPill(item) || widgetHeaderNote(item) || widgetHeaderAction(item)" #actions>
+						<CnStatusBadge
+							v-if="widgetHeaderPill(item)"
+							:label="widgetHeaderPill(item).label"
+							:variant="widgetHeaderPill(item).variant"
+							data-testid="cn-dashboard-widget-header-pill" />
 						<span
 							v-if="widgetHeaderNote(item)"
 							class="cn-dashboard-page__widget-note"
@@ -1215,7 +1220,12 @@
 						<!-- A renderer that reports its own header (`header` event:
 						     `{ link, note, action }`, e.g. record-list's "3 in total"),
 						     as on a detail page. -->
-						<template v-if="widgetHeaderNote(item) || widgetHeaderAction(item)" #actions>
+						<template v-if="widgetHeaderPill(item) || widgetHeaderNote(item) || widgetHeaderAction(item)" #actions>
+							<CnStatusBadge
+								v-if="widgetHeaderPill(item)"
+								:label="widgetHeaderPill(item).label"
+								:variant="widgetHeaderPill(item).variant"
+								data-testid="cn-dashboard-widget-header-pill" />
 							<span
 								v-if="widgetHeaderNote(item)"
 								class="cn-dashboard-page__widget-note"
@@ -6801,7 +6811,7 @@ export default {
 		 *
 		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-card-shows-the-header-its-widget-reports
 		 * @param {object} item Layout placement entry.
-		 * @param {{link?: object|null, note?: string, action?: object|null}} header What the widget reported.
+		 * @param {{link?: object|null, note?: string, action?: object|null, count?: number, pill?: {label: string, variant?: string}|null}} header What the widget reported.
 		 */
 		onWidgetHeader(item, header) {
 			if (!item || !item.widgetId || !header || typeof header !== 'object' || header instanceof Event) {
@@ -6811,16 +6821,21 @@ export default {
 			const note = typeof header.note === 'string' ? header.note : ''
 			const count = Number.isFinite(header.count) ? header.count : null
 			const action = header.action && typeof header.action.run === 'function' && header.action.label ? header.action : null
+			// The pill a record list reads from its answer (`headerPillFrom`), as on a detail page.
+			const pill = header.pill && typeof header.pill.label === 'string' && header.pill.label !== ''
+				? { label: header.pill.label, variant: header.pill.variant }
+				: null
 			// Only a changed header is kept: a new object here re-renders the card,
 			// and a widget that reads again on render would report again, for ever.
 			const before = this.widgetHeaders[item.widgetId]
 			const same = before && JSON.stringify(before.link) === JSON.stringify(link) && before.note === note && (before.count ?? null) === count
 				&& (before.action ? before.action.label : '') === (action ? action.label : '')
+				&& JSON.stringify(before.pill ?? null) === JSON.stringify(pill)
 			if (same) {
 				before.action = action
 				return
 			}
-			this.widgetHeaders = { ...this.widgetHeaders, [item.widgetId]: { link, note, action, count } }
+			this.widgetHeaders = { ...this.widgetHeaders, [item.widgetId]: { link, note, action, count, pill } }
 		},
 
 		/**
@@ -6832,6 +6847,19 @@ export default {
 		widgetHeaderNote(item) {
 			const reported = this.widgetHeaders[item.widgetId]
 			return reported ? reported.note : ''
+		},
+
+		/**
+		 * The pill a registry widget reported for its card header (record-list
+		 * `headerPillFrom`: "2 nieuw"), or null.
+		 *
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer
+		 * @param {object} item Layout placement entry.
+		 * @return {{label: string, variant?: string}|null}
+		 */
+		widgetHeaderPill(item) {
+			const reported = this.widgetHeaders[item.widgetId]
+			return reported && reported.pill ? reported.pill : null
 		},
 
 		/**
