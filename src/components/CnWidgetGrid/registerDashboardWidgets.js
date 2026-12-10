@@ -486,6 +486,13 @@ registerDashboardWidget('stages', {
 	},
 	displayName: 'Stages',
 	icon: 'Timeline',
+	sampleContent: {
+		currentField: 'status',
+		orientation: 'horizontal',
+		size: 'medium',
+		stages: [{ id: 'received', label: 'Received' }, { id: 'assessment', label: 'Assessment' }, { id: 'decision', label: 'Decision' }, { id: 'closed', label: 'Closed', final: true }],
+		sampleRecord: { status: 'assessment' },
+	},
 	// Card family on the detail grid: a titled wrapper around a self-contained
 	// strip, like the KPI tiles it usually sits beside.
 	card: true,
