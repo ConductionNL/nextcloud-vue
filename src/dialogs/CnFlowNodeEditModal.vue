@@ -50,6 +50,36 @@
 				</p>
 			</div>
 
+			<!-- Which items the step acts on: a step-level condition beside
+			     onError, applied by the engine for every step type
+			     (openregister#14528). The run log counts the items left out. -->
+			<fieldset class="cn-flow-node-edit__field cn-flow-node-edit__condition" data-testid="flow-node-condition">
+				<legend class="cn-flow-node-edit__legend">
+					{{ t('nextcloud-vue', 'Which items') }}
+				</legend>
+				<NcCheckboxRadioSwitch v-for="option in conditionModes"
+					:key="option.value"
+					:modelValue="draft.conditionMode"
+					:value="option.value"
+					type="radio"
+					name="cn-flow-node-condition-mode"
+					@update:modelValue="draft.conditionMode = $event">
+					{{ option.label }}
+				</NcCheckboxRadioSwitch>
+				<template v-if="draft.conditionMode !== ''">
+					<NcTextArea :modelValue="draft.conditionText"
+						:label="t('nextcloud-vue', 'Condition (JSON)')"
+						:error="conditionError !== null"
+						:helperText="conditionError || t('nextcloud-vue', 'A flow expression, checked for each item. The run log counts the items it leaves out.')"
+						rows="4"
+						data-testid="flow-node-condition-text"
+						@update:modelValue="draft.conditionText = $event" />
+					<p class="cn-flow-node-edit__field-help">
+						{{ t('nextcloud-vue', 'For example:') }} <code>{"==": [{"var": "json.status"}, "new"]}</code>
+					</p>
+				</template>
+			</fieldset>
+
 			<!-- One field per option the ENGINE declares for this step
 			     (`configKeys`), plus any key already set on the node. The
 			     widget follows the value: switches for booleans, a number
@@ -292,6 +322,8 @@ export default {
 			draft: {
 				join: node.join === true,
 				name: node.name || node.label || '',
+				conditionMode: ['skip', 'drop'].includes(node.conditionMode) ? node.conditionMode : '',
+				conditionText: node.condition === undefined || node.condition === null ? '' : JSON.stringify(node.condition, null, 2),
 				config: JSON.parse(JSON.stringify(node.config || {})),
 			},
 
@@ -463,7 +495,45 @@ export default {
 		 * @return {boolean} Whether any field holds unparseable JSON.
 		 */
 		hasErrors() {
-			return this.advancedError !== null || Object.keys(this.jsonErrors).length > 0
+			return this.advancedError !== null || Object.keys(this.jsonErrors).length > 0 || this.conditionError !== null
+		},
+
+		/**
+		 * @return {Array<{value: string, label: string}>} The three answers to "which items".
+		 */
+		conditionModes() {
+			return [
+				{ value: '', label: this.t('nextcloud-vue', 'Every item') },
+				{ value: 'skip', label: this.t('nextcloud-vue', 'Only items that match, the others pass on unchanged') },
+				{ value: 'drop', label: this.t('nextcloud-vue', 'Only items that match, the others are dropped') },
+			]
+		},
+
+		/**
+		 * @return {string|null} Why the condition cannot be saved, or null.
+		 */
+		conditionError() {
+			if (this.draft.conditionMode === '') {
+				return null
+			}
+
+			const text = this.draft.conditionText.trim()
+			if (text === '') {
+				return this.t('nextcloud-vue', 'Write the condition the items must meet.')
+			}
+
+			let parsed
+			try {
+				parsed = JSON.parse(text)
+			} catch {
+				return this.t('nextcloud-vue', 'The condition is not valid JSON.')
+			}
+
+			if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+				return this.t('nextcloud-vue', 'The condition must be an expression object, not a list or a single value.')
+			}
+
+			return null
 		},
 	},
 
@@ -998,6 +1068,11 @@ export default {
 			if (id !== null) {
 				this.store.setNodeConfigById(id, this.draft.config)
 				this.store.setNodeName(id, this.draft.name)
+				this.store.setNodeCondition(
+					id,
+					this.draft.conditionMode === '' ? null : JSON.parse(this.draft.conditionText),
+					this.draft.conditionMode === '' ? null : this.draft.conditionMode,
+				)
 				if (this.incomingCount >= 2) {
 					this.store.setNodeJoin(id, this.draft.join)
 				}
@@ -1064,6 +1139,17 @@ export default {
    picker cut every option label in half. */
 .cn-flow-node-edit__select {
 	width: 100%;
+}
+
+.cn-flow-node-edit__condition {
+	border: none;
+	padding: 0;
+	margin-inline: 0;
+}
+
+.cn-flow-node-edit__legend {
+	font-weight: bold;
+	padding: 0;
 }
 
 .cn-flow-node-edit__field-help {
