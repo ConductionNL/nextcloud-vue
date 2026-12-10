@@ -32,6 +32,19 @@ When `visibleWhen` conditions that name the same endpoint or source url are eval
 - **WHEN** the same condition is evaluated again
 - **THEN** a new GET is sent
 
+### Requirement: A condition read and an endpoint-source read of one url share one GET while it runs
+
+When a `visibleWhen` endpoint condition and an `endpointSource` GET without params name the same url, and one of them
+is evaluated while the other's GET of that url is still running, the library SHALL send one GET and answer both from
+it. A refused shared GET SHALL make the condition evaluate to false, SHALL fail the endpoint-source read, and SHALL be
+forgotten, so the next evaluation or read sends a new GET.
+
+#### Scenario: a banner condition and record lists on one overview url
+- **GIVEN** a dashboard page with a banner `visibleWhen: { endpoint: "/apps/openregister/api/v1/archival/overview", field: "heldOffLists", op: "gt", value: 0 }` and record lists with `endpointSource: { url: "/apps/openregister/api/v1/archival/overview", responsePath: "destructionLists" }`
+- **WHEN** the page loads and the widgets read at the same time, in either order
+- **THEN** `/apps/openregister/api/v1/archival/overview` SHALL be requested once
+- @e2e exclude {request count; covered by tests/utils/visibleWhenServesEndpointSource.spec.js}
+
 ### Requirement: A condition that only counts shares the page's counts
 
 A `visibleWhen` `source` condition that reads only the total of its list, for a caller that does not show the row, SHALL take its count from the page's shared counts (a count of the same list already on its way, or the counts batch of the same task) and SHALL read its list itself only when no shared count answers. While a `source` condition's own list read runs, a count of the same list SHALL take that read's total instead of sending a request of its own.

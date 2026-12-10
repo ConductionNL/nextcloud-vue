@@ -51,7 +51,7 @@
  * @module utils/visibleWhen
  */
 
-import { rememberEndpointResponse } from '../composables/useEndpointSource.js'
+import { pendingEndpointRead, shareEndpointRead } from '../composables/useEndpointSource.js'
 import { isAppInstalled } from './appInstalled.js'
 import { batchedListCount, isBatchableFilter } from './batchedListCount.js'
 import { countKey, trackCounts } from './countsInFlight.js'
@@ -286,25 +286,29 @@ const IN_FLIGHT_READS = new Map()
  * @param {string} kind `endpoint` or `source`, for the error.
  * @return {Promise<unknown>} The parsed body.
  * @spec openspec/specs/visible-when-reads/spec.md#requirement-identical-condition-reads-that-run-at-the-same-time-are-asked-once
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-read-and-an-endpoint-source-read-of-one-url-share-one-get-while-it-runs
  */
 function inFlightRead(url, kind) {
 	if (IN_FLIGHT_READS.has(url)) {
 		return IN_FLIGHT_READS.get(url)
 	}
-	const read = fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
-		if (!response.ok) {
-			discardResponseBody(response)
-			throw new Error(`${kind} returned ${response.status}`)
-		}
-		return response.json()
-	}).then((data) => {
-		// A widget gated by this condition may read the same url as its
-		// endpointSource once it shows: serve that read from this answer.
-		if (kind === 'endpoint') {
-			rememberEndpointResponse(url, data)
-		}
-		return data
-	})
+	// A widget's endpointSource GET of this url may already be running: join it.
+	const joined = kind === 'endpoint' ? pendingEndpointRead(url) : null
+	const read = joined
+		? joined.catch((error) => {
+				throw new Error(`${kind} returned ${error?.response?.status ?? error?.message ?? 'an error'}`)
+			})
+		: fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
+				if (!response.ok) {
+					discardResponseBody(response)
+					throw new Error(`${kind} returned ${response.status}`)
+				}
+				return response.json()
+			})
+	// A widget whose endpointSource names this url joins this read, or is served its answer.
+	if (kind === 'endpoint' && !joined) {
+		shareEndpointRead(url, read)
+	}
 	IN_FLIGHT_READS.set(url, read)
 	const forget = () => {
 		if (IN_FLIGHT_READS.get(url) === read) {
