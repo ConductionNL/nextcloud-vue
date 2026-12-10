@@ -110,7 +110,7 @@
 			     type — card widgets (stat / gauge / delta) default the toggle off,
 			     since the tile's own label is its headline, but a title is still
 			     settable when a card genuinely wants chrome. -->
-				<div class="cn-widget-style-editor__section">
+				<div v-if="!typeOwnsTitle" class="cn-widget-style-editor__section" data-testid="cn-widget-style-title-section">
 					<h3 class="cn-widget-style-editor__section-title">
 						{{ t('nextcloud-vue', 'Title') }}
 					</h3>
@@ -299,7 +299,7 @@
 					{{ t('nextcloud-vue', 'Preview') }}
 				</h2>
 				<div class="cn-widget-style-editor__preview-frame" :style="previewStyle">
-					<p v-if="showAppearance && draft.showTitle" class="cn-widget-style-editor__preview-title">
+					<p v-if="showAppearance && draft.showTitle && !typeOwnsTitle" class="cn-widget-style-editor__preview-title">
 						{{ previewTitle }}
 					</p>
 					<component
@@ -725,6 +725,12 @@ export default {
 		/** The preview frame's background, when one is chosen. */
 		previewStyle() {
 			return this.showAppearance && this.draft.backgroundColor ? { backgroundColor: this.draft.backgroundColor } : null
+		},
+
+		/** Whether the widget's type owns its title (`ownsTitle`, as on CnAddWidgetModal): no second Title then. */
+		typeOwnsTitle() {
+			const entry = this.widget && this.widget.type ? getWidgetTypeEntry(this.widget.type) : null
+			return !!(entry && entry.ownsTitle)
 		},
 
 		/** Whether the widget's type is registered `noChrome` (as on CnAddWidgetModal): no Appearance then. */
