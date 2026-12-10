@@ -52,6 +52,21 @@ describe('CnFormDialog record templates', () => {
 		expect(w.vm.templateDropped).toEqual(['Capacity', 'room'])
 	})
 
+	it('turns a relative date into a date on date fields and leaves it out elsewhere', async () => {
+		jest.useFakeTimers().setSystemTime(new Date(2026, 11, 10, 10, 30))
+		try {
+			const schema = { type: 'object', properties: { ...SCHEMA.properties, deadline: { type: 'string', format: 'date-time', title: 'Deadline' }, startOn: { type: 'string', format: 'date', title: 'Start' } } }
+			const w = mountForm({ schema })
+			await flushPromises()
+			w.vm.applyRecordTemplate({ id: 't2', name: 'Callback', values: { deadline: '@today+2wd', startOn: '@today+1d', title: '@today+2wd' } })
+			expect(w.vm.formData.deadline).toMatch(/^2026-12-14T10:30:00[+-]\d{2}:\d{2}$/)
+			expect(w.vm.formData.startOn).toBe('2026-12-11')
+			expect(w.vm.templateDropped).toEqual(['Title'])
+		} finally {
+			jest.useRealTimers()
+		}
+	})
+
 	it('records the template a record started from, and forgets it when cleared', async () => {
 		const schema = { type: 'object', properties: { ...SCHEMA.properties, recordTemplate: { type: 'string', visible: false, 'x-openregister-record-template': true } } }
 		const w = mountForm({ schema })

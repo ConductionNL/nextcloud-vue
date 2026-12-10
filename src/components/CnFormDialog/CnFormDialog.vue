@@ -1162,6 +1162,7 @@ import { resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { fieldsFromSchema, isTenantProperty } from '../../utils/schema.js'
 import { resolveSemanticType } from '../../utils/semanticResolve.js'
+import { isTemplateDateToken, resolveTemplateDate } from '../../utils/templateDate.js'
 import { resolveNextcloudUser, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
 import { asConditionGroup, conditionTreeTally } from '../CnConditionGroupEditor/conditionTree.js'
 
@@ -6689,9 +6690,15 @@ export default {
 			}
 			const fields = new Map(this.resolvedFields.map((field) => [field.key, field]))
 			const dropped = []
-			for (const [key, value] of Object.entries(template.values)) {
+			for (const [key, stored] of Object.entries(template.values)) {
 				const field = fields.get(key)
-				if (!field || !templateValueFits(value, properties[key])) {
+				// A relative date (`@today+2wd`) becomes a date on a date field; anywhere else it does not fit.
+				let value = stored
+				if (isTemplateDateToken(stored)) {
+					const date = field && (field.widget === 'date' || field.widget === 'datetime') ? resolveTemplateDate(stored) : null
+					value = date ? this.formatDateValue(field.widget, date) : undefined
+				}
+				if (!field || value === undefined || !templateValueFits(value, properties[key])) {
 					dropped.push((field && field.label) || key)
 					continue
 				}
