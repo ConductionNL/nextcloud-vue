@@ -49,6 +49,33 @@ describe('CnWalkthrough — skip + route-gated auto-start', () => {
 		expect(w.emitted('dismiss')).toBeTruthy()
 	})
 
+	it('draws a Skip button on every stop but the last only with showSkip, and it ends the tour', async () => {
+		const plain = mount(CnWalkthrough, { propsData: { appId: 'skip-plain', manifest: manifest() } })
+		await plain.vm.$nextTick()
+		expect(plain.find('[data-testid="cn-walkthrough-skip"]').exists()).toBe(false)
+
+		__resetWalkthroughCacheForTests()
+		const w = mount(CnWalkthrough, { propsData: { appId: 'skip-shown', manifest: manifest(), showSkip: true, skipLabel: 'Skip tour' } })
+		await w.vm.$nextTick()
+		const skip = w.find('[data-testid="cn-walkthrough-skip"]')
+		expect(skip.exists()).toBe(true)
+		expect(skip.text()).toBe('Skip tour')
+		await skip.trigger('click')
+		await w.vm.$nextTick()
+		expect(w.vm.active).toBe(false)
+		expect(w.emitted('dismiss')).toBeTruthy()
+		expect(w.emitted('complete')).toBeTruthy()
+	})
+
+	it('has no Skip button on the last stop, where Finish ends the tour', async () => {
+		const w = mount(CnWalkthrough, { propsData: { appId: 'skip-last', manifest: manifest(), showSkip: true } })
+		await w.vm.$nextTick()
+		w.vm.advance()
+		await w.vm.$nextTick()
+		expect(w.vm.step.id).toBe('next')
+		expect(w.find('[data-testid="cn-walkthrough-skip"]').exists()).toBe(false)
+	})
+
 	it('defers a page-anchored first-visit tour when deep-linked onto another route', async () => {
 		const router = fakeRouter()
 		const w = mount(CnWalkthrough, {

@@ -131,6 +131,25 @@ describe('CnFactsWidget', () => {
 		expect(w.find('dd').text()).toBe('T(Published)')
 	})
 
+	it('draws the icon named on the record before a pill label (dossiq#6344)', () => {
+		const w = mountFacts({
+			objectData: { title: 'Omgevingsvergunning', colour: 'teal', icon: 'OfficeBuildingOutline' },
+			content: { fields: [{ as: 'pill', key: 'colour', path: 'colour', template: '{title}', iconPath: 'icon', variantMap: { teal: 'info' } }] },
+		})
+		const icon = w.find('[data-testid="cn-fact-colour-icon"]')
+		expect(icon.exists()).toBe(true)
+		expect(w.findComponent({ name: 'CnStatusBadge' }).props('variant')).toBe('info')
+	})
+
+	it('draws a pill without an icon when the record names none', () => {
+		const w = mountFacts({
+			objectData: { title: 'Omgevingsvergunning', colour: 'teal' },
+			content: { fields: [{ as: 'pill', key: 'colour', path: 'colour', template: '{title}', iconPath: 'icon' }] },
+		})
+		expect(w.find('[data-testid="cn-fact-colour-icon"]').exists()).toBe(false)
+		expect(w.findComponent({ name: 'CnStatusBadge' }).exists()).toBe(true)
+	})
+
 	it('ignores a pill variant that is not a badge variant', () => {
 		const w = mountFacts({
 			objectData: portal,

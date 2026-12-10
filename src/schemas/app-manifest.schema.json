@@ -294,6 +294,14 @@
 					"type": "string",
 					"description": "i18n translation key for the page title."
 				},
+				"description": {
+					"type": "string",
+					"description": "i18n translation key for the page description. CnPageRenderer forwards it to the dispatched page component (#598)."
+				},
+				"icon": {
+					"type": "string",
+					"description": "MDI icon name for the page header. CnPageRenderer forwards it to the dispatched page component (#598)."
+				},
 				"permission": {
 					"type": "string",
 					"description": "Permission identifier required to access this page. ENFORCED since 2.43.0: CnPageRenderer refuses the page and renders an access-denied empty state when the user's permissions do not include this value, using the same semantics as CnAppNav's menu filter so the route and the menu agree — an empty permissions list still means 'the app did not say' and allows. Until 2.43.0 this was schema-only, which meant a declared page was dropped from the MENU and still served in full to anyone who typed its URL. Consumers pass the user's permissions to CnAppRoot, which provides them as `cnPermissions`."
@@ -744,6 +752,11 @@
 					"type": "object",
 					"additionalProperties": { "type": ["string", "number", "boolean"] },
 					"description": "Optional LITERAL route params merged into the navigate push (`handler === \"navigate\"`). Row actions default `{ id: row[rowKey] }`; these literals override it (e.g. `{ \"id\": \"new\" }` so a \"New X\" header/row action lands on the detail route in create mode). Header-level actions carry no row, so the literal params are the entire param map. Ignored for non-navigate handlers."
+				},
+				"query": {
+					"type": "object",
+					"additionalProperties": { "type": ["string", "number", "boolean"] },
+					"description": "Optional vue-router query for `handler: \"navigate\"`, pushed with the route (#330). String values run the same `{field}` row-token grammar as `params` (e.g. `{ \"object\": \"{id}\" }` pre-fills the target page's filter); a token naming a field the row lacks is dropped. Ignored for other handlers."
 				}
 			}
 		},

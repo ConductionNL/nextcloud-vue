@@ -796,7 +796,7 @@ export default {
 .cn-graph-canvas__issues {
 	padding: 10px 14px;
 	border-radius: 10px;
-	background: var(--color-warning-light, #fff4de);
+	background: var(--cn-warning-ground, var(--color-warning-light, #fff4de));
 	color: var(--color-warning-text, #7a4f00);
 	font-size: 14px;
 	line-height: 1.5;

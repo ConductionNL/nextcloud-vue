@@ -171,6 +171,8 @@ describe('CnWidgetPicker', () => {
 		expect(tray.exists()).toBe(true)
 		expect(tray.text()).toContain('Add widget, collapsed while dragging')
 		expect(tray.text()).toContain('The window comes back when you drop or press Esc.')
+		expect(tray.text()).toContain('Drag a card into place.')
+		expect(tray.text()).not.toMatch(/dashboard/i)
 		expect(wrapper.find('[data-testid="cn-widget-picker"]').exists()).toBe(false)
 		expect(document.querySelector('.modal-mask, .cn-dialog__backdrop')).toBeNull()
 		await tray.trigger('keydown', { key: 'Escape' })
@@ -222,6 +224,28 @@ describe('CnWidgetPicker', () => {
 		expect(wrapper.find('[data-testid="form-save"]').text()).toBe('App or link tile')
 	})
 
+	it('shows every badge of a card, and a single badge as before (launchpad#3785)', () => {
+		const wrapper = mountPicker({
+			catalogue: [
+				{ type: 'teams', title: 'Teams', kind: 'apps', badges: ['Already added', 'Older widget type'] },
+				{ type: 'news', title: 'News', kind: 'apps', badge: 'Already added' },
+				{ type: 'links', title: 'Links', kind: 'apps', badges: [], badge: 'Older widget type' },
+			],
+		})
+		const badges = (type) => card(wrapper, type).findAll('[data-testid="cn-widget-picker-card-badge"]').map((el) => el.text())
+		expect(badges('teams')).toEqual(['Already added', 'Older widget type'])
+		expect(badges('news')).toEqual(['Already added'])
+		expect(badges('links')).toEqual(['Older widget type'])
+	})
+
+	it('shows a badge text once when a card lists it twice', () => {
+		const wrapper = mountPicker({
+			catalogue: [{ type: 'teams', title: 'Teams', kind: 'apps', badges: ['New', 'Already added', 'New'] }],
+		})
+		const badges = card(wrapper, 'teams').findAll('[data-testid="cn-widget-picker-card-badge"]').map((el) => el.text())
+		expect(badges).toEqual(['New', 'Already added'])
+	})
+
 	it('renders no slot areas without slot content', () => {
 		const wrapper = mountPicker()
 		expect(wrapper.find('[data-testid="before"]').exists()).toBe(false)
@@ -230,11 +254,71 @@ describe('CnWidgetPicker', () => {
 		expect(withSlots.find('[data-testid="after"]').exists()).toBe(true)
 	})
 
+	it('Escape in the search closes the picker (NcModal skips Escape in a text field)', async () => {
+		const wrapper = mountPicker()
+		const input = wrapper.find('[data-testid="cn-widget-picker-search"]')
+		expect(input.exists()).toBe(true)
+		await input.trigger('keydown', { key: 'Escape' })
+		expect(wrapper.emitted('close')).toHaveLength(1)
+		expect(wrapper.emitted('add')).toBeUndefined()
+	})
+
 	it('Cancel closes without adding', async () => {
 		const wrapper = mountPicker()
 		await card(wrapper, 'calendar').trigger('click')
 		await wrapper.find('[data-testid="cn-widget-picker-cancel"]').trigger('click')
 		expect(wrapper.emitted('close')).toHaveLength(1)
 		expect(wrapper.emitted('add')).toBeUndefined()
+	})
+
+	it('opens afresh by default: search, kind and chosen card are reset', async () => {
+		const wrapper = mountPicker()
+		wrapper.vm.query = 'cal'
+		await wrapper.find('[data-testid="cn-widget-picker-kind-data"]').trigger('click')
+		await card(wrapper, 'calendar').trigger('click')
+		await wrapper.setProps({ open: false })
+		await wrapper.setProps({ open: true })
+		expect(wrapper.vm.query).toBe('')
+		expect(wrapper.vm.chosenKind).toBe('all')
+		expect(wrapper.vm.chosenKey).toBe('')
+	})
+
+	it('resume keeps the search, kind and chosen card and focuses that card (launchpad#3500)', async () => {
+		jest.useFakeTimers()
+		try {
+			const wrapper = mountPicker()
+			wrapper.vm.query = 'cal'
+			await wrapper.find('[data-testid="cn-widget-picker-kind-data"]').trigger('click')
+			await card(wrapper, 'calendar').trigger('click')
+			await wrapper.setProps({ open: false })
+			await wrapper.setProps({ open: true, resume: true })
+			expect(wrapper.vm.query).toBe('cal')
+			expect(wrapper.vm.chosenKind).toBe('data')
+			expect(card(wrapper, 'calendar').attributes('aria-pressed')).toBe('true')
+			await wrapper.vm.$nextTick()
+			jest.runAllTimers()
+			expect(document.activeElement).toBe(card(wrapper, 'calendar').element)
+		} finally {
+			jest.useRealTimers()
+		}
+	})
+
+	it('resume without a chosen card focuses the search field', async () => {
+		jest.useFakeTimers()
+		try {
+			const wrapper = mountPicker()
+			wrapper.vm.query = 'no'
+			await wrapper.setProps({ open: false })
+			await wrapper.setProps({ open: true, resume: true })
+			await wrapper.vm.$nextTick()
+			// The NcTextField stub draws no input: give it the one the real field has.
+			const input = document.createElement('input')
+			wrapper.vm.$refs.search.$el.appendChild(input)
+			jest.runAllTimers()
+			expect(wrapper.vm.query).toBe('no')
+			expect(document.activeElement).toBe(input)
+		} finally {
+			jest.useRealTimers()
+		}
 	})
 })

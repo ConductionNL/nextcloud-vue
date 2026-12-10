@@ -4,7 +4,7 @@
  *
  * Tests for the OpenRegister object-name helpers.
  */
-import { objectDisplayName, objectFieldValue } from '../../src/utils/objectName.js'
+import { itemDisplayName, objectDisplayName, objectFieldValue } from '../../src/utils/objectName.js'
 
 describe('objectDisplayName', () => {
 	it('prefers @self.name — the backend’s derived display name', () => {
@@ -105,5 +105,25 @@ describe('objectDisplayName — a structured name is not a label', () => {
 
 	it('an empty or whitespace-only name is not a name', () => {
 		expect(objectDisplayName({ id: 'x', name: '   ' })).toBe('x')
+	})
+})
+
+describe('itemDisplayName', () => {
+	// dossiq#5822: a contact's structured name showed as raw JSON or "Copy of [object Object]".
+	const person = { id: 'p-1', name: { givenNames: 'Albert', surname: 'Vogel' }, '@self': { name: 'Albert Vogel' } }
+
+	it('never names an item by an object', () => {
+		expect(itemDisplayName(person, 'name')).toBe('Albert Vogel')
+		expect(itemDisplayName(person)).toBe('Albert Vogel')
+	})
+
+	it('takes the caller\'s name field when it holds a string or a number', () => {
+		expect(itemDisplayName({ id: 'x', title: 'Subsidie' })).toBe('Subsidie')
+		expect(itemDisplayName({ id: 'x', number: 42 }, 'number')).toBe('42')
+	})
+
+	it('falls back to the id, and to nothing without an item', () => {
+		expect(itemDisplayName({ id: 'only-id' }, 'title')).toBe('only-id')
+		expect(itemDisplayName(null)).toBe('')
 	})
 })

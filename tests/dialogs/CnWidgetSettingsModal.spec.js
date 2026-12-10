@@ -41,12 +41,24 @@ const KpiForm = {
 	},
 }
 
+const PreviewRenderer = {
+	name: 'PreviewRenderer',
+	props: { content: { type: Object, default: () => ({}) }, preview: { type: Boolean, default: false } },
+	render() {
+		return h('div', { 'data-testid': 'preview-renderer', 'data-preview': String(this.preview) }, this.content.label || '')
+	},
+}
+
 beforeAll(() => {
 	registerDashboardWidget('test-kpi', { renderer: KpiForm, form: KpiForm, defaultContent: {}, displayName: 'KPI' })
+	registerDashboardWidget('test-previewed', { renderer: PreviewRenderer, form: KpiForm, defaultContent: {}, displayName: 'Previewed', preview: true })
+	registerDashboardWidget('test-plain', { renderer: KpiForm, form: KpiForm, defaultContent: {}, displayName: 'Plain', noChrome: true })
 })
 
 afterAll(() => {
 	delete dashboardWidgetRegistry['test-kpi']
+	delete dashboardWidgetRegistry['test-plain']
+	delete dashboardWidgetRegistry['test-previewed']
 })
 
 beforeEach(() => {
@@ -64,6 +76,15 @@ function mountSettings(widget, props = {}) {
 const style = (wrapper) => wrapper.findComponent({ name: 'CnWidgetStyleEditorModal' })
 
 describe('CnWidgetSettingsModal', () => {
+	it('names the widget type in the title (board LpConfigureWidget)', () => {
+		expect(style(mountSettings({ type: 'test-kpi', content: {} })).props('title')).toBe('Widget settings: KPI')
+	})
+
+	it('keeps the host\'s title, and falls back to plain without a known type', () => {
+		expect(style(mountSettings({ type: 'test-kpi', content: {} }, { title: 'Tile' })).props('title')).toBe('Tile')
+		expect(style(mountSettings({ type: 'no-such-type', content: {} })).props('title')).toBe('Widget settings')
+	})
+
 	it('provides dataContext to the type form as cnObjectContext', () => {
 		seenContext = undefined
 		mount(CnWidgetSettingsModal, {
@@ -114,15 +135,15 @@ describe('CnWidgetSettingsModal', () => {
 		expect(wrapper.find('[data-testid="cn-widget-settings-notices"]').exists()).toBe(false)
 	})
 
-	it('opens on Content with the type form and hides the appearance', () => {
-		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
+	it('opens on Content with the type form and hides the appearance (layout tabs)', () => {
+		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} }, { layout: 'tabs' })
 		expect(wrapper.find('[data-testid="cn-widget-settings-tab-content"]').attributes('aria-selected')).toBe('true')
 		expect(wrapper.find('[data-testid="kpi-form"]').exists()).toBe(true)
 		expect(wrapper.find('[data-testid="cn-widget-settings-appearance"]').isVisible()).toBe(false)
 	})
 
-	it('shows the appearance on its tab', async () => {
-		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
+	it('shows the appearance on its tab (layout tabs)', async () => {
+		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} }, { layout: 'tabs' })
 		await wrapper.find('[data-testid="cn-widget-settings-tab-appearance"]').trigger('click')
 		expect(wrapper.find('[data-testid="cn-widget-settings-appearance"]').isVisible()).toBe(true)
 		expect(wrapper.find('[data-testid="cn-widget-settings-content"]').isVisible()).toBe(false)
@@ -138,15 +159,88 @@ describe('CnWidgetSettingsModal', () => {
 		expect(wrapper.emitted('save')).toHaveLength(1)
 	})
 
-	it('blocks Save on form errors and goes back to Content', async () => {
+	it('blocks Save on form errors and goes back to Content (layout tabs)', async () => {
 		formErrors = ['Choose a register']
 		const widget = { type: 'test-kpi', title: 'KPI', content: {} }
-		const wrapper = mountSettings(widget)
+		const wrapper = mountSettings(widget, { layout: 'tabs' })
 		await wrapper.find('[data-testid="cn-widget-settings-tab-appearance"]').trigger('click')
 		style(wrapper).vm.onSave()
 		await wrapper.vm.$nextTick()
 		expect(wrapper.emitted('save')).toBeUndefined()
 		expect(wrapper.find('[data-testid="cn-widget-settings-tab-content"]').attributes('aria-selected')).toBe('true')
+	})
+
+	it('draws one scrolling form by default: Content then Appearance, no tabs (board LpConfigureWidget)', () => {
+		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
+		expect(wrapper.find('[data-testid="cn-widget-settings-tab-content"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-widget-settings-heading-content"]').text()).toBe('Content')
+		expect(wrapper.find('[data-testid="cn-widget-settings-heading-appearance"]').text()).toBe('Appearance')
+		expect(wrapper.find('[data-testid="kpi-form"]').isVisible()).toBe(true)
+		expect(wrapper.find('[data-testid="cn-widget-settings-appearance"]').isVisible()).toBe(true)
+		const html = wrapper.html()
+		expect(html.indexOf('cn-widget-settings-heading-content')).toBeLessThan(html.indexOf('cn-widget-settings-heading-appearance'))
+	})
+
+	it('blocks Save on form errors in the scrolling form', async () => {
+		formErrors = ['Choose a register']
+		const widget = { type: 'test-kpi', title: 'KPI', content: {} }
+		const wrapper = mountSettings(widget)
+		style(wrapper).vm.onSave()
+		await wrapper.vm.$nextTick()
+		expect(wrapper.emitted('save')).toBeUndefined()
+		expect(wrapper.text()).toContain('Choose a register')
+	})
+
+	it('leaves the Appearance part out with appearance off, and Save writes only content', async () => {
+		const widget = { type: 'test-kpi', title: 'KPI', content: {} }
+		const wrapper = mountSettings(widget, { appearance: false })
+		expect(wrapper.find('[data-testid="cn-widget-settings-appearance"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-widget-settings-heading-content"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="kpi-form"]').exists()).toBe(true)
+		style(wrapper).vm.onSave()
+		expect(widget.content).toEqual({ label: 'Open cases' })
+		expect(widget).not.toHaveProperty('styleConfig')
+		expect(widget).not.toHaveProperty('showTitle')
+		expect(wrapper.emitted('save')).toHaveLength(1)
+	})
+
+	it('shows no Appearance for a type registered noChrome, as CnAddWidgetModal', () => {
+		const widget = { type: 'test-plain', content: {} }
+		const wrapper = mountSettings(widget)
+		expect(wrapper.find('[data-testid="cn-widget-settings-appearance"]').exists()).toBe(false)
+		style(wrapper).vm.onSave()
+		expect(widget).not.toHaveProperty('styleConfig')
+		expect(widget.content).toEqual({ label: 'Open cases' })
+	})
+
+	it('draws the Preview below the form with the draft content (board Voorbeeld)', async () => {
+		const wrapper = mountSettings({ type: 'test-previewed', title: 'Wait', content: {}, showTitle: true, customTitle: 'Waiting time' })
+		await wrapper.vm.$nextTick()
+		const preview = wrapper.find('[data-testid="cn-widget-settings-preview"]')
+		expect(preview.exists()).toBe(true)
+		expect(preview.text()).toContain('Waiting time')
+		const drawn = preview.find('[data-testid="preview-renderer"]')
+		expect(drawn.text()).toBe('Open cases')
+		expect(drawn.attributes('data-preview')).toBe('true')
+	})
+
+	it('draws no Preview for a type without a preview renderer', () => {
+		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
+		expect(wrapper.find('[data-testid="cn-widget-settings-preview"]').exists()).toBe(false)
+	})
+
+	it('leaves the widget untouched when Save is blocked', () => {
+		formErrors = ['Choose a register']
+		const widget = { type: 'test-kpi', title: 'KPI', content: {} }
+		const wrapper = mountSettings(widget)
+		style(wrapper).vm.onSave()
+		expect(widget).toEqual({ type: 'test-kpi', title: 'KPI', content: {} })
+	})
+
+	it('draws no headings for a type without a form', () => {
+		const wrapper = mountSettings({ type: 'unknown-type', title: 'Clock' })
+		expect(wrapper.find('[data-testid="cn-widget-settings-heading-content"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-widget-settings-heading-appearance"]').exists()).toBe(false)
 	})
 
 	it('shows the appearance alone, without tabs, for a type without a form', () => {
@@ -157,7 +251,7 @@ describe('CnWidgetSettingsModal', () => {
 
 	it('names the window and the page', () => {
 		const wrapper = mountSettings({ type: 'test-kpi', title: 'KPI', content: {} })
-		expect(style(wrapper).props('title')).toBe('Widget settings')
+		expect(style(wrapper).props('title')).toBe('Widget settings: KPI')
 		expect(style(wrapper).props('kicker')).toBe('My workspace')
 	})
 

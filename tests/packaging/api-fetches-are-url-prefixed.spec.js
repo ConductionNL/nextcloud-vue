@@ -78,6 +78,8 @@ const URL_HELPERS = [
 	'_buildCollectionUrl',
 	// CnRelatedObjectsWidget's sub-resource address, built by `prefixAppPath()`.
 	'relatedUrl',
+	// indexExportHelpers' export leaf address, built by `prefixUrl()`.
+	'buildExportUrl',
 ]
 
 /**

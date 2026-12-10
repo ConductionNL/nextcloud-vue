@@ -222,9 +222,10 @@ function objectField(input, prop) {
  * @param {object|null} options.schema The object's JSON Schema.
  * @param {string} options.register Register the reference pickers fall back to.
  * @param {object} options.context What `optionsSource` reads.
+ * @param {Function} options.translate The host's translate, for enum labels.
  * @return {object} The field descriptor.
  */
-function baseField(input, resolved, { schema, register, context }) {
+function baseField(input, resolved, { schema, register, context, translate }) {
 	const field = resolved.find((f) => f.key === input.field)
 	const label = input.label || (field && field.label) || input.field
 	const description = text(input.description) || (field && field.description) || ''
@@ -248,6 +249,18 @@ function baseField(input, resolved, { schema, register, context }) {
 	}
 	if (!field) {
 		return { key: input.field, label, description, widget: 'text', required: input.required }
+	}
+	// A property with a fixed set of values is picked from them, labelled by
+	// its `x-enum-labels` in the user's language (the code when it has none).
+	if (Array.isArray(field.enum) && field.enum.length > 0 && field.widget === 'select') {
+		const labels = field.enumLabels && typeof field.enumLabels === 'object' ? field.enumLabels : {}
+		const options = field.enum
+			.filter((value) => value !== null && value !== undefined && value !== '')
+			.map((value) => {
+				const label = labels[value]
+				return { value: String(value), label: typeof label === 'string' && label !== '' ? translate(label) : String(value) }
+			})
+		return { key: input.field, label, description, widget: 'select', options, rows: [], required: input.required }
 	}
 	if (field.reference && field.reference.multiple !== true) {
 		const referenceRegister = field.reference.register || register
@@ -393,13 +406,14 @@ export function fillInputTemplate(template, values, now = new Date()) {
  * @param {object} [options.context] What `optionsSource` reads.
  * @param {object} [options.values] The values so far.
  * @param {Date} [options.now] What counts as today, for previews and `dateField`.
+ * @param {Function} [options.translate] The host's translate (`cnTranslate`), for a schema enum's `x-enum-labels`.
  * @return {Array<object>} The descriptors.
  */
-export function resolveInputFields(declared, { schema = null, register = '', context = {}, values = {}, now } = {}) {
+export function resolveInputFields(declared, { schema = null, register = '', context = {}, values = {}, now, translate = (key) => key } = {}) {
 	const inputs = normaliseInputs(declared)
 	const resolved = fieldsFromSchema(schema, { include: inputs.map((input) => input.field), includeReadOnly: true })
 	const fields = inputs.map((input) => ({
-		...baseField(input, resolved, { schema, register, context }),
+		...baseField(input, resolved, { schema, register, context, translate: typeof translate === 'function' ? translate : (key) => key }),
 		input,
 		hidden: false,
 	}))

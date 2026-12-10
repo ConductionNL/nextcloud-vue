@@ -1365,6 +1365,9 @@ export default {
 				'no-published-version': this.t('nextcloud-vue', 'This flow has no published version, so it cannot run. Publish a version first.'),
 				'dead-end': this.t('nextcloud-vue', 'This version cannot be published while a step has nowhere to send its work.'),
 				'version-in-use': this.t('nextcloud-vue', 'This version cannot be removed while a run is still using it.'),
+				'blocking-findings': this.t('nextcloud-vue', 'This version cannot be published while a step cannot run. Use Check to see which step and why.'),
+				'unknown-changed-field': this.t('nextcloud-vue', 'This version cannot be published while a trigger watches a field its schema does not have. That trigger would never start.'),
+				'runs-in-flight': this.t('nextcloud-vue', 'This flow cannot be deleted while one of its runs has not finished. Wait for the run to finish or cancel it first.'),
 			}
 
 			return messages[reason] || this.t('nextcloud-vue', 'That change was refused by the flow\'s current state.')

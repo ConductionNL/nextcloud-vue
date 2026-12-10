@@ -127,6 +127,14 @@
 							{{ sectionStarts[field.key] }}
 						</template>
 					</h3>
+					<!-- A section the chosen record opens (`x-openregister-extends-form`
+					     `section.note`) says where its fields come from. -->
+					<p
+						v-if="sectionStarts[field.key] && field.sectionNote"
+						class="cn-form-dialog__section-note"
+						data-testid="cn-form-dialog-section-note">
+						{{ typeof cnTranslate === 'function' ? cnTranslate(field.sectionNote) : field.sectionNote }}
+					</p>
 					<div
 						v-if="!isInFoldedSection(field)"
 						:data-cn-field="field.key"
@@ -161,19 +169,22 @@
 
 						<!-- A `widget` naming a registered component (v2 registry or
 						     customComponents) mounts that component as the control.
-						     It gets `value`/`modelValue`, `field`, `error` and
-						     `disabled`, and writes back with `input` or
-						     `update:modelValue`. -->
+						     It gets `value`/`modelValue`, `field`, `formData`, `error`
+						     and `disabled`, and writes back with `input` or
+						     `update:modelValue`; `set-field` ({ key, value }) writes
+						     another answer the value goes with. -->
 						<component
 							:is="resolveFieldComponent(field)"
 							v-else-if="resolveFieldComponent(field)"
 							:value="formData[field.key]"
 							:modelValue="formData[field.key]"
 							:field="field"
+							:formData="formData"
 							:error="errors[field.key] || ''"
 							:disabled="!!field.readOnly"
 							@input="value => updateField(field.key, value)"
-							@update:modelValue="value => updateField(field.key, value)" />
+							@update:modelValue="value => updateField(field.key, value)"
+							@setField="payload => setFieldFromWidget(payload)" />
 
 						<!-- referenceType (AD-18): render the integration's
 						     single-entity widget instead of a plain input. -->
@@ -516,7 +527,10 @@
 												class="cn-form-dialog__option-swatch"
 												:style="{ background: optionSwatch(field, optionProps) }"
 												aria-hidden="true" />
-											<CnIcon v-else-if="optionIcon(field, optionProps)" :name="optionIcon(field, optionProps)" :size="16" />
+											<CnIcon v-else-if="optionIcon(field, optionProps)"
+												class="cn-form-dialog__option-icon"
+												:name="optionIcon(field, optionProps)"
+												:size="16" />
 											<span v-if="optionProps.group" class="cn-form-dialog__option-group">{{ optionProps.group }} ·</span>
 											{{ optionText(optionProps) }}
 										</span>
@@ -537,7 +551,10 @@
 												class="cn-form-dialog__option-swatch"
 												:style="{ background: optionSwatch(field, optionProps) }"
 												aria-hidden="true" />
-											<CnIcon v-else-if="optionIcon(field, optionProps)" :name="optionIcon(field, optionProps)" :size="16" />
+											<CnIcon v-else-if="optionIcon(field, optionProps)"
+												class="cn-form-dialog__option-icon"
+												:name="optionIcon(field, optionProps)"
+												:size="16" />
 											{{ optionText(optionProps) }}
 										</span>
 									</template>
@@ -1148,6 +1165,7 @@ import { resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { fieldsFromSchema, isTenantProperty } from '../../utils/schema.js'
 import { resolveSemanticType } from '../../utils/semanticResolve.js'
+import { isTemplateDateToken, resolveTemplateDate } from '../../utils/templateDate.js'
 import { resolveNextcloudUser, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
 import { asConditionGroup, conditionTreeTally } from '../CnConditionGroupEditor/conditionTree.js'
 
@@ -1908,6 +1926,7 @@ export default {
 			sourcedOptions: {},
 			// Whether a field's `optionsFrom` failed or gave no options, by field key: it falls back to text.
 			sourcedFailed: {},
+			sourcedErrored: {},
 			// The resolved source each field's options were read from, by field key.
 			sourcedSignatures: {},
 			// Set while a save that passed its uniqueness check goes on.
@@ -1945,6 +1964,8 @@ export default {
 			 * all of them.
 			 */
 			dynamicOwners: {},
+			/** The chosen record's title per driving field, for a declaration's `section.heading`. */
+			dynamicSectionLabels: {},
 			/** Definition records behind the dynamic fields, for the confirm payload. */
 			dynamicDefinitions: [],
 			/** Whether a definitions fetch is in flight (the fields are announced as loading rather than absent). */
@@ -2311,10 +2332,11 @@ export default {
 			if (Object.keys(this.dynamicProperties).length === 0) {
 				return []
 			}
-			return fieldsFromSchema(
+			const fields = fieldsFromSchema(
 				{ properties: this.dynamicProperties, required: this.dynamicRequired },
 				{ translate: this.cnTranslate },
 			)
+			return fields.map((field) => this.withDeclaredSection(field))
 		},
 
 		/**
@@ -2846,6 +2868,21 @@ export default {
 		},
 
 		/**
+		 * Writes an answer a registered field component sets beside its own
+		 * value, such as a stage's order next to the stage.
+		 *
+		 * @spec openspec/specs/form-dialog/spec.md
+		 * @param {{key: string, value: unknown}} payload The answer to write.
+		 */
+		setFieldFromWidget(payload) {
+			const key = payload && payload.key
+			if (typeof key !== 'string' || key === '') {
+				return
+			}
+			this.updateField(key, payload.value)
+		},
+
+		/**
 		 * Resolve the registered component a field's `widget` names: the v2
 		 * registry (any entry with a `component`) first, then the legacy
 		 * customComponents map. Built-in widget names never resolve here.
@@ -3328,8 +3365,8 @@ export default {
 
 		/**
 		 * The line under a choice drawn as a text input: the source's
-		 * `missingText` when its `requiresApp` is missing, else that the list
-		 * could not be loaded.
+		 * `missingText` when its `requiresApp` is missing, its `emptyText` when
+		 * it answered with no options, else that the list could not be loaded.
 		 *
 		 * @param {object} field The field.
 		 * @return {string} The hint.
@@ -3339,6 +3376,10 @@ export default {
 			const from = field.optionsFrom
 			if (optionsFromAppMissing(from) && typeof from.missingText === 'string' && from.missingText !== '') {
 				return this.cnTranslate(from.missingText)
+			}
+			// A source that answered, with no options yet, did not fail to load.
+			if (from && this.sourcedErrored[field.key] === false && typeof from.emptyText === 'string' && from.emptyText !== '') {
+				return this.cnTranslate(from.emptyText)
 			}
 			return t('nextcloud-vue', 'The list of choices could not be loaded. Enter the value by hand.')
 		},
@@ -3360,11 +3401,14 @@ export default {
 			const signature = JSON.stringify(from)
 			let all = this.sourcedSignatures[field.key] === signature ? this.sourcedOptions[field.key] : null
 			if (!all) {
+				let errored = false
 				try {
 					all = await loadOptionsFrom(from, resolveObjectTokenContext(this.cnObjectContext, this.cnDetailObjectContext) || {})
 				} catch {
 					all = []
+					errored = true
 				}
+				this.sourcedErrored = { ...this.sourcedErrored, [field.key]: errored }
 				this.sourcedSignatures = { ...this.sourcedSignatures, [field.key]: signature }
 				this.sourcedOptions = { ...this.sourcedOptions, [field.key]: all }
 				this.sourcedFailed = { ...this.sourcedFailed, [field.key]: all.length === 0 }
@@ -5063,6 +5107,67 @@ export default {
 		},
 
 		/**
+		 * A dynamic field placed in the section its declaration names.
+		 *
+		 * An `x-openregister-extends-form` block may carry `section: { heading,
+		 * note, fallback }`: the fields it adds then open a section of their own
+		 * under `heading`, where `{label}` is the chosen record's title (or
+		 * `fallback` while the title is unknown), with `note` as a line under it.
+		 *
+		 * @param {object} field A field built from the dynamic properties.
+		 * @return {object} The field, with `section` and `sectionNote` when declared.
+		 * @spec openspec/specs/extends-form-section/spec.md#requirement-a-chosen-records-fields-can-open-a-section-named-after-it
+		 */
+		withDeclaredSection(field) {
+			const owner = this.dynamicOwners[field.key]
+			const declaration = owner ? this.extendsDeclarations.find(({ key }) => key === owner) : null
+			const section = declaration && declaration.config && declaration.config.section
+			if (!section || typeof section !== 'object' || typeof section.heading !== 'string' || section.heading === '') {
+				return field
+			}
+			const tr = (text) => (typeof this.cnTranslate === 'function' ? this.cnTranslate(text) : text)
+			const label = this.dynamicSectionLabels[owner] || ''
+			const heading = label !== ''
+				? tr(section.heading).replace('{label}', label)
+				: tr(typeof section.fallback === 'string' && section.fallback !== '' ? section.fallback : section.heading.replace('{label}', '').trim())
+			return { ...field, section: heading, sectionNote: typeof section.note === 'string' ? section.note : '' }
+		},
+
+		/**
+		 * The title of the record a driving field holds, for its section heading.
+		 *
+		 * A picker holding the chosen option object answers from it; a bare id
+		 * is read from the store, as the prefill reads it.
+		 *
+		 * @param {string} key The driving field.
+		 * @param {object} store The object store.
+		 * @return {Promise<string>} The title, '' when it cannot be read.
+		 * @spec openspec/specs/extends-form-section/spec.md#requirement-a-chosen-records-fields-can-open-a-section-named-after-it
+		 */
+		async drivingRecordLabel(key, store) {
+			const value = this.formData[key]
+			if (value && typeof value === 'object') {
+				const own = value.label || value.title || value.name
+				if (typeof own === 'string' && own !== '') {
+					return own
+				}
+			}
+			const field = this.resolvedFields.find((f) => f.key === key)
+			const schemaSlug = field && field.reference && field.reference.schema
+			const register = field ? this.referenceRegister(field) : this.register
+			if (!schemaSlug || !register) {
+				return ''
+			}
+			const slug = store.createObjectTypeSlug(register, schemaSlug)
+			if (!store.objectTypeRegistry[slug]) {
+				store.registerObjectType(slug, schemaSlug, register)
+			}
+			const record = await store.fetchObject(slug, this.dynamicDriverValue(value))
+			const title = record && (record.title || record.name)
+			return typeof title === 'string' ? title : ''
+		},
+
+		/**
 		 * The definition records the caller handed over for a driving field,
 		 * when the field holds the value they were read for; null otherwise.
 		 *
@@ -5171,6 +5276,7 @@ export default {
 				this.dynamicProperties = {}
 				this.dynamicRequired = []
 				this.dynamicOwners = {}
+				this.dynamicSectionLabels = {}
 				this.dynamicLoading = false
 				return
 			}
@@ -5184,8 +5290,12 @@ export default {
 			const required = []
 			const owners = {}
 			const definitions = []
+			const labels = {}
 			try {
 				for (const { key, config } of active) {
+					if (config.section && typeof config.section === 'object') {
+						labels[key] = await this.drivingRecordLabel(key, store).catch(() => '')
+					}
 					const schemaSlug = config.definitions && config.definitions.schema
 					// A definitions schema normally lives beside the object's own,
 					// so the form's register is the default; `register` names
@@ -5235,6 +5345,7 @@ export default {
 				return
 			}
 			this.dynamicDefinitions = definitions
+			this.dynamicSectionLabels = labels
 			this.dynamicProperties = properties
 			this.dynamicRequired = required
 			this.dynamicOwners = owners
@@ -6444,11 +6555,18 @@ export default {
 		 * Set the result of the save operation. Call this from the parent
 		 * after the API call completes.
 		 *
-		 * @param {{ success?: boolean, error?: string }} resultData - Result data to pass to the dialog
+		 * `{ cancelled: true }` means the save was called off on purpose (a
+		 * create hook's own dialog was dismissed): the form stays open and
+		 * editable, with no result and no toast.
+		 *
+		 * @param {{ success?: boolean, error?: string, cancelled?: boolean }} resultData - Result data to pass to the dialog
 		 * @public
 		 */
 		setResult(resultData) {
 			this.loading = false
+			if (resultData && resultData.cancelled === true) {
+				return undefined
+			}
 			if (resultData && resultData.success && Object.keys(this.heldFiles).length > 0) {
 				const rows = this.resolvedFields.some((f) => f.widget === 'child-records') ? this.saveChildRecords(resultData) : Promise.resolve(resultData)
 				return rows.then((merged) => this.uploadHeld(merged)).then((merged) => this.applyResult(merged))
@@ -6570,19 +6688,35 @@ export default {
 		 * left out and named; a field the person already changed keeps what
 		 * they typed.
 		 *
-		 * @param {{name: string, values: object}|null} template The template.
+		 * A property marked `x-openregister-record-template` records the id of
+		 * the template the record started from; clearing the picker clears it.
+		 *
+		 * @param {{id: string, name: string, values: object}|null} template The template.
 		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-create-form-can-start-from-a-saved-template
 		 */
 		applyRecordTemplate(template) {
+			const properties = (this.schema && this.schema.properties) || {}
+			for (const [key, prop] of Object.entries(properties)) {
+				if (prop && prop['x-openregister-record-template'] === true) {
+					this.formData[key] = template && template.id !== undefined && template.id !== null ? String(template.id) : null
+				}
+			}
 			if (!template || !template.values) {
+				this.appliedTemplate = null
+				this.templateDropped = []
 				return
 			}
-			const properties = (this.schema && this.schema.properties) || {}
 			const fields = new Map(this.resolvedFields.map((field) => [field.key, field]))
 			const dropped = []
-			for (const [key, value] of Object.entries(template.values)) {
+			for (const [key, stored] of Object.entries(template.values)) {
 				const field = fields.get(key)
-				if (!field || !templateValueFits(value, properties[key])) {
+				// A relative date (`@today+2wd`) becomes a date on a date field; anywhere else it does not fit.
+				let value = stored
+				if (isTemplateDateToken(stored)) {
+					const date = field && (field.widget === 'date' || field.widget === 'datetime') ? resolveTemplateDate(stored) : null
+					value = date ? this.formatDateValue(field.widget, date) : undefined
+				}
+				if (!field || value === undefined || !templateValueFits(value, properties[key])) {
 					dropped.push((field && field.label) || key)
 					continue
 				}
@@ -6640,6 +6774,15 @@ export default {
 
 .cn-form-dialog__option-group {
 	color: var(--color-text-maxcontrast);
+}
+
+/* The icon of an `optionIcons` option sits on the option's line, like the
+   swatch: an MDI icon is a flex box in Nextcloud's CSS and took a line of its
+   own above the name (dossiq#6337). */
+.cn-form-dialog__option .cn-form-dialog__option-icon {
+	display: inline-flex;
+	vertical-align: middle;
+	margin-inline-end: 6px;
 }
 
 .cn-form-dialog__warning {
@@ -6767,6 +6910,12 @@ export default {
 	border-top: 1px solid var(--color-border);
 	font-size: 15px;
 	font-weight: 700;
+}
+
+/* The line under a section heading that says where its fields come from. */
+.cn-form-dialog__section-note {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
 }
 
 /* The first heading opens the form: no rule above it. */

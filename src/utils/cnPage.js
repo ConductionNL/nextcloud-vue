@@ -16,12 +16,18 @@
  * - `launchpad`: placements `{ id, widgetId, gridX, gridY, gridWidth, gridHeight, content, ... }`
  * - `manifest-v2`: widget entries `{ id, widgetKey, gridX, gridY, gridWidth, gridHeight, props, slot? }`
  *   (portaliq site pages, buildiq app pages)
+ * - `manifest-dashboard`: a manifest `type: dashboard` page config `{ widgets, layout }` (buildiq's v1
+ *   dashboards, `CnDashboardPage` props): widget definitions `{ id, title, type, content?, props?, dataSource? }`
+ *   and layout items `{ id, widgetId, gridX, gridY, gridWidth, gridHeight, showTitle? }` joined by
+ *   `widgetId`. Each layout item becomes one cnPage widget carrying its definition; a definition no item
+ *   places is kept on the page and written back after the placed ones. `fromCnPage` returns
+ *   `{ widgets, layout }` for this format.
  * - `cnPage`: the shared format itself
  */
 
 export const CN_PAGE_VERSION = 1
 export const CN_PAGE_COLUMNS = 12
-export const CN_PAGE_FORMATS = Object.freeze(['cnPage', 'launchpad', 'manifest-v2'])
+export const CN_PAGE_FORMATS = Object.freeze(['cnPage', 'launchpad', 'manifest-v2', 'manifest-dashboard'])
 
 const GEOMETRY = ['gridX', 'gridY', 'gridWidth', 'gridHeight']
 
@@ -30,6 +36,102 @@ const KEYS = {
 	cnPage: { type: 'type', content: 'content' },
 	launchpad: { type: 'widgetId', content: 'content' },
 	'manifest-v2': { type: 'widgetKey', content: 'props' },
+	'manifest-dashboard': { type: 'type', content: 'content' },
+}
+
+const DASHBOARD = 'manifest-dashboard'
+
+/**
+ * Read a manifest dashboard config into cnPage widgets: one per layout item,
+ * carrying its definition. The definition's id is remembered when the item
+ * names another one, so the write back keeps both.
+ *
+ * @param {{widgets?: Array<object>, layout?: Array<object>}} stored The config.
+ * @return {{widgets: Array<object>, unplaced: Array<object>}} The widgets, and the definitions no item places.
+ */
+function dashboardToCnWidgets(stored) {
+	const defs = Array.isArray(stored?.widgets) ? copy(stored.widgets) : []
+	const layout = Array.isArray(stored?.layout) ? copy(stored.layout) : []
+	const placed = new Set()
+	const widgets = layout.map((item, index) => {
+		const source = item || {}
+		const def = defs.find((candidate) => candidate && candidate.id === source.widgetId) || null
+		if (def) {
+			placed.add(def.id)
+		}
+		const { widgetId, ...rest } = source
+		const out = { ...(def ? copy(def) : {}), ...rest }
+		out.id = source.id !== undefined ? source.id : `widget-${index + 1}`
+		out.type = typeof def?.type === 'string' ? def.type : ''
+		const hasContent = def && def.content !== undefined
+		out.content = hasContent && def.content && typeof def.content === 'object' ? def.content : {}
+		const defKeys = def ? Object.keys(def).filter((key) => !['id', 'type', 'content'].includes(key)) : []
+		// Keys the definition and the layout item both carry: the item's value is on the widget, the definition's kept here.
+		const shared = defKeys.filter((key) => Object.hasOwn(rest, key))
+		out._from = {
+			format: DASHBOARD,
+			widgetId,
+			defKeys,
+			...(shared.length > 0 ? { defValues: Object.fromEntries(shared.map((key) => [key, def[key]])) } : {}),
+			...(hasContent ? {} : { noContent: true }),
+			...(source.id === undefined ? { noId: true } : {}),
+			...(def ? {} : { noDef: true }),
+		}
+		return out
+	})
+	return { widgets, unplaced: defs.filter((def) => !def || !placed.has(def.id)) }
+}
+
+/**
+ * Write cnPage widgets back into a manifest dashboard config.
+ *
+ * @param {{widgets: Array<object>, _from?: object}} page The page.
+ * @return {{widgets: Array<object>, layout: Array<object>}} The config.
+ */
+function dashboardFromCnPage(page) {
+	const defs = []
+	const seen = new Set()
+	const layout = []
+	for (const widget of (Array.isArray(page?.widgets) ? page.widgets : [])) {
+		const source = copy(widget) || {}
+		const from = source._from && source._from.format === DASHBOARD ? source._from : null
+		const defKeys = from ? from.defKeys : []
+		const defId = from && from.widgetId !== undefined ? from.widgetId : source.id
+		const item = {}
+		const def = { id: defId, type: source.type ?? '' }
+		for (const [key, value] of Object.entries(source)) {
+			if (['_from', 'type', 'content'].includes(key)) {
+				continue
+			}
+			if (defKeys.includes(key)) {
+				def[key] = from?.defValues && Object.hasOwn(from.defValues, key) ? from.defValues[key] : value
+				if (from?.defValues && Object.hasOwn(from.defValues, key)) {
+					item[key] = value
+				}
+				continue
+			}
+			item[key] = value
+		}
+		if (!(from?.noContent && (!source.content || Object.keys(source.content).length === 0))) {
+			def.content = source.content ?? {}
+		}
+		if (from?.noId) {
+			delete item.id
+		}
+		const layoutItem = { ...(item.id !== undefined ? { id: item.id } : {}), widgetId: defId }
+		for (const [key, value] of Object.entries(item)) {
+			if (key !== 'id') {
+				layoutItem[key] = value
+			}
+		}
+		layout.push(layoutItem)
+		if (!from?.noDef && !seen.has(defId)) {
+			seen.add(defId)
+			defs.push(def)
+		}
+	}
+	const unplaced = page?._from && page._from.format === DASHBOARD && Array.isArray(page._from.unplaced) ? copy(page._from.unplaced) : []
+	return { widgets: [...defs, ...unplaced.filter((def) => !def || !seen.has(def.id))], layout }
 }
 
 /**
@@ -146,6 +248,14 @@ export function fromCnWidget(widget, format) {
  */
 export function toCnPage(stored, format = 'cnPage') {
 	keysOf(format)
+	if (format === DASHBOARD) {
+		const { widgets, unplaced } = dashboardToCnWidgets(stored)
+		const page = { version: CN_PAGE_VERSION, columns: Number(stored?.columns) > 0 ? Number(stored.columns) : CN_PAGE_COLUMNS, widgets }
+		if (unplaced.length > 0) {
+			page._from = { format: DASHBOARD, unplaced }
+		}
+		return page
+	}
 	const widgets = Array.isArray(stored) ? stored : (Array.isArray(stored?.widgets) ? stored.widgets : [])
 	const columns = !Array.isArray(stored) && Number(stored?.columns) > 0 ? Number(stored.columns) : CN_PAGE_COLUMNS
 	return {
@@ -160,10 +270,13 @@ export function toCnPage(stored, format = 'cnPage') {
  *
  * @param {{widgets: Array<object>}} page The page.
  * @param {string} format The target format.
- * @return {Array<object>} The stored widgets.
+ * @return {Array<object>|{widgets: Array<object>, layout: Array<object>}} The stored widgets; `{ widgets, layout }` for `manifest-dashboard`.
  */
 export function fromCnPage(page, format = 'cnPage') {
 	keysOf(format)
+	if (format === DASHBOARD) {
+		return dashboardFromCnPage(page)
+	}
 	return (Array.isArray(page?.widgets) ? page.widgets : []).map((widget) => fromCnWidget(widget, format))
 }
 

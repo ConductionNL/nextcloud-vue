@@ -1537,14 +1537,18 @@ export default {
 
 		/**
 		 * The outcomes to offer on complete: the row's declared list, else
-		 * one entry for the server's default outcome.
+		 * the list a flow step stored in the task's metadata (the one the
+		 * server checks a completion against), else one entry for the
+		 * server's default outcome.
 		 *
 		 * @param {object} task The task row.
 		 * @return {Array<object|string>} The outcome entries.
 		 */
 		outcomesOf(task) {
-			if (Array.isArray(task.outcomes) && task.outcomes.length > 0) {
-				return task.outcomes
+			for (const outcomes of [task?.outcomes, task?.metadata?.outcomes]) {
+				if (Array.isArray(outcomes) && outcomes.length > 0) {
+					return outcomes
+				}
 			}
 			return ['done']
 		},
@@ -2020,7 +2024,10 @@ function recordUuid(configured, objectId) {
 .cn-tasks-widget__view-all {
 	display: inline-block;
 	margin-top: 8px;
-	color: var(--color-primary-element-text, var(--color-primary-element));
+	/* Readable primary-tinted text on the card. Not --color-primary-element-text:
+	   that is text ON a primary fill, white on white in light and black on
+	   black in dark (dossiq#5371, WCAG 1.4.3). */
+	color: var(--color-primary-element-light-text, var(--color-main-text));
 	text-decoration: underline;
 }
 

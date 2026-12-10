@@ -204,7 +204,7 @@ export default {
 		 * - `facts` — rows under the caption: `[{ label, field }]` reads a property; a row with `text` (a template, or a list of candidates of which the first that fills wins, e.g. `"{statutoryTerm|termDuration}, until {statutoryDeadline|date}"`) or `cases` (`[{ when, text }]`, the first whose `when` holds on the record) writes a sentence instead, and `visibleWhen` (a condition over the record) leaves a row out where it does not hold. A row without a value is left out.
 		 * - `extendedField` — property on the record that is truthy once the term has been extended.
 		 * - `states` — per state (`onTrack`, `warning`, `danger`, `overdue`, `extended`) a `{ headline?, caption?, notice?: { lead?, text?, type? } }`; texts take `{date}` and `{count}` and run through the host's translate.
-		 * - `actions` — several manifest actions under the card, each with an optional `disabledIn` (greyed out) and `hiddenIn` (left out) list of states.
+		 * - `actions` — several manifest actions under the card, each with an optional `disabledIn` (greyed out) and `hiddenIn` (left out) list of states, and an optional `visibleWhen` (a condition over the record; the action is left out where it does not hold).
 		 *
 		 * @type {{ field?: string, label?: string, icon?: string, thresholds?: {warn?: number, danger?: number}, showDate?: boolean, settledField?: string, settledLabel?: string, daysLabel?: {one?: string, other?: string}, caption?: string, startField?: string, action?: object, emptyLabel?: string, emptyCaption?: string, emptyDateField?: string, facts?: Array<{label: string, field?: string, text?: string|string[], cases?: Array<{when: object, text: string|string[]}>, visibleWhen?: object}>, extendedField?: string, states?: object, actions?: Array<object> }}
 		 */
@@ -222,6 +222,17 @@ export default {
 		objectData: {
 			type: Object,
 			default: null,
+		},
+
+		/**
+		 * A miniature in a widget picker: reads the date from
+		 * `content.sampleRecord` instead of a bound record.
+		 *
+		 * @type {boolean}
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
 		},
 	},
 
@@ -243,6 +254,10 @@ export default {
 		 * @return {object|null} The bound record, or null.
 		 */
 		record() {
+			// A miniature counts down to its sample record and reads nothing.
+			if (this.preview) {
+				return this.content?.sampleRecord || null
+			}
 			if (this.objectData) {
 				return this.objectData
 			}
@@ -489,17 +504,20 @@ export default {
 		 * The buttons under the card: `content.actions`, or `content.action`
 		 * alone, each greyed out while a state its `disabledIn` names holds and
 		 * left out while one its `hiddenIn` names holds (`settled` once the
-		 * record is done).
+		 * record is done), or while its `visibleWhen` (a condition over the
+		 * record, as on `facts`) does not hold.
 		 *
 		 * @return {Array<{index: number, label: string, primary: boolean, disabled: boolean, action: object}>} The buttons.
 		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
 		 */
 		actionButtons() {
 			const list = Array.isArray(this.content?.actions) ? this.content.actions : [this.content?.action]
+			const record = this.record || {}
 			return list
 				.map((action, index) => ({ action, index }))
 				.filter(({ action }) => action && typeof action === 'object' && typeof action.label === 'string' && action.label !== '')
 				.filter(({ action }) => !(Array.isArray(action.hiddenIn) && action.hiddenIn.some((state) => this.activeStates.includes(state))))
+				.filter(({ action }) => !action.visibleWhen || evaluateVisibleWhenLocal(action.visibleWhen, record))
 				.map(({ action, index }) => ({
 					index,
 					label: this.translate(action.label),
@@ -653,9 +671,9 @@ export default {
 			}
 			const ctx = resolveObjectTokenContext(this.cnObjectContextInjected, this.cnDetailObjectContextInjected) || {}
 			const tokenCtx = { ...ctx, object: this.record || ctx.object || null, objectId: this.record?.id ?? ctx.objectId ?? null }
-			const { disabledIn, hiddenIn, ...declared } = action
+			const { disabledIn, hiddenIn, visibleWhen, ...declared } = action
 			const holds = (states) => Array.isArray(states) && states.some((state) => this.activeStates.includes(state))
-			if (holds(disabledIn) || holds(hiddenIn)) {
+			if (holds(disabledIn) || holds(hiddenIn) || (visibleWhen && !evaluateVisibleWhenLocal(visibleWhen, this.record || {}))) {
 				return undefined
 			}
 			const resolved = resolveDeepTokens(declared, tokenCtx)

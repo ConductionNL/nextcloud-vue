@@ -38,11 +38,13 @@ const Reporting = {
 	methods: {
 		report() {
 			reports += 1
-			this.$emit('header', { link: { label: 'All 3', route: 'Requests' }, note: '3 in total', action: this.content.withAction ? { label: 'Add', run } : null })
+			this.$emit('header', { link: { label: 'All 3', route: 'Requests' }, note: '3 in total', action: this.content.withAction ? { label: 'Add', run } : null, pill: this.content.pill || null })
 		},
 	},
 	template: '<div class="reporting" />',
 }
+
+const stubsWithBadge = { ...stubs, CnStatusBadge: { props: ['label', 'variant'], template: '<span class="badge" :data-variant="variant">{{ label }}</span>' } }
 
 const Silent = { name: 'Silent', props: ['content'], template: '<div class="silent" />' }
 
@@ -52,7 +54,7 @@ function mountPage(widgets) {
 			widgets,
 			layout: widgets.map((d, i) => ({ id: String(i), widgetId: d.id, gridX: 0, gridY: i * 4, gridWidth: 6, gridHeight: 4 })),
 		},
-		global: { stubs, provide: { cnRegistry: { reporting: Reporting, silent: Silent } } },
+		global: { stubs: stubsWithBadge, provide: { cnRegistry: { reporting: Reporting, silent: Silent } } },
 	})
 }
 
@@ -99,5 +101,22 @@ describe('CnDashboardPage: the header a registry widget reports', () => {
 		await nextTick()
 		expect(JSON.parse(card(w, 'quiet').attributes('data-link'))).toEqual({ label: 'All my tasks', route: 'Tasks' })
 		expect(card(w, 'quiet').find('[data-testid="cn-dashboard-widget-header-note"]').exists()).toBe(false)
+	})
+
+	it('draws a reported pill on the card, as a detail page does (LqRoleC "Verlofaanvragen 2 nieuw")', async () => {
+		const w = mountPage([{ id: 'leave', type: 'reporting', title: 'Verlofaanvragen', content: { pill: { label: '2 nieuw', variant: 'warning' } } }])
+		await nextTick()
+		await nextTick()
+		const pill = card(w, 'leave').find('[data-testid="cn-dashboard-widget-header-pill"]')
+		expect(pill.text()).toBe('2 nieuw')
+		expect(pill.attributes('data-variant')).toBe('warning')
+		expect(reports).toBeLessThan(5)
+	})
+
+	it('a report without a pill draws none', async () => {
+		const w = mountPage([{ id: 'list', type: 'reporting', title: 'Requests', content: {} }])
+		await nextTick()
+		await nextTick()
+		expect(card(w, 'list').find('[data-testid="cn-dashboard-widget-header-pill"]').exists()).toBe(false)
 	})
 })

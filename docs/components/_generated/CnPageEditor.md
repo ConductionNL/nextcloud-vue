@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 12 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 16 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -17,6 +17,8 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `pageName`        | `string`                                                     |          | `''`              | The page's name, shown above the windows' titles.                                                                                                                                                                                                                                     |
 | `columnChoices`   | `array`                                                      |          | `[6, 8, 12]`      | The column counts the edit bar offers; one entry or none hides the choice.                                                                                                                                                                                                            |
 | `cellHeight`      | `number`                                                     |          | `80`              | The grid's row height in pixels.                                                                                                                                                                                                                                                      |
+| `gridProps`       | `object`                                                     |          | `\{\}`            | More options for the grid, passed on to `CnDashboardGrid` as they are (`margin`, `float`, `fillHeight`, `columnOpts`, `cellHeightCssVar`, `itemKey`, `itemLabel`), so a host keeps the look of its own grid.                                                                          |
+| `canRemove`       | `((widget: object) => boolean)&#124;null`                    |          | `null`            | Whether a widget may be removed (a compulsory widget may not): without it every widget may. A widget that may not has no Remove in its menu and no Delete in its settings window.                                                                                                     |
 | `catalogue`       | `Array<object>`                                              |          | `[]`              | The app's own `CnWidgetPicker` cards, after the registry's (see `widgetCatalogue`).                                                                                                                                                                                                   |
 | `includeRegistry` | `boolean`                                                    |          | `true`            | Include the registry's widget types in the picker.                                                                                                                                                                                                                                    |
 | `surface`         | `string`                                                     |          | `'app-dashboard'` | The page's surface, as the registry's `surfaces` names it.                                                                                                                                                                                                                            |
@@ -29,20 +31,34 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `contentFor`      | `(card: object) => object`                                   |          | `null`            | Turns a chosen picker card into a new widget's `content`. Default: the registry type's `defaultContent`.                                                                                                                                                                              |
 | `embedded`        | `boolean`                                                    |          | `false`           | Embedded in a host that saves the page itself (buildiq's page designer): the edit bar has no draft pill, Cancel or Save, every change (undo and redo included) is emitted as `change`, and a new `page` from the host replaces the draft when it differs from it. Use with `editing`. |
 | `hostAdds`        | `boolean`                                                    |          | `false`           | The host places a picked card itself (a form first, or a block of several widgets): the picker's choice is emitted as `add` `{ card, spot }` and the editor adds nothing.                                                                                                             |
+| `hostConfigures`  | `boolean`                                                    |          | `false`           | The host edits a widget's settings itself (its own form, for content the kit's settings window does not know): Configure emits `configure` with the widget and opens no window.                                                                                                       |
 | `dataContext`     | `object`                                                     |          | `null`            | The data the widget being configured reads, handed to `CnWidgetSettingsModal` (see its `dataContext`).                                                                                                                                                                                |
+| `maxDepth`        | `number`                                                     |          | `3`               | How many levels deep widgets may nest. A widget added into a holder sits one level below it; at the limit the picker leaves Container and Tabs out. Default 3: a page widget, a child, a grandchild.                                                                                  |
+| `holderColumns`   | `number`                                                     |          | `4`               | The columns of a holder's inner grid (as `CnContainerWidget` draws it).                                                                                                                                                                                                               |
+| `bar`             | `boolean`                                                    |          | `true`            | Draw the edit bar. Off, the host draws its own bar and drives the editor through its methods (`undo`, `redo`, `openPicker`) and the `history` event.                                                                                                                                  |
+| `widgetMenu`      | `boolean`                                                    |          | `true`            | Draw each widget's menu (Configure, Duplicate, Remove) in edit mode. Off, the host's own widget content carries the menu.                                                                                                                                                             |
+| `hostHistory`     | `boolean`                                                    |          | `false`           | Embedded, a page the host changed (a widget it added, duplicated or removed itself) is an undoable step, not a new starting point. Off, the host's change replaces the draft and undo reaches only the editor's own changes.                                                          |
 
 ### Events
 
-| Name             | Payload | Description                                                                                               |
-| ---------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `save`           | —       | Save: the page as `cnPage` v1. The host stores it and ends edit mode.                                     |
-| `update:editing` | —       | Edit mode ends (Cancel without changes, or Do not save).                                                  |
-| `settings`       | —       | The toolbar's Settings button (with `showSettings`): the host opens its page settings.                    |
-| `change`         | —       | The draft changed (an edit, an undo or a redo): the page as it would be saved.                            |
-| `add`            | —       | With `hostAdds`: a card was picked or dropped; the host places it (`spot` is `{ x, y, w, h, makeRoom }`). |
+| Name             | Payload | Description                                                                                                                                      |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `save`           | —       | Save: the page as `cnPage` v1. The host stores it and ends edit mode.                                                                            |
+| `update:editing` | —       | Edit mode ends (Cancel without changes, or Do not save).                                                                                         |
+| `settings`       | —       | The toolbar's Settings button (with `showSettings`): the host opens its page settings.                                                           |
+| `change`         | —       | The draft changed (an edit, an undo or a redo): the page as it would be saved.                                                                   |
+| `add`            | —       | With `hostAdds`: a card was picked or dropped; the host places it (`spot` is `{ x, y, w, h, makeRoom }`; `holderId` when it goes into a holder). |
+| `configure`      | —       | With `hostConfigures`: Configure was chosen on a widget; the host opens its own form.                                                            |
+| `history`        | —       | What undo and redo can do now, for a host that draws its own bar (`bar` off).                                                                    |
 
 ### Slots
 
-| Name     | Bindings          | Description                  |
-| -------- | ----------------- | ---------------------------- |
-| `widget` | `item`, `editing` | widget The widget's content. |
+| Name     | Bindings                     | Description                  |
+| -------- | ---------------------------- | ---------------------------- |
+| `widget` | `item`, `editing`, `addInto` | widget The widget's content. |
+
+### Methods
+
+| Name         | Description                                                                    |
+| ------------ | ------------------------------------------------------------------------------ |
+| `openPicker` | Open Add widget, as the bar's button does (for a host that draws its own bar). |

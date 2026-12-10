@@ -46,6 +46,38 @@ export function routeQueryParams(source, query) {
 }
 
 /**
+ * The field filters' parameters a lens leaves standing.
+ *
+ * A field narrows within the lens and wins a colliding key, because it is what
+ * the person chose. A field still holding the page's DEFAULT is not a choice,
+ * though: a page that opens on "due this month" would otherwise turn every
+ * "this week" lens back into the month, while the lens counts the week
+ * (dossiq#5393). So a parameter the lens also sets is dropped while its value
+ * is the one the page's `defaultFilters` produce; a value the person picked
+ * stays and narrows as before.
+ *
+ * @param {object} fieldParams The field filters' parameters.
+ * @param {object} lensFilter The active lens's filter.
+ * @param {object} defaultParams The parameters the page's default filters produce.
+ * @return {object} The field parameters to merge over the lens.
+ * @spec openspec/specs/index-page/spec.md
+ */
+export function fieldParamsUnderLens(fieldParams, lensFilter, defaultParams) {
+	const lens = lensFilter || {}
+	const defaults = defaultParams || {}
+	const out = {}
+	for (const [key, value] of Object.entries(fieldParams || {})) {
+		const lensSetsIt = Object.hasOwn(lens, key)
+		const stillDefault = Object.hasOwn(defaults, key) && JSON.stringify(defaults[key]) === JSON.stringify(value)
+		if (lensSetsIt && stillDefault) {
+			continue
+		}
+		out[key] = value
+	}
+	return out
+}
+
+/**
  * The filters a named source turns into its arguments: the source's own
  * declaration, else the page's `sourceConfig.searchFields`, so an endpoint
  * source can say which filters it takes (a board's narrow select on `pipeline`
@@ -226,17 +258,23 @@ export function useNamedSource(props, options = {}) {
 		// 🔑 THE FIELD NARROWS WITHIN THE LENS, SO IT IS MERGED LAST. A lens
 		// sets the question ("unclaimed work"); a field narrows the answer
 		// ("on this case"). On the rare colliding key the field wins, because
-		// it is the thing the person just chose and can see selected. Both
+		// it is the thing the person just chose and can see selected, unless
+		// the field still holds the page's default (fieldParamsUnderLens). Both
 		// reach the SERVER: nothing here reduces a fetched page.
 		const { searchFields: configSearchFields, ...sourceConfig } = props.sourceConfig || {}
+		const fields = declaredSearchFields(source, configSearchFields)
+		const lensFilter = (tab && tab.filter) || {}
+		const defaults = props.defaultFilters && typeof props.defaultFilters === 'object'
+			? searchFieldParams(fields, resolveFilterTokens(props.defaultFilters), props.entitySource)
+			: {}
 		const config = resolveFilterTokens(
 			{
 				...sourceConfig,
-				...((tab && tab.filter) || {}),
-				...searchFieldParams(
-					declaredSearchFields(source, configSearchFields),
-					activeFilters ? activeFilters.value : null,
-					props.entitySource,
+				...lensFilter,
+				...fieldParamsUnderLens(
+					searchFieldParams(fields, activeFilters ? activeFilters.value : null, props.entitySource),
+					lensFilter,
+					defaults,
 				),
 				...(searchTerm && searchTerm.value ? { [source.searchParam]: searchTerm.value } : {}),
 				...(paging ? { limit: paging.value.limit, offset: (paging.value.page - 1) * paging.value.limit } : {}),

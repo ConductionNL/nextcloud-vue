@@ -33,7 +33,8 @@ const CHANNELS = [
  */
 function mountScreen(props = {}) {
 	return mount(CnNotificationMatrix, {
-		props: { events: EVENTS, channels: CHANNELS, ...props },
+		// The host handles both, so the bundling and test-send controls are drawn.
+		props: { events: EVENTS, channels: CHANNELS, onDigestChange: () => {}, onTestSend: () => {}, ...props },
 	})
 }
 
@@ -225,5 +226,20 @@ describe('an event the app always sends straight away', () => {
 		})
 
 		expect(wrapper.find('[data-testid="cn-nm-immediate"]').text()).toContain('never held')
+	})
+})
+
+describe('controls nobody handles (dossiq#5352)', () => {
+	it('draws no bundling and no test send when the host listens for neither', () => {
+		const wrapper = mount(CnNotificationMatrix, { props: { events: EVENTS, channels: CHANNELS } })
+		expect(wrapper.find('[data-testid="cn-nm-digest-mode"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-nm-digest-time"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-nm-test-send"]').exists()).toBe(false)
+	})
+
+	it('draws only the test send when the host handles only that', () => {
+		const wrapper = mount(CnNotificationMatrix, { props: { events: EVENTS, channels: CHANNELS, onTestSend: () => {} } })
+		expect(wrapper.find('[data-testid="cn-nm-digest-mode"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-nm-test-send"]').exists()).toBe(true)
 	})
 })

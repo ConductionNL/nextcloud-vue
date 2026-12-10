@@ -28,13 +28,27 @@
 				</NcButton>
 			</div>
 			<!-- `saveInline`: the save button beside the form instead of
-			     under it (DqBeheerinstellingen Serviceaccount). -->
+			     under it (DqBeheerinstellingen Serviceaccount). A status, note
+			     or heading before the first control sits above the row, so
+			     the button lines up with a field, not with a notice. -->
+			<div v-if="inlineSave && inlineLeadFields.length > 0"
+				class="cn-settings-fields__grid cn-settings-fields__inline-lead"
+				data-testid="cn-settings-fields-inline-lead">
+				<CnSettingsField
+					v-for="field in inlineLeadFields"
+					:key="field.key"
+					class="cn-settings-fields__field cn-settings-fields__field--wide"
+					:field="field"
+					:modelValue="form[field.key]"
+					:hint="field.hint"
+					@action="runAction(field)" />
+			</div>
 			<div v-if="inlineSave"
 				class="cn-settings-fields__inline-row"
 				data-testid="cn-settings-fields-inline-row">
 				<div class="cn-settings-fields__grid" :class="`cn-settings-fields__grid--${columnCount}`">
 					<CnSettingsField
-						v-for="field in mainFields"
+						v-for="field in inlineRowFields"
 						:key="field.key"
 						class="cn-settings-fields__field"
 						:class="{ 'cn-settings-fields__field--wide': field.wide || isFullWidth(field) }"
@@ -197,6 +211,8 @@ const LIST_TYPES = ['checkboxes']
 
 /** Types drawn across the whole grid. */
 const FULL_WIDTH_TYPES = ['heading', 'status']
+// Fields that carry no control: before the first control they sit above a `saveInline` row.
+const INLINE_LEAD_TYPES = ['heading', 'status', 'note']
 
 /**
  * Whether a stored value reads as on: a boolean, or `1`, `true`, `yes` or `on`.
@@ -639,6 +655,8 @@ export default {
 			loading: true,
 			loadError: '',
 			saving: false,
+			// A change arrived while a save ran: save again once it finishes.
+			saveAgain: false,
 			notice: null,
 			// The values the section's own read target answered, for status
 			// notes, visibleWhen and placeholders that name a key no field holds.
@@ -723,7 +741,9 @@ export default {
 				.filter((field) => field && typeof field.key === 'string' && field.key !== '')
 				.map((field) => ({
 					...field,
-					label: this.tr(field.label || field.key),
+					// A note may go without a label: under a section of the same name
+					// it would only repeat the title (dossiq#6599).
+					label: field.type === 'note' && !field.label ? '' : this.tr(field.label || field.key),
 					hint: this.hintsToggle && !this.showHints ? '' : this.tr(field.hint || ''),
 					placeholder: this.trAttribute(field.placeholder || ''),
 					options: Array.isArray(field.options) ? field.options.map((option) => this.translateOption(option)) : field.options,
@@ -754,6 +774,28 @@ export default {
 		 */
 		mainFields() {
 			return this.visibleFields.filter((field) => field.advanced !== true && !this.inSaveRow(field))
+		},
+
+		/**
+		 * With `saveInline`, the status, note and heading fields before the
+		 * first control: drawn above the row so Save lines up with a field.
+		 *
+		 * @return {Array<object>}
+		 */
+		inlineLeadFields() {
+			const fields = this.mainFields
+			const first = fields.findIndex((field) => !INLINE_LEAD_TYPES.includes(field.type))
+			return first === -1 ? fields : fields.slice(0, first)
+		},
+
+		/**
+		 * With `saveInline`, the fields drawn in the row beside Save: the main
+		 * fields after the leading notices (`inlineLeadFields`).
+		 *
+		 * @return {Array<object>}
+		 */
+		inlineRowFields() {
+			return this.mainFields.slice(this.inlineLeadFields.length)
 		},
 
 		/**
@@ -1345,8 +1387,11 @@ export default {
 		 */
 		async save() {
 			if (this.saving) {
+				// Kept, not dropped: the running save sends this change when it ends.
+				this.saveAgain = true
 				return
 			}
+			this.saveAgain = false
 			this.errors = this.validate()
 			const failing = Object.keys(this.errors)
 			if (failing.length > 0) {
@@ -1395,20 +1440,27 @@ export default {
 			this.notice = null
 			const failed = []
 			const sent = {}
+			// The form as it is sent: a change made during the request stays dirty.
+			const sentForm = { ...this.form }
 			for (const group of groups.values()) {
 				try {
 					await axios.request({ url: prefixUrl(group.url), method: group.method, data: group.data, ...ocsConfig(group.url) })
 					Object.assign(sent, group.data)
 					this.keepJsonSettings(group)
-					this.acceptSaved(group.fields)
+					this.acceptSaved(group.fields, sentForm)
 				} catch (error) {
 					failed.push({ group, error })
 				}
 			}
-			if (failed.length === 0 && groups.size > 0 && this.reloadAfterSave) {
+			// A reload would overwrite a change made meanwhile; the next save reloads.
+			if (failed.length === 0 && groups.size > 0 && this.reloadAfterSave && !this.saveAgain) {
 				await this.load(true)
 			}
 			this.saving = false
+			if (this.saveAgain) {
+				this.saveAgain = false
+				this.$nextTick(() => this.save())
+			}
 			if (failed.length === 0) {
 				if (groups.size === 0) {
 					return
@@ -1481,9 +1533,10 @@ export default {
 		 * Take saved fields as the new baseline; a saved secret reads as stored.
 		 *
 		 * @param {Array<object>} fields The fields that saved.
+		 * @param {object|null} [sentForm] The form as it was sent; defaults to the current form.
 		 * @return {void}
 		 */
-		acceptSaved(fields) {
+		acceptSaved(fields, sentForm = null) {
 			const form = { ...this.form }
 			const baseline = { ...this.baseline }
 			const stored = { ...this.storedSecrets }
@@ -1494,7 +1547,8 @@ export default {
 					delete clearing[field.key]
 					form[field.key] = ''
 				}
-				baseline[field.key] = form[field.key]
+				// The value that was sent is now stored, not one typed since.
+				baseline[field.key] = (sentForm && field.type !== 'secret') ? sentForm[field.key] : form[field.key]
 			}
 			this.form = form
 			this.baseline = baseline
@@ -1596,6 +1650,10 @@ export default {
 
 .cn-settings-fields__field--wide {
 	grid-column: 1 / -1;
+}
+
+.cn-settings-fields__inline-lead {
+	margin-block-end: 12px;
 }
 
 .cn-settings-fields__inline-row {
