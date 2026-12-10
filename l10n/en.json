@@ -2577,6 +2577,8 @@
     "Link an existing card": "Link an existing card",
     "New card": "New card",
     "Could not link card.": "Could not link card.",
+    "Unlink card": "Unlink card",
+    "Could not unlink card.": "Could not unlink card.",
     "Could not create card.": "Could not create card.",
     "This card is already linked.": "This card is already linked.",
     "From {date}": "From {date}",
