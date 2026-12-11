@@ -15,7 +15,7 @@
 			<!-- One Actions menu for the whole widget, bound to whichever child
 			     is showing. This is the point of the component: six tabbed
 			     widgets used to mean six card headers stacked down the page. -->
-			<template #nav-end>
+			<template #nav-end="{ compact }">
 				<!-- The open panel's header link ("All sales invoices"): a panel
 				     draws no card header, so the link its widget declares is
 				     drawn here, and changes with the tab. -->
@@ -65,6 +65,7 @@
 					:widgetId="activeWidgetId"
 					:title="activeTitle"
 					:variant="isBoard ? 'secondary' : undefined"
+					:iconOnly="compact"
 					:surface="activeSurface"
 					refreshChannel="cn:widget:refresh"
 					testidBase="cn-tabs-widget">

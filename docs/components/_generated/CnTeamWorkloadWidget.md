@@ -8,8 +8,8 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name      | Type     | Required | Default | Description                                                            |
-| --------- | -------- | -------- | ------- | ---------------------------------------------------------------------- |
+| Name      | Type     | Required | Default | Description                                                                                               |
+| --------- | -------- | -------- | ------- | --------------------------------------------------------------------------------------------------------- |
 | `content` | `object` |          | `\{\}`  | The widget's content: `source`, `capacity`, `countLabel`, `overdueLabel`, `unassignedLabel`, `emptyText`. |
 
 ### Events
