@@ -1670,7 +1670,7 @@ import { fetchBulkJob, isBulkJobFinished } from '../../utils/bulkJobApi.js'
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
-import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
+import { carryCountMemo, countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
@@ -11548,6 +11548,7 @@ export default {
 					// The load asked under `before` still answers: it must not
 					// drop its counts because the key moved on.
 					this.countKeyCarried = { from: before, to: now }
+					carryCountMemo(this, before, now)
 					return
 				}
 				this.loadFilterCounts()
