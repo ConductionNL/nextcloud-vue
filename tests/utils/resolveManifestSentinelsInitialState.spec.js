@@ -17,11 +17,13 @@ const { loadState } = require('@nextcloud/initial-state')
 const axios = require('@nextcloud/axios').default
 const { resolveManifestSentinels, clearResolveCache } = require('../../src/utils/resolveManifestSentinels.js')
 
-const manifest = () => ({
-	version: '1.0.0',
-	menu: [],
-	pages: [{ id: 'cases', route: '/cases', type: 'index', config: { caseType: { default: '@resolve:default_case_type' } } }],
-})
+function manifest() {
+	return {
+		version: '1.0.0',
+		menu: [],
+		pages: [{ id: 'cases', route: '/cases', type: 'index', config: { caseType: { default: '@resolve:default_case_type' } } }],
+	}
+}
 
 function carry(slots) {
 	loadState.mockImplementation((app, key, fallback) => {
