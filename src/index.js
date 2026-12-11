@@ -380,6 +380,7 @@ export {
 	CnStagesWidgetForm,
 	CnStateMachineEditor,
 	CnStatGridWidget,
+	CnMarkGridWidget,
 	CnStatsBlock,
 	CnStatsBlockWidget,
 	CnStatsBlockWidgetForm,
