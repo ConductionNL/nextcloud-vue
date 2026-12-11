@@ -23,6 +23,7 @@
  * @spec openspec/changes/archive/2026-12-05-header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
  */
 
+import { MISSING_VALUE } from './facets.js'
 import { schemaRefSlug } from './schemaRefSlug.js'
 
 /** OpenRegister's case-insensitive contains operator, used by the text filter. */
@@ -336,9 +337,10 @@ export function columnFilterDef(column, schema) {
 /**
  * Add the "no value" choice a column asks for with `filterEmpty: '<label>'`
  * (for example "Unassigned" on an owner column). It applies to a list or text
- * filter, and queries OpenRegister's `key[isnull]=true`. A range, yes/no or
- * related-row filter has its own way to say "none" or none at all, so it gets
- * no such choice.
+ * filter and speaks the facet sidebar's language: the column key holds the
+ * missing-value marker, which the list sends as `key_isnull=true`. A range,
+ * yes/no or related-row filter has its own way to say "none" or none at all,
+ * so it gets no such choice.
  *
  * @param {object} def The filter definition.
  * @param {object} column The column definition.
@@ -351,16 +353,6 @@ function withEmptyOption(def, column) {
 		return def
 	}
 	return { ...def, emptyLabel: label }
-}
-
-/**
- * The parameter the "no value" choice writes: `{key}[isnull]`.
- *
- * @param {object} def A filter definition with `emptyLabel`.
- * @return {string} The parameter key.
- */
-function emptyKey(def) {
-	return `${def.key}[isnull]`
 }
 
 /**
@@ -446,11 +438,11 @@ export function columnFilterParamKeys(def) {
 	if (def.kind === 'number' || def.kind === 'date') {
 		return [`${def.key}[gte]`, `${def.key}[lte]`, ...fixed]
 	}
-	const empty = def.emptyLabel ? [emptyKey(def)] : []
 	if (def.kind === 'string') {
-		return [containsKey(def), ...empty]
+		// With a "no value" choice the text column owns its plain key too.
+		return def.emptyLabel ? [containsKey(def), def.key] : [containsKey(def)]
 	}
-	return [def.key, ...empty]
+	return [def.key]
 }
 
 /**
@@ -482,9 +474,9 @@ export function columnFilterState(def, activeFilters) {
 		const keys = columnFilterParamKeys(def)
 		return { value: keys.length > 0 && keys.every((key) => asList(filters[key]).length > 0) ? 'true' : '' }
 	}
-	const empty = def.emptyLabel ? { empty: asList(filters[emptyKey(def)])[0] === 'true' } : {}
+	const empty = def.emptyLabel ? { empty: asList(filters[def.key]).includes(MISSING_VALUE) } : {}
 	if (def.kind === 'enum' || def.kind === 'reference') {
-		return { values: asList(filters[def.key]), ...empty }
+		return { values: asList(filters[def.key]).filter((v) => v !== MISSING_VALUE), ...empty }
 	}
 	if (def.kind === 'number' || def.kind === 'date') {
 		const from = asList(filters[`${def.key}[gte]`])[0] || ''
@@ -529,13 +521,16 @@ export function columnFilterParams(def, state) {
 	if (!def) {
 		return {}
 	}
-	// "No value" excludes every value, so the other keys of the column clear.
+	// "No value" excludes every value, so the column's own term or values
+	// clear; the key holds the facet sidebar's missing-value marker.
 	if (def.emptyLabel) {
-		const own = def.kind === 'string' ? containsKey(def) : def.key
 		if (s.empty === true) {
-			return { [own]: [], [emptyKey(def)]: ['true'] }
+			return def.kind === 'string'
+				? { [containsKey(def)]: [], [def.key]: [MISSING_VALUE] }
+				: { [def.key]: [MISSING_VALUE] }
 		}
-		return { ...columnFilterParams({ ...def, emptyLabel: '' }, s), [emptyKey(def)]: [] }
+		const rest = columnFilterParams({ ...def, emptyLabel: '' }, s)
+		return def.kind === 'string' ? { ...rest, [def.key]: [] } : rest
 	}
 	if (def.kind === 'enum' || def.kind === 'reference') {
 		return { [def.key]: asList(s.values) }

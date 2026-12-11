@@ -13,6 +13,7 @@ import {
 	isColumnFilterActive,
 	isColumnSortable,
 } from '../../src/utils/columnFilters.js'
+import { facetFilterParams, MISSING_VALUE } from '../../src/utils/facets.js'
 import { buildQueryString } from '../../src/utils/headers.js'
 
 const schema = {
@@ -185,10 +186,11 @@ describe('a table without a schema', () => {
 // pipelinq lead-management scenario 16: the Owner column offers "Unassigned".
 describe('a column that asks for a "no value" choice (filterEmpty)', () => {
 	const owner = columnFilterDef({ key: 'assignee', label: 'Owner', filterEmpty: 'Unassigned' }, { properties: { assignee: { type: 'string' } } })
+	const status = columnFilterDef({ key: 'status', filterEmpty: 'No status' }, schema)
 
 	it('adds the choice to a text, list or reference filter, and to nothing else', () => {
 		expect(owner).toMatchObject({ kind: 'string', emptyLabel: 'Unassigned' })
-		expect(columnFilterDef({ key: 'status', filterEmpty: 'No status' }, schema).emptyLabel).toBe('No status')
+		expect(status.emptyLabel).toBe('No status')
 		expect(columnFilterDef({ key: 'client', filterEmpty: 'No client' }, schema).emptyLabel).toBe('No client')
 		expect(columnFilterDef({ key: 'value', filterEmpty: 'None' }, schema).emptyLabel).toBeUndefined()
 		expect(columnFilterDef({ key: 'active', filterEmpty: 'None' }, schema).emptyLabel).toBeUndefined()
@@ -196,20 +198,22 @@ describe('a column that asks for a "no value" choice (filterEmpty)', () => {
 		expect(columnFilterDef({ key: 'title' }, schema).emptyLabel).toBeUndefined()
 	})
 
-	it('asks OpenRegister for an empty field, clearing the term, and back', () => {
-		expect(columnFilterParams(owner, { value: 'jan', empty: true })).toEqual({ 'assignee[like]': [], 'assignee[isnull]': ['true'] })
-		expect(columnFilterParams(owner, { value: 'jan' })).toEqual({ 'assignee[like]': ['jan'], 'assignee[isnull]': [] })
-		const status = columnFilterDef({ key: 'status', filterEmpty: 'No status' }, schema)
-		expect(columnFilterParams(status, { values: ['open'], empty: true })).toEqual({ status: [], 'status[isnull]': ['true'] })
-		expect(columnFilterParams(status, { values: ['open'], empty: false })).toEqual({ status: ['open'], 'status[isnull]': [] })
+	it('asks for the facet sidebar\'s missing value, clearing the term, and back', () => {
+		expect(columnFilterParams(owner, { value: 'jan', empty: true })).toEqual({ 'assignee[like]': [], assignee: [MISSING_VALUE] })
+		expect(columnFilterParams(owner, { value: 'jan' })).toEqual({ 'assignee[like]': ['jan'], assignee: [] })
+		expect(columnFilterParams(status, { values: ['open'], empty: true })).toEqual({ status: [MISSING_VALUE] })
+		expect(columnFilterParams(status, { values: ['open'], empty: false })).toEqual({ status: ['open'] })
+		// The list sends it the way the sidebar's "no value" goes out.
+		expect(facetFilterParams('assignee', [MISSING_VALUE])).toEqual({ assignee_isnull: 'true' })
 	})
 
 	it('reads the choice back, counts it as active and clears it', () => {
-		const filters = { 'assignee[isnull]': 'true' }
+		const filters = { assignee: [MISSING_VALUE] }
 		expect(columnFilterState(owner, filters)).toEqual({ value: '', empty: true })
 		expect(columnFilterState(owner, { 'assignee[like]': ['jan'] })).toEqual({ value: 'jan', empty: false })
+		expect(columnFilterState(status, { status: ['open', MISSING_VALUE] })).toEqual({ values: ['open'], empty: true })
 		expect(isColumnFilterActive(owner, filters)).toBe(true)
-		expect(clearedColumnFilterParams(owner)).toEqual({ 'assignee[like]': [], 'assignee[isnull]': [] })
-		expect(buildQueryString({ 'assignee[isnull]': 'true' })).toBe('?assignee%5Bisnull%5D=true')
+		expect(clearedColumnFilterParams(owner)).toEqual({ 'assignee[like]': [], assignee: [] })
+		expect(clearedColumnFilterParams(status)).toEqual({ status: [] })
 	})
 })

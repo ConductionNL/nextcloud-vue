@@ -158,9 +158,11 @@ text on contains (`key[like]`). A path, a metadata key, a computed column and
 A column that sets `filterEmpty` to a label (for example "Unassigned" on an
 owner column) SHALL show a checkbox with that label in its header filter,
 when the filter is a text, list or reference filter. Checked, the filter SHALL
-send `{key}[isnull]=true` and clear the column's own term or values, and the
-term box or value checkboxes SHALL be disabled while it is checked. Unchecked
-or cleared, it SHALL send `{key}[isnull]` empty. A number, date, yes/no or
+put the facet sidebar's missing-value marker on `{key}` (which the list sends
+as `{key}_isnull=true`, as the sidebar's "no value" does) and clear the
+column's own term or values, and the term box or value checkboxes SHALL be
+disabled while it is checked. Unchecked or cleared, it SHALL empty `{key}`; a
+text column that offers the choice owns `{key}` as well as `{key}[like]`. A number, date, yes/no or
 related-row filter SHALL NOT show the choice. A column without `filterEmpty`
 SHALL behave as before.
 
@@ -168,7 +170,8 @@ SHALL behave as before.
 
 - **GIVEN** an Owner column `{ key: "assignee", filterEmpty: "Unassigned" }`
 - **WHEN** the person checks Unassigned in its header filter and applies
-- **THEN** the table SHALL emit `column-filter` with `{ "assignee[like]": [], "assignee[isnull]": ["true"] }`
+- **THEN** the table SHALL emit `column-filter` with `{ "assignee[like]": [], "assignee": ["__cn_missing__"] }`
+- **AND** the list request SHALL carry `assignee_isnull=true`
 - **AND** the filter SHALL show as active, and reopening it SHALL show Unassigned checked
 
 #### Scenario: A range filter has no empty choice

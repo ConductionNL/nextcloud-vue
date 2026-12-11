@@ -103,7 +103,7 @@
 					data-testid="cn-column-filter-text">
 			</label>
 
-			<!-- "no value" (`column.filterEmpty`, e.g. "Unassigned"): key[isnull]=true -->
+			<!-- "no value" (`column.filterEmpty`, e.g. "Unassigned"): the facet missing-value marker, sent as key_isnull=true -->
 			<label v-if="def.emptyLabel" class="cn-column-filter__option cn-column-filter__option--empty">
 				<input
 					v-model="draft.empty"

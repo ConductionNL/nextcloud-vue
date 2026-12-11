@@ -154,8 +154,10 @@ header. `CnIndexPage` does this by default; turn it off for a page with
 A text, list or reference column can also offer "no value": set
 `filterEmpty` to the label the checkbox shows, such as
 `{ key: 'assignee', filterEmpty: t('myapp', 'Unassigned') }`. Checked, the
-filter asks for `key[isnull]=true` and clears the column's own term or values;
-the label is shown as given, so pass it translated.
+filter clears the column's own term or values and puts the facet sidebar's
+missing-value marker on `key`, which the list sends as `key_isnull=true`; a
+text column with the choice owns `key` as well as `key[like]`. The label is
+shown as given, so pass it translated.
 
 A dotted key such as `address.place` filters the field inside an object
 property when the schema describes it, under the same dotted name

@@ -50,3 +50,16 @@ describe('CnColumnFilterPopover with a "no value" choice', () => {
 		expect(w.emitted('apply')[0][0]).toEqual({ value: '' })
 	})
 })
+
+describe('CnDataTable summary of a "no value" filter', () => {
+	it('names the choice, not the marker', async () => {
+		const { shallowMount } = await import('@vue/test-utils')
+		const { default: CnDataTable } = await import('../../src/components/CnDataTable/CnDataTable.vue')
+		const { MISSING_VALUE } = await import('../../src/utils/facets.js')
+		const col = { key: 'assignee', label: 'Owner', filterEmpty: 'Unassigned' }
+		const w = shallowMount(CnDataTable, {
+			props: { columns: [col], rows: [], filterable: true, activeFilters: { assignee: [MISSING_VALUE] }, schema: { properties: { assignee: { type: 'string' } } } },
+		})
+		expect(w.vm.columnFilterSummary(col)).toBe('Unassigned')
+	})
+})
