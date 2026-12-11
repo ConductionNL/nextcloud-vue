@@ -100,3 +100,57 @@ describe('search: a kind finds its records by the text of their files', () => {
 		expect(kind).toMatchObject({ secondary: 'kindNote' })
 	})
 })
+
+describe('search: a kind whose files sit in another record\'s folder (contentOwner)', () => {
+	const OWNED = {
+		...CONFIG,
+		kinds: [{ ...CONFIG.kinds[0], contentOwner: { schema: 'case', fileField: 'fileId' } }],
+	}
+
+	beforeEach(() => {
+		mockGet.mockReset()
+		mockGet.mockImplementation(async (url, options = {}) => {
+			if (url.includes('search/providers/openregister_objects')) {
+				return { data: { ocs: { data: { entries: [
+					{ title: 'a.txt', attributes: { kind: 'file', object: 'case-1', fileId: '106', excerpt: 'de kraanbaanligger is niet geplaatst' } },
+					{ title: 'b.txt', attributes: { kind: 'file', object: 'case-2', fileId: '107', excerpt: 'kraanbaanligger geheim' } },
+				] } } } }
+			}
+			if (url.endsWith('/objects/dossiq/informatieobject') && options.params && options.params.fileId === '106') {
+				return { data: { results: [{ id: 'doc-9', title: 'Inspectierapport' }], total: 1 } }
+			}
+			if (url.endsWith('/objects/dossiq/informatieobject') && options.params && options.params.fileId === '107') {
+				return { data: { results: [], total: 0 } }
+			}
+			if (url.endsWith('/objects/dossiq/informatieobject')) {
+				return { data: { results: [], total: 0 } }
+			}
+			if (url.endsWith('/objects/dossiq/informatieobject/doc-9')) {
+				return { data: { id: 'doc-9', title: 'Inspectierapport' } }
+			}
+			throw new Error('403 ' + url)
+		})
+	})
+
+	it('asks the file arm narrowed to the owner\'s schema', async () => {
+		const source = resolveIndexSource('search', OWNED)
+		await source.load({ ...OWNED, kind: 'all' })
+		const call = mockGet.mock.calls.find(([url]) => url.includes('openregister_objects'))
+		expect(call[1].params).toMatchObject({ register: 'dossiq', schema: 'case', scopes: 'files' })
+	})
+
+	it('finds the record holding the hit\'s file id, with the passage', async () => {
+		const source = resolveIndexSource('search', OWNED)
+		await source.load({ ...OWNED, kind: 'all' })
+		const rows = source.rows()
+		expect(rows.map((row) => row.title)).toEqual(['Inspectierapport'])
+		expect(rows[0]).toMatchObject({ passage: 'de kraanbaanligger is niet geplaatst', kindNote: 'hit in the content', kindText: 'Document' })
+		expect(source.total()).toBe(1)
+	})
+
+	it('a file whose record the reader cannot find makes no row', async () => {
+		const source = resolveIndexSource('search', OWNED)
+		await source.load({ ...OWNED, kind: 'all' })
+		expect(source.rows().some((row) => row.passage.includes('geheim'))).toBe(false)
+	})
+})

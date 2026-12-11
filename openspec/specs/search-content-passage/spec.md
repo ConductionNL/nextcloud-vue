@@ -29,3 +29,20 @@ leave the field search's results standing. A kind without `contentSearch` SHALL 
 - GIVEN a file hit on a document the reader may not read
 - THEN no row shows it
 - @e2e exclude {asserted in tests/composables/indexSourcesSearchContent.spec.js}
+
+### Requirement: A kind whose files sit in another record's folder finds its records by file id
+
+An object kind with `contentSearch: true` and `contentOwner: { schema, register?, fileField }` SHALL ask the file arm
+narrowed to the owner's register (the kind's when not given) and schema, because OpenRegister names the record whose
+folder holds the file. Each file hit's `fileId` SHALL find the kind's record whose `fileField` holds that id, read as
+the reader; that record SHALL carry the hit's passage as in the requirement above. A hit whose record the reader
+cannot find SHALL make no row. (dossiq#6607: a case document's file sits in its case's folder since
+documents-live-on-the-case, so the file arm names the case, not the informatieobject.)
+
+#### Scenario: A word only in a case document's text finds the document
+- GIVEN a documents kind with contentSearch true and contentOwner { schema: case, fileField: fileId }
+- AND a document whose file sits in its case's folder and reads "de kraanbaanligger is niet geplaatst"
+- WHEN the reader searches "kraanbaanligger"
+- THEN the file arm is asked for schema case, and the document holding that file id is a result with the passage
+- @e2e exclude {asserted in tests/composables/indexSourcesSearchContent.spec.js; dossiq's search page shows it live}
+
