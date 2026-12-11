@@ -162,6 +162,7 @@ import Delete from 'vue-material-design-icons/Delete.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import CnFlowTasksPanel from './CnFlowTasksPanel.vue'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { userLocale } from '../../utils/userLocale.js'
 
@@ -330,6 +331,7 @@ export default {
 					{ method: 'POST', headers: buildHeaders(), body: JSON.stringify({}) },
 				)
 				if (!response.ok) {
+					discardResponseBody(response)
 					this.createListFailed = true
 					return
 				}
