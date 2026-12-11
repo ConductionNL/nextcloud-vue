@@ -201,3 +201,31 @@ Then, on every page whose entry imported the sheet:
 Options: `to` (default `css/nextcloud-vue.css`, relative to the app root) and `from` (default: the file `css/index.css` imports, i.e. the sheet without the board-look block; `enableBoardLookStyle()` still adds that block at runtime). `libraryStylesheetSource()` returns that default path.
 
 Check each page that loads a split shared chunk (admin settings, dashboard widgets): it must link the sheet too, or its library components render unstyled.
+
+## Link the bundle's own component styles too: `mini-css-extract-plugin`
+
+`LibraryStylesheetCopy` takes the library's sheet out of the JavaScript, but every component's own `<style>` block (the library's SFCs, `@nextcloud/vue`'s component CSS, the app's own) still goes through style-loader: the main entry and the shared library chunk insert them as 60-100 `<style>` tags while they run, on every page load. Extract them as well, and link the sheets the way `css/nextcloud-vue.css` is linked:
+
+```js
+// webpack.config.js
+const MiniCssExtractPlugin = require('mini-css-extract-plugin') // devDependency of the app
+for (const rule of webpackConfig.module.rules) {
+	if (Array.isArray(rule.use)) {
+		rule.use = rule.use.map((loader) => ((loader === 'style-loader' || loader?.loader === 'style-loader')
+			? MiniCssExtractPlugin.loader
+			: loader))
+	}
+}
+webpackConfig.plugins.push(new MiniCssExtractPlugin({
+	// initial chunks (entries, the shared nc-vue chunk): css/<appid>-<name>.css, linked by the pages
+	filename: ({ chunk }) => '../css/' + (chunk.name.startsWith(appId + '-') ? chunk.name : appId + '-' + chunk.name) + '.css',
+	// an on-demand chunk's sheet loads beside the chunk, from js/
+	chunkFilename: appId + '-[name].css?v=[contenthash]',
+	// the order notes are between independent, scoped component sheets that lazy chunks share
+	ignoreOrder: true,
+}))
+```
+
+Then link each initial chunk's sheet on the page that loads it, after `nextcloud-vue`: `Util::addStyle($appId, $appId . '-shared-nc-vue'); Util::addStyle($appId, $appId . '-main');` (and the settings, portal, add-in pages for their entries), git-ignore `/css/<appid>-*.css`, and let the build fail when a sheet a template links was not emitted (an `afterEmit` check, as the shared-chunk check most apps already have). An entry that imports no CSS emits no sheet; link only what the build writes.
+
+Measured on the sandbox reference stack (11 Dec 2026, interleaved A/B, 7 warm loads per round): launchpad Workspace over the floor +297/+288/+285 -> +174/+223/+205 ms and launchpad-main 3.32 -> 3.00 MB (launchpad#4066, merged); dossiq style recalc -15..-43 ms per load on My work, Cases and Tasks (dossiq#9548); pipelinq Tickets over the floor +246 -> +218 ms (pipelinq#4995). Screenshots were pixel-identical before and after on every page checked.
