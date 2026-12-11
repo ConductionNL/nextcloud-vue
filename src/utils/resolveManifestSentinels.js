@@ -12,9 +12,10 @@
  * Resolution source (canonical, per spec):
  *
  *  1. `@nextcloud/initial-state` provisioned key
- *     `app-{appId}-{key}` — zero-network, preferred.
- *  2. Runtime `GET /index.php/apps/{appId}/api/configs/{key}` — falls
- *     through silently on 4xx / network error.
+ *     `app-{appId}-{key}` — zero-network, preferred. A slot that is
+ *     provisioned but empty (`''` or `null`) means unset: no fetch follows.
+ *  2. Runtime `GET /index.php/apps/{appId}/api/configs/{key}`, only for a
+ *     key with no slot — falls through silently on 4xx / network error.
  *  3. `null` — unresolved.
  *
  * Empty-state semantics: an unset / empty value substitutes `null` (not
@@ -227,6 +228,11 @@ async function defaultGetAppConfigValue(appId, key) {
 		const initial = readInitialState(appId, key)
 		if (initial !== undefined && initial !== null && initial !== '') {
 			return initial
+		}
+		// A provisioned slot that is empty is the server's answer: unset. Fetching
+		// anyway asks a route most apps do not serve and logs a console 404.
+		if (initial !== undefined) {
+			return null
 		}
 		// Step 2: runtime fetch — silent fallback on any error.
 		try {
