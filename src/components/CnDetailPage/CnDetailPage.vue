@@ -4968,9 +4968,10 @@ export default {
 		},
 
 		/**
-		 * The quick actions as ids, plus definitions for the inline ones.
-		 * Capped at three, and never the action that is already the primary
-		 * button.
+		 * The quick actions as ids, plus definitions for the inline ones,
+		 * never the action that is already the primary button. Not capped
+		 * here: the cap of three counts only the ones that show (see
+		 * `quickActionEntries`).
 		 *
 		 * @return {Array<{id: string, inline: object|null}>} The pinned actions.
 		 * @spec openspec/specs/detail-action-model/spec.md#requirement-quick-actions
@@ -4980,7 +4981,6 @@ export default {
 			return this.effectiveQuickActions
 				.map((entry, index) => normalisePinnedAction(entry, `cn-quick-${index}`))
 				.filter((pinned) => pinned && !primaryIds.includes(pinned.id))
-				.slice(0, MAX_QUICK_ACTIONS)
 		},
 
 		/**
@@ -5012,7 +5012,9 @@ export default {
 
 		/**
 		 * The quick actions in dispatchable form, in declaration order, less
-		 * the ones the open body tab leaves out.
+		 * the ones the open body tab or their own `visibleWhen` leaves out,
+		 * capped at three after that filter: an action that shows only while
+		 * another is hidden can take its place.
 		 *
 		 * @return {Array<object>} The entries that are visible.
 		 * @spec openspec/specs/detail-action-model/spec.md#requirement-quick-actions
@@ -5023,6 +5025,7 @@ export default {
 				.filter((pinned) => onTab(pinned, this.activeBodyTab))
 				.map((pinned) => this.menuHeaderActions.find((entry) => entry.id === pinned.id))
 				.filter(Boolean)
+				.slice(0, MAX_QUICK_ACTIONS)
 		},
 
 		/**
