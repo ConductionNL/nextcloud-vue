@@ -108,11 +108,15 @@ export async function resolveManifestSentinels(manifest, appId, options = {}) {
 	// need the unique key set — the second walk does the substitution.
 	const keys = new Set()
 	const pages = Array.isArray(manifest.pages) ? manifest.pages : []
+	// The pages holding a sentinel: the only ones the third phase walks again.
+	const holding = new Set()
 	for (const page of pages) {
 		if (!isPlainObject(page) || !isPlainObject(page.config)) {
 			continue
 		}
-		collectSentinelKeys(page.config, keys)
+		if (collectSentinelKeys(page.config, keys)) {
+			holding.add(page)
+		}
 	}
 
 	if (keys.size === 0) {
@@ -139,7 +143,7 @@ export async function resolveManifestSentinels(manifest, appId, options = {}) {
 	// sentinel already is).
 	const out = { ...manifest }
 	out.pages = pages.map((page) => {
-		if (!isPlainObject(page) || !isPlainObject(page.config)) {
+		if (!holding.has(page)) {
 			return page
 		}
 		const config = substituteInTree(page.config, resolved)
@@ -156,7 +160,7 @@ export async function resolveManifestSentinels(manifest, appId, options = {}) {
  *
  * @param {unknown} node Current tree node (object, array, or primitive).
  * @param {Set<string>} keys Accumulator for unique sentinel keys.
- * @return {void}
+ * @return {boolean} True when the tree holds a sentinel.
  */
 function collectSentinelKeys(node, keys) {
 	if (typeof node === 'string') {
@@ -164,19 +168,21 @@ function collectSentinelKeys(node, keys) {
 		if (match) {
 			keys.add(match[1])
 		}
-		return
+		return Boolean(match)
 	}
+	let found = false
 	if (Array.isArray(node)) {
 		for (const item of node) {
-			collectSentinelKeys(item, keys)
+			found = collectSentinelKeys(item, keys) || found
 		}
-		return
+		return found
 	}
 	if (isPlainObject(node)) {
 		for (const value of Object.values(node)) {
-			collectSentinelKeys(value, keys)
+			found = collectSentinelKeys(value, keys) || found
 		}
 	}
+	return found
 }
 
 /**
