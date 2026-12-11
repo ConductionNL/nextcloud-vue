@@ -178,3 +178,18 @@ describe('responseOfAnswer', () => {
 		expect(responseOfAnswer({ status: 204, data: null }).body).toBeNull()
 	})
 })
+
+describe('a facet read', () => {
+	it('goes out at once as its own GET, so the rows do not wait for it in the batch', async () => {
+		serve()
+		await Promise.all([
+			fetchOrBatch(LIST + '?_limit=1&_facets=extend'),
+			fetchOrBatch(LIST + '?_limit=20'),
+			fetchOrBatch(LIST + '?_limit=1&assignee=me'),
+		])
+		expect(gets).toEqual([LIST + '?_limit=1&_facets=extend'])
+		expect(posts).toHaveLength(1)
+		expect(posts[0].reads.map((read) => read.query)).toEqual(['_limit=20', '_limit=1&assignee=me'])
+		expect(fetchListReadOf(LIST + '?_facets%5Bstatus%5D=terms')).toBeNull()
+	})
+})

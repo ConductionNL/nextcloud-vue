@@ -104,6 +104,18 @@ const CARRIED_HEADERS = ['accept', 'content-type', 'requesttoken', 'x-requested-
  */
 export const REQUEST_READ_PARAMS = ['_translations', '_translationMeta', '_lang', 'language', '_purpose', '_validate', 'recurrenceOccurrences']
 
+/**
+ * Query parameters that keep a read out of the batch, sent at once as its own GET.
+ *
+ * OpenRegister answers a batch's reads one after another in one request.
+ * The facet read (`_facets`) costs a list most of its time, which is why the
+ * store sends it apart from the rows: batched, the rows would wait for it
+ * (pipelinq Tickets ~50 ms later), so it keeps its own request in parallel.
+ *
+ * @type {string[]}
+ */
+export const SOLO_PARAMS = ['_facets']
+
 let pending = null
 let served
 
@@ -258,6 +270,10 @@ export function listReadOf(config, getUri) {
 		return null
 	}
 	const query = queryAt === -1 ? '' : uri.slice(queryAt + 1).split('#')[0]
+	const keys = [...new URLSearchParams(query).keys()]
+	if (keys.some((key) => SOLO_PARAMS.some((name) => key === name || key.startsWith(name + '[')))) {
+		return null
+	}
 	return { register, schema, query }
 }
 
