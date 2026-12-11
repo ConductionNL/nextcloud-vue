@@ -66,16 +66,15 @@ export default {
 	emits: ['close'],
 
 	computed: {
-		/** The working manifest's menu array (always an array). */
+		/**
+		 * The working manifest's menu array (always an array). Reading it
+		 * changes nothing: the `working` watcher gives the working copy its
+		 * array first (nextcloud-vue#597).
+		 *
+		 * @return {Array<object>} The menu.
+		 */
 		menu() {
-			// Lazily normalise the working copy's `menu` to an array so the tree
-			// editor always has a mutable list to edit in place (the working
-			// manifest is ours to mutate by design — never the base).
-			if (this.working && !Array.isArray(this.working.menu)) {
-				// eslint-disable-next-line vue/no-mutating-props, vue/no-side-effects-in-computed-properties
-				this.working.menu = []
-			}
-			return this.working ? this.working.menu : []
+			return this.working && Array.isArray(this.working.menu) ? this.working.menu : []
 		},
 
 		/**
@@ -96,6 +95,24 @@ export default {
 				.filter((p) => p && typeof p.id === 'string' && p.id !== '')
 				.filter((p) => !String(p.route || '').includes(':'))
 				.map((p) => ({ value: p.id, label: (typeof p.title === 'string' && p.title) ? p.title : p.id }))
+		},
+	},
+
+	watch: {
+		/**
+		 * Give the working copy a `menu` array before the editor reads it, so
+		 * the tree edits one list in place. The working manifest is ours to
+		 * mutate by design, never the base; this used to happen inside the
+		 * `menu` computed, a side effect in a getter (nextcloud-vue#597).
+		 */
+		working: {
+			immediate: true,
+			handler() {
+				if (this.working && !Array.isArray(this.working.menu)) {
+					// eslint-disable-next-line vue/no-mutating-props
+					this.working.menu = []
+				}
+			},
 		},
 	},
 
