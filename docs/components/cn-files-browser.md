@@ -20,6 +20,23 @@ The Files app registers its actions and menu entries only on pages that ask for 
 
 On a page that did nothing of this, the row menu holds only **Show in Files**, which is the honest fallback.
 
+### Loading those scripts only where files are shown
+
+Those scripts (with the Viewer's) weigh megabytes and run for about a second; a page that shows files in one tab pays for them on every load. A host can load them on demand instead, over the Nextcloud event bus:
+
+- the browser emits `cn:files:surfaces-needed` (payload `{ source: 'cn-files-browser', actions }`, `actions` false for an OpenRegister `source` listing, whose files still open in the Viewer) when it mounts;
+- the host loads the scripts and then emits `cn:files:surfaces-loaded`; every mounted browser reads its row actions and its New menu again.
+
+```js
+import { emit, subscribe } from '@nextcloud/event-bus'
+
+subscribe('cn:files:surfaces-needed', () => {
+	loadFilesScripts().then(() => emit('cn:files:surfaces-loaded'))
+})
+```
+
+A host that loads the scripts with the page needs neither event.
+
 ## What is not borrowed
 
 The Files app's list itself (column filters, selection bar, inline rename) is a Vue app bound to the Files router and stores, and so is its details sidebar on Nextcloud 34. Neither can be mounted elsewhere. The actions that need them are left out by name (`ACTIONS_NEEDING_THE_FILES_PAGE`) and **Show in Files** opens the Files app on the file for the rest.
