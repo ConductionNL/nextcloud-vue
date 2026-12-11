@@ -878,6 +878,17 @@ function readFeatureState(appId) {
 	}
 }
 
+/**
+ * Whether a menu count's filter names the reader's team (`@myTeam`).
+ *
+ * @param {object} [filter] The count's filter.
+ * @return {boolean} True when the count waits for the team.
+ */
+function countsMyTeam(filter) {
+	return Boolean(filter) && typeof filter === 'object'
+		&& Object.values(filter).some((value) => value === MY_TEAM_TOKEN || (Array.isArray(value) && value.includes(MY_TEAM_TOKEN)))
+}
+
 export default {
 	name: 'CnAppRoot',
 
@@ -4768,11 +4779,15 @@ export default {
 				}
 				return out
 			}
-			for (const item of [...collect(this.manifest?.menu), ...this._savedViewMenuCountItems()]) {
-				if ((register === null || item.count.register === register) && (schema === null || item.count.schema === schema)) {
-					this._fetchMenuItemCount(item)
-				}
+			const items = [...collect(this.manifest?.menu), ...this._savedViewMenuCountItems()]
+				.filter((item) => (register === null || item.count.register === register) && (schema === null || item.count.schema === schema))
+			// A badge counting `@myTeam` waits for the team; the others wait with it, so
+			// they are asked in one task and share one counts batch instead of a GET each.
+			if (items.some((item) => countsMyTeam(item.count.filter))) {
+				loadMyTeam().catch(() => '').then(() => items.forEach((item) => this._fetchMenuItemCount(item)))
+				return
 			}
+			items.forEach((item) => this._fetchMenuItemCount(item))
 		},
 
 		/**
@@ -4832,7 +4847,7 @@ export default {
 				const raw = filter && typeof filter === 'object' ? filter : {}
 				// `@myTeam` counts as the list filters: once the team is read,
 				// every team the app answers, and without one no team at all.
-				if (Object.values(raw).some((value) => value === MY_TEAM_TOKEN || (Array.isArray(value) && value.includes(MY_TEAM_TOKEN)))) {
+				if (countsMyTeam(raw)) {
 					await loadMyTeam()
 				}
 				const resolved = dropOptionalUnresolved(resolveFilterTokens(raw, {}))
