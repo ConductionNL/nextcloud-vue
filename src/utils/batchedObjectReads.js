@@ -40,6 +40,7 @@
  */
 
 import { getCapabilities } from '@nextcloud/capabilities'
+import { isPublicTransport } from './cnTransport.js'
 import { buildHeaders, prefixUrl } from './headers.js'
 
 /**
@@ -104,6 +105,18 @@ const CARRIED_HEADERS = ['accept', 'content-type', 'requesttoken', 'x-requested-
  */
 export const REQUEST_READ_PARAMS = ['_translations', '_translationMeta', '_lang', 'language', '_purpose', '_validate', 'recurrenceOccurrences']
 
+/**
+ * Query parameters that keep a read out of the batch, sent at once as its own GET.
+ *
+ * OpenRegister answers a batch's reads one after another in one request.
+ * The facet read (`_facets`) costs a list most of its time, which is why the
+ * store sends it apart from the rows: batched, the rows would wait for it
+ * (pipelinq Tickets ~50 ms later), so it keeps its own request in parallel.
+ *
+ * @type {string[]}
+ */
+export const SOLO_PARAMS = ['_facets']
+
 let pending = null
 let served
 
@@ -139,6 +152,10 @@ export function carriedQueryOf(query) {
  * @return {boolean} True when the batch may be posted.
  */
 export function objectReadBatchServed() {
+	// A public host has no session or request token: its reads keep their own GET.
+	if (isPublicTransport()) {
+		return false
+	}
 	if (served !== undefined) {
 		return served
 	}
@@ -166,25 +183,48 @@ export function resetObjectReadBatch() {
 }
 
 /**
- * Whether every header of the request is one the batch request carries too.
+ * Whether every header of a read is one the batch request carries too: a
+ * {@link CARRIED_HEADERS} header, or one the batch request sends itself with
+ * the same value (the `Accept-Language` that {@link buildHeaders} and the
+ * app's axios defaults both set to the user's language). Any other header
+ * (an organisation or translation target, a bearer credential, a cache
+ * validator) can change the answer, so such a read goes out as its own GET.
  *
- * @param {object} headers The request's headers (AxiosHeaders or a plain object).
+ * @param {object|Headers} headers The request's headers (AxiosHeaders, fetch Headers or a plain object).
  * @return {boolean} True when dropping them does not change the read.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-the-stores-fetch-list-reads-share-the-batch-too
  */
 export function onlyCarriedHeaders(headers) {
 	if (!headers || typeof headers !== 'object') {
 		return true
 	}
-	const plain = typeof headers.toJSON === 'function' ? headers.toJSON() : headers
-	for (const [name, value] of Object.entries(plain)) {
+	let entries
+	if (typeof headers.toJSON === 'function') {
+		entries = Object.entries(headers.toJSON())
+	} else if (typeof Headers !== 'undefined' && headers instanceof Headers) {
+		entries = [...headers.entries()]
+	} else {
+		entries = Object.entries(headers)
+	}
+	let own = null
+	for (const [name, value] of entries) {
 		if (value === undefined || value === null || value === false) {
 			continue
 		}
 		const lower = name.toLowerCase()
-		if (!CARRIED_HEADERS.includes(lower)) {
+		if (CARRIED_HEADERS.includes(lower)) {
+			if (lower === 'accept' && !/json|\*\/\*/i.test(String(value))) {
+				return false
+			}
+			continue
+		}
+		if (lower === 'authorization') {
 			return false
 		}
-		if (lower === 'accept' && !/json|\*\/\*/i.test(String(value))) {
+		if (own === null) {
+			own = Object.fromEntries(Object.entries(buildHeaders()).map(([key, val]) => [key.toLowerCase(), String(val)]))
+		}
+		if (!Object.hasOwn(own, lower) || own[lower] !== String(value)) {
 			return false
 		}
 	}
@@ -235,6 +275,10 @@ export function listReadOf(config, getUri) {
 		return null
 	}
 	const query = queryAt === -1 ? '' : uri.slice(queryAt + 1).split('#')[0]
+	const keys = [...new URLSearchParams(query).keys()]
+	if (keys.some((key) => SOLO_PARAMS.some((name) => key === name || key.startsWith(name + '[')))) {
+		return null
+	}
 	return { register, schema, query }
 }
 
@@ -382,6 +426,70 @@ export function batchingAdapter(client) {
 		}
 		return response
 	}
+}
+
+/**
+ * The batch read of a `fetch(url, init)` call, or null when it is not a plain list GET.
+ *
+ * Only a GET whose `init` holds nothing but `method` and `headers` (no
+ * signal, body, cache or credentials mode of its own) is a batch read.
+ *
+ * @param {string} url The request URL.
+ * @param {object} [init] The fetch options.
+ * @return {{register: string, schema: string, query: string}|null} The read.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-the-stores-fetch-list-reads-share-the-batch-too
+ */
+export function fetchListReadOf(url, init) {
+	if (typeof url !== 'string') {
+		return null
+	}
+	if (init !== undefined && init !== null) {
+		if (typeof init !== 'object' || Object.keys(init).some((key) => key !== 'method' && key !== 'headers')) {
+			return null
+		}
+		if (String(init.method || 'GET').toUpperCase() !== 'GET' || !onlyCarriedHeaders(init.headers)) {
+			return null
+		}
+	}
+	return listReadOf({ url, method: 'get' }, (config) => config.url)
+}
+
+/**
+ * A batched read's answer as the `Response` its own GET would give.
+ *
+ * @param {{status: number, data: (object|Array|string|number|boolean|null), headers: object}} answer One read's batch answer.
+ * @return {Response} The response.
+ */
+export function responseOfAnswer(answer) {
+	const headers = {}
+	for (const [name, value] of Object.entries(lowerCaseHeaders(answer.headers))) {
+		headers[name] = Array.isArray(value) ? value.join(', ') : String(value)
+	}
+	const bodyless = [204, 205, 304].includes(answer.status)
+	return new Response(bodyless ? null : JSON.stringify(answer.data ?? null), { status: answer.status, headers })
+}
+
+/**
+ * `fetch`, except that a plain OpenRegister list GET asked in the same task
+ * as others shares their one `POST /api/objects/reads`.
+ *
+ * The store and `cnFetch` read with `fetch`, not the app's axios client, so
+ * {@link applyOpenRegisterReadBatching} never sees their reads. A read the
+ * batch does not answer (alone, refused back, no batch on the instance, a
+ * failed batch) is sent as its own GET, exactly as before.
+ *
+ * @param {string} url The request URL.
+ * @param {object} [init] The fetch options.
+ * @return {Promise<Response>} The response.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-the-stores-fetch-list-reads-share-the-batch-too
+ */
+export async function fetchOrBatch(url, init) {
+	const read = typeof Response === 'undefined' ? null : fetchListReadOf(url, init)
+	const answer = read === null ? undefined : await batchedObjectRead(read)
+	if (answer !== undefined) {
+		return responseOfAnswer(answer)
+	}
+	return fetch(url, init)
 }
 
 /**
