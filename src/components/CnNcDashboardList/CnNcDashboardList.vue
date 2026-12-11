@@ -550,6 +550,13 @@ export default {
 	color: var(--color-text-error, var(--color-error-text));
 }
 
+/* The meta line sits under the name, also where a narrow widget stacks the
+   table and each cell becomes a flex row. */
+.cn-nc-dashboard-list :deep(td.cn-table-col--title) {
+	flex-direction: column;
+	align-items: flex-start;
+}
+
 .cn-nc-dashboard-list__error {
 	margin: 0;
 	padding: 8px 0;
