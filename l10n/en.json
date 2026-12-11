@@ -3298,7 +3298,8 @@
     "Slug (kebab-case, at most 48 characters)": "Slug (kebab-case, at most 48 characters)",
     "Category (for example list, detail, dashboard)": "Category (for example list, detail, dashboard)",
     "The changes could not be saved.": "The changes could not be saved.",
-    "Drop files here, or use {label}": "Drop files here, or use {label}"
+    "Drop files here, or use {label}": "Drop files here, or use {label}",
+    "Response {id}": "Response {id}"
   },
   "plurals": {
     "{count} page found": [
