@@ -153,6 +153,29 @@ text on contains (`key[like]`). A path, a metadata key, a computed column and
 - **WHEN** the table renders
 - **THEN** each of those headers SHALL offer a filter, and filtering `name` on "acme" SHALL send `name[like]=acme`
 
+### Requirement: A column filter can ask for an empty value
+
+A column that sets `filterEmpty` to a label (for example "Unassigned" on an
+owner column) SHALL show a checkbox with that label in its header filter,
+when the filter is a text, list or reference filter. Checked, the filter SHALL
+send `{key}[isnull]=true` and clear the column's own term or values, and the
+term box or value checkboxes SHALL be disabled while it is checked. Unchecked
+or cleared, it SHALL send `{key}[isnull]` empty. A number, date, yes/no or
+related-row filter SHALL NOT show the choice. A column without `filterEmpty`
+SHALL behave as before.
+
+#### Scenario: Unassigned leads
+
+- **GIVEN** an Owner column `{ key: "assignee", filterEmpty: "Unassigned" }`
+- **WHEN** the person checks Unassigned in its header filter and applies
+- **THEN** the table SHALL emit `column-filter` with `{ "assignee[like]": [], "assignee[isnull]": ["true"] }`
+- **AND** the filter SHALL show as active, and reopening it SHALL show Unassigned checked
+
+#### Scenario: A range filter has no empty choice
+
+- **GIVEN** a number column with `filterEmpty`
+- **THEN** its header filter SHALL show only From and To
+
 ### Requirement: A text header filter matches on contains
 
 A text column's header filter SHALL send the trimmed term as
