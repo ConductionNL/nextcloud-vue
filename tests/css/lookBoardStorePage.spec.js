@@ -32,6 +32,6 @@ describe('look-board.css: store page', () => {
 
 	it('drops the header inset while the navigation is open, and keeps it while it is closed', () => {
 		expect(rulesFor('.cn-look-board .cn-store-page:not(.cn-look-nextcloud *) .cn-store-page__header')).toMatch(/padding-inline-start: 0/)
-		expect(rulesFor('.cn-look-board:has(.app-navigation--closed) .cn-store-page:not(.cn-look-nextcloud *) .cn-store-page__header')).toMatch(/padding-inline-start: 56px/)
+		expect(rulesFor('.cn-look-board .app-navigation--closed ~ .app-content .cn-store-page:not(.cn-look-nextcloud *) .cn-store-page__header')).toMatch(/padding-inline-start: 56px/)
 	})
 })

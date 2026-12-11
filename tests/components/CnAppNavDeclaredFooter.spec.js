@@ -25,6 +25,8 @@ const menu = [
 
 function mountNav(nav = {}) {
 	return mount(CnAppNav, {
+		// The Settings foldout builds its entries on first open; these tests read them as opened.
+		data: () => ({ settingsOpened: true }),
 		global: {
 			provide: { cnManifest: { version: '1.0.0', pages, menu, nav: { help: { label: 'Help', href: '#help' }, ...nav } }, cnTranslate: (k) => k },
 			mocks: { $route: { name: 'Cases', path: '/cases' }, $router: { resolve: () => ({ href: '#' }), push: jest.fn() } },
