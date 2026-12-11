@@ -22,6 +22,7 @@ import {
 	resetObjectReadBatch,
 } from '../../src/utils/batchedObjectReads.js'
 import { resetOpenRegisterVersionedPrefix } from '../../src/utils/openRegisterApiPath.js'
+import { buildHeaders } from '../../src/utils/headers.js'
 
 const LIST = '/index.php/apps/openregister/api/v1/objects/dossiq/case'
 
@@ -79,6 +80,25 @@ describe('batchedObjectReads', () => {
 		expect(b.status).toBe(200)
 		expect(b.headers['x-or-cache']).toBe('miss')
 		expect(own).toEqual([])
+	})
+
+	it('batches reads carrying the user-language Accept-Language default that registerTranslations sets on the client', async () => {
+		const { instance, own } = client()
+		const language = buildHeaders()['Accept-Language']
+		expect(language).toBeTruthy()
+		instance.defaults.headers.common['Accept-Language'] = language
+		answerWith((reads) => reads.map((read) => ({ status: 200, data: { results: [read.query] } })))
+
+		await Promise.all([
+			instance.get(LIST, { params: { _limit: 3 } }),
+			instance.get(LIST, { params: { _limit: 2 } }),
+			instance.get(LIST, { params: { _limit: 1 }, headers: { 'Accept-Language': 'xx' } }),
+		])
+
+		expect(global.fetch).toHaveBeenCalledTimes(1)
+		expect(JSON.parse(global.fetch.mock.calls[0][1].body).reads.map((read) => read.query)).toEqual(['_limit=3', '_limit=2'])
+		// Another language than the batch request's: its own GET.
+		expect(own).toEqual([LIST + '?_limit=1'])
 	})
 
 	it('groups reads by the parameters OpenRegister reads below the action, each group one POST carrying them', async () => {

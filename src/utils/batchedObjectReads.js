@@ -166,25 +166,48 @@ export function resetObjectReadBatch() {
 }
 
 /**
- * Whether every header of the request is one the batch request carries too.
+ * Whether every header of a read is one the batch request carries too: a
+ * {@link CARRIED_HEADERS} header, or one the batch request sends itself with
+ * the same value (the `Accept-Language` that {@link buildHeaders} and the
+ * app's axios defaults both set to the user's language). Any other header
+ * (an organisation or translation target, a bearer credential, a cache
+ * validator) can change the answer, so such a read goes out as its own GET.
  *
- * @param {object} headers The request's headers (AxiosHeaders or a plain object).
+ * @param {object|Headers} headers The request's headers (AxiosHeaders, fetch Headers or a plain object).
  * @return {boolean} True when dropping them does not change the read.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-the-stores-fetch-list-reads-share-the-batch-too
  */
 export function onlyCarriedHeaders(headers) {
 	if (!headers || typeof headers !== 'object') {
 		return true
 	}
-	const plain = typeof headers.toJSON === 'function' ? headers.toJSON() : headers
-	for (const [name, value] of Object.entries(plain)) {
+	let entries
+	if (typeof headers.toJSON === 'function') {
+		entries = Object.entries(headers.toJSON())
+	} else if (typeof Headers !== 'undefined' && headers instanceof Headers) {
+		entries = [...headers.entries()]
+	} else {
+		entries = Object.entries(headers)
+	}
+	let own = null
+	for (const [name, value] of entries) {
 		if (value === undefined || value === null || value === false) {
 			continue
 		}
 		const lower = name.toLowerCase()
-		if (!CARRIED_HEADERS.includes(lower)) {
+		if (CARRIED_HEADERS.includes(lower)) {
+			if (lower === 'accept' && !/json|\*\/\*/i.test(String(value))) {
+				return false
+			}
+			continue
+		}
+		if (lower === 'authorization') {
 			return false
 		}
-		if (lower === 'accept' && !/json|\*\/\*/i.test(String(value))) {
+		if (own === null) {
+			own = Object.fromEntries(Object.entries(buildHeaders()).map(([key, val]) => [key.toLowerCase(), String(val)]))
+		}
+		if (!Object.hasOwn(own, lower) || own[lower] !== String(value)) {
 			return false
 		}
 	}
@@ -385,43 +408,6 @@ export function batchingAdapter(client) {
 }
 
 /**
- * Whether a `fetch` read's headers are ones the batch request carries too:
- * a {@link CARRIED_HEADERS} header, or one the batch request sends with the
- * same value (`Accept-Language` from {@link buildHeaders}). Any other header
- * (an organisation or translation target, a bearer credential) can change the
- * answer, so such a read goes out as its own GET.
- *
- * @param {object|Headers} [headers] The read's `init.headers`.
- * @return {boolean} True when dropping them does not change the read.
- * @spec openspec/specs/object-list-reads/spec.md#requirement-the-stores-fetch-list-reads-share-the-batch-too
- */
-export function onlyBatchHeaders(headers) {
-	if (headers === undefined || headers === null) {
-		return true
-	}
-	if (typeof headers !== 'object') {
-		return false
-	}
-	const entries = typeof headers.entries === 'function' && typeof Headers !== 'undefined' && headers instanceof Headers
-		? [...headers.entries()]
-		: Object.entries(headers)
-	const own = Object.fromEntries(Object.entries(buildHeaders()).map(([name, value]) => [name.toLowerCase(), value]))
-	return entries.every(([name, value]) => {
-		if (value === undefined || value === null) {
-			return true
-		}
-		const lower = name.toLowerCase()
-		if (lower === 'authorization') {
-			return false
-		}
-		if (CARRIED_HEADERS.includes(lower)) {
-			return lower !== 'accept' || /json|\*\/\*/i.test(String(value))
-		}
-		return Object.hasOwn(own, lower) && String(own[lower]) === String(value)
-	})
-}
-
-/**
  * The batch read of a `fetch(url, init)` call, or null when it is not a plain list GET.
  *
  * Only a GET whose `init` holds nothing but `method` and `headers` (no
@@ -440,7 +426,7 @@ export function fetchListReadOf(url, init) {
 		if (typeof init !== 'object' || Object.keys(init).some((key) => key !== 'method' && key !== 'headers')) {
 			return null
 		}
-		if (String(init.method || 'GET').toUpperCase() !== 'GET' || !onlyBatchHeaders(init.headers)) {
+		if (String(init.method || 'GET').toUpperCase() !== 'GET' || !onlyCarriedHeaders(init.headers)) {
 			return null
 		}
 	}

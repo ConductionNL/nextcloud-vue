@@ -61,7 +61,16 @@ another goes out in the one `POST /api/objects/reads`, and its caller SHALL
 receive a `Response` with the read's status, headers and body. A read whose
 `init` carries anything but `method` and `headers`, or a header the batch
 request does not send with the same value (an organisation, a translation
-target, a bearer credential), SHALL go out as its own GET, unchanged.
+target, a bearer credential), SHALL go out as its own GET, unchanged. A
+header the batch request sends itself with the same value (the user-language
+`Accept-Language` that `registerTranslations()` also sets on the app's axios
+client) SHALL NOT keep a read, axios or fetch, out of the batch.
+
+#### Scenario: the client's user-language header
+- **GIVEN** the app's axios client carries the user's `Accept-Language` by default
+- **WHEN** two widgets ask list reads through it in the same task
+- **THEN** one `POST /api/objects/reads` SHALL carry both reads
+- @e2e exclude {request shape; covered by tests/utils/batchedObjectReads.spec.js}
 
 #### Scenario: a dashboard's store-read widgets read their lists together
 - **GIVEN** an OpenRegister that advertises `objectReadBatch`

@@ -14,7 +14,7 @@ import { getCapabilities } from '@nextcloud/capabilities'
 import {
 	fetchListReadOf,
 	fetchOrBatch,
-	onlyBatchHeaders,
+	onlyCarriedHeaders,
 	resetObjectReadBatch,
 	responseOfAnswer,
 } from '../../src/utils/batchedObjectReads.js'
@@ -154,18 +154,18 @@ describe('fetchListReadOf', () => {
 	})
 })
 
-describe('onlyBatchHeaders', () => {
+describe('onlyCarriedHeaders', () => {
 	it('takes the headers the batch request sends itself', () => {
-		expect(onlyBatchHeaders(buildHeaders())).toBe(true)
-		expect(onlyBatchHeaders({ Accept: 'application/json', requesttoken: 'x' })).toBe(true)
-		expect(onlyBatchHeaders(undefined)).toBe(true)
+		expect(onlyCarriedHeaders(buildHeaders())).toBe(true)
+		expect(onlyCarriedHeaders({ Accept: 'application/json', requesttoken: 'x' })).toBe(true)
+		expect(onlyCarriedHeaders(undefined)).toBe(true)
 	})
 
 	it('refuses a header that can change the answer', () => {
-		expect(onlyBatchHeaders({ 'X-OpenRegister-Organisation': 'org-1' })).toBe(false)
-		expect(onlyBatchHeaders({ Authorization: 'Bearer x' })).toBe(false)
-		expect(onlyBatchHeaders({ Accept: 'text/csv' })).toBe(false)
-		expect(onlyBatchHeaders({ 'Accept-Language': 'xx-not-the-users' })).toBe(false)
+		expect(onlyCarriedHeaders({ 'X-OpenRegister-Organisation': 'org-1' })).toBe(false)
+		expect(onlyCarriedHeaders({ Authorization: 'Bearer x' })).toBe(false)
+		expect(onlyCarriedHeaders({ Accept: 'text/csv' })).toBe(false)
+		expect(onlyCarriedHeaders({ 'Accept-Language': 'xx-not-the-users' })).toBe(false)
 	})
 })
 
