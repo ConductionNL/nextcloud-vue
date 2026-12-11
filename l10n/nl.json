@@ -1873,6 +1873,8 @@
     "Running": "Bezig",
     "Waiting": "Wacht",
     "Awaiting consent": "Wacht op toestemming",
+    "Cannot run": "Kan niet starten",
+    "Cannot run: {reason}": "Kan niet starten: {reason}",
     "Not run yet": "Nog niet uitgevoerd",
     "On a schedule": "Volgens schema",
     "Run by hand": "Handmatig uitvoeren",

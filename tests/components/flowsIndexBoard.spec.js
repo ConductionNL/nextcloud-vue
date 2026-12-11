@@ -147,6 +147,22 @@ describe('the flows source reads its run figures from the summary', () => {
 		expect(rows[1].triggerDetail).toBe('0 7 * * *')
 	})
 
+	it('a flow refused to run reads Cannot run with the reason, and counts as an error (REQ-FS-011)', async () => {
+		const source = indexSources.flows()
+		await source.load({ app: 'pipelinq' })
+		await flushPromises()
+		source.store.flows = [{ ...FLOWS[2], enabled: true, status: 'error', statusMessage: 'Step review does not continue anywhere.' }]
+		source.store.runSummary = {}
+
+		const row = source.rows()[0]
+		expect(row).toMatchObject({ lastRunLabel: 'Cannot run', lastRunAt: 'Step review does not continue anywhere.', lastRunFailed: true })
+		const lastRun = source.columns.find((column) => column.key === 'lastRunLabel')
+		expect(lastRun.widgetProps.colorMap['Cannot run']).toBe('error')
+		await source.load({ app: 'pipelinq', state: 'errors' })
+		source.store.flows = [{ ...FLOWS[2], enabled: true, status: 'error', statusMessage: 'x' }]
+		expect(source.rows().map((r) => r.id)).toEqual(['f3'])
+	})
+
 	it('narrows to the active tab and counts every tab from the loaded list', async () => {
 		const source = indexSources.flows()
 		await source.load({ app: 'pipelinq', state: 'errors' })

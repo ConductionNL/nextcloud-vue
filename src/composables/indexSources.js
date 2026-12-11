@@ -139,17 +139,23 @@ function flowsSource(config = {}) {
 		const lastOutcome = flowRunOutcome(lastRun)
 		const lastStatus = lastRun ? statuses[lastOutcome] : null
 		const trigger = flowTriggerCell(flow, store.eventCatalog)
+		// A flow refused to run (a dead end, REQ-FS-011) has no runs; it must not read as healthy.
+		const refused = flow.status === 'error'
 		return {
 			...flow,
 			triggerLabel: trigger.label,
 			triggerDetail: trigger.detail,
 			triggerIcon: trigger.icon,
 			lastRunStatus: lastOutcome,
-			lastRunLabel: lastRun
-				? ((lastStatus && lastStatus.label) || lastOutcome)
-				: t('nextcloud-vue', 'Not run yet'),
-			lastRunAt: lastRun ? formatRelativeDate(lastRun.created, { withTime: true }) : '',
-			lastRunFailed: FLOW_RUN_ERROR_STATUSES.includes(lastOutcome),
+			lastRunLabel: refused
+				? t('nextcloud-vue', 'Cannot run')
+				: (lastRun
+					? ((lastStatus && lastStatus.label) || lastOutcome)
+					: t('nextcloud-vue', 'Not run yet')),
+			lastRunAt: refused
+				? String(flow.statusMessage || '')
+				: (lastRun ? formatRelativeDate(lastRun.created, { withTime: true }) : ''),
+			lastRunFailed: refused || FLOW_RUN_ERROR_STATUSES.includes(lastOutcome),
 			runsThisWeek: Number(summary.runsSince) || 0,
 			// The switch reads `enabled`; the label is what a screen reader and
 			// an export see. A flow with no owner is enabled but cannot start,
@@ -164,6 +170,7 @@ function flowsSource(config = {}) {
 	Object.values(statuses).forEach((entry) => {
 		lastRunColors[entry.label] = entry.variant
 	})
+	lastRunColors[t('nextcloud-vue', 'Cannot run')] = 'error'
 
 	const filters = {
 		all: () => true,

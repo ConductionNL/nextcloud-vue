@@ -1677,6 +1677,8 @@
     "Running": "Running",
     "Waiting": "Waiting",
     "Awaiting consent": "Awaiting consent",
+    "Cannot run": "Cannot run",
+    "Cannot run: {reason}": "Cannot run: {reason}",
     "Not run yet": "Not run yet",
     "On a schedule": "On a schedule",
     "Run by hand": "Run by hand",
