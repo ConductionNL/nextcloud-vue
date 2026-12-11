@@ -87,8 +87,12 @@ describe('CnAppNav: a group in the Settings foldout keeps its children', () => {
 		document.body.innerHTML = ''
 	})
 
-	it('renders the group and its visible children, ordered, in the foldout', async () => {
+	it('renders the group and, once opened, its visible children, ordered, in the foldout', async () => {
 		const { wrapper } = await mountOn({ name: 'Workspace', path: '/', query: {} })
+		// Closed, the group builds no entries (app-nav: a closed menu group builds its entries when it opens).
+		expect(foldoutEntries(wrapper)).toEqual(['ConfiguratieGroup'])
+		wrapper.vm.setItemOpen(MANIFEST.menu[1], true)
+		await nextTick()
 		expect(foldoutEntries(wrapper)).toEqual(['ConfiguratieGroup', 'AdministrationsMenu', 'AccessGrantsMenu'])
 	})
 

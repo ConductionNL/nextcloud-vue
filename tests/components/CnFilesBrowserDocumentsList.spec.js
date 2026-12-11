@@ -209,6 +209,24 @@ describe('CnFilesBrowser as a documents list', () => {
 		wrapper.unmount()
 	})
 
+	it('draws a facet as a filter menu in its column head with facetPresentation header (#2191)', async () => {
+		const wrapper = mountBrowser({ columns: COLUMNS, rowData: ROW_DATA, facets: ['type'], facetPresentation: 'header' })
+		await flushPromises()
+		expect(wrapper.find('[data-testid="cn-files-browser-facets"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-files-browser-facet-menu-type"]').exists()).toBe(false)
+		const head = wrapper.find('[data-testid="cn-files-browser-header-type"]')
+		expect(head.find('[data-testid="cn-files-browser-head-filter-type"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="cn-files-browser-header-keywords"] [data-testid^="cn-files-browser-head-filter"]').exists()).toBe(false)
+		wrapper.vm.chooseFacet('type', 'Brief')
+		await flushPromises()
+		expect(rowNames(wrapper)).toEqual(['Scans', 'b.pdf'])
+		expect(wrapper.vm.facetByKey.type.values.find((option) => option.value === 'Brief').active).toBe(true)
+		wrapper.vm.chooseFacet('type', null)
+		await flushPromises()
+		expect(rowNames(wrapper)).toEqual(['Scans', 'a.pdf', 'b.pdf', 'c.pdf'])
+		wrapper.unmount()
+	})
+
 	/**
 	 * @spec openspec/specs/files-browser-facet-menu/spec.md#requirement-a-files-facet-can-be-a-toolbar-menu
 	 */

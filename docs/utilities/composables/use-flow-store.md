@@ -50,6 +50,7 @@ await store.run({ uuid, register, schema })  // queue a run against a subject
 - `loadRunObjects(runUuid)` — `GET /api/flow-runs/{uuid}/objects`: the objects a run touched, grouped by the node that touched them. Called automatically by `inspectRun()`, so the steps and what they changed arrive together rather than behind a second click. A failure empties the list rather than leaving the previous run's objects on screen — stale rows here read as *this* run having touched them.
 - `setNodeName(id, name)` / `setNodeConfigById(id, config)` — the edit dialog's commit path: it edits a draft and writes it back for whichever node it was opened on, which is not necessarily the selected one.
 - `setNodeJoin(id, join)` — make a step wait for all its incoming paths (`join: true`) or go on with the first one again (the key is removed). The edit dialog offers it only on a step two or more connections lead into; the canvas marks a joined step with "Waits for all paths".
+- `portsOfNode(node)`: the out-ports `CnFlowDetail` draws for a step. A step with `onError: "branch"` gets a second port, "On error" (`FLOW_ERROR_EXIT`, `'error'`). `connect({ source, target, sourceHandle })` stores a line from that port with `fromExit: "error"`, the exit OpenRegister's engine sends failed items down. `canvasEdges` draws it from the error handle, dashed in the error colour. A branching step without such a line is refused by `check()`, since the engine refuses it too.
 
 ## The catalogue is authoritative
 

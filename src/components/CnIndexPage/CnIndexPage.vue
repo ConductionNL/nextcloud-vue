@@ -2207,6 +2207,17 @@ function withFilterQuery(endpoint, filter) {
 	return endpoint + (endpoint.includes('?') ? '&' : '?') + parts.join('&')
 }
 
+/**
+ * A quick filter's identity for its `visibleWhen` verdict: its label and
+ * condition, so a saved view that swaps the strip does not inherit a verdict.
+ *
+ * @param {object} tab The quick filter.
+ * @return {string} The signature.
+ */
+function quickFilterSignature(tab) {
+	return JSON.stringify([tab.label || '', tab.activeLabel || '', tab.visibleWhen || null])
+}
+
 export default {
 	name: 'CnIndexPage',
 
@@ -3015,7 +3026,9 @@ export default {
 		 * unchanged. Under the board look a tab with `activeLabel` ("Pipeline:
 		 * Sales") adds a removable chip with that text to the Active line and
 		 * counts on the Filter badge while it is selected; removing the chip
-		 * goes back to the default tab. A tab can say `empty: "field"` (or a
+		 * goes back to the default tab. A tab with `visibleWhen` (the header
+		 * actions' condition shape) shows that chip only once it holds for the
+		 * reader. A tab can say `empty: "field"` (or a
 		 * list of fields) for the rows where the field has no value, and
 		 * `notEmpty` for the rows where it has one: it reads as the filter
 		 * `{ field: { isnull: true } }`. A tab can set its own order with
@@ -5623,6 +5636,8 @@ export default {
 			headerActionVisibility: {},
 			/** Whether each header action's `disabledWhen` holds, by id. */
 			headerActionDisabled: {},
+			/** The verdict of each quick filter's `visibleWhen`, by its signature; its Active chip waits hidden until it is in. */
+			quickFilterVisibility: {},
 			/** The code in the scan field, the code waiting to open its record, and whether the last scan found nothing. */
 			scanCode: null,
 			pendingScanOpen: null,
@@ -7108,7 +7123,7 @@ export default {
 					states: declared.map((state) => ({ ...state, label: this.cnTranslate(state.label) })),
 				}
 			}
-			return property
+			return this.translatedStatusProperty(property)
 		},
 
 		/**
@@ -10343,6 +10358,8 @@ export default {
 				: [this.activeQuickFilterIndex]
 			return indices
 				.filter((index) => typeof index === 'number' && tabs[index] && typeof tabs[index].activeLabel === 'string' && tabs[index].activeLabel !== '')
+				// A tab with `visibleWhen` shows its chip only for a reader it holds for (dossiq#5306).
+				.filter((index) => !tabs[index].visibleWhen || this.quickFilterVisibility[quickFilterSignature(tabs[index])] === true)
 				.map((index) => ({ key: `quick-filter:${index}`, label: this.cnTranslate(tabs[index].activeLabel), quickFilterIndex: index }))
 		},
 
@@ -11271,6 +11288,13 @@ export default {
 			},
 		},
 
+		tabStripEntries: {
+			immediate: true,
+			handler() {
+				this.evaluateQuickFilterVisibility()
+			},
+		},
+
 		/**
 		 * A scan waiting to open its record: once the list has loaded, one
 		 * match opens it and none says so.
@@ -11855,6 +11879,33 @@ export default {
 
 	methods: {
 		/**
+		 * The status property with its column names in the reader's language:
+		 * `enumLabels` / `x-enum-labels` and lifecycle `states` labels come
+		 * from the schema in English, as the cells' labels do.
+		 *
+		 * @param {object|null} property The schema property.
+		 * @return {object|null} A translated copy, or the input when it has nothing to translate.
+		 */
+		translatedStatusProperty(property) {
+			if (!property || typeof property !== 'object') {
+				return property
+			}
+			const translateMap = (map) => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, typeof v === 'string' ? this.cnTranslate(v) : v]))
+			const out = { ...property }
+			for (const key of ['enumLabels', 'x-enum-labels']) {
+				if (property[key] && typeof property[key] === 'object' && !Array.isArray(property[key])) {
+					out[key] = translateMap(property[key])
+				}
+			}
+			if (Array.isArray(property.states)) {
+				out.states = property.states.map((state) => (state && typeof state === 'object' && typeof state.label === 'string' && state.label !== ''
+					? { ...state, label: this.cnTranslate(state.label) }
+					: state))
+			}
+			return out
+		},
+
+		/**
 		 * A sidebar search field with its title and choice labels in the reader's language, as the sidebar shows them.
 		 *
 		 * @param {object} field The field as the manifest declares it.
@@ -11996,6 +12047,31 @@ export default {
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/index-header-action-visible-when/spec.md#requirement-an-index-header-action-can-show-only-for-some-readers
 		 */
+		/**
+		 * Ask each quick filter's `visibleWhen` (the same conditions a header
+		 * action takes: reader groups, an endpoint, an installed app). Its
+		 * Active-line chip stays hidden until the answer holds; a failed
+		 * request hides it. The filter itself still applies, so a lens that
+		 * adds nothing for this reader (dossiq's "Including work you cover"
+		 * for a reader who covers nobody) costs nothing and shows nothing.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
+		 */
+		async evaluateQuickFilterVisibility() {
+			const tabs = (this.tabStripEntries || []).filter((tab) => tab && tab.visibleWhen)
+			if (tabs.length === 0) {
+				return
+			}
+			const ctx = { config: this.effectiveAppConfig }
+			const verdicts = await Promise.all(tabs.map((tab) => evaluateVisibleWhen(tab.visibleWhen, ctx).catch(() => false)))
+			const next = { ...this.quickFilterVisibility }
+			tabs.forEach((tab, index) => {
+				next[quickFilterSignature(tab)] = verdicts[index] === true
+			})
+			this.quickFilterVisibility = next
+		},
+
 		async evaluateHeaderActionVisibility() {
 			const ctx = { config: this.effectiveAppConfig }
 			const ask = (cond) => evaluateVisibleWhen(cond, ctx).catch(() => false)

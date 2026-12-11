@@ -698,7 +698,7 @@
 					:aria-label="headerTabs.ariaLabel || null"
 					@keydown="onHeaderTabsKeydown">
 					<button
-						v-for="(tab, index) in headerTabs.tabs"
+						v-for="{ tab, index } in headerStripTabs"
 						:key="tab.key"
 						type="button"
 						role="tab"
@@ -718,6 +718,27 @@
 								class="hidden-visually">{{ tab.countLabel }}</span>
 					</button>
 				</div>
+				<!-- The tabs marked `overflow` (other than the open one) stay
+				     under More at the strip's end, as in the widget's own strip. -->
+				<NcActions
+					v-if="headerMoreTabs.length"
+					:forceMenu="true"
+					:forceName="true"
+					:menuName="headerMoreLabel"
+					:aria-label="headerMoreLabel"
+					variant="tertiary"
+					class="cn-detail-page__header-tabs-more"
+					data-testid="cn-detail-page-header-tabs-more">
+					<NcActionButton
+						v-for="{ tab, index } in headerMoreTabs"
+						:key="tab.key"
+						:disabled="tab.disabled || null"
+						:closeAfterClick="true"
+						:data-testid="`cn-detail-page-header-more-tab-${tab.key}`"
+						@click="chooseHeaderTab(index)">
+						{{ headerMoreTabLabel(tab) }}
+					</NcActionButton>
+				</NcActions>
 			</div>
 		</div>
 
@@ -1537,7 +1558,7 @@
 import { getCurrentUser } from '@nextcloud/auth'
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { getLanguage, translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionCaption, NcActionLink, NcActionSeparator, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { NcActionButton, NcActionCaption, NcActionLink, NcActions, NcActionSeparator, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import { computed, markRaw, provide, ref, watch } from 'vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
@@ -1916,6 +1937,7 @@ export default {
 		NcActionButton,
 		NcActionCaption,
 		NcActionLink,
+		NcActions,
 		NcActionSeparator,
 		NcButton,
 		NcEmptyContent,
@@ -3682,13 +3704,15 @@ export default {
 		 * header card (manifest `config.tabsInHeader`), across the card's full
 		 * width above the body and the side column, as kvk/DqCompany draws it.
 		 * The widget keeps its panels and its open tab; only its strip moves.
-		 * Every tab is drawn in that strip, including ones marked `overflow`,
-		 * and the widget's Actions menu beside the strip is not drawn. Off (the
+		 * Tabs marked `overflow` (other than the open one) go under a More
+		 * menu at the strip's end, named by the widget's `moreLabel`; the
+		 * widget's Actions menu beside the strip is not drawn. Off (the
 		 * default), or with no `tabs` widget on the page, the strip stays in the
 		 * widget.
 		 *
 		 * @type {boolean}
 		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more
 		 */
 		tabsInHeader: {
 			type: Boolean,
@@ -4466,6 +4490,42 @@ export default {
 				&& this.headerTabs !== null
 				&& Array.isArray(this.headerTabs.tabs)
 				&& this.headerTabs.tabs.length > 0
+		},
+
+		/**
+		 * The header strip's tabs drawn as tabs: all but the ones marked
+		 * `overflow`, which stay under More unless open.
+		 *
+		 * @return {Array<{tab: object, index: number}>} Tab and its index in the widget.
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more
+		 */
+		headerStripTabs() {
+			const strip = this.headerTabs
+			return (strip?.tabs || [])
+				.map((tab, index) => ({ tab, index }))
+				.filter(({ tab, index }) => tab.overflow !== true || index === strip.activeIndex)
+		},
+
+		/**
+		 * The header strip's tabs under More: marked `overflow` and not open.
+		 *
+		 * @return {Array<{tab: object, index: number}>} Tab and its index in the widget.
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more
+		 */
+		headerMoreTabs() {
+			const strip = this.headerTabs
+			return (strip?.tabs || [])
+				.map((tab, index) => ({ tab, index }))
+				.filter(({ tab, index }) => tab.overflow === true && index !== strip.activeIndex)
+		},
+
+		/**
+		 * The header More menu's name: the widget's `moreLabel`, else "More".
+		 *
+		 * @return {string} The label.
+		 */
+		headerMoreLabel() {
+			return this.headerTabs?.moreLabel || t('nextcloud-vue', 'More')
 		},
 
 		/**
@@ -7715,6 +7775,17 @@ export default {
 		},
 
 		/**
+		 * A More entry's text: the tab's name, its count in brackets.
+		 *
+		 * @param {object} tab The header strip's tab.
+		 * @return {string} The text.
+		 */
+		headerMoreTabLabel(tab) {
+			const hasCount = tab.count !== null && tab.count !== undefined && tab.count !== ''
+			return hasCount ? `${tab.label} (${tab.count})` : tab.label
+		},
+
+		/**
 		 * Open the header strip's tab in its `tabs` widget.
 		 *
 		 * @param {number} index The tab's index.
@@ -7734,8 +7805,7 @@ export default {
 		 * @return {void}
 		 */
 		onHeaderTabsKeydown(event) {
-			const tabs = this.headerTabs?.tabs || []
-			const enabled = tabs.map((tab, index) => (tab.disabled ? -1 : index)).filter((index) => index >= 0)
+			const enabled = this.headerStripTabs.filter(({ tab }) => !tab.disabled).map(({ index }) => index)
 			if (enabled.length === 0) {
 				return
 			}
@@ -7753,8 +7823,9 @@ export default {
 			const next = moves[event.key]()
 			this.chooseHeaderTab(next)
 			this.$nextTick(() => {
+				const position = this.headerStripTabs.findIndex(({ index }) => index === next)
 				const buttons = this.$el?.querySelectorAll?.('.cn-detail-page__header-tabs [role="tab"]') || []
-				buttons[next]?.focus?.()
+				buttons[position]?.focus?.()
 			})
 		},
 
