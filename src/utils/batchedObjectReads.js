@@ -385,6 +385,107 @@ export function batchingAdapter(client) {
 }
 
 /**
+ * Whether a `fetch` read's headers are ones the batch request carries too:
+ * a {@link CARRIED_HEADERS} header, or one the batch request sends with the
+ * same value (`Accept-Language` from {@link buildHeaders}). Any other header
+ * (an organisation or translation target, a bearer credential) can change the
+ * answer, so such a read goes out as its own GET.
+ *
+ * @param {object|Headers} [headers] The read's `init.headers`.
+ * @return {boolean} True when dropping them does not change the read.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-the-stores-fetch-list-reads-share-the-batch-too
+ */
+export function onlyBatchHeaders(headers) {
+	if (headers === undefined || headers === null) {
+		return true
+	}
+	if (typeof headers !== 'object') {
+		return false
+	}
+	const entries = typeof headers.entries === 'function' && typeof Headers !== 'undefined' && headers instanceof Headers
+		? [...headers.entries()]
+		: Object.entries(headers)
+	const own = Object.fromEntries(Object.entries(buildHeaders()).map(([name, value]) => [name.toLowerCase(), value]))
+	return entries.every(([name, value]) => {
+		if (value === undefined || value === null) {
+			return true
+		}
+		const lower = name.toLowerCase()
+		if (lower === 'authorization') {
+			return false
+		}
+		if (CARRIED_HEADERS.includes(lower)) {
+			return lower !== 'accept' || /json|\*\/\*/i.test(String(value))
+		}
+		return Object.hasOwn(own, lower) && String(own[lower]) === String(value)
+	})
+}
+
+/**
+ * The batch read of a `fetch(url, init)` call, or null when it is not a plain list GET.
+ *
+ * Only a GET whose `init` holds nothing but `method` and `headers` (no
+ * signal, body, cache or credentials mode of its own) is a batch read.
+ *
+ * @param {string} url The request URL.
+ * @param {object} [init] The fetch options.
+ * @return {{register: string, schema: string, query: string}|null} The read.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-the-stores-fetch-list-reads-share-the-batch-too
+ */
+export function fetchListReadOf(url, init) {
+	if (typeof url !== 'string') {
+		return null
+	}
+	if (init !== undefined && init !== null) {
+		if (typeof init !== 'object' || Object.keys(init).some((key) => key !== 'method' && key !== 'headers')) {
+			return null
+		}
+		if (String(init.method || 'GET').toUpperCase() !== 'GET' || !onlyBatchHeaders(init.headers)) {
+			return null
+		}
+	}
+	return listReadOf({ url, method: 'get' }, (config) => config.url)
+}
+
+/**
+ * A batched read's answer as the `Response` its own GET would give.
+ *
+ * @param {{status: number, data: *, headers: object}} answer One read's batch answer.
+ * @return {Response} The response.
+ */
+export function responseOfAnswer(answer) {
+	const headers = {}
+	for (const [name, value] of Object.entries(lowerCaseHeaders(answer.headers))) {
+		headers[name] = Array.isArray(value) ? value.join(', ') : String(value)
+	}
+	const bodyless = [204, 205, 304].includes(answer.status)
+	return new Response(bodyless ? null : JSON.stringify(answer.data ?? null), { status: answer.status, headers })
+}
+
+/**
+ * `fetch`, except that a plain OpenRegister list GET asked in the same task
+ * as others shares their one `POST /api/objects/reads`.
+ *
+ * The store and `cnFetch` read with `fetch`, not the app's axios client, so
+ * {@link applyOpenRegisterReadBatching} never sees their reads. A read the
+ * batch does not answer (alone, refused back, no batch on the instance, a
+ * failed batch) is sent as its own GET, exactly as before.
+ *
+ * @param {string} url The request URL.
+ * @param {object} [init] The fetch options.
+ * @return {Promise<Response>} The response.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-the-stores-fetch-list-reads-share-the-batch-too
+ */
+export async function fetchOrBatch(url, init) {
+	const read = typeof Response === 'undefined' ? null : fetchListReadOf(url, init)
+	const answer = read === null ? undefined : await batchedObjectRead(read)
+	if (answer !== undefined) {
+		return responseOfAnswer(answer)
+	}
+	return fetch(url, init)
+}
+
+/**
  * The error axios rejects a GET's refusal with (its `settle`), built for a
  * refusal the batch answered: same message, code and `response`, and
  * `isAxiosError`, so the caller's error handling sees the GET's error.

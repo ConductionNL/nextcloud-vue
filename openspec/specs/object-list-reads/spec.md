@@ -51,3 +51,25 @@ the batch SHALL go out as its own GET, unchanged.
 #### Scenario: a refused read
 - **WHEN** the batch answers a read with 422 `batchable: false`
 - **THEN** that read SHALL be sent as its own GET and its widget SHALL receive the GET's answer
+
+### Requirement: The store's fetch list reads share the batch too
+
+The library SHALL send the OpenRegister object list GETs it reads with
+`fetch` (`useObjectStore`, `cnFetch`, through `trackedFetch`) by the same
+rules as the axios client's: a plain list GET asked in the same task as
+another goes out in the one `POST /api/objects/reads`, and its caller SHALL
+receive a `Response` with the read's status, headers and body. A read whose
+`init` carries anything but `method` and `headers`, or a header the batch
+request does not send with the same value (an organisation, a translation
+target, a bearer credential), SHALL go out as its own GET, unchanged.
+
+#### Scenario: a dashboard's store-read widgets read their lists together
+- **GIVEN** an OpenRegister that advertises `objectReadBatch`
+- **WHEN** three object-table widgets read `GET objects/dossiq/case?_limit=3&_watching=true`, `...&_recent=true` and a filtered list through `useObjectStore` in the same task
+- **THEN** one `POST /api/objects/reads` SHALL carry the three reads and each widget SHALL receive its rows
+- @e2e exclude {request shape; covered by tests/utils/batchedObjectReads.spec.js}
+
+#### Scenario: a read in an organisation
+- **WHEN** a store read carries `X-OpenRegister-Organisation`
+- **THEN** it SHALL go out as its own GET
+- @e2e exclude {request shape; covered by tests/utils/batchedObjectReads.spec.js}
