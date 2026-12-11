@@ -213,11 +213,16 @@
 							class="cn-files-widget__row-thumb"
 							loading="lazy"
 							@error="onThumbError(item)">
-						<template v-else>{{ item.isFolder ? '📁' : '📄' }}</template>
+						<template v-else>
+							<FolderOutline v-if="item.isFolder" :size="20" />
+							<FileDocumentOutline v-else :size="20" />
+						</template>
 					</span>
 					<span class="cn-files-widget__row-label">{{ item.name }}</span>
 				</component>
-				<span class="cn-files-widget__row-modified">{{ compact ? whenText(item.modifiedAt) : item.modifiedAt }}</span>
+				<span class="cn-files-widget__row-modified">
+					<time v-if="item.modifiedAt" :datetime="item.modifiedAt">{{ whenText(item.modifiedAt) }}</time>
+				</span>
 				<span v-if="!compact" class="cn-files-widget__row-size">{{ formatSize(item.size, item.isFolder) }}</span>
 				<button
 					v-if="canDeleteItem(item)"

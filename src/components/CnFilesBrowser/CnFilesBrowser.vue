@@ -256,7 +256,7 @@
 
 		<!-- The host's filter: per declared column, a chip per value in use
 		     with how many files carry it. Chips narrow the list. -->
-		<div v-if="facetPresentation !== 'menu' && facetGroups.length > 0 && !loading && error === ''"
+		<div v-if="facetPresentation === 'chips' && facetGroups.length > 0 && !loading && error === ''"
 			class="cn-files-browser__facets"
 			data-testid="cn-files-browser-facets">
 			<div v-for="facet in facetGroups"
@@ -338,13 +338,13 @@
 			@click="pickFiles">
 			<Upload :size="28" class="cn-files-browser__dropzone-icon" />
 			<span class="cn-files-browser__dropzone-line">{{ emptyLabel }}</span>
-			<span class="cn-files-browser__dropzone-hint">{{ emptyHint }}</span>
+			<span class="cn-files-browser__dropzone-hint">{{ emptyHintText }}</span>
 		</button>
 
 		<CnEmptyContent
 			v-else-if="sorted.length === 0 && linkedItems.length === 0"
 			:name="emptyLabel"
-			:description="canChange ? emptyHint : ''"
+			:description="canChange ? emptyHintText : ''"
 			class="cn-files-browser__state">
 			<template #icon>
 				<FolderOutline :size="44" />
@@ -391,6 +391,35 @@
 							<template v-else>
 								{{ columnLabel(column) }}
 							</template>
+							<!-- `facetPresentation: "header"`: the column's facet as a
+							     filter menu in its own head (#2191), one value at a time. -->
+							<NcActions v-if="facetPresentation === 'header' && facetByKey[column.key]"
+								class="cn-files-browser__head-filter"
+								:class="{ 'cn-files-browser__head-filter--active': facetByKey[column.key].values.some((option) => option.active) }"
+								:forceMenu="true"
+								variant="tertiary"
+								:ariaLabel="t('nextcloud-vue', 'Filter by {column}', { column: facetByKey[column.key].label })"
+								:data-testid="`cn-files-browser-head-filter-${column.key}`">
+								<template #icon>
+									<FilterVariant :size="16" />
+								</template>
+								<NcActionButton
+									:closeAfterClick="true"
+									:modelValue="!facetByKey[column.key].values.some((option) => option.active)"
+									type="radio"
+									@click="chooseFacet(column.key, null)">
+									{{ facetAllLabel }}
+								</NcActionButton>
+								<NcActionButton v-for="option in facetByKey[column.key].values"
+									:key="option.value"
+									:closeAfterClick="true"
+									:modelValue="option.active"
+									type="radio"
+									data-testid="cn-files-browser-head-filter-option"
+									@click="chooseFacet(column.key, option.value)">
+									{{ option.value }} ({{ option.count }})
+								</NcActionButton>
+							</NcActions>
 						</th>
 						<th class="cn-files-browser__col-actions" scope="col" :style="actionsColumnStyle">
 							<span class="hidden-visually">{{ t('nextcloud-vue', 'Actions') }}</span>
@@ -451,7 +480,13 @@
 								:key="column.key"
 								:class="`cn-files-browser__col-${column.key}`"
 								:data-testid="`cn-files-browser-cell-${column.key}`">
-								<span v-if="column.key === 'name'" class="cn-files-browser__name">{{ node.basename }}</span>
+								<!-- A button, so the row opens from the keyboard too (#2190). -->
+								<button v-if="column.key === 'name'"
+									type="button"
+									class="cn-files-browser__name cn-files-browser__name-button"
+									@click.stop="onRowClick(node, $event)">
+									{{ node.basename }}
+								</button>
 								<span v-if="column.key === 'name' && commentsOnRow(node) && commentCountOf(node) > 0"
 									class="cn-files-browser__comments-count"
 									data-testid="cn-files-browser-comments-count"
@@ -614,7 +649,11 @@
 							:key="column.key"
 							:class="`cn-files-browser__col-${column.key}`">
 							<template v-if="column.key === 'name'">
-								<span class="cn-files-browser__name">{{ item.name }}</span>
+								<button type="button"
+									class="cn-files-browser__name cn-files-browser__name-button"
+									@click.stop="openLinked(item)">
+									{{ item.name }}
+								</button>
 								<span v-if="item.note" class="cn-files-browser__note">
 									<a
 										v-if="item.noteHref"
@@ -713,7 +752,7 @@
 			</Teleport>
 		</div>
 
-		<p v-if="dropHint && canChange && !loading && error === ''"
+		<p v-if="dropHint && canChange && !loading && error === '' && !listEmpty"
 			class="cn-files-browser__drop-hint"
 			data-testid="cn-files-browser-drop-hint">
 			<Upload :size="16" />
@@ -873,6 +912,7 @@ import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import CommentOutline from 'vue-material-design-icons/CommentOutline.vue'
 import Download from 'vue-material-design-icons/Download.vue'
 import FileOutline from 'vue-material-design-icons/FileOutline.vue'
+import FilterVariant from 'vue-material-design-icons/FilterVariant.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import FolderPlusOutline from 'vue-material-design-icons/FolderPlusOutline.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
@@ -935,6 +975,7 @@ export default {
 		CommentOutline,
 		Download,
 		FileOutline,
+		FilterVariant,
 		FolderOutline,
 		FolderPlusOutline,
 		NcActionButton,
@@ -1309,10 +1350,14 @@ export default {
 			default: () => t('nextcloud-vue', 'This folder is empty'),
 		},
 
-		/** Line under the empty state's title. */
+		/**
+		 * Line under the empty state's title. Empty (the default) says what the
+		 * bar actually offers: "use New" only with the New menu, the upload
+		 * button's label with `uploadButton`, else only the drop (#2189).
+		 */
 		emptyHint: {
 			type: String,
-			default: () => t('nextcloud-vue', 'Drop files here, or use New'),
+			default: '',
 		},
 
 		/** Label of the retry button on a failed listing. */
@@ -1493,8 +1538,9 @@ export default {
 
 		/**
 		 * How the facets are drawn: `chips` (default, a row of chips with
-		 * counts under the toolbar) or `menu` (one toolbar menu per facet,
-		 * "<column>: <value>", one value at a time).
+		 * counts under the toolbar), `menu` (one toolbar menu per facet,
+		 * "<column>: <value>", one value at a time) or `header` (a filter menu
+		 * in each facet column's head, one value at a time).
 		 */
 		facetPresentation: {
 			type: String,
@@ -1592,6 +1638,36 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether the folder shows nothing, so its empty state (which already
+		 * says files can be dropped) stands in for the drop hint line (#2189).
+		 *
+		 * @return {boolean}
+		 */
+		listEmpty() {
+			return this.sorted.length === 0 && this.linkedItems.length === 0
+		},
+
+		/**
+		 * The empty state's second line: the host's `emptyHint`, else what this
+		 * bar offers (#2189).
+		 *
+		 * @return {string}
+		 */
+		emptyHintText() {
+			if (this.emptyHint !== '') {
+				return this.emptyHint
+			}
+			if (this.newMenu) {
+				return t('nextcloud-vue', 'Drop files here, or use New')
+			}
+			if (this.uploadButton) {
+				return t('nextcloud-vue', 'Drop files here, or use {label}', { label: this.uploadButtonLabel })
+			}
+
+			return t('nextcloud-vue', 'Drop files here')
+		},
+
 		/** @return {boolean} Whether the page draws in the board look. */
 		boardLook() {
 			return normalizeLook(this.cnLook) === 'board'
@@ -1929,6 +2005,15 @@ export default {
 		 */
 		facetActive() {
 			return Object.values(this.facetSelections).some((values) => Array.isArray(values) && values.length > 0)
+		},
+
+		/**
+		 * The facets by column key, for the column heads (#2191).
+		 *
+		 * @return {{[key: string]: object}} The facets.
+		 */
+		facetByKey() {
+			return Object.fromEntries(this.facetGroups.map((facet) => [facet.key, facet]))
 		},
 
 		/**
@@ -4098,6 +4183,36 @@ export default {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+/* The name opens the row: a real button for the keyboard, drawn as text (#2190). */
+/* A column head's filter menu sits beside its label; an active one is marked (#2191). */
+.cn-files-browser__head-filter {
+	display: inline-flex;
+	vertical-align: middle;
+	margin-inline-start: 4px;
+}
+
+.cn-files-browser__head-filter--active :deep(.button-vue) {
+	color: var(--color-primary-element);
+}
+
+.cn-files-browser__name-button {
+	max-width: 100%;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.cn-files-browser__name-button:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: 2px;
 }
 
 .cn-files-browser__cell-subline {

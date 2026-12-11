@@ -4187,7 +4187,8 @@
     "Page a flow opens (optional)": "Pagina die een flow opent (optioneel)",
     "Slug (kebab-case, at most 48 characters)": "Slug (kebab-case, maximaal 48 tekens)",
     "Category (for example list, detail, dashboard)": "Categorie (bijv. lijst, detail, dashboard)",
-    "The changes could not be saved.": "De wijzigingen zijn niet opgeslagen."
+    "The changes could not be saved.": "De wijzigingen zijn niet opgeslagen.",
+    "Drop files here, or use {label}": "Sleep bestanden hierheen, of gebruik {label}"
   },
   "plurals": {
     "{count} page found": [

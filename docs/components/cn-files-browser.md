@@ -328,7 +328,7 @@ and filters, because the host declared it.
 | `dropHint` | `Boolean` | `false` | Show a line under the list saying files can be dropped on it. |
 | `dropHintLabel` | `String` | `'Or drag files onto this list.'` | The line `dropHint` shows. |
 | `emptyLabel` | `String` | `'This folder is empty'` | Title of the empty state. |
-| `emptyHint` | `String` | `'Drop files here, or use New'` | Line under the empty state's title. |
+| `emptyHint` | `String` | `''` | Line under the empty state's title. Empty says what the bar offers: "Drop files here, or use New" with the New menu, the upload button's label with `uploadButton`, else "Drop files here". With an empty folder the `dropHint` line is left out, since the empty state already says it. |
 | `retryLabel` | `String` | `'Try again'` | Label of the retry button on a failed listing. |
 | `rowActions` | `Array` | `[]` | The host's own actions on each file row (never on a folder), declared like any manifest action: `{ id, label, icon?, type, target?, props?, handler?, args?, visibleIf? }`. Dispatched through the page's action runner (`cnDispatchAction`, provided by `CnPageRenderer`) with the file merged in: an `open-modal` action's props gain `fileId`, `fileName` and `path`; a `handler` action's args gain the node. `icon` is an MDI icon name. `visibleIf` (`{ extension?, mime? }`) offers the action only on the files it names. |
 | `comments` | `Boolean` | `false` | Offer the comments Nextcloud stores against each file: a Comments row action, a count beside the name, and a panel to read and add them. Asked once whether the comments endpoint answers; hidden when it does not. Not offered with a `source`. See *Comments on a file*. |
@@ -377,5 +377,7 @@ Exported alongside the component:
 - `ACTIONS_NEEDING_THE_FILES_PAGE` — the registered action ids that cannot run away from the Files page.
 
 ## Facets as a toolbar menu
+
+`facet-presentation="header"` draws each facet as a filter menu in its column's head instead, beside the column's label, with "all" and each value in use with its count, one value at a time (#2191). An active filter colours its button.
 
 `facet-presentation="menu"` draws each facet as a toolbar menu "\<column>: all" instead of a row of chips, as DqZaakDocumenten draws "Trefwoord: alle": the menu holds "all" and each value in use with its count, one value at a time. `facet-all-label` names "all". CnFilesTab forwards `facetPresentation`.
