@@ -40,6 +40,7 @@
 		<CnDataTable v-else
 			:rows="rows"
 			:columns="columns"
+			:cellClass="cellClass"
 			:loading="loading"
 			hideHeader
 			borderless
@@ -167,7 +168,6 @@ export default {
 			items: [],
 			loading: true,
 			error: false,
-			columns: COLUMNS,
 			query: '',
 			searchTimer: null,
 			loadTicket: 0,
@@ -194,13 +194,33 @@ export default {
 			return this.items.slice(0, this.limit).map((item, index) => {
 				const id = item.id ?? (item['@self'] && item['@self'].id) ?? index
 				const href = item._href || this.config.href
-				return {
+				const row = {
 					id: String(id),
 					mainText: this.fill(this.config.title || '{title}', item) || String(id),
 					subText: this.subtitleOf(item),
 					href: href ? appUrl(fillTemplate(href, { ...item, id })) : '',
 				}
+				if (this.config.meta) {
+					row.metaText = this.joined(this.config.meta, item)
+				}
+				const tone = this.dueTone(item)
+				if (tone) {
+					row.subTone = tone
+				}
+				return row
 			})
+		},
+
+		/**
+		 * The name column carries the muted `meta` line under the name when
+		 * the config asks for one.
+		 *
+		 * @return {Array<object>} The two columns.
+		 */
+		columns() {
+			return this.config.meta
+				? [{ ...COLUMNS[0], secondary: 'metaText' }, COLUMNS[1]]
+				: COLUMNS
 		},
 
 		/** @return {Map<string, object>} The record behind each drawn row, by row id. */
@@ -259,15 +279,64 @@ export default {
 		 */
 		subtitleOf(item) {
 			const due = this.config.due
-			const parts = Array.isArray(this.config.subtitle)
-				? this.config.subtitle.map((part) => this.fill(part, item))
-				: [this.fill(this.config.subtitle, item)]
+			const parts = this.parts(this.config.subtitle, item)
 			if (due && typeof due === 'object' && due.field) {
 				const resolved = resolveDue(readPath(item, due.field), due, (text) => this.cnTranslate(text))
 				const dueText = resolved ? resolved.text : ''
 				return due.withSubtitle ? [...parts, dueText].filter(Boolean).join(' · ') : dueText
 			}
 			return parts.filter(Boolean).join(' · ')
+		},
+
+		/**
+		 * A template, or a list of them, filled from a row; an empty part drops out.
+		 *
+		 * @param {string|string[]} templates The template(s).
+		 * @param {object} item The row.
+		 * @return {string[]} The filled parts.
+		 */
+		parts(templates, item) {
+			return Array.isArray(templates)
+				? templates.map((part) => this.fill(part, item))
+				: [this.fill(templates, item)]
+		},
+
+		/**
+		 * The filled parts joined with a middle dot.
+		 *
+		 * @param {string|string[]} templates The template(s).
+		 * @param {object} item The row.
+		 * @return {string} The line, or ''.
+		 */
+		joined(templates, item) {
+			return this.parts(templates, item).filter(Boolean).join(' · ')
+		},
+
+		/**
+		 * The tone of a row's due text: `danger` once the date has passed (or
+		 * today, with `due.todayTone: 'danger'`), else ''.
+		 *
+		 * @param {object} item The row.
+		 * @return {string} The tone, or ''.
+		 */
+		dueTone(item) {
+			const due = this.config.due
+			if (!due || typeof due !== 'object' || !due.field) {
+				return ''
+			}
+			const resolved = resolveDue(readPath(item, due.field), due, (text) => this.cnTranslate(text))
+			return resolved && resolved.tone === 'danger' ? 'danger' : ''
+		},
+
+		/**
+		 * The trailing cell of a row whose date has passed reads in the error colour.
+		 *
+		 * @param {object} row The table row.
+		 * @param {object} col The column.
+		 * @return {string} The class, or ''.
+		 */
+		cellClass(row, col) {
+			return col && col.key === 'subText' && row && row.subTone === 'danger' ? 'cn-nc-dashboard-list__due--danger' : ''
 		},
 
 		/**
@@ -473,6 +542,12 @@ export default {
 .cn-nc-dashboard-list__copied {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
+}
+
+/* A date that has passed reads in the error colour (board DqNextcloudDashboard
+   "N dagen te laat"); the muted trailing cell would otherwise grey it out. */
+.cn-nc-dashboard-list :deep(td.cn-nc-dashboard-list__due--danger) {
+	color: var(--color-text-error, var(--color-error-text));
 }
 
 .cn-nc-dashboard-list__error {

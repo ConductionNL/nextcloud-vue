@@ -32,6 +32,8 @@ The compact list a Nextcloud Dashboard widget shows: a bold name, a muted traili
 | `emptyText` | Text for an empty list |
 | `sources` | Several sources in place of `source`, each `{ ...source, href?, kind? }`; the rows merge, sorted newest first by `sortBy`, each opening its own source's `href`, and `kind` (through the app's translate) fills `{_kind}` |
 | `valueLabels` | `{ field: { value: label } }`: a stored value shown by its label, through the app's translate, wherever a template names the field (`{ priority: { high: "High" } }`) |
+| `meta` | A template, or a list joined with a middle dot, drawn as a muted second line under the name; an empty part drops out with its separator: `["#{identifier}", "{caseType.title}"]` (board DqNextcloudDashboard's "number · case type") |
+| `due` tone | A date that has passed (or today, with `due.todayTone: 'danger'`) draws its trailing text in the error colour, as "3 days overdue" reads red on the board |
 | `due.withSubtitle` | Put the due text after the `subtitle` parts instead of in their place |
 | `sortBy` | A dot-path to the date `sources` rows sort on (`@self.updated`) |
 | `subtitle` (list) | A list of templates joined with a middle dot; an empty part drops out with its separator: `["{client.name}", "{value\|currency}", "{stage}"]` |
