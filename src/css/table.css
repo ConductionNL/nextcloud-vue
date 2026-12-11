@@ -203,6 +203,19 @@
 	text-overflow: ellipsis;
 }
 
+/* A search hit's passage (`columns[].passage`): wraps, the term marked in the
+   normal ink and bold, no fill (DqZoekresultaten). */
+.cn-data-table .cn-table-cell__passage {
+	white-space: normal;
+	margin-top: 2px;
+}
+
+.cn-data-table .cn-table-cell__passage-hit {
+	background: none;
+	color: var(--color-main-text);
+	font-weight: 600;
+}
+
 /* The overline of a cell (`columns[].overline` / `overlineText`): muted and
    smaller, on its own line above the value. Same theme hooks as the
    secondary line. */

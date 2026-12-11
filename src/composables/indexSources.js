@@ -1359,6 +1359,12 @@ function fillRowTemplate(template, row) {
  * register?, as }`) reads the object a result belongs to through a join
  * schema, as the reader, for the linked, subtitle and href templates as
  * `{as}`; a result without a readable owner keeps no link. `sourceConfig.columnWidths` sets a width per column key.
+ * `contentSearch: true` on an object kind also searches the text of the files
+ * attached to its records (OpenRegister's unified search provider, file arm,
+ * read as the reader): a record found only in a file's text joins the kind's
+ * results, and a record with a file hit shows the matching passage under its
+ * title with the term marked; `contentNote` (translated) is the line under its
+ * Kind ("hit in the content").
  * The page's title and count line can name the term as `{term}`, and the
  * count is the active kind's total. Kind, link and status are filterable.
  *
@@ -1552,17 +1558,58 @@ function searchSource(config = {}, context = {}) {
 		return new Map(targets.map(([id, targetId]) => [id, owners.get(targetId) || null]))
 	}
 
+	// @spec openspec/specs/search-content-passage/spec.md#requirement-a-search-kind-can-find-its-records-by-the-text-of-their-files
+	// `contentSearch`: the file arm of OpenRegister's unified search, narrowed to
+	// the kind's register and schema; each hit names its passage and the record
+	// the file is attached to (`excerpt`, `object`). A failing arm finds nothing.
+	const contentHits = async (axios, kind, term) => {
+		const res = await axios.get(generateOcsUrl('search/providers/openregister_objects/search'), {
+			params: { term, limit: kind.limit || 20, register: kind.register, schema: kind.schema, scopes: 'files', format: 'json' },
+			headers: { 'OCS-APIRequest': 'true' },
+		}).catch(() => null)
+		const entries = (res && res.data && res.data.ocs && res.data.ocs.data && res.data.ocs.data.entries) || []
+		const passages = new Map()
+		for (const entry of entries) {
+			const attributes = (entry && entry.attributes) || {}
+			const id = typeof attributes.object === 'string' ? attributes.object : ''
+			if (attributes.kind === 'file' && id !== '' && !passages.has(id)) {
+				passages.set(id, String(attributes.excerpt || ''))
+			}
+		}
+		return passages
+	}
+
+	// The records only a file's text found, read as the reader; one the reader
+	// may not read stays out.
+	const contentOnlyRecords = async (axios, kind, ids) => {
+		const found = await Promise.all(ids.map(async (id) => {
+			const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register: kind.register, schema: kind.schema, id })
+			const res = await axios.get(url).catch(() => null)
+			const object = res && res.data && typeof res.data === 'object' && !Array.isArray(res.data) ? res.data : null
+			return object && (object.id || object.uuid || (object['@self'] && object['@self'].id)) ? object : null
+		}))
+		return found.filter(Boolean)
+	}
+
 	const searchObjects = async (axios, kind, term) => {
 		const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: kind.register, schema: kind.schema })
-		const res = await axios.get(url, { params: { _search: term, _limit: kind.limit || 20 } })
+		const [res, passages] = await Promise.all([
+			axios.get(url, { params: { _search: term, _limit: kind.limit || 20 } }),
+			kind.contentSearch === true ? contentHits(axios, kind, term) : Promise.resolve(new Map()),
+		])
 		const body = (res && res.data) || {}
-		const results = Array.isArray(body.results) ? body.results : (Array.isArray(body) ? body : [])
+		const fieldResults = Array.isArray(body.results) ? body.results : (Array.isArray(body) ? body : [])
+		const idOf = (object) => String(object.id || object.uuid || (object['@self'] && object['@self'].id) || '')
+		const fieldIds = new Set(fieldResults.map(idOf))
+		const extra = await contentOnlyRecords(axios, kind, [...passages.keys()].filter((id) => !fieldIds.has(id)))
+		const results = [...fieldResults, ...extra]
+		const contentNote = kind.contentNote ? translate(kind.contentNote) : ''
 		const labels = kind.statusResolve && kind.statusField ? await statusLabels(kind) : null
 		const userNames = kind.linkedUser === true ? await linkedUserNames(kind, results) : null
 		const subtitleNames = await subtitleLabels(kind)
 		const related = await relatedObjects(axios, kind, results)
 		return {
-			total: typeof body.total === 'number' ? body.total : results.length,
+			total: (typeof body.total === 'number' ? body.total : fieldResults.length) + extra.length,
 			rows: results.map((found) => {
 				const id = found.id || found.uuid || (found['@self'] && found['@self'].id)
 				const owner = related ? related.get(String(id)) : undefined
@@ -1585,6 +1632,10 @@ function searchSource(config = {}, context = {}) {
 					status,
 					linked: unlinked ? '' : (userNames ? (userNames.get(linkedOf(kind, object)) || linkedOf(kind, object)) : linkedOf(kind, object)),
 					href: kind.href && !unlinked ? generateUrl(fillRowTemplate(kind.href, { ...object, id })) : '',
+					// A file hit's passage, drawn under the title with the term marked.
+					passage: passages.get(String(id)) || '',
+					passageTerm: passages.has(String(id)) ? term : '',
+					kindNote: passages.has(String(id)) ? contentNote : '',
 					object,
 				}
 			}),
@@ -1754,11 +1805,11 @@ function searchSource(config = {}, context = {}) {
 		loading: () => state.loading,
 
 		columns: withColumnWidths([
-			{ key: 'title', label: t('nextcloud-vue', 'Result'), secondary: 'subtitle', sortable: true, ...(config && config.titleWrap === true ? { cellClass: 'cn-cell--wrap' } : {}) },
+			{ key: 'title', label: t('nextcloud-vue', 'Result'), secondary: 'subtitle', passage: 'passage', passageTerm: 'passageTerm', sortable: true, ...(config && config.titleWrap === true ? { cellClass: 'cn-cell--wrap' } : {}) },
 			// `kindAsText`: what one row is, as plain text ("Zaak", "Lantaarnpaal",
 			// DqZoekresultaten), instead of the plural kind as a pill.
 			config && config.kindAsText === true
-				? { key: 'kindText', label: t('nextcloud-vue', 'Kind'), sortable: true }
+				? { key: 'kindText', label: t('nextcloud-vue', 'Kind'), secondary: 'kindNote', sortable: true }
 				: { key: 'kindLabel', label: t('nextcloud-vue', 'Kind'), enum: kinds.map((kind) => kind.label), sortable: true },
 			...(hasLinked ? [{ key: 'linked', label: config.linkedLabel ? translate(config.linkedLabel) : t('nextcloud-vue', 'Linked'), sortable: true }] : []),
 			{
