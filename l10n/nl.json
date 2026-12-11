@@ -2313,6 +2313,8 @@
     "no value": "geen waarde",
     "yes": "ja",
     "no": "nee",
+    "maybe": "misschien",
+    "{yes} yes / {no} no / {maybe} maybe": "{yes} ja / {no} nee / {maybe} misschien",
     "Recompute nomination": "Nominatie herberekenen",
     "Recompute": "Herberekenen",
     "Task deadline": "Deadline",

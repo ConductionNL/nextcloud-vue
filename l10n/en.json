@@ -2095,6 +2095,8 @@
     "no value": "no value",
     "yes": "yes",
     "no": "no",
+    "maybe": "maybe",
+    "{yes} yes / {no} no / {maybe} maybe": "{yes} yes / {no} no / {maybe} maybe",
     "Recompute nomination": "Recompute nomination",
     "Recompute": "Recompute",
     "Task deadline": "Deadline",
