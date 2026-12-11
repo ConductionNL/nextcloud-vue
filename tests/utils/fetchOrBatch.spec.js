@@ -193,3 +193,19 @@ describe('a facet read', () => {
 		expect(fetchListReadOf(LIST + '?_facets%5Bstatus%5D=terms')).toBeNull()
 	})
 })
+
+describe('a public host', () => {
+	it('sends its reads as their own GETs: no session, so no batch', async () => {
+		const { cnTransport, setCnTransport } = require('../../src/utils/cnTransport.js')
+		const before = cnTransport()
+		setCnTransport({ ...before, host: 'public' })
+		try {
+			serve()
+			await Promise.all([fetchOrBatch(LIST + '?a=1', { method: 'GET', headers: {} }), fetchOrBatch(LIST + '?b=1', { method: 'GET', headers: {} })])
+			expect(posts).toEqual([])
+			expect(gets).toEqual([LIST + '?a=1', LIST + '?b=1'])
+		} finally {
+			setCnTransport(before)
+		}
+	})
+})

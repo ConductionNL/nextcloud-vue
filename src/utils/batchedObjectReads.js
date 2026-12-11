@@ -40,6 +40,7 @@
  */
 
 import { getCapabilities } from '@nextcloud/capabilities'
+import { isPublicTransport } from './cnTransport.js'
 import { buildHeaders, prefixUrl } from './headers.js'
 
 /**
@@ -151,6 +152,10 @@ export function carriedQueryOf(query) {
  * @return {boolean} True when the batch may be posted.
  */
 export function objectReadBatchServed() {
+	// A public host has no session or request token: its reads keep their own GET.
+	if (isPublicTransport()) {
+		return false
+	}
 	if (served !== undefined) {
 		return served
 	}
