@@ -24,8 +24,8 @@ One week as a timetable: the days as columns and the time slots as rows, such as
 |------|------|---------|-------------|
 | `week` | `Date \| string` | `null` | A day of the week to draw. The grid starts on its Monday. Empty for the week of `now`. |
 | `days` | `number` | `5` | `5` for Monday to Friday, `7` for the whole week. |
-| `rows` | `Array<{ key, label, start?, end? }>` | `[]` | The time slots, top to bottom. `start` and `end` (such as `08:30`) are shown under the label. |
-| `items` | `Array<{ key, date, row, title, meta?, pill?, href? }>` | `[]` | The entries. `date` is `YYYY-MM-DD` or a Date, `row` the key of its slot. `meta` is a string or a list of strings, joined with ", ". `pill` is `{ label, variant }` with variant `changed`, `cancelled`, `substitute` or `info` (anything else draws as `changed`). |
+| `rows` | `Array<{ key, label, start?, end?, kind? }>` | `[]` | The time slots, top to bottom. `start` and `end` (such as `08:30`) are shown under the label. A row with `kind: 'break'` is one band across the week reading label and time ("Pauze · 10:10–10:30"); it holds no entries. |
+| `items` | `Array<{ key, date, row, title, meta?, pill?, href?, current? }>` | `[]` | The entries. `date` is `YYYY-MM-DD` or a Date, `row` the key of its slot. `meta` is a string or a list of strings, joined with ", ". `pill` is `{ label, variant }` with variant `changed`, `cancelled`, `substitute`, `info` or `done` (anything else draws as `changed`). `current: true` marks the entry that is now or next, such as the next lesson. |
 | `caption` | `string` | `''` | The table's caption, also the name of its scroll region (else "Week timetable"). |
 | `navigation` | `boolean` | `true` | Show Previous week, This week and Next week above the grid. This week is disabled on the current week. |
 | `loading` | `boolean` | `false` | Show a loading state instead of the table. |
@@ -50,4 +50,6 @@ One week as a timetable: the days as columns and the time slots as rows, such as
 - The grid is a `table` with the days as column headers and the slots as row headers, so a screen reader announces the day and the hour of each cell.
 - Today's column header carries `aria-current="date"` and the word "today". It does not rest on colour alone.
 - A cancelled entry has its title struck through and a pill that says so.
+- The current entry carries `aria-current="true"` beside its outline, so it does not rest on colour alone; say "next" or "now" in its meta or pill when it matters.
+- A break row is a single cell spanning the week, so it is read once, not per day.
 - The scroll region is focusable and named by the caption.
