@@ -1056,8 +1056,9 @@ export default {
 		 * The strip this widget hands CnDetailPage's header when the page
 		 * draws it there (`tabsInHeader`), else null.
 		 *
-		 * @return {object|null} `{ ariaLabel, activeIndex, tabs, choose }`.
+		 * @return {object|null} `{ ariaLabel, activeIndex, moreLabel, tabs, choose }`; a tab carries `overflow` when it belongs under More.
 		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more
 		 */
 		headerStrip() {
 			if (!this.cnDetailHeaderTabs || this.cnDetailHeaderTabs.enabled !== true) {
@@ -1066,12 +1067,14 @@ export default {
 			return {
 				ariaLabel: this.stripLabel,
 				activeIndex: this.activeIndex,
+				moreLabel: this.moreLabel || '',
 				tabs: this.resolvedTabs.map((entry) => ({
 					key: entry.key,
 					label: entry.label,
 					count: entry.count,
 					countLabel: entry.unreadLabel || '',
 					disabled: entry.pending === true,
+					overflow: entry.overflow === true,
 				})),
 
 				choose: (index) => this.chooseTab(index),
