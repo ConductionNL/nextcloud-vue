@@ -9,8 +9,9 @@
     - detail-page                    : a compact list of linked reports
         (type icon + name + type badge, up to COMPACT_LIMIT) with
         "view all" trail-off.
-    - single-entity                  : a chip with type icon + name for
-        reference-property auto-rendering.
+    - single-entity                  : a chip with type icon + name and a
+        sparkline of the report's values, for reference-property
+        auto-rendering.
 
   Pulls rows from the same OR pluggable-integration sub-resource as
   CnAnalyticsTab; for `single-entity` the optional `value` prop
@@ -38,6 +39,17 @@
 					:href="reportUrl(entity)"
 					target="_blank"
 					rel="noopener noreferrer">{{ reportTitle(entity) }}</a>
+				<span
+					v-if="sparkline"
+					class="cn-analytics-card__sparkline"
+					data-testid="cn-analytics-card-sparkline">
+					<CnChartWidget
+						type="line"
+						:series="sparkline.series"
+						:options="sparkline.options"
+						:height="24"
+						:width="72" />
+				</span>
 			</span>
 			<span v-else class="cn-analytics-card__empty">{{ emptyLabel }}</span>
 		</template>
@@ -201,6 +213,7 @@ export default {
 			loading: false,
 			degraded: '',
 			chart: null,
+			sparkline: null,
 			refreshTimer: null,
 		}
 	},
@@ -291,6 +304,27 @@ export default {
 			const report = this.isDashboard ? this.mostRecent : null
 			const id = report ? this.reportKey(report) : ''
 			this.chart = id ? await fetchAnalyticsChart(id) : null
+		},
+
+		/**
+		 * The single-entity chip's sparkline: the report's values as one
+		 * line, from NC Analytics' own data (the first series of an axis
+		 * chart, the slices of a pie or doughnut).
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadSparkline() {
+			const id = this.entity ? this.reportKey(this.entity) || this.value : ''
+			const chart = id ? await fetchAnalyticsChart(id) : null
+			const values = chart
+				? (typeof chart.series[0] === 'object' && chart.series[0] !== null ? chart.series[0].data : chart.series)
+				: []
+			this.sparkline = values.length > 1
+				? {
+						series: [{ name: this.reportTitle(this.entity), data: values }],
+						options: { chart: { sparkline: { enabled: true } }, stroke: { width: 2 }, tooltip: { enabled: false } },
+					}
+				: null
 		},
 
 		baseUrl() {
@@ -391,6 +425,7 @@ export default {
 		async fetchSingle() {
 			if (this.value === '' || this.value === undefined || this.value === null || !this.register || !this.schema || !this.objectId) {
 				this.entity = null
+				this.sparkline = null
 				return
 			}
 			this.loading = true
@@ -412,6 +447,7 @@ export default {
 			} finally {
 				this.loading = false
 			}
+			await this.loadSparkline()
 		},
 	},
 }
@@ -553,6 +589,14 @@ a.cn-analytics-card__title:hover {
 .cn-analytics-card__badge--type-4 { background: var(--color-element-success, var(--color-success, #46ba61)); color: var(--color-main-background); }
 
 .cn-analytics-card__badge--type-2 { background: var(--color-element-warning, var(--color-warning, #e9a40f)); color: var(--color-main-background); }
+
+.cn-analytics-card__sparkline {
+	display: inline-flex;
+	align-items: center;
+	width: 72px;
+	height: 24px;
+	flex-shrink: 0;
+}
 
 .cn-analytics-card__chart {
 	margin-top: 8px;
