@@ -198,4 +198,76 @@ describe('CnTalkTab', () => {
 		expect(vm.roomPreview({ lastMessage: { message: 'Hello team' } })).toBe('Hello team')
 		wrapper.unmount()
 	})
+
+	it('opens to the most recent conversation with its messages and a compose box', async () => {
+		global.fetch = jest.fn()
+			.mockResolvedValueOnce({
+				ok: true,
+				status: 200,
+				json: () => Promise.resolve({
+					results: [
+						makeRoom({ roomToken: 'old', roomName: 'Older', lastActivity: '2026-05-20T10:00:00+00:00' }),
+						makeRoom({ roomToken: 'new', roomName: 'Latest', lastActivity: '2026-05-23T10:00:00+00:00' }),
+					],
+				}),
+			})
+			.mockResolvedValueOnce({
+				ok: true,
+				status: 200,
+				json: () => Promise.resolve({
+					ocs: {
+						data: [
+							{ id: 12, actorDisplayName: 'Jan Jansen', message: 'Tot morgen', timestamp: 1779530500 },
+							{ id: 11, actorDisplayName: 'Petra de Vries', message: 'Zie {file}', messageParameters: { file: { type: 'file', name: 'besluit.pdf' } }, timestamp: 1779530400 },
+							{ id: 10, actorDisplayName: 'Jan Jansen', message: 'conversation_created', systemMessage: 'conversation_created', timestamp: 1779530300 },
+						],
+					},
+				}),
+			})
+		const wrapper = mount(CnTalkTab, { propsData: { ...DEFAULT_PROPS } })
+		await flushPromises()
+		const chat = wrapper.find('[data-testid="cn-talk-tab-chat"]')
+		expect(chat.exists()).toBe(true)
+		expect(chat.find('.cn-talk-tab__chat-title').text()).toBe('Latest')
+		expect(global.fetch.mock.calls[1][0]).toContain('/ocs/v2.php/apps/spreed/api/v1/chat/new?format=json')
+		expect(global.fetch.mock.calls[1][0]).toContain('setReadMarker=0')
+		const texts = chat.findAll('.cn-talk-tab__message-text').map((m) => m.text())
+		expect(texts).toEqual(['Zie besluit.pdf', 'Tot morgen'])
+		expect(chat.find('[data-testid="cn-talk-tab-draft"]').exists()).toBe(true)
+		// The conversation list stays below the chat.
+		expect(wrapper.findAll('.cn-talk-tab__row')).toHaveLength(2)
+		wrapper.unmount()
+	})
+
+	it('posts the draft to the conversation and shows it, or says it was not sent', async () => {
+		global.fetch = jest.fn()
+			.mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ results: [makeRoom({ roomToken: 'tok-9' })] }) })
+			.mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ ocs: { data: [] } }) })
+		const wrapper = mount(CnTalkTab, { propsData: { ...DEFAULT_PROPS } })
+		await flushPromises()
+		expect(wrapper.text()).toContain('No messages yet.')
+
+		global.fetch.mockResolvedValueOnce({
+			ok: true,
+			status: 201,
+			json: () => Promise.resolve({ ocs: { data: { id: 21, actorDisplayName: 'Admin', message: 'Hallo', timestamp: 1779530600 } } }),
+		})
+		wrapper.vm.draft = '  Hallo '
+		await wrapper.vm.sendMessage()
+		await flushPromises()
+		const [url, init] = global.fetch.mock.calls[2]
+		expect(url).toContain('/ocs/v2.php/apps/spreed/api/v1/chat/tok-9?format=json')
+		expect(init.method).toBe('POST')
+		expect(JSON.parse(init.body)).toEqual({ message: 'Hallo' })
+		expect(wrapper.vm.draft).toBe('')
+		expect(wrapper.findAll('.cn-talk-tab__message-text').map((m) => m.text())).toEqual(['Hallo'])
+
+		global.fetch.mockResolvedValueOnce({ ok: false, status: 403, json: () => Promise.resolve({}) })
+		wrapper.vm.draft = 'Nog een'
+		await wrapper.vm.sendMessage()
+		await flushPromises()
+		expect(wrapper.text()).toContain('The message could not be sent. Try again.')
+		expect(wrapper.vm.draft).toBe('Nog een')
+		wrapper.unmount()
+	})
 })
