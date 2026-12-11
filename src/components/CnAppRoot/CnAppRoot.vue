@@ -388,7 +388,7 @@
 			-->
 			<component
 				:is="cnIndexSidebarConfig.value.component"
-				v-if="cnIndexSidebarConfig.value"
+				v-if="mountsIndexSidebar"
 				v-bind="cnIndexSidebarConfig.value.props"
 				v-on="cnIndexSidebarConfig.value.listeners" />
 
@@ -2078,6 +2078,8 @@ export default {
 			 * docs for the contract.
 			 */
 			cnIndexSidebarConfig: { value: null },
+			/** Whether the hoisted index sidebar has been open once (it mounts then and stays). */
+			indexSidebarOpened: false,
 			/**
 			 * Reactive AI context. Provided to all descendants via
 			 * provide('cnAiContext'). Page components overwrite fields
@@ -2331,6 +2333,26 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether the hoisted index sidebar is open now.
+		 *
+		 * @return {boolean}
+		 */
+		indexSidebarOpenNow() {
+			const config = this.cnIndexSidebarConfig.value
+			return Boolean(config && config.props && config.props.open)
+		},
+
+		/**
+		 * Mount the hoisted index sidebar once it first opens: closed, it was
+		 * a hidden panel built on every index page.
+		 *
+		 * @return {boolean}
+		 */
+		mountsIndexSidebar() {
+			return Boolean(this.cnIndexSidebarConfig.value) && (this.indexSidebarOpened || this.indexSidebarOpenNow)
+		},
+
 		/**
 		 * Whether the AI companion is mounted: `aiCompanion` is on and its chat
 		 * backend app is installed for this user. Without the backend the
@@ -3480,6 +3502,12 @@ export default {
 	},
 
 	watch: {
+		indexSidebarOpenNow(open) {
+			if (open) {
+				this.indexSidebarOpened = true
+			}
+		},
+
 		// The manifest's runtime block can arrive after the first render (the backend merge).
 		'manifest.runtime.features': function() {
 			this.syncFeatureFlags()
