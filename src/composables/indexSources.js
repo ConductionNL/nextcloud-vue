@@ -150,8 +150,8 @@ function flowsSource(config = {}) {
 			lastRunLabel: refused
 				? t('nextcloud-vue', 'Cannot run')
 				: (lastRun
-					? ((lastStatus && lastStatus.label) || lastOutcome)
-					: t('nextcloud-vue', 'Not run yet')),
+						? ((lastStatus && lastStatus.label) || lastOutcome)
+						: t('nextcloud-vue', 'Not run yet')),
 			lastRunAt: refused
 				? String(flow.statusMessage || '')
 				: (lastRun ? formatRelativeDate(lastRun.created, { withTime: true }) : ''),
