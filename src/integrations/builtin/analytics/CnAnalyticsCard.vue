@@ -16,11 +16,12 @@
   CnAnalyticsTab; for `single-entity` the optional `value` prop
   addresses a single report by id.
 
-  This is the widget LaunchPad adopts to consume the analytics leaf. v1
-  deliberately does NOT fetch chart data inline per row — that would be
-  N HTTP calls per dashboard. The type-coded icon + badge surface the
-  report kind cheaply. Phase D / follow-up can wire one inline chart
-  via the existing analytics_facts endpoint if the perf budget allows.
+  This is the widget LaunchPad adopts to consume the analytics leaf. On a
+  dashboard surface it draws ONE chart, the most recent report's, with
+  CnChartWidget from NC Analytics' own data (analyticsChart.js), and
+  re-reads list and chart every five minutes; the detail-page list stays
+  chart-free (one HTTP call per row would be N calls) and refreshes only
+  on user action.
 
   See ADR-019 (registry mechanism), AD-19 (surface fallback), ADR-022
   (consumption principle). Refs openregister#1321.
@@ -65,6 +66,17 @@
 					<span class="cn-analytics-card__badge" :class="badgeClass(mostRecent)">
 						{{ reportTypeLabel(mostRecent) }}
 					</span>
+				</div>
+				<div
+					v-if="chart"
+					class="cn-analytics-card__chart"
+					data-testid="cn-analytics-card-chart">
+					<CnChartWidget
+						:type="chart.type"
+						:series="chart.series"
+						:categories="chart.categories"
+						:labels="chart.labels"
+						:height="140" />
 				</div>
 				<div v-if="reports.length > 1" class="cn-analytics-card__view-all">
 					<a
@@ -121,11 +133,15 @@ import ChartLine from 'vue-material-design-icons/ChartLine.vue'
 import ChartPie from 'vue-material-design-icons/ChartPie.vue'
 import TableIcon from 'vue-material-design-icons/Table.vue'
 import ViewDashboard from 'vue-material-design-icons/ViewDashboard.vue'
+import CnChartWidget from '../../../components/CnChartWidget/CnChartWidget.vue'
 import CnDetailCard from '../../../components/CnDetailCard/CnDetailCard.vue'
 import { buildHeaders, prefixUrl, safeHref } from '../../../utils/index.js'
 import { stripMarker } from '../../utils/marker.js'
+import { fetchAnalyticsChart } from './analyticsChart.js'
 
 const VALID_SURFACES = ['user-dashboard', 'app-dashboard', 'detail-page', 'single-entity']
+// Dashboard surfaces re-read every five minutes (integration-analytics: Differential Refresh Rates).
+const DASHBOARD_REFRESH_MS = 5 * 60 * 1000
 const COMPACT_LIMIT = 5
 
 /**
@@ -139,7 +155,7 @@ const COMPACT_LIMIT = 5
 export default {
 	name: 'CnAnalyticsCard',
 
-	components: { CnDetailCard, NcLoadingIcon, ChartBar, ChartLine, ChartPie, TableIcon, ViewDashboard },
+	components: { CnChartWidget, CnDetailCard, NcLoadingIcon, ChartBar, ChartLine, ChartPie, TableIcon, ViewDashboard },
 
 	props: {
 		/** Stable integration id (forwarded from the registry — always `'analytics'`). */
@@ -184,10 +200,16 @@ export default {
 			entity: null,
 			loading: false,
 			degraded: '',
+			chart: null,
+			refreshTimer: null,
 		}
 	},
 
 	computed: {
+		isDashboard() {
+			return this.surface === 'user-dashboard' || this.surface === 'app-dashboard'
+		},
+
 		cardTitle() {
 			return this.title || this.integrationId
 		},
@@ -227,6 +249,7 @@ export default {
 
 		surface() {
 			this.fetch()
+			this.scheduleRefresh()
 		},
 
 		value() {
@@ -236,7 +259,40 @@ export default {
 		},
 	},
 
+	mounted() {
+		this.scheduleRefresh()
+	},
+
+	beforeUnmount() {
+		this.stopRefresh()
+	},
+
 	methods: {
+		/**
+		 * Dashboard surfaces re-read the reports and the chart every five
+		 * minutes; detail-page and single-entity surfaces only on user action.
+		 */
+		scheduleRefresh() {
+			this.stopRefresh()
+			if (this.isDashboard) {
+				this.refreshTimer = setInterval(() => this.fetchList(true), DASHBOARD_REFRESH_MS)
+			}
+		},
+
+		stopRefresh() {
+			if (this.refreshTimer !== null) {
+				clearInterval(this.refreshTimer)
+				this.refreshTimer = null
+			}
+		},
+
+		// The most recent report's chart, from NC Analytics' own data (dashboard only).
+		async loadChart() {
+			const report = this.isDashboard ? this.mostRecent : null
+			const id = report ? this.reportKey(report) : ''
+			this.chart = id ? await fetchAnalyticsChart(id) : null
+		},
+
 		baseUrl() {
 			return `${this.apiBase}/objects/${this.register}/${this.schema}/${this.objectId}/integrations/${this.integrationId}`
 		},
@@ -305,11 +361,11 @@ export default {
 			this.fetchList()
 		},
 
-		async fetchList() {
+		async fetchList(quiet = false) {
 			if (!this.register || !this.schema || !this.objectId) {
 				return
 			}
-			this.loading = true
+			this.loading = !quiet
 			this.degraded = ''
 			try {
 				const response = await fetch(prefixUrl(this.baseUrl()), { headers: buildHeaders() })
@@ -329,6 +385,7 @@ export default {
 			} finally {
 				this.loading = false
 			}
+			await this.loadChart()
 		},
 
 		async fetchSingle() {
@@ -496,6 +553,11 @@ a.cn-analytics-card__title:hover {
 .cn-analytics-card__badge--type-4 { background: var(--color-element-success, var(--color-success, #46ba61)); color: var(--color-main-background); }
 
 .cn-analytics-card__badge--type-2 { background: var(--color-element-warning, var(--color-warning, #e9a40f)); color: var(--color-main-background); }
+
+.cn-analytics-card__chart {
+	margin-top: 8px;
+	min-width: 0;
+}
 
 .cn-analytics-card__view-all {
 	margin-top: 6px;

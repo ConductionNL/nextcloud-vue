@@ -125,4 +125,58 @@ describe('CnAnalyticsCard', () => {
 		wrapper.unmount()
 		spy.mockRestore()
 	})
+
+	describe('chart and refresh rates (integration-analytics)', () => {
+		const answer = { header: ['Month', 'Permits'], data: [['Jan', 4], ['Feb', 7]], options: { chart: 'line' }, error: 0 }
+		const routed = () => jest.fn((url) => Promise.resolve(String(url).startsWith('/apps/analytics/data/')
+			? { ok: true, status: 200, json: () => Promise.resolve(answer) }
+			: { ok: true, status: 200, json: () => Promise.resolve({ results: [makeReport({ id: 1, modifiedAt: '2026-04-01T09:00:00Z' }), makeReport({ id: 2, modifiedAt: '2026-05-01T09:00:00Z' })] }) }))
+		const listCalls = () => global.fetch.mock.calls.filter((c) => !String(c[0]).startsWith('/apps/analytics/data/')).length
+
+		afterEach(() => {
+			jest.useRealTimers()
+		})
+
+		it('a dashboard surface draws the most recent report\'s chart from NC Analytics', async () => {
+			global.fetch = routed()
+			const wrapper = mount(CnAnalyticsCard, { propsData: { ...DEFAULT_PROPS, surface: 'user-dashboard' } })
+			await flushPromises()
+			expect(global.fetch.mock.calls.map((c) => c[0])).toContain('/apps/analytics/data/2')
+			const widget = wrapper.find('[data-testid="cn-analytics-card-chart"]').findComponent({ name: 'CnChartWidget' })
+			expect(widget.props('type')).toBe('line')
+			expect(widget.props('series')).toEqual([{ name: 'Permits', data: [4, 7] }])
+			wrapper.unmount()
+		})
+
+		it('a dashboard surface re-reads every five minutes, and stops when unmounted', async () => {
+			jest.useFakeTimers()
+			global.fetch = routed()
+			const wrapper = mount(CnAnalyticsCard, { propsData: { ...DEFAULT_PROPS, surface: 'app-dashboard' } })
+			await flushPromises()
+			expect(listCalls()).toBe(1)
+			jest.advanceTimersByTime(4 * 60 * 1000)
+			await flushPromises()
+			expect(listCalls()).toBe(1)
+			jest.advanceTimersByTime(60 * 1000)
+			await flushPromises()
+			expect(listCalls()).toBe(2)
+			wrapper.unmount()
+			jest.advanceTimersByTime(10 * 60 * 1000)
+			await flushPromises()
+			expect(listCalls()).toBe(2)
+		})
+
+		it('a detail-page surface does not re-read on its own and draws no chart', async () => {
+			jest.useFakeTimers()
+			global.fetch = routed()
+			const wrapper = mount(CnAnalyticsCard, { propsData: { ...DEFAULT_PROPS, surface: 'detail-page' } })
+			await flushPromises()
+			jest.advanceTimersByTime(6 * 60 * 1000)
+			await flushPromises()
+			expect(listCalls()).toBe(1)
+			expect(global.fetch.mock.calls.some((c) => String(c[0]).startsWith('/apps/analytics/data/'))).toBe(false)
+			expect(wrapper.find('[data-testid="cn-analytics-card-chart"]').exists()).toBe(false)
+			wrapper.unmount()
+		})
+	})
 })

@@ -37,8 +37,10 @@
 
   The headline KPI (`value` / `kpi`) is rendered only when the provider
   supplies it — there is no extra HTTP call per row. A type-coded icon
-  communicates the chart kind without fetching chart data; inline
-  mini-charts remain a follow-up enhancement.
+  communicates the chart kind. Under each row the report's chart is drawn
+  with CnChartWidget (apexcharts) from NC Analytics' own data and chart
+  config (`GET /apps/analytics/data/{reportId}`, see analyticsChart.js);
+  a report Analytics refuses or cannot draw keeps its row without a chart.
 
   Bespoke-vs-generic rationale: LaunchPad needs to surface "what kind of
   report is this + its headline number" without opening it; the generic
@@ -91,60 +93,76 @@
 		</div>
 
 		<!-- Report list — NcListItem rows mirror the NC Analytics dataset list -->
-		<ul v-else class="cn-analytics-tab__list">
-			<NcListItem
+		<div v-else class="cn-analytics-tab__entries">
+			<div
 				v-for="report in reports"
 				:key="reportKey(report)"
-				class="cn-analytics-tab__row"
-				:name="reportTitle(report)"
-				:bold="true"
-				:href="reportUrl(report)"
-				target="_blank"
-				:forceDisplayActions="true">
-				<template #icon>
-					<span class="cn-analytics-tab__row-icon">
-						<component :is="reportIcon(report)" :size="22" />
-					</span>
-				</template>
-				<template #subname>
-					<span class="cn-analytics-tab__sub">
-						<CnStatusBadge
-							class="cn-analytics-tab__badge"
-							size="small"
-							:variant="badgeVariant(report)"
-							:label="reportTypeLabel(report)" />
-						<span v-if="reportSubheader(report)" class="cn-analytics-tab__subheader">
-							{{ reportSubheader(report) }}
-						</span>
-						<span v-if="modifiedAt(report)" class="cn-analytics-tab__when">
-							· {{ formatWhen(modifiedAt(report)) }}
-						</span>
-					</span>
-				</template>
-				<template v-if="reportValue(report)" #details>
-					<span class="cn-analytics-tab__kpi" :title="kpiTitle(report)">
-						{{ reportValue(report) }}
-					</span>
-				</template>
-				<template #actions>
-					<NcActionLink
-						:closeAfterClick="true"
+				class="cn-analytics-tab__entry">
+				<ul class="cn-analytics-tab__list">
+					<NcListItem
+						class="cn-analytics-tab__row"
+						:name="reportTitle(report)"
+						:bold="true"
 						:href="reportUrl(report)"
-						target="_blank">
+						target="_blank"
+						:forceDisplayActions="true">
 						<template #icon>
-							<OpenInNew :size="20" />
+							<span class="cn-analytics-tab__row-icon">
+								<component :is="reportIcon(report)" :size="22" />
+							</span>
 						</template>
-						{{ t('nextcloud-vue', 'Open in Analytics') }}
-					</NcActionLink>
-					<NcActionButton :closeAfterClick="true" @click="unlinkReport(report)">
-						<template #icon>
-							<LinkOff :size="20" />
+						<template #subname>
+							<span class="cn-analytics-tab__sub">
+								<CnStatusBadge
+									class="cn-analytics-tab__badge"
+									size="small"
+									:variant="badgeVariant(report)"
+									:label="reportTypeLabel(report)" />
+								<span v-if="reportSubheader(report)" class="cn-analytics-tab__subheader">
+									{{ reportSubheader(report) }}
+								</span>
+								<span v-if="modifiedAt(report)" class="cn-analytics-tab__when">
+									· {{ formatWhen(modifiedAt(report)) }}
+								</span>
+							</span>
 						</template>
-						{{ t('nextcloud-vue', 'Unlink report') }}
-					</NcActionButton>
-				</template>
-			</NcListItem>
-		</ul>
+						<template v-if="reportValue(report)" #details>
+							<span class="cn-analytics-tab__kpi" :title="kpiTitle(report)">
+								{{ reportValue(report) }}
+							</span>
+						</template>
+						<template #actions>
+							<NcActionLink
+								:closeAfterClick="true"
+								:href="reportUrl(report)"
+								target="_blank">
+								<template #icon>
+									<OpenInNew :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Open in Analytics') }}
+							</NcActionLink>
+							<NcActionButton :closeAfterClick="true" @click="unlinkReport(report)">
+								<template #icon>
+									<LinkOff :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Unlink report') }}
+							</NcActionButton>
+						</template>
+					</NcListItem>
+				</ul>
+				<div
+					v-if="chartOf(report)"
+					class="cn-analytics-tab__chart"
+					data-testid="cn-analytics-tab-chart">
+					<CnChartWidget
+						:type="chartOf(report).type"
+						:series="chartOf(report).series"
+						:categories="chartOf(report).categories"
+						:labels="chartOf(report).labels"
+						:height="160" />
+				</div>
+			</div>
+		</div>
 
 		<CnAnalyticsReportPicker
 			v-if="pickerOpen"
@@ -175,10 +193,12 @@ import TableIcon from 'vue-material-design-icons/Table.vue'
 import ViewDashboard from 'vue-material-design-icons/ViewDashboard.vue'
 import CnAnalyticsReportCreate from '../../../components/CnAnalyticsReportCreate/CnAnalyticsReportCreate.vue'
 import CnAnalyticsReportPicker from '../../../components/CnAnalyticsReportPicker/CnAnalyticsReportPicker.vue'
+import CnChartWidget from '../../../components/CnChartWidget/CnChartWidget.vue'
 import CnStatusBadge from '../../../components/CnStatusBadge/CnStatusBadge.vue'
 import { buildHeaders, prefixUrl, safeHref } from '../../../utils/index.js'
 import { userLocale } from '../../../utils/userLocale.js'
 import { stripMarker } from '../../utils/marker.js'
+import { fetchAnalyticsChart } from './analyticsChart.js'
 
 /**
  * CnAnalyticsTab — bespoke dataset list for the `analytics` integration.
@@ -199,6 +219,7 @@ export default {
 		NcActionLink,
 		NcButton,
 		NcListItem,
+		CnChartWidget,
 		NcLoadingIcon,
 		CnStatusBadge,
 		AlertCircleOutline,
@@ -242,6 +263,7 @@ export default {
 	data() {
 		return {
 			reports: [],
+			charts: {},
 			loading: false,
 			error: '',
 			degraded: '',
@@ -276,6 +298,35 @@ export default {
 		 */
 		analyticsEndpoint() {
 			return prefixUrl(`${this.apiBase}/objects/${this.register}/${this.schema}/${this.objectId}/analytics`)
+		},
+
+		chartOf(report) {
+			return this.charts[String(this.reportKey(report))] || null
+		},
+
+		/**
+		 * Read each listed report's data from NC Analytics and keep its
+		 * chart. Runs when the list loads (the tab refreshes only on user
+		 * action); a report Analytics refuses or cannot draw keeps its row.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadCharts() {
+			const reports = this.reports
+			const entries = await Promise.all(reports.map(async (report) => {
+				const id = this.reportKey(report)
+				return [String(id), id ? await fetchAnalyticsChart(id) : null]
+			}))
+			if (reports !== this.reports) {
+				return
+			}
+			const charts = {}
+			for (const [id, chart] of entries) {
+				if (chart) {
+					charts[id] = chart
+				}
+			}
+			this.charts = charts
 		},
 
 		reportKey(report) {
@@ -528,6 +579,8 @@ export default {
 				if (response.ok) {
 					const data = await response.json()
 					this.reports = data.results || data.items || (Array.isArray(data) ? data : []) || []
+					this.charts = {}
+					this.loadCharts()
 				} else if (response.status === 503 || response.status === 501) {
 					this.reports = []
 					this.degraded = this.unavailableLabel
@@ -552,6 +605,17 @@ export default {
 .cn-analytics-tab {
 	padding: 12px;
 	overflow-x: hidden;
+}
+
+.cn-analytics-tab__entries {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.cn-analytics-tab__chart {
+	margin: 0 8px 8px 52px;
+	min-width: 0;
 }
 
 .cn-analytics-tab__actions {
