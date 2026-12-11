@@ -21,8 +21,8 @@ import {
 	onlyCarriedHeaders,
 	resetObjectReadBatch,
 } from '../../src/utils/batchedObjectReads.js'
-import { resetOpenRegisterVersionedPrefix } from '../../src/utils/openRegisterApiPath.js'
 import { buildHeaders } from '../../src/utils/headers.js'
+import { resetOpenRegisterVersionedPrefix } from '../../src/utils/openRegisterApiPath.js'
 
 const LIST = '/index.php/apps/openregister/api/v1/objects/dossiq/case'
 

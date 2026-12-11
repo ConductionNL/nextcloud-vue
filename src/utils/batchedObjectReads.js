@@ -436,7 +436,7 @@ export function fetchListReadOf(url, init) {
 /**
  * A batched read's answer as the `Response` its own GET would give.
  *
- * @param {{status: number, data: *, headers: object}} answer One read's batch answer.
+ * @param {{status: number, data: (object|Array|string|number|boolean|null), headers: object}} answer One read's batch answer.
  * @return {Response} The response.
  */
 export function responseOfAnswer(answer) {
