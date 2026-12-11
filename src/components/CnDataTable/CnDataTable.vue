@@ -3613,6 +3613,10 @@ export default {
 			if (!def) {
 				return ''
 			}
+			// The "no value" choice (`filterEmpty`) reads as its own label.
+			if (state.empty === true) {
+				return def.emptyLabel
+			}
 			if (def.kind === 'enum') {
 				const labels = Object.fromEntries((def.options || []).map((o) => [o.value, o.label]))
 				return state.values.map((v) => this.translateLabel(labels[v] || v)).join(', ')
