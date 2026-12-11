@@ -1364,7 +1364,11 @@ function fillRowTemplate(template, row) {
  * read as the reader): a record found only in a file's text joins the kind's
  * results, and a record with a file hit shows the matching passage under its
  * title with the term marked; `contentNote` (translated) is the line under its
- * Kind ("hit in the content").
+ * Kind ("hit in the content"). `contentOwner` (`{ schema, register?,
+ * fileField }`) is for records whose files sit in another record's folder (a
+ * case document's file in its case's folder): the file arm is asked for that
+ * owner's schema, and each hit's file id finds the kind's record through
+ * `fileField`, as the reader.
  * The page's title and count line can name the term as `{term}`, and the
  * count is the active kind's total. Kind, link and status are filterable.
  *
@@ -1562,20 +1566,45 @@ function searchSource(config = {}, context = {}) {
 	// `contentSearch`: the file arm of OpenRegister's unified search, narrowed to
 	// the kind's register and schema; each hit names its passage and the record
 	// the file is attached to (`excerpt`, `object`). A failing arm finds nothing.
+	// `contentOwner: { schema, register?, fileField }`: the kind's files sit in
+	// another record's folder (a case document's file in its case's folder), so
+	// the file arm names that owner; ask it narrowed to the owner's schema and
+	// find the kind's record by the file id it holds in `fileField`, as the reader.
 	const contentHits = async (axios, kind, term) => {
+		const owner = kind.contentOwner && kind.contentOwner.schema && kind.contentOwner.fileField ? kind.contentOwner : null
 		const res = await axios.get(generateOcsUrl('search/providers/openregister_objects/search'), {
-			params: { term, limit: kind.limit || 20, register: kind.register, schema: kind.schema, scopes: 'files', format: 'json' },
+			params: {
+				term,
+				limit: kind.limit || 20,
+				register: owner ? (owner.register || kind.register) : kind.register,
+				schema: owner ? owner.schema : kind.schema,
+				scopes: 'files',
+				format: 'json',
+			},
 			headers: { 'OCS-APIRequest': 'true' },
 		}).catch(() => null)
 		const entries = (res && res.data && res.data.ocs && res.data.ocs.data && res.data.ocs.data.entries) || []
-		const passages = new Map()
+		const hits = new Map()
 		for (const entry of entries) {
 			const attributes = (entry && entry.attributes) || {}
-			const id = typeof attributes.object === 'string' ? attributes.object : ''
-			if (attributes.kind === 'file' && id !== '' && !passages.has(id)) {
-				passages.set(id, String(attributes.excerpt || ''))
+			const key = owner ? String(attributes.fileId ?? '') : (typeof attributes.object === 'string' ? attributes.object : '')
+			if (attributes.kind === 'file' && key !== '' && !hits.has(key)) {
+				hits.set(key, String(attributes.excerpt || ''))
 			}
 		}
+		if (!owner) {
+			return hits
+		}
+		const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: kind.register, schema: kind.schema })
+		const passages = new Map()
+		await Promise.all([...hits.entries()].map(async ([fileId, excerpt]) => {
+			const found = await axios.get(url, { params: { [owner.fileField]: fileId, _limit: 1 } }).catch(() => null)
+			const record = found && found.data && Array.isArray(found.data.results) ? found.data.results[0] : null
+			const id = record ? String(record.id || record.uuid || (record['@self'] && record['@self'].id) || '') : ''
+			if (id !== '' && !passages.has(id)) {
+				passages.set(id, excerpt)
+			}
+		}))
 		return passages
 	}
 
