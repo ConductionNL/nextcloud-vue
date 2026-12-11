@@ -98,6 +98,7 @@
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcNoteCard, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 export default {
@@ -207,6 +208,7 @@ export default {
 					headers: buildHeaders(),
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					return null
 				}
 				const data = await response.json()
