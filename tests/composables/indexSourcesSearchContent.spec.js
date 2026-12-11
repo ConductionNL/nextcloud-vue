@@ -100,3 +100,54 @@ describe('search: a kind finds its records by the text of their files', () => {
 		expect(kind).toMatchObject({ secondary: 'kindNote' })
 	})
 })
+
+describe('search: a kind whose files sit with another record (contentSearch { schema, matchField })', () => {
+	// A case document's file is homed in its case's folder, so OpenRegister
+	// names the case as the file's owner; the document is found by its fileId.
+	const BY_FILE = { ...CONFIG, kinds: [{ ...CONFIG.kinds[0], contentSearch: { schema: 'case', matchField: 'fileId' } }] }
+	const caseHit = (fileId, excerpt) => ({ title: 'x.txt', attributes: { kind: 'file', object: 'case-1', excerpt, fileId, fileName: 'x.txt', schema: '50' } })
+
+	beforeEach(() => {
+		mockGet.mockReset()
+		mockGet.mockImplementation(async (url, options = {}) => {
+			if (url.includes('search/providers/openregister_objects')) {
+				return { data: { ocs: { data: { entries: [
+					caseHit('106', 'boeidelen in antraciet, Lindelaan'),
+					caseHit('107', 'Lindelaan, tweede brief'),
+					caseHit('108', 'Lindelaan in een bijlage zonder document'),
+				] } } } }
+			}
+			if (url.endsWith('/objects/dossiq/informatieobject') && options.params && options.params.fileId !== undefined) {
+				const byFile = { 106: { id: 'doc-1', title: 'Adviesbrief welstand' }, 107: { id: 'doc-2', title: 'Tweede brief' } }
+				const record = byFile[options.params.fileId]
+				return { data: { results: record ? [record] : [], total: record ? 1 : 0 } }
+			}
+			if (url.endsWith('/objects/dossiq/informatieobject')) {
+				return { data: { results: [{ id: 'doc-1', title: 'Adviesbrief welstand' }], total: 1 } }
+			}
+			if (url.endsWith('/objects/dossiq/informatieobject/doc-2')) {
+				return { data: { id: 'doc-2', title: 'Tweede brief' } }
+			}
+			throw new Error('403 ' + url)
+		})
+	})
+
+	it('searches the files of the named schema', async () => {
+		const source = resolveIndexSource('search', BY_FILE)
+		await source.load({ ...BY_FILE, kind: 'all' })
+		const call = mockGet.mock.calls.find(([url]) => url.includes('openregister_objects'))
+		expect(call[1].params).toMatchObject({ register: 'dossiq', schema: 'case', scopes: 'files' })
+	})
+
+	it('finds the record whose matchField holds the hit file, and leaves a file with no record out', async () => {
+		const source = resolveIndexSource('search', BY_FILE)
+		await source.load({ ...BY_FILE, kind: 'all' })
+		const rows = source.rows()
+		expect(rows.map((row) => row.title)).toEqual(['Adviesbrief welstand', 'Tweede brief'])
+		expect(rows[0]).toMatchObject({ passage: 'boeidelen in antraciet, Lindelaan', kindNote: 'hit in the content' })
+		expect(rows[1]).toMatchObject({ passage: 'Lindelaan, tweede brief' })
+		expect(source.total()).toBe(2)
+		const lookups = mockGet.mock.calls.filter(([url, options]) => url.endsWith('/objects/dossiq/informatieobject') && options && options.params && options.params.fileId !== undefined)
+		expect(lookups.map(([, options]) => options.params.fileId).sort()).toEqual(['106', '107', '108'])
+	})
+})

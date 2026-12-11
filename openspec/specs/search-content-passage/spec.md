@@ -15,7 +15,7 @@ An object kind with `contentSearch: true` SHALL also ask OpenRegister's unified 
 A record found only through a file's text SHALL join the kind's results, read as the reader, and SHALL stay out when
 the reader may not read it. A record with a file hit SHALL show the hit's passage under its title with every
 occurrence of the term marked, and the kind's `contentNote` (translated) under its Kind. A failing file arm SHALL
-leave the field search's results standing. A kind without `contentSearch` SHALL not ask the file arm.
+leave the field search's results standing. A kind without `contentSearch` SHALL not ask the file arm. When a kind's files sit with another record, `contentSearch: { schema, matchField }` SHALL search the files of `schema` and SHALL find the kind's record whose `matchField` holds the hit's file id, read as the reader.
 
 #### Scenario: A word only in a document's text finds the document
 - GIVEN a documents kind with contentSearch true and contentNote "hit in the content"
@@ -24,6 +24,15 @@ leave the field search's results standing. A kind without `contentSearch` SHALL 
 - THEN the document is a result, its Kind reads "Document" over "hit in the content"
 - AND the Result cell shows the passage with "Lindelaan" marked
 - @e2e exclude {asserted in tests/composables/indexSourcesSearchContent.spec.js and tests/components/CnDataTablePassage.spec.js; dossiq's search page shows it live}
+
+#### Scenario: A document whose file sits in its case's folder is found by its file id
+- GIVEN a documents kind with contentSearch `{ schema: 'case', matchField: 'fileId' }`
+- AND a document whose file (id 106) sits in its case's folder, so OpenRegister names the case as the file's owner
+- WHEN the reader searches a word that stands only in that file
+- THEN the file arm is asked narrowed to schema `case`
+- AND the document whose `fileId` is 106, read as the reader, is a result with the hit's passage
+- AND a file hit no readable document names is left out
+- @e2e exclude {asserted in tests/composables/indexSourcesSearchContent.spec.js; dossiq's search page shows it live}
 
 #### Scenario: A document the reader may not read stays out
 - GIVEN a file hit on a document the reader may not read

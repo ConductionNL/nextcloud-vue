@@ -1364,7 +1364,10 @@ function fillRowTemplate(template, row) {
  * read as the reader): a record found only in a file's text joins the kind's
  * results, and a record with a file hit shows the matching passage under its
  * title with the term marked; `contentNote` (translated) is the line under its
- * Kind ("hit in the content").
+ * Kind ("hit in the content"). When the files sit with another record (a case
+ * document's file in its case's folder), `contentSearch: { schema, matchField }`
+ * searches the files of `schema` and finds the kind's record whose `matchField`
+ * holds the hit's file id (`{ schema: 'case', matchField: 'fileId' }`).
  * The page's title and count line can name the term as `{term}`, and the
  * count is the active kind's total. Kind, link and status are filterable.
  *
@@ -1558,25 +1561,51 @@ function searchSource(config = {}, context = {}) {
 		return new Map(targets.map(([id, targetId]) => [id, owners.get(targetId) || null]))
 	}
 
+	// The kind's record per file id, read as the reader: one the reader may not
+	// read, or that names no such file, finds nothing.
+	const recordsByFile = async (axios, kind, passagesByFile) => {
+		const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: kind.register, schema: kind.schema })
+		const found = await Promise.all([...passagesByFile.keys()].map(async (fileId) => {
+			const res = await axios.get(url, { params: { [kind.contentSearch.matchField]: fileId, _limit: 1 } }).catch(() => null)
+			const rows = (res && res.data && Array.isArray(res.data.results)) ? res.data.results : []
+			const record = rows[0]
+			const id = record ? String(record.id || record.uuid || (record['@self'] && record['@self'].id) || '') : ''
+			return [id, passagesByFile.get(fileId)]
+		}))
+		const passages = new Map()
+		for (const [id, passage] of found) {
+			if (id !== '' && !passages.has(id)) {
+				passages.set(id, passage)
+			}
+		}
+		return passages
+	}
+
 	// @spec openspec/specs/search-content-passage/spec.md#requirement-a-search-kind-can-find-its-records-by-the-text-of-their-files
 	// `contentSearch`: the file arm of OpenRegister's unified search, narrowed to
 	// the kind's register and schema; each hit names its passage and the record
 	// the file is attached to (`excerpt`, `object`). A failing arm finds nothing.
+	// With `contentSearch: { schema, matchField }` the files sit with another
+	// record (a case document's file in its case's folder): the arm searches
+	// that schema's files and each hit names the kind's record whose
+	// `matchField` holds the hit's file id, read as the reader.
 	const contentHits = async (axios, kind, term) => {
+		const byFile = kind.contentSearch !== null && typeof kind.contentSearch === 'object'
+			&& typeof kind.contentSearch.schema === 'string' && typeof kind.contentSearch.matchField === 'string'
 		const res = await axios.get(generateOcsUrl('search/providers/openregister_objects/search'), {
-			params: { term, limit: kind.limit || 20, register: kind.register, schema: kind.schema, scopes: 'files', format: 'json' },
+			params: { term, limit: kind.limit || 20, register: kind.register, schema: byFile ? kind.contentSearch.schema : kind.schema, scopes: 'files', format: 'json' },
 			headers: { 'OCS-APIRequest': 'true' },
 		}).catch(() => null)
 		const entries = (res && res.data && res.data.ocs && res.data.ocs.data && res.data.ocs.data.entries) || []
 		const passages = new Map()
 		for (const entry of entries) {
 			const attributes = (entry && entry.attributes) || {}
-			const id = typeof attributes.object === 'string' ? attributes.object : ''
-			if (attributes.kind === 'file' && id !== '' && !passages.has(id)) {
-				passages.set(id, String(attributes.excerpt || ''))
+			const key = byFile ? String(attributes.fileId ?? '') : (typeof attributes.object === 'string' ? attributes.object : '')
+			if (attributes.kind === 'file' && key !== '' && !passages.has(key)) {
+				passages.set(key, String(attributes.excerpt || ''))
 			}
 		}
-		return passages
+		return byFile ? recordsByFile(axios, kind, passages) : passages
 	}
 
 	// The records only a file's text found, read as the reader; one the reader
@@ -1595,7 +1624,7 @@ function searchSource(config = {}, context = {}) {
 		const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: kind.register, schema: kind.schema })
 		const [res, passages] = await Promise.all([
 			axios.get(url, { params: { _search: term, _limit: kind.limit || 20 } }),
-			kind.contentSearch === true ? contentHits(axios, kind, term) : Promise.resolve(new Map()),
+			kind.contentSearch === true || (kind.contentSearch !== null && typeof kind.contentSearch === 'object') ? contentHits(axios, kind, term) : Promise.resolve(new Map()),
 		])
 		const body = (res && res.data) || {}
 		const fieldResults = Array.isArray(body.results) ? body.results : (Array.isArray(body) ? body : [])
