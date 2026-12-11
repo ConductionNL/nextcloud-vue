@@ -148,6 +148,29 @@ describe('CnNcDashboardList', () => {
 		expect(cellClass(rows[0], { key: 'mainText' })).toBe('')
 	})
 
+	it('draws a date within soonWithin in the warning colour, a passed one in the error colour (DASH-V1-001b)', async () => {
+		const day = (offset) => {
+			const d = new Date()
+			d.setDate(d.getDate() + offset)
+			return d.toISOString().slice(0, 10)
+		}
+		axios.get.mockResolvedValue({ data: { results: [
+			{ id: 'a', title: 'Late', deadline: day(-1) },
+			{ id: 'b', title: 'Today', deadline: day(0) },
+			{ id: 'c', title: 'Soon', deadline: day(2) },
+			{ id: 'd', title: 'Later', deadline: day(9) },
+		] } })
+		const w = await mountList({
+			source: { register: 'dossiq', schema: 'case' },
+			due: { field: 'deadline', soonWithin: 3, upcomingLabel: { one: '{count} day remaining', other: '{count} days remaining' } },
+		})
+		const rows = w.findComponent(Table).props('rows')
+		expect(rows.map((r) => r.subTone)).toEqual(['danger', 'warning', 'warning', undefined])
+		const cellClass = w.findComponent(CnNcDashboardList).vm.cellClass
+		expect(cellClass(rows[1], { key: 'subText' })).toBe('cn-nc-dashboard-list__due--warning')
+		expect(cellClass(rows[3], { key: 'subText' })).toBe('')
+	})
+
 	it('leaves the rows and columns as they were without meta or due', async () => {
 		const w = await mountList()
 		const table = w.findComponent(Table)
