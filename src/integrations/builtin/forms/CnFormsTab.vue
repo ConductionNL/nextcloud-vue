@@ -304,6 +304,7 @@ export default {
 		normaliseFormRow(row) {
 			const data = row.data || {}
 			return {
+				// A synthetic parent (only a response was linked) carries id null and its formId.
 				id: row.id ?? row.formId ?? data.id ?? '',
 				hash: data.hash ?? row.formHash ?? row.hash ?? '',
 				title: row.title ?? data.title ?? '',
@@ -314,7 +315,8 @@ export default {
 				expiresAt: row.expiresAt ?? data.expiresAt ?? null,
 				accessible: row.accessible ?? data.accessible ?? null,
 				submissionCount: Number(row.submissionCount ?? data.submissionCount ?? 0) || 0,
-				submissions: 0,
+				// OpenRegister's FormLinkService nests the linked responses under their form.
+				submissions: Array.isArray(row.submissions) ? row.submissions.length : 0,
 				lastSubmissionAt: null,
 			}
 		},
