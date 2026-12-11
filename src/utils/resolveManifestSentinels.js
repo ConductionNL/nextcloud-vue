@@ -43,6 +43,9 @@ import { RESOLVE_TOKEN_RE } from './sentinelTokens.js'
 // vocabulary (src/utils/sentinelTokens.js) so schema + runtime cannot drift.
 const SENTINEL_PATTERN = RESOLVE_TOKEN_RE
 
+/** What every sentinel starts with: a string without it is not matched against the pattern. */
+const SENTINEL_PREFIX = '@resolve:'
+
 /**
  * Process-wide cache of resolved IAppConfig values, keyed by
  * `${appId}::${key}`. Cleared via `clearResolveCache()` (test-only).
@@ -131,13 +134,16 @@ export async function resolveManifestSentinels(manifest, appId, options = {}) {
 	}))
 
 	// Phase 3: rebuild the manifest immutably, substituting sentinels in
-	// pages[].config only. Other fields are passed through by reference.
+	// pages[].config only. Other fields, and every page or subtree without a
+	// sentinel, are passed through by reference (as a manifest without any
+	// sentinel already is).
 	const out = { ...manifest }
 	out.pages = pages.map((page) => {
 		if (!isPlainObject(page) || !isPlainObject(page.config)) {
 			return page
 		}
-		return { ...page, config: substituteInTree(page.config, resolved) }
+		const config = substituteInTree(page.config, resolved)
+		return config === page.config ? page : { ...page, config }
 	})
 
 	return { manifest: out, unresolved }
@@ -154,7 +160,7 @@ export async function resolveManifestSentinels(manifest, appId, options = {}) {
  */
 function collectSentinelKeys(node, keys) {
 	if (typeof node === 'string') {
-		const match = node.match(SENTINEL_PATTERN)
+		const match = node.startsWith(SENTINEL_PREFIX) ? node.match(SENTINEL_PATTERN) : null
 		if (match) {
 			keys.add(match[1])
 		}
@@ -175,29 +181,43 @@ function collectSentinelKeys(node, keys) {
 
 /**
  * Recursively rebuild a tree, replacing each fully-matched sentinel
- * with its resolved value. Returns a NEW tree; input is unchanged.
+ * with its resolved value. The input is unchanged: an object or array
+ * holding a sentinel somewhere below is copied, every other one is
+ * returned as it is (no copy of a page config without sentinels).
  *
  * @param {unknown} node Current tree node.
  * @param {Map<string,unknown>} resolved Map of key → resolved value (or null).
- * @return {unknown} New tree with sentinels substituted.
+ * @return {unknown} The node, or a copy with its sentinels substituted.
  */
 function substituteInTree(node, resolved) {
 	if (typeof node === 'string') {
-		const match = node.match(SENTINEL_PATTERN)
+		const match = node.startsWith(SENTINEL_PREFIX) ? node.match(SENTINEL_PATTERN) : null
 		if (match && resolved.has(match[1])) {
 			return resolved.get(match[1])
 		}
 		return node
 	}
 	if (Array.isArray(node)) {
-		return node.map((item) => substituteInTree(item, resolved))
+		let out = null
+		for (let index = 0; index < node.length; index++) {
+			const value = substituteInTree(node[index], resolved)
+			if (value !== node[index]) {
+				out = out || node.slice()
+				out[index] = value
+			}
+		}
+		return out || node
 	}
 	if (isPlainObject(node)) {
-		const out = {}
+		let out = null
 		for (const [key, value] of Object.entries(node)) {
-			out[key] = substituteInTree(value, resolved)
+			const next = substituteInTree(value, resolved)
+			if (next !== value) {
+				out = out || { ...node }
+				out[key] = next
+			}
 		}
-		return out
+		return out || node
 	}
 	return node
 }
