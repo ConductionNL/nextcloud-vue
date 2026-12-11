@@ -10,7 +10,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 | Name      | Type     | Required | Default | Description                                                            |
 | --------- | -------- | -------- | ------- | ---------------------------------------------------------------------- |
-| `content` | `object` |          | `\{\}`  | The widget's content: `source`, `capacity`, `countLabel`, `emptyText`. |
+| `content` | `object` |          | `\{\}`  | The widget's content: `source`, `capacity`, `countLabel`, `overdueLabel`, `unassignedLabel`, `emptyText`. |
 
 ### Events
 
