@@ -42,6 +42,10 @@ Configure exactly one of three sources.
 
 The read goes through the shared [`useEndpointSource`](../utilities/composables/use-endpoint-source.md) engine, so two widgets reading one endpoint issue one request, and both refetch on `cn:page:refresh`.
 
+## Steps reached out of order
+
+Some step lists are not a path: milestones are reached in any order. `reachedField` on `stagesEndpoint` or `stagesSource` names a flag on each row; a row holding true reads as done wherever it lies, and with no `currentField` the last reached row is the current one (nothing is current while none is reached). The `bars` and `list` variants draw it; the dot strip still reads done from the current position. Without `reachedField` nothing changes.
+
 ## Missed stages
 
 A stage can be **missed**: drawn red, with "Missed" beside it, so the colour is not the only signal. A stage is missed when

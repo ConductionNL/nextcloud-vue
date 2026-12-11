@@ -41,24 +41,38 @@ export function deadlinePassed(value, now = new Date()) {
  * Give each step its state.
  *
  * @spec openspec/specs/step-progress/spec.md#requirement-a-step-has-one-of-four-states
- * @param {Array<{id: string, date?: string, missed?: boolean, deadline?: unknown}>} steps The ordered steps.
+ * A step whose row says it is reached (`reached: true`, from `reachedField`)
+ * is done wherever it lies, and one that says it is not (`reached: false`)
+ * is never done by position, so steps reached out of order (milestones) read
+ * right. With no current id, the last reached step is the current one.
+ *
+ * @param {Array<{id: string, date?: string, missed?: boolean, reached?: boolean, deadline?: unknown}>} steps The ordered steps.
  * @param {string|null} currentId The id of the step the record is on.
  * @param {{missedWhenSkipped?: boolean, now?: Date}} [options] The rules.
  * @return {Array<object>} The steps, each with `state`: `done`, `current`, `missed` or `todo`.
  */
 export function stepStates(steps, currentId, options = {}) {
 	const list = Array.isArray(steps) ? steps : []
-	const current = currentId === null || currentId === undefined || currentId === ''
+	let current = currentId === null || currentId === undefined || currentId === ''
 		? -1
 		: list.findIndex((step) => step && String(step.id) === String(currentId))
+	if (currentId === null || currentId === undefined || currentId === '') {
+		list.forEach((step, index) => {
+			if (step && step.reached === true) {
+				current = index
+			}
+		})
+	}
 	const now = options.now instanceof Date ? options.now : new Date()
 	return list.map((step, index) => {
 		let state = 'todo'
 		if (index === current) {
 			state = 'current'
+		} else if (step.reached === true) {
+			state = 'done'
 		} else if (step.missed === true) {
 			state = 'missed'
-		} else if (current >= 0 && index < current) {
+		} else if (current >= 0 && index < current && step.reached !== false) {
 			state = options.missedWhenSkipped === true && !step.date ? 'missed' : 'done'
 		} else if (deadlinePassed(step.deadline, now)) {
 			state = 'missed'
@@ -73,15 +87,19 @@ export function stepStates(steps, currentId, options = {}) {
  *
  * @spec openspec/specs/step-progress/spec.md#requirement-a-step-has-one-of-four-states
  * @param {object} row The step row.
- * @param {{missedField?: string, deadlineField?: string}} cfg The field mapping.
- * @return {{missed: boolean, deadline: unknown}} The facts.
+ * @param {{missedField?: string, deadlineField?: string, reachedField?: string}} cfg The field mapping.
+ * @return {{missed: boolean, deadline: unknown, reached?: boolean}} The facts; `reached` only with a `reachedField`.
  */
 export function stepRowFacts(row, cfg = {}) {
-	const flag = cfg.missedField ? getByPath(row, cfg.missedField) : undefined
-	return {
-		missed: flag === true || flag === 1 || flag === '1' || flag === 'true',
+	const isOn = (flag) => flag === true || flag === 1 || flag === '1' || flag === 'true'
+	const facts = {
+		missed: isOn(cfg.missedField ? getByPath(row, cfg.missedField) : undefined),
 		deadline: cfg.deadlineField ? getByPath(row, cfg.deadlineField) : undefined,
 	}
+	if (cfg.reachedField) {
+		facts.reached = isOn(getByPath(row, cfg.reachedField))
+	}
+	return facts
 }
 
 /**
