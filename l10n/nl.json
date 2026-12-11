@@ -4082,6 +4082,8 @@
     "{label}, opens Nextcloud settings": "{label}, opent de instellingen van Nextcloud",
     "You're at step {n} of {m}": "Je bent bij stap {n} van {m}",
     "You're at step {n} of {m}: {title}": "Je bent bij stap {n} van {m}: {title}",
+    "On error": "Bij fout",
+    "Exit": "Uitgang",
     "Which items": "Welke items",
     "Every item": "Elk item",
     "Only items that match, the others pass on unchanged": "Alleen items die voldoen, de andere gaan ongewijzigd door",
@@ -4190,7 +4192,8 @@
     "Page a flow opens (optional)": "Pagina die een flow opent (optioneel)",
     "Slug (kebab-case, at most 48 characters)": "Slug (kebab-case, maximaal 48 tekens)",
     "Category (for example list, detail, dashboard)": "Categorie (bijv. lijst, detail, dashboard)",
-    "The changes could not be saved.": "De wijzigingen zijn niet opgeslagen."
+    "The changes could not be saved.": "De wijzigingen zijn niet opgeslagen.",
+    "Drop files here, or use {label}": "Sleep bestanden hierheen, of gebruik {label}"
   },
   "plurals": {
     "{count} page found": [

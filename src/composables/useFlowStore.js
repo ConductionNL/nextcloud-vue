@@ -32,6 +32,13 @@ import { layoutFlowNodes, needsFullLayout, placeLooseNodes } from './flowGraphLa
 import { DEFAULT_EDGE_LINE_TYPE } from './useFlowEdgeStyles.js'
 
 /**
+ * The exit a branching step's failed items leave through (#2833). OpenRegister's
+ * engine (FlowErrorPolicy::ERROR_EXIT) routes them down edges with
+ * `fromExit: "error"` when the step says `onError: "branch"`.
+ */
+export const FLOW_ERROR_EXIT = 'error'
+
+/**
  * A blank flow definition.
  *
  * @return {object} The empty flow.
@@ -668,10 +675,21 @@ export const useFlowStore = defineStore('cnFlow', {
 							// `.vue-flow__arrowhead` in CnGraphCanvas) and
 							// follows dark mode.
 							markerEnd: edge.markerEnd || { type: 'arrowclosed', width: 22, height: 22 },
+
+							// The error output: leaves the step's "On error"
+							// handle and is drawn dashed in the error colour, so
+							// it never reads as the normal path (#2833).
+							...(edge.fromExit === FLOW_ERROR_EXIT
+								? {
+										sourceHandle: `${FLOW_ERROR_EXIT}__bottom`,
+										style: { stroke: 'var(--color-error)', strokeDasharray: '6 4' },
+										class: 'cn-flow-edge--error',
+									}
+								: {}),
 							data: {
 								lineType: edge.lineType || DEFAULT_EDGE_LINE_TYPE,
 								labelT: edge.labelT,
-								label: edge.title || edge.label || '',
+								label: edge.title || edge.label || (edge.fromExit === FLOW_ERROR_EXIT ? t('nextcloud-vue', 'On error') : ''),
 								condition: flowEdgeCondition(edge, nodeOf(source)),
 								conditionText: flowEdgeConditionText(edge, nodeOf(source)),
 								edge,
@@ -1420,6 +1438,25 @@ export const useFlowStore = defineStore('cnFlow', {
 		},
 
 		/**
+		 * The out-ports a step draws on the canvas, or undefined for the single
+		 * default exit. A step with `onError: "branch"` gets a second one, "On
+		 * error", whose lines are stored with `fromExit: "error"` (#2833).
+		 *
+		 * @param {object} node The step.
+		 * @return {Array<{id: string, label: string}>|undefined} The ports.
+		 */
+		portsOfNode(node) {
+			if (node?.onError !== 'branch') {
+				return undefined
+			}
+
+			return [
+				{ id: 'out', label: t('nextcloud-vue', 'Exit') },
+				{ id: FLOW_ERROR_EXIT, label: t('nextcloud-vue', 'On error') },
+			]
+		},
+
+		/**
 		 * Connect two nodes (no duplicates, no self-edges).
 		 *
 		 * WRITES `from`/`to`, WHICH IS THE DIALECT THE ENGINE READS.
@@ -1440,12 +1477,16 @@ export const useFlowStore = defineStore('cnFlow', {
 		 * The duplicate check reads BOTH spellings, so a flow loaded from the
 		 * server (which is `from`/`to`) is not re-connected into a duplicate.
 		 *
+		 * A line drawn from a step's "On error" handle is stored with
+		 * `fromExit: "error"`, the exit the engine sends failed items down (#2833).
+		 *
 		 * @param {object} payload        The connection.
 		 * @param {string} payload.source Source node id.
 		 * @param {string} payload.target Target node id.
+		 * @param {string|null} [payload.sourceHandle] The source port id the canvas reports.
 		 * @return {void}
 		 */
-		connect({ source, target }) {
+		connect({ source, target, sourceHandle = null }) {
 			if (!this.pushUndo()) {
 				return
 			}
@@ -1454,12 +1495,15 @@ export const useFlowStore = defineStore('cnFlow', {
 				return
 			}
 
-			const exists = this.edges.some((edge) => (edge.source ?? edge.from) === source && (edge.target ?? edge.to) === target)
+			const exit = sourceHandle === FLOW_ERROR_EXIT ? FLOW_ERROR_EXIT : null
+			const exists = this.edges.some((edge) => (edge.source ?? edge.from) === source
+				&& (edge.target ?? edge.to) === target
+				&& (edge.fromExit === FLOW_ERROR_EXIT ? FLOW_ERROR_EXIT : null) === exit)
 			if (exists) {
 				return
 			}
 
-			this.flow.edges = [...this.edges, { from: source, to: target }]
+			this.flow.edges = [...this.edges, exit === null ? { from: source, to: target } : { from: source, to: target, fromExit: exit }]
 			this.dirty = true
 			this.checkResult = null
 		},

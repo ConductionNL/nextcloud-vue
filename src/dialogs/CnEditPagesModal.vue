@@ -80,14 +80,33 @@ export default {
 	emits: ['close'],
 
 	computed: {
-		/** The working manifest's pages array (always an array). */
+		/**
+		 * The working manifest's pages array (always an array). Reading it
+		 * changes nothing: the `working` watcher gives the working copy its
+		 * array first (nextcloud-vue#597).
+		 *
+		 * @return {Array<object>} The pages.
+		 */
 		pages() {
-			if (this.working && !Array.isArray(this.working.pages)) {
-				// The working manifest is ours to mutate by design — never the base.
-				// eslint-disable-next-line vue/no-mutating-props, vue/no-side-effects-in-computed-properties
-				this.working.pages = []
-			}
-			return this.working ? this.working.pages : []
+			return this.working && Array.isArray(this.working.pages) ? this.working.pages : []
+		},
+	},
+
+	watch: {
+		/**
+		 * Give the working copy a `pages` array before the editor reads it, so
+		 * the tree edits one list in place. The working manifest is ours to
+		 * mutate by design, never the base; this used to happen inside the
+		 * `pages` computed, a side effect in a getter (nextcloud-vue#597).
+		 */
+		working: {
+			immediate: true,
+			handler() {
+				if (this.working && !Array.isArray(this.working.pages)) {
+					// eslint-disable-next-line vue/no-mutating-props
+					this.working.pages = []
+				}
+			},
 		},
 	},
 

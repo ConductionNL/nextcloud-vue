@@ -295,7 +295,7 @@
 						<slot :name="`item-${item.id}-actions`" :item="item" />
 					</template>
 					<NcAppNavigationItem
-						v-for="child in visibleChildren(item)"
+						v-for="child in renderedChildren(item)"
 						:key="renderKey(child)"
 						:name="resolveLabel(child)"
 						:to="linkTo(child)"
@@ -550,7 +550,7 @@
 							<!-- A group in the foldout keeps its children, as in the
 							     main list (one level). -->
 							<NcAppNavigationItem
-								v-for="child in visibleChildren(item)"
+								v-for="child in renderedChildren(item)"
 								:key="renderKey(child)"
 								:name="resolveLabel(child)"
 								:to="linkTo(child)"
@@ -1988,6 +1988,25 @@ export default {
 			return item.children
 				.filter((c) => this.passesPermission(c) && this.passesVisibleIf(c))
 				.sort(byManifestOrder)
+		},
+
+		/**
+		 * The children a group draws: its visible children while it is
+		 * open, none while it is closed.
+		 *
+		 * NcAppNavigationItem only hides a closed group's list, so every
+		 * child of every closed group used to be built on each page load
+		 * (OpenRegister: 23 of its 40 entries, half the menu's elements,
+		 * ~20 ms of main thread per load). The chevron still follows
+		 * `visibleChildren`, so a closed group keeps its toggle and draws
+		 * its children the moment it opens.
+		 *
+		 * @param {object} item The group whose children to render.
+		 * @return {Array<object>} The children to render now, ordered.
+		 * @spec openspec/specs/app-nav/spec.md#requirement-a-closed-menu-group-builds-its-entries-when-it-opens
+		 */
+		renderedChildren(item) {
+			return this.isItemOpen(item) ? this.visibleChildren(item) : []
 		},
 
 		/**

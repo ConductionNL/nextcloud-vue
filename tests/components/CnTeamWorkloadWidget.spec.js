@@ -164,6 +164,62 @@ describe('CnTeamWorkloadWidget', () => {
 		expect(shown.find('[data-testid="cn-team-workload"]').text()).toBe('No one in the team')
 	})
 
+	it('splits off the overdue part of the bar and names it with overdueLabel', async () => {
+		mockGet.mockImplementation(async (url) => {
+			if (url.includes('apps/user_status/api/v1/statuses')) {
+				return { data: { ocs: { data: STATUSES } } }
+			}
+			return {
+				data: {
+					handlers: WORKLOAD.handlers.map((row) => ({ ...row, overdueCount: row.handler === 'lars' ? 3 : 0 })),
+					unassigned: { openCaseCount: 6, overdueCount: 1 },
+				},
+			}
+		})
+		const w = await mountWidget({
+			...CONTENT,
+			source: { ...CONTENT.source, overdueField: 'overdueCount', unassignedPath: 'unassigned' },
+			overdueLabel: { one: '{count} overdue', other: '{count} overdue' },
+			unassignedLabel: 'Unassigned',
+		})
+		const lars = rows(w)[2]
+		expect(lars.find('.cn-team-workload__count').text()).toBe('8 cases · 3 overdue')
+		const fills = lars.findAll('.cn-team-workload__bar-fill')
+		expect(fills[0].attributes('style')).toContain('width: 42%')
+		expect(fills[1].classes()).toContain('cn-team-workload__bar-fill--overdue')
+		expect(fills[1].attributes('style')).toContain('width: 25%')
+		expect(rows(w)[3].find('[data-testid="cn-team-workload-bar-overdue"]').exists()).toBe(false)
+		expect(rows(w)[3].find('[data-testid="cn-team-workload-overdue"]').exists()).toBe(false)
+
+		const last = rows(w).at(-1)
+		expect(rows(w)).toHaveLength(5)
+		expect(last.find('.cn-team-workload__name').text()).toBe('Unassigned')
+		expect(last.find('.cn-team-workload__state').exists()).toBe(false)
+		expect(last.find('.cn-team-workload__count').text()).toBe('6 cases · 1 overdue')
+		expect(w.emitted('header').at(-1)[0]).toMatchObject({ note: '3 of 4 present' })
+	})
+
+	it('leaves the unassigned row out without a label, with a count of 0, or with a rowRoute button', async () => {
+		mockGet.mockImplementation(async (url) => {
+			if (url.includes('apps/user_status/api/v1/statuses')) {
+				return { data: { ocs: { data: STATUSES } } }
+			}
+			return { data: { ...WORKLOAD, unassigned: { openCaseCount: 2 } } }
+		})
+		const source = { ...CONTENT.source, unassignedPath: 'unassigned' }
+		expect(rows(await mountWidget({ ...CONTENT, source }))).toHaveLength(4)
+		const router = { push: jest.fn() }
+		const w = await mountWidget({ ...CONTENT, source, unassignedLabel: 'Unassigned', rowRoute: 'Cases' }, router)
+		expect(rows(w)).toHaveLength(5)
+		expect(rows(w).at(-1).find('button').exists()).toBe(false)
+		expect(rows(w).at(-1).find('.cn-team-workload__count').text()).toBe('2 cases')
+
+		mockGet.mockImplementation(async (url) => (url.includes('apps/user_status')
+			? { data: { ocs: { data: STATUSES } } }
+			: { data: { ...WORKLOAD, unassigned: { openCaseCount: 0 } } }))
+		expect(rows(await mountWidget({ ...CONTENT, source, unassignedLabel: 'Unassigned' }))).toHaveLength(4)
+	})
+
 	it('is registered as the team-workload widget type', async () => {
 		const { getWidgetTypeEntry } = await import('../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js')
 		await import('../../src/components/CnWidgetGrid/registerDashboardWidgets.js')

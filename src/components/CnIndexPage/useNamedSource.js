@@ -8,7 +8,7 @@ import { computed, getCurrentInstance, inject, onMounted, onUnmounted, watch } f
 import { resolveIndexSource } from '../../composables/indexSources.js'
 import { withPersonalLenses } from '../../utils/personalLenses.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
-import { searchFieldParams } from '../../utils/searchFieldParams.js'
+import { narrowRangesWithinLens, searchFieldParams } from '../../utils/searchFieldParams.js'
 
 /**
  * The URL query keys a named source reads (`queryParams`), as loader
@@ -261,21 +261,34 @@ export function useNamedSource(props, options = {}) {
 		// it is the thing the person just chose and can see selected, unless
 		// the field still holds the page's default (fieldParamsUnderLens). Both
 		// reach the SERVER: nothing here reduces a fetched page.
+		// A declared range is the exception: where the lens and the field
+		// both set a bound, the field narrows WITHIN the lens's window, so a
+		// default "Due by" month cannot widen "Due this week" (dossiq#5393).
 		const { searchFields: configSearchFields, ...sourceConfig } = props.sourceConfig || {}
-		const fields = declaredSearchFields(source, configSearchFields)
+		const ctx = tokenCtx()
+		const declared = declaredSearchFields(source, configSearchFields)
 		const lensFilter = (tab && tab.filter) || {}
+		const lens = resolveFilterTokens({ ...lensFilter }, ctx)
 		const defaults = props.defaultFilters && typeof props.defaultFilters === 'object'
-			? searchFieldParams(fields, resolveFilterTokens(props.defaultFilters), props.entitySource)
+			? searchFieldParams(declared, resolveFilterTokens(props.defaultFilters, ctx), props.entitySource)
 			: {}
-		const config = resolveFilterTokens(
-			{
-				...sourceConfig,
-				...lensFilter,
-				...fieldParamsUnderLens(
-					searchFieldParams(fields, activeFilters ? activeFilters.value : null, props.entitySource),
+		const fields = narrowRangesWithinLens(
+			lens,
+			resolveFilterTokens(
+				fieldParamsUnderLens(
+					searchFieldParams(declared, activeFilters ? activeFilters.value : null, props.entitySource),
 					lensFilter,
 					defaults,
 				),
+				ctx,
+			),
+			declared,
+		)
+		const config = resolveFilterTokens(
+			{
+				...sourceConfig,
+				...lens,
+				...fields,
 				...(searchTerm && searchTerm.value ? { [source.searchParam]: searchTerm.value } : {}),
 				...(paging ? { limit: paging.value.limit, offset: (paging.value.page - 1) * paging.value.limit } : {}),
 				...((sort && sort.value && sort.value.key) ? (source.sortParam(sort.value.key, sort.value.order) || {}) : {}),
@@ -284,7 +297,7 @@ export function useNamedSource(props, options = {}) {
 				// the default "Assigned to me" tab.
 				...routeQueryParams(source, routeQuery()),
 			},
-			tokenCtx(),
+			ctx,
 		)
 		try {
 			await source.load(config)
