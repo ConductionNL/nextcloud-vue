@@ -251,6 +251,14 @@ The first column names the row: it carries the row link, the title look and the 
 "columns": [{ "key": "waiting", "label": "Wacht" }, { "key": "title", "label": "Zaak", "link": true }]
 ```
 
+## A passage with the term marked (`columns[].passage`)
+
+`passage` names a row field holding a passage; it is drawn under the value in the secondary look, wrapping, with every occurrence of the row's `passageTerm` field marked (case insensitive). The search source uses it for a hit in a file's text (DqZoekresultaten). A row without a passage draws nothing.
+
+```json
+{ "key": "title", "secondary": "subtitle", "passage": "passage", "passageTerm": "passageTerm" }
+```
+
 ## A second line in a cell (`columns[].secondary`)
 
 `secondary` on a column draws a muted second line under the cell's value: a field key (`"number"`), a template with `{field}` placeholders (`"{number} · {requester.name}"`, dotted paths allowed), or a function of the row. A line that resolves to nothing is not drawn.

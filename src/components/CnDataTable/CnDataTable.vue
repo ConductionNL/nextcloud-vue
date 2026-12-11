@@ -472,6 +472,13 @@
 									v-if="col.widget !== 'avatar' && secondaryValue(row, col)"
 									class="cn-table-cell__secondary"
 									data-testid="cn-cell-secondary">{{ secondaryValue(row, col) }}</span>
+								<!-- A passage under the value, from `col.passage` (a field key),
+								     with the row's `col.passageTerm` field marked wherever it
+								     occurs: a search hit in a file's text. -->
+								<span
+									v-if="col.passage && passageParts(row, col).length > 0"
+									class="cn-table-cell__secondary cn-table-cell__passage"
+									data-testid="cn-cell-passage"><template v-for="(part, partIndex) in passageParts(row, col)"><mark v-if="part.hit" :key="partIndex" class="cn-table-cell__passage-hit">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
 								<!-- A row that entered a file-content search through an attached
 								     file names it (OpenRegister `@self.matchedFile`): plain text,
 								     file name only, under the first cell. -->
@@ -794,7 +801,7 @@ export default {
 		 * the row, batched over the rows. One template over references keeps
 		 * `secondaryLabels`, as a line without references does.
 		 *
-		 * `secondaryFormatter` names a host cell formatter (`cnFormatters`)
+		 * `passage` (a field key) draws a passage under the value, in the secondary look, with every occurrence of the row's `passageTerm` field marked (a search hit in a file's text). `secondaryFormatter` names a host cell formatter (`cnFormatters`)
 		 * whose answer for the cell is the second line, with
 		 * `secondaryFormatterOptions` as its options; it wins over `secondary`.
 		 *
@@ -2680,6 +2687,44 @@ export default {
 			return col.pills
 				.filter((pill) => pill && typeof pill.label === 'string' && pill.label !== '' && typeof pill.field === 'string' && indicatorApplies(pill, row || {}))
 				.map((pill) => ({ label: this.translateLabel(pill.label), variant: typeof pill.variant === 'string' ? pill.variant : 'default' }))
+		},
+
+		/**
+		 * A cell's passage (`col.passage`, a field key) cut into plain and marked
+		 * parts: every occurrence of the row's `col.passageTerm` field, case
+		 * insensitive, is a marked part. Empty when the row holds no passage.
+		 *
+		 * @spec openspec/specs/search-content-passage/spec.md#requirement-a-search-kind-can-find-its-records-by-the-text-of-their-files
+		 * @param {object} row The row.
+		 * @param {object} col The column definition.
+		 * @return {Array<{text: string, hit: boolean}>} The parts.
+		 */
+		passageParts(row, col) {
+			const text = String(this.getCellValue(row, col.passage) ?? '')
+			if (text === '') {
+				return []
+			}
+			const term = typeof col.passageTerm === 'string' ? String(this.getCellValue(row, col.passageTerm) ?? '').trim() : ''
+			if (term === '') {
+				return [{ text, hit: false }]
+			}
+			const lower = text.toLowerCase()
+			const needle = term.toLowerCase()
+			const parts = []
+			let at = 0
+			let found = lower.indexOf(needle, at)
+			while (found !== -1) {
+				if (found > at) {
+					parts.push({ text: text.slice(at, found), hit: false })
+				}
+				parts.push({ text: text.slice(found, found + needle.length), hit: true })
+				at = found + needle.length
+				found = lower.indexOf(needle, at)
+			}
+			if (at < text.length) {
+				parts.push({ text: text.slice(at), hit: false })
+			}
+			return parts
 		},
 
 		/**
