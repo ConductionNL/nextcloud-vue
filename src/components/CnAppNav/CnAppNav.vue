@@ -435,8 +435,12 @@
 				ref="settingsFoldout"
 				:name="settingsFoldoutLabel"
 				:class="{ 'cn-app-nav__settings--first': settingsFirst }"
-				data-testid="cn-nav-settings">
-				<ul class="cn-app-nav__settings-list">
+				data-testid="cn-nav-settings"
+				@click="buildSettingsList">
+				<!-- Built the first time the foldout opens (or holds the current
+				     entry): closed, its entries were dozens of hidden nodes on
+				     every page. -->
+				<ul v-if="settingsListBuilt" class="cn-app-nav__settings-list">
 					<NcAppNavigationItem
 						v-if="includePersonalSettings"
 						:name="personalSettingsLabel"
@@ -964,6 +968,9 @@ export default {
 			 * @type {Record<string, string>}
 			 */
 			lastActiveEntryByRoute: {},
+
+			/** Whether the Settings foldout's entries have been built (first open). */
+			settingsOpened: false,
 		}
 	},
 
@@ -1381,6 +1388,17 @@ export default {
 			return this.settingsItems.some((item) => !this.isCaption(item) && (this.isActive(item) || this.hasActiveChild(item)))
 		},
 
+		/**
+		 * Whether the Settings foldout's list is rendered: once it has been
+		 * opened, or while it holds the current entry (it opens for it).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 */
+		settingsListBuilt() {
+			return this.settingsOpened || this.settingsHoldsActive
+		},
+
 		showSettingsFoldout() {
 			return this.settingsItems.length > 0 || this.includePersonalSettings
 				|| this.roadmapEntry !== null || this.documentationEntry !== null
@@ -1749,6 +1767,17 @@ export default {
 		 * @return {void}
 		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
 		 */
+		/**
+		 * Build the Settings foldout's entries on its first open (a click on its toggle).
+		 *
+		 * @return {void}
+		 */
+		buildSettingsList() {
+			if (!this.settingsOpened) {
+				this.settingsOpened = true
+			}
+		},
+
 		openSettingsForActive() {
 			if (!this.settingsHoldsActive) {
 				return
