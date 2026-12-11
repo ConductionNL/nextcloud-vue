@@ -94,7 +94,7 @@ For build-time validation runs (where sentinels haven't been substituted), the s
 
 ### Requirement: `getAppConfigValue` MUST consult initialState first, fall back to a runtime fetch
 
-The resolver MUST consult `@nextcloud/initial-state` for keys provisioned at server-render time (zero-network), then fall back to a `GET /index.php/apps/{appId}/api/configs/{key}` fetch with a 5-second cache. If neither resolves, return null.
+The resolver MUST consult `@nextcloud/initial-state` for keys provisioned at server-render time (zero-network; a provisioned empty value, `''` or `null`, is the answer "unset"), then, only for a key the page does not carry, fall back to a `GET /index.php/apps/{appId}/api/configs/{key}` fetch with a 5-second cache. If neither resolves, return null.
 
 #### Scenario: Initial-state hits avoid network
 - GIVEN `@nextcloud/initial-state` has `app-myApp-theme_register = 'theme-2026'`
@@ -108,6 +108,12 @@ The resolver MUST consult `@nextcloud/initial-state` for keys provisioned at ser
 - WHEN the loader runs
 - THEN exactly ONE `axios.get('/index.php/apps/myApp/api/configs/theme_register')` request MUST be issued
 - AND all 5 references MUST receive the same resolved value
+
+#### Scenario: A carried empty slot is unset, without a request
+- GIVEN `@nextcloud/initial-state` has `app-myApp-default_case_type = ''` (the server carries the key, none is set)
+- WHEN the loader resolves `@resolve:default_case_type`
+- THEN it MUST resolve to `null`
+- AND it MUST NOT issue any `axios.get` call
 
 ### Requirement: `useAppManifest()` MUST expose `unresolvedSentinels`
 

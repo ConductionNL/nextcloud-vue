@@ -13,8 +13,9 @@
  *
  *  1. `@nextcloud/initial-state` provisioned key
  *     `app-{appId}-{key}` — zero-network, preferred.
- *  2. Runtime `GET /index.php/apps/{appId}/api/configs/{key}` — falls
- *     through silently on 4xx / network error.
+ *  2. Runtime `GET /index.php/apps/{appId}/api/configs/{key}` — only
+ *     when the page does not carry the key (a carried empty slot is
+ *     "unset", no request); falls through silently on 4xx / network error.
  *  3. `null` — unresolved.
  *
  * Empty-state semantics: an unset / empty value substitutes `null` (not
@@ -206,6 +207,8 @@ function substituteInTree(node, resolved) {
  * Default `getAppConfigValue` implementation: consult
  * `@nextcloud/initial-state` first (zero-network), fall back to a
  * runtime fetch with per-(appId, key) caching for the page lifetime.
+ * A provisioned slot answers even when empty (`''` or `null` resolve to
+ * `null`); only a key the page does not carry is fetched.
  *
  * Returns `null` when neither source resolves a value. Network / 4xx
  * errors are swallowed silently — the resolver downgrades to "key
@@ -223,10 +226,12 @@ async function defaultGetAppConfigValue(appId, key) {
 		return resolveCache.get(cacheKey)
 	}
 	const promise = (async () => {
-		// Step 1: initial-state — synchronous, zero-network.
+		// Step 1: initial-state — synchronous, zero-network. A slot the page
+		// carries is the server's answer, also when it is empty: the key is
+		// unset, and asking the API again only repeats that on every page.
 		const initial = readInitialState(appId, key)
-		if (initial !== undefined && initial !== null && initial !== '') {
-			return initial
+		if (initial !== undefined) {
+			return initial === '' ? null : initial
 		}
 		// Step 2: runtime fetch — silent fallback on any error.
 		try {
