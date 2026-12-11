@@ -124,6 +124,8 @@ function appUrl(url) {
  * - `due`: `{ field, withSubtitle?, ...dueText config }`: the trailing line says
  *   how a date stands ("3 days overdue", "Due today", the date or the days
  *   left), in place of `subtitle`, or after it with `withSubtitle` (see `resolveDue`).
+ *   A passed date reads in the error colour; with `soonWithin` (days) today
+ *   and a date that close read in the warning colour.
  * - `valueLabels`: `{ field: { value: label } }`: a stored value shown by its
  *   label (through the translate) wherever a template names the field.
  * - `href`: a template for a row's page (`/apps/dossiq/cases/{id}`).
@@ -314,7 +316,8 @@ export default {
 
 		/**
 		 * The tone of a row's due text: `danger` once the date has passed (or
-		 * today, with `due.todayTone: 'danger'`), else ''.
+		 * today, with `due.todayTone: 'danger'`), `warning` for today or a date
+		 * within `due.soonWithin` days, else ''.
 		 *
 		 * @param {object} item The row.
 		 * @return {string} The tone, or ''.
@@ -325,18 +328,28 @@ export default {
 				return ''
 			}
 			const resolved = resolveDue(readPath(item, due.field), due, (text) => this.cnTranslate(text))
-			return resolved && resolved.tone === 'danger' ? 'danger' : ''
+			if (!resolved) {
+				return ''
+			}
+			if (resolved.tone === 'danger') {
+				return 'danger'
+			}
+			return resolved.soon ? 'warning' : ''
 		},
 
 		/**
-		 * The trailing cell of a row whose date has passed reads in the error colour.
+		 * The trailing cell of a row whose date has passed reads in the error
+		 * colour, one due soon in the warning colour.
 		 *
 		 * @param {object} row The table row.
 		 * @param {object} col The column.
 		 * @return {string} The class, or ''.
 		 */
 		cellClass(row, col) {
-			return col && col.key === 'subText' && row && row.subTone === 'danger' ? 'cn-nc-dashboard-list__due--danger' : ''
+			if (!col || col.key !== 'subText' || !row || !row.subTone) {
+				return ''
+			}
+			return `cn-nc-dashboard-list__due--${row.subTone}`
 		},
 
 		/**
@@ -548,6 +561,10 @@ export default {
    "N dagen te laat"); the muted trailing cell would otherwise grey it out. */
 .cn-nc-dashboard-list :deep(td.cn-nc-dashboard-list__due--danger) {
 	color: var(--color-text-error, var(--color-error-text));
+}
+
+.cn-nc-dashboard-list :deep(td.cn-nc-dashboard-list__due--warning) {
+	color: var(--color-text-warning, var(--color-warning-text));
 }
 
 /* The meta line sits under the name, also where a narrow widget stacks the
