@@ -74,6 +74,11 @@
 						<span v-if="!flow.enabled" class="cn-flow-index__muted">
 							{{ t('nextcloud-vue', 'Disabled') }}
 						</span>
+						<span v-else-if="flow.status === 'error'" class="cn-flow-index__warn">
+							{{ flow.statusMessage
+								? t('nextcloud-vue', 'Cannot run: {reason}', { reason: flow.statusMessage })
+								: t('nextcloud-vue', 'Cannot run') }}
+						</span>
 						<span v-else-if="!flow.owner" class="cn-flow-index__warn">
 							{{ t('nextcloud-vue', 'Enabled, but has no owner — it will not start') }}
 						</span>

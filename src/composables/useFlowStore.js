@@ -2103,6 +2103,12 @@ export const useFlowStore = defineStore('cnFlow', {
 
 				await this.load({ app: this.flow.app })
 				this.dirty = false
+				// The save stores a half-wired graph and warns (REQ-FS-010): show
+				// those warnings the way the Check button's verdict is shown.
+				const warnings = Array.isArray(saved?.warnings) ? saved.warnings : []
+				if (warnings.length) {
+					this.checkResult = { valid: true, blocking: [], warnings }
+				}
 				return saved
 			} catch (error) {
 				// A 409 is not a failure to save; it is the flow's STATE saying
