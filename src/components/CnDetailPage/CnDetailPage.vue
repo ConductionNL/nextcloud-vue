@@ -9328,7 +9328,7 @@ export default {
 					saved = (res && res.data) ? res.data : payload
 				}
 				if (dialog) {
-					dialog.setResult({ success: true })
+					dialog.setResult({ success: true, id: this.objectId })
 				}
 				this.editFormOpen = false
 				// The release lands before the reload, so the reload reads the

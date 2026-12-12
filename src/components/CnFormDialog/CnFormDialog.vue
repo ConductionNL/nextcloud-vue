@@ -785,7 +785,7 @@
 									:modelValue="Array.isArray(formData[field.key]) ? formData[field.key] : []"
 									:config="field.childRecords"
 									:register="register"
-									:parentId="item ? (item.id || item.uuid || '') : ''"
+									:parentId="itemId"
 									:inputLabel="fieldLabelText(field)"
 									:disabled="field.readOnly"
 									:error="errors[field.key] || ''"
@@ -1121,7 +1121,7 @@ import CnPropertySourceField from '../CnPropertySourceField/CnPropertySourceFiel
 import CnResourceSelect from '../CnResourceSelect/CnResourceSelect.vue'
 import CnSearchSelect from '../CnSearchSelect/CnSearchSelect.vue'
 import CnSubObjectsField from '../CnSubObjectsField/CnSubObjectsField.vue'
-import { describeRowProblem, useChildRecords } from '../../composables/useChildRecords.js'
+import { describeRowProblem, diffChildren, useChildRecords } from '../../composables/useChildRecords.js'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
 import { clearAnonymousDrafts, draftIndicatorText, draftKey, formDraftMixin, hasDraftChanges, readDraft, resolveDraftUserId } from '../../composables/useFormDraft.js'
 import { heldFromFailures, splitHeldFiles, uploadHeldFiles } from '../../composables/useHeldFileUpload.js'
@@ -1163,6 +1163,7 @@ import { pruneRows } from '../../utils/pruneRows.js'
 import { readPath } from '../../utils/readPath.js'
 import { resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
+import { objectIdOf } from '../../utils/saveEdited.js'
 import { fieldsFromSchema, isTenantProperty } from '../../utils/schema.js'
 import { resolveSemanticType } from '../../utils/semanticResolve.js'
 import { isTemplateDateToken, resolveTemplateDate } from '../../utils/templateDate.js'
@@ -2027,6 +2028,16 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The edited record's id, wherever it carries it: its own `id`, an
+		 * OpenRegister object's `@self.id`, or its `uuid`. '' for a create.
+		 *
+		 * @return {string} The id.
+		 */
+		itemId() {
+			return objectIdOf(this.item)
+		},
+
 		/**
 		 * The dialog size: full at phone width, so Save stays in view while
 		 * the fields scroll; the `size` prop otherwise.
@@ -6663,9 +6674,11 @@ export default {
 			if (fields.length === 0) {
 				return resultData
 			}
-			const parentId = resultData.id || resultData.object?.id || resultData.object?.uuid || this.item?.id || this.item?.uuid
+			const parentId = resultData.id || objectIdOf(resultData.object) || this.itemId
 			if (!parentId) {
-				return resultData
+				// Rows with nowhere to hang are named, never dropped in silence.
+				const pending = fields.some((field) => diffChildren(this.childOriginals[field.key] || [], Array.isArray(this.formData[field.key]) ? this.formData[field.key] : []).toSave.length > 0)
+				return pending ? { ...resultData, error: [resultData.error, t('nextcloud-vue', 'Saved, but the rows were not saved: the record has no id.')].filter(Boolean).join(' ') } : resultData
 			}
 			const { save } = useChildRecords()
 			const lines = []

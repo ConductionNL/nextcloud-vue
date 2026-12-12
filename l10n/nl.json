@@ -1711,6 +1711,7 @@
     "Save draft": "Concept opslaan",
     "Saved {title}": "{title} opgeslagen",
     "Saved, but some rows were not saved: {rows}": "Opgeslagen, maar sommige rijen zijn niet opgeslagen: {rows}",
+    "Saved, but the rows were not saved: the record has no id.": "Opgeslagen, maar de rijen zijn niet opgeslagen: het record heeft geen id.",
     "The list of choices could not be loaded. Enter the value by hand.": "De keuzelijst kon niet worden geladen. Vul de waarde zelf in.",
     "You have unsaved changes from an earlier visit.": "Je hebt niet-opgeslagen wijzigingen van een eerder bezoek.",
     "no longer offered": "niet meer beschikbaar",
