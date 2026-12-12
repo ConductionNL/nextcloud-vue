@@ -269,6 +269,7 @@ import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { isActivityWidget } from '../../utils/headerMeta.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
+import { OBJECTS_CHANGED_EVENT } from '../../utils/objectSignals.js'
 import { PANEL_ACTION_SINK } from '../../utils/panelActions.js'
 import { setSubResourceRead } from '../../utils/recordInteractions.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal, evaluateWorkspaceCondition, isLocallyDecidableVisibleWhen, isWorkspaceCondition, readVisibleWhenPath, readVisibleWhenValue } from '../../utils/visibleWhen.js'
@@ -1247,6 +1248,9 @@ export default {
 		}
 		subscribe('cn:page:refresh', this._onRefresh)
 		subscribe('cn:widget:refresh', this._onRefresh)
+		// A list on the page created, edited or deleted a row: count the tabs again.
+		this._onObjectsChanged = () => this.refreshWidgetCounts()
+		window.addEventListener(OBJECTS_CHANGED_EVENT, this._onObjectsChanged)
 		// A hash that changes on an open page (a header link `{ tab }`) opens that tab.
 		this._onHashChange = () => this.openTabById(decodeURIComponent(window.location.hash.replace(/^#/, '')))
 		window.addEventListener('hashchange', this._onHashChange)
@@ -1259,6 +1263,9 @@ export default {
 		if (this._onRefresh) {
 			unsubscribe('cn:page:refresh', this._onRefresh)
 			unsubscribe('cn:widget:refresh', this._onRefresh)
+		}
+		if (this._onObjectsChanged) {
+			window.removeEventListener(OBJECTS_CHANGED_EVENT, this._onObjectsChanged)
 		}
 		if (this._onHashChange) {
 			window.removeEventListener('hashchange', this._onHashChange)
