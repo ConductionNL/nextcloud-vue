@@ -137,7 +137,7 @@ describe('getTranslatablePaths (REQ-TWT-002)', () => {
 	it('resolves the object list title, link, button, empty text and column labels for the reader', () => {
 		require('../../src/components/CnWidgetGrid/registerDashboardWidgets.js')
 		const paths = ['title', 'headerLink.label', 'addLabel', 'emptyText', 'columns[].label', 'customTitle']
-		expect(getTranslatablePaths('object-list')).toEqual(paths)
+		expect(getTranslatablePaths('object-list')).toEqual(['title', 'headerLink.label', 'addLabel', 'emptyText', 'columns[].label', 'footerSum.text', 'customTitle'])
 		expect(getTranslatablePaths('table')).toEqual(paths)
 		const list = {
 			title: { en: 'My cases', nl: 'Mijn zaken' },

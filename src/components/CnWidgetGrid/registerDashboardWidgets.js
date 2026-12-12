@@ -226,7 +226,7 @@ registerDashboardWidget('object-list', {
 		columns: [],
 	},
 	displayName: 'Object list',
-	translatable: ['title', 'headerLink.label', 'addLabel', 'emptyText', 'columns[].label'],
+	translatable: ['title', 'headerLink.label', 'addLabel', 'emptyText', 'columns[].label', 'footerSum.text'],
 	icon: 'ClipboardList',
 	surfaces: ['legacy'],
 })
