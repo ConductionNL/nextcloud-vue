@@ -3303,7 +3303,15 @@
     "Drop files here, or use {label}": "Drop files here, or use {label}",
     "Response {id}": "Response {id}",
     "Code": "Code",
-    "Code for {option}": "Code for {option}"
+    "Code for {option}": "Code for {option}",
+    "People and groups you share with may let their apps use this credential. They never see the secret and cannot change or share it.": "People and groups you share with may let their apps use this credential. They never see the secret and cannot change or share it.",
+    "Not shared with anyone yet.": "Not shared with anyone yet.",
+    "Could not load who this credential is shared with.": "Could not load who this credential is shared with.",
+    "Could not save who this credential is shared with.": "Could not save who this credential is shared with.",
+    "Shared with you": "Shared with you",
+    "Others let your apps use these credentials. Only the owner can change or remove them.": "Others let your apps use these credentials. Only the owner can change or remove them.",
+    "Apps that may use it: {apps}": "Apps that may use it: {apps}",
+    "{provider}, shared by {owner}": "{provider}, shared by {owner}"
   },
   "plurals": {
     "{count} page found": [
@@ -3644,14 +3652,6 @@
     "{count} package · {installed} installed": [
       "{count} package · {installed} installed",
       "{count} packages · {installed} installed"
-    ],
-    "People and groups you share with may let their apps use this credential. They never see the secret and cannot change or share it.": "People and groups you share with may let their apps use this credential. They never see the secret and cannot change or share it.",
-    "Not shared with anyone yet.": "Not shared with anyone yet.",
-    "Could not load who this credential is shared with.": "Could not load who this credential is shared with.",
-    "Could not save who this credential is shared with.": "Could not save who this credential is shared with.",
-    "Shared with you": "Shared with you",
-    "Others let your apps use these credentials. Only the owner can change or remove them.": "Others let your apps use these credentials. Only the owner can change or remove them.",
-    "Apps that may use it: {apps}": "Apps that may use it: {apps}",
-    "{provider}, shared by {owner}": "{provider}, shared by {owner}"
+    ]
   }
 }
