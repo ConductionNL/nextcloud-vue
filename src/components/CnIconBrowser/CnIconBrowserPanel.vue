@@ -1470,7 +1470,7 @@ export default {
 	margin: 0;
 	padding: 4px 8px;
 	font-size: 12px;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	background-color: var(--color-background-hover);
 	border-radius: 2px;
 }

@@ -1632,7 +1632,7 @@ export default {
 	padding: 2px 8px;
 	cursor: pointer;
 	font-size: 12px;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 /* Grid view (content.viewMode === 'grid'): lay the rows out as tiles. */
@@ -1689,7 +1689,7 @@ export default {
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 }
 
 .cn-files-widget__uploads-total {

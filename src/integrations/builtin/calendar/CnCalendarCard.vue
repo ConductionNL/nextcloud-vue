@@ -502,7 +502,7 @@ export default {
 }
 
 .cn-calendar-card__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	padding: 8px 0;
 	font-size: 13px;
 }

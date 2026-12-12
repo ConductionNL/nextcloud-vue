@@ -1350,7 +1350,7 @@ export default {
 }
 
 .cn-workspace-filter-widget__input[aria-invalid='true'] {
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 }
 
 .cn-workspace-filter-widget__input-error {

@@ -2724,7 +2724,7 @@ export default {
 
 .cn-facts-widget__reveal-error {
 	font-size: 13px;
-	color: var(--color-text-error, var(--color-error));
+	color: var(--color-text-error, var(--color-error-text, var(--color-error)));
 }
 
 .cn-facts-widget__inline-button {

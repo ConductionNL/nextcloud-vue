@@ -5116,7 +5116,7 @@ export default {
 
 .cn-app-root__or-missing-error {
 	margin: calc(2 * var(--default-grid-baseline)) 0 calc(1 * var(--default-grid-baseline));
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-app-root__or-missing-ask-admin {
@@ -5146,6 +5146,6 @@ export default {
 
 .cn-app-root__soft-dep-error {
 	margin: 0;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 </style>

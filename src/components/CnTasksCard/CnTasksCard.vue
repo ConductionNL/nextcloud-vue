@@ -419,7 +419,7 @@ export default {
 }
 
 .cn-tasks-card__icon--terminated {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-tasks-card__icon--available {
@@ -487,7 +487,7 @@ export default {
 }
 
 .cn-tasks-card__due-date--overdue {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-weight: 500;
 }
 

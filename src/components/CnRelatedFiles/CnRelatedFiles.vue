@@ -511,6 +511,6 @@ export default {
 }
 
 .cn-related-files__action--remove {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 </style>

@@ -2440,13 +2440,13 @@ export default {
 }
 
 .cn-form-page__field-error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.85em;
 	margin: 0;
 }
 
 .cn-form-page__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	background: var(--color-error-hover, transparent);
 	padding: 0.5rem 0.75rem;
 	border-radius: var(--border-radius);

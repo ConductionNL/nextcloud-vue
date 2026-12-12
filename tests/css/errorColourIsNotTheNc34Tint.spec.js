@@ -28,3 +28,28 @@ describe('error borders and tints use the strong error red (#2208)', () => {
 		expect(read('dialog.css')).toContain(`--cn-dialog-danger: color-mix(in srgb, ${STRONG} 80%, #000)`)
 	})
 })
+
+describe('component error text and edges use the strong error tokens (#2208)', () => {
+	const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+		const full = path.join(dir, e.name)
+		if (e.isDirectory()) {
+			return walk(full)
+		}
+		return e.name.endsWith('.vue') ? [full] : []
+	})
+	const files = walk(path.join(__dirname, '../../src'))
+	const styles = files.map((f) => {
+		const src = fs.readFileSync(f, 'utf8')
+		return [f, (src.match(/<style[^>]*>[\s\S]*?<\/style>/g) || []).join('\n')]
+	})
+
+	it('no component draws text in the bare --color-error', () => {
+		const offenders = styles.filter(([, css]) => /(?<![-\w])color:\s*var\(--color-error\)\s*(!important)?\s*[;}]/.test(css)).map(([f]) => path.relative(process.cwd(), f))
+		expect(offenders).toEqual([])
+	})
+
+	it('no component mixes a tint from the bare --color-error', () => {
+		const offenders = styles.filter(([, css]) => /color-mix\(in srgb, var\(--color-error\) /.test(css)).map(([f]) => path.relative(process.cwd(), f))
+		expect(offenders).toEqual([])
+	})
+})
