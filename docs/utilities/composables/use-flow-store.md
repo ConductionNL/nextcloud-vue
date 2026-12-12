@@ -44,6 +44,7 @@ await store.run({ uuid, register, schema })  // queue a run against a subject
 
 ## Actions beyond CRUD
 
+- `loadNodeCatalog({ force })` / `loadEventCatalog({ force })`: read the node or event catalogue once per store and `kind` (`node` or `event`); a second call returns the same load, `force: true` reads it again, and a load that failed is forgotten so the next call retries (#609).
 - `check()` — `POST /api/flow/validate`: the engine's own preflight over the **canvas**, without saving. A 400 still carries the preflight's report and is stored as the verdict, not treated as a transport failure.
 - `autoSort()` — longest-path layering from the start nodes, left-to-right. Coordinates change and nothing else, which is what makes it safe on a working flow. Unreachable nodes go one column past everything, never at the origin where they would hide under the entry points.
 - `seedStartNode()` — puts the one node every flow starts from onto a blank canvas.
