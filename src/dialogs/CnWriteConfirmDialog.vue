@@ -42,7 +42,7 @@ import CnDialog from '../components/CnDialog/CnDialog.vue'
  * `variant="error"` (or `"danger"`) the danger variant, which puts the focus
  * on Cancel when it opens (REQ-DG-026).
  *
- * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-027-every-library-dialog-adopts-the-shell
+ * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-027-every-library-dialog-adopts-the-shell
  */
 export default {
 	name: 'CnWriteConfirmDialog',

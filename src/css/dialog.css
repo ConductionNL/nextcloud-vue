@@ -171,7 +171,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 /* The kicker: 13px / 600, muted, in the case it was written in, 4px above
    the title, in both looks (dialog-shell REQ-DG-023; replaces the capitals of
    screens-dialog-parity). The theme hooks above still apply.
-   @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line */
+   @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line */
 .cn-dialog-header__kicker,
 .cn-dialog-header__eyebrow {
 	--nldesign-color-on-surface: var(--cn-dialog-eyebrow-color, var(--color-text-maxcontrast));
@@ -370,7 +370,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    scroll itself (NcModal gives it `overflow: auto`, a second scroll area);
    the body scrolls and the footer keeps its height. The board look caps its
    height from its top offset further down; a phone keeps NcModal's sheet.
-   @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-024-the-body-is-the-dialogs-one-scroll-area */
+   @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-024-the-body-is-the-dialogs-one-scroll-area */
 @media (min-width: 513px) and (min-height: 401px) {
 	.modal-mask.cn-dialog--shell:not(.cn-dialog-board) .modal-wrapper:not(.modal-wrapper--full) > .modal-container {
 		max-height: calc(100vh - 32px);
@@ -394,7 +394,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 
 /* Footer order (REQ-DG-025): the `actions` slot's tertiary buttons stand at
    the start, Cancel and the primary at the end.
-   @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-025-the-footer-cancel-then-the-primary-action-right-aligned */
+   @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-025-the-footer-cancel-then-the-primary-action-right-aligned */
 .cn-dialog__tertiary {
 	display: flex;
 	flex-wrap: wrap;
@@ -503,7 +503,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    colour. Put the class on that NcButton in the actions slot. The selector
    weighs (0,4,0): look-board's neutral secondary (0,3,0) is injected after
    this sheet in an app that links it (launchpad), and would win a tie.
-   @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md */
+   @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md */
 .cn-dialog-board .dialog__actions .button-vue.cn-dialog__danger-outline,
 .cn-dialog-board .dialog__actions button.cn-dialog__danger-outline {
 	border: 1px solid var(--cn-dialog-danger);
