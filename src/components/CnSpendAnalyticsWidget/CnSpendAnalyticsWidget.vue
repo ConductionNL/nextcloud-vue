@@ -5,8 +5,9 @@
 
 <template>
 	<div class="cn-spend-analytics-widget">
+		<!-- #3224: the card that holds the widget already names it, so the
+		     header holds only the period. -->
 		<header class="cn-spend-analytics-widget__header">
-			<span class="cn-spend-analytics-widget__title">{{ t('nextcloud-vue', 'Spend analytics') }}</span>
 			<select
 				class="cn-spend-analytics-widget__period"
 				:value="period"
@@ -503,11 +504,7 @@ export default {
 .cn-spend-analytics-widget__header {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-}
-
-.cn-spend-analytics-widget__title {
-	font-weight: bold;
+	justify-content: flex-end;
 }
 
 .cn-spend-analytics-widget__period {

@@ -193,6 +193,9 @@ export default {
 			if (step.status === 'skipped') {
 				return { label: t('nextcloud-vue', 'Skipped'), variant: 'default' }
 			}
+			if (step.status === 'pinned') {
+				return { label: t('nextcloud-vue', 'Pinned output used'), variant: 'default' }
+			}
 
 			return { label: t('nextcloud-vue', 'Would succeed'), variant: 'success' }
 		},
@@ -213,6 +216,10 @@ export default {
 		 * @return {string} What it did or would do.
 		 */
 		summaryOf(step) {
+			if (step.status === 'pinned') {
+				return t('nextcloud-vue', 'The step did not run; its pinned output was used.')
+			}
+
 			return (step.preview && step.preview.summary) || ''
 		},
 

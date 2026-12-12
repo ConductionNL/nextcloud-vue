@@ -45,7 +45,7 @@
 				@update:modelValue="updateField('days', $event)" />
 			<NcTextField
 				:modelValue="itemRoute"
-				:label="t('nextcloud-vue', 'Page an item opens (page id, optional)')"
+				:label="t('nextcloud-vue', 'Page an item opens (optional)')"
 				@update:modelValue="updateField('itemRoute', $event)" />
 		</div>
 
@@ -256,6 +256,12 @@ export default {
 	display: flex;
 	gap: 12px;
 	align-items: flex-end;
+}
+
+/* A text field's box ends 4 px lower than a select's in a bottom-aligned row: NcSelect keeps a
+   4 px margin under its box, NcTextField none. Give it the same (nextcloud-vue#3223). */
+.cn-week-strip-form__row2 > .input-field {
+	margin-block-end: var(--default-grid-baseline, 4px);
 }
 
 .cn-week-strip-form__row2 > * {

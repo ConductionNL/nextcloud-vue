@@ -213,11 +213,16 @@
 							class="cn-files-widget__row-thumb"
 							loading="lazy"
 							@error="onThumbError(item)">
-						<template v-else>{{ item.isFolder ? '📁' : '📄' }}</template>
+						<template v-else>
+							<FolderOutline v-if="item.isFolder" :size="20" />
+							<FileDocumentOutline v-else :size="20" />
+						</template>
 					</span>
 					<span class="cn-files-widget__row-label">{{ item.name }}</span>
 				</component>
-				<span class="cn-files-widget__row-modified">{{ compact ? whenText(item.modifiedAt) : item.modifiedAt }}</span>
+				<span class="cn-files-widget__row-modified">
+					<time v-if="item.modifiedAt" :datetime="item.modifiedAt">{{ whenText(item.modifiedAt) }}</time>
+				</span>
 				<span v-if="!compact" class="cn-files-widget__row-size">{{ formatSize(item.size, item.isFolder) }}</span>
 				<button
 					v-if="canDeleteItem(item)"
@@ -330,6 +335,16 @@ export default {
 		content: {
 			type: Object,
 			default: () => ({}),
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it lists
+		 * `content.sampleItems` (`[{ fileId, name, mimeType?, size?, isFolder? }]`, no
+		 * thumbnail) and reads nothing.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
 		},
 
 		/** Placement entity; its `id` scopes the host Files endpoint. */
@@ -486,10 +501,12 @@ export default {
 		/**
 		 * Numeric placement id used to scope the host Files endpoint.
 		 *
-		 * @return {number} the placement id, or `0` when no placement is bound.
+		 * @return {number} the placement id, or `0` when no stored placement is
+		 *   bound (none, or a host's unsaved draft id such as `draft-2`).
 		 */
 		placementId() {
-			return Number(this.placement?.id || 0)
+			const id = Number(this.placement?.id || 0)
+			return Number.isFinite(id) && id > 0 ? id : 0
 		},
 
 		/**
@@ -768,6 +785,10 @@ export default {
 		 * @return {Promise<void>} resolves when the fetch settles.
 		 */
 		async fetchContents(append = false) {
+			if (this.preview) {
+				this.items = Array.isArray(this.content?.sampleItems) ? this.content.sampleItems : []
+				return
+			}
 			if (this.objectBound) {
 				return this.fetchObjectFiles()
 			}

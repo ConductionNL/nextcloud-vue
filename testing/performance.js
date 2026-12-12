@@ -67,7 +67,7 @@
 
 const fs = require('fs')
 const path = require('path')
-const { seedFirstVisitOverlaysSeen } = require('./playwright.js')
+const { seedFirstVisitOverlaysSeen, seedSetupWizardDismissed } = require('./playwright.js')
 
 /**
  * The scale the run budget is expressed in: `PERF_PAGE_BUDGET_MS / PAGE_TARGET_MS`
@@ -979,6 +979,9 @@ function definePerformanceSpec(test, options = {}) {
 				const timeoutMs = Math.max(10000, runLimit.limitMs * 10)
 				test.setTimeout(timeoutMs * (2 * runs + 4))
 				await seedFirstVisitOverlaysSeen(page, budget.app).catch(() => {})
+				// The page a returning user opens: the optional setup wizard is closed once per
+				// browser, and a fresh test context would otherwise time it on every load.
+				await seedSetupWizardDismissed(page, budget.app).catch(() => {})
 				const ownFloor = Boolean(target.floor || target.floorWithout)
 				const floor = await measureFloor(page, {
 					env,

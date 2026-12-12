@@ -11,7 +11,7 @@
 		     widget to a container (no drop-into-container, no add action, and
 		     inner move/resize does not persist). -->
 		<p class="cn-container-form__hint">
-			{{ t('nextcloud-vue', 'A container holds a sub-grid of child widgets. Add child widgets via the container’s own grid once it is on the dashboard.') }}
+			{{ t('nextcloud-vue', 'A container holds its own grid of widgets. Once it is on the dashboard, choose Add widget here on it in edit mode.') }}
 		</p>
 
 		<label class="cn-container-form__color-label">

@@ -36,8 +36,10 @@
 	/* A red board tag's ground: the legal hold mark of the archiving card. */
 	--cn-board-red-tag-ground: var(--nl-color-red-light, var(--color-error-light, #fcedec));
 	/* A plain warning note's ground and edge (CnAdminSettingsShell plainNotes). */
-	--cn-board-note-warning-ground: #fff4e5;
-	--cn-board-note-warning-edge: #f0c987;
+	/* Mixed into the page ground so a dark theme keeps light text readable
+	   (#2202); on white they come out at exactly #fff4e5 and #f0c987. */
+	--cn-board-note-warning-ground: color-mix(in srgb, #ffd397 25%, var(--color-main-background, #fff));
+	--cn-board-note-warning-edge: color-mix(in srgb, #e1930f 50%, var(--color-main-background, #fff));
 	/* Card h2 and side heading. */
 	--cn-board-heading-size: 17px;
 	--cn-board-side-heading-size: 15px;
@@ -2082,7 +2084,7 @@
    corner, which in this look is the header's last button: a stray square icon
    on "More". The board draws none, so it is hidden on a detail page and the
    header menu offers "Open sidebar" instead. */
-.cn-look-board:has(.cn-detail-page) > .app-sidebar__toggle {
+.cn-look-board > .app-content:has(.cn-detail-page) ~ .app-sidebar__toggle {
 	display: none;
 }
 
@@ -2539,6 +2541,13 @@
    @spec openspec/specs/board-files-root-crumb/spec.md#requirement-the-board-files-bar-draws-no-trail-at-the-root */
 .cn-look-board .cn-files-browser__crumbs--at-root:not(.cn-look-nextcloud *) {
 	display: none;
+}
+
+/* With the trail hidden nothing fills the bar, and its space-between spread the
+   buttons over the full width. They stay one group at the end, where they sit
+   beside a trail in a subfolder (issue 2188). */
+.cn-look-board .cn-files-browser__bar:has(> .cn-files-browser__crumbs--at-root):not(.cn-look-nextcloud *) {
+	justify-content: flex-end;
 }
 
 /* ---- A file list's bar (CnFilesBrowser) -------------------------------- */

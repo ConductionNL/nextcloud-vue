@@ -75,65 +75,93 @@
 			</NcButton>
 		</div>
 		<ul v-else class="cn-forms-tab__list">
-			<NcListItem
-				v-for="form in forms"
-				:key="formKey(form)"
-				class="cn-forms-tab__row"
-				:class="{ 'cn-forms-tab__row--closed': isClosed(form) }"
-				:name="formTitle(form)"
-				:bold="false"
-				:href="formUrl(form)"
-				target="_blank"
-				:forceDisplayActions="true">
-				<template #icon>
-					<ClipboardText :size="40" class="cn-forms-tab__row-icon" />
-				</template>
-				<template v-if="formDescription(form)" #subname>
-					<span class="cn-forms-tab__description">{{ formDescription(form) }}</span>
-				</template>
-				<template #details>
-					<div class="cn-forms-tab__details">
-						<CnStatusBadge
-							class="cn-forms-tab__status"
-							:class="statusClass(form)"
-							:label="statusLabel(form)"
-							:variant="statusVariant(form)"
-							size="small" />
-						<NcDateTime
-							v-if="expiresAtMs(form) !== null"
-							class="cn-forms-tab__expiry"
-							:timestamp="expiresAtMs(form)"
-							relativeTime="short" />
-					</div>
-				</template>
-				<template v-if="submissionCount(form) > 0" #indicator>
-					<NcCounterBubble
-						class="cn-forms-tab__count"
-						:aria-label="responsesAriaLabel(form)">
-						{{ submissionCount(form) }}
-					</NcCounterBubble>
-				</template>
-				<template #actions>
-					<NcActionLink
-						:closeAfterClick="true"
-						:href="formUrl(form)"
-						target="_blank">
-						<template #icon>
-							<OpenInNew :size="20" />
-						</template>
-						{{ openInFormsLabel }}
-					</NcActionLink>
-					<NcActionButton
-						class="cn-forms-tab__unlink"
-						:closeAfterClick="true"
-						@click="unlink(form)">
-						<template #icon>
-							<Close :size="20" />
-						</template>
-						{{ unlinkLabel }}
-					</NcActionButton>
-				</template>
-			</NcListItem>
+			<template v-for="form in forms" :key="formKey(form)">
+				<NcListItem
+					class="cn-forms-tab__row"
+					:class="{ 'cn-forms-tab__row--closed': isClosed(form) }"
+					:name="formTitle(form)"
+					:bold="false"
+					:href="formUrl(form)"
+					target="_blank"
+					:forceDisplayActions="true">
+					<template #icon>
+						<ClipboardText :size="40" class="cn-forms-tab__row-icon" />
+					</template>
+					<template v-if="formDescription(form)" #subname>
+						<span class="cn-forms-tab__description">{{ formDescription(form) }}</span>
+					</template>
+					<template #details>
+						<div class="cn-forms-tab__details">
+							<CnStatusBadge
+								class="cn-forms-tab__status"
+								:class="statusClass(form)"
+								:label="statusLabel(form)"
+								:variant="statusVariant(form)"
+								size="small" />
+							<NcDateTime
+								v-if="expiresAtMs(form) !== null"
+								class="cn-forms-tab__expiry"
+								:timestamp="expiresAtMs(form)"
+								relativeTime="short" />
+						</div>
+					</template>
+					<template v-if="submissionCount(form) > 0" #indicator>
+						<NcCounterBubble
+							class="cn-forms-tab__count"
+							:aria-label="responsesAriaLabel(form)">
+							{{ submissionCount(form) }}
+						</NcCounterBubble>
+					</template>
+					<template #actions>
+						<NcActionLink
+							:closeAfterClick="true"
+							:href="formUrl(form)"
+							target="_blank">
+							<template #icon>
+								<OpenInNew :size="20" />
+							</template>
+							{{ openInFormsLabel }}
+						</NcActionLink>
+						<NcActionButton
+							class="cn-forms-tab__unlink"
+							:closeAfterClick="true"
+							@click="unlink(form)">
+							<template #icon>
+								<Close :size="20" />
+							</template>
+							{{ unlinkLabel }}
+						</NcActionButton>
+					</template>
+				</NcListItem>
+				<!-- The responses linked to this object, read-only; editing stays in Forms. -->
+				<li
+					v-if="form.responses.length > 0"
+					class="cn-forms-tab__responses-row">
+					<ul class="cn-forms-tab__responses" :aria-label="formTitle(form)">
+						<li
+							v-for="response in form.responses"
+							:key="response.id"
+							class="cn-forms-tab__response"
+							data-testid="cn-forms-tab-response">
+							<a
+								class="cn-forms-tab__response-link"
+								:href="responsesUrl(form)"
+								target="_blank"
+								rel="noopener noreferrer">
+								{{ t('nextcloud-vue', 'Response {id}', { id: response.id }) }}
+							</a>
+							<span v-if="response.linkedBy" class="cn-forms-tab__response-meta">
+								{{ t('nextcloud-vue', 'linked by {name}', { name: response.linkedBy }) }}
+							</span>
+							<NcDateTime
+								v-if="response.linkedAt"
+								class="cn-forms-tab__response-meta"
+								:timestamp="response.linkedAt"
+								relativeTime="short" />
+						</li>
+					</ul>
+				</li>
+			</template>
 		</ul>
 
 		<CnFormPicker
@@ -297,6 +325,8 @@ export default {
 	},
 
 	methods: {
+		t,
+
 		baseUrl() {
 			return prefixUrl(`${this.apiBase}/objects/${this.register}/${this.schema}/${this.objectId}/forms`)
 		},
@@ -304,6 +334,7 @@ export default {
 		normaliseFormRow(row) {
 			const data = row.data || {}
 			return {
+				// A synthetic parent (only a response was linked) carries id null and its formId.
 				id: row.id ?? row.formId ?? data.id ?? '',
 				hash: data.hash ?? row.formHash ?? row.hash ?? '',
 				title: row.title ?? data.title ?? '',
@@ -314,9 +345,44 @@ export default {
 				expiresAt: row.expiresAt ?? data.expiresAt ?? null,
 				accessible: row.accessible ?? data.accessible ?? null,
 				submissionCount: Number(row.submissionCount ?? data.submissionCount ?? 0) || 0,
-				submissions: 0,
+				// OpenRegister's FormLinkService nests the linked responses under their form.
+				submissions: Array.isArray(row.submissions) ? row.submissions.length : 0,
+				responses: this.normaliseResponses(row.submissions),
 				lastSubmissionAt: null,
 			}
+		},
+
+		/**
+		 * The responses OpenRegister linked to this object under one form,
+		 * as read-only rows: Forms' submission id, who linked it and when.
+		 *
+		 * @param {unknown} rows The form row's nested `submissions`.
+		 * @return {Array<{id: string, linkedBy: string, linkedAt: number}>} The rows.
+		 */
+		normaliseResponses(rows) {
+			if (!Array.isArray(rows)) {
+				return []
+			}
+			return rows
+				.filter((row) => row && typeof row === 'object' && (row.submissionId ?? null) !== null)
+				.map((row) => {
+					const linkedAt = row.linkedAt ? new Date(row.linkedAt).getTime() : NaN
+					return {
+						id: String(row.submissionId),
+						linkedBy: typeof row.linkedBy === 'string' ? row.linkedBy : '',
+						linkedAt: Number.isNaN(linkedAt) ? 0 : linkedAt,
+					}
+				})
+		},
+
+		/**
+		 * Where a linked response is read in full: the form's results in Forms.
+		 *
+		 * @param {object} form Display row.
+		 * @return {string} The results URL, or the form's own URL without a hash.
+		 */
+		responsesUrl(form) {
+			return form.hash ? `/index.php/apps/forms/${form.hash}/results` : this.formUrl(form)
 		},
 
 		formKey(form) {
@@ -599,6 +665,31 @@ export default {
 
 .cn-forms-tab__empty-icon {
 	color: var(--color-text-maxcontrast);
+}
+
+.cn-forms-tab__responses-row {
+	list-style: none;
+}
+
+.cn-forms-tab__responses {
+	list-style: none;
+	margin: 0 0 6px 56px;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.cn-forms-tab__response {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 8px;
+}
+
+.cn-forms-tab__response-meta {
+	color: var(--color-text-maxcontrast);
+	font-size: 0.9em;
 }
 
 .cn-forms-tab__list {

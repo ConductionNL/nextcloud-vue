@@ -656,10 +656,12 @@
    ("beheerder", DqZaakMeer): 12px muted text at the end of the row. The menu
    opens outside the page, so the rule keys on the attribute CnDetailPage sets
    only in the board look. NcActionButton and NcActionLink put it on their
-   <li>, not on the button inside. */
+   <li>, not on the button inside, and attr() on the button's ::after reads
+   the button's attributes: the text comes from `--cn-admin-tag`, which
+   CnDetailPage sets on the same <li> (dossiq#5379). */
 li[data-cn-admin-tag] > .action-button::after,
 li[data-cn-admin-tag] > .action-link::after {
-	content: attr(data-cn-admin-tag);
+	content: var(--cn-admin-tag, "");
 	margin-inline-start: auto;
 	padding-inline: 12px 4px;
 	color: var(--color-text-maxcontrast);
@@ -690,10 +692,24 @@ li[data-cn-admin-tag] > .action-link::after {
 	border-top: 1px solid var(--cn-detail-header-tabs-rule, var(--color-border));
 }
 
+.cn-detail-page__header-tabs:has(.cn-detail-page__header-tabs-more) {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
 .cn-detail-page__header-tablist {
 	display: flex;
+	flex: 1 1 auto;
 	flex-wrap: wrap;
 	gap: 4px;
+	min-width: 0;
+}
+
+/* The tabs marked `overflow` stay under More at the strip's end.
+   @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more */
+.cn-detail-page__header-tabs-more {
+	flex: 0 0 auto;
 }
 
 .cn-detail-page .cn-detail-page__header-tablist .cn-detail-page__header-tab {

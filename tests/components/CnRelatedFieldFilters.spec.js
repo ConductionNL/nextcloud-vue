@@ -64,6 +64,19 @@ describe('CnRelatedFieldFilters', () => {
 		expect(axios.get).toHaveBeenCalledWith('/nc/apps/openregister/api/objects/dossiq/propertyDefinition', { params: { caseType: 'ct-1', _limit: 200 } })
 	})
 
+	it('takes a one-item list as the scope, as a list filter writes it (dossiq#5321)', async () => {
+		await mountBar({ caseType: ['ct-1'] })
+
+		expect(axios.get).toHaveBeenCalledWith('/nc/apps/openregister/api/objects/dossiq/propertyDefinition', { params: { caseType: 'ct-1', _limit: 200 } })
+	})
+
+	it('has no scope while the list holds several values', async () => {
+		const wrapper = await mountBar({ caseType: ['ct-1', 'ct-2'] })
+
+		expect(wrapper.find('[data-testid="related-field-filters"]').exists()).toBe(false)
+		expect(axios.get).not.toHaveBeenCalled()
+	})
+
 	it('renders nothing and asks nothing until the scope is set', async () => {
 		const wrapper = await mountBar({})
 
@@ -141,6 +154,29 @@ describe('CnRelatedFieldFilters', () => {
 	})
 })
 
+describe('CnRelatedFieldFilters and labelled choices (dossiq#5321)', () => {
+	it('shows enumLabels on a select and still filters on the value', async () => {
+		const labelled = { ...DISTRICT, enumValues: ['N', 'Z'], enumLabels: { N: 'Noord', Z: 'Zuid' } }
+		axios.get.mockResolvedValue({ data: { results: [labelled] } })
+		const wrapper = await mountBar()
+		const bar = wrapper.findComponent({ name: 'CnFilterBar' })
+		const filter = bar.props('filters').find((f) => f.key === 'pd-4')
+		expect(filter.options).toEqual([{ id: 'N', label: 'Noord' }, { id: 'Z', label: 'Zuid' }])
+
+		bar.vm.$emit('filter-change', { key: 'pd-4', value: { id: 'Z', label: 'Zuid' } })
+		await flushPromises()
+		expect(calls().some((call) => (call.values || []).includes('Z'))).toBe(true)
+		const after = wrapper.findComponent({ name: 'CnFilterBar' }).props('filters').find((f) => f.key === 'pd-4')
+		expect(after.value).toEqual({ id: 'Z', label: 'Zuid' })
+	})
+
+	it('keeps plain values when the definition has no labels', async () => {
+		const wrapper = await mountBar()
+		const filter = wrapper.findComponent({ name: 'CnFilterBar' }).props('filters').find((f) => f.key === 'pd-4')
+		expect(filter.options).toEqual(['Noord', 'Zuid'])
+	})
+})
+
 describe('CnRelatedFieldFilters and a refused block', () => {
 	it('names the field the list refused, under the bar', async () => {
 		const { useObjectStore } = require('../../src/store/index.js')
@@ -160,5 +196,19 @@ describe('CnRelatedFieldFilters and a refused block', () => {
 		await flushPromises()
 
 		expect(wrapper.find('[data-testid="related-field-filters-refusal"]').exists()).toBe(false)
+	})
+
+	it('labels a filter with the labelKey field, else the title, else the internal name (dossiq#5321)', async () => {
+		axios.get.mockResolvedValue({ data: { results: [{ ...COST, definition: 'Bouwkosten' }, { ...DISTRICT, title: 'Wijk' }] } })
+		const bar = mount(CnRelatedFieldFilters, {
+			props: { ...CONFIG, definitions: { ...CONFIG.definitions, labelKey: 'definition' }, storeKey: 'dossiq-case' },
+			global: { provide: { sidebarState: { onFilterChange } }, mocks: { $route: { query: { caseType: 'ct-1' } }, $router: { replace } } },
+		})
+		await flushPromises()
+		expect(bar.vm.barFilters.map((filter) => filter.label)).toEqual(['Bouwkosten', 'Wijk'])
+
+		axios.get.mockResolvedValue({ data: { results: [COST, DISTRICT] } })
+		const plain = await mountBar()
+		expect(plain.vm.barFilters.map((filter) => filter.label)).toEqual(['bouwkosten', 'stadsdeel'])
 	})
 })

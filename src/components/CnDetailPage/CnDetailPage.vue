@@ -504,7 +504,8 @@
 									:href="entry.href"
 									:target="entry.linkTarget || undefined"
 									:data-testid="entry.testid"
-									:data-cn-admin-tag="adminTagFor(group)">
+									:data-cn-admin-tag="adminTagFor(group)"
+									:style="adminTagStyle(group)">
 									<template v-if="entry.iconName || entry.iconClass" #icon>
 										<CnIcon v-if="entry.iconName" :name="entry.iconName" :size="20" />
 										<span v-else :class="entry.iconClass" />
@@ -521,6 +522,7 @@
 									:aria-pressed="entry.pressed === null ? null : String(entry.pressed)"
 									:closeAfterClick="true"
 									:data-cn-admin-tag="adminTagFor(group)"
+									:style="adminTagStyle(group)"
 									@click="entry.run()">
 									<template v-if="entry.iconName || entry.iconClass" #icon>
 										<CnIcon v-if="entry.iconName" :name="entry.iconName" :size="20" />
@@ -696,7 +698,7 @@
 					:aria-label="headerTabs.ariaLabel || null"
 					@keydown="onHeaderTabsKeydown">
 					<button
-						v-for="(tab, index) in headerTabs.tabs"
+						v-for="{ tab, index } in headerStripTabs"
 						:key="tab.key"
 						type="button"
 						role="tab"
@@ -716,6 +718,27 @@
 								class="hidden-visually">{{ tab.countLabel }}</span>
 					</button>
 				</div>
+				<!-- The tabs marked `overflow` (other than the open one) stay
+				     under More at the strip's end, as in the widget's own strip. -->
+				<NcActions
+					v-if="headerMoreTabs.length"
+					:forceMenu="true"
+					:forceName="true"
+					:menuName="headerMoreLabel"
+					:aria-label="headerMoreLabel"
+					variant="tertiary"
+					class="cn-detail-page__header-tabs-more"
+					data-testid="cn-detail-page-header-tabs-more">
+					<NcActionButton
+						v-for="{ tab, index } in headerMoreTabs"
+						:key="tab.key"
+						:disabled="tab.disabled || null"
+						:closeAfterClick="true"
+						:data-testid="`cn-detail-page-header-more-tab-${tab.key}`"
+						@click="chooseHeaderTab(index)">
+						{{ headerMoreTabLabel(tab) }}
+					</NcActionButton>
+				</NcActions>
 			</div>
 		</div>
 
@@ -907,12 +930,12 @@
 				@cancel="accessPurposeAsking = false" />
 			<NcEmptyContent
 				v-else-if="accessPurposeRequired && !accessPurposeChecking"
-				:name="t('nextcloud-vue', 'State a purpose to open this')"
-				:description="t('nextcloud-vue', 'This record holds special categories of personal data. It opens once your purpose is recorded.')"
+				:name="accessPurposeText('closedTitle') || t('nextcloud-vue', 'State a purpose to open this')"
+				:description="accessPurposeText('closedDescription') || t('nextcloud-vue', 'This record holds special categories of personal data. It opens once your purpose is recorded.')"
 				data-testid="cn-detail-page-access-purpose-refused">
 				<template #action>
 					<NcButton variant="primary" data-testid="cn-detail-page-access-purpose-ask" @click="accessPurposeAsking = true">
-						{{ t('nextcloud-vue', 'State a purpose') }}
+						{{ accessPurposeText('closedAction') || t('nextcloud-vue', 'State a purpose') }}
 					</NcButton>
 				</template>
 			</NcEmptyContent>
@@ -1011,6 +1034,27 @@
 				:context="sectionContext"
 				placement="before-body"
 				data-testid="cn-detail-body-sections-before-body" />
+
+			<!-- A body supplied whole by the host (CnPageRenderer hosts a page's
+			     ADR-036 `widgets[]` here, #1265). It owns the body: no auto
+			     Data + Related grid and no create form beside it. -->
+			<div v-if="hasBodySlot" class="cn-detail-page__body-slot" data-testid="cn-detail-page-body-slot">
+				<!--
+					@slot body
+					@description Replaces the whole body (grid, auto Data + Related,
+					create form) with the host's own content while the header, actions,
+					sidebar and page states stay. CnPageRenderer puts a page's
+					page-level body widgets here.
+					@binding {object} object The resolved record.
+					@binding {object} schema The resolved schema.
+					@binding {string} objectId The resolved object id.
+				-->
+				<slot
+					name="body"
+					:object="resolvedObject"
+					:schema="currentSchema"
+					:objectId="objectId" />
+			</div>
 
 			<!-- Adjustable widget grid (GridStack). The detail body is, at its
 			     core, a real drag/resize grid: by default it is seeded with the
@@ -1514,7 +1558,7 @@
 import { getCurrentUser } from '@nextcloud/auth'
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { getLanguage, translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionCaption, NcActionLink, NcActionSeparator, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { NcActionButton, NcActionCaption, NcActionLink, NcActions, NcActionSeparator, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import { computed, markRaw, provide, ref, watch } from 'vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
@@ -1893,6 +1937,7 @@ export default {
 		NcActionButton,
 		NcActionCaption,
 		NcActionLink,
+		NcActions,
 		NcActionSeparator,
 		NcButton,
 		NcEmptyContent,
@@ -3659,13 +3704,15 @@ export default {
 		 * header card (manifest `config.tabsInHeader`), across the card's full
 		 * width above the body and the side column, as kvk/DqCompany draws it.
 		 * The widget keeps its panels and its open tab; only its strip moves.
-		 * Every tab is drawn in that strip, including ones marked `overflow`,
-		 * and the widget's Actions menu beside the strip is not drawn. Off (the
+		 * Tabs marked `overflow` (other than the open one) go under a More
+		 * menu at the strip's end, named by the widget's `moreLabel`; the
+		 * widget's Actions menu beside the strip is not drawn. Off (the
 		 * default), or with no `tabs` widget on the page, the strip stays in the
 		 * widget.
 		 *
 		 * @type {boolean}
 		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more
 		 */
 		tabsInHeader: {
 			type: Boolean,
@@ -3772,6 +3819,9 @@ export default {
 		 * recorded the purpose itself, as for the case's own handler); any
 		 * other answer, or a failure, shows the dialog. An option's `hint`
 		 * is a line under it saying what choosing it does besides recording it.
+		 * `closedTitle`, `closedDescription` and `closedAction` replace the
+		 * library's wording of the closed page after the dialog is cancelled
+		 * ("This record ..."), so the app can name its own kind of record.
 		 *
 		 * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
 		 * @type {object|null}
@@ -4443,6 +4493,42 @@ export default {
 		},
 
 		/**
+		 * The header strip's tabs drawn as tabs: all but the ones marked
+		 * `overflow`, which stay under More unless open.
+		 *
+		 * @return {Array<{tab: object, index: number}>} Tab and its index in the widget.
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more
+		 */
+		headerStripTabs() {
+			const strip = this.headerTabs
+			return (strip?.tabs || [])
+				.map((tab, index) => ({ tab, index }))
+				.filter(({ tab, index }) => tab.overflow !== true || index === strip.activeIndex)
+		},
+
+		/**
+		 * The header strip's tabs under More: marked `overflow` and not open.
+		 *
+		 * @return {Array<{tab: object, index: number}>} Tab and its index in the widget.
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more
+		 */
+		headerMoreTabs() {
+			const strip = this.headerTabs
+			return (strip?.tabs || [])
+				.map((tab, index) => ({ tab, index }))
+				.filter(({ tab, index }) => tab.overflow === true && index !== strip.activeIndex)
+		},
+
+		/**
+		 * The header More menu's name: the widget's `moreLabel`, else "More".
+		 *
+		 * @return {string} The label.
+		 */
+		headerMoreLabel() {
+			return this.headerTabs?.moreLabel || t('nextcloud-vue', 'More')
+		},
+
+		/**
 		 * Whether the header draws its tile: an icon is named and its
 		 * condition, if any, holds for the loaded record.
 		 *
@@ -4882,9 +4968,10 @@ export default {
 		},
 
 		/**
-		 * The quick actions as ids, plus definitions for the inline ones.
-		 * Capped at three, and never the action that is already the primary
-		 * button.
+		 * The quick actions as ids, plus definitions for the inline ones,
+		 * never the action that is already the primary button. Not capped
+		 * here: the cap of three counts only the ones that show (see
+		 * `quickActionEntries`).
 		 *
 		 * @return {Array<{id: string, inline: object|null}>} The pinned actions.
 		 * @spec openspec/specs/detail-action-model/spec.md#requirement-quick-actions
@@ -4894,7 +4981,6 @@ export default {
 			return this.effectiveQuickActions
 				.map((entry, index) => normalisePinnedAction(entry, `cn-quick-${index}`))
 				.filter((pinned) => pinned && !primaryIds.includes(pinned.id))
-				.slice(0, MAX_QUICK_ACTIONS)
 		},
 
 		/**
@@ -4926,7 +5012,9 @@ export default {
 
 		/**
 		 * The quick actions in dispatchable form, in declaration order, less
-		 * the ones the open body tab leaves out.
+		 * the ones the open body tab or their own `visibleWhen` leaves out,
+		 * capped at three after that filter: an action that shows only while
+		 * another is hidden can take its place.
 		 *
 		 * @return {Array<object>} The entries that are visible.
 		 * @spec openspec/specs/detail-action-model/spec.md#requirement-quick-actions
@@ -4937,6 +5025,7 @@ export default {
 				.filter((pinned) => onTab(pinned, this.activeBodyTab))
 				.map((pinned) => this.menuHeaderActions.find((entry) => entry.id === pinned.id))
 				.filter(Boolean)
+				.slice(0, MAX_QUICK_ACTIONS)
 		},
 
 		/**
@@ -6114,7 +6203,7 @@ export default {
 			if (this.createForm === 'always') {
 				return schemaBound
 			}
-			return schemaBound && !this.hasDefaultSlotContent && !this.hasGridLayout
+			return schemaBound && !this.hasDefaultSlotContent && !this.hasGridLayout && !this.hasBodySlot
 		},
 
 		/**
@@ -6938,6 +7027,15 @@ export default {
 		},
 
 		/**
+		 * True when the host fills the `body` slot, which then owns the body.
+		 *
+		 * @return {boolean}
+		 */
+		hasBodySlot() {
+			return typeof this.$slots.body === 'function'
+		},
+
+		/**
 		 * True when the auto-body (CnObjectDataWidget + CnObjectMetadataWidget)
 		 * should render. Conditions: schema-driven mount, the object has
 		 * loaded, no consumer slot wins, and the grid-layout mode is not
@@ -6947,6 +7045,7 @@ export default {
 			return this.hasSchemaDrivenFetch
 				&& this.currentObject
 				&& !this.hasDefaultSlotContent
+				&& !this.hasBodySlot
 				&& !this.hasGridLayout
 				&& !this.hasViews
 		},
@@ -6991,6 +7090,9 @@ export default {
 			// on a detail page / grid ejection). See CnDashboardPage.hasWidgets.
 			// eslint-disable-next-line @typescript-eslint/no-unused-expressions -- reading the flag IS the effect: the read registers the reactive dependency, and there is nothing to assign it to
 			this.editingBody
+			if (this.hasBodySlot) {
+				return []
+			}
 			if (this.hasGridLayout) {
 				return this.closeDroppedRows(this.effectiveLayout)
 			}
@@ -7676,6 +7778,17 @@ export default {
 		},
 
 		/**
+		 * A More entry's text: the tab's name, its count in brackets.
+		 *
+		 * @param {object} tab The header strip's tab.
+		 * @return {string} The text.
+		 */
+		headerMoreTabLabel(tab) {
+			const hasCount = tab.count !== null && tab.count !== undefined && tab.count !== ''
+			return hasCount ? `${tab.label} (${tab.count})` : tab.label
+		},
+
+		/**
 		 * Open the header strip's tab in its `tabs` widget.
 		 *
 		 * @param {number} index The tab's index.
@@ -7695,8 +7808,7 @@ export default {
 		 * @return {void}
 		 */
 		onHeaderTabsKeydown(event) {
-			const tabs = this.headerTabs?.tabs || []
-			const enabled = tabs.map((tab, index) => (tab.disabled ? -1 : index)).filter((index) => index >= 0)
+			const enabled = this.headerStripTabs.filter(({ tab }) => !tab.disabled).map(({ index }) => index)
 			if (enabled.length === 0) {
 				return
 			}
@@ -7714,8 +7826,9 @@ export default {
 			const next = moves[event.key]()
 			this.chooseHeaderTab(next)
 			this.$nextTick(() => {
+				const position = this.headerStripTabs.findIndex(({ index }) => index === next)
 				const buttons = this.$el?.querySelectorAll?.('.cn-detail-page__header-tabs [role="tab"]') || []
-				buttons[next]?.focus?.()
+				buttons[position]?.focus?.()
 			})
 		},
 
@@ -7976,6 +8089,19 @@ export default {
 		},
 
 		/**
+		 * The admin tag as a CSS string on the entry's <li> (`--cn-admin-tag`),
+		 * which the row's ::after reads. `attr()` there reads the button's own
+		 * attributes, not the <li>'s, so the tag never showed (dossiq#5379).
+		 *
+		 * @param {{key: string}} group The menu group the entry is in.
+		 * @return {object|undefined} The style, or undefined without a tag.
+		 */
+		adminTagStyle(group) {
+			const tag = this.adminTagFor(group)
+			return tag ? { '--cn-admin-tag': JSON.stringify(tag) } : undefined
+		},
+
+		/**
 		 * Open the object sidebar through the shared channel.
 		 *
 		 * @return {void}
@@ -8075,7 +8201,8 @@ export default {
 
 		/**
 		 * The NcButton variant of a quick action's button, from its declared
-		 * action's `variant`.
+		 * action's `variant`. `error-outline`, `outline` and anything unknown
+		 * draw as secondary; `quickActionClass` adds the outline.
 		 *
 		 * @param {object} entry The quick action entry.
 		 * @return {string} The variant.
@@ -8089,16 +8216,19 @@ export default {
 		},
 
 		/**
-		 * The extra class of a quick action's button: the outline or the tonal
-		 * pill its declared action's `variant` asks for.
+		 * The extra class of a quick action's button: the outline, the red
+		 * outline or the tonal pill its declared action's `variant` asks for,
+		 * as CnActionButtons draws the same variants.
 		 *
 		 * @param {object} entry The quick action entry.
 		 * @return {object} The class map.
+		 * @spec openspec/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
 		 */
 		quickActionClass(entry) {
 			const variant = this.headerActionsById[entry.id]?.variant
 			return {
 				'cn-button--outline': variant === 'outline',
+				'cn-button--error-outline': variant === 'error-outline',
 				'cn-button--tonal': variant === 'tonal',
 			}
 		},

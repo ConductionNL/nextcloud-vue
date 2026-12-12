@@ -169,6 +169,15 @@ describe('CnFilesWidget — dashboard mode (regression)', () => {
 		expect(axios.get.mock.calls[0][0]).toBe('/index.php/apps/files/api/widgets/files/5/contents')
 	})
 
+	// launchpad#3749: a host's unsaved draft placement has no endpoint yet.
+	it('asks nothing for a draft placement id the host has not stored', async () => {
+		const wrapper = mount(CnFilesWidget, { propsData: { placement: { id: 'draft-2' } } })
+		await flush(wrapper)
+
+		expect(wrapper.vm.placementId).toBe(0)
+		expect(axios.get).not.toHaveBeenCalled()
+	})
+
 	it('renders file rows as new-tab links and folder rows as buttons', async () => {
 		axios.get.mockResolvedValue({
 			data: {
@@ -233,7 +242,7 @@ describe('CnFilesWidget — thumbnails', () => {
 		await flush(wrapper)
 
 		expect(wrapper.find('.cn-files-widget__row-thumb').exists()).toBe(false)
-		expect(wrapper.find('.cn-files-widget__row-icon').text()).toBe('📄')
+		expect(wrapper.find('.cn-files-widget__row-icon .file-document-outline-icon').exists()).toBe(true)
 	})
 
 	it('falls back to the icon after the thumbnail <img> errors', async () => {
@@ -251,7 +260,7 @@ describe('CnFilesWidget — thumbnails', () => {
 		await wrapper.vm.$nextTick()
 
 		expect(wrapper.find('.cn-files-widget__row-thumb').exists()).toBe(false)
-		expect(wrapper.find('.cn-files-widget__row-icon').text()).toBe('📄')
+		expect(wrapper.find('.cn-files-widget__row-icon .file-document-outline-icon').exists()).toBe(true)
 	})
 
 	it('builds an image preview URL for object-bound files', async () => {
@@ -282,6 +291,27 @@ describe('CnFilesWidget — thumbnails', () => {
 		await flush(wrapper)
 
 		expect(wrapper.find('.cn-files-widget__row-thumb').exists()).toBe(false)
+	})
+})
+
+describe('CnFilesWidget — list layout dates and icons (#2817)', () => {
+	it('shows the change time in the reader\'s language with a machine-readable datetime', async () => {
+		axios.get.mockResolvedValue({ data: { items: [{ fileId: 42, name: 'a.pdf', isFolder: false, size: 0, modifiedAt: '2026-01-01T12:00:00Z' }] } })
+		const wrapper = mount(CnFilesWidget, { propsData: { placement: { id: 5 } } })
+		await flush(wrapper)
+
+		const time = wrapper.find('.cn-files-widget__row-modified time')
+		expect(time.attributes('datetime')).toBe('2026-01-01T12:00:00Z')
+		expect(time.text()).not.toContain('T12:00:00Z')
+	})
+
+	it('draws a folder icon, not an emoji, for a folder row', async () => {
+		axios.get.mockResolvedValue({ data: { items: [{ fileId: 7, name: 'Docs', isFolder: true, size: 0, modifiedAt: '2026-01-01T12:00:00Z' }] } })
+		const wrapper = mount(CnFilesWidget, { propsData: { placement: { id: 5 } } })
+		await flush(wrapper)
+
+		expect(wrapper.find('.cn-files-widget__row-icon .folder-outline-icon').exists()).toBe(true)
+		expect(wrapper.find('.cn-files-widget__row-icon').text()).not.toContain('📁')
 	})
 })
 

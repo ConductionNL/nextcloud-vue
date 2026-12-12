@@ -281,6 +281,11 @@ export default {
 		NcTextField,
 	},
 
+	inject: {
+		/** The host app's translate (CnAppRoot `cnTranslate`), for enum labels. */
+		cnTranslate: { default: () => (key) => key },
+	},
+
 	props: {
 		/**
 		 * The declared inputs: `[{ field, required, label, widget, options,
@@ -451,6 +456,7 @@ export default {
 				register: this.register,
 				context: this.context,
 				values: this.modelValue,
+				translate: this.cnTranslate,
 			})
 		},
 

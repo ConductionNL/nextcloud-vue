@@ -17,6 +17,17 @@ function mountModal(working, provide = {}) {
 }
 
 describe('CnEditPagesModal', () => {
+	it('gives a working copy without pages an empty list on mount, and reading the pages changes nothing (nextcloud-vue#597)', () => {
+		const untouched = {}
+		expect(CnEditPagesModal.computed.pages.call({ working: untouched })).toEqual([])
+		expect(untouched).toEqual({})
+
+		const working = { menu: [] }
+		const wrapper = mountModal(working)
+		expect(working.pages).toEqual([])
+		expect(toRaw(wrapper.vm.pages)).toBe(toRaw(working.pages))
+	})
+
 	it('normalises a missing pages array on the working manifest', () => {
 		const working = {}
 		const wrapper = mountModal(working)

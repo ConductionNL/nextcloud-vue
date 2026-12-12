@@ -59,12 +59,11 @@
 							:label="t('nextcloud-vue', 'Label')"
 							:placeholder="t('nextcloud-vue', 'Label')"
 							@update:modelValue="updateLink(sIdx, lIdx, 'label', $event)" />
-						<input
-							type="text"
-							class="cn-links-form__input"
-							:value="link.url"
-							:placeholder="t('nextcloud-vue', 'URL')"
-							@input="updateLink(sIdx, lIdx, 'url', $event.target.value)">
+						<NcTextField
+							class="cn-links-form__url"
+							:modelValue="link.url"
+							:label="t('nextcloud-vue', 'URL')"
+							@update:modelValue="updateLink(sIdx, lIdx, 'url', $event)" />
 						<CnIconBrowser
 							class="cn-links-form__icon"
 							:value="link.icon"
@@ -127,16 +126,15 @@
 
 		<!-- Layout options panel -->
 		<div class="cn-links-form__options">
-			<label class="cn-links-form__option">
-				<span>{{ t('nextcloud-vue', 'Columns') }}</span>
-				<input
-					type="number"
-					min="1"
-					max="6"
-					:value="columns"
-					class="cn-links-form__input cn-links-form__input--narrow"
-					@input="onColumnsInput($event)">
-			</label>
+			<NcTextField
+				:key="columnsFieldKey"
+				type="number"
+				min="1"
+				max="6"
+				class="cn-links-form__option"
+				:label="t('nextcloud-vue', 'Columns')"
+				:modelValue="String(columns)"
+				@update:modelValue="onColumnsInput($event)" />
 			<p
 				v-if="columnsNotice"
 				class="cn-links-form__notice"
@@ -144,57 +142,44 @@
 				{{ columnsNotice }}
 			</p>
 
-			<label class="cn-links-form__option">
-				<span>{{ t('nextcloud-vue', 'Layout') }}</span>
-				<select
-					:value="linkLayout"
-					class="cn-links-form__input"
-					@change="updateOption('linkLayout', $event.target.value)">
-					<option value="card">{{ t('nextcloud-vue', 'Card') }}</option>
-					<option value="card-row">{{ t('nextcloud-vue', 'Card with address') }}</option>
-					<option value="text-card">{{ t('nextcloud-vue', 'Text card with arrow') }}</option>
-					<option value="tile">{{ t('nextcloud-vue', 'Tile') }}</option>
-					<option value="inline">{{ t('nextcloud-vue', 'Inline') }}</option>
-					<option value="icon-only">{{ t('nextcloud-vue', 'Icon only') }}</option>
-				</select>
-			</label>
+			<NcSelect
+				class="cn-links-form__option"
+				:modelValue="linkLayout"
+				:options="layoutOptions"
+				:inputLabel="t('nextcloud-vue', 'Layout')"
+				:reduce="(option) => option.value"
+				label="label"
+				:clearable="false"
+				@update:modelValue="updateOption('linkLayout', $event)" />
 
-			<label class="cn-links-form__option">
-				<span>{{ t('nextcloud-vue', 'Icon size') }}</span>
-				<select
-					:value="iconSize"
-					class="cn-links-form__input"
-					@change="updateOption('iconSize', $event.target.value)">
-					<option value="small">{{ t('nextcloud-vue', 'Small (24 px)') }}</option>
-					<option value="medium">{{ t('nextcloud-vue', 'Medium (40 px)') }}</option>
-					<option value="large">{{ t('nextcloud-vue', 'Large (64 px)') }}</option>
-				</select>
-			</label>
+			<NcSelect
+				class="cn-links-form__option"
+				:modelValue="iconSize"
+				:options="iconSizeOptions"
+				:inputLabel="t('nextcloud-vue', 'Icon size')"
+				:reduce="(option) => option.value"
+				label="label"
+				:clearable="false"
+				@update:modelValue="updateOption('iconSize', $event)" />
 
-			<label class="cn-links-form__option cn-links-form__option--checkbox">
-				<input
-					type="checkbox"
-					:checked="openInNewTab"
-					@change="updateOption('openInNewTab', $event.target.checked)">
-				<span>{{ t('nextcloud-vue', 'Open in new tab') }}</span>
-			</label>
+			<NcCheckboxRadioSwitch
+				:modelValue="openInNewTab"
+				@update:modelValue="updateOption('openInNewTab', $event)">
+				{{ t('nextcloud-vue', 'Open in new tab') }}
+			</NcCheckboxRadioSwitch>
 
-			<label class="cn-links-form__option cn-links-form__option--checkbox">
-				<input
-					type="checkbox"
-					:checked="showSectionTitles"
-					@change="updateOption('showSectionTitles', $event.target.checked)">
-				<span>{{ t('nextcloud-vue', 'Show section titles') }}</span>
-			</label>
+			<NcCheckboxRadioSwitch
+				:modelValue="showSectionTitles"
+				@update:modelValue="updateOption('showSectionTitles', $event)">
+				{{ t('nextcloud-vue', 'Show section titles') }}
+			</NcCheckboxRadioSwitch>
 
-			<label class="cn-links-form__option cn-links-form__option--checkbox">
-				<input
-					type="checkbox"
-					:checked="showLinkDescriptions"
-					:disabled="linkLayout !== 'card'"
-					@change="updateOption('showLinkDescriptions', $event.target.checked)">
-				<span>{{ t('nextcloud-vue', 'Show descriptions') }}</span>
-			</label>
+			<NcCheckboxRadioSwitch
+				:modelValue="showLinkDescriptions"
+				:disabled="linkLayout !== 'card'"
+				@update:modelValue="updateOption('showLinkDescriptions', $event)">
+				{{ t('nextcloud-vue', 'Show descriptions') }}
+			</NcCheckboxRadioSwitch>
 		</div>
 
 		<p v-if="firstError" class="cn-links-form__error">
@@ -205,6 +190,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import { NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
 import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
 import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { asWidgetText, hasWidgetText } from '../../utils/widgetText.js'
@@ -279,6 +265,9 @@ export default {
 	components: {
 		CnTranslatableTextField,
 		CnIconBrowser,
+		NcCheckboxRadioSwitch,
+		NcSelect,
+		NcTextField,
 	},
 
 	props: {
@@ -326,10 +315,40 @@ export default {
 			linkErrors: [],
 			firstError: '',
 			columnsNotice: '',
+			columnsFieldKey: 0,
 		}
 	},
 
 	computed: {
+		/**
+		 * The Layout choices.
+		 *
+		 * @return {Array<{value: string, label: string}>}
+		 */
+		layoutOptions() {
+			return [
+				{ value: 'card', label: t('nextcloud-vue', 'Card') },
+				{ value: 'card-row', label: t('nextcloud-vue', 'Card with address') },
+				{ value: 'text-card', label: t('nextcloud-vue', 'Text card with arrow') },
+				{ value: 'tile', label: t('nextcloud-vue', 'Tile') },
+				{ value: 'inline', label: t('nextcloud-vue', 'Inline') },
+				{ value: 'icon-only', label: t('nextcloud-vue', 'Icon only') },
+			]
+		},
+
+		/**
+		 * The Icon size choices.
+		 *
+		 * @return {Array<{value: string, label: string}>}
+		 */
+		iconSizeOptions() {
+			return [
+				{ value: 'small', label: t('nextcloud-vue', 'Small (24 px)') },
+				{ value: 'medium', label: t('nextcloud-vue', 'Medium (40 px)') },
+				{ value: 'large', label: t('nextcloud-vue', 'Large (64 px)') },
+			]
+		},
+
 		/**
 		 * The assembled `content` payload emitted to the parent.
 		 *
@@ -389,11 +408,11 @@ export default {
 		 * field shows the clamped value and a notice says what changed. An
 		 * empty field waits for the user to type a number.
 		 *
-		 * @param {InputEvent} event the input event.
+		 * @param {string|InputEvent} value the typed value (or its input event).
 		 * @return {void}
 		 */
-		onColumnsInput(event) {
-			const raw = String(event.target.value ?? '').trim()
+		onColumnsInput(value) {
+			const raw = String((value && value.target ? value.target.value : value) ?? '').trim()
 			if (raw === '') {
 				return
 			}
@@ -402,7 +421,12 @@ export default {
 				this.columnsNotice = ''
 			} else {
 				this.columnsNotice = t('nextcloud-vue', 'Columns run from 1 to 6, so {typed} became {clamped}.', { typed: raw, clamped })
-				event.target.value = String(clamped)
+				if (value && value.target) {
+					value.target.value = String(clamped)
+				}
+				// Redraw the field so it shows the clamped number even when
+				// `columns` already held it.
+				this.columnsFieldKey++
 			}
 			this.updateOption('columns', clamped)
 		},
@@ -662,6 +686,11 @@ export default {
 	flex-wrap: wrap;
 }
 
+.cn-links-form__url {
+	flex: 1;
+	min-width: 80px;
+}
+
 .cn-links-form__input {
 	flex: 1;
 	min-width: 80px;
@@ -675,11 +704,6 @@ export default {
 
 .cn-links-form__link-row--invalid .cn-links-form__input {
 	border-color: var(--color-error);
-}
-
-.cn-links-form__input--narrow {
-	flex: 0 0 auto;
-	width: 110px;
 }
 
 .cn-links-form__btn {
@@ -726,12 +750,6 @@ export default {
 	flex-direction: column;
 	gap: 4px;
 	font-size: 13px;
-}
-
-.cn-links-form__option--checkbox {
-	flex-direction: row;
-	align-items: center;
-	gap: 6px;
 }
 
 .cn-links-form__error {

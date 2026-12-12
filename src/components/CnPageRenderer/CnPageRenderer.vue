@@ -104,35 +104,13 @@
 		     (e.g. an `object-table` widget in `body`) still wins over
 		     the default. -->
 		<template v-else-if="isV2Manifest">
-			<!-- body slot — widgets first, default typed component otherwise.
-			     KNOWN GAP (ConductionNL/hrmq#112 follow-up): a body widget
-			     short-circuits the typed component, so a `type: "detail"` page
-			     that adopts ADR-036's page-level `widgets[]` never mounts
-			     CnDetailPage and loses its header, padding, sidebar and grid
-			     discipline. The same applies to `type: "dashboard"` pages and
-			     CnDashboardPage.
-
-			     NOTE the direction of the tension: the v2 schema DOCUMENTS
-			     page-level `widgets[]` as preferred and calls `config.widgets`
-			     legacy, yet only `config.widgets` reaches the typed component.
-			     An app following the documented advice gets the worse result.
-
-			     hrmq was the only app with `widgets[]` on detail pages and has
-			     since moved its 47 pages onto `config.widgets` (hrmq#115), so
-			     nothing in the fleet is currently mis-rendering — but the trap
-			     is still armed for the next app that follows the schema's own
-			     recommendation.
-
-			     Hosting the grid in the typed component's default slot was tried
-			     and REVERTED: the unit suite went green while the live page got
-			     worse — the body rendered empty (CnDetailPage gates its default
-			     slot against its own auto-body) and its sidebar fired ~20
-			     integration endpoints that 404 on an instance without them. The
-			     real fix is either to make the typed components accept a body
-			     grid as a first-class input, or to settle the schema on one
-			     spelling and translate the other here. -->
+			<!-- body slot. On a `detail` or `dashboard` page the typed component
+			     mounts and hosts the body widgets in its `body` slot, so the page
+			     keeps its header, actions, sidebar and states (#1265); the grid is
+			     still rendered here, so the live-context holder keeps feeding it.
+			     Every other page type: the widgets are the body. -->
 			<CnWidgetGrid
-				v-if="widgetsBySlot.has('body')"
+				v-if="widgetsBySlot.has('body') && !bodyHostedByTypedPage"
 				:widgets="widgetsBySlot.get('body')"
 				:editable="bodyEditable"
 				slotName="body"
@@ -163,6 +141,13 @@
 						:is="entry.component"
 						:key="entry.name"
 						v-bind="slotProps" />
+				</template>
+				<template v-if="bodyHostedByTypedPage" #body>
+					<CnWidgetGrid
+						:widgets="widgetsBySlot.get('body')"
+						:editable="bodyEditable"
+						slotName="body"
+						@selectObject="onRelatedObjectOpen" />
 				</template>
 				<!-- The open record, beside the list. The host never writes
 				     this slot: the renderer already knows which detail page
@@ -301,6 +286,13 @@
 			:description="exportAction.description || ''"
 			@confirm="onExportConfirm"
 			@close="exportAction = null" />
+		<!-- Form host for a card's `open-form` action (dossiq#5374): it draws
+		     no buttons, only the form dialog, and mounts on first use. -->
+		<CnActionButtons
+			v-if="formHostOn"
+			ref="formHost"
+			display="menu"
+			:actions="[]" />
 	</div>
 </template>
 
@@ -312,6 +304,7 @@ import { NcEmptyContent } from '@nextcloud/vue'
 import { computed, defineAsyncComponent, getCurrentInstance, h, markRaw, nextTick, ref } from 'vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import ShapeOutline from 'vue-material-design-icons/ShapeOutline.vue'
+import CnActionButtons from '../CnActionButtons/CnActionButtons.vue'
 import CnCodeFrameWidget from '../CnCodeFrameWidget/CnCodeFrameWidget.vue'
 import CnDependencyMissing from '../CnDependencyMissing/CnDependencyMissing.vue'
 import { useListNavigation } from '../../composables/useListNavigation.js'
@@ -327,6 +320,7 @@ import { resolveLazyComponent } from '../../utils/lazyComponent.js'
 import { openRowTarget } from '../../utils/linkNavigation.js'
 import { listContextFromRoute, listContextToQuery } from '../../utils/listNavigation.js'
 import { hasOfflineBlock, offlineForms, takeAlongFor } from '../../utils/offlineManifest.js'
+import { preloadWidgetRenderers } from '../../utils/preloadWidgetRenderers.js'
 import { applyQueryPreset, matchQueryPreset } from '../../utils/queryPresets.js'
 import { resolveRouteSentinels } from '../../utils/resolveRouteSentinels.js'
 import { parseSortKeys } from '../../utils/routeFilters.js'
@@ -468,6 +462,7 @@ export default {
 		CnPageConfigModal,
 		CnBuildiqEditButton,
 		CnMassExportDialog,
+		CnActionButtons,
 		NcEmptyContent,
 		ShapeOutline,
 		LockOutline,
@@ -611,6 +606,9 @@ export default {
 					openExport: (exportAction) => {
 						this.exportAction = exportAction
 					},
+					// `type:"open-form"` from a card opens the form through the
+					// renderer's form host; a caller's own openForm still wins.
+					openForm: (formAction) => this.openHostedForm(formAction),
 					// The host translate function, so an api-call/agent action's
 					// manifest-authored success/error toast localises exactly
 					// like the rest of the page chrome. Identity by default.
@@ -797,6 +795,8 @@ export default {
 			// CnMassExportDialog export launcher (null = dialog closed). Set
 			// by the `openExport` bound into the cnDispatchAction context.
 			exportAction: null,
+			// Whether the card form host (a button-less CnActionButtons) is mounted.
+			formHostOn: false,
 			// The page config overrides of the saved view the index page has
 			// applied (CnIndexPage `view-overrides`), or null.
 			viewOverrides: null,
@@ -938,6 +938,22 @@ export default {
 			}
 
 			return map
+		},
+
+		/**
+		 * Whether the page's body widgets are hosted in the typed page's `body`
+		 * slot: a `detail` or `dashboard` page on the library's own component
+		 * (an app's replacement may not have the slot), #1265.
+		 *
+		 * @return {boolean}
+		 */
+		bodyHostedByTypedPage() {
+			const type = this.currentPage?.type
+			if (!this.widgetsBySlot.has('body') || (type !== 'detail' && type !== 'dashboard')) {
+				return false
+			}
+			const component = this.resolvedComponent
+			return Boolean(component) && component === defaultPageTypes[type]
 		},
 
 		/**
@@ -1217,6 +1233,12 @@ export default {
 						continue
 					}
 					const cfg = page.config || {}
+					// A detail page bound to no register/schema is reached by name
+					// only: keyed as "undefined undefined" it matched every index
+					// without a source and opened an unrelated record (#2192).
+					if (!cfg.register || !cfg.schema) {
+						continue
+					}
 					const key = `${cfg.register} ${cfg.schema}`
 					if (!index.has(key)) {
 						index.set(key, page)
@@ -1504,9 +1526,12 @@ export default {
 			// object.
 			//
 			// So the widgets keep being rendered by CnWidgetGrid, with the
-			// holder intact. The typed component supplies only what was
-			// actually missing — its chrome — by hosting the grid in its
-			// default slot (see the template).
+			// holder intact. The typed component supplies only its chrome, by
+			// hosting the grid in its `body` slot (see the template), and gets
+			// no slot-shaped entries as its own `widgets` prop.
+			if (this.bodyHostedByTypedPage) {
+				delete topLevel.widgets
+			}
 			// `config.actionToggles` is a typed object sugaring the nine
 			// show*/selectable toggles on type='index' pages. Flatten
 			// each key into the top-level config namespace UNDER any
@@ -1974,8 +1999,10 @@ export default {
 		 */
 		currentPage: {
 			immediate: true,
-			handler() {
+			handler(page) {
 				this.autoRegisterCustomTypes()
+				// The widgets' renderer chunks load now, not when the grid first renders.
+				preloadWidgetRenderers(page && page.config)
 			},
 		},
 
@@ -2063,6 +2090,22 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Open an `open-form` action from a card in the renderer's form host,
+		 * mounting the host on first use (dossiq#5374).
+		 *
+		 * @param {object} formAction The open-form action.
+		 * @return {Promise<void>}
+		 */
+		async openHostedForm(formAction) {
+			this.formHostOn = true
+			await nextTick()
+			const host = this.$refs.formHost
+			if (host && typeof host.openForm === 'function') {
+				await host.openForm(formAction)
+			}
+		},
+
 		/**
 		 * One slot filled by several registry components, drawn in order with
 		 * the slot's props (a saved view's `slots: { 'below-header': [a, b] }`).

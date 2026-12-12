@@ -129,6 +129,7 @@
 				:size="size"
 				:clickable="interactive"
 				:aria-label="ariaLabel"
+				:autoScroll="!preview"
 				@stageClick="onStageClick"
 				@stageBlocked="onStageBlocked">
 				<template #label="{ stage }">
@@ -449,6 +450,16 @@ export default {
 		},
 
 		/**
+		 * The widget is a miniature in a widget picker: it draws the declared
+		 * `content.stages` at `content.sampleRecord`'s stage, read-only, and
+		 * sends no request.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * The bound record, when the surface passes it. Falls back to the
 		 * detail page's injected object context.
 		 *
@@ -545,14 +556,14 @@ export default {
 		// Both reads go through the shared endpoint engine: tokens, request
 		// dedup, a short cache, and the cn:page:refresh subscription.
 		const stagesRead = useEndpointSource(() => {
-			const cfg = props.content?.stagesEndpoint
+			const cfg = props.preview ? null : props.content?.stagesEndpoint
 			return (cfg && cfg.url) ? { url: cfg.url, method: cfg.method, params: cfg.params } : null
 		}, { ctx: tokenCtx })
 
 		// The dates the record reached each stage, when they live apart from
 		// the stage list (`datesSource`): one read, merged into the steps by id.
 		const datesRead = useEndpointSource(() => {
-			const cfg = props.content?.datesSource
+			const cfg = props.preview ? null : props.content?.datesSource
 			return (cfg && cfg.url) ? { url: cfg.url, method: cfg.method, params: cfg.params } : null
 		}, { ctx: tokenCtx })
 
@@ -640,6 +651,9 @@ export default {
 		 * @return {object|null} The record.
 		 */
 		record() {
+			if (this.preview) {
+				return this.content.sampleRecord || null
+			}
 			return this.tokenCtx().object || null
 		},
 
@@ -842,7 +856,7 @@ export default {
 		 */
 		transition() {
 			const tr = this.content.transition
-			if (!tr || typeof tr !== 'object') {
+			if (this.preview || !tr || typeof tr !== 'object') {
 				return null
 			}
 			if (tr.kind === 'field' || tr.kind === 'lifecycle') {
@@ -1055,7 +1069,7 @@ export default {
 		 */
 		sourceKey() {
 			const cfg = this.content.stagesSource
-			if (this.endpointStages || !cfg || !cfg.register || !cfg.schema) {
+			if (this.preview || this.endpointStages || !cfg || !cfg.register || !cfg.schema) {
 				return ''
 			}
 			return JSON.stringify({ cfg, filter: resolveFilterTokens(cfg.filter || {}, this.tokenCtx()) })

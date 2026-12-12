@@ -388,7 +388,7 @@
 			-->
 			<component
 				:is="cnIndexSidebarConfig.value.component"
-				v-if="cnIndexSidebarConfig.value"
+				v-if="mountsIndexSidebar"
 				v-bind="cnIndexSidebarConfig.value.props"
 				v-on="cnIndexSidebarConfig.value.listeners" />
 
@@ -616,6 +616,11 @@
 						<p class="cn-app-root__walkthrough-hint">
 							{{ restartWalkthroughHint }}
 						</p>
+						<p v-if="walkthroughStepLine"
+							class="cn-app-root__walkthrough-step"
+							data-testid="cn-walkthrough-step">
+							{{ walkthroughStepLine }}
+						</p>
 						<div class="cn-app-root__walkthrough-actions">
 							<NcButton
 								v-if="walkthroughProgressValue"
@@ -671,7 +676,9 @@
 									glyph on a link that works fine.
 								-->
 								<NcButton variant="tertiary"
-									:href="entry.href"
+									:href="integrationHref(entry.href)"
+									target="_blank"
+									rel="noopener noreferrer"
 									:aria-label="manifestTranslate(entry.label)">
 									<template #icon>
 										<OpenInNew :size="20" />
@@ -758,8 +765,10 @@ import {
 } from '../../composables/useWalkthrough.js'
 import { RegistryKindError } from '../../errors/RegistryKindError.js'
 import { useObjectStore } from '../../store/index.js'
+import { resolveManifestHref } from '../../utils/actionLink.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { appShownName } from '../../utils/appShownName.js'
+import { batchedListCount } from '../../utils/batchedListCount.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveModalEntry } from '../../utils/builtInModals.js'
@@ -867,6 +876,17 @@ function readFeatureState(appId) {
 	} catch {
 		return null
 	}
+}
+
+/**
+ * Whether a menu count's filter names the reader's team (`@myTeam`).
+ *
+ * @param {object} [filter] The count's filter.
+ * @return {boolean} True when the count waits for the team.
+ */
+function countsMyTeam(filter) {
+	return Boolean(filter) && typeof filter === 'object'
+		&& Object.values(filter).some((value) => value === MY_TEAM_TOKEN || (Array.isArray(value) && value.includes(MY_TEAM_TOKEN)))
 }
 
 export default {
@@ -1270,6 +1290,7 @@ export default {
 		 * `({ appId, pageId, widgetId, kind }) => string`, `kind` being
 		 * `component` or `evaluator`. The host serves the document; without a
 		 * resolver a code page or code widget shows a placeholder.
+		 *
 		 * @type {Function|null}
 		 */
 		codeFrameUrl: {
@@ -2068,6 +2089,8 @@ export default {
 			 * docs for the contract.
 			 */
 			cnIndexSidebarConfig: { value: null },
+			/** Whether the hoisted index sidebar has been open once (it mounts then and stays). */
+			indexSidebarOpened: false,
 			/**
 			 * Reactive AI context. Provided to all descendants via
 			 * provide('cnAiContext'). Page components overwrite fields
@@ -2321,6 +2344,26 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether the hoisted index sidebar is open now.
+		 *
+		 * @return {boolean}
+		 */
+		indexSidebarOpenNow() {
+			const config = this.cnIndexSidebarConfig.value
+			return Boolean(config && config.props && config.props.open)
+		},
+
+		/**
+		 * Mount the hoisted index sidebar once it first opens: closed, it was
+		 * a hidden panel built on every index page.
+		 *
+		 * @return {boolean}
+		 */
+		mountsIndexSidebar() {
+			return Boolean(this.cnIndexSidebarConfig.value) && (this.indexSidebarOpened || this.indexSidebarOpenNow)
+		},
+
 		/**
 		 * Whether the AI companion is mounted: `aiCompanion` is on and its chat
 		 * backend app is installed for this user. Without the backend the
@@ -3124,6 +3167,33 @@ export default {
 			return !!(this.walkthroughProgressValue && this.walkthroughProgressValue.paused)
 		},
 
+		/**
+		 * Where an unfinished tour stands, for the settings section: "You're at
+		 * step 3 of 7: Open a case" (dossiq#5345). Empty without progress or
+		 * when the step is no longer in the manifest.
+		 *
+		 * @return {string} The line.
+		 */
+		walkthroughStepLine() {
+			const progress = this.walkthroughProgressValue
+			const tours = this.manifest && this.manifest.walkthrough && this.manifest.walkthrough.tours
+			if (!progress || !Array.isArray(tours)) {
+				return ''
+			}
+			const tour = tours.find((entry) => entry && entry.id === progress.tourId)
+			const steps = tour && Array.isArray(tour.steps) ? tour.steps : []
+			const index = steps.findIndex((step) => step && step.id === progress.stepId)
+			if (index === -1) {
+				return ''
+			}
+			const vars = { n: index + 1, m: steps.length }
+			const title = steps[index].title ? this.translate(steps[index].title) : ''
+			if (!title) {
+				return t('nextcloud-vue', 'You\'re at step {n} of {m}', vars, undefined, { escape: false })
+			}
+			return t('nextcloud-vue', 'You\'re at step {n} of {m}: {title}', { ...vars, title }, undefined, { escape: false })
+		},
+
 		phase() {
 			if (this.isLoading) {
 				return 'loading'
@@ -3443,6 +3513,12 @@ export default {
 	},
 
 	watch: {
+		indexSidebarOpenNow(open) {
+			if (open) {
+				this.indexSidebarOpened = true
+			}
+		},
+
 		// The manifest's runtime block can arrive after the first render (the backend merge).
 		'manifest.runtime.features': function() {
 			this.syncFeatureFlags()
@@ -3658,6 +3734,17 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * An integration link's URL: an instance path through generateUrl(), so
+		 * it works without pretty URLs; anything unresolvable as written (dossiq#5364).
+		 *
+		 * @param {string} href The manifest href.
+		 * @return {string}
+		 */
+		integrationHref(href) {
+			return resolveManifestHref(href) || href
+		},
+
 		/**
 		 * Whether the shell's panels cover the whole content area, so the
 		 * backdrop blur NcContent puts behind them cannot show: the board look
@@ -4692,7 +4779,9 @@ export default {
 		 * filter's tokens (`@me`, `@today`, ...) resolved at fetch time, the
 		 * total written to `cnMenuItemCounts[item.id]`: the answer of a counts
 		 * batch the page already has out for the same list and filter
-		 * (countsInFlight), else one `?_limit=1` read through axios, not the object store,
+		 * (countsInFlight), else the shared counts batch (batchedListCount: the
+		 * entries asked in the same task go out as one `POST objects/counts`),
+		 * else one `?_limit=1` read through axios, not the object store,
 		 * so the index page's whole-schema total in the store is left alone.
 		 * Failures leave the badge unrendered. Given a changed register and
 		 * schema, only the entries counting that list are read again.
@@ -4718,11 +4807,15 @@ export default {
 				}
 				return out
 			}
-			for (const item of [...collect(this.manifest?.menu), ...this._savedViewMenuCountItems()]) {
-				if ((register === null || item.count.register === register) && (schema === null || item.count.schema === schema)) {
-					this._fetchMenuItemCount(item)
-				}
+			const items = [...collect(this.manifest?.menu), ...this._savedViewMenuCountItems()]
+				.filter((item) => (register === null || item.count.register === register) && (schema === null || item.count.schema === schema))
+			// A badge counting `@myTeam` waits for the team; the others wait with it, so
+			// they are asked in one task and share one counts batch instead of a GET each.
+			if (items.some((item) => countsMyTeam(item.count.filter))) {
+				loadMyTeam().catch(() => '').then(() => items.forEach((item) => this._fetchMenuItemCount(item)))
+				return
 			}
+			items.forEach((item) => this._fetchMenuItemCount(item))
 		},
 
 		/**
@@ -4782,7 +4875,7 @@ export default {
 				const raw = filter && typeof filter === 'object' ? filter : {}
 				// `@myTeam` counts as the list filters: once the team is read,
 				// every team the app answers, and without one no team at all.
-				if (Object.values(raw).some((value) => value === MY_TEAM_TOKEN || (Array.isArray(value) && value.includes(MY_TEAM_TOKEN)))) {
+				if (countsMyTeam(raw)) {
 					await loadMyTeam()
 				}
 				const resolved = dropOptionalUnresolved(resolveFilterTokens(raw, {}))
@@ -4791,6 +4884,10 @@ export default {
 				await afterCurrentTask()
 				const onItsWay = countInFlight(countKey(register, schema, countFilterParams(resolved)))
 				let total = onItsWay === undefined ? undefined : await onItsWay
+				// The page's other badges asked in this task share one counts batch.
+				if (total === undefined) {
+					total = await batchedListCount(register, schema, resolved)
+				}
 				if (total === undefined) {
 					const url = generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`)
 					const { data } = await axios.get(url, { params: { _limit: 1, ...resolved } })
@@ -4989,6 +5086,11 @@ export default {
 .cn-app-root__walkthrough-hint {
 	margin-bottom: 12px;
 	color: var(--color-text-maxcontrast);
+}
+
+.cn-app-root__walkthrough-step {
+	margin-bottom: 12px;
+	font-weight: 600;
 }
 
 .cn-app-root__walkthrough-actions {

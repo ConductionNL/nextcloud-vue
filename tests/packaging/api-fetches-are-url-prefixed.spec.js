@@ -78,6 +78,8 @@ const URL_HELPERS = [
 	'_buildCollectionUrl',
 	// CnRelatedObjectsWidget's sub-resource address, built by `prefixAppPath()`.
 	'relatedUrl',
+	// indexExportHelpers' export leaf address, built by `prefixUrl()`.
+	'buildExportUrl',
 ]
 
 /**
@@ -104,6 +106,7 @@ const ALLOWED = new Map([
 	['src/offline/serviceWorker.js:request', "the worker re-issues the browser's own intercepted Request, whose URL the browser already resolved to an absolute one"],
 	['src/composables/useAppManifest.js:url', 'the fetcher receives a caller-resolved endpoint'],
 	['src/utils/diagnostics.js:url', 'trackedFetch wraps the caller\'s URL, which the caller already prefixed'],
+	['src/utils/batchedObjectReads.js:url', 'fetchOrBatch sends trackedFetch\'s URL unchanged when the batch does not answer it; the caller already prefixed it'],
 	['src/utils/cnFetch.js:`${target}${qs}`', 'public host mode: the URL is built from the configured base, there is no Nextcloud webroot to prefix'],
 	['src/composables/useRuntimeManifest.js:u', 'the fetcher receives a caller-resolved endpoint'],
 	['src/integrations/builtin/calendar/calendarEventLink.js:`${eventsUrl}/link`', 'every caller passes a prefixUrl()-built events address (CnEventsCard, CnCalendarCard, CnCalendarTab)'],

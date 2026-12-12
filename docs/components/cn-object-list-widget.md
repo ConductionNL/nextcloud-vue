@@ -153,6 +153,8 @@ ignored and falls through to the browser.
 
 ### Edit in place: `editable`
 
+`formTitle` names the list's create/edit dialog instead of "Create \{schema\}" / "Edit \{schema\}": a string for both, or `{ create, edit }` per mode, through the host `cnTranslate`.
+
 `editable: true` gives every row an Edit action that opens the list's own form (the one Add opens, with `formFieldOverrides`, `formIncludeFields` and the rest) filled with the row. The save is a PATCH of the keys the form changed, so the keys it does not show keep their stored value, and nothing is written when nothing changed. A refusal shows the server's message in the dialog. The widget emits `updated` with `{ id, changes }`.
 
 `deletable: true` adds a Delete row action for the list's own schema. The toast offers Undo; a refusal toasts the server's message.

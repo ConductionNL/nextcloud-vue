@@ -63,13 +63,24 @@
 					</tr>
 				</thead>
 				<tbody>
-					<tr v-for="row in gridRows" :key="row.key" :data-row="row.key">
-						<th scope="row" class="cn-week-grid__row-head">
+					<tr
+						v-for="row in gridRows"
+						:key="row.key"
+						:data-row="row.key"
+						:class="{ 'cn-week-grid__break': row.isBreak }">
+						<td
+							v-if="row.isBreak"
+							:colspan="dayColumns.length + 1"
+							class="cn-week-grid__break-cell"
+							data-testid="cn-week-grid-break">
+							{{ [row.label, row.time].filter(Boolean).join(' · ') }}
+						</td>
+						<th v-if="!row.isBreak" scope="row" class="cn-week-grid__row-head">
 							<span class="cn-week-grid__row-label">{{ row.label }}</span>
 							<span v-if="row.time" class="cn-week-grid__row-time">{{ row.time }}</span>
 						</th>
 						<td
-							v-for="cell in row.cells"
+							v-for="cell in (row.isBreak ? [] : row.cells)"
 							:key="cell.key"
 							class="cn-week-grid__cell"
 							:class="{ 'cn-week-grid__cell--today': cell.today }"
@@ -82,7 +93,8 @@
 										<component
 											:is="item.href ? 'a' : 'button'"
 											class="cn-week-grid__item"
-											:class="item.pill ? `cn-week-grid__item--${item.pill.variant}` : null"
+											:class="[item.pill ? `cn-week-grid__item--${item.pill.variant}` : null, { 'cn-week-grid__item--current': item.current }]"
+											:aria-current="item.current ? 'true' : null"
 											:href="item.href || null"
 											:type="item.href ? null : 'button'"
 											data-testid="cn-week-grid-item"
@@ -118,7 +130,7 @@ import { dayKey, parseDateValue } from '../../utils/dateVariant.js'
 import { safeHref } from '../../utils/safeHref.js'
 
 /** The pill variants the grid draws; anything else falls back to `changed`. */
-const PILL_VARIANTS = ['changed', 'cancelled', 'substitute', 'info']
+const PILL_VARIANTS = ['changed', 'cancelled', 'substitute', 'info', 'done']
 
 /**
  * CnWeekGrid draws one week as a timetable: the days as columns (Monday to
@@ -175,10 +187,12 @@ export default {
 		},
 
 		/**
-		 * The time slots, top to bottom: `{ key, label, start?, end? }`. `start`
-		 * and `end` (such as `08:30`) are shown under the label.
+		 * The time slots, top to bottom: `{ key, label, start?, end?, kind? }`.
+		 * `start` and `end` (such as `08:30`) are shown under the label. A row
+		 * with `kind: 'break'` is one band across the week ("Pauze · 10:10–10:30")
+		 * that holds no entries.
 		 *
-		 * @type {Array<{key: string, label: string, start?: string, end?: string}>}
+		 * @type {Array<{key: string, label: string, start?: string, end?: string, kind?: string}>}
 		 */
 		rows: {
 			type: Array,
@@ -186,14 +200,15 @@ export default {
 		},
 
 		/**
-		 * The entries: `{ key, date, row, title, meta?, pill?, href? }`. `date`
-		 * is a `YYYY-MM-DD` string or a Date, `row` the key of its slot. `meta`
-		 * is a string or a list of strings (joined with ", "). `pill` is
+		 * The entries: `{ key, date, row, title, meta?, pill?, href?, current? }`.
+		 * `date` is a `YYYY-MM-DD` string or a Date, `row` the key of its slot.
+		 * `meta` is a string or a list of strings (joined with ", "). `pill` is
 		 * `{ label, variant }` with variant `changed`, `cancelled`,
-		 * `substitute` or `info`. With `href` the entry is a link; without it a
-		 * button that only emits `item-click`.
+		 * `substitute`, `info` or `done`. `current: true` marks the entry that is
+		 * now or next, such as the next lesson. With `href` the entry is a link;
+		 * without it a button that only emits `item-click`.
 		 *
-		 * @type {Array<{key: string, date: (string|Date), row: string, title: string, meta?: (string|Array<string>), pill?: {label: string, variant?: string}, href?: string}>}
+		 * @type {Array<{key: string, date: (string|Date), row: string, title: string, meta?: (string|Array<string>), pill?: {label: string, variant?: string}, href?: string, current?: boolean}>}
 		 */
 		items: {
 			type: Array,
@@ -316,6 +331,7 @@ export default {
 					const rowKey = String(row.key)
 					return {
 						key: rowKey,
+						isBreak: row.kind === 'break',
 						label: String(row.label ?? rowKey),
 						time: [row.start, row.end].filter((part) => typeof part === 'string' && part !== '').join('–'),
 						cells: this.dayColumns.map((day) => ({
@@ -481,6 +497,7 @@ function normaliseItem(source) {
 		title,
 		meta,
 		pill,
+		current: source.current === true,
 		href: safeLink(source.href),
 		source,
 	}
@@ -646,6 +663,25 @@ function normaliseItem(source) {
 .cn-week-grid__pill--info {
 	background: var(--color-primary-element-light);
 	color: var(--color-primary-element-light-text, var(--color-main-text));
+}
+
+.cn-week-grid__pill--done {
+	background: var(--color-success);
+	color: var(--color-success-text, var(--color-main-background));
+}
+
+.cn-week-grid__item--current {
+	border-color: var(--color-primary-element);
+	background: var(--color-primary-element-light);
+	box-shadow: inset 0 0 0 1px var(--color-primary-element);
+}
+
+.cn-week-grid__break-cell {
+	padding: 4px 8px;
+	border-radius: var(--border-radius-element, 8px);
+	background: var(--color-background-dark);
+	color: var(--color-text-maxcontrast);
+	font-size: 0.85em;
 }
 
 .cn-week-grid__empty {

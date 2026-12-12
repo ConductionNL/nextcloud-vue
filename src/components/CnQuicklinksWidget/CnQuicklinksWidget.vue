@@ -8,18 +8,21 @@
 		class="cn-quicklinks-widget"
 		:class="rootClasses"
 		:style="rootStyle">
-		<div v-if="isEmpty" class="cn-quicklinks-widget__empty" @click="onEmptyClick">
-			<button
-				type="button"
-				class="cn-quicklinks-widget__empty-button"
-				:aria-label="t('nextcloud-vue', 'Open quicklinks settings')"
-				@click.stop="onEmptyClick">
-				<CnWidgetIcon name="Cog" :size="32" />
-			</button>
-			<p class="cn-quicklinks-widget__empty-text">
-				{{ t('nextcloud-vue', 'No quicklinks yet. Click the gear icon to add some.') }}
-			</p>
-		</div>
+		<CnWidgetEmptyState
+			v-if="isEmpty"
+			class="cn-quicklinks-widget__empty"
+			:name="t('nextcloud-vue', 'No quicklinks yet')"
+			:icon="emptyIcon"
+			compact>
+			<template v-if="isInEditMode" #action>
+				<NcButton
+					variant="secondary"
+					data-testid="cn-quicklinks-widget-empty-add"
+					@click="onEmptyClick">
+					{{ t('nextcloud-vue', 'Add quicklinks') }}
+				</NcButton>
+			</template>
+		</CnWidgetEmptyState>
 		<ul v-else class="cn-quicklinks-widget__list" :style="listStyle">
 			<li
 				v-for="(link, index) in renderedLinks"
@@ -57,6 +60,9 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import { NcButton } from '@nextcloud/vue'
+import ViewGridOutline from 'vue-material-design-icons/ViewGridOutline.vue'
+import CnWidgetEmptyState from '../CnWidgetEmptyState/CnWidgetEmptyState.vue'
 import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import { isExternalUrl, validateUrl } from '../../utils/widgetUrl.js'
 
@@ -110,7 +116,7 @@ const ALLOWED_LABEL_POSITIONS = Object.freeze(['below', 'overlay'])
 export default {
 	name: 'CnQuicklinksWidget',
 
-	components: { CnWidgetIcon },
+	components: { CnWidgetEmptyState, CnWidgetIcon, NcButton },
 
 	props: {
 		/**
@@ -148,8 +154,8 @@ export default {
 
 	emits: [
 		/**
-		 * Emitted when the empty-state placeholder is clicked so a host can
-		 * open the widget settings.
+		 * Emitted when the empty state's Add quicklinks is clicked (edit mode
+		 * only) so a host can open the widget settings.
 		 *
 		 * @event edit
 		 */
@@ -168,6 +174,15 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The empty state's icon.
+		 *
+		 * @return {object}
+		 */
+		emptyIcon() {
+			return ViewGridOutline
+		},
+
 		/** The sanitised list of link objects from content. */
 		links() {
 			const raw = this.content?.links
@@ -646,36 +661,8 @@ export default {
 }
 
 .cn-quicklinks-widget__empty {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
 	width: 100%;
 	height: 100%;
-	gap: 8px;
-	color: var(--color-text-maxcontrast);
-	cursor: pointer;
-	padding: 12px;
 	box-sizing: border-box;
-}
-
-.cn-quicklinks-widget__empty-button {
-	background: transparent;
-	border: none;
-	cursor: pointer;
-	color: inherit;
-	padding: 4px;
-	border-radius: var(--border-radius, 4px);
-}
-
-.cn-quicklinks-widget__empty-button:hover {
-	background: var(--color-background-hover);
-}
-
-.cn-quicklinks-widget__empty-text {
-	margin: 0;
-	font-size: 13px;
-	text-align: center;
-	max-width: 24em;
 }
 </style>

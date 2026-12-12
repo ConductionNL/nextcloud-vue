@@ -11,7 +11,7 @@
 
 		<NcTextField
 			:modelValue="title"
-			:label="t('nextcloud-vue', 'Title')"
+			:label="t('nextcloud-vue', 'Label')"
 			placeholder="Sources"
 			@update:modelValue="updateField('title', $event)" />
 
@@ -29,7 +29,14 @@
 				:options="metricOptions"
 				:inputLabel="t('nextcloud-vue', 'Aggregation')"
 				:clearable="false"
-				@update:modelValue="updateField('metric', $event)" />
+				@update:modelValue="updateField('metric', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 			<CnFieldPicker
 				v-if="metric !== 'count'"
 				:value="field"
@@ -62,12 +69,19 @@
 				:options="variantOptions"
 				:inputLabel="t('nextcloud-vue', 'Color')"
 				:clearable="false"
-				@update:modelValue="updateField('variant', $event)" />
+				@update:modelValue="updateField('variant', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 		</div>
 
 		<CnIconBrowser
 			:value="iconClass || null"
-			:label="t('nextcloud-vue', 'Icon')"
+			:label="t('nextcloud-vue', 'Number icon')"
 			clearable
 			@input="updateField('iconClass', $event || '')" />
 	</div>
@@ -82,6 +96,7 @@ import CnIconBrowser from '../CnIconBrowser/CnIconBrowser.vue'
 import CnPeriodFieldSelect from '../CnPeriodFieldSelect/CnPeriodFieldSelect.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
 import { fetchSchemaProperties } from '../../utils/fetchSchemaProperties.js'
+import { widgetOptionLabel } from '../../utils/widgetOptionLabels.js'
 import { filterToRows, rowsToFilter } from '../CnFilterRowsEditor/filterRows.js'
 
 const DEFAULT_CONTENT = Object.freeze({
@@ -186,6 +201,17 @@ export default {
 
 	methods: {
 		t,
+
+		/**
+		 * The words a dropdown shows for a stored option value (#3221).
+		 *
+		 * @param {string} id The stored value.
+		 * @return {string} The label.
+		 */
+		optionLabel(id) {
+			return widgetOptionLabel(id)
+		},
+
 		/** Resolve the schema's field names for the dropdowns. */
 		async loadFields() {
 			this.availableFields = await fetchSchemaProperties(this.source.register, this.source.schema)
@@ -270,6 +296,12 @@ export default {
 	display: flex;
 	gap: 12px;
 	align-items: flex-end;
+}
+
+/* A text field's box ends 4 px lower than a select's in a bottom-aligned row: NcSelect keeps a
+   4 px margin under its box, NcTextField none. Give it the same (nextcloud-vue#3223). */
+.cn-stats-block-form__row2 > .input-field {
+	margin-block-end: var(--default-grid-baseline, 4px);
 }
 
 .cn-stats-block-form__row2 > * {

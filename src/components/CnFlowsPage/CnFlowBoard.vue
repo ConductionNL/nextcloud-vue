@@ -517,6 +517,35 @@
 							{{ t('nextcloud-vue', 'Open the last run on the canvas') }}
 						</NcButton>
 					</div>
+					<section v-if="store.flow.id" class="cn-flow-board__step-pin" data-testid="flow-board-step-pin">
+						<h4 class="cn-flow-board__subtitle">
+							{{ t('nextcloud-vue', 'Pinned output for tests') }}
+						</h4>
+						<span class="cn-flow-board__setting-help">{{ t('nextcloud-vue', 'A test uses this output instead of running the step. A live run always runs the step.') }}</span>
+						<NcTextArea :modelValue="pinText"
+							:label="t('nextcloud-vue', 'Output as JSON')"
+							:disabled="stepLocked || store.pinning"
+							resize="vertical"
+							data-testid="flow-board-step-pin-field"
+							@update:modelValue="pinDraft = $event" />
+						<NcNoteCard v-if="pinError" type="error" data-testid="flow-board-step-pin-error">
+							{{ pinError }}
+						</NcNoteCard>
+						<div class="cn-flow-board__step-actions">
+							<NcButton :disabled="stepLocked || store.pinning || pinText.trim() === ''"
+								data-testid="flow-board-step-pin-save"
+								@click="savePin">
+								{{ t('nextcloud-vue', 'Pin output') }}
+							</NcButton>
+							<NcButton v-if="selectedPin !== null"
+								variant="tertiary"
+								:disabled="stepLocked || store.pinning"
+								data-testid="flow-board-step-pin-remove"
+								@click="removePin">
+								{{ t('nextcloud-vue', 'Remove pin') }}
+							</NcButton>
+						</div>
+					</section>
 					<section v-if="canvasLayout" class="cn-flow-board__step-log cn-flow-board__step-log--open" data-testid="flow-board-step-log">
 						<h4 class="cn-flow-board__subtitle">
 							{{ t('nextcloud-vue', 'Recent log lines of this step') }}
@@ -730,7 +759,7 @@ export default {
 	},
 
 	data() {
-		return { payloadText: typeof this.testPayload === 'string' ? this.testPayload : '', activeView: this.listMode && this.view === 'list' ? 'list' : 'canvas', nameDraft: null, legendTitleId: `cn-flow-board-legend-${Math.random().toString(36).slice(2)}`, panelOpen: false, runPanelClosed: false, runTab: 'step', testOpen: false, testRecord: null, appNames: {}, showRuns: false, stepPickerOpen: false, drafts: {}, loadedOptions: {}, toggleLabelId: `cn-flow-board-toggle-${Math.random().toString(36).slice(2)}` }
+		return { payloadText: typeof this.testPayload === 'string' ? this.testPayload : '', activeView: this.listMode && this.view === 'list' ? 'list' : 'canvas', nameDraft: null, pinDraft: null, pinError: '', legendTitleId: `cn-flow-board-legend-${Math.random().toString(36).slice(2)}`, panelOpen: false, runPanelClosed: false, runTab: 'step', testOpen: false, testRecord: null, appNames: {}, showRuns: false, stepPickerOpen: false, drafts: {}, loadedOptions: {}, toggleLabelId: `cn-flow-board-toggle-${Math.random().toString(36).slice(2)}` }
 	},
 
 	computed: {
@@ -1332,15 +1361,42 @@ export default {
 		lastRunUuid() {
 			return (this.store.runs && this.store.runs[0] && this.store.runs[0].uuid) || ''
 		},
+
+		/** @return {Array|object|null} The output pinned on the selected step, or null. */
+		selectedPin() {
+			const pins = this.store.flow?.pins
+			const id = this.store.selectedNodeId
+			if (!id || !pins || typeof pins !== 'object' || !Object.hasOwn(pins, id)) {
+				return null
+			}
+
+			return pins[id]
+		},
+
+		/** @return {string} The pinned output as the author is typing it, or as stored. */
+		pinText() {
+			if (this.pinDraft !== null) {
+				return this.pinDraft
+			}
+
+			return this.selectedPin === null ? '' : JSON.stringify(this.selectedPin, null, 2)
+		},
 	},
 
 	watch: {
 		// A field's typing belongs to the step it was typed for.
+		// A selected step takes the panel back from the run history. (One
+		// watcher: a second key of the same name would silently replace this one.)
 		'store.selectedNodeId': {
-			handler() {
+			handler(id) {
 				this.drafts = {}
 				this.nameDraft = null
+				this.pinDraft = null
+				this.pinError = ''
 				this.loadStepOptions()
+				if (id) {
+					this.showRuns = false
+				}
 			},
 		},
 
@@ -1349,13 +1405,6 @@ export default {
 			handler(on) {
 				this.store.savesAsVersion = on === true
 			},
-		},
-
-		// A selected step takes the panel back from the run history.
-		'store.selectedNodeId': function(id) {
-			if (id) {
-				this.showRuns = false
-			}
 		},
 	},
 
@@ -1649,6 +1698,49 @@ export default {
 				this.$router.push({ path: this.flowPath, query: { run: uuid } }).catch(() => {})
 			} else {
 				this.store.inspectRun(uuid)
+			}
+		},
+
+		/**
+		 * Pin the typed JSON as the selected step's output for tests.
+		 *
+		 * A test (OpenRegister's dry-run) then uses it instead of running the
+		 * step; a live run always runs the step.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async savePin() {
+			const id = this.store.selectedNodeId
+			let items
+			try {
+				items = JSON.parse(this.pinText)
+			} catch {
+				this.pinError = t('nextcloud-vue', 'This is not valid JSON.')
+				return
+			}
+			if (items === null || typeof items !== 'object') {
+				this.pinError = t('nextcloud-vue', 'Enter a list of items or one record.')
+				return
+			}
+			this.pinError = ''
+			if (await this.store.pinStep(id, items)) {
+				this.pinDraft = null
+			} else {
+				this.pinError = this.store.pinError || t('nextcloud-vue', 'The pin could not be saved.')
+			}
+		},
+
+		/**
+		 * Remove the selected step's pinned output.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async removePin() {
+			this.pinError = ''
+			if (await this.store.unpinStep(this.store.selectedNodeId)) {
+				this.pinDraft = null
+			} else {
+				this.pinError = this.store.pinError || t('nextcloud-vue', 'The pin could not be removed.')
 			}
 		},
 
@@ -2083,6 +2175,12 @@ export default {
 
 .cn-flow-board__inspector-empty p {
 	margin: 0;
+}
+
+.cn-flow-board__step-pin {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 }
 
 .cn-flow-board__step-actions,

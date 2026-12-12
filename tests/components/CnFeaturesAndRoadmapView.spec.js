@@ -107,8 +107,9 @@ describe('CnFeaturesAndRoadmapView', () => {
 		const { sidebarHolder } = mountWithHost()
 		expect(sidebarHolder.value).not.toBe(null)
 		expect(sidebarHolder.value.component.name).toBe('CnFeaturesAndRoadmapSidebar')
-		expect(sidebarHolder.value.props.openbuiltUrl).toContain('/apps/openbuilt')
-		expect(sidebarHolder.value.props.llmSkillsUrl).toBe('https://docs.conduction.nl/ai-skills')
+		// dossiq#6036/#6037: the page builder is buildiq; no AI-skills page by default.
+		expect(sidebarHolder.value.props.openbuiltUrl).toContain('/apps/buildiq')
+		expect(sidebarHolder.value.props.llmSkillsUrl).toBe('')
 		// The sidebar CTA always gets a URL now (the forge issue form by
 		// default) — no suggest listener is published any more.
 		expect(new URL(sidebarHolder.value.props.suggestUrl).searchParams.get('template')).toBe('feature-request.yml')

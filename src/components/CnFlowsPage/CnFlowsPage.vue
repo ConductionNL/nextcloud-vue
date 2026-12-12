@@ -202,6 +202,12 @@ export default {
 			if (!flow.enabled) {
 				return t('nextcloud-vue', 'Disabled')
 			}
+			// Refused to run (a dead end, REQ-FS-011): not healthy, even with no runs.
+			if (flow.status === 'error') {
+				return flow.statusMessage
+					? t('nextcloud-vue', 'Cannot run: {reason}', { reason: flow.statusMessage })
+					: t('nextcloud-vue', 'Cannot run')
+			}
 			if (!flow.owner) {
 				return t(
 					'nextcloud-vue',

@@ -160,7 +160,8 @@ export async function parseResponseError(response, type) {
 			message = 'Session expired, please log in again'
 			break
 		case status === 403:
-			message = 'You do not have permission to perform this action'
+			// OpenRegister explains some refusals ("... cannot be deleted through the object API ... Merge it instead.").
+			message = reason || 'You do not have permission to perform this action'
 			break
 		case status === 404:
 			message = `The requested ${type} could not be found`

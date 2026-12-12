@@ -8,7 +8,8 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name        | Type     | Required | Default | Description                                             |
-| ----------- | -------- | -------- | ------- | ------------------------------------------------------- |
-| `content`   | `object` |          | `\{\}`  | The widget's content (see the component description).   |
-| `placement` | `object` |          | `null`  | The placement, reserved to match the renderer contract. |
+| Name        | Type      | Required | Default | Description                                                                                                                                                                       |
+| ----------- | --------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content`   | `object`  |          | `\{\}`  | The widget's content (see the component description).                                                                                                                             |
+| `preview`   | `boolean` |          | `false` | The widget is a miniature in a widget picker: it draws `content.sampleApp` (`{ id, label, href, icon }`) with `content.sampleCount` and reads neither the navigation nor a count. |
+| `placement` | `object`  |          | `null`  | The placement, reserved to match the renderer contract.                                                                                                                           |

@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**medium**: this component relies on OpenRegister for part of what it does. 3 direct references, 4 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 3 direct references, 8 files reached through imports.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 
