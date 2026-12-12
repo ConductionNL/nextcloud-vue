@@ -57,7 +57,7 @@ import Close from 'vue-material-design-icons/Close.vue'
  * dialog that is loading cannot be dismissed (REQ-DG-015).
  *
  * @spec openspec/specs/dialog-system/spec.md#requirement-a-dialog-can-carry-an-eyebrow-and-a-subtitle
- * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
+ * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
  *
  * @event close Emitted when the close button is pressed.
  */
@@ -92,7 +92,7 @@ export default {
 		 * The kicker, or the `eyebrow` alias when no kicker is given.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
 		 */
 		kickerText() {
 			return this.kicker || this.eyebrow
