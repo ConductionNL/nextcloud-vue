@@ -2817,8 +2817,8 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 
 .cn-look-board .cn-banner-widget:not(.cn-detail-page__side-item--notice *) .notecard.notecard--error:not(.cn-look-nextcloud *),
 .cn-look-board .settings-section .notecard.notecard--error:not(.cn-look-nextcloud *) {
-	--cn-banner-ground: color-mix(in srgb, var(--color-error) 7%, var(--color-main-background));
-	--cn-banner-edge: color-mix(in srgb, var(--color-error) 30%, var(--color-main-background));
+	--cn-banner-ground: color-mix(in srgb, var(--color-element-error, var(--color-error)) 7%, var(--color-main-background));
+	--cn-banner-edge: color-mix(in srgb, var(--color-element-error, var(--color-error)) 30%, var(--color-main-background));
 }
 
 .cn-look-board .settings-section .notecard.notecard--success:not(.cn-look-nextcloud *) {
@@ -4225,11 +4225,11 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 }
 
 .cn-look-board .cn-chart-widget__matrix:not(.cn-look-nextcloud *) .cn-chart-widget__matrix-cell--error {
-	background: var(--nldesign-component-status-badge-error-background-color, var(--color-error-light, color-mix(in srgb, var(--color-error) 12%, var(--color-main-background))));
+	background: var(--nldesign-component-status-badge-error-background-color, var(--color-error-light, color-mix(in srgb, var(--color-element-error, var(--color-error)) 12%, var(--color-main-background))));
 }
 
 .cn-look-board .cn-chart-widget__matrix:not(.cn-look-nextcloud *) .cn-chart-widget__matrix-cell--danger {
-	background: var(--nldesign-component-status-badge-danger-background-color, color-mix(in srgb, var(--color-error) 10%, var(--nldesign-component-status-badge-error-background-color, var(--color-main-background))));
+	background: var(--nldesign-component-status-badge-danger-background-color, color-mix(in srgb, var(--color-element-error, var(--color-error)) 10%, var(--nldesign-component-status-badge-error-background-color, var(--color-main-background))));
 }
 
 /* A cell without a tone ("geen") sits on the page ground in the muted ink,
@@ -4412,9 +4412,11 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
    text (PqBeheerKassa, DqTokens "Verwijderen"). NcButton fills its error
    variant; the repeated class outranks that fill. The red text is the error
    tag ink (#a30000 on the boards), not Nextcloud's darker error text.
+   Tints and the edge mix from --color-element-error: since Nextcloud 34
+   --color-error is itself the pale tint (#2208).
    @spec openspec/specs/board-settings-row-delete/spec.md */
 .cn-look-board .settings-section:not(.cn-look-nextcloud *) {
-	--cn-board-error-tint: color-mix(in srgb, var(--color-error) 7%, var(--color-main-background));
+	--cn-board-error-tint: color-mix(in srgb, var(--color-element-error, var(--color-error)) 7%, var(--color-main-background));
 }
 
 .cn-look-board .settings-section:not(.cn-look-nextcloud *) .cn-settings-row-actions .button-vue.button-vue.button-vue--error {
@@ -4425,13 +4427,13 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 
 .cn-look-board .settings-section:not(.cn-look-nextcloud *) td .button-vue.button-vue.button-vue--error {
 	background-color: var(--color-main-background);
-	border: 1px solid var(--color-error);
+	border: 1px solid var(--color-element-error, var(--color-error));
 	color: var(--nldesign-component-status-badge-error-color, var(--nl-color-red-text, var(--color-error-text)));
 }
 
 .cn-look-board .settings-section:not(.cn-look-nextcloud *) .cn-settings-row-actions .button-vue.button-vue.button-vue--error:hover:not(:disabled),
 .cn-look-board .settings-section:not(.cn-look-nextcloud *) td .button-vue.button-vue.button-vue--error:hover:not(:disabled) {
-	background-color: color-mix(in srgb, var(--color-error) 14%, var(--color-main-background));
+	background-color: color-mix(in srgb, var(--color-element-error, var(--color-error)) 14%, var(--color-main-background));
 }
 
 .cn-look-board .settings-section:not(.cn-look-nextcloud *) .cn-settings-row-actions .button-vue--error .button-vue__text,

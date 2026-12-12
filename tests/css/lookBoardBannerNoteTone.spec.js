@@ -22,7 +22,7 @@ function block(selector) {
 describe('look-board.css: warning and error banners', () => {
 	it('tints each tone from its own Nextcloud colour', () => {
 		expect(block('.cn-look-board .settings-section .notecard.notecard--warning:not(.cn-look-nextcloud *) {')).toMatch(/--cn-banner-edge: color-mix\(in srgb, var\(--color-warning\)/)
-		expect(block('.cn-look-board .settings-section .notecard.notecard--error:not(.cn-look-nextcloud *) {')).toMatch(/--cn-banner-edge: color-mix\(in srgb, var\(--color-error\)/)
+		expect(block('.cn-look-board .settings-section .notecard.notecard--error:not(.cn-look-nextcloud *) {')).toMatch(/--cn-banner-edge: color-mix\(in srgb, var\(--color-element-error, var\(--color-error\)\)/)
 	})
 
 	it('draws the box: 1px edge in its tone, radius 10, 12px 14px, no margin', () => {
