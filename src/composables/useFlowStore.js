@@ -345,6 +345,9 @@ export const useFlowStore = defineStore('cnFlow', {
 		// Trying the flow with a record (OpenRegister's dry-run): the answer per step, or null.
 		dryRunning: false,
 		dryRunResult: null,
+		// Saving the author's pinned step output, and why the last save was refused.
+		pinning: false,
+		pinError: '',
 		checking: false,
 
 		// 🔴 WHAT `loading` DOES NOT COVER, AND WHY A SECOND FLAG EXISTS.
@@ -2451,6 +2454,72 @@ export const useFlowStore = defineStore('cnFlow', {
 			} finally {
 				this.dryRunning = false
 			}
+		},
+
+		/**
+		 * Replace the pinned step output on the saved flow's draft.
+		 *
+		 * `PUT /api/flows/{id}/pins`: a test (dry-run) uses a pinned step's
+		 * items instead of running it; a live run never reads pins. An empty
+		 * map clears them. The refusal's message lands in `pinError`.
+		 *
+		 * @param {object} pins `{ <step id>: [items] | record }`.
+		 * @return {Promise<boolean>} Whether the pins were stored.
+		 * @spec openspec/specs/flow-pins/spec.md
+		 */
+		async savePins(pins) {
+			if (!this.flow.id) {
+				this.pinError = t('nextcloud-vue', 'Save the flow before pinning output.')
+				return false
+			}
+
+			this.pinning = true
+			this.pinError = ''
+			try {
+				const response = await axios.put(
+					generateUrl(`/apps/openregister/api/flows/${this.flow.id}/pins`),
+					{ pins },
+				)
+				const stored = (response.data && response.data.pins) || {}
+				this.flow = { ...this.flow, pins: stored }
+				const row = this.flows.find((flow) => String(flow.id) === String(this.flow.id))
+				if (row) {
+					row.pins = stored
+				}
+				return true
+			} catch (error) {
+				// eslint-disable-next-line no-console
+				console.error('cn-flow: could not store the pins', error)
+				this.pinError = error?.response?.data?.error || ''
+				return false
+			} finally {
+				this.pinning = false
+			}
+		},
+
+		/**
+		 * Pin one step's output for tests, keeping the other pins.
+		 *
+		 * @param {string} nodeId The step.
+		 * @param {Array|object} items Its output: a list of items or one record.
+		 * @return {Promise<boolean>} Whether it was stored.
+		 * @spec openspec/specs/flow-pins/spec.md
+		 */
+		pinStep(nodeId, items) {
+			return this.savePins({ ...(this.flow.pins || {}), [nodeId]: items })
+		},
+
+		/**
+		 * Remove one step's pinned output, keeping the other pins.
+		 *
+		 * @param {string} nodeId The step.
+		 * @return {Promise<boolean>} Whether it was stored.
+		 * @spec openspec/specs/flow-pins/spec.md
+		 */
+		unpinStep(nodeId) {
+			const pins = { ...(this.flow.pins || {}) }
+			delete pins[nodeId]
+			return this.savePins(pins)
 		},
 
 		/**
