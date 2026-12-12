@@ -27,6 +27,8 @@
   -   POST   /apps/openregister/api/credentials      { name, provider, allowedApps?, secret?, scope? }
   -   PUT    /apps/openregister/api/credentials/{id}  { name?, allowedApps?, secret? }
   -   DELETE /apps/openregister/api/credentials/{id}
+  -   GET|PUT /apps/openregister/api/credentials/{id}/shares   (personal: who else may use it)
+  -   GET    /apps/openregister/api/credentials/shared-with-me  (personal: what others shared with you)
   -
   - Provider presentation (title, colour, how-to text + link, secret label) is
   - a hardcoded catalogue in this file (PROVIDER_META): new providers get a
@@ -122,12 +124,21 @@
 										{{ t('nextcloud-vue', 'Cancel') }}
 									</NcButton>
 								</template>
-								<NcButton v-else
-									variant="tertiary"
-									:disabled="cred.saving"
-									@click="cred.confirmingDelete = true">
-									{{ t('nextcloud-vue', 'Delete') }}
-								</NcButton>
+								<template v-else>
+									<NcButton v-if="scope === 'personal'"
+										variant="tertiary"
+										:aria-expanded="cred.sharing ? 'true' : 'false'"
+										:disabled="cred.saving"
+										data-testid="credential-share-toggle"
+										@click="cred.sharing = !cred.sharing">
+										{{ t('nextcloud-vue', 'Share') }}
+									</NcButton>
+									<NcButton variant="tertiary"
+										:disabled="cred.saving"
+										@click="cred.confirmingDelete = true">
+										{{ t('nextcloud-vue', 'Delete') }}
+									</NcButton>
+								</template>
 							</div>
 						</div>
 
@@ -165,6 +176,46 @@
 							:inputLabel="t('nextcloud-vue', 'Allowed apps')"
 							:placeholder="t('nextcloud-vue', 'No app may use this credential yet')"
 							@update:modelValue="onAllowedAppsChange(cred, $event)" />
+
+						<!-- Who else may use this credential (personal scope, owner only). -->
+						<CnCredentialSharePanel v-if="scope === 'personal' && cred.sharing"
+							:credentialId="cred.id"
+							:ownerId="currentUid" />
+					</li>
+				</ul>
+			</section>
+
+			<!-- Credentials other people shared with you: read only, you may use them, not change them. -->
+			<section v-if="scope === 'personal' && sharedWithMe.length > 0"
+				class="cn-credentials__section"
+				data-testid="credentials-shared-with-me">
+				<h4 class="cn-credentials__section-title">
+					{{ t('nextcloud-vue', 'Shared with you') }}
+				</h4>
+				<p class="cn-credentials__muted">
+					{{ t('nextcloud-vue', 'Others let your apps use these credentials. Only the owner can change or remove them.') }}
+				</p>
+				<ul class="cn-credentials__list">
+					<li v-for="cred in sharedWithMe"
+						:key="cred.id"
+						class="cn-credentials__item"
+						data-testid="credential-shared-row">
+						<div class="cn-credentials__item-head">
+							<span class="cn-credentials__tile-dot" :style="dotStyle(cred.provider)"><svg v-if="providerIconPath(cred.provider)"
+								class="cn-credentials__tile-icon"
+								viewBox="0 0 24 24"
+								aria-hidden="true"><path :d="providerIconPath(cred.provider)" /></svg><component :is="providerIconComponent(cred.provider)"
+									v-else-if="providerIconComponent(cred.provider)"
+									class="cn-credentials__tile-icon"
+									:size="20" /><template v-else>{{ providerInitial(cred.provider) }}</template></span>
+							<div class="cn-credentials__item-meta">
+								<span class="cn-credentials__item-name">{{ cred.name }}</span>
+								<span class="cn-credentials__item-provider">{{ sharedByText(cred) }}</span>
+							</div>
+						</div>
+						<p v-if="cred.allowedApps.length" class="cn-credentials__also muted">
+							{{ t('nextcloud-vue', 'Apps that may use it: {apps}', { apps: cred.allowedApps.join(', ') }) }}
+						</p>
 					</li>
 				</ul>
 			</section>
@@ -288,6 +339,7 @@
 </template>
 
 <script>
+import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
@@ -295,11 +347,13 @@ import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcSelect, N
 import ChevronLeft from 'vue-material-design-icons/ChevronLeft.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import { resolveIcon } from '../CnIcon/CnIcon.vue'
+import CnCredentialSharePanel from './CnCredentialSharePanel.vue'
 import { appShownName } from '../../utils/appShownName.js'
 import { isSvgPath } from '../../utils/iconUtils.js'
 
 const CREDENTIALS_PATH = '/apps/openregister/api/credentials'
 const PROVIDERS_PATH = '/apps/openregister/api/credentials/providers'
+const SHARED_WITH_ME_PATH = '/apps/openregister/api/credentials/shared-with-me'
 
 /**
  * The app ids the credential vault answers to, newest first. The app is being
@@ -353,6 +407,7 @@ export default {
 	name: 'CnCredentials',
 
 	components: {
+		CnCredentialSharePanel,
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
@@ -447,6 +502,7 @@ export default {
 			error: false,
 			saving: false,
 			credentials: [],
+			sharedWithMe: [],
 			providers: [],
 			adding: false,
 			wizardStep: 'provider',
@@ -466,6 +522,10 @@ export default {
 		 *
 		 * @return {string} App display name.
 		 */
+		currentUid() {
+			return getCurrentUser()?.uid || ''
+		},
+
 		appDisplayName() {
 			return appShownName(this.appId, this.appName) || t('nextcloud-vue', 'This app')
 		},
@@ -641,6 +701,41 @@ export default {
 			} finally {
 				this.loading = false
 			}
+			await this.loadSharedWithMe()
+		},
+
+		/**
+		 * Load the credentials other people shared with the signed-in user.
+		 * Personal scope only; fails soft to an empty list (an OpenRegister
+		 * without credential sharing answers 404).
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/shared-credentials-and-flows/tasks.md#10-leaf-app-changes-separate-changes-dependent-on-this-one
+		 */
+		async loadSharedWithMe() {
+			if (this.scope !== 'personal') {
+				this.sharedWithMe = []
+				return
+			}
+			try {
+				const response = await axios.get(generateUrl(SHARED_WITH_ME_PATH))
+				this.sharedWithMe = this.mapCredentials(response?.data?.results)
+			} catch {
+				this.sharedWithMe = []
+			}
+		},
+
+		/**
+		 * The second line of a credential shared with you: who shared it.
+		 *
+		 * @param {object} cred A display row.
+		 * @return {string} The sentence.
+		 */
+		sharedByText(cred) {
+			const provider = this.providerTitle(cred.provider)
+			return cred.owner
+				? t('nextcloud-vue', '{provider}, shared by {owner}', { provider, owner: cred.owner })
+				: provider
 		},
 
 		/**
@@ -661,8 +756,10 @@ export default {
 				custody: typeof c.custody === 'string' ? c.custody : '',
 				vaultPath: typeof c.vaultRef?.path === 'string' ? c.vaultRef.path : '',
 				lastReadAt: typeof c.lastReadAt === 'string' ? c.lastReadAt : '',
+				owner: typeof c['@self']?.owner === 'string' ? c['@self'].owner : '',
 				saving: false,
 				confirmingDelete: false,
+				sharing: false,
 			}))
 		},
 
