@@ -1648,6 +1648,7 @@ export default {
 		 * One facet value as a reader reads it: the bucket's own label, else a
 		 * user's or a group's display name for a field that holds one (the
 		 * facet answers 'pieter', the board reads 'Pieter Jansen'), else the
+		 * field's own option label (a schema enum's `x-enum-labels`), else the
 		 * value. A name still loading shows the value until it arrives.
 		 *
 		 * @spec openspec/specs/index-sidebar/spec.md#requirement-the-board-look-draws-a-short-filter-as-a-checkbox-list-with-counts
@@ -1673,6 +1674,12 @@ export default {
 					return value
 				}
 				return name || value
+			}
+			// A schema enum names its values (`x-enum-labels`, in the reader's
+			// language): the field's own option reads 'In progress', not 'in_progress'.
+			const option = (filter.options || []).find((o) => String(o.id) === value)
+			if (option && option.label !== undefined && option.label !== null && String(option.label) !== '') {
+				return String(option.label)
 			}
 			return value
 		},
