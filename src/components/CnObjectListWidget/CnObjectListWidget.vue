@@ -1230,6 +1230,9 @@ export default {
 					...this.rowActionLink(action),
 					handler: (row) => this.runRowAction(action, row),
 				}))
+			if (this.listLocked) {
+				return mapped
+			}
 			if (this.content.editable === true) {
 				mapped.unshift({ label: t('nextcloud-vue', 'Edit'), icon: 'Pencil', handler: (row) => this.openEdit(row) })
 			}
@@ -1257,7 +1260,7 @@ export default {
 		reorderField() {
 			const reorder = this.content && this.content.reorder
 			const field = reorder && typeof reorder === 'object' ? reorder.field : ''
-			return typeof field === 'string' && field !== '' && !this.isGrouped ? field : ''
+			return typeof field === 'string' && field !== '' && !this.isGrouped && !this.listLocked ? field : ''
 		},
 
 		/**
@@ -1682,6 +1685,9 @@ export default {
 		/** Whether the create affordance renders (on by default; `content.allowCreate: false` opts out). */
 		allowCreate() {
 			const c = this.content || {}
+			if (this.listLocked) {
+				return false
+			}
 			if (this.createState.action) {
 				return c.allowCreate !== false && this.createState.visible
 			}
@@ -1704,9 +1710,29 @@ export default {
 		 * @return {string}
 		 */
 		createHiddenNote() {
-			const note = this.createState.note
 			const fn = typeof this.cnTranslate === 'function' ? this.cnTranslate : (k) => k
+			if (this.listLocked) {
+				const locked = this.content && this.content.lockedNote
+				return typeof locked === 'string' && locked !== '' && this.objectCtx && this.objectCtx.object ? fn(locked) : ''
+			}
+			const note = this.createState.note
 			return note ? fn(note) : ''
+		},
+
+		/**
+		 * Whether `content.editableWhen` locks the list on this page's record:
+		 * no Add, no Edit, Delete or reorder. Locked while the record loads.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-be-locked-by-the-record-it-sits-on
+		 */
+		listLocked() {
+			const cond = this.content && this.content.editableWhen
+			if (!cond || typeof cond !== 'object') {
+				return false
+			}
+			const record = this.objectCtx ? this.objectCtx.object : null
+			return !record || typeof record !== 'object' || !evaluateVisibleWhenLocal(cond, record)
 		},
 
 		/**
@@ -2864,6 +2890,9 @@ export default {
 		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
 		 */
 		async openEdit(row) {
+			if (this.listLocked) {
+				return
+			}
 			try {
 				await this.ensureSchema()
 				this.showCreate = false
@@ -2882,6 +2911,9 @@ export default {
 		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
 		 */
 		async deleteRow(row) {
+			if (this.listLocked) {
+				return
+			}
 			const c = this.content || {}
 			const id = rowIdOf(row)
 			if (id === '') {
@@ -3003,6 +3035,9 @@ export default {
 		 * @param {object|null} defaults The extra add's `createDefaults`, or null.
 		 */
 		async startCreate(defaults) {
+			if (this.listLocked) {
+				return
+			}
 			this.addActionDefaults = defaults
 			const c = this.content || {}
 			const { action, visible } = this.createState
