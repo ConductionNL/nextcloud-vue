@@ -506,6 +506,7 @@ import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick, openRowTarget, resolveHref } from '../../utils/linkNavigation.js'
 import { createActionState, listAddActions } from '../../utils/listCreateAction.js'
 import { objectDisplayName, objectFieldValue } from '../../utils/objectName.js'
+import { dispatchObjectsChanged } from '../../utils/objectSignals.js'
 import { readPath } from '../../utils/readPath.js'
 import { moveIndex, renumberRows, rowIdOf } from '../../utils/reorderRows.js'
 import { requestLanguage } from '../../utils/requestLanguage.js'
@@ -2898,7 +2899,9 @@ export default {
 				return true
 			})()
 			await this.reportDelete(row, pending)
-			await pending.catch(() => {})
+			if (await pending.catch(() => false)) {
+				dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+			}
 			this.fetchRows()
 		},
 
@@ -2943,6 +2946,9 @@ export default {
 				 * @type {object}
 				 */
 				this.$emit('updated', { id, changes })
+				if (Object.keys(changes).length > 0) {
+					dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+				}
 				this.fetchRows()
 			} catch (e) {
 				this.showSaveRefusal(e)
@@ -3306,6 +3312,8 @@ export default {
 				const body = endpoint && endpoint.bodyKey ? { ...(endpoint.extra || {}), [endpoint.bodyKey]: payload } : { ...((endpoint && endpoint.extra) || {}), ...payload }
 				const response = await axios.post(url, body)
 				dispatchObjectCreated({ register: c.register, schema: c.schema, object: (response && response.data) || payload })
+				// Tell the page: a tab counting this list (`countFrom`) counts again.
+				dispatchObjectsChanged({ register: c.register, schema: c.schema, id: rowIdOf((response && response.data) || {}) })
 				if (this.$refs.createDialog) {
 					this.$refs.createDialog.setResult({ success: true })
 				}
@@ -3566,6 +3574,7 @@ export default {
 							try {
 								const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
 								await axios.post(generateUrl('/apps/openregister/api/deleted/{id}/restore', { id }))
+								dispatchObjectsChanged({ register: (this.content || {}).register, schema: (this.content || {}).schema, id: String(id) })
 								this.fetchRows()
 							} catch (e) {
 								feedback.error((e && e.message) || t('nextcloud-vue', 'The row could not be restored'))
