@@ -220,7 +220,7 @@ export default {
 
 .cn-condition-row--error .cn-condition-row__controls :deep(input),
 .cn-condition-row--error .cn-condition-row__controls :deep(.vs__dropdown-toggle) {
-	border-color: var(--color-border-error, var(--color-error));
+	border-color: var(--color-border-error, var(--color-element-error, var(--color-error)));
 }
 
 .cn-condition-row__error {

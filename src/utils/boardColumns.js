@@ -112,8 +112,8 @@ export function resolveStageColor(color) {
 		primary: 'var(--color-primary-element)',
 		success: 'var(--color-success)',
 		warning: 'var(--color-warning)',
-		error: 'var(--color-error)',
-		danger: 'var(--color-error)',
+		error: 'var(--color-element-error, var(--color-error))',
+		danger: 'var(--color-element-error, var(--color-error))',
 		info: 'var(--color-info, var(--color-primary-element))',
 		default: 'var(--color-text-maxcontrast)',
 	}

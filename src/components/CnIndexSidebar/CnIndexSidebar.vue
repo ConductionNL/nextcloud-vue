@@ -1657,9 +1657,12 @@ export default {
 		 * @return {string} The label.
 		 */
 		facetValueLabel(filter, bucket) {
-			// A label that only repeats a user's or group's id is no name.
+			// A label that only repeats the value is no name: OpenRegister's
+			// facet buckets carry `label: value` for a plain field, and a user's
+			// or group's id is no name either. The display name or the field's
+			// own option label below says it in words.
 			const named = bucket.label !== undefined && bucket.label !== null
-				&& !(filter.valueKind && String(bucket.label) === String(bucket.value))
+				&& String(bucket.label) !== String(bucket.value)
 			if (named) {
 				return String(bucket.label)
 			}

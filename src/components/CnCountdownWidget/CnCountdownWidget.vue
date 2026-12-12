@@ -98,7 +98,7 @@ const VARIANT_COLORS = Object.freeze({
 	default: 'var(--color-primary-element)',
 	success: 'var(--color-success)',
 	warning: 'var(--color-warning)',
-	error: 'var(--color-error)',
+	error: 'var(--color-element-error, var(--color-error))',
 })
 
 /**

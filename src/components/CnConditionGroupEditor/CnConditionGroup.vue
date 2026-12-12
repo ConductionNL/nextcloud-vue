@@ -392,7 +392,7 @@ export default {
 }
 
 .cn-condition-group--error {
-	border-color: var(--color-border-error, var(--color-error));
+	border-color: var(--color-border-error, var(--color-element-error, var(--color-error)));
 }
 
 .cn-condition-group__header {
