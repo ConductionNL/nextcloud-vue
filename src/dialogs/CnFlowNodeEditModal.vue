@@ -971,7 +971,7 @@ export default {
 				return this.t('nextcloud-vue', 'Required.')
 			}
 			if (key === 'cron') {
-				return this.t('nextcloud-vue', 'For example 0 9 * * 1 — 09:00 every Monday.')
+				return this.t('nextcloud-vue', 'For example 0 9 * * 1: 09:00 every Monday.')
 			}
 
 			return undefined

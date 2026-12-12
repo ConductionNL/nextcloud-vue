@@ -195,7 +195,7 @@ export default {
 		},
 
 		llmBody() {
-			return t('nextcloud-vue', 'Claude, ChatGPT, Grok, Qwen or Mistral can ship a feature for you. Our skill set teaches them this codebase. You write the prompt, they write the code, push the PR — same triage, same roadmap, faster path.')
+			return t('nextcloud-vue', 'Claude, ChatGPT, Grok, Qwen or Mistral can ship a feature for you. Our skill set teaches them this codebase. You write the prompt, they write the code, push the PR. Same triage, same roadmap, faster path.')
 		},
 
 		llmCta() {

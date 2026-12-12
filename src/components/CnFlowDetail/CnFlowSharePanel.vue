@@ -31,7 +31,7 @@
 <template>
 	<section class="cn-flow-share" data-testid="flow-share-panel" :aria-label="t('nextcloud-vue', 'Sharing')">
 		<p v-if="!flowId" class="cn-flow-share__hint">
-			{{ t('nextcloud-vue', 'Save the flow first — an unsaved flow cannot be shared.') }}
+			{{ t('nextcloud-vue', 'Save the flow first. An unsaved flow cannot be shared.') }}
 		</p>
 
 		<template v-else>

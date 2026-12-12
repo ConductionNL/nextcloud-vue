@@ -74,7 +74,7 @@
 
 			<div class="cn-schema-form__rbac-summary">
 				<CnNoteCard v-if="!hasAnyPermissions" variant="success">
-					<p><strong>{{ t('nextcloud-vue', 'Open access:') }}</strong> {{ t('nextcloud-vue', 'No specific permissions set — all users can perform all operations.') }}</p>
+					<p><strong>{{ t('nextcloud-vue', 'Open access:') }}</strong> {{ t('nextcloud-vue', 'No specific permissions set. All users can perform all operations.') }}</p>
 				</CnNoteCard>
 				<CnNoteCard v-else-if="isRestrictiveSchema" variant="warning">
 					<p><strong>{{ t('nextcloud-vue', 'Restrictive schema:') }}</strong> {{ t('nextcloud-vue', 'Access is limited to specified groups only.') }}</p>
@@ -102,7 +102,7 @@
 			<div v-show="showAdvanced" class="cn-schema-form__cond-accordion-body">
 				<h3>{{ t('nextcloud-vue', 'Conditional access rules') }}</h3>
 				<CnNoteCard type="info">
-					<p>{{ t('nextcloud-vue', "Grant access based on object property values evaluated at runtime. Multiple rules per action are OR'd — any matching rule grants access.") }}</p>
+					<p>{{ t('nextcloud-vue', "Grant access based on object property values evaluated at runtime. Multiple rules per action are OR'd: any matching rule grants access.") }}</p>
 					<p>
 						<strong>{{ t('nextcloud-vue', 'Variables:') }}</strong>
 						<code>$now</code> {{ t('nextcloud-vue', '(current date/time)') }} &nbsp;
@@ -160,7 +160,7 @@
 						<div class="cn-schema-form__cond-match-list">
 							<p v-if="!rule.match || Object.keys(rule.match).length === 0"
 								class="cn-schema-form__cond-match-empty">
-								{{ t('nextcloud-vue', 'No conditions yet — add at least one condition') }}
+								{{ t('nextcloud-vue', 'No conditions yet. Add at least one condition') }}
 							</p>
 							<table v-else class="cn-schema-form__cond-match-table">
 								<thead>
@@ -269,7 +269,7 @@
 						{{ t('nextcloud-vue', 'Authenticated users inherit `public` group rights') }}
 					</NcCheckboxRadioSwitch>
 					<p class="cn-schema-form__inherit-from-public-description">
-						{{ t('nextcloud-vue', 'When on (default), logged-in users qualify for any rule that targets the `public` group. Disable to make authenticated access strictly gated by explicit group memberships — anonymous users are unaffected either way.') }}
+						{{ t('nextcloud-vue', 'When on (default), logged-in users qualify for any rule that targets the `public` group. Disable to make authenticated access strictly gated by explicit group memberships. Anonymous users are unaffected either way.') }}
 					</p>
 				</div>
 			</div>
@@ -387,17 +387,17 @@ export default {
 
 		specialValueOptions() {
 			return [
-				{ id: '$now', label: t('nextcloud-vue', '$now — current date/time') },
-				{ id: '$userId', label: t('nextcloud-vue', '$userId — current user ID') },
-				{ id: '$organisation', label: t('nextcloud-vue', '$organisation — current organisation') },
+				{ id: '$now', label: t('nextcloud-vue', '$now: current date/time') },
+				{ id: '$userId', label: t('nextcloud-vue', '$userId: current user ID') },
+				{ id: '$organisation', label: t('nextcloud-vue', '$organisation: current organisation') },
 				{ id: '__custom__', label: t('nextcloud-vue', 'Custom value…') },
 			]
 		},
 
 		existsOptions() {
 			return [
-				{ id: 'true', label: t('nextcloud-vue', 'true — field must exist') },
-				{ id: 'false', label: t('nextcloud-vue', 'false — field must not exist') },
+				{ id: 'true', label: t('nextcloud-vue', 'true: field must exist') },
+				{ id: 'false', label: t('nextcloud-vue', 'false: field must not exist') },
 			]
 		},
 

@@ -713,7 +713,7 @@ export default {
 				return
 			}
 			if (!this.resolvedRegister || !this.resolvedSchema || !this.resolvedId) {
-				this.error = t('nextcloud-vue', 'Cannot save — the object is not fully loaded yet.')
+				this.error = t('nextcloud-vue', 'Cannot save: the object is not fully loaded yet.')
 				return
 			}
 			this.saving = true

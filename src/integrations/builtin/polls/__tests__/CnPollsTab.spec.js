@@ -271,4 +271,59 @@ describe('CnPollsTab', () => {
 		expect(deleteCall[1].method).toBe('DELETE')
 		wrapper.unmount()
 	})
+
+	describe('tally and own answer (integration-polls: Poll Lifecycle Display)', () => {
+		const mockPolls = (polls) => {
+			global.fetch = jest.fn().mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ results: polls }) })
+		}
+
+		it('a closed poll shows its final tally', async () => {
+			mockPolls([makePoll({ deadline: pastDeadline(2), tally: { yes: 7, no: 3, maybe: 2 } })])
+			const wrapper = mount(CnPollsTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			expect(wrapper.find('[data-testid="cn-polls-tab-tally"]').text()).toBe('Closed • 7 yes / 3 no / 2 maybe')
+			wrapper.unmount()
+		})
+
+		it('an open poll shows its running tally', async () => {
+			mockPolls([makePoll({ tally: { yes: 1, no: 0, maybe: 0 } })])
+			const wrapper = mount(CnPollsTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			expect(wrapper.find('[data-testid="cn-polls-tab-tally"]').text()).toBe('Open • 1 yes / 0 no / 0 maybe')
+			wrapper.unmount()
+		})
+
+		it('no tally line when the provider sends no tally', async () => {
+			mockPolls([makePoll()])
+			const wrapper = mount(CnPollsTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			expect(wrapper.find('[data-testid="cn-polls-tab-tally"]').exists()).toBe(false)
+			wrapper.unmount()
+		})
+
+		it('the reader\'s own answer is highlighted on its option', async () => {
+			mockPolls([makePoll({
+				options: [
+					{ id: 1, text: 'Plan A', votes: 2, ownAnswer: 'yes' },
+					{ id: 2, text: 'Plan B', votes: 1, ownAnswer: '' },
+				],
+			})])
+			const wrapper = mount(CnPollsTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			const options = wrapper.findAll('.cn-polls-tab__option')
+			expect(options[0].classes()).toContain('cn-polls-tab__option--own')
+			expect(options[0].find('[data-testid="cn-polls-tab-own-answer"]').text()).toBe('Your answer: yes')
+			expect(options[1].classes()).not.toContain('cn-polls-tab__option--own')
+			expect(options[1].find('[data-testid="cn-polls-tab-own-answer"]').exists()).toBe(false)
+			wrapper.unmount()
+		})
+
+		it('an unknown answer value is not shown as the reader\'s', async () => {
+			mockPolls([makePoll({ options: [{ id: 1, text: 'Plan A', votes: 0, ownAnswer: 'banana' }] })])
+			const wrapper = mount(CnPollsTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			expect(wrapper.find('[data-testid="cn-polls-tab-own-answer"]').exists()).toBe(false)
+			wrapper.unmount()
+		})
+	})
 })

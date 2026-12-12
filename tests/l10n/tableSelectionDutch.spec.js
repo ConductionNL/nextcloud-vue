@@ -35,7 +35,7 @@ describe('CnDataTable strings in Dutch', () => {
 		expect(t('nextcloud-vue', 'Select all rows')).toBe('Alle rijen selecteren')
 		expect(t('nextcloud-vue', 'Select row')).toBe('Rij selecteren')
 		expect(t('nextcloud-vue', 'Scrollable table')).toBe('Scrollbare tabel')
-		expect(t('nextcloud-vue', '{title} — scrollable table', { title: 'Zaken' })).toBe('Zaken, scrollbare tabel')
+		expect(t('nextcloud-vue', '{title}, scrollable table', { title: 'Zaken' })).toBe('Zaken, scrollbare tabel')
 		expect(n('nextcloud-vue', '{count} selected', '{count} selected', 3, { count: 3 })).toBe('3 geselecteerd')
 	})
 
