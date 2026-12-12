@@ -1,6 +1,6 @@
 # dashboard-page Delta: screens-dashboard-legacy-widgets
 
-**Status**: proposed
+**Status**: archived
 **Scope**: nextcloud-vue
 **OpenSpec changes**:
 

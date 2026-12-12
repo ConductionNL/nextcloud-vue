@@ -6073,7 +6073,7 @@ export default {
 		 * Otherwise the content is returned as is. The copy is kept per content
 		 * object, so a widget keeps one content prop between renders.
 		 *
-		 * @spec openspec/changes/screens-dashboard-legacy-widgets/specs/dashboard-page/spec.md#requirement-a-board-dashboard-without-widget-actions-drops-the-add-footer
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-board-dashboard-without-widget-actions-drops-the-add-footer
 		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
 		 * @param {object} content The widget's stored content.
 		 * @return {object}
