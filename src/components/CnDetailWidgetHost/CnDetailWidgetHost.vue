@@ -1960,6 +1960,13 @@ export default {
 			if (this.content.allowCreate === false) {
 				return false
 			}
+			// A list locked by `editableWhen` offers no Add here either (the list
+			// hides its own); locked while the record loads.
+			const editable = this.content.editableWhen
+			if (editable && typeof editable === 'object'
+				&& (!this.object || typeof this.object !== 'object' || !evaluateVisibleWhenLocal(editable, this.object))) {
+				return false
+			}
 			// A declared `createAction` shows only where its visibleWhen holds,
 			// the same answer the list gives for its own Add buttons.
 			return createActionState(this.content, this.object).visible
