@@ -35,8 +35,8 @@ A host that saves the page itself (an editor embedded in a larger form) sets `:s
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `pageName` | `string` | `''` | The page's name, in "You are editing {name}". |
-| `title` | `string` | `''` | The bar's title; default "You are editing {name}". |
+| `pageName` | `string` | `''` | The page's name, in "You are editing \{name}". |
+| `title` | `string` | `''` | The bar's title; default "You are editing \{name}". |
 | `toolbarLabel` | `string` | `''` | The toolbar's accessible name; default "Edit page". |
 | `columns` | `number` | `12` | The page's current number of grid columns. |
 | `columnChoices` | `number[]` | `[6, 8, 12]` | The column counts offered; one entry or none hides the choice. |

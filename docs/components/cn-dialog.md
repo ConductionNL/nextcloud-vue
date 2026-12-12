@@ -117,3 +117,7 @@ The `#notice` slot replaces the drawn notices with your own markup. A notice's a
 ## One scroll area
 
 The dialog has one scroll area, its body (REQ-DG-024). The shell caps the dialog at the viewport height minus 32 px; the header and the footer stay in view while the body scrolls. Content inside the body should not set its own `max-height` with `overflow: auto`. A fixed-height list a board draws (the selected items in the mass dialogs) may keep its own scroll and carries the comment `@dialog-shell fixed-height list`.
+
+## More props
+
+- `hideClose` (`boolean`): draws no close button in the board header, for a dialog that cannot be closed at all rather than for a moment (#2636). Use with `noClose`.

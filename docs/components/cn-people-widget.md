@@ -27,7 +27,7 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 
 With `layout: 'list'`, `listAvatar: 'initials'` starts each row with a filled initials badge (32px, primary light) instead of the profile picture; the default is `'image'`, and `showFields.avatar: false` hides either. Badge size and colours are CSS variables: `--cn-people-list-initials-size`, `--cn-people-list-initials-bg` / `-fg`, `--cn-people-list-initials-font-size`. The gap between badge, name and status is `--cn-people-list-gap` (8px). In the board look the row reads `--cn-people-list-row-padding` (10px 0), `--cn-people-list-name-size` (15px), `--cn-people-list-name-weight` (700) and `--cn-people-list-sub-size` (13px).
 
-`listAvatar: 'picture'` draws the same initials as a stand-in for the person's picture: an image named "Picture of <name>" instead of hidden decoration, with a frame from `--cn-people-list-picture-border` (none), `--cn-people-list-picture-ring` (a box shadow, none) and `--cn-people-list-picture-radius` (50%). The frame sits outside the badge size, so a 44px badge with a 2px border is a 48px tile.
+`listAvatar: 'picture'` draws the same initials as a stand-in for the person's picture: an image named "Picture of \<name>" instead of hidden decoration, with a frame from `--cn-people-list-picture-border` (none), `--cn-people-list-picture-ring` (a box shadow, none) and `--cn-people-list-picture-radius` (50%). The frame sits outside the badge size, so a 44px badge with a 2px border is a 48px tile.
 
 ```json
 { "type": "people", "content": { "layout": "list", "listAvatar": "initials", "showFields": { "role": true, "status": true } } }

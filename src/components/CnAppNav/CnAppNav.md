@@ -192,3 +192,7 @@ export default {
 
 
 `look` is documented in the prop table of the component reference (board look, screens-chrome-parity).
+
+## More props
+
+- `pageSearch` (`boolean|null`): shows a "Find a page" search at the top of the navigation that finds every menu entry by name, entries inside groups included, as a second way to each page (WCAG 2.1 SC 2.4.5). `null` follows the manifest's `nav.pageSearch`.
