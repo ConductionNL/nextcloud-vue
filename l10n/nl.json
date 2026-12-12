@@ -4638,6 +4638,14 @@
     "Draft · {count} change": [
       "Concept · {count} wijziging",
       "Concept · {count} wijzigingen"
-    ]
+    ],
+    "People and groups you share with may let their apps use this credential. They never see the secret and cannot change or share it.": "Mensen en groepen met wie je deelt, mogen hun apps deze inloggegevens laten gebruiken. Ze zien het geheim nooit en kunnen het niet wijzigen of verder delen.",
+    "Not shared with anyone yet.": "Nog met niemand gedeeld.",
+    "Could not load who this credential is shared with.": "Kon niet laden met wie deze inloggegevens zijn gedeeld.",
+    "Could not save who this credential is shared with.": "Kon niet opslaan met wie deze inloggegevens zijn gedeeld.",
+    "Shared with you": "Gedeeld met jou",
+    "Others let your apps use these credentials. Only the owner can change or remove them.": "Anderen laten je apps deze inloggegevens gebruiken. Alleen de eigenaar kan ze wijzigen of verwijderen.",
+    "Apps that may use it: {apps}": "Apps die ze mogen gebruiken: {apps}",
+    "{provider}, shared by {owner}": "{provider}, gedeeld door {owner}"
   }
 }
