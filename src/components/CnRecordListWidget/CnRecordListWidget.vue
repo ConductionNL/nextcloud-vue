@@ -2328,7 +2328,7 @@ export default {
 		 * @param {string} href The href, `/apps/<app>/...` with placeholders.
 		 * @param {object} params The placeholder values or tokens.
 		 * @return {string|null} The URL, or null.
-		 * @spec openspec/changes/record-list-header-href-params/specs/record-widgets/spec.md#requirement-a-record-list-header-link-can-fill-its-url-from-the-record
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-header-link-can-fill-its-url-from-the-record
 		 */
 		filledHref(href, params) {
 			const values = resolveFilterTokens(params, this.tokenCtx)
@@ -4051,6 +4051,12 @@ export default {
 	overflow: hidden;
 }
 
+/* A row inside a group card keeps the card's inset (PqMobile: 12px 14px), so
+   its title and due date do not sit against the card's border. */
+.cn-record-list--group-cards .cn-record-list__row {
+	padding-inline: 14px;
+}
+
 .cn-record-list--group-cards .cn-record-list__item + .cn-record-list__item {
 	border-top: 1px solid var(--color-border);
 }
@@ -4233,7 +4239,7 @@ export default {
 }
 
 .cn-record-list__bar--over .cn-record-list__bar-fill {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .cn-record-list__row {
@@ -4464,6 +4470,19 @@ button.cn-record-list__row:hover,
 	white-space: normal;
 }
 
+/* dossiq#5309: one long word in the first column (a case type such as
+   "Omgevingsvergunningaanvraag...") set the column's minimum width and pushed
+   the number columns out of a narrow card. The text column may break inside
+   a word; a count never breaks. */
+.cn-record-list__table td:not(.cn-record-list__cell--end):not(.cn-record-list__cell--actions),
+.cn-record-list__table th:not(.cn-record-list__cell--end):not(.cn-record-list__cell--actions) {
+	overflow-wrap: anywhere;
+}
+
+.cn-record-list__table .cn-record-list__cell--end {
+	white-space: nowrap;
+}
+
 .cn-record-list__cell-sub {
 	display: block;
 	color: var(--color-text-maxcontrast);
@@ -4560,6 +4579,33 @@ button.cn-record-list__row:hover,
 .cn-record-list__row--action .cn-record-list__main {
 	flex: 1 1 280px;
 	gap: 3px;
+}
+
+/* dossiq#5297: a row that ends in an action takes the row hover like a
+   chosen row, and its title link covers the whole row, with the action
+   button stacked above it so it stays its own target. The ground reaches
+   8px past the text on both sides without moving it. */
+.cn-record-list__row--action {
+	position: relative;
+	margin-inline: -8px;
+	padding-inline: 8px;
+	border-radius: var(--border-radius-element, 8px);
+}
+
+.cn-record-list__row--action:hover,
+.cn-record-list__row--action:focus-within {
+	background: var(--color-background-hover);
+}
+
+.cn-record-list__row--action .cn-record-list__title--link::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+
+.cn-record-list__row--action .cn-record-list__action {
+	position: relative;
+	z-index: 1;
 }
 
 .cn-record-list__title--link {

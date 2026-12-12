@@ -33,7 +33,7 @@
 							</span>
 
 							<template v-if="channelState(channel).usable !== false">
-								<label class="cn-notification-matrix__muted">
+								<label v-if="handlesDigest" class="cn-notification-matrix__muted">
 									{{ digestLabel }}
 									<select
 										data-testid="cn-nm-digest-mode"
@@ -50,7 +50,7 @@
 								</label>
 
 								<label
-									v-if="digestFor(channel).mode !== 'off'"
+									v-if="handlesDigest && digestFor(channel).mode !== 'off'"
 									class="cn-notification-matrix__muted">
 									{{ digestTimeLabel }}
 									<input
@@ -62,13 +62,14 @@
 								</label>
 
 								<span
-									v-if="digestFor(channel).mode !== 'off'"
+									v-if="handlesDigest && digestFor(channel).mode !== 'off'"
 									class="cn-notification-matrix__muted"
 									data-testid="cn-nm-digest-immediate-note">
 									{{ digestImmediateNote }}
 								</span>
 
 								<button
+									v-if="handlesTestSend"
 									class="cn-notification-matrix__test"
 									data-testid="cn-nm-test-send"
 									:data-channel="channel.id"
@@ -166,7 +167,7 @@
 							:checked="cellFor(row.event, channel, row.scope).value"
 							:disabled="isLockedFor(row.event, channel, row.scope)"
 							:aria-label="cellLabelFor(row.event, channel, row.scope)"
-							:aria-describedby="isBoardLook ? sourceIdFor(row.event, channel, row.scope) : null"
+							:aria-describedby="isBoardLook ? describedByFor(row.event, channel, row.scope) : null"
 							@change="onToggle(row.event, channel, $event, row.scope)">
 						<!-- The board look draws only the checkbox; why it is set stays said, and stays visible when the cell is locked. -->
 						<span
@@ -175,6 +176,15 @@
 							:class="{ 'hidden-visually': isBoardLook && !isLockedFor(row.event, channel, row.scope) }"
 							data-testid="cn-nm-source">
 							{{ sourceTextFor(row.event, channel, row.scope) }}
+						</span>
+						<!-- A person's own value keeps the layer below it in view, so handing it back holds no surprise. -->
+						<span
+							v-if="underneathTextFor(row.event, channel, row.scope) !== ''"
+							:id="underneathIdFor(row.event, channel, row.scope)"
+							class="cn-notification-matrix__muted cn-notification-matrix__underneath"
+							:class="{ 'hidden-visually': isBoardLook }"
+							data-testid="cn-nm-underneath">
+							{{ underneathTextFor(row.event, channel, row.scope) }}
 						</span>
 					</td>
 				</tr>
@@ -206,7 +216,7 @@
 				</span>
 
 				<template v-if="channelState(channel).usable !== false">
-					<label class="cn-notification-matrix__muted">
+					<label v-if="handlesDigest" class="cn-notification-matrix__muted">
 						{{ digestLabel }}
 						<select
 							data-testid="cn-nm-digest-mode"
@@ -223,7 +233,7 @@
 					</label>
 
 					<label
-						v-if="digestFor(channel).mode !== 'off'"
+						v-if="handlesDigest && digestFor(channel).mode !== 'off'"
 						class="cn-notification-matrix__muted">
 						{{ digestTimeLabel }}
 						<input
@@ -235,13 +245,14 @@
 					</label>
 
 					<span
-						v-if="digestFor(channel).mode !== 'off'"
+						v-if="handlesDigest && digestFor(channel).mode !== 'off'"
 						class="cn-notification-matrix__muted"
 						data-testid="cn-nm-digest-immediate-note">
 						{{ digestImmediateNote }}
 					</span>
 
 					<button
+						v-if="handlesTestSend"
 						class="cn-notification-matrix__test"
 						data-testid="cn-nm-test-send"
 						:data-channel="channel.id"
@@ -477,6 +488,25 @@ export default {
 
 	computed: {
 		/**
+		 * Whether the host handles `digest-change`. The bundling controls are
+		 * drawn only then: a control nobody acts on is not offered (dossiq#5352).
+		 *
+		 * @return {boolean}
+		 */
+		handlesDigest() {
+			return typeof this.$.vnode?.props?.onDigestChange === 'function' || Array.isArray(this.$.vnode?.props?.onDigestChange)
+		},
+
+		/**
+		 * Whether the host handles `test-send`; "Send a test" is drawn only then (dossiq#5352).
+		 *
+		 * @return {boolean}
+		 */
+		handlesTestSend() {
+			return typeof this.$.vnode?.props?.onTestSend === 'function' || Array.isArray(this.$.vnode?.props?.onTestSend)
+		},
+
+		/**
 		 * Whether the matrix draws the board's grid.
 		 *
 		 * @return {boolean} True in the board look.
@@ -584,6 +614,35 @@ export default {
 		 */
 		sourceIdFor(event, channel, scope) {
 			return `cn-nm-src-${this.$?.uid ?? 0}-${event.id}-${scope}-${channel.id}`.replace(/[^A-Za-z0-9_-]/g, '_')
+		},
+
+		/**
+		 * The id of a cell's underneath line.
+		 *
+		 * @param {object} event The event.
+		 * @param {object} channel The channel.
+		 * @param {string} scope The row's scope.
+		 * @return {string} The id.
+		 */
+		underneathIdFor(event, channel, scope) {
+			return `${this.sourceIdFor(event, channel, scope)}-below`
+		},
+
+		/**
+		 * The ids that describe a cell's checkbox: its source line, and the
+		 * layer underneath when one is shown.
+		 *
+		 * @param {object} event The event.
+		 * @param {object} channel The channel.
+		 * @param {string} scope The row's scope.
+		 * @return {string} Space-separated ids.
+		 */
+		describedByFor(event, channel, scope) {
+			const ids = [this.sourceIdFor(event, channel, scope)]
+			if (this.underneathTextFor(event, channel, scope) !== '') {
+				ids.push(this.underneathIdFor(event, channel, scope))
+			}
+			return ids.join(' ')
 		},
 
 		t,
@@ -864,6 +923,46 @@ export default {
 				return t('nextcloud-vue', 'Follows your group')
 			}
 			return t('nextcloud-vue', 'Follows the app default')
+		},
+
+		/**
+		 * What the layer below a person's own value says, shown underneath it.
+		 *
+		 * Only for a cell their own value decides: "Your choice" alone hides
+		 * what handing it back would give them. The group's value when the
+		 * group set one, otherwise the default.
+		 *
+		 * @param {object} event The event.
+		 * @param {object} channel The channel.
+		 * @param {string} scope The scope of this row.
+		 * @return {string} The line, or the empty string.
+		 */
+		underneathTextFor(event, channel, scope = GLOBAL_SCOPE) {
+			if (this.lockReasonFor(event, channel, scope) !== '') {
+				return ''
+			}
+			if (this.cellFor(event, channel, scope).level !== PREFERENCE_LEVELS.PERSONAL) {
+				return ''
+			}
+			// A scoped row that follows the row above has no value of its own.
+			if (scope !== GLOBAL_SCOPE && valueForScope({
+				values: this.scopedValues,
+				eventId: event?.id,
+				channelId: channel?.id,
+				scope,
+			}).scope === GLOBAL_SCOPE) {
+				return ''
+			}
+
+			const group = this.at(this.groupValues, event, channel)
+			if (typeof group === 'boolean') {
+				return group
+					? t('nextcloud-vue', 'Your group: on')
+					: t('nextcloud-vue', 'Your group: off')
+			}
+			return appDefaultFor(event, channel)
+				? t('nextcloud-vue', 'Default: on')
+				: t('nextcloud-vue', 'Default: off')
 		},
 
 		/**

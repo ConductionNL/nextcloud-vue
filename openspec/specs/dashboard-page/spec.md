@@ -1117,12 +1117,24 @@ GridStack grid. CnKpiGrid SHALL accept `columns: "auto"` and SHALL then lay
 its tiles out as `repeat(auto-fit, minmax(200px, 1fr))` with a 16px gap. An
 id in `kpiRow` that names no widget SHALL be skipped with a development
 warning. Without `kpiRow` the page SHALL render as before.
+Outside edit mode, a tile whose endpoint `visibleWhen` was read and did not
+hold (a role audience that refuses the reader) SHALL leave the row, as a grid
+widget surrenders its cell; a tile still waiting for that answer, or whose read
+failed, SHALL stay. A row left with no tiles SHALL NOT render.
 
 #### Scenario: Four tiles on a wide screen, two on a narrow one
 
 - **GIVEN** `kpiRow` with four stat widgets
 - **WHEN** the page renders at 1240px content width and then at 700px
 - **THEN** the tiles sit four in a row, then two per row, each at least 200px wide
+
+#### Scenario: A reader outside a tile's audience gets no empty tile
+
+- **GIVEN** `kpiRow` with four stat widgets whose `visibleWhen` reads a visibility endpoint
+- **AND** the endpoint answers false for all four for this reader
+- **WHEN** the page renders
+- **THEN** no KPI tile is drawn and the row does not render
+- **AND** when the endpoint cannot be read, the tiles stay
 
 #### Scenario: Edit mode leaves the row alone
 
@@ -1150,8 +1162,8 @@ SHALL win over the reported link. A widget that reports nothing SHALL keep the l
 
 ### Requirement: A metric prefix and suffix are translated
 
-When a stat, stats-block entry, delta or gauge formats its value with a `format.prefix` or `format.suffix` that is a
-literal string, the library SHALL run that string through the host app's translate function (`cnTranslate`, or the
+When a stat, stats-block entry, delta, gauge or table cell (a column's `format`) formats its value with a
+`format.prefix` or `format.suffix` that is a literal string, the library SHALL run that string through the host app's translate function (`cnTranslate`, or the
 widget's `translate` prop) before it joins the value. A prefix or suffix that is a `@config.<key>` or
 `@object.<field>` token SHALL be resolved as before and SHALL NOT be translated. Without a translate function the
 affix SHALL render as written.
@@ -1163,6 +1175,13 @@ affix SHALL render as written.
 - **WHEN** the value 1.5 renders in the nl locale
 - **THEN** the tile reads "1,5 dagen"
 
+
+#### Scenario: A Dutch suffix in a table column
+
+- **GIVEN** a table column with `format: { style: "decimal", decimals: 0, suffix: " days" }` and a host translate that
+  maps " days" to " dagen"
+- **WHEN** the value 466 renders in the nl locale
+- **THEN** the cell reads "466 dagen"
 ### Requirement: A stats-block entry formats its value
 
 A stats-block entry SHALL accept `format`, either a style name (`number`,
@@ -1502,6 +1521,55 @@ Actions menu in the header. By default it SHALL render it as before.
 - **WHEN** the page renders
 - **THEN** the header has no Actions menu
 
+### Requirement: A page's workspace filters hold their values before its widgets read
+
+The dashboard page SHALL start its workspace with the value each workspace filter on it will hold: a plain-choice
+filter's scalar `default`, or its `urlKey` address value when that names one of its configured options, for every
+control of a bar. A filter gated by `visibleWhen` SHALL seed only when its content sets `seedDefault: true`. A filter
+that finds its value already in the workspace SHALL NOT write it again.
+
+#### Scenario: a list reads a filter's default on its first fetch
+- **GIVEN** a page with a workspace filter writing `@workspace.lens` with `default: "all"`, and a list reading `@workspace.lens`
+- **WHEN** the page mounts
+- **THEN** the workspace SHALL hold `lens: "all"` before any widget mounts, so the list's first read carries it
+- @e2e exclude {request order; covered by tests/components/CnDashboardPageWorkspaceDefaults.spec.js}
+
+#### Scenario: a gated filter
+- **GIVEN** a filter with `visibleWhen` and `default: "mine"`
+- **THEN** the workspace SHALL hold no value for its key, unless its content sets `seedDefault: true`
+- @e2e exclude {configuration rule; covered by tests/utils/workspaceDefaults.spec.js}
+
+### Requirement: A widget keeps its content object between renders
+
+A dashboard page SHALL hand a registry widget the same `content` object and the same listeners on every render while the
+widget's stored content, the page's config and the reader's language are unchanged, so a page render does not re-render
+a widget whose input did not change. When a value of the content changed, the widget SHALL get content with the new value.
+
+#### Scenario: a board dashboard without widget actions re-renders
+
+- GIVEN a board-look dashboard with `showWidgetActions: false` and a list widget without `allowCreate`
+- WHEN the page renders again because its title changed
+- THEN the list widget receives the same `content` object, with `allowCreate: false`
+- AND the list widget does not render again
+
+#### Scenario: the content changed in place
+
+- GIVEN the same dashboard
+- WHEN the list widget's stored `schema` is changed in place
+- THEN the widget receives content with the new `schema` and `allowCreate: false`
+
+### Requirement: A page's widget renderers load as soon as the page is known
+
+When the route resolves to a manifest page whose `config` names widgets (`widgets`, and the `widgets` of each of its
+`views`), the library SHALL start loading the registry renderer of each widget type it names, each type once, at that
+moment rather than when the widget's cell first renders. A type the registry does not know, or whose renderer is not
+a lazily loaded one, SHALL be skipped. Loading SHALL NOT change what the page shows.
+
+#### Scenario: A dashboard with record lists below the first screen
+- **GIVEN** a dashboard page whose `config.widgets` hold `record-list`, `saved-views` and `workspace-filter` widgets
+- **WHEN** the route resolves to that page
+- **THEN** the renderers of those three types start loading before the grid first renders, and each widget sends its read as soon as its cell mounts
+- @e2e exclude {load timing; covered by tests/utils/preloadWidgetRenderers.spec.js}
 
 ### Requirement: A config.widgets dashboard mounts catalog widgets
 

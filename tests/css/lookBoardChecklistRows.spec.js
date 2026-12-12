@@ -5,7 +5,7 @@
  * DqTaak: a board checklist's boxes sit at the card inset, 12px apart, the
  * label in weight 600. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-checklist-rows/specs/checklist-widget/spec.md#requirement-a-board-checklist-sits-at-the-card-inset
+ * @spec openspec/specs/checklist-widget/spec.md#requirement-a-board-checklist-sits-at-the-card-inset
  */
 const fs = require('fs')
 const path = require('path')
@@ -32,6 +32,10 @@ describe('look-board-detail.css: checklist rows', () => {
 		const content = rule('.cn-look-board .cn-checklist-widget__item .checkbox-content')
 		expect(content).toContain('padding: 0;')
 		expect(content).toContain('min-height: 20px;')
+	})
+
+	it('starts the label 12px after the 18px box (board label at 53)', () => {
+		expect(rule('.cn-look-board .cn-checklist-widget__item .checkbox-content')).toContain('gap: 12px;')
 	})
 
 	it('writes the label in weight 600', () => {

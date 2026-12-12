@@ -38,3 +38,7 @@ import { CnDialogHeader } from '@conduction/nextcloud-vue'
 | Event | Payload | Description |
 |-------|---------|-------------|
 | `close` | none | The close button was pressed. |
+
+## More props
+
+- `hideClose` (`boolean`): draws no close button at all, for a dialog that cannot be closed (#2636).

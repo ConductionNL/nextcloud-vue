@@ -288,6 +288,15 @@
 	margin-top: 12px;
 }
 
+/* A bar with nothing in it (no search, chips, filters, view switch or
+   actions; PqWalkIn's queue) is not drawn: its empty search row kept 12px and
+   the page's gap 20px more between the stat tiles and the list. The selection
+   strip, when it comes, is a child of its own and brings the bar back.
+   @spec openspec/specs/board-bar-toggles-own-line/spec.md */
+.cn-look-board .cn-actions-bar--board:not(:has(> :not(.cn-actions-bar__sr-status, .cn-actions-bar__row, .cn-actions-bar__actions), > .cn-actions-bar__row > *, > .cn-actions-bar__actions > *)) {
+	display: none;
+}
+
 /* Beside a side panel the view switch always starts a line of its own under
    row 1, 8px down, and Filter takes the end of row 1 (DqFilterBeheren,
    DqFilterInMenu: with Save view hidden the switch fitted on row 1 and the
@@ -653,6 +662,12 @@
 	cursor: not-allowed;
 }
 
+/* The icon inside a disabled segment says so too (dossiq#5829). */
+.cn-actions-bar__view-toggle-btn--disabled,
+.cn-actions-bar__view-toggle-btn--disabled * {
+	cursor: not-allowed !important;
+}
+
 /* `searchPlacement: "toolbar"`: the search field on row 1 takes the room
    before Filter and the view switch, which keep the end of the row. */
 .cn-look-board .cn-actions-bar--board > .cn-actions-bar__row--views > .cn-actions-bar__search--toolbar {
@@ -783,6 +798,12 @@
    card, so the band adds no margin of its own (DqZaken: card 20px under it). */
 .cn-look-board .cn-index-page:not(.cn-look-nextcloud *) > .cn-actions-bar__band {
 	margin-bottom: 0;
+}
+
+/* A page with a side panel is a grid without row gaps, so there the band
+   keeps the 20px to the card itself (dossiq#5312). */
+.cn-look-board :is(.cn-index-page--with-side-panel, .cn-index-page--split-side):not(.cn-look-nextcloud *) > .cn-actions-bar__band {
+	margin-bottom: var(--cn-board-section-gap, 20px);
 }
 
 /* The band's text sits at the font's normal line height, and its lead keeps
@@ -993,7 +1014,7 @@
 	width: 100%;
 }
 
-.cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table:not(.cn-data-table--fit) th.cn-table-head--title {
+.cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table:not(.cn-data-table--fit):not(.cn-data-table--title-takes-rest) th.cn-table-head--title {
 	width: 18%;
 }
 
@@ -1111,9 +1132,7 @@
    keeps value and pills on one line.
    @spec openspec/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value */
 .cn-look-board .cn-index-page__main--table .cn-table-container--board .cn-data-table td:has(> .cn-table-cell__pills) > .cn-cell-renderer {
-	display: inline-block;
-	max-width: 100%;
-	vertical-align: middle;
+	display: inline;
 }
 
 /* A narrow header cuts its label, not its filter funnel. */
@@ -1399,7 +1418,7 @@
 
 /* The grey person chip with a second line (DqContacten): 14px above and
    under, the name 2px above a 14px address on its normal line, a 66px row.
-   @spec openspec/changes/board-person-chip-row-height/specs/data-table/spec.md#requirement-a-board-person-chip-row-is-66px */
+   @spec openspec/specs/data-table/spec.md#requirement-a-board-person-chip-row-is-66px */
 .cn-look-board .cn-table-container--board .cn-data-table td:has(.cn-cell-renderer__avatar-initials--neutral + .cn-cell-renderer__avatar-text .cn-cell-renderer__avatar-secondary) {
 	padding-block: 14px;
 }
@@ -1653,10 +1672,13 @@
 
 .cn-look-board .cn-card-grid__item {
 	display: flex;
+	/* A grid item never grows past its column for a long word (dossiq#5304, #5324). */
+	min-width: 0;
 }
 
 .cn-look-board .cn-card-grid__item > .cn-object-card {
 	flex: 1 1 auto;
+	min-width: 0;
 }
 
 /* The record card: white, 1px border, radius 12, padding 16, 12px between its
@@ -1765,10 +1787,22 @@
 }
 
 .cn-look-board .cn-object-card--board .cn-object-card__status.cn-status-badge {
+	max-width: 100%;
+	min-width: 0;
 	padding: 2px 8px;
 	border-radius: 10px;
 	font-size: 12px;
 	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* A flex box puts no ellipsis on its bare text: a pill without an icon is a
+   block of text, so the cut shows as "…". */
+.cn-look-board .cn-object-card--board .cn-object-card__status.cn-status-badge:not(:has(svg)) {
+	display: inline-block;
+	vertical-align: middle;
 }
 
 /* The row menu: a 34px round transparent button. */
@@ -1804,15 +1838,19 @@
 /* The footer: pushed to the bottom, a hairline, meta text and one button. */
 .cn-look-board .cn-object-card--board .cn-object-card__footer {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
+	min-width: 0;
 	margin-top: auto;
 	padding-top: 10px;
 	border-top: 1px solid var(--cn-board-hairline);
 }
 
 .cn-look-board .cn-object-card--board .cn-object-card__footer-meta {
+	flex-shrink: 0;
+	white-space: nowrap;
 	font-size: 13px;
 	color: var(--color-text-maxcontrast);
 }
@@ -2289,7 +2327,7 @@
    when the sidebar is closed) sits over the content's top-right corner, which
    on an index page is the primary header button: a stray dark square on
    "New contact". The board draws none; the Filter button opens the sidebar. */
-.cn-look-board:has(.cn-index-page) > .app-sidebar__toggle {
+.cn-look-board > .app-content:has(.cn-index-page) ~ .app-sidebar__toggle {
 	display: none;
 }
 
@@ -2305,15 +2343,15 @@
 	   NcAppSidebar renders as the root's direct child, so the rules reach it
 	   through the root, as the toggle rule above does.
 	   @spec openspec/specs/board-index-sidebar/spec.md#requirement-the-board-index-sidebar-draws-the-boards-side-panel */
-	.cn-look-board:has(.cn-index-page) > .app-sidebar {
+	.cn-look-board > .app-content:has(.cn-index-page) ~ .app-sidebar {
 		--app-sidebar-width: 360px;
 	}
 
 	/* On a phone the panel covers the list, as NcAppSidebar does by itself
 	   below 512px (the board's 360px would beat it).
-	   @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone */
+	   @spec openspec/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone */
 	@media (max-width: 512px) {
-		.cn-look-board:has(.cn-index-page) > .app-sidebar {
+		.cn-look-board > .app-content:has(.cn-index-page) ~ .app-sidebar {
 			--app-sidebar-width: 100vw;
 		}
 	}
@@ -2322,18 +2360,18 @@
 	   content 20px in from the panel edge (the tab's 10px and 10px here), as
 	   DqFilterBeheren draws the side panel.
 	   @spec openspec/specs/board-side-panel-rhythm/spec.md */
-	.cn-look-board:has(.cn-index-page) > .app-sidebar .app-sidebar-header__subname {
+	.cn-look-board > .app-content:has(.cn-index-page) ~ .app-sidebar .app-sidebar-header__subname {
 		margin-top: 2px;
 		color: var(--color-text-maxcontrast);
 		font-size: 14px;
 		line-height: normal;
 	}
 
-	.cn-look-board:has(.cn-index-page) > .app-sidebar .cn-index-sidebar__section {
+	.cn-look-board > .app-content:has(.cn-index-page) ~ .app-sidebar .cn-index-sidebar__section {
 		padding: 10px;
 	}
 
-	.cn-look-board:has(.cn-index-page) > .app-sidebar .app-sidebar__close {
+	.cn-look-board > .app-content:has(.cn-index-page) ~ .app-sidebar .app-sidebar__close {
 		border-radius: 50%;
 		color: var(--cn-board-text-soft);
 	}
@@ -2677,7 +2715,7 @@
    draws the tasks past or at their deadline.
    Nextcloud 34 makes --color-error the pale error background (#FFE7E7), so the
    edge reads --color-element-error and falls back for older servers.
-   @spec openspec/changes/board-overdue-row-edge/specs/data-table/spec.md#requirement-a-board-table-row-marked-overdue-has-a-red-leading-edge */
+   @spec openspec/specs/data-table/spec.md#requirement-a-board-table-row-marked-overdue-has-a-red-leading-edge */
 .cn-look-board .cn-data-table tr.cn-row--overdue > td:first-child:not(.cn-look-nextcloud *) {
 	box-shadow: inset 4px 0 0 var(--color-element-error, var(--color-error));
 }
@@ -3279,6 +3317,14 @@
 
 .cn-look-board .cn-index-page--sidebar-open .cn-table-container--board .cn-data-table td .cn-status-badge {
 	white-space: normal;
+}
+
+/* A long status name in a board table wraps inside its pill instead of being
+   cut off (dossiq#5319), as it already does with the side panel open. */
+.cn-look-board .cn-table-container--board .cn-data-table td .cn-status-badge {
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 .cn-look-board .cn-index-page--sidebar-open .cn-table-container--board .cn-data-table th .cn-table-header__sort {

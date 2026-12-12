@@ -6,6 +6,7 @@
 import { getCanonicalLocale } from '@nextcloud/l10n'
 import { boardDateLocale } from './boardDate.js'
 import { resolveFilterValue } from './resolveFilterTokens.js'
+import { userLocale } from './userLocale.js'
 
 /**
  * The format styles a stat or stats-block entry may name.
@@ -173,7 +174,7 @@ export function formatMoney(value, format = {}, row = null, configCtx = null) {
 	try {
 		text = new Intl.NumberFormat(boardDateLocale(), options).format(Math.abs(num))
 	} catch {
-		text = new Intl.NumberFormat(undefined, options).format(Math.abs(num))
+		text = new Intl.NumberFormat(userLocale(), options).format(Math.abs(num))
 	}
 	// A negative amount leads with a true minus before the currency ("−€ 1,20"), as the boards write it.
 	return num < 0 && Number(text.replace(/[^0-9]/g, '')) !== 0 ? '\u2212' + text : text

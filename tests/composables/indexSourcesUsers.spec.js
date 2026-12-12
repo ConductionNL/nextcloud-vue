@@ -89,7 +89,7 @@ describe('users index source', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/people-presence-per-user-fallback/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+	 * @spec openspec/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
 	 */
 	it('reads each member\'s status one by one when the status list answers nothing (enumeration limited)', async () => {
 		const base = mockGet.getMockImplementation()
@@ -254,5 +254,13 @@ describe('users index source columns', () => {
 		expect(source.columns.map((column) => column.sortable)).toEqual([true, true, true, true])
 		expect(source.columns[0].cellClass).toBe('cn-cell--lead')
 		expect(source.sortParam('email', 'desc')).toEqual({ sortKey: 'email', sortOrder: 'desc' })
+	})
+})
+
+describe('the users source columns (board DqDepartments)', () => {
+	it('gives the name and the address the board\'s widths and lets Roles and Today share the rest', () => {
+		const source = resolveIndexSource('users')
+		const width = Object.fromEntries(source.columns.map((column) => [column.key, column.width]))
+		expect(width).toEqual({ displayname: '172px', roles: undefined, email: '233px', today: undefined })
 	})
 })

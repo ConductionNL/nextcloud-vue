@@ -15,7 +15,7 @@
 const fs = require('fs')
 const path = require('path')
 const readBodyStyleOnce = require('../../webpack/body-style-once-loader.js')
-const { NEXTCLOUD_VUE_BODY_STYLE_RULE, NEXTCLOUD_VUE_INDEX_RULE, withLeanBundles } = require('../../webpack/index.js')
+const { DIALOGS_L10N_RULE, NEXTCLOUD_VUE_BODY_STYLE_RULE, NEXTCLOUD_VUE_INDEX_RULE, withLeanBundles } = require('../../webpack/index.js')
 
 // The shape @nextcloud/webpack-vue-config ships, plus an app's shared groups.
 function upstream() {
@@ -96,12 +96,12 @@ describe('withLeanBundles', () => {
 		const result = withLeanBundles({ entry: './x.js' })
 		expect(result.entry).toBe('./x.js')
 		expect(result.optimization).toBeUndefined()
-		expect(result.module.rules).toEqual([NEXTCLOUD_VUE_INDEX_RULE, { ...NEXTCLOUD_VUE_BODY_STYLE_RULE, use: [...NEXTCLOUD_VUE_BODY_STYLE_RULE.use] }])
+		expect(result.module.rules).toEqual([NEXTCLOUD_VUE_INDEX_RULE, { ...NEXTCLOUD_VUE_BODY_STYLE_RULE, use: [...NEXTCLOUD_VUE_BODY_STYLE_RULE.use] }, { ...DIALOGS_L10N_RULE, use: [...DIALOGS_L10N_RULE.use] }])
 	})
 
 	it('marks only the @nextcloud/vue index free of side effects, after the app rules', () => {
 		const rules = withLeanBundles(upstream()).module.rules
-		expect(rules).toHaveLength(5)
+		expect(rules).toHaveLength(6)
 		expect(rules[3]).toEqual({ test: NEXTCLOUD_VUE_INDEX_RULE.test, sideEffects: false })
 		const { test } = rules[3]
 		expect(test.test('/app/node_modules/@nextcloud/vue/dist/index.mjs')).toBe(true)
@@ -126,6 +126,19 @@ describe('withLeanBundles', () => {
 		expect(rule.test.test('/app/node_modules/@nextcloud/vue/dist/chunks/NcSelect.mjs.map')).toBe(false)
 		expect(rule.test.test('/app/node_modules/@nextcloud/vue/dist/chunks/NcButton.mjs')).toBe(false)
 		expect(rule.test.test('/app/node_modules/@conduction/nextcloud-vue/dist/esm/NcSelect.mjs')).toBe(false)
+	})
+
+	it('sends only the @nextcloud/dialogs toast chunk through the dialogs l10n loader', () => {
+		const rule = withLeanBundles(upstream()).module.rules[5]
+		expect(rule.test).toBe(DIALOGS_L10N_RULE.test)
+		expect(rule.use).toEqual([path.join(__dirname, '..', '..', 'webpack', 'dialogs-l10n-loader.js')])
+		expect(fs.existsSync(rule.use[0])).toBe(true)
+		expect(rule.test.test('/app/node_modules/@nextcloud/dialogs/dist/chunks/toast-C9tSmBYj.js')).toBe(true)
+		expect(rule.test.test('/app/node_modules/@conduction/nextcloud-vue/dist/esm/node_modules/@nextcloud/dialogs/dist/chunks/toast-C9tSmBYj.js')).toBe(true)
+		expect(rule.test.test('C:\\app\\node_modules\\@nextcloud\\dialogs\\dist\\chunks\\toast-C9tSmBYj.js')).toBe(true)
+		expect(rule.test.test('/app/node_modules/@nextcloud/dialogs/dist/chunks/FilePicker-CUCYkc6m.js')).toBe(false)
+		expect(rule.test.test('/app/node_modules/@nextcloud/dialogs/dist/chunks/toast-C9tSmBYj.js.map')).toBe(false)
+		expect(rule.test.test('/app/node_modules/@nextcloud/dialogs/dist/index.mjs')).toBe(false)
 	})
 
 	it('hands each config its own copy of the body style rule', () => {
@@ -390,4 +403,95 @@ describe('withLeanBundles and Vue\'s feature flags', () => {
 		expect(bundle).not.toContain('__VUE_PROD_DEVTOOLS__')
 		fs.rmSync(dir, { recursive: true, force: true })
 	}, 120000)
+})
+
+describe('withLeanBundles and the bundled @nextcloud/dialogs', () => {
+	const os = require('os')
+	const { SharedDialogsPlugin } = require('../../webpack/index.js')
+
+	/**
+	 * A package tree with the library's bundled dialogs and an app copy.
+	 *
+	 * @param {string[]} appChunks The chunk files the app's copy holds.
+	 * @return {{bundled: string, app: string, root: string}} The directories.
+	 */
+	function tree(appChunks) {
+		const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'cn-dialogs-')))
+		const bundled = path.join(root, 'lib', 'dist', 'esm', 'node_modules', '@nextcloud', 'dialogs')
+		const app = path.join(root, 'app', 'node_modules', '@nextcloud', 'dialogs')
+		fs.mkdirSync(path.join(bundled, 'dist', 'chunks'), { recursive: true })
+		fs.mkdirSync(path.join(app, 'dist', 'chunks'), { recursive: true })
+		for (const name of ['toast-C9tSmBYj.js', 'logger-ycMdocT5.js']) {
+			fs.writeFileSync(path.join(bundled, 'dist', 'chunks', name), '')
+		}
+		for (const name of appChunks) {
+			fs.writeFileSync(path.join(app, 'dist', 'chunks', name), '')
+		}
+		fs.writeFileSync(path.join(bundled, 'dist', 'index.js'), '')
+		fs.writeFileSync(path.join(app, 'dist', 'index.mjs'), '')
+		fs.writeFileSync(path.join(app, 'package.json'), '{"name":"@nextcloud/dialogs","exports":{".":"./dist/index.mjs"}}')
+		return { bundled, app, root }
+	}
+
+	/**
+	 * Run the plugin's beforeResolve hook over one import of a library file.
+	 *
+	 * @param {object} plugin The plugin.
+	 * @param {string} context The app's directory (the compiler's context).
+	 * @param {string} request The import source.
+	 * @param {string} from The importing file's directory.
+	 * @return {string} The request after the hook.
+	 */
+	function resolveWith(plugin, context, request, from) {
+		let hook = null
+		const beforeResolve = {
+			tap: (n, h) => {
+				hook = h
+			},
+		}
+		plugin.apply({ context, hooks: { normalModuleFactory: { tap: (name, fn) => fn({ hooks: { beforeResolve } }) } } })
+		const data = { request, context: from }
+		if (hook) {
+			hook(data)
+		}
+		return data.request
+	}
+
+	it('points the library at the app\'s copy when it is the same release', () => {
+		const { bundled, app, root } = tree(['toast-C9tSmBYj.js', 'logger-ycMdocT5.js', 'FilePicker-x.js'])
+		const plugin = new SharedDialogsPlugin(bundled)
+		const from = path.join(root, 'lib', 'dist', 'esm', 'components', 'CnX')
+		expect(resolveWith(plugin, path.join(root, 'app'), '../../node_modules/@nextcloud/dialogs/dist/chunks/toast-C9tSmBYj.js', from))
+			.toBe(path.join(app, 'dist', 'chunks', 'toast-C9tSmBYj.js'))
+		expect(resolveWith(plugin, path.join(root, 'app'), '../../node_modules/@nextcloud/dialogs/dist/index.js', from))
+			.toBe(path.join(app, 'dist', 'index.mjs'))
+		expect(resolveWith(plugin, path.join(root, 'app'), '../../utils/x.js', from)).toBe('../../utils/x.js')
+		expect(resolveWith(plugin, path.join(root, 'app'), '@nextcloud/dialogs', from)).toBe('@nextcloud/dialogs')
+	})
+
+	it('matches the bundled copy through a symlinked path (resolve.symlinks: false, a linked library)', () => {
+		const { bundled, app, root } = tree(['toast-C9tSmBYj.js', 'logger-ycMdocT5.js'])
+		fs.symlinkSync(path.join(root, 'lib'), path.join(root, 'linked'))
+		const from = path.join(root, 'linked', 'dist', 'esm', 'components', 'CnX')
+		expect(resolveWith(new SharedDialogsPlugin(bundled), path.join(root, 'app'), '../../node_modules/@nextcloud/dialogs/dist/chunks/toast-C9tSmBYj.js', from))
+			.toBe(path.join(app, 'dist', 'chunks', 'toast-C9tSmBYj.js'))
+	})
+
+	it('keeps the bundled copy when the app holds another release or none', () => {
+		const other = tree(['toast-Other123.js', 'logger-ycMdocT5.js'])
+		const from = path.join(other.root, 'lib', 'dist', 'esm', 'components', 'CnX')
+		const request = '../../node_modules/@nextcloud/dialogs/dist/chunks/toast-C9tSmBYj.js'
+		expect(resolveWith(new SharedDialogsPlugin(other.bundled), path.join(other.root, 'app'), request, from)).toBe(request)
+		const none = tree([])
+		fs.rmSync(path.join(none.root, 'app', 'node_modules'), { recursive: true })
+		expect(resolveWith(new SharedDialogsPlugin(none.bundled), path.join(none.root, 'app'), request, from)).toBe(request)
+	})
+
+	it('is added once when the library dist bundles dialogs, and never twice', () => {
+		const bundledHere = path.join(__dirname, '..', '..', 'dist', 'esm', 'node_modules', '@nextcloud', 'dialogs')
+		const out = withLeanBundles(upstream())
+		const added = (out.plugins || []).filter((p) => p instanceof SharedDialogsPlugin)
+		expect(added).toHaveLength(fs.existsSync(bundledHere) ? 1 : 0)
+		expect((withLeanBundles(out).plugins || []).filter((p) => p instanceof SharedDialogsPlugin)).toHaveLength(added.length)
+	})
 })

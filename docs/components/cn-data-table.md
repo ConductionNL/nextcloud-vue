@@ -151,6 +151,14 @@ header. `CnIndexPage` does this by default; turn it off for a page with
 | `$ref` or `fkResolve` | searchable list of the referenced objects | `key[]=<uuid>` |
 | text | contains | `key[like]=term` |
 
+A text, list or reference column can also offer "no value": set
+`filterEmpty` to the label the checkbox shows, such as
+`{ key: 'assignee', filterEmpty: t('myapp', 'Unassigned') }`. Checked, the
+filter clears the column's own term or values and puts the facet sidebar's
+missing-value marker on `key`, which the list sends as `key_isnull=true`; a
+text column with the choice owns `key` as well as `key[like]`. The label is
+shown as given, so pass it translated.
+
 A dotted key such as `address.place` filters the field inside an object
 property when the schema describes it, under the same dotted name
 (`address.place[like]=zuid`); OpenRegister filters such a path. A column can
@@ -249,6 +257,14 @@ The first column names the row: it carries the row link, the title look and the 
 
 ```json
 "columns": [{ "key": "waiting", "label": "Wacht" }, { "key": "title", "label": "Zaak", "link": true }]
+```
+
+## A passage with the term marked (`columns[].passage`)
+
+`passage` names a row field holding a passage; it is drawn under the value in the secondary look, wrapping, with every occurrence of the row's `passageTerm` field marked (case insensitive). The search source uses it for a hit in a file's text (DqZoekresultaten). A row without a passage draws nothing.
+
+```json
+{ "key": "title", "secondary": "subtitle", "passage": "passage", "passageTerm": "passageTerm" }
 ```
 
 ## A second line in a cell (`columns[].secondary`)

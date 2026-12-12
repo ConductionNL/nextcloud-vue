@@ -40,8 +40,37 @@ The library does not depend on vue-router, so the host hands over `createRouter`
 | `plugins` | Array | `[]` | Plugins to install before mounting (pinia, ...). |
 | `rootComponent` | Object | `CnAppRoot` | A host `App.vue` that wraps `CnAppRoot`, when the app needs slots. |
 | `rootProps` | Object | `{}` | More props for the root: `customComponents`, `translate`, `permissions`, ... |
+| `host` | `'nextcloud' \| 'public'` | `'nextcloud'` | Where the page runs. Any other value throws, naming the accepted values. |
+| `baseUrl` | String | `''` | Public host: the API base [`cnFetch`](./configure-cn-fetch.md) resolves URLs from. |
+| `credential` | String or Function | `null` | Public host: the bearer credential, or a function returning it. |
+| `routerBase` | String | `'/'` | Public host: the router base. |
 
 It returns `{ app, router }`.
+
+## Public host
+
+`host: 'public'` boots the same manifest at a public origin with no Nextcloud behind it (ADR-084). Four things differ, nothing else:
+
+| | `nextcloud` | `public` |
+|---|---|---|
+| mount | `target` | `target`, which must be given; `#app-content` is never looked up |
+| URLs | Nextcloud's prefix (`generateUrl`) | `baseUrl` |
+| auth | `requesttoken` | `Authorization: Bearer <credential>` |
+| router base | `appRouterBase(appId)` | `routerBase` |
+
+```js
+mountCnApp(document.getElementById('portal'), {
+	appId: 'portaliq',
+	manifest,
+	vueRouter: { createRouter, createWebHistory },
+	host: 'public',
+	baseUrl: 'https://portal.example/api',
+	credential: () => session.token,
+	routerBase: '/mijn',
+})
+```
+
+No component is told the host: a component that needs to know it carries a Nextcloud dependency it should not have. A Nextcloud boot on a page without Nextcloud's globals (`OC`) throws rather than render a page that cannot reach its server.
 
 ## The router
 

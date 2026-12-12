@@ -198,7 +198,7 @@
 				<!-- `layoutPanel`: opens the side panel where the user shows,
 				     hides and reorders the page's sections. -->
 				<NcButton
-					v-if="layoutPanel && !phoneMenuItemsShown"
+					v-if="layoutPanel && !layoutPanelInMenu"
 					ref="layoutPanelButton"
 					variant="secondary"
 					:aria-pressed="layoutPanelOpen ? 'true' : 'false'"
@@ -300,7 +300,7 @@
 								</NcActionButton>
 							</template>
 							<NcActionButton
-								v-if="layoutPanel"
+								v-if="layoutPanel && layoutPanelInMenu"
 								key="cn-dashboard-page-layout-panel-item"
 								data-testid="cn-dashboard-page-layout-panel-item"
 								:closeAfterClick="true"
@@ -573,6 +573,14 @@
 		<!-- Loading state -->
 		<NcLoadingIcon v-if="loading" />
 
+		<!-- A body supplied whole by the host (CnPageRenderer hosts a page's
+		     ADR-036 `widgets[]` here, #1265): it replaces the empty state and
+		     the grid, the header and actions stay. -->
+		<div v-else-if="hasBodySlot" class="cn-dashboard-page__body-slot" data-testid="cn-dashboard-page-body-slot">
+			<!-- @slot body Replaces the empty state, the content items and the widget grid with the host's own body while the header and actions stay. CnPageRenderer puts a page's page-level body widgets here. -->
+			<slot name="body" />
+		</div>
+
 		<!-- Widget predicates still settling no longer hold the grid: every
 		     card renders at once and a conditional widget whose verdict is
 		     not in yet shows its own loading state in its cell
@@ -676,7 +684,12 @@
 					v-bind="kpiWrapperProps(item)"
 					@refresh="onWidgetRefresh(item)"
 					@requestFeature="onWidgetRequestFeature(item)">
-					<template v-if="widgetHeaderNote(item) || widgetHeaderAction(item)" #actions>
+					<template v-if="widgetHeaderPill(item) || widgetHeaderNote(item) || widgetHeaderAction(item)" #actions>
+						<CnStatusBadge
+							v-if="widgetHeaderPill(item)"
+							:label="widgetHeaderPill(item).label"
+							:variant="widgetHeaderPill(item).variant"
+							data-testid="cn-dashboard-widget-header-pill" />
 						<span
 							v-if="widgetHeaderNote(item)"
 							class="cn-dashboard-page__widget-note"
@@ -1207,7 +1220,12 @@
 						<!-- A renderer that reports its own header (`header` event:
 						     `{ link, note, action }`, e.g. record-list's "3 in total"),
 						     as on a detail page. -->
-						<template v-if="widgetHeaderNote(item) || widgetHeaderAction(item)" #actions>
+						<template v-if="widgetHeaderPill(item) || widgetHeaderNote(item) || widgetHeaderAction(item)" #actions>
+							<CnStatusBadge
+								v-if="widgetHeaderPill(item)"
+								:label="widgetHeaderPill(item).label"
+								:variant="widgetHeaderPill(item).variant"
+								data-testid="cn-dashboard-widget-header-pill" />
 							<span
 								v-if="widgetHeaderNote(item)"
 								class="cn-dashboard-page__widget-note"
@@ -1256,6 +1274,22 @@
 			class="cn-page-view-region cn-page-view-region--empty"
 			data-testid="cn-dashboard-page-view-empty">
 			<CnEmptyContent :description="viewEmptyText">
+				<template #icon>
+					<ViewDashboardOutline :size="48" />
+				</template>
+			</CnEmptyContent>
+		</div>
+
+		<!-- Every widget the page declares is hidden for this reader (each
+		     visibleWhen answered false, such as a role audience): say so,
+		     never leave the page blank under its header. -->
+		<div
+			v-if="gridSectionsShown && pageIsHiddenForReader"
+			class="cn-dashboard-page__empty"
+			data-testid="cn-dashboard-page-hidden-for-reader">
+			<CnEmptyContent
+				:name="t('nextcloud-vue', 'Nothing to show')"
+				:description="t('nextcloud-vue', 'You only see the items for your groups')">
 				<template #icon>
 					<ViewDashboardOutline :size="48" />
 				</template>
@@ -1311,7 +1345,6 @@ import Refresh from 'vue-material-design-icons/Refresh.vue'
 import Restore from 'vue-material-design-icons/Restore.vue'
 import ViewDashboardEditOutline from 'vue-material-design-icons/ViewDashboardEditOutline.vue'
 import ViewDashboardOutline from 'vue-material-design-icons/ViewDashboardOutline.vue'
-import CnWidgetStyleEditorModal from '../../dialogs/CnWidgetStyleEditorModal.vue'
 import CnBodySections from '../CnBodySections/CnBodySections.vue'
 import CnBuildiqEditButton from '../CnBuildiqEditButton/CnBuildiqEditButton.vue'
 import CnChartWidget from '../CnChartWidget/CnChartWidget.vue'
@@ -1348,7 +1381,7 @@ import { generatedPageFilterOptions, periodText, rangePeriodText } from '../../u
 import { isOptionalUnresolved, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 import { userLocale } from '../../utils/userLocale.js'
-import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, readVisibleWhenValue } from '../../utils/visibleWhen.js'
+import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, namesConditionSubject, readVisibleWhenValue } from '../../utils/visibleWhen.js'
 import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
 import { getTranslatableContentPaths, readWidgetReaderLanguage, resolveWidgetContent, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
@@ -1369,6 +1402,8 @@ import '../CnWidgetGrid/registerDashboardWidgets.js'
 const CnDashboardLayoutPanel = defineAsyncComponent(() => import('../CnDashboardLayoutPanel/CnDashboardLayoutPanel.vue').then((m) => m.default))
 // The notifications badge loads on a page that asks for it (`notificationsBadge`).
 const CnNotificationsBadge = defineAsyncComponent(() => import('../CnNotificationsBadge/CnNotificationsBadge.vue').then((m) => m.default))
+// The style editor renders only while a widget is being configured, so it loads then.
+const CnWidgetStyleEditorModal = defineAsyncComponent(() => import('../../dialogs/CnWidgetStyleEditorModal.vue').then((m) => m.default))
 
 const INTEGRATION_SURFACES = ['user-dashboard', 'app-dashboard', 'detail-page', 'single-entity']
 
@@ -1423,6 +1458,7 @@ const CHART_PROP_KEYS = [
 	'barListTotal',
 	'barNorm',
 	'matrixLabelWidth',
+	'matrixColumnMinWidth',
 	'footnote',
 	'highlight',
 	'cellSource',
@@ -1541,7 +1577,7 @@ const withoutCreateByContent = new WeakMap()
  *
  * @param {object} content The widget content.
  * @return {object} The content without the Add footer.
- * @spec openspec/changes/widget-content-kept-between-renders/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
  */
 function withoutCreate(content) {
 	if (!content || typeof content !== 'object') {
@@ -2556,6 +2592,20 @@ export default {
 		},
 
 		/**
+		 * Where Arrange page sits (manifest `config.layoutPanelPlacement`):
+		 * `"header"` (the default) as a header button, `"menu"` as an item of
+		 * the page's Actions menu at every width (board PqMyWork draws only
+		 * Meldingen, Downloaden and Acties in its header).
+		 *
+		 * @spec openspec/specs/dashboard-header-actions-viewport/spec.md
+		 */
+		layoutPanelPlacement: {
+			type: String,
+			default: 'header',
+			validator: (value) => ['header', 'menu'].includes(value),
+		},
+
+		/**
 		 * Widget ids the layout panel lists but does not let the user hide
 		 * (manifest `config.layoutPanelLocked`): the page's main list, say.
 		 * They can still be moved, and a stored layout that hid one before
@@ -3022,7 +3072,7 @@ export default {
 			if (this.headerActionsOffViewport) {
 				return []
 			}
-			return this.resolvedHeaderActions.filter((entry) => entry?.placement !== 'description')
+			return this.resolvedHeaderActions.filter((entry) => entry?.placement !== 'description' && entry?.placement !== 'menu')
 		},
 
 		/**
@@ -3066,10 +3116,14 @@ export default {
 		 * @return {Array<object>}
 		 */
 		foldedHeaderActions() {
-			if (!this.headerActionsOffViewport || !this.showActionsMenu) {
+			if (!this.showActionsMenu) {
 				return []
 			}
-			return this.resolvedHeaderActions
+			if (this.headerActionsOffViewport) {
+				return this.resolvedHeaderActions
+			}
+			// `placement: "menu"`: an item of the Actions menu at every width.
+			return this.resolvedHeaderActions.filter((entry) => entry?.placement === 'menu')
 		},
 
 		/**
@@ -3080,8 +3134,19 @@ export default {
 		 * @return {boolean}
 		 */
 		phoneMenuItemsShown() {
-			return this.headerActionsOffViewport && Boolean(this.showActionsMenu)
-				&& (this.phoneHeaderEntries.length > 0 || Boolean(this.layoutPanel))
+			return Boolean(this.showActionsMenu)
+				&& (this.phoneHeaderEntries.length > 0 || (Boolean(this.layoutPanel) && this.layoutPanelInMenu))
+		},
+
+		/**
+		 * Whether Arrange page is an item of the Actions menu: off the header
+		 * actions' viewport, or with `layoutPanelPlacement: "menu"`.
+		 *
+		 * @return {boolean}
+		 */
+		layoutPanelInMenu() {
+			return Boolean(this.showActionsMenu)
+				&& (this.headerActionsOffViewport || this.layoutPanelPlacement === 'menu')
 		},
 
 		/**
@@ -3176,7 +3241,7 @@ export default {
 			try {
 				today = new Intl.DateTimeFormat(getCanonicalLocale() || undefined, options).format(new Date())
 			} catch {
-				today = new Intl.DateTimeFormat(undefined, options).format(new Date())
+				today = new Intl.DateTimeFormat(userLocale(), options).format(new Date())
 			}
 			return meta.split('{today}').join(today)
 		},
@@ -3210,7 +3275,7 @@ export default {
 			try {
 				date = new Intl.DateTimeFormat(getCanonicalLocale() || undefined, options).format(new Date())
 			} catch {
-				date = new Intl.DateTimeFormat(undefined, options).format(new Date())
+				date = new Intl.DateTimeFormat(userLocale(), options).format(new Date())
 			}
 			if (dateOnly) {
 				date = date.charAt(0).toLocaleUpperCase() + date.slice(1)
@@ -3366,7 +3431,7 @@ export default {
 		 * `columnOpts` wins; `responsive: false` keeps fixed columns.
 		 *
 		 * @return {object|null} GridStack `columnOpts`, or null.
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-dashboard-reflows-to-one-column-at-phone-width
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-dashboard-reflows-to-one-column-at-phone-width
 		 */
 		gridColumnOpts() {
 			if (this.columnOpts !== undefined) {
@@ -3678,6 +3743,12 @@ export default {
 					if (!this.gridEditable && this.isHiddenByWorkspace(id)) {
 						continue
 					}
+					// So does a tile whose audience check was read and
+					// refused the reader: an empty "—" tile reads as a
+					// figure of nothing, not as "not for you".
+					if (!this.gridEditable && this.isRefusedKpi(id)) {
+						continue
+					}
 					items.push({ widgetId: id })
 				} else if (process.env.NODE_ENV !== 'production') {
 					// eslint-disable-next-line no-console
@@ -3750,6 +3821,15 @@ export default {
 		},
 
 		/**
+		 * True when the host fills the `body` slot, which then owns the body.
+		 *
+		 * @return {boolean}
+		 */
+		hasBodySlot() {
+			return typeof this.$slots.body === 'function'
+		},
+
+		/**
 		 * True when the dashboard has either classic grid widgets (via
 		 * `layout`) or declarative `content[]` widget-ref items to render.
 		 */
@@ -3799,6 +3879,21 @@ export default {
 			}
 			const visible = items.filter((item) => !this.isCollapsedWidget(item))
 			return visible.length === items.length ? items : this.compactDisplayLayout(visible)
+		},
+
+		/**
+		 * Whether the page declares widgets but every one of them is hidden
+		 * for this reader: its own layout has items, none is left to draw,
+		 * and there is no view, body section or widget-ref content to show
+		 * instead. Never while editing, where hidden widgets stay placeable.
+		 *
+		 * @return {boolean}
+		 */
+		pageIsHiddenForReader() {
+			if (this.gridEditable || this.hasViews || this.hasBodyWidgets || this.widgetRefItems.length > 0) {
+				return false
+			}
+			return (this.renderedLayout || []).length > 0 && this.displayLayout.length === 0
 		},
 
 		/**
@@ -4004,6 +4099,18 @@ export default {
 	},
 
 	watch: {
+		/**
+		 * The folded actions' menu entries come from the CnActionButtons that
+		 * draws them; when none are folded it is gone, so its last entries go too.
+		 *
+		 * @param {Array<object>} folded The header actions folded into the menu.
+		 */
+		foldedHeaderActions(folded) {
+			if (!folded || folded.length === 0) {
+				this.phoneHeaderEntries = []
+			}
+		},
+
 		widgetsBusy: {
 			immediate: true,
 			handler(busy) {
@@ -5705,6 +5812,29 @@ export default {
 		},
 
 		/**
+		 * Whether a KPI row tile's endpoint `visibleWhen` was read and did
+		 * not hold, such as a role audience that refuses the reader. A tile
+		 * still waiting for its answer, or whose read FAILED, keeps its cell:
+		 * only a read refusal takes it out of the row.
+		 *
+		 * @param {string} id Widget id.
+		 * @return {boolean} true when the tile must leave the KPI row.
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-kpi-row-above-the-grid
+		 */
+		isRefusedKpi(id) {
+			const def = this.getWidgetDef(id)
+			if (!def) {
+				return false
+			}
+			const { visibleWhen } = this.widgetDisplayConfig(def)
+			if (!visibleWhen || isWorkspaceCondition(visibleWhen)) {
+				return false
+			}
+			const outcome = this.widgetConditionOutcome[id]
+			return Boolean(outcome) && outcome.failed !== true && outcome.met !== true
+		},
+
+		/**
 		 * Whether a page control (a workspace condition on `visibleWhen`)
 		 * hides this widget right now. Other conditions are not looked at.
 		 *
@@ -5781,12 +5911,14 @@ export default {
 					} else if (needsApp && !isAppInstalled(cond.appInstalled)) {
 						outcome = { met: false, value: null }
 					} else {
-						const sink = {}
+						// Only a banner naming its subject needs the row; a condition that only
+						// counts then shares the page's counts batch.
+						const sink = this.isBannerDef(def) && namesConditionSubject(def) ? {} : null
 						// The page context fills `@workspace.<key>` / `@config.<key>` in the url,
 						// as the widget's own endpointSource does.
 						const value = await readVisibleWhenValue(cond, ctx, sink)
 						outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value, ctx), value }
-						if (sink.row) {
+						if (sink && sink.row) {
 							outcome.row = sink.row
 						}
 					}
@@ -5942,7 +6074,7 @@ export default {
 		 * object, so a widget keeps one content prop between renders.
 		 *
 		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-board-dashboard-without-widget-actions-drops-the-add-footer
-		 * @spec openspec/changes/widget-content-kept-between-renders/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
 		 * @param {object} content The widget's stored content.
 		 * @return {object}
 		 */
@@ -6649,7 +6781,7 @@ export default {
 		 * kept object too); one that does not gets none, where an undeclared
 		 * listener would fall through as an attribute.
 		 *
-		 * @spec openspec/changes/widget-content-kept-between-renders/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
 		 * @param {object} item Layout placement entry.
 		 * @param {boolean} [reportsLoaded] Whether the renderer emits `loaded`.
 		 * @return {{header: function(object): void, loaded?: function(): void}} The listeners.
@@ -6679,7 +6811,7 @@ export default {
 		 *
 		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-card-shows-the-header-its-widget-reports
 		 * @param {object} item Layout placement entry.
-		 * @param {{link?: object|null, note?: string, action?: object|null}} header What the widget reported.
+		 * @param {{link?: object|null, note?: string, action?: object|null, count?: number, pill?: {label: string, variant?: string}|null}} header What the widget reported.
 		 */
 		onWidgetHeader(item, header) {
 			if (!item || !item.widgetId || !header || typeof header !== 'object' || header instanceof Event) {
@@ -6689,16 +6821,21 @@ export default {
 			const note = typeof header.note === 'string' ? header.note : ''
 			const count = Number.isFinite(header.count) ? header.count : null
 			const action = header.action && typeof header.action.run === 'function' && header.action.label ? header.action : null
+			// The pill a record list reads from its answer (`headerPillFrom`), as on a detail page.
+			const pill = header.pill && typeof header.pill.label === 'string' && header.pill.label !== ''
+				? { label: header.pill.label, variant: header.pill.variant }
+				: null
 			// Only a changed header is kept: a new object here re-renders the card,
 			// and a widget that reads again on render would report again, for ever.
 			const before = this.widgetHeaders[item.widgetId]
 			const same = before && JSON.stringify(before.link) === JSON.stringify(link) && before.note === note && (before.count ?? null) === count
 				&& (before.action ? before.action.label : '') === (action ? action.label : '')
+				&& JSON.stringify(before.pill ?? null) === JSON.stringify(pill)
 			if (same) {
 				before.action = action
 				return
 			}
-			this.widgetHeaders = { ...this.widgetHeaders, [item.widgetId]: { link, note, action, count } }
+			this.widgetHeaders = { ...this.widgetHeaders, [item.widgetId]: { link, note, action, count, pill } }
 		},
 
 		/**
@@ -6710,6 +6847,19 @@ export default {
 		widgetHeaderNote(item) {
 			const reported = this.widgetHeaders[item.widgetId]
 			return reported ? reported.note : ''
+		},
+
+		/**
+		 * The pill a registry widget reported for its card header (record-list
+		 * `headerPillFrom`: "2 nieuw"), or null.
+		 *
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer
+		 * @param {object} item Layout placement entry.
+		 * @return {{label: string, variant?: string}|null}
+		 */
+		widgetHeaderPill(item) {
+			const reported = this.widgetHeaders[item.widgetId]
+			return reported && reported.pill ? reported.pill : null
 		},
 
 		/**

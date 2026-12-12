@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 38 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 42 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBuildiqEditButton`, `CnBulkJobProgress`, `CnCellRenderer`, `CnDataTable`, `CnFkResolveCell`, `CnFlowDetail`, `CnGraphCanvas`, `CnIndexPage`, `CnRoadmapTab`, `CnSchemaFormDialog`.
 
@@ -36,6 +36,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `suggestButton`           | `boolean` |          | `true`    | Show the feature-request form as the header's primary button; without it, it is an entry in the Actions menu.                                                             |
 | `summaries`               | `boolean` |          | `true`    | In the `rows` layout, draw each feature's summary under its title; false shows the title and status only.                                                                 |
 | `noticeLink`              | `object`  |          | `null`    | A link inside the notice: `{ text, href }`; the first occurrence of `text` in the translated notice opens `href` in a new tab. Only http(s) and site-relative hrefs link. |
+| `noticeLinks`             | `array`   |          | `[]`      | More links inside the notice, each `{ text, href }` as `noticeLink` ("Missing something? Suggest a feature.").                                                            |
 | `openbuiltUrl`            | `string`  |          | `''`      | Target of the OpenBuilt entry in the Actions menu.                                                                                                                        |
 | `llmSkillsUrl`            | `string`  |          | `''`      | Target of the AI skills entry in the Actions menu.                                                                                                                        |
 

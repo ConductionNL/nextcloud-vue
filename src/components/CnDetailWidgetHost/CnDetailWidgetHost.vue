@@ -279,11 +279,35 @@
 			v-bind="integrationProps" />
 
 		<!-- An integration whose leaf is not registered (its app is absent or
-		     its bundle did not load) says so, as CnIntegrationWidget does. -->
+		     its bundle did not load) keeps its card, title and subtitle, and
+		     says so in one muted line; only an administrator gets the set-up
+		     link. Inside a tab the strip supplies the label, so it is the line alone. -->
+		<CnWidgetWrapper
+			v-else-if="integrationAbsent && !isBare"
+			:headerWrap="widget.headerWrap === true"
+			v-bind="cardFold"
+			:title="leafCardTitle"
+			:showTitle="leafCardTitle !== ''"
+			:subtitle="widgetSubtitle"
+			titleIconPosition="left"
+			:titleTone="widgetTitleTone"
+			:showActions="false"
+			:showRefresh="false"
+			:showRequestFeature="false"
+			class="cn-detail-page__leaf-card"
+			data-testid="cn-detail-widget-integration-absent-card"
+			@toggleCollapse="onCardFold">
+			<CnIntegrationWidgetEmpty
+				:provider="absentIntegrationProvider"
+				:reason="absentIntegrationProvider.appName ? 'missing-app' : 'unknown'"
+				quiet
+				data-testid="cn-detail-widget-integration-absent" />
+		</CnWidgetWrapper>
 		<CnIntegrationWidgetEmpty
 			v-else-if="integrationAbsent"
 			:provider="absentIntegrationProvider"
 			:reason="absentIntegrationProvider.appName ? 'missing-app' : 'unknown'"
+			quiet
 			data-testid="cn-detail-widget-integration-absent" />
 
 		<!-- Content-only catalog widgets (object-list / table / files) render
@@ -1226,7 +1250,7 @@ export default {
 		missingAppDescription() {
 			return this.widgetTitle
 				? t('nextcloud-vue', '{title} needs the {app} app. Install and enable it to see this.', {
-						title: this.widgetTitle,
+						title: this.translateLabel(this.widgetTitle),
 						app: this.requiredAppLabel,
 					})
 				: t('nextcloud-vue', 'Install and enable the {app} app to see this.', {
@@ -1886,7 +1910,7 @@ export default {
 		 * when `content.title` already names the card.
 		 *
 		 * @return {string} The title, or ''.
-		 * @spec openspec/changes/screens-detail-labels-parity/specs/detail-labels-board-look/spec.md#requirement-a-side-card-takes-its-manifest-title
+		 * @spec openspec/specs/detail-labels-board-look/spec.md#requirement-a-side-card-takes-its-manifest-title
 		 */
 		cardTitle() {
 			if (normalizeLook(this.cnLook) !== 'board' || this.isBare || !this.widget || this.isContentOnly || this.isCard) {
@@ -2210,7 +2234,7 @@ export default {
 		 *
 		 * @param {string} text The label as written in the manifest.
 		 * @return {string} The label in the user's language.
-		 * @spec openspec/changes/screens-detail-labels-parity/specs/detail-labels-board-look/spec.md#requirement-detail-labels-read-in-the-users-language
+		 * @spec openspec/specs/detail-labels-board-look/spec.md#requirement-detail-labels-read-in-the-users-language
 		 */
 		translateLabel(text) {
 			if (typeof text !== 'string' || text === '') {

@@ -57,6 +57,8 @@ Which field on a definition record supplies each part of the resulting form fiel
 
 Recognised roles: `title`, `description`, `definition`, `type`, `format`, `maxLength`, `enum`, `required`, `default`, `hideOnCreate`.
 
+`x-openregister-property-source` has no default: map it to the definition field that names a registry provider (`"x-openregister-property-source": "propertySource"`). A string value becomes `{ provider: <value> }` and an object with a `provider` is copied as given, so the field renders as a `CnPropertySourceField` type-ahead over that provider. An empty value leaves an ordinary field.
+
 `hideOnCreate` (record field `hideOnCreate` by default) keeps a question off the create form: when the record's value is `true`, `CnFormDialog` gives it no field while it creates an object, required or not, and shows it as usual on the edit form. Use it for an answer the app fills itself at creation, such as the date a request was received. `propertiesFromDefinitions` applies it when called with `{ create: true }`.
 
 ### `values`

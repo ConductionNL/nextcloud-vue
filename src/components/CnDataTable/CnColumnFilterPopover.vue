@@ -44,6 +44,7 @@
 							type="checkbox"
 							:value="option.value"
 							:checked="draft.values.includes(option.value)"
+							:disabled="draft.empty"
 							data-testid="cn-column-filter-option"
 							@change="toggleValue(option.value)">
 						<span>{{ option.label }}</span>
@@ -98,9 +99,18 @@
 					v-model="draft.value"
 					class="cn-column-filter__input"
 					type="text"
+					:disabled="draft.empty"
 					data-testid="cn-column-filter-text">
 			</label>
 
+			<!-- "no value" (`column.filterEmpty`, e.g. "Unassigned"): the facet missing-value marker, sent as key_isnull=true -->
+			<label v-if="def.emptyLabel" class="cn-column-filter__option cn-column-filter__option--empty">
+				<input
+					v-model="draft.empty"
+					type="checkbox"
+					data-testid="cn-column-filter-empty">
+				<span>{{ def.emptyLabel }}</span>
+			</label>
 			<div class="cn-column-filter__actions">
 				<button
 					type="button"
@@ -193,6 +203,7 @@ export default {
 				value: s.value !== undefined && s.value !== null ? String(s.value) : '',
 				from: s.from || '',
 				to: s.to || '',
+				empty: s.empty === true,
 			},
 
 			query: '',
@@ -317,13 +328,14 @@ export default {
 		 * @return {object}
 		 */
 		draftState() {
+			const empty = this.def.emptyLabel ? { empty: this.draft.empty === true } : {}
 			if (this.def.kind === 'enum' || this.def.kind === 'reference') {
-				return { values: [...this.draft.values] }
+				return { values: [...this.draft.values], ...empty }
 			}
 			if (this.def.kind === 'number' || this.def.kind === 'date') {
 				return { from: this.draft.from, to: this.draft.to }
 			}
-			return { value: this.draft.value }
+			return { value: this.draft.value, ...empty }
 		},
 
 		apply() {
@@ -335,9 +347,10 @@ export default {
 		},
 
 		clear() {
-			this.$emit('apply', this.def.kind === 'enum' || this.def.kind === 'reference'
+			const cleared = this.def.kind === 'enum' || this.def.kind === 'reference'
 				? { values: [] }
-				: (this.def.kind === 'number' || this.def.kind === 'date') ? { from: '', to: '' } : { value: '' })
+				: (this.def.kind === 'number' || this.def.kind === 'date') ? { from: '', to: '' } : { value: '' }
+			this.$emit('apply', this.def.emptyLabel ? { ...cleared, empty: false } : cleared)
 		},
 
 		close() {
@@ -461,6 +474,10 @@ export default {
 	gap: 8px;
 	min-height: 32px;
 	cursor: pointer;
+}
+
+.cn-column-filter__option--empty {
+	margin-top: 4px;
 }
 
 .cn-column-filter__range {

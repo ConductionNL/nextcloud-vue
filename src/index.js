@@ -249,6 +249,7 @@ export {
 	CnMarkdownEditor,
 	CnMarkdownWidget,
 	CnMarkdownWidgetForm,
+	CnMarkGridWidget,
 	CnMassActionBar,
 	CnMassActionDialog,
 	CnMassCopyDialog,
@@ -503,6 +504,22 @@ export { default as CnAiHistoryDialog } from './dialogs/CnAiHistoryDialog.vue'
 
 // Generic dialogs (NcDialog-based, one file per dialog — modal-isolation rule)
 export { default as CnConfirmDialog } from './dialogs/CnConfirmDialog.vue'
+// Shared page-editor kit (hydra shared-page-editor-kit): one add-widget window and one remove question for every widget builder
+export { default as CnWidgetPicker } from './dialogs/CnWidgetPicker.vue'
+export { CnWidgetDropOutline } from './components/CnWidgetDropOutline/index.js'
+export { CnWidgetMiniature } from './components/CnWidgetMiniature/index.js'
+export { widgetCatalogue } from './components/CnWidgetGrid/widgetCatalogue.js'
+export { addAtChoices, bottomSpot, cellAt, firstFreeSpot, isTaken, outlineLine, pushedBy, shiftedDownBy, topSpot } from './utils/widgetPlacement.js'
+export { default as CnRemoveWidgetDialog } from './dialogs/CnRemoveWidgetDialog.vue'
+export { default as CnWidgetSettingsModal } from './dialogs/CnWidgetSettingsModal.vue'
+export { default as CnPageLeaveDialog } from './dialogs/CnPageLeaveDialog.vue'
+export { default as CnPublishPageDialog } from './dialogs/CnPublishPageDialog.vue'
+export { default as CnSaveBlockDialog } from './dialogs/CnSaveBlockDialog.vue'
+export { default as CnPageHistoryDialog } from './dialogs/CnPageHistoryDialog.vue'
+export { default as CnResetLayoutDialog } from './dialogs/CnResetLayoutDialog.vue'
+export { CnPageEditor } from './components/CnPageEditor/index.js'
+export { CnPageEditBar } from './components/CnPageEditBar/index.js'
+export { fromCnPage, migrateCnPages, toCnPage } from './utils/cnPage.js'
 export { default as CnQuickEditDialog } from './dialogs/CnQuickEditDialog.vue'
 export { default as CnNoteHistoryDialog } from './dialogs/CnNoteHistoryDialog.vue'
 export { default as CnTransitionInputDialog } from './dialogs/CnTransitionInputDialog.vue'
@@ -514,6 +531,7 @@ export { default as CnFlowEdgeEditModal } from './dialogs/CnFlowEdgeEditModal.vu
 export { createObjectStore, useObjectStore } from './store/index.js'
 export { createCrudStore } from './store/index.js'
 export { createJourneyRunStore } from './store/index.js'
+export { isJourneyPaymentMountRenderer, JOURNEY_PAYMENT_RENDERERS_KEY, journeyPaymentRenderer, registerJourneyPaymentRenderer } from './utils/journeyPaymentRenderers.js'
 export { createSubResourcePlugin, emptyPaginated } from './store/index.js'
 
 // Store plugins
@@ -777,7 +795,7 @@ export { diffManifest } from './utils/diffManifest.js'
 export { createManifestEditHistory } from './utils/manifestEditHistory.js'
 export { resolveSlotColumns } from './utils/resolveSlotColumns.js'
 // Dashboard widget library (cn-widget-library) — registry helpers + form composable.
-export { dashboardWidgetRegistry, getDefaultContent, getWidgetTypeEntry, listUserAddableWidgetTypes, listWidgetTypes, registerDashboardWidget, userWidgetPresets } from './components/CnWidgetGrid/dashboardWidgetRegistry.js'
+export { dashboardWidgetRegistry, getDefaultContent, getWidgetTypeEntry, listUserAddableWidgetTypes, listWidgetTypes, registerDashboardWidget, userWidgetPresets, widgetDefaultSize } from './components/CnWidgetGrid/dashboardWidgetRegistry.js'
 export { registerBuiltinDashboardWidgets } from './components/CnWidgetGrid/registerDashboardWidgets.js'
 export { useWidgetForm } from './composables/useWidgetForm.js'
 

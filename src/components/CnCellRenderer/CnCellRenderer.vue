@@ -421,7 +421,7 @@
 					class="cn-cell-renderer__swatch-dot"
 					:style="{ backgroundColor: swatchColor }"
 					aria-hidden="true" />
-				<span v-if="hasValue" :title="rawTitle">{{ labelledValue }}</span>
+				<span v-if="hasValue" class="cn-cell-renderer__swatch-text" :title="rawTitle || labelledValue">{{ labelledValue }}</span>
 				<span v-else class="cn-cell-renderer__dash">—</span>
 			</span>
 		</template>
@@ -493,6 +493,7 @@
 
 <script>
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { NcAvatar, NcButton, NcCheckboxRadioSwitch, NcDateTime } from '@nextcloud/vue'
 import CheckBold from 'vue-material-design-icons/CheckBold.vue'
 import Lock from 'vue-material-design-icons/Lock.vue'
@@ -508,7 +509,7 @@ import { daysUntil, parseDateValue, resolveDateVariant } from '../../utils/dateV
 import { pillLook } from '../../utils/detailActionModel.js'
 import { resolveDue } from '../../utils/dueText.js'
 import { fillTemplate, formatBoardDateTime } from '../../utils/fillTemplate.js'
-import { formatMoney } from '../../utils/formatMetric.js'
+import { formatMoney, translateMetricAffixes } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { dateTimeFormat } from '../../utils/intlCache.js'
 import { objectFieldValue } from '../../utils/objectName.js'
@@ -517,6 +518,7 @@ import { indicatorApplies } from '../../utils/rowIndicators.js'
 import { safeHref } from '../../utils/safeHref.js'
 import { formatValue, isGroupProp } from '../../utils/schema.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
+import { userLocale } from '../../utils/userLocale.js'
 import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { isWithheld, withheldReason } from '../../utils/withheldValue.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
@@ -674,7 +676,9 @@ export default {
 		 * built-in `"link"` reads its target from here: `route` (a manifest
 		 * page id), `params` (route param to row field), `href` (URL with
 		 * `{field}` placeholders; a new tab unless `target: "_self"` or a `#`
-		 * anchor), and `routeField` + `routeMap` to pick the
+		 * anchor; with `base: "nextcloud"` a `/path` href is resolved against
+		 * the instance's web root and front controller), and `routeField` +
+		 * `routeMap` to pick the
 		 * page per row from a sibling field (`{ person: 'ContactDetail' }`),
 		 * with `route` as the fallback for a value the map does not hold.
 		 */
@@ -1029,7 +1033,7 @@ export default {
 		 * the first id in the row field `widgetProps.groupField`, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/avatar-cell-group-fallback/specs/data-table/spec.md#requirement-an-empty-avatar-cell-can-name-the-rows-group
+		 * @spec openspec/specs/data-table/spec.md#requirement-an-empty-avatar-cell-can-name-the-rows-group
 		 */
 		avatarGroupId() {
 			const props = this.widgetProps || {}
@@ -1753,7 +1757,7 @@ export default {
 		 * win over the cell's own. Null when nothing names an action.
 		 *
 		 * @return {{label: string, to: (object|null), href: (string|null)}|null}
-		 * @spec openspec/changes/cell-next-action/specs/cell-next-action/spec.md#requirement-a-cell-can-show-the-rows-next-action
+		 * @spec openspec/specs/cell-next-action/spec.md#requirement-a-cell-can-show-the-rows-next-action
 		 */
 		nextAction() {
 			if (this.widget !== 'nextAction') {
@@ -1827,9 +1831,22 @@ export default {
 			const labels = wp.labels || {}
 			const raw = this.value
 			const list = Array.isArray(raw) ? raw : [raw]
+			const route = (typeof wp.route === 'string' && wp.route !== '') ? wp.route : null
 			return list
 				.filter((id) => id !== null && id !== undefined && id !== '')
 				.map((id) => {
+					// A page that asks `_extend` for the reference gets the object
+					// itself, not its id: it names itself through its label field.
+					// Read as an id it never resolved and stayed on '…'.
+					if (typeof id === 'object') {
+						const ownId = id.id ?? id.uuid ?? (id['@self'] && id['@self'].id) ?? ''
+						const ownKey = ownId === null || ownId === undefined ? '' : String(ownId)
+						const own = readPath(id, typeof wp.labelField === 'string' && wp.labelField !== '' ? wp.labelField : 'name') ?? id.name ?? id.title
+						if (own !== null && own !== undefined && own !== '') {
+							return { id: ownKey, state: 'label', text: String(own), to: route && ownKey ? { name: route, params: { id: ownKey } } : null }
+						}
+						id = ownKey
+					}
 					const key = String(id)
 					const known = Object.hasOwn(labels, key)
 					const label = known ? labels[key] : undefined
@@ -1850,8 +1867,8 @@ export default {
 		 * `{ name: route, params }`. Param map is `widgetProps.params`
 		 * (a map of route-param-name → row-field-name); when omitted,
 		 * defaults to `{ id: row[rowKey] }`. Returns null when no page id
-		 * resolves (the template falls through to `linkHref` or plain
-		 * text).
+		 * resolves, or when the row has no value for a param (the template
+		 * falls through to `linkHref` or plain text).
 		 *
 		 * @return {object|null}
 		 */
@@ -1867,7 +1884,15 @@ export default {
 				|| { id: this.rowKey || 'id' }
 			const params = {}
 			for (const [routeParam, rowField] of Object.entries(paramMap)) {
-				params[routeParam] = this.row && this.row[rowField]
+				const value = this.row && this.row[rowField]
+				// A row without the value a route param needs (a notice whose
+				// case is gone) cannot link anywhere: vue-router throws
+				// "Missing required param" while it resolves the link. The cell
+				// reads as plain text instead.
+				if (value === undefined || value === null || value === '') {
+					return null
+				}
+				params[routeParam] = value
 			}
 			return { name: route, params }
 		},
@@ -1881,6 +1906,7 @@ export default {
 		 * schemes: a `javascript:` or `data:` result renders as plain text
 		 * instead of a link. Returns null when `href` isn't set.
 		 *
+		 * @spec openspec/changes/cell-link-nextcloud-base/specs/cell-link-nextcloud-base/spec.md#requirement-a-link-cell-can-name-a-path-inside-nextcloud
 		 * @return {string|null}
 		 */
 		linkHref() {
@@ -1891,7 +1917,16 @@ export default {
 			if (!href) {
 				return null
 			}
-			const resolved = String(href).replace(/\{(\w+)\}/g, (_, key) => this.row && this.row[key] !== null && this.row[key] !== undefined ? String(this.row[key]) : '')
+			let resolved = String(href).replace(/\{(\w+)\}/g, (_, key) => this.row && this.row[key] !== null && this.row[key] !== undefined ? String(this.row[key]) : '')
+			// `base: "nextcloud"`: the href is a path inside this Nextcloud
+			// (`/settings/admin/dossiq?tab=advanced#section-kcc`). It goes through
+			// generateUrl, so it carries the web root and `/index.php` where the
+			// instance has no pretty URLs; as written it 404s there (dossiq#5868).
+			// The query and anchor are kept as they are.
+			if (this.widgetProps.base === 'nextcloud' && resolved.startsWith('/') && !resolved.startsWith('//')) {
+				const split = resolved.search(/[?#]/)
+				resolved = split === -1 ? generateUrl(resolved) : generateUrl(resolved.slice(0, split)) + resolved.slice(split)
+			}
 			// The safeHref retrofit (18700fd94) put this check here and a later
 			// lint pass (e5ea00d51) dropped it, leaving the docblock above
 			// promising a check the code no longer made: a template of `{url}`
@@ -2167,7 +2202,8 @@ export default {
 			if (!this.hasValue) {
 				return '—'
 			}
-			const fmt = this.format || {}
+			// A literal prefix or suffix (" days") reads in the host's language, as on a stat tile.
+			const fmt = translateMetricAffixes(this.format || {}, this.cnTranslate)
 			if (fmt.style === 'duration') {
 				return this.formatDuration()
 			}
@@ -2187,12 +2223,12 @@ export default {
 				body = formatMoney(num, { currency: fmt.currency, currencyField: fmt.currencyField, decimals }, this.row)
 			} else if (fmt.style === 'percent') {
 				// Values are stored as the literal percent (83.3), not a 0–1 ratio.
-				body = new Intl.NumberFormat(undefined, {
+				body = new Intl.NumberFormat(userLocale(), {
 					minimumFractionDigits: decimals,
 					maximumFractionDigits: decimals,
 				}).format(num) + '%'
 			} else {
-				body = new Intl.NumberFormat(undefined, {
+				body = new Intl.NumberFormat(userLocale(), {
 					minimumFractionDigits: decimals,
 					maximumFractionDigits: decimals,
 				}).format(num)
@@ -2209,7 +2245,7 @@ export default {
 		 * @return {string}
 		 */
 		formatDuration() {
-			const fmt = this.format || {}
+			const fmt = translateMetricAffixes(this.format || {}, this.cnTranslate)
 			let secs = Number(this.value)
 			if (!Number.isFinite(secs)) {
 				return formatValue(this.value, this.property, { truncate: this.truncate })
@@ -2634,6 +2670,15 @@ export default {
 	align-items: center;
 	gap: 8px;
 	vertical-align: top;
+	max-width: 100%;
+}
+
+/* A narrow column cuts the text with an ellipsis, not mid-letter (#2149). */
+.cn-cell-renderer__swatch-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .cn-cell-renderer__swatch-dot {

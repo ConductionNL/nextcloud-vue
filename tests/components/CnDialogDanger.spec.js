@@ -181,3 +181,53 @@ describe('CnConfirmDialog danger', () => {
 		w.unmount()
 	})
 })
+
+describe('CnDialog danger: the focus returns to the trigger', () => {
+	/**
+	 * Focus a trigger button in the document, as the click that opens the dialog does.
+	 *
+	 * @return {HTMLButtonElement} The trigger.
+	 */
+	function focusedTrigger() {
+		const trigger = document.createElement('button')
+		trigger.textContent = 'Delete dashboard'
+		document.body.appendChild(trigger)
+		trigger.focus()
+		return trigger
+	}
+
+	it('gives the focus back to the button that opened it when it closes', async () => {
+		jest.useFakeTimers()
+		const trigger = focusedTrigger()
+		const w = mountInDocument(CnDialog, { name: 'Delete dashboard', variant: 'danger', showClose: true, primaryLabel: 'Delete dashboard' })
+		await settle()
+		expect(document.activeElement).toBe(document.querySelector('[data-cn-dialog-cancel]'))
+		w.unmount()
+		jest.runAllTimers()
+		expect(document.activeElement).toBe(trigger)
+	})
+
+	it('leaves the focus where something else already put it', async () => {
+		jest.useFakeTimers()
+		focusedTrigger()
+		const other = document.createElement('input')
+		document.body.appendChild(other)
+		const w = mountInDocument(CnDialog, { name: 'Delete dashboard', variant: 'danger', showClose: true, primaryLabel: 'Delete dashboard' })
+		await settle()
+		w.unmount()
+		other.focus()
+		jest.runAllTimers()
+		expect(document.activeElement).toBe(other)
+	})
+
+	it('does not move the focus for a trigger that is gone', async () => {
+		jest.useFakeTimers()
+		const trigger = focusedTrigger()
+		const w = mountInDocument(CnDialog, { name: 'Delete dashboard', variant: 'danger', showClose: true, primaryLabel: 'Delete dashboard' })
+		await settle()
+		trigger.remove()
+		w.unmount()
+		jest.runAllTimers()
+		expect(document.activeElement).toBe(document.body)
+	})
+})

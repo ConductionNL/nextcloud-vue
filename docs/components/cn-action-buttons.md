@@ -47,6 +47,24 @@ button rather than a form that saves nowhere.
 A `confirm: true` action opens `CnConfirmDialog` **before** dispatching
 (the object-op precedent).
 
+### A confirmation that names what the act touches
+
+`confirmCounts` maps a key to an OpenRegister list (`{ register, schema, filter }`)
+or an endpoint (`{ url, params }`). Each is counted when the confirmation opens
+and fills `{count.<key>}` in `confirmMessage`; `{object.<path>}` fills from the
+page's record. When a count cannot be read the dialog shows
+`confirmMessageWithoutCounts`, never a raw token. A source with `zeroWhenMissing: true` counts an unresolved token or a 404 as 0.
+
+```json
+{ "id": "contact-delete", "type": "api-call", "method": "DELETE", "confirm": true,
+  "confirmMessage": "{object.fullName} is on {count.cases} cases and {count.tickets} tickets.",
+  "confirmMessageWithoutCounts": "Delete this contact?",
+  "confirmCounts": {
+    "cases": { "register": "dossiq", "schema": "case", "filter": { "requester": "@objectId" } },
+    "tickets": { "url": "/apps/dossiq/api/parties/open-tickets/list", "params": { "key": "@object.masterEntityRef" }, "zeroWhenMissing": true }
+  } }
+```
+
 ## Config
 
 ```jsonc

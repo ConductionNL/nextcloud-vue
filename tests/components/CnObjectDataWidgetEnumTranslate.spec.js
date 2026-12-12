@@ -91,4 +91,33 @@ describe('CnObjectDataWidget — enum values render as labels', () => {
 		expect(cellText(wrapper, 'Status')).toBe('retired-code')
 		wrapper.unmount()
 	})
+
+	it('offers the labels in the inline picker, and still writes the code', () => {
+		const nl = (key) => ({ Submitted: 'Ingediend', Draft: 'Concept' })[key] ?? key
+		const wrapper = mountWidget({ cnTranslate: nl })
+		const field = wrapper.vm.resolvedFields.find((f) => f.key === 'status')
+
+		expect(wrapper.vm.getSelectOptions(field)).toEqual([
+			{ id: 'draft', label: 'Concept' },
+			{ id: 'submitted', label: 'Ingediend' },
+		])
+		wrapper.vm.onSelectChange(field, { id: 'draft', label: 'Concept' })
+		expect(wrapper.vm.editData.status).toBe('draft')
+		wrapper.unmount()
+	})
+
+	it('takes the labels from an override, as a consumer manifest declares them', () => {
+		const wrapper = mount(CnObjectDataWidget, {
+			propsData: {
+				schema: { properties: { level: { type: 'string', title: 'Confidentiality', enum: ['openbaar', 'geheim'] } } },
+				objectData: { level: 'openbaar' },
+				overrides: { level: { enumLabels: { openbaar: 'Public', geheim: 'Secret' } } },
+			},
+			stubs,
+		})
+		const field = wrapper.vm.resolvedFields.find((f) => f.key === 'level')
+
+		expect(wrapper.vm.getSelectOptions(field).map((o) => o.label)).toEqual(['Public', 'Secret'])
+		wrapper.unmount()
+	})
 })

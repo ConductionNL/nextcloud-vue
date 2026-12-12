@@ -185,3 +185,24 @@ describe('CnDetailPage — an external navigate action is a link in the menu', (
 		expect(wrapper.vm.menuHeaderActions.map((e) => e.id)).toEqual(['watch', 'add-party', 'copy-case'])
 	})
 })
+
+/** @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object */
+describe('CnDetailPage — a disabled menu item says why', () => {
+	it('shows the reason as the item\'s visible second line, not only as a tooltip', async () => {
+		const wrapper = mountPage([
+			{ id: 'publish', type: 'object-action', action: 'publish', label: 'Publish', available: false, disabledReason: 'Only a decided decision can be published.' },
+			{ id: 'claim', type: 'object-action', action: 'claim', label: 'Claim', available: true },
+		])
+		await flush()
+		await wrapper.vm.$nextTick()
+		const publish = wrapper.vm.menuHeaderActions.find((e) => e.id === 'publish')
+		expect(publish).toMatchObject({ disabled: true, disabledReason: 'Only a decided decision can be published.' })
+		// NcActionButton draws `description` as a visible line under the name; a
+		// disabled item gets no hover, so a `title` alone is never seen.
+		const item = wrapper.findAllComponents({ name: 'NcActionButton' }).filter((c) => c.attributes('data-testid') === 'cn-action-publish')
+		expect(item.length).toBe(1)
+		expect(item[0].attributes('description')).toBe('Only a decided decision can be published.')
+		const claim = wrapper.findAllComponents({ name: 'NcActionButton' }).filter((c) => c.attributes('data-testid') === 'cn-action-claim')
+		expect(claim[0].attributes('description')).toBeUndefined()
+	})
+})

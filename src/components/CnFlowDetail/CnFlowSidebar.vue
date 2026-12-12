@@ -182,6 +182,27 @@
 			</section>
 		</component>
 
+		<!--
+			WHO MAY VIEW OR USE THE FLOW, AND WHOSE KEY IT RUNS WITH.
+			Board openregister/OrFlowSharePanel. A tab of its own beside Runs:
+			sharing is a property of the FLOW, not of a run, so it hides with
+			the flow's tabs while a run is open.
+		-->
+		<component :is="embedded ? 'div' : 'NcAppSidebarTab'"
+			v-if="!inRunView"
+			:id="embedded ? undefined : 'flow-sharing'"
+			:name="embedded ? undefined : t('nextcloud-vue', 'Sharing')"
+			:order="embedded ? undefined : 2">
+			<template v-if="!embedded" #icon>
+				<ShareVariant :size="20" />
+			</template>
+
+			<section class="cn-flow-sidebar__section">
+				<h4>{{ t('nextcloud-vue', 'Sharing') }}</h4>
+				<CnFlowSharePanel />
+			</section>
+		</component>
+
 		<CnFlowSettingsModal v-if="settingsOpen" @close="settingsOpen = false" />
 		<CnFlowPublishDialog v-if="publishOpen" @close="publishOpen = false" />
 	</component>
@@ -205,10 +226,12 @@ import ContentDuplicate from 'vue-material-design-icons/ContentDuplicate.vue'
 import History from 'vue-material-design-icons/History.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Publish from 'vue-material-design-icons/Publish.vue'
+import ShareVariant from 'vue-material-design-icons/ShareVariant.vue'
 import Sitemap from 'vue-material-design-icons/Sitemap.vue'
 import CnFlowPublishDialog from '../../dialogs/CnFlowPublishDialog.vue'
 import CnFlowSettingsModal from '../../dialogs/CnFlowSettingsModal.vue'
 import CnFlowLifecycleControls from './CnFlowLifecycleControls.vue'
+import CnFlowSharePanel from './CnFlowSharePanel.vue'
 import CnRunDetailSidebar from './CnRunDetailSidebar.vue'
 import { useFlowStore } from '../../composables/useFlowStore.js'
 import { flowRunOutcome } from '../../utils/flowRunStatus.js'
@@ -220,6 +243,7 @@ export default {
 		Cancel,
 		CheckCircleOutline,
 		CnFlowLifecycleControls,
+		CnFlowSharePanel,
 		CnRunDetailSidebar,
 		CnFlowPublishDialog,
 		CnFlowSettingsModal,
@@ -235,6 +259,7 @@ export default {
 		NcTextField,
 		Pencil,
 		Publish,
+		ShareVariant,
 		Sitemap,
 	},
 

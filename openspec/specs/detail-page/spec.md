@@ -731,3 +731,67 @@ A detail page SHALL draw the stage's primary action as a header button only besi
 - **GIVEN** a stage action "Next step" with `notTabs: ["ai-oversight"]` and a "what now" card that stands aside there too
 - **WHEN** the handler opens the AI oversight tab
 - **THEN** the header SHALL not show "Next step"
+
+### Requirement: A detail page can draw its tab strip in the header
+
+A detail page with `tabsInHeader` SHALL draw the tab strip of its first `tabs` widget as the last row of its header, each tab with its label and count, the open tab marked selected. Choosing a tab there (click, arrow keys, Home, End) SHALL open that tab in the widget. While the header draws the strip the widget SHALL NOT draw its own; without `tabsInHeader`, or when the widget is gone, the header SHALL draw no strip and the widget SHALL keep its own.
+
+#### Scenario: A company's tabs in its header card
+- **GIVEN** the kvk company page with `tabsInHeader` and a tabs widget with Overzicht, Vestigingen (countField establishments) and Functionarissen (countField officers)
+- **WHEN** it renders Groenwerk Van Dijk B.V. with one establishment and two officers
+- **THEN** the header card SHALL end with the strip "Overzicht", "Vestigingen 1", "Functionarissen 2" with Overzicht selected, as kvk/DqCompany draws it
+- **AND** the body SHALL show the Overzicht panel without a second strip
+
+#### Scenario: Opening a tab from the header
+- **WHEN** the reader clicks "Functionarissen" in the header strip
+- **THEN** the widget SHALL show the Functionarissen panel and the header SHALL mark that tab selected
+
+### Requirement: The header strip keeps overflow tabs under More
+
+A detail page with `tabsInHeader` SHALL draw a tab the `tabs` widget marks `overflow` (by `overflow: true`, `hideEmpty`
+or `maxVisibleTabs`) not in the header strip but as an entry of a More menu at the strip's end, named by the widget's
+`moreLabel`, else "More", each entry reading its label and its count in brackets. Choosing an entry SHALL open that
+tab in the widget; while it is open it SHALL be drawn in the strip, selected, and the arrow keys, Home and End SHALL
+move only between the tabs drawn in the strip. With no tab marked `overflow` there SHALL be no More menu.
+
+#### Scenario: A lead's six board tabs across the header card (board zuidwaard/PqLead)
+- **GIVEN** pipelinq's lead page with `tabsInHeader` and a tabs widget with Overzicht, Offerte, Contactmomenten, Taken, Bestanden, Historie and eight tabs marked `overflow`, `moreLabel` "Meer"
+- **WHEN** it renders at 1440 px
+- **THEN** the header card SHALL end with the six tabs and their counts across the full main width, and "Meer" after them listing the eight others
+- **AND** no Acties button SHALL sit beside the strip
+
+#### Scenario: Opening a tab from More
+- **WHEN** the reader picks "Functionarissen (2)" under More
+- **THEN** the widget SHALL show that panel and the strip SHALL draw "Functionarissen 2" selected, with no More left when no other tab is marked `overflow`
+
+### Requirement: A detail header can draw labelled facts under the name
+
+A detail page with `headerFacts` SHALL draw, under the record's name, each fact as a muted label and a bold value, side by side and wrapping, in the declared order. A fact's `text` SHALL be filled from the record as `headerLine` is, including `{path|postcode}` for a Dutch postcode with its space. A fact whose `when` does not hold, or whose template fills no token, SHALL be left out, and a page without facts SHALL draw no list.
+
+#### Scenario: A company's facts
+- **GIVEN** a company page with `headerFacts` for KVK-nummer `{kvkNumber}`, Hoofdvestiging `{establishments.0.identifier}` and Bezoekadres `{address.streetName} {address.houseNumber}, {address.postcode|postcode} {address.place}`
+- **WHEN** it renders Groenwerk Van Dijk B.V.
+- **THEN** the header SHALL read "KVK-nummer 90733105", "Hoofdvestiging 990000733101" and "Bezoekadres Veenbloemweg 5, 3812 ZX Amersfoort" under the name, as kvk/DqCompany draws it
+
+### Requirement: A detail header can draw its fields as one plain line
+
+A detail page with `headerFieldsPlain: true` SHALL draw its header fields as one line of muted text with a middle dot between the values and no chip frames. A header field with a `text` template SHALL show that template filled from the record, as `headerMeta` fills it, and SHALL show nothing when no token has a value. A steps field whose `widgetProps.text` is set SHALL show that template with `{current}`, `{total}` and `{name}` filled as its visible label, while the screen-reader sentence keeps the full facts. Both templates SHALL go through the page's translate function.
+
+#### Scenario: The KVK case header line
+- **GIVEN** a case page with `headerFieldsPlain: true` and `headerFields: ["identifier", { key: "step", format: "steps", widgetProps: { ..., text: "stap {current} van {total}" } }, { key: "assignee", text: "behandelaar {assignee|user}" }]`
+- **WHEN** it renders case HR-2026-0349 on step 4 of 5, assigned to Lotte de Graaf
+- **THEN** the pills row SHALL read "HR-2026-0349 · stap 4 van 5 · behandelaar Lotte de Graaf" as kvk/DqCaseAnnualAccounts draws it
+
+#### Scenario: Nothing declared
+- **GIVEN** a detail page without `headerFieldsPlain` and without `text` on its fields
+- **THEN** the header fields SHALL render as chips, as before
+
+### Requirement: A header action can gate on the page's context records
+
+A detail page's header action SHALL be able to gate its `visibleWhen` on `@context.<name>.<path>`: the records the page's
+conditions name, such as the case type. While those records are not read, the action SHALL stay hidden.
+
+#### Scenario: DqSociaalDomein
+
+- **GIVEN** a Melding Jeugdwet case whose case type has category "Jeugdhulp" and lists `plan-case-meeting` as a quick action
+- **THEN** "Overleg plannen" shows in the case header

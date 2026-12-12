@@ -153,6 +153,8 @@ ignored and falls through to the browser.
 
 ### Edit in place: `editable`
 
+`formTitle` names the list's create/edit dialog instead of "Create \{schema\}" / "Edit \{schema\}": a string for both, or `{ create, edit }` per mode, through the host `cnTranslate`.
+
 `editable: true` gives every row an Edit action that opens the list's own form (the one Add opens, with `formFieldOverrides`, `formIncludeFields` and the rest) filled with the row. The save is a PATCH of the keys the form changed, so the keys it does not show keep their stored value, and nothing is written when nothing changed. A refusal shows the server's message in the dialog. The widget emits `updated` with `{ id, changes }`.
 
 `deletable: true` adds a Delete row action for the list's own schema. The toast offers Undo; a refusal toasts the server's message.
@@ -272,6 +274,8 @@ its placeholders. Nothing is drawn over an empty list.
 `content.showUnreadRows: false` draws an unread record (`@self.unread`) like any other row: no unread dot before the title and no bold row. Unset or true keeps the marking, as CnDataTable's `showUnread`. A team overview whose reader is not the record's handler sets it off.
 
 `content.rowMark` marks each row with a 4px bar at its start in the colour of a date's due state, as CnDataTable's `rowMark`: a due rule `{ field, soonDays?, variantWhen? }` (the shape of the board views' due rules). Overdue rows draw the error colour, rows due within `soonDays` (default 3) or matching a `warning` rule the warning colour, the rest the primary colour; a row without a readable date draws none. Example: `"rowMark": { "field": "slaDeadline", "variantWhen": [{ "op": "lt", "value": 0, "variant": "error" }, { "op": "lte", "value": 7, "variant": "warning" }] }`. Add `mutedWhen` (a condition `{ field, op?, value? }` or a list of them, the `rowClass` `when` shape) to draw the muted bar (`--cn-row-mark-muted`, default the max-contrast text grey) on a row that is paused rather than late, whatever its date: `"mutedWhen": { "field": "pauseWaitingOn", "op": "notEmpty" }`. Without `mutedWhen` nothing changes.
+
+A column with `countFrom: { register, schema, filter? }` shows, per row, the total of that related list as a pill ("None" for 0), as on the index page. `@row.<field>` in `filter` takes the row's value, for example `{ "roleType": "@row.id" }`; the shown rows are counted in one batch, and a row whose token is empty, or whose count fails, shows nothing (dossiq role types 'In gebruik').
 
 A column's `cellClass` reaches the table: `"cn-cell--wrap"` wraps a column of prose instead of cutting it off (DqZaakContact's Samenvatting). Add `"cn-cell--leading-normal"` next to it for a short value that wraps, so it keeps the table's normal line height (DqZaakAssistent's AI log).
 

@@ -36,8 +36,10 @@
 	/* A red board tag's ground: the legal hold mark of the archiving card. */
 	--cn-board-red-tag-ground: var(--nl-color-red-light, var(--color-error-light, #fcedec));
 	/* A plain warning note's ground and edge (CnAdminSettingsShell plainNotes). */
-	--cn-board-note-warning-ground: #fff4e5;
-	--cn-board-note-warning-edge: #f0c987;
+	/* Mixed into the page ground so a dark theme keeps light text readable
+	   (#2202); on white they come out at exactly #fff4e5 and #f0c987. */
+	--cn-board-note-warning-ground: color-mix(in srgb, #ffd397 25%, var(--color-main-background, #fff));
+	--cn-board-note-warning-edge: color-mix(in srgb, #e1930f 50%, var(--color-main-background, #fff));
 	/* Card h2 and side heading. */
 	--cn-board-heading-size: 17px;
 	--cn-board-side-heading-size: 15px;
@@ -525,6 +527,7 @@
 	list-style: none;
 	margin: 0;
 	min-width: 200px;
+	overflow-y: auto;
 	padding: 4px;
 	position: fixed;
 	z-index: 10000;
@@ -1803,7 +1806,7 @@
    "Bijzondere persoonsgegevens") as a bare 22px material icon without the
    `notecard__icon` wrapper; it takes the same 18px box on the first line, so
    the text starts 44px in.
-   @spec openspec/changes/board-notice-slotted-icon/specs/board-notice-slotted-icon/spec.md#requirement-a-side-notices-slotted-icon-is-18px */
+   @spec openspec/specs/board-notice-slotted-icon/spec.md#requirement-a-side-notices-slotted-icon-is-18px */
 .cn-look-board .cn-detail-page__side-item--notice .cn-banner-widget__card > .material-design-icon:not(.cn-look-nextcloud *) {
 	align-self: flex-start;
 	color: var(--cn-board-notice-ink);
@@ -2081,7 +2084,7 @@
    corner, which in this look is the header's last button: a stray square icon
    on "More". The board draws none, so it is hidden on a detail page and the
    header menu offers "Open sidebar" instead. */
-.cn-look-board:has(.cn-detail-page) > .app-sidebar__toggle {
+.cn-look-board > .app-content:has(.cn-detail-page) ~ .app-sidebar__toggle {
 	display: none;
 }
 
@@ -2538,6 +2541,13 @@
    @spec openspec/specs/board-files-root-crumb/spec.md#requirement-the-board-files-bar-draws-no-trail-at-the-root */
 .cn-look-board .cn-files-browser__crumbs--at-root:not(.cn-look-nextcloud *) {
 	display: none;
+}
+
+/* With the trail hidden nothing fills the bar, and its space-between spread the
+   buttons over the full width. They stay one group at the end, where they sit
+   beside a trail in a subfolder (issue 2188). */
+.cn-look-board .cn-files-browser__bar:has(> .cn-files-browser__crumbs--at-root):not(.cn-look-nextcloud *) {
+	justify-content: flex-end;
 }
 
 /* ---- A file list's bar (CnFilesBrowser) -------------------------------- */
@@ -3129,11 +3139,11 @@
 	padding-top: 12px;
 }
 
-/* A checklist (DqTaak): each item an 18-20px box at the card's own inset, the
-   label 10px after it in weight 600, 12px between items, the list 2px below
+/* A checklist (DqTaak): each item an 18px box at the card's own inset, the
+   label 12px after it (at 53) in weight 600, 12px between items, the list 2px below
    the title block. Nextcloud's checkbox pads its box 7px in and makes every row
    34px tall, which put the list 7px right and 2px apart too far per item.
-   @spec openspec/changes/board-checklist-rows/specs/checklist-widget/spec.md#requirement-a-board-checklist-sits-at-the-card-inset */
+   @spec openspec/specs/checklist-widget/spec.md#requirement-a-board-checklist-sits-at-the-card-inset */
 .cn-look-board .cn-checklist-widget__items {
 	display: flex;
 	flex-direction: column;
@@ -3143,7 +3153,7 @@
 
 .cn-look-board .cn-checklist-widget__item .checkbox-content {
 	padding: 0;
-	gap: 10px;
+	gap: 12px;
 	min-height: 20px;
 }
 
@@ -3296,7 +3306,7 @@
    title 15/600 and one 13px muted meta line joined with " · ". Every
    selector carries :not(.cn-look-nextcloud *) to outrank the cards' scoped
    rules, which tie with a two-class selector and load later.
-   @spec openspec/changes/board-task-cards-rows/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line */
+   @spec openspec/specs/task-cards/spec.md#requirement-board-appointment-and-note-rows-carry-a-tile-and-a-meta-line */
 .cn-look-board .cn-events-card__list:not(.cn-look-nextcloud *) {
 	gap: 0;
 }
@@ -3388,7 +3398,7 @@
 
 /* Reply stays on the row as Delete does: at its end, shown on hover and on
    keyboard focus, so the row keeps the board's two lines.
-   @spec openspec/changes/board-note-rows-tile-room/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines */
+   @spec openspec/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines */
 .cn-look-board .cn-notes-card__note:not(.cn-look-nextcloud *) > .cn-notes-card__reply-btn {
 	position: absolute;
 	top: 8px;
@@ -4019,7 +4029,7 @@
 
 /* An appointment's status pill stands at the row's end, centred on its two
    lines (DqTaak Afspraken "Uitgenodigd").
-   @spec openspec/changes/events-card-board-row/specs/events-card/spec.md#requirement-an-appointment-row-names-who-is-invited-and-where-they-stand */
+   @spec openspec/specs/events-card/spec.md#requirement-an-appointment-row-names-who-is-invited-and-where-they-stand */
 .cn-look-board .cn-events-card__status:not(.cn-look-nextcloud *) {
 	align-self: center;
 	margin-inline-start: auto;

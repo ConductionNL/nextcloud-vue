@@ -1087,7 +1087,6 @@ export default {
 					.setMultiSelect(true)
 					.setType(FilePickerType.Choose)
 					.allowDirectories(false)
-					.setModal(true)
 					.build()
 				const nodes = await picker.pickNodes()
 				for (const node of (Array.isArray(nodes) ? nodes : [])) {
@@ -1257,8 +1256,8 @@ export default {
    struck-through mic, which is what this comment used to describe and what made
    a listening composer look muted. */
 .cn-ai-input__mic-button--recording {
-	border-color: var(--color-error);
-	background: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
+	background: var(--color-element-error, var(--color-error));
 	color: var(--color-primary-text, #fff);
 }
 

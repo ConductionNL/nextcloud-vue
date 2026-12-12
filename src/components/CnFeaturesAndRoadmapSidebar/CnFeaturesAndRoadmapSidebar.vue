@@ -36,7 +36,7 @@
 			</button>
 		</section>
 
-		<section class="cn-features-and-roadmap-sidebar__section">
+		<section v-if="openbuiltUrl" class="cn-features-and-roadmap-sidebar__section">
 			<h4 class="cn-features-and-roadmap-sidebar__section-title">
 				{{ openbuiltTitle }}
 			</h4>
@@ -51,7 +51,7 @@
 			</a>
 		</section>
 
-		<section class="cn-features-and-roadmap-sidebar__section">
+		<section v-if="llmSkillsUrl" class="cn-features-and-roadmap-sidebar__section">
 			<h4 class="cn-features-and-roadmap-sidebar__section-title">
 				{{ llmTitle }}
 			</h4>
@@ -117,6 +117,7 @@ export default {
 	props: {
 		/**
 		 * Absolute URL or Nextcloud-relative path for the OpenBuilt CTA.
+		 * Empty hides the section (the page builder is not installed).
 		 */
 		openbuiltUrl: {
 			type: String,
@@ -124,7 +125,8 @@ export default {
 		},
 
 		/**
-		 * Absolute URL for the LLM-skills CTA (opens in a new tab).
+		 * Absolute URL for the LLM-skills CTA (opens in a new tab). Empty
+		 * hides the section.
 		 */
 		llmSkillsUrl: {
 			type: String,

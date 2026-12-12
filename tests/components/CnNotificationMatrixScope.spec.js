@@ -44,7 +44,8 @@ const SCOPE_CHOICES = [
  */
 function mountScreen(props = {}) {
 	return mount(CnNotificationMatrix, {
-		props: { events: EVENTS, channels: CHANNELS, scopeChoices: SCOPE_CHOICES, ...props },
+		// The host handles both, so the bundling and test-send controls are drawn.
+		props: { events: EVENTS, channels: CHANNELS, scopeChoices: SCOPE_CHOICES, onDigestChange: () => {}, onTestSend: () => {}, ...props },
 	})
 }
 

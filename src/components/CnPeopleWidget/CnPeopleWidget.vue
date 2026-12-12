@@ -86,8 +86,11 @@
 					<span
 						v-if="showAvatar && listInitials"
 						class="cn-people-widget__list-initials"
+						:class="{ 'cn-people-widget__list-initials--picture': listPicture }"
 						data-testid="cn-people-list-initials"
-						aria-hidden="true">{{ initialsOf(user) }}</span>
+						:role="listPicture ? 'img' : null"
+						:aria-label="listPicture ? t('nextcloud-vue', 'Picture of {name}', { name: user.displayName || user.uid }) : null"
+						:aria-hidden="listPicture ? null : 'true'">{{ initialsOf(user) }}</span>
 					<img
 						v-else-if="showAvatar && user.avatarUrl"
 						:src="user.avatarUrl"
@@ -168,6 +171,7 @@
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
 import { getLanguage, translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { clearPeoplePages, readPeoplePage, storePeoplePage } from './peopleCache.js'
 import { clearUserStatuses, fetchUserStatuses, fetchUserStatusesOf } from './peopleStatus.js'
@@ -228,6 +232,14 @@ function clampDays(value, fallback, min, max) {
  * (700) and `--cn-people-list-sub-size` (13px); the defaults are the
  * current look.
  *
+ * List picture: `content.listAvatar: 'picture'` draws the same initials as a
+ * stand-in for the person's picture: the badge is an image named "Picture of
+ * <name>" (role img) instead of hidden decoration, and it reads a frame from
+ * `--cn-people-list-picture-border` (none), `--cn-people-list-picture-ring`
+ * (a box shadow, none) and `--cn-people-list-picture-radius` (50%); the frame
+ * sits outside the badge size. Without these variables it looks like
+ * `'initials'`.
+ *
  * Status look: `content.statusMarker: 'dot'` draws a dot in the status
  * colour before each status (`--cn-people-status-dot-size`, 8px);
  * `content.statusTones` maps a status message or status to a tone
@@ -265,6 +277,9 @@ function clampDays(value, fallback, min, max) {
  * layout `content.fieldsOnOneLine: true` puts the role, organisation and start
  * label on one line joined by " · " ("Permits adviser · Permits team") instead
  * of one line each; email and phone lines are then left out.
+ * `showFields.starts: false` leaves out a new colleague's start label
+ * ("Starts Monday"), which otherwise shows, also when `showFields` lists
+ * other keys.
  * `content.birthdayDay: true` (list layout) ends each row with the day of
  * the person's next birthday from their `birthdate`: "Today" (drawn in
  * `--cn-people-day-today-bg` / `-fg`), "Tomorrow", the weekday within a week,
@@ -398,7 +413,7 @@ export default {
 		 * `showFields.status: true`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/people-presence/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+		 * @spec openspec/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
 		 */
 		showStatus() {
 			return Boolean(this.showFields && this.showFields.status === true)
@@ -418,7 +433,7 @@ export default {
 		 * known yet.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/people-presence/specs/people-presence/spec.md#requirement-the-people-widget-can-count-who-is-present
+		 * @spec openspec/specs/people-presence/spec.md#requirement-the-people-widget-can-count-who-is-present
 		 */
 		presenceLine() {
 			if (this.content?.presenceSummary !== true || this.statuses === null || this.displayedUsers.length === 0) {
@@ -543,7 +558,19 @@ export default {
 		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-start-each-row-with-initials
 		 */
 		listInitials() {
-			return this.layout === 'list' && this.content?.listAvatar === 'initials'
+			return this.layout === 'list' && ['initials', 'picture'].includes(this.content?.listAvatar)
+		},
+
+		/**
+		 * Whether the list's initials stand in for the person's picture
+		 * (`content.listAvatar: 'picture'`): an image named after the person,
+		 * with a frame from CSS variables.
+		 *
+		 * @return {boolean} true when the initials are drawn as a picture.
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-draw-its-initials-as-a-picture
+		 */
+		listPicture() {
+			return this.listInitials && this.content?.listAvatar === 'picture'
 		},
 
 		/**
@@ -552,7 +579,7 @@ export default {
 		 * `content.birthdayDay: true`, list layout only.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/people-birthday-day/specs/people-widget/spec.md#requirement-a-people-list-can-end-each-row-with-the-day-of-the-next-birthday
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-end-each-row-with-the-day-of-the-next-birthday
 		 */
 		showBirthdayDay() {
 			return this.layout === 'list' && this.content?.birthdayDay === true
@@ -564,7 +591,7 @@ export default {
 		 * default each shows on its own line. List layout only.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/people-fields-one-line/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
 		 */
 		fieldsOnOneLine() {
 			return this.layout === 'list' && this.content?.fieldsOnOneLine === true
@@ -821,7 +848,8 @@ export default {
 		 * @return {string} the profile URL.
 		 */
 		profileUrl(uid) {
-			return `/u/${encodeURIComponent(uid)}`
+			// Through the router so a non-root install keeps its web root (#2802).
+			return generateUrl('/u/{uid}', { uid })
 		},
 
 		/**
@@ -850,7 +878,7 @@ export default {
 		 *
 		 * @param {object} user the user record.
 		 * @return {string} the line, '' when there is nothing to show.
-		 * @spec openspec/changes/people-fields-one-line/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-put-a-persons-fields-on-one-line
 		 */
 		oneLineOf(user) {
 			const parts = []
@@ -877,7 +905,7 @@ export default {
 		 * @param {object} user the user record.
 		 * @param {Date} [now] today, for tests.
 		 * @return {{days: number, label: string}|null} null without a birthdate.
-		 * @spec openspec/changes/people-birthday-day/specs/people-widget/spec.md#requirement-a-people-list-can-end-each-row-with-the-day-of-the-next-birthday
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-list-can-end-each-row-with-the-day-of-the-next-birthday
 		 */
 		birthdayDayOf(user, now = new Date()) {
 			const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(user?.birthdate || ''))
@@ -1180,13 +1208,18 @@ export default {
 		},
 
 		/**
-		 * "Starts Monday" for a new colleague who has not started yet, else ''.
+		 * "Starts Monday" for a new colleague who has not started yet, else ''
+		 * (also '' when `showFields.starts` is `false`).
 		 *
 		 * @spec openspec/specs/people-widget/spec.md#requirement-the-people-widget-lists-new-colleagues
+		 * @spec openspec/specs/people-widget/spec.md#requirement-a-people-placement-can-leave-out-the-start-label
 		 * @param {object} user The person (`starts`, `startDate` YYYY-MM-DD).
 		 * @return {string}
 		 */
 		startsLabel(user) {
+			if (this.showFields && this.showFields.starts === false) {
+				return ''
+			}
 			if (!this.isNewMode || user?.starts !== true || typeof user.startDate !== 'string') {
 				return ''
 			}
@@ -1347,6 +1380,13 @@ export default {
 	font-size: var(--cn-people-list-initials-font-size, 12px);
 	font-weight: 700;
 	line-height: 1;
+}
+
+.cn-people-widget__list-initials--picture {
+	box-sizing: content-box;
+	border: var(--cn-people-list-picture-border, 0 none);
+	border-radius: var(--cn-people-list-picture-radius, 50%);
+	box-shadow: var(--cn-people-list-picture-ring, none);
 }
 
 .cn-people-widget--card .cn-people-widget__link,

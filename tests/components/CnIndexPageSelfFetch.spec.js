@@ -109,6 +109,28 @@ describe('CnIndexPage — self-fetch mode', () => {
 		expect(params.archived).toBe(false)
 	})
 
+	it('an `objects` prop passed by a real parent (createApp, no Vue Test Utils) keeps the consumer-managed path', async () => {
+		// Vue Test Utils copies its `propsData` mount option into `$options`; a real
+		// Vue 3 parent does not, so this mounts the way an app does.
+		const { createApp, h } = require('vue')
+		const el = document.createElement('div')
+		const app = createApp({
+			render: () => h(CnIndexPage, { title: 'Catalogs', register: 'opencatalogi', schema: 'catalog', objects: [{ id: '1', title: 'A' }] }),
+		})
+		for (const [name, stub] of Object.entries(stubs)) {
+			app.component(name, { name, render: () => null, ...(stub === true ? {} : stub) })
+		}
+		app.config.globalProperties.$route = { params: {}, query: {} }
+		app.config.globalProperties.$router = { push: jest.fn() }
+		app.config.globalProperties.t = (a, s) => s
+		app.config.globalProperties.n = (a, s, p) => p
+		app.mount(el)
+		await new Promise((resolve) => setTimeout(resolve))
+		expect(mockStore.registerObjectType).not.toHaveBeenCalled()
+		expect(mockStore.fetchCollection).not.toHaveBeenCalled()
+		app.unmount()
+	})
+
 	it('no `register`/`schema` (and no `objects`) → not self-fetch, no store touched', async () => {
 		mountPage({ title: 'Bare', schema: { title: 'X', properties: {} } })
 		await new Promise((resolve) => setTimeout(resolve))

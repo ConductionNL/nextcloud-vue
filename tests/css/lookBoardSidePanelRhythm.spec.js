@@ -30,11 +30,11 @@ function body(css, selector) {
 
 describe('board side panel rhythm', () => {
 	it('puts the panel content 20px in: 10px of section padding on the tab\'s 10px', () => {
-		expect(body(index, '.cn-look-board:has(.cn-index-page) > .app-sidebar .cn-index-sidebar__section')).toMatch(/padding: 10px;/)
+		expect(body(index, '.cn-look-board > .app-content:has(.cn-index-page) ~ .app-sidebar .cn-index-sidebar__section')).toMatch(/padding: 10px;/)
 	})
 
 	it('sets the subtitle 2px under the title at a normal line height', () => {
-		const b = body(index, '.cn-look-board:has(.cn-index-page) > .app-sidebar .app-sidebar-header__subname')
+		const b = body(index, '.cn-look-board > .app-content:has(.cn-index-page) ~ .app-sidebar .app-sidebar-header__subname')
 		expect(b).toMatch(/margin-top: 2px;/)
 		expect(b).toMatch(/line-height: normal;/)
 	})

@@ -232,6 +232,12 @@ describe('formatValue', () => {
 		expect(result).toBeTruthy()
 	})
 
+	it('renders a year without digit grouping (#551)', () => {
+		expect(formatValue(2022, { type: 'integer', format: 'year' })).toBe('2022')
+		expect(formatValue(2022, { type: 'integer', title: 'Boekjaar' })).toBe('2022')
+		expect(formatValue('2024', { type: 'integer', key: 'fiscalYear' })).toBe('2024')
+	})
+
 	it('returns NaN string for non-numeric numbers', () => {
 		expect(formatValue('not-a-number', { type: 'integer' })).toBe('not-a-number')
 	})
@@ -1109,6 +1115,12 @@ describe('splitDescription', () => {
 		expect(splitDescription(withAbbrev).short).not.toBe('Base URL, e.g.')
 	})
 
+	it('does not end the first sentence at a bracketed statute abbreviation', () => {
+		// dossiq#5330: "inzage (art." read as a whole sentence and cut the help off.
+		const dutch = 'Which right under the AVG this case answers: inzage (art. 15), correctie (art. 16) or verwijdering (art. 17). The term is one month, extendable by two.'
+		expect(splitDescription(dutch).short).toBe('Which right under the AVG this case answers: inzage (art. 15), correctie (art. 16) or verwijdering (art. 17).')
+	})
+
 	it('handles empty and non-string input', () => {
 		expect(splitDescription('')).toEqual({ short: '', long: '' })
 		expect(splitDescription(null)).toEqual({ short: '', long: '' })
@@ -1136,6 +1148,18 @@ describe('fieldsFromSchema — description splitting', () => {
 		const fields = fieldsFromSchema(schema)
 		expect(fields.find((f) => f.key === 'name')).toMatchObject({ description: 'Human-readable name', descriptionLong: '' })
 		expect(fields.find((f) => f.key === 'bare')).toMatchObject({ description: '', descriptionLong: '' })
+	})
+
+	it('drops the schema text behind the info button when an override writes the help', () => {
+		// dossiq#5332: an emptied or rewritten help left the data-model notes behind the button.
+		const emptied = fieldsFromSchema(schema, { overrides: { type: { description: '' } } }).find((f) => f.key === 'type')
+		expect(emptied).toMatchObject({ description: '', descriptionLong: '' })
+		const rewritten = fieldsFromSchema(schema, { overrides: { type: { description: 'How the source is called' } } }).find((f) => f.key === 'type')
+		expect(rewritten).toMatchObject({ description: 'How the source is called', descriptionLong: '' })
+		const kept = fieldsFromSchema(schema, { overrides: { type: { description: 'Short', descriptionLong: 'Longer words for people' } } }).find((f) => f.key === 'type')
+		expect(kept.descriptionLong).toBe('Longer words for people')
+		const untouched = fieldsFromSchema(schema, { overrides: { type: { order: 1 } } }).find((f) => f.key === 'type')
+		expect(untouched.descriptionLong).toBe(schema.properties.type.description)
 	})
 
 	it('splits the translated text, not the source string', () => {

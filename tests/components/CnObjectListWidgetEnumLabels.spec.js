@@ -54,6 +54,15 @@ describe('manifest column enumLabels', () => {
 
 		expect(property.enumLabels).toEqual({ a: 'A' })
 	})
+
+	it('CnDataTable hands labels of a free string without an enum to the cell (a formatter reads them)', () => {
+		const ctx = { getSchemaProperty: () => ({ type: 'string' }), columnValueField: CnDataTable.methods.columnValueField }
+		const property = CnDataTable.methods.columnProperty.call(ctx, { key: 'channel', enumLabels: { email: 'Email' } })
+
+		expect(property.enum).toBeUndefined()
+		expect(property.enumLabels).toEqual({ email: 'Email' })
+		expect(property.type).toBe('string')
+	})
 })
 
 describe('manifest column colorMap', () => {

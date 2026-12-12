@@ -1325,11 +1325,11 @@ export default {
 }
 
 .cn-register-mapping__status-dot--configured {
-	background-color: var(--color-success);
+	background-color: var(--color-element-success, var(--color-success));
 }
 
 .cn-register-mapping__status-dot--unconfigured {
-	background-color: var(--color-warning);
+	background-color: var(--color-element-warning, var(--color-warning));
 }
 
 .cn-register-mapping__type-detail {
@@ -1392,7 +1392,9 @@ export default {
 
 .cn-register-mapping__select-grid {
 	display: grid;
-	grid-template-columns: repeat(var(--cn-register-mapping-columns, 3), minmax(0, 1fr));
+	/* At most --cn-register-mapping-columns per row, and never narrower than a
+	   select's own 260px: the columns wrap instead of overflowing (#2199). */
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, max(260px, calc((100% - (var(--cn-register-mapping-columns, 3) - 1) * 16px) / var(--cn-register-mapping-columns, 3)))), 1fr));
 	gap: 16px;
 }
 

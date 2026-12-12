@@ -5,7 +5,7 @@
  * DqContacten: the grey person chip's initials take the boards' soft ink
  * (#3d4047) on the normal line height. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-r31-chip-ink-notes-date/specs/board-r31-chip-ink-notes-date/spec.md#requirement-the-grey-person-chip-uses-the-soft-ink
+ * @spec openspec/specs/board-r31-chip-ink-notes-date/spec.md#requirement-the-grey-person-chip-uses-the-soft-ink
  */
 const fs = require('fs')
 const path = require('path')

@@ -33,8 +33,10 @@ import {
 	readComponentProp,
 	retireFirstRunWizard,
 	seedFirstVisitOverlaysSeen,
+	seedSetupWizardDismissed,
 	seedSupportDialogSeen,
 	seedWalkthroughSeen,
+	SETUP_WIZARD_STORAGE_PREFIX,
 	SUPPORT_DIALOG_STORAGE_PREFIX,
 	WALKTHROUGH_STORAGE_PREFIX,
 } from '../../testing/playwright.js'
@@ -345,6 +347,55 @@ describe('seedWalkthroughSeen', () => {
 		await seedFirstVisitOverlaysSeen(makePage(), 'launchpad')
 		expect(window.localStorage.getItem('cn-support-dialog-shown:launchpad')).toBe('1')
 		expect(window.localStorage.getItem('cn-walkthrough-seen:launchpad')).toBeTruthy()
+	})
+})
+
+describe('seedSetupWizardDismissed', () => {
+	let originalGetItem
+
+	beforeEach(() => {
+		originalGetItem = Storage.prototype.getItem
+		window.localStorage.clear()
+		delete globalThis.__cnSeenShimInstalled
+		delete globalThis.__cnSeenSeeds
+	})
+
+	afterEach(() => {
+		Storage.prototype.getItem = originalGetItem
+		delete globalThis.__cnSeenShimInstalled
+		delete globalThis.__cnSeenSeeds
+	})
+
+	it('uses the key CnAppRoot reads', () => {
+		expect(SETUP_WIZARD_STORAGE_PREFIX).toBe('cn-setup-wizard-dismissed:')
+	})
+
+	it('answers every setup.version of the app as dismissed', async () => {
+		await seedSetupWizardDismissed(makePage(), 'launchpad')
+		expect(window.localStorage.getItem('cn-setup-wizard-dismissed:launchpad:1')).toBe('1')
+		expect(window.localStorage.getItem('cn-setup-wizard-dismissed:launchpad:7')).toBe('1')
+		expect(window.localStorage.getItem('cn-setup-wizard-dismissed:launchpad-board:1')).toBe('1')
+	})
+
+	it('leaves other apps and the other overlays alone', async () => {
+		await seedSetupWizardDismissed(makePage(), 'launchpad')
+		expect(window.localStorage.getItem('cn-setup-wizard-dismissed:pipelinq:1')).toBeNull()
+		expect(window.localStorage.getItem('cn-support-dialog-shown:launchpad')).toBeNull()
+	})
+
+	it('writes no key, since none it could write would be read', async () => {
+		await seedSetupWizardDismissed(makePage(), 'launchpad')
+		expect(window.localStorage.length).toBe(0)
+	})
+
+	it('is not part of seedFirstVisitOverlaysSeen', async () => {
+		await seedFirstVisitOverlaysSeen(makePage(), 'launchpad')
+		expect(window.localStorage.getItem('cn-setup-wizard-dismissed:launchpad:1')).toBeNull()
+	})
+
+	it("refuses '*' and a BrowserContext", async () => {
+		await expect(seedSetupWizardDismissed(makePage(), '*')).rejects.toThrow(/explicit app id/)
+		await expect(seedSetupWizardDismissed(makeContext(), 'launchpad')).rejects.toThrow(/explicit app id/)
 	})
 })
 

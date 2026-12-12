@@ -16,6 +16,7 @@ The journey renderer in a modal: a `CnDialog` (the dialog shell) around `CnJourn
 | `open` | Boolean | `true` | Whether the dialog is shown. Closing keeps the run. |
 | `runId` | String | `''` | A recorded run to resume, for example one started in a page. |
 | `endpoint` | String | `''` | Run API base. Empty: OpenRegister's journey-run API. |
+| `runHeaders` | Object \| Function | `null` | Headers every run request carries, or a function answering them per request (a portal host's own session credential). Empty: none. |
 | `submitLabel` | String | `''` | Label of the final Submit button. Empty: "Submit". |
 
 ## Events

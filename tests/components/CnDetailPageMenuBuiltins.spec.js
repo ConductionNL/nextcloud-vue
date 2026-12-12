@@ -77,9 +77,18 @@ describe('CnDetailPage admin tag', () => {
 		const at = css.indexOf('li[data-cn-admin-tag] > .action-button::after')
 		expect(at).toBeGreaterThan(-1)
 		const rule = css.slice(at, css.indexOf('}', at))
-		expect(rule).toContain('content: attr(data-cn-admin-tag)')
+		// attr() on the button's ::after reads the button, not the <li> (dossiq#5379).
+		expect(rule).toContain('content: var(--cn-admin-tag')
+		expect(rule).not.toContain('attr(')
 		expect(rule).toContain('margin-inline-start: auto')
 		expect(rule).toContain('color: var(--color-text-maxcontrast)')
+	})
+
+	it('hands the tag to the row as a CSS string on the item', () => {
+		const styleFor = (isBoard, group) => CnDetailPage.methods.adminTagStyle.call({ adminTagFor: (g) => tagFor(isBoard, g) }, group)
+		expect(styleFor(true, { key: 'cn-admin' })).toEqual({ '--cn-admin-tag': '"admin"' })
+		expect(styleFor(false, { key: 'cn-admin' })).toBeUndefined()
+		expect(styleFor(true, { key: 'cn-group-0' })).toBeUndefined()
 	})
 
 	it('reads "beheerder" in Dutch', () => {

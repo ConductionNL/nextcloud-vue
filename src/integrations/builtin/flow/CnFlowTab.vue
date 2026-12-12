@@ -130,7 +130,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcButton, NcListItem, NcLoadingIcon } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import Close from 'vue-material-design-icons/Close.vue'
@@ -242,6 +242,10 @@ export default {
 
 		opSummary(op) {
 			const parts = []
+			const type = this.shortClass(op.operationClass)
+			if (type !== '') {
+				parts.push(t('nextcloud-vue', 'Type: {type}', { type }))
+			}
 			const entity = this.entityLabel(op)
 			if (entity !== '') {
 				parts.push(t('nextcloud-vue', 'Entity: {entity}', { entity }))
@@ -289,7 +293,7 @@ export default {
 			const parts = []
 			const checks = this.checksCount(op)
 			if (checks > 0) {
-				parts.push(t('nextcloud-vue', '{n} conditions', { n: checks }))
+				parts.push(n('nextcloud-vue', '{n} condition', '{n} conditions', checks, { n: checks }))
 			}
 			return parts.join(' · ')
 		},
@@ -425,7 +429,7 @@ export default {
 	padding: 8px 10px;
 	margin-bottom: 10px;
 	border-radius: var(--border-radius);
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 	font-size: 0.9em;
 }

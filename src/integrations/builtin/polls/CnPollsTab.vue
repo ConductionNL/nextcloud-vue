@@ -163,7 +163,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcButton, NcDateTime, NcLoadingIcon } from '@nextcloud/vue'
 import AccountMultiple from 'vue-material-design-icons/AccountMultiple.vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
@@ -423,7 +423,7 @@ export default {
 
 		voterMetaLabel(poll) {
 			const voters = this.voterCount(poll)
-			return t('nextcloud-vue', '{n} participants', { n: voters })
+			return n('nextcloud-vue', '{n} participant', '{n} participants', voters, { n: voters })
 		},
 
 		optionMetaLabel(poll) {
@@ -515,7 +515,7 @@ export default {
 	padding: 8px 10px;
 	margin-bottom: 10px;
 	border-radius: var(--border-radius);
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 	font-size: 0.9em;
 }

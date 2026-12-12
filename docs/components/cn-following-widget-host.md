@@ -8,7 +8,7 @@ Hosts a widget on the row another list on the same detail page has selected, ins
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `widget` | `Object` | required | The widget definition, with `follows: { widget, register?, schema?, when? }`. |
+| `widget` | `Object` | required | The widget definition, with `follows: { widget, register?, schema?, when? }`. `when` is one condition, or a list of conditions of which any one must hold for a row. |
 | `register` | `String \| Object` | `''` | The page's register, used when `follows` names none. |
 | `schema` | `String \| Object` | `''` | The page's schema, used when `follows` names none. |
 

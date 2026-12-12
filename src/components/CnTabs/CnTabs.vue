@@ -1,6 +1,6 @@
 <template>
 	<div class="cn-tabs" :class="[{ 'cn-tabs--card': card, 'cn-tabs--segmented': variant === 'segmented', 'cn-tabs--underline': variant === 'underline', 'cn-tabs--board': boardStrip, 'cn-tabs--fit': fitting }, boardClass]">
-		<div class="cn-tabs__bar">
+		<div ref="bar" class="cn-tabs__bar">
 			<div
 				ref="strip"
 				class="cn-tabs__strip"
@@ -150,10 +150,15 @@
 					</NcActionButton>
 				</NcActions>
 			</div>
-			<div v-if="$slots['nav-end']" class="cn-tabs__nav-end">
+			<div
+				v-if="$slots['nav-end']"
+				ref="navEnd"
+				class="cn-tabs__nav-end"
+				:class="{ 'cn-tabs__nav-end--compact': navEndCompact }">
 				<!-- @slot nav-end Rendered at the right-hand end of the tab bar, deliberately OUTSIDE the `role="tablist"` element. A widget Actions menu belongs beside the strip, not inside it: anything nested in the tablist is announced as one of the tabs, so a screen-reader user counting six tabs would hear seven. -->
 				<!-- @binding {number} active-index Index of the currently selected tab. -->
-				<slot name="nav-end" :activeIndex="activeIndex" />
+				<!-- @binding {boolean} compact True while the tabs would not all fit beside the slot's content at full size: draw its controls as icons alone. -->
+				<slot name="nav-end" :activeIndex="activeIndex" :compact="navEndCompact" />
 			</div>
 		</div>
 		<div class="cn-tabs__content" :class="contentClass">
@@ -565,6 +570,10 @@ export default defineComponent({
 		const moreTabId = `cn-tabs-more-${Math.random().toString(36).slice(2, 10)}`
 		let navGap = 4
 		const BOLD_ALLOWANCE = 1.08
+		// Space kept free under the More menu, and the least height it gets
+		// when the tab sits near the window's bottom edge (about three items).
+		const FIT_MENU_EDGE = 8
+		const FIT_MENU_MIN_HEIGHT = 120
 
 		/**
 		 * Which tabs stay in the strip and which are hidden under the last
@@ -574,16 +583,78 @@ export default defineComponent({
 		 *
 		 * @spec openspec/specs/board-tabs-fit-the-width/spec.md#requirement-board-tabs-that-do-not-fit-go-under-more-on-the-last-tab
 		 */
-		const fitLayout = computed(() => {
+		/**
+		 * The width every tab needs side by side, or null while unmeasured.
+		 */
+		const tabsTotal = computed(() => {
 			if (!fitting.value || measureAll.value || widthsVersion.value === 0) {
 				return null
 			}
 			const list = visibleTabs.value
-			const avail = availWidth.value
-			if (avail <= 0 || list.some((tab) => !tabWidths.has(tab.uid))) {
+			if (list.some((tab) => !tabWidths.has(tab.uid))) {
 				return null
 			}
-			const total = list.reduce((sum, tab) => sum + tabWidths.get(tab.uid), 0) + navGap * Math.max(0, list.length - 1)
+			return list.reduce((sum, tab) => sum + tabWidths.get(tab.uid), 0) + navGap * Math.max(0, list.length - 1)
+		})
+
+		// The `#nav-end` content at full size, and the bar it shares.
+		const bar = ref(null)
+		const navEnd = ref(null)
+		const barWidth = ref(0)
+		const navEndFullWidth = ref(0)
+		let barGap = 8
+
+		/**
+		 * Whether the `#nav-end` content is asked to draw compact: the tabs
+		 * do not all fit beside it at full size. Judged against its full
+		 * width, never its current one, so giving up the label cannot undo
+		 * the reason it was given up.
+		 *
+		 * @spec openspec/specs/board-tabs-fit-the-width/spec.md#requirement-the-actions-menu-beside-a-full-strip-gives-up-its-label
+		 */
+		const navEndCompact = computed(() => {
+			const total = tabsTotal.value
+			if (total === null || barWidth.value <= 0 || navEndFullWidth.value <= 0) {
+				return false
+			}
+			return total > barWidth.value - barGap - navEndFullWidth.value + 0.5
+		})
+
+		/**
+		 * Read the bar's and the strip's width and, while drawn at full size,
+		 * the `#nav-end` content's. The strip is read again here because the
+		 * content beside it can change size without the window resizing.
+		 *
+		 * @return {void}
+		 */
+		function measureBar() {
+			if (!fitting.value || !bar.value) {
+				return
+			}
+			if (strip.value) {
+				availWidth.value = strip.value.clientWidth
+			}
+			barWidth.value = bar.value.clientWidth
+			const gap = parseFloat(getComputedStyle(bar.value).columnGap)
+			barGap = Number.isFinite(gap) ? gap : 8
+			if (navEnd.value && !navEndCompact.value) {
+				const width = navEnd.value.getBoundingClientRect().width
+				if (width > 0) {
+					navEndFullWidth.value = width
+				}
+			}
+		}
+
+		const fitLayout = computed(() => {
+			const total = tabsTotal.value
+			if (total === null) {
+				return null
+			}
+			const list = visibleTabs.value
+			const avail = availWidth.value
+			if (avail <= 0) {
+				return null
+			}
 			if (total <= avail + 0.5) {
 				return null
 			}
@@ -639,6 +710,7 @@ export default defineComponent({
 				return
 			}
 			availWidth.value = strip.value.clientWidth
+			measureBar()
 			const gap = parseFloat(getComputedStyle(nav.value).columnGap)
 			navGap = Number.isFinite(gap) ? gap : 4
 			if (fitLayout.value === null) {
@@ -716,7 +788,11 @@ export default defineComponent({
 
 		/**
 		 * Open the hidden sections' menu under the last tab, left-aligned with
-		 * it, and focus its first item.
+		 * it, and focus its first item. The menu is fixed, so a page scroll
+		 * does not bring its lower items into view: it is held to the room
+		 * between the tab and the window's bottom edge and scrolls inside
+		 * that, so a long list (a lead hides twelve sections) stays reachable
+		 * on a short window.
 		 *
 		 * @return {void}
 		 */
@@ -725,7 +801,13 @@ export default defineComponent({
 				return
 			}
 			const rect = moreTab.value.getBoundingClientRect()
-			fitMenuStyle.value = { top: `${Math.round(rect.bottom + 4)}px`, left: `${Math.round(rect.left)}px` }
+			const top = Math.round(rect.bottom + 4)
+			const room = (window.innerHeight || 0) - top - FIT_MENU_EDGE
+			fitMenuStyle.value = {
+				top: `${top}px`,
+				left: `${Math.round(rect.left)}px`,
+				maxHeight: `${Math.max(room, FIT_MENU_MIN_HEIGHT)}px`,
+			}
 			fitMenuOpen.value = true
 			nextTick(() => moveFitMenuFocus(0))
 		}
@@ -986,10 +1068,14 @@ export default defineComponent({
 				fitObserver = new ResizeObserver(() => {
 					if (fitting.value && strip.value) {
 						availWidth.value = strip.value.clientWidth
+						measureBar()
 						fitMenuOpen.value = false
 					}
 				})
 				fitObserver.observe(strip.value)
+				if (bar.value) {
+					fitObserver.observe(bar.value)
+				}
 			}
 		})
 
@@ -997,6 +1083,7 @@ export default defineComponent({
 		onUpdated(() => {
 			measureOverflow()
 			measureMoreTab()
+			measureBar()
 		})
 
 		onBeforeUnmount(() => {
@@ -1045,6 +1132,9 @@ export default defineComponent({
 		return {
 			boardStrip,
 			boardClass,
+			bar,
+			navEnd,
+			navEndCompact,
 			tabs,
 			visibleTabs,
 			overflowTabs,

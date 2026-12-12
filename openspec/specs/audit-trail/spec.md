@@ -234,3 +234,16 @@ fails SHALL leave only its own entries out.
 - GIVEN the consent list read fails
 - WHEN the card loads
 - THEN the case's own entries show and the card does not say the history failed
+
+### Requirement: A history card can read newest first
+
+The `audit-trail` widget SHALL hand `content.order` (`newest` or `oldest`) to its card, so a trail read from a `source`,
+which reads oldest first by default, can read newest first as a board draws it. Any other value SHALL leave the card's
+own default.
+
+#### Scenario: A task's history, newest first
+
+- **GIVEN** the DqTask Historie card over a flow task's trail with `order: newest`
+- **WHEN** the task was created on 5 October and picked up on 6 October
+- **THEN** the card reads "Taak opgepakt door Pieter Jansen" above "Taak aangemaakt"
+

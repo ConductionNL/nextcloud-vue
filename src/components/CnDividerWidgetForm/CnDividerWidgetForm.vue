@@ -19,14 +19,10 @@
 			@update:modelValue="updateField('style', $event)" />
 
 		<template v-if="style === 'line'">
-			<label class="cn-divider-widget-form__color-label">
-				{{ t('nextcloud-vue', 'Line color') }}
-				<CnColorPicker
-					:value="lineColor"
-					clearable
-					@input="updateField('lineColor', $event.hex)"
-					@clear="updateField('lineColor', '')" />
-			</label>
+			<div class="cn-divider-widget-form__color" data-testid="cn-divider-widget-form-line-color">
+				<span class="cn-divider-widget-form__color-label">{{ t('nextcloud-vue', 'Line color') }}</span>
+				<CnColorField :value="lineColor" @input="updateField('lineColor', $event)" />
+			</div>
 
 			<NcTextField
 				type="number"
@@ -66,14 +62,10 @@
 				required
 				@update:modelValue="updateField('headingText', $event)" />
 
-			<label class="cn-divider-widget-form__color-label">
-				{{ t('nextcloud-vue', 'Line color') }}
-				<CnColorPicker
-					:value="lineColor"
-					clearable
-					@input="updateField('lineColor', $event.hex)"
-					@clear="updateField('lineColor', '')" />
-			</label>
+			<div class="cn-divider-widget-form__color" data-testid="cn-divider-widget-form-line-color">
+				<span class="cn-divider-widget-form__color-label">{{ t('nextcloud-vue', 'Line color') }}</span>
+				<CnColorField :value="lineColor" @input="updateField('lineColor', $event)" />
+			</div>
 
 			<NcSelect
 				:modelValue="lineStyle"
@@ -90,7 +82,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcSelect, NcTextField } from '@nextcloud/vue'
-import CnColorPicker from '../CnColorPicker/CnColorPicker.vue'
+import CnColorField from '../CnColorPicker/CnColorField.vue'
 import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { hasWidgetText } from '../../utils/widgetText.js'
 
@@ -125,7 +117,7 @@ export default {
 		CnTranslatableTextField,
 		NcTextField,
 		NcSelect,
-		CnColorPicker,
+		CnColorField,
 	},
 
 	props: {
@@ -280,21 +272,15 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
-.cn-divider-widget-form__color-label {
+/* The Appearance colour field's layout: label above, then swatch, clear and value (#3236). */
+.cn-divider-widget-form__color {
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
-	font-size: 14px;
+	flex-direction: column;
+	gap: 6px;
 }
 
-.cn-divider-widget-form__color {
-	width: 48px;
-	height: 32px;
-	padding: 0;
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius);
-	cursor: pointer;
-	background: transparent;
+.cn-divider-widget-form__color-label {
+	font-size: 14px;
+	font-weight: 600;
 }
 </style>

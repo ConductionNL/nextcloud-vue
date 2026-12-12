@@ -25,8 +25,18 @@
 				     links, then one entry for this app holding its sections. -->
 				<ul v-if="ncLinks.length > 0" class="cn-user-settings-dialog__nc-links" data-testid="cn-user-settings-nc-links">
 					<li v-for="link in ncLinks" :key="link.key">
-						<a :href="link.href" class="cn-user-settings-dialog__nav-link">
+						<!-- A link out of the app, not a tab of this dialog: its own
+						     icon and an open-in-new marker say so (dossiq#5335). -->
+						<a :href="link.href"
+							class="cn-user-settings-dialog__nav-link cn-user-settings-dialog__nav-link--external"
+							:aria-label="externalLinkLabel(link.label)"
+							data-testid="cn-user-settings-nc-link">
+							<CnIcon v-if="link.icon"
+								:name="link.icon"
+								:size="16"
+								class="cn-user-settings-dialog__nav-icon" />
 							<span class="cn-user-settings-dialog__nav-label">{{ link.label }}</span>
+							<OpenInNew :size="14" class="cn-user-settings-dialog__nav-external" />
 						</a>
 					</li>
 				</ul>
@@ -49,7 +59,7 @@
 					</li>
 				</ul>
 			</nav>
-			<div class="cn-user-settings-dialog__sections">
+			<div ref="pane" class="cn-user-settings-dialog__sections" @scroll.passive="onPaneScroll">
 				<!-- @slot default NcAppSettingsSection children; each registers itself in the navigation. -->
 				<slot />
 				<p class="cn-user-settings-dialog__note" data-testid="cn-user-settings-note">
@@ -77,7 +87,12 @@ import { generateUrl } from '@nextcloud/router'
 import { NcButton } from '@nextcloud/vue'
 import { ref } from 'vue'
 import Close from 'vue-material-design-icons/Close.vue'
+import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
+import CnIcon from '../CnIcon/CnIcon.vue'
+
+/** How long after a navigation click the pane's scrolling is the click's own, in ms. */
+const PICK_SCROLL_MS = 800
 
 /**
  * The key NcAppSettingsSection injects to register itself with its dialog
@@ -109,7 +124,7 @@ const LEGACY_DESIGN_KEY = Symbol.for('NcAppSettingsDialog:legacy')
 export default {
 	name: 'CnUserSettingsDialog',
 
-	components: { Close, CnDialog, NcButton },
+	components: { Close, CnDialog, CnIcon, NcButton, OpenInNew },
 
 	provide() {
 		return {
@@ -160,6 +175,7 @@ export default {
 			sections: [],
 			selected: '',
 			picked: false,
+			pickedAt: 0,
 		}
 	},
 
@@ -203,6 +219,23 @@ export default {
 		},
 	},
 
+	watch: {
+		/**
+		 * On opening, focus starts on the app's first section, not on a link
+		 * that leaves the app (dossiq#5347).
+		 *
+		 * @param {boolean} value Whether the dialog is open.
+		 */
+		open: {
+			immediate: true,
+			handler(value) {
+				if (value) {
+					this.$nextTick(() => setTimeout(() => this.focusFirstSection(), 0))
+				}
+			},
+		},
+	},
+
 	methods: {
 		/**
 		 * Add a section to the navigation, kept in `order`; a section
@@ -217,8 +250,39 @@ export default {
 		 */
 		registerSection(id, name, order) {
 			const rest = this.sections.filter((section) => section.id !== id)
-			const place = typeof order === 'number' ? order : Math.max(0, ...rest.map((section) => section.order)) + 1
-			this.sections = [...rest, { id, name, order: place }].sort((a, b) => a.order - b.order)
+			const explicit = typeof order === 'number'
+			const place = explicit ? order : Math.max(0, ...rest.map((section) => section.order)) + 1
+			this.sections = [...rest, { id, name, order: place, explicit }].sort((a, b) => a.order - b.order)
+			if (!this.picked) {
+				this.selected = this.sections[0].id
+			}
+			this.$nextTick(() => this.followPane())
+		},
+
+		/**
+		 * List sections without an `order` as the pane stacks them. A section
+		 * inside a lazily loaded component (the notifications pane) registers
+		 * after the sections drawn below it, so the order it registered in
+		 * would put it last in the navigation while the pane shows it first.
+		 * Sections that name an `order` keep it.
+		 *
+		 * @spec openspec/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
+		 */
+		followPane() {
+			if (this.sections.length < 2 || this.sections.some((section) => section.explicit)) {
+				return
+			}
+			const placed = this.sections.map((section) => ({ section, el: document.getElementById(`settings-section_${section.id}`) }))
+			if (placed.some((entry) => !entry.el)) {
+				return
+			}
+			const stacked = [...placed]
+				.sort((a, b) => ((a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1))
+				.map((entry, index) => ({ ...entry.section, order: index + 1 }))
+			if (stacked.every((section, index) => section.id === this.sections[index].id)) {
+				return
+			}
+			this.sections = stacked
 			if (!this.picked) {
 				this.selected = this.sections[0].id
 			}
@@ -244,6 +308,7 @@ export default {
 		 */
 		selectSection(id) {
 			this.picked = true
+			this.pickedAt = Date.now()
 			this.selected = id
 			this.$nextTick(() => {
 				const el = typeof document !== 'undefined' ? document.getElementById(`settings-section_${id}`) : null
@@ -256,6 +321,48 @@ export default {
 					heading.focus({ preventScroll: true })
 				}
 			})
+		},
+
+		/**
+		 * The accessible name of a link to Nextcloud's own settings.
+		 *
+		 * @param {string} label The link's label.
+		 * @return {string} The name.
+		 */
+		externalLinkLabel(label) {
+			return t('nextcloud-vue', '{label}, opens Nextcloud settings', { label }, undefined, { escape: false })
+		},
+
+		/**
+		 * The navigation follows the reader's scrolling: the current section is
+		 * the last one whose top has passed the pane's top (dossiq#5342). A
+		 * scroll a navigation click started is the click's own and is left alone.
+		 */
+		onPaneScroll() {
+			const pane = this.$refs.pane
+			if (!pane || this.sections.length === 0 || Date.now() - this.pickedAt < PICK_SCROLL_MS) {
+				return
+			}
+			const top = pane.getBoundingClientRect().top
+			const atEnd = pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2
+			let current = this.sections[0].id
+			for (const section of this.sections) {
+				const el = document.getElementById(`settings-section_${section.id}`)
+				if (el && (atEnd || el.getBoundingClientRect().top - top <= 40)) {
+					current = section.id
+				}
+			}
+			this.selected = current
+		},
+
+		/** Focus the first section's heading, if it is there. */
+		focusFirstSection() {
+			const first = this.sections[0]
+			const heading = first && typeof document !== 'undefined' ? document.getElementById(`settings-section_${first.id}--label`) : null
+			if (heading) {
+				heading.setAttribute('tabindex', '-1')
+				heading.focus({ preventScroll: true })
+			}
 		},
 
 		/**
@@ -335,6 +442,7 @@ export default {
 	position: relative;
 	display: flex;
 	align-items: center;
+	gap: 8px;
 	min-height: 36px;
 	padding: 0 10px;
 	border-radius: var(--border-radius-element, 8px);
@@ -348,6 +456,16 @@ export default {
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
+}
+
+.cn-user-settings-dialog__nav-icon,
+.cn-user-settings-dialog__nav-external {
+	flex: 0 0 auto;
+}
+
+.cn-user-settings-dialog__nav-external {
+	margin-inline-start: auto;
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-user-settings-dialog__nav-link:hover {
@@ -400,6 +518,9 @@ export default {
 	min-width: 0;
 	padding: 20px 64px 20px 24px;
 	overflow-y: auto;
+	/* A section chosen in the navigation keeps the pane's 20px above its
+	   heading, as the first one has on opening (dossiq#5341). */
+	scroll-padding-top: 20px;
 	border-inline-start: 1px solid var(--color-border);
 	border-radius: 8px 0 0 8px;
 	background: var(--color-main-background);

@@ -61,10 +61,31 @@ describe('app-manifest-v2 — observability-only profile (ADR-040 Tier-0 adopter
 		expect(result.errors).toEqual([])
 	})
 
+	it('health takes upFollowsHealth as a boolean (2.249.0, OpenRegister production-observability)', () => {
+		const withUp = (upFollowsHealth) => validateManifestV2({
+			...OBSERVABILITY_ONLY,
+			observability: { health: { ...OBSERVABILITY_ONLY.observability.health, upFollowsHealth } },
+		})
+		expect(withUp(true).errors).toEqual([])
+		expect(withUp(true).valid).toBe(true)
+		expect(withUp('yes').valid).toBe(false)
+	})
+
 	it('manifest with neither pages nor observability fails', () => {
 		const result = validateManifestV2({ $schema: V2_SCHEMA_URL, version: '0.1.0' })
 		expect(result.valid).toBe(false)
 		expect(result.errors.some((e) => e.includes('observability'))).toBe(true)
+	})
+
+	it('a grouped metric takes labelMap and zeroLabels (2.248.0, openregister#2308)', () => {
+		const withSource = (source) => ({
+			...OBSERVABILITY_ONLY,
+			observability: { metrics: [{ name: 'calls_total', type: 'counter', source }] },
+		})
+		const source = { kind: 'objectCount', schema: 'call-log', groupBy: ['statusCode'], labelMap: { statusCode: 'status' } }
+		expect(validateManifestV2(withSource({ ...source, zeroLabels: [{ status: '200' }] })).valid).toBe(true)
+		expect(validateManifestV2(withSource({ ...source, zeroLabels: [{}] })).valid).toBe(false)
+		expect(validateManifestV2(withSource({ ...source, zeroLabels: { status: '200' } })).valid).toBe(false)
 	})
 
 	it('pages without menu still fails (UI-manifest coupling preserved)', () => {
@@ -1512,7 +1533,19 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.236.0 names the maker-code widget key `code-frame` in the codeBlock description (`code` is the QR / barcode widget).
 		// 2.237.0 lets a banner attention card carry up to four actions and `maxActions` (screens-banner-actions-parity).
 		// 2.238.0 lets a detail page name a page-layout leaf it merges per record (layoutLeaf; runtime-detail-layout).
-		expect(schema.version).toBe('2.238.0')
+		// 2.239.0 lets a confirmed action count what it touches (confirmCounts, confirmMessageWithoutCounts; #3140).
+		// 2.240.0 lets the navigation carry a page search (nav.pageSearch, WCAG 2.4.5; #3151).
+		// 2.241.0: headerPill.fallbackField (#3162), dashboard header actions with
+		// placement "menu" and layoutPanelPlacement (#3167), placement on non-link actions.
+		// 2.242.0: a side card's follows.when may be a list of conditions (#3180).
+		// 2.243.0: an index Export header button takes `menu` (one entry per format) and `note`.
+		// 2.244.0: a page declares `icon` and `description` (#598); a navigate action takes `query` (#330).
+		// 2.245.0: a menu entry takes `activeWhen` (a view of another page that belongs under it; dossiq#5303).
+		// 2.246.0: an open-form action takes `allowDraft` and `draftField` (dossiq#5329).
+		// 2.247.0: an optionsFrom block takes `emptyText`; `@item.`/`@group.` tokens for grouped-cards itemActions.
+		// 2.248.0: a metric source takes `zeroLabels` (openregister#2308).
+		// 2.249.0: a workspace-filter takes `style: 'input'`; observability.health takes `upFollowsHealth`.
+		expect(schema.version).toBe('2.249.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
@@ -1765,6 +1798,12 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		])).valid).toBe(true)
 		expect(validateManifestV2(detail({ nextStep: { title: 'Next' } })).valid).toBe(false)
 		expect(validateManifestV2(detail({ sideColumn: [{ type: 'facts', tabs: [] }] })).valid).toBe(false)
+		// 2.242.0: a side card's follows.when may be a list, read as any of (nextcloud-vue#3180).
+		const follows = (when) => detail({ sideColumn: [{ type: 'field-list', follows: { widget: 'fields', when } }] })
+		expect(validateManifestV2(follows({ field: 'enumValues', op: 'notEmpty' })).valid).toBe(true)
+		expect(validateManifestV2(follows([{ field: 'enumValues', op: 'notEmpty' }, { field: 'conceptScheme', op: 'notEmpty' }])).valid).toBe(true)
+		expect(validateManifestV2(follows([])).valid).toBe(false)
+		expect(validateManifestV2(follows(['enumValues'])).valid).toBe(false)
 		expect(validateManifestV2(detail({}, [widget('record-list', { flags: [{ field: 'isStart' }] })])).valid).toBe(false)
 		expect(validateManifestV2(detail({}, [widget('related', { layout: 'grid' })])).valid).toBe(false)
 		expect(validateManifestV2(detail({}, [widget('nc-widget', { excludeApps: 'systemtags' })])).valid).toBe(false)
@@ -2557,6 +2596,19 @@ describe('app-manifest-v2 — page controls: toggle, bar and pageControls (scree
 		const result = validateManifestV2(page([entry('bar', 'workspace-filter', {
 			layout: 'bar',
 			controls: [{ style: 'toggle', label: 'Done', writes: '@workspace.done', align: 'end', onValue: 1, offValue: 0 }],
+		})]))
+		expect(result.errors || []).toEqual([])
+		expect(result.valid).toBe(true)
+	})
+
+	it('accepts the input style the widget draws (workspace-filter-input, 2.249.0)', () => {
+		const result = validateManifestV2(page([entry('quarter', 'workspace-filter', {
+			style: 'input',
+			inputType: 'quarter',
+			label: 'Kwartaal',
+			submitLabel: 'Laden',
+			writes: '@workspace.quarter',
+			exportTable: { exportId: 'deadlines' },
 		})]))
 		expect(result.errors || []).toEqual([])
 		expect(result.valid).toBe(true)

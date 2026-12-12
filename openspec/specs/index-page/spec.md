@@ -2095,6 +2095,30 @@ With `folderSidebar.pane: false` CnIndexPage SHALL NOT draw the folder pane, and
 - **WHEN** it renders
 - **THEN** no folder pane shows, and the list carries the title "Klachten" and the count line of the Klachten case type
 
+### Requirement: A folder scope without a pane follows the list's filter
+
+With `folderSidebar.pane: false`, CnIndexPage SHALL take the scope from the list's own filter on `filterField` whenever it changes, not only from the deep link it opened with: one value selects that folder and applies its scope, and no value or several values select no folder, so the page's own columns, title and sort return. Since no pane names the scope, its filter SHALL stay a chip on the Active line, where removing it clears the scope. A drawn pane SHALL NOT be moved by the list's filter.
+
+#### Scenario: All cases narrowed to one case type (dossiq#5321)
+
+@e2e exclude asserted by tests/components/CnIndexPageFolderPaneOff.spec.js; the dossiq Cases list covers it live.
+- **GIVEN** a Cases index with `folderSidebar: { source: "register", filterField: "caseType", pane: false }` and no case type filter
+- **WHEN** the person picks Woo-verzoek under Filter → Case type
+- **THEN** the list switches to the Woo-verzoek case type's `x-index` columns and title, and a Case type chip shows on the Active line
+- **WHEN** the person removes that chip
+- **THEN** the standard columns and title return
+
+### Requirement: A scope can show a column for a field of the type it picks
+
+With `folderSidebar.fieldColumns: { element, nameKey?, valueKey? }`, a scope column the page does not declare SHALL NOT be dropped: it SHALL be shown as a field of the picked type, labelled by the scope entry's `label` (else its key), not sortable, each cell reading the row's `element` list entry whose `nameKey` (default `name`) equals the column key and showing its `valueKey` (default `value`); a row without that entry shows an empty cell. Without `fieldColumns` such a column SHALL still be dropped. CnDataTable SHALL read a column's `fromList: { element, match, value? }` that way.
+
+#### Scenario: Welstandsgebied in the list of one case type (dossiq#6402)
+
+@e2e exclude asserted by tests/utils/scopeListLayout.spec.js and tests/components/CnDataTableFromList.spec.js; dossiq covers it live.
+- **GIVEN** a Cases index with `folderSidebar.fieldColumns: { element: "properties" }` and a case type whose `x-index.columns` names `welstandsgebied`
+- **WHEN** that case type is picked
+- **THEN** the list shows a Welstandsgebied column with each case's answer from its `properties`
+
 ### Requirement: A count value can ignore the user's filters and fill the footer note
 
 A `countValues` entry with `unfiltered: true` MUST be read under the page's own `filter` only, without the active filters. The board footer note MUST fill `countValues` tokens (`{name}` or `{name|format}`) as the count line does; a value not read yet leaves its token empty.
@@ -3464,3 +3488,53 @@ row. Without `sidePanel` the page SHALL render as before.
 - **GIVEN** `sidePanel` with an app widget titled "Team today" and a table widget
 - **WHEN** the page renders
 - **THEN** an aside right of the list holds both cards, the first titled with the translated "Team today"
+
+### Requirement: A named source can filter from its column headers through its search fields
+
+A named source that declares `headerFilters: "searchFields"` SHALL give a column a header filter exactly when the field
+the column filters on (`filterField`, else its key) is a search field the page declares in `sidebar.fields`. The
+filter's control SHALL follow that field: a choice list for an enum (with its labels), a from-to date for a date, a
+search over the `optionsSource` objects for a reference. A header choice SHALL set the same active filter the sidebar
+sets for that field, a date range as one `{ from, to }` value. A header filter SHALL show as active while that filter
+is set, including a default filter. A column without a declared search field SHALL draw no header filter.
+
+#### Scenario: DqTaken
+
+- **GIVEN** the Tasks list with the sidebar fields `objectUuid`, `state`, `priority`, `kind`, `dueAt` and the default
+  filter `dueAt: { from: @monthStart, to: @monthEnd }`
+- **THEN** the Onderwerp, Status, Prioriteit and Deadline headers carry a funnel, the Deadline one active, and Taak and
+  Behandelaar carry none
+- **WHEN** the reader picks "In uitvoering" in the Status funnel
+- **THEN** the inbox is asked again with `state=active`, and the chip "Status: In uitvoering" appears
+
+#### Scenario: Handler
+
+- **GIVEN** that the inbox has no assignee predicate
+- **THEN** the Behandelaar header carries no funnel (it lands when OpenRegister grows the parameter)
+
+### Requirement: A filter held as one value narrows the list
+
+An active filter held as a single string, number or boolean, from `defaultFilters` or from the address, SHALL be sent
+with the list request as that property's value, exactly as a selection of one value is. An empty value SHALL send
+nothing.
+
+#### Scenario: DqOrganisaties
+
+- **GIVEN** the organisations list with `defaultFilters: { "address.place": "Zuiddrecht" }`
+- **WHEN** the list loads
+- **THEN** the request carries `address.place=Zuiddrecht` and the list shows only organisations in Zuiddrecht
+
+### Requirement: Nextcloud presence survives limited user enumeration
+
+Every reader of Nextcloud user statuses in the library (the `team-workload` widget and the `users` index source, besides the people widget) MUST, when the user_status list answers nothing, read the status of each listed person one by one, at most 100 people. When the list answers anything, it MUST NOT read any status one by one. When the list read itself fails, it MUST NOT read any status one by one. A person without a status reads as before (absent / no line).
+
+#### Scenario: team workload with enumeration limited to groups
+- GIVEN user enumeration is limited to groups, so the status list answers nothing
+- AND Pieter is online, Fatma away, Lars in a meeting and Tim has no status
+- THEN the team workload widget reads "Available", "Away" and "Absent today" for Pieter, Fatma and Tim
+- AND its header note reads "3 of 4 present"
+
+#### Scenario: a group's members with enumeration limited
+- GIVEN the status list answers nothing
+- AND Jamal has the message "Buiten" and Lars is online
+- THEN the members' "today" column reads "Buiten" and "Present"
