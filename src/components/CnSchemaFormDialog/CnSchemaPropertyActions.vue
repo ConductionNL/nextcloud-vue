@@ -47,6 +47,11 @@
 			{{ t('nextcloud-vue', 'Hide in form view') }}
 		</NcActionCheckbox>
 		<NcActionCheckbox
+			:modelValue="property.indexed === true"
+			@update:modelValue="updatePropertySetting(propertyKey, 'indexed', $event)">
+			{{ t('nextcloud-vue', 'Index for filtering and sorting') }}
+		</NcActionCheckbox>
+		<NcActionCheckbox
 			:modelValue="isFacetableEnabled(property)"
 			@update:modelValue="toggleFacetable(propertyKey, $event)">
 			{{ t('nextcloud-vue', 'Facetable') }}
