@@ -151,6 +151,12 @@
 					<span v-if="stage.subtitle" class="cn-timeline-stages__subtitle">
 						{{ stage.subtitle }}
 					</span>
+					<span
+						v-if="stage.date"
+						class="cn-timeline-stages__subtitle cn-stages-widget__stage-date"
+						:data-testid="`cn-stages-widget-date-${stage.id}`">
+						{{ stage.date }}
+					</span>
 					<span v-if="stage.missed" class="cn-timeline-stages__subtitle cn-timeline-stages__missed" data-testid="cn-stages-widget-missed">
 						{{ tr('Missed') }}
 					</span>
@@ -944,10 +950,16 @@ export default {
 			const states = this.stageStateList
 			return this.stages.map((stage, index) => {
 				const access = this.stageAccess(stage)
+				// The day a passed or current stage was reached, under its label;
+				// a stage still ahead has none.
+				const reached = (states[index] === 'done' || states[index] === 'current')
+					? this.barDate(this.stageDates[stage.id] || stage.date || '', states[index])
+					: ''
 				return {
 					id: stage.id,
 					label: stage.label,
 					subtitle: stage.subtitle,
+					date: reached,
 					missed: states[index] === 'missed',
 					...access,
 					// The hover route to a reason that is no longer printed
