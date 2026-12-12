@@ -1305,6 +1305,23 @@ function translateOverrideText(field, override, tr) {
 }
 
 /**
+ * Whether a schema property is facetable: `facetable: true`, or the
+ * configuration object OpenRegister also accepts (`{ aggregated, title, ... }`,
+ * see its faceting-configuration spec). `false`, `null`, an empty object or an
+ * array is not.
+ *
+ * @param {object} prop The schema property.
+ * @return {boolean} True when the property is a facet.
+ */
+function isFacetableProperty(prop) {
+	const facetable = prop && prop.facetable
+	if (facetable === true) {
+		return true
+	}
+	return facetable !== null && typeof facetable === 'object' && !Array.isArray(facetable) && Object.keys(facetable).length > 0
+}
+
+/**
  * Generate faceted filter definitions from a schema's facetable properties.
  *
  * Reads `schema.properties` and creates filter definitions for properties
@@ -1333,12 +1350,7 @@ export function filtersFromSchema(schema, options = {}) {
 	const tr = typeof translate === 'function' ? translate : (text) => text
 
 	return Object.entries(schema.properties)
-		.filter(([, prop]) => {
-			if (prop.facetable !== true) {
-				return false
-			}
-			return true
-		})
+		.filter(([, prop]) => isFacetableProperty(prop))
 		.sort(([keyA, propA], [keyB, propB]) => {
 			const orderA = typeof propA.order === 'number' ? propA.order : Infinity
 			const orderB = typeof propB.order === 'number' ? propB.order : Infinity
