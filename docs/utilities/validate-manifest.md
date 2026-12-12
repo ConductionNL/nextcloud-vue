@@ -24,7 +24,7 @@ const { valid, errors } = validateManifest(manifest, options)
 |-----|------|-------------|
 | `valid` | `boolean` | `true` when `errors` is empty. |
 | `errors` | `string[]` | JSON-pointer-style messages, e.g. `'/pages/2/id "settings" must be unique within pages[]'`. |
-| `warnings` | `string[]` | v2 manifests only. Non-fatal findings that never affect `valid`, e.g. `'pages[0]/config/actions: "builtin:delete" is not the last row action …'` when an index page places the built-in Delete before other row actions. Absent for a v1 manifest, so read it as `result.warnings ?? []`. |
+| `warnings` | `string[]` | v2 manifests only. Non-fatal findings that never affect `valid`, e.g. `'pages[0]/config/actions: "builtin:delete" is not the last row action …'` when an index page places the built-in Delete before other row actions. Also `'pages[0]/config/layout: id "11" is used by more than one item …'` when two grid items of one page `layout` or `band` share an id, which makes the grid swap their places. Absent for a v1 manifest, so read it as `result.warnings ?? []`. |
 
 ## Rules enforced
 
