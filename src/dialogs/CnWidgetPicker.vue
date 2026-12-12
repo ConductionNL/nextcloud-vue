@@ -723,8 +723,9 @@ export default {
 
 .cn-widget-picker__body {
 	display: grid;
-	grid-template-columns: 200px 1fr;
-	gap: 16px;
+	/* Board LpChooseWidget: a 180 px kinds column, 20 px to the cards. */
+	grid-template-columns: 180px 1fr;
+	gap: 20px;
 	min-height: 360px;
 }
 
@@ -781,7 +782,7 @@ export default {
 	display: grid;
 	/* Four cards a row at the 1120 px window (board LpChooseWidget), fewer in a narrower one. */
 	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-	gap: 8px;
+	gap: 10px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
