@@ -20,12 +20,15 @@ const schema = {
 		assignee: { type: 'string', title: 'Assignee', referenceType: 'nextcloud-user', facetable: true },
 		status: { type: 'string', title: 'Status', facetable: true },
 		kind: { type: 'string', title: 'Kind', enum: ['callbackRequest', 'followUpTask'], 'x-enum-labels': { callbackRequest: 'Callback request', followUpTask: 'Follow-up task' }, facetable: true },
+		priority: { type: 'string', title: 'Priority', enum: ['high', 'low'], 'x-enum-labels': { high: 'High', low: 'Low' }, facetable: true },
 	},
 }
 const facetData = {
 	assignee: { values: [{ value: 'pieter', label: 'pieter', count: 2 }, { value: 'hanna.bos', count: 1 }] },
 	status: { values: [{ value: 's1', label: 'Ontvangen', count: 4 }, { value: 's2', label: 'In behandeling', count: 2 }, { value: 's3', label: 'Ontvangen', count: 1 }] },
 	kind: { values: [{ value: 'callbackRequest', count: 18 }, { value: 'followUpTask', count: 1 }, { value: 'legacyKind', count: 2 }] },
+	// OpenRegister answers a plain field's buckets with the value as their label.
+	priority: { values: [{ value: 'high', label: 'high', count: 3 }, { value: 'urgentish', label: 'urgentish', count: 1 }] },
 }
 
 function mountSidebar(activeFilters = {}) {
@@ -50,6 +53,10 @@ describe('the board look\'s checklists name users and merge same-named values', 
 
 	it('reads an enum field by its schema labels, the value when the schema names none', () => {
 		expect(rowsOf(mountSidebar(), 'kind')).toEqual([['Callback request', '18'], ['Follow-up task', '1'], ['legacyKind', '2']])
+	})
+
+	it('reads an enum field by its schema labels when the bucket\'s label only repeats the value', () => {
+		expect(rowsOf(mountSidebar(), 'priority')).toEqual([['High', '3'], ['urgentish', '1']])
 	})
 
 	it('draws statuses that share a name as one row with their counts added', () => {
