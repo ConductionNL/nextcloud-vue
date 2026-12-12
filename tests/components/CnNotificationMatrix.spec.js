@@ -243,3 +243,49 @@ describe('controls nobody handles (dossiq#5352)', () => {
 		expect(wrapper.find('[data-testid="cn-nm-test-send"]').exists()).toBe(true)
 	})
 })
+
+describe('a person\'s own value keeps the layer below it in view', () => {
+	/**
+	 * One cell's underneath line.
+	 *
+	 * @param {object} wrapper The wrapper.
+	 * @param {string} eventId The event.
+	 * @param {string} channelId The channel.
+	 * @return {object} The line.
+	 */
+	function underneath(wrapper, eventId, channelId) {
+		return wrapper.find(`[data-testid="cn-nm-cell"][data-event="${eventId}"][data-channel="${channelId}"] [data-testid="cn-nm-underneath"]`)
+	}
+
+	it('names the group value under "Your choice" when somebody overrules their group', () => {
+		const wrapper = mountScreen({
+			groupValues: { 'term-expires': { mail: false } },
+			personalValues: { 'term-expires': { mail: true } },
+		})
+
+		const cell = wrapper.find('[data-testid="cn-nm-cell"][data-event="term-expires"][data-channel="mail"]')
+		expect(cell.find('[data-testid="cn-nm-source"]').text()).toBe('Your choice')
+		expect(underneath(wrapper, 'term-expires', 'mail').text()).toBe('Your group: off')
+	})
+
+	it('names the default when the group set nothing', () => {
+		const wrapper = mountScreen({ personalValues: { assigned: { mail: true } } })
+
+		expect(underneath(wrapper, 'assigned', 'mail').text()).toBe('Default: off')
+	})
+
+	it('is not drawn where the person has no value of their own', () => {
+		const wrapper = mountScreen({ groupValues: { 'term-expires': { mail: false } } })
+
+		expect(underneath(wrapper, 'term-expires', 'mail').exists()).toBe(false)
+	})
+
+	it('is not drawn on a locked cell, whose reason says it all', () => {
+		const wrapper = mountScreen({
+			personalValues: { 'term-expires': { mail: true } },
+			forcedValues: { 'term-expires': { mail: { value: false, by: 'Admin', reason: 'Policy' } } },
+		})
+
+		expect(underneath(wrapper, 'term-expires', 'mail').exists()).toBe(false)
+	})
+})
