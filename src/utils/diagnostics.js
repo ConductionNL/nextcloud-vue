@@ -16,6 +16,8 @@
  * @spec openspec/changes/archive/2026-12-05-app-diagnostics-channel/tasks.md#task-1
  */
 
+import { fetchOrBatch } from './batchedObjectReads.js'
+
 const listeners = new Set()
 const dropped = new WeakSet()
 
@@ -201,7 +203,9 @@ async function rowsOf(response) {
 
 /**
  * `fetch`, reporting a `request` when someone listens. With no listener it is
- * exactly `fetch`: no timing, no report object.
+ * exactly `fetch`: no timing, no report object. A plain OpenRegister list GET
+ * shares the object read batch with the reads asked in the same task
+ * ({@link fetchOrBatch}).
  *
  * @param {string} url The request URL.
  * @param {object} [init] The fetch options.
@@ -210,13 +214,13 @@ async function rowsOf(response) {
  */
 export async function trackedFetch(url, init, source = 'store') {
 	if (listeners.size === 0) {
-		return fetch(url, init)
+		return fetchOrBatch(url, init)
 	}
 	const started = performance.now()
 	const method = String((init && init.method) || 'GET').toUpperCase()
 	let response
 	try {
-		response = await fetch(url, init)
+		response = await fetchOrBatch(url, init)
 	} catch (error) {
 		const path = cleanDiagnosticPath(url)
 		reportDiagnostic({ kind: 'request', method, path, status: 0, durationMs: Math.round(performance.now() - started), rows: null, source, objectType: objectTypeOf(path) })

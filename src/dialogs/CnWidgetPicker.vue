@@ -45,7 +45,7 @@
 			</li>
 		</ul>
 		<p class="cn-widget-picker-tray__hint">
-			{{ t('nextcloud-vue', 'Drag a card onto the dashboard. The window comes back when you drop or press Esc.') }}
+			{{ t('nextcloud-vue', 'Drag a card into place. The window comes back when you drop or press Esc.') }}
 		</p>
 	</div>
 
@@ -75,12 +75,18 @@
 		</p>
 		<div class="cn-widget-picker__search">
 			<NcTextField
+				ref="search"
 				v-model="query"
 				:label="t('nextcloud-vue', 'Search widgets')"
 				:showTrailingButton="query !== ''"
 				trailingButtonIcon="close"
 				data-testid="cn-widget-picker-search"
-				@trailingButtonClick="query = ''" />
+				@keydown.esc.stop.prevent="onSearchEscape"
+				@trailingButtonClick="query = ''">
+				<template #icon>
+					<Magnify :size="20" />
+				</template>
+			</NcTextField>
 		</div>
 
 		<div class="cn-widget-picker__body">
@@ -198,9 +204,10 @@
 													class="cn-widget-picker__card-reason"
 													data-testid="cn-widget-picker-card-reason">{{ card.unavailable.reason }}</span>
 												<span
-													v-if="card.badge"
+													v-for="badge in badgesOf(card)"
+													:key="badge"
 													class="cn-widget-picker__card-badge"
-													data-testid="cn-widget-picker-card-badge">{{ card.badge }}</span>
+													data-testid="cn-widget-picker-card-badge">{{ badge }}</span>
 											</span>
 											<span v-if="isChosen(card)" class="cn-widget-picker__card-check" aria-hidden="true">✓</span>
 										</span>
@@ -241,6 +248,7 @@
 <script>
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcButton, NcTextField } from '@nextcloud/vue'
+import Magnify from 'vue-material-design-icons/Magnify.vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnWidgetIcon from '../components/CnWidgetGrid/CnWidgetIcon.vue'
 import CnWidgetMiniature from '../components/CnWidgetMiniature/CnWidgetMiniature.vue'
@@ -270,7 +278,8 @@ function fold(text) {
  * The host feeds it: the cards come from `catalogue` (build them from the
  * registry with `widgetCatalogue()` and add the host's own), the kinds and
  * sections from `kinds` and `sections`. A card is
- * `{ type, title, line?, kind, icon?, synonyms?, size: {w, h}, miniature?, section?, badge?, unavailable?: {reason}, opensForm? }`.
+ * `{ type, title, line?, kind, icon?, synonyms?, size: {w, h}, miniature?, section?, badge?, badges?, unavailable?: {reason}, opensForm? }`;
+ * `badges` lists every badge a card shows and wins over the single `badge`.
  * The picker makes no request, imports no store and never changes the
  * host's grid: it reports what the user does through events.
  *
@@ -304,7 +313,7 @@ function fold(text) {
 export default {
 	name: 'CnWidgetPicker',
 
-	components: { CnDialog, CnWidgetIcon, CnWidgetMiniature, NcButton, NcTextField },
+	components: { CnDialog, CnWidgetIcon, CnWidgetMiniature, Magnify, NcButton, NcTextField },
 
 	props: {
 		/** Whether the picker is open. Opening it clears the search and the choice. */
@@ -316,7 +325,7 @@ export default {
 		/**
 		 * The cards, in order. Build registry cards with `widgetCatalogue()` and add the host's own.
 		 *
-		 * @type {Array<{type: string, title: string, line: string, kind: string, icon: string, iconUrl: string, synonyms: string[], size: {w: number, h: number}, miniature: string, section: string, badge: string, unavailable: {reason: string}, opensForm: boolean, testid: string}>}
+		 * @type {Array<{type: string, title: string, line: string, kind: string, icon: string, iconUrl: string, synonyms: string[], size: {w: number, h: number}, miniature: string, section: string, badge: string, badges: string[], unavailable: {reason: string}, opensForm: boolean, testid: string}>}
 		 */
 		catalogue: { type: Array, default: () => [] },
 		/**
@@ -339,6 +348,12 @@ export default {
 		titleOf: { type: Function, default: (placement) => String(placement.title || placement.customTitle || placement.type || '') },
 		/** The kind chosen when the picker opens. */
 		initialKind: { type: String, default: ALL },
+		/**
+		 * Open where the person left off: when `open` turns true, keep the search text, the kind and the chosen
+		 * card of the last time and focus that card (or the search field), instead of starting afresh. For a
+		 * host that returns to the picker from a set-up form's Cancel.
+		 */
+		resume: { type: Boolean, default: false },
 	},
 
 	emits: ['add', 'drag-start', 'drag-end', 'card-form', 'close', 'search'],
@@ -443,12 +458,17 @@ export default {
 	watch: {
 		open(now) {
 			if (now) {
-				this.query = ''
-				this.chosenKey = ''
-				this.chosenKind = this.initialKind
+				if (!this.resume) {
+					this.query = ''
+					this.chosenKey = ''
+					this.chosenKind = this.initialKind
+				}
 				this.formCard = null
 				this.menu = null
 				this.dragging = null
+				if (this.resume) {
+					this.focusResumed()
+				}
 			}
 		},
 
@@ -485,6 +505,18 @@ export default {
 				w: Number(size.w) > 0 ? Number(size.w) : DEFAULT_WIDGET_SIZE.w,
 				h: Number(size.h) > 0 ? Number(size.h) : DEFAULT_WIDGET_SIZE.h,
 			}
+		},
+
+		/**
+		 * The badges a card shows: its `badges` when it has any, else its single `badge`. Each text shows once,
+		 * so it can serve as the pill's key.
+		 *
+		 * @param {object} card The card.
+		 * @return {string[]} The distinct badge texts, in order.
+		 */
+		badgesOf(card) {
+			const list = Array.isArray(card.badges) && card.badges.length > 0 ? card.badges : [card.badge]
+			return [...new Set(list.filter((badge) => typeof badge === 'string' && badge !== ''))]
 		},
 
 		isUnavailable(card) {
@@ -551,6 +583,12 @@ export default {
 			})
 		},
 
+		// NcModal's Escape hotkey skips text fields, so Escape in the search did nothing:
+		// it closes the picker here, as it does everywhere else in the window.
+		onSearchEscape() {
+			this.$emit('close')
+		},
+
 		closeMenu() {
 			const card = this.menuCard
 			this.menu = null
@@ -568,6 +606,22 @@ export default {
 			}
 			this.emitAdd(card, choice.spot)
 			this.focusCard(card)
+		},
+
+		// The dialog moves focus to its first control once it is up, so the chosen card is focused after that.
+		focusResumed() {
+			this.$nextTick(() => setTimeout(() => {
+				if (!this.open || this.dragging) {
+					return
+				}
+				const ref = this.chosen ? this.$refs[`card-${this.chosenKey}`] : null
+				const card = Array.isArray(ref) ? ref[0] : ref
+				const search = this.$refs.search && this.$refs.search.$el
+				const target = card || (search && typeof search.querySelector === 'function' ? search.querySelector('input') : null)
+				if (target && typeof target.focus === 'function') {
+					target.focus()
+				}
+			}, 50))
 		},
 
 		focusCard(card) {
@@ -669,8 +723,9 @@ export default {
 
 .cn-widget-picker__body {
 	display: grid;
-	grid-template-columns: 200px 1fr;
-	gap: 16px;
+	/* Board LpChooseWidget: a 180 px kinds column, 20 px to the cards. */
+	grid-template-columns: 180px 1fr;
+	gap: 20px;
 	min-height: 360px;
 }
 
@@ -689,6 +744,8 @@ export default {
 	border-radius: 4px;
 	background: transparent;
 	color: var(--color-main-text);
+	/* Nextcloud gives every button bold text; only the chosen kind is bold. */
+	font-weight: normal;
 	text-align: start;
 	cursor: pointer;
 }
@@ -708,14 +765,24 @@ export default {
 }
 
 .cn-widget-picker__kind-count {
+	/* Board LpChooseWidget: the count in a small pill beside the kind. */
+	min-width: 24px;
+	padding: 0 6px;
+	border-radius: var(--border-radius-pill, 999px);
+	background: var(--color-background-dark);
 	color: var(--color-text-maxcontrast);
+	font-size: 0.85em;
+	font-weight: normal;
+	line-height: 20px;
+	text-align: center;
 	font-variant-numeric: tabular-nums;
 }
 
 .cn-widget-picker__cards {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 8px;
+	/* Four cards a row at the 1120 px window (board LpChooseWidget), fewer in a narrower one. */
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+	gap: 10px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -749,7 +816,20 @@ export default {
 
 .cn-widget-picker__card-icon {
 	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	/* Board LpChooseWidget: the icon on a light square of the primary colour. */
+	width: 32px;
+	height: 32px;
+	border-radius: var(--border-radius, 6px);
+	background: var(--color-primary-element-light);
 	color: var(--color-primary-element);
+}
+
+.cn-widget-picker__card--disabled .cn-widget-picker__card-icon {
+	background: var(--color-background-dark);
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-widget-picker__card-image {
@@ -771,6 +851,11 @@ export default {
 }
 
 .cn-widget-picker__section-head {
+	/* Board LpChooseWidget: the hint on the heading's line, after it. */
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 12px;
 	margin-bottom: 8px;
 }
 
@@ -783,6 +868,7 @@ export default {
 .cn-widget-picker__section-hint {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
+	font-size: 0.85em;
 }
 
 .cn-widget-picker__card-text {
@@ -803,6 +889,11 @@ export default {
 
 .cn-widget-picker__card-name {
 	font-weight: bold;
+}
+
+.cn-widget-picker__card-description {
+	font-size: 0.85em;
+	line-height: 1.4;
 }
 
 .cn-widget-picker__card-description,
@@ -937,5 +1028,22 @@ export default {
 	.cn-widget-picker__cards {
 		grid-template-columns: 1fr;
 	}
+}
+</style>
+
+<style>
+/* Unscoped: NcDialog renders the content element. The window has one scroll,
+   the body's, so the search above it and the footer below it stay in view
+   (board LpChooseWidget). */
+.cn-widget-picker .dialog__content {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.cn-widget-picker .dialog__content > .cn-widget-picker__body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
 }
 </style>

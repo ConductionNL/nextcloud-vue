@@ -117,6 +117,7 @@ Custom aria label and custom indicator slot:
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `ariaLabel` | String | `'Progress stages'` | Accessible label for the timeline container (`aria-label` on the root element) |
+| `autoScroll` | Boolean | `true` | Scroll the current stage into view on mount (horizontal strips). Off in a widget picker's miniature, where it would scroll the gallery |
 
 | Slot | Scope | Description |
 |------|-------|-------------|

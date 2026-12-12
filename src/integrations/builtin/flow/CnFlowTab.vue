@@ -242,6 +242,10 @@ export default {
 
 		opSummary(op) {
 			const parts = []
+			const type = this.shortClass(op.operationClass)
+			if (type !== '') {
+				parts.push(t('nextcloud-vue', 'Type: {type}', { type }))
+			}
 			const entity = this.entityLabel(op)
 			if (entity !== '') {
 				parts.push(t('nextcloud-vue', 'Entity: {entity}', { entity }))

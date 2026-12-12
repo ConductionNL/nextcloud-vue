@@ -2084,7 +2084,7 @@
    corner, which in this look is the header's last button: a stray square icon
    on "More". The board draws none, so it is hidden on a detail page and the
    header menu offers "Open sidebar" instead. */
-.cn-look-board:has(.cn-detail-page) > .app-sidebar__toggle {
+.cn-look-board > .app-content:has(.cn-detail-page) ~ .app-sidebar__toggle {
 	display: none;
 }
 
@@ -2541,6 +2541,13 @@
    @spec openspec/specs/board-files-root-crumb/spec.md#requirement-the-board-files-bar-draws-no-trail-at-the-root */
 .cn-look-board .cn-files-browser__crumbs--at-root:not(.cn-look-nextcloud *) {
 	display: none;
+}
+
+/* With the trail hidden nothing fills the bar, and its space-between spread the
+   buttons over the full width. They stay one group at the end, where they sit
+   beside a trail in a subfolder (issue 2188). */
+.cn-look-board .cn-files-browser__bar:has(> .cn-files-browser__crumbs--at-root):not(.cn-look-nextcloud *) {
+	justify-content: flex-end;
 }
 
 /* ---- A file list's bar (CnFilesBrowser) -------------------------------- */

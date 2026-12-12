@@ -33,7 +33,6 @@
 
 			<NcSelect
 				v-model="selectedBoard"
-				:label="t('nextcloud-vue', 'Board')"
 				:inputLabel="t('nextcloud-vue', 'Board')"
 				:options="boardOptions"
 				:loading="loadingBoards"
@@ -44,7 +43,6 @@
 
 			<NcSelect
 				v-model="selectedStack"
-				:label="t('nextcloud-vue', 'Stack')"
 				:inputLabel="t('nextcloud-vue', 'Stack')"
 				:options="stackOptions"
 				:loading="loadingStacks"
@@ -100,6 +98,7 @@
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcNoteCard, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 export default {
@@ -110,6 +109,12 @@ export default {
 	props: {
 		/** Base API URL for OR. */
 		apiBase: { type: String, default: '/apps/openregister/api' },
+		/**
+		 * Schema of the record the card is for (slug or id, as in the record's
+		 * URL). With it, the board and stack last used for this schema are
+		 * pre-selected (openregister stores that default after each create).
+		 */
+		schema: { type: String, default: '' },
 		/** Pre-translated dialog title. */
 		dialogTitle: { type: String, default: () => t('nextcloud-vue', 'Create a new Deck card') },
 	},
@@ -145,8 +150,9 @@ export default {
 		},
 	},
 
-	mounted() {
-		this.fetchBoards()
+	async mounted() {
+		const [placement] = await Promise.all([this.fetchDefault(), this.fetchBoards()])
+		await this.applyDefault(placement)
 	},
 
 	methods: {
@@ -183,6 +189,65 @@ export default {
 				this.error = t('nextcloud-vue', 'Could not load boards.')
 			} finally {
 				this.loadingBoards = false
+			}
+		},
+
+		/**
+		 * Read the schema's sticky default board and stack. A missing schema,
+		 * no saved default or a failed read all mean "no default": the user
+		 * picks as before.
+		 *
+		 * @return {Promise<{boardId: number, stackId: number}|null>} the saved placement
+		 */
+		async fetchDefault() {
+			if (!this.schema) {
+				return null
+			}
+			try {
+				const response = await fetch(prefixUrl(`${this.apiBase}/integrations/deck/default/${encodeURIComponent(this.schema)}`), {
+					headers: buildHeaders(),
+				})
+				if (!response.ok) {
+					discardResponseBody(response)
+					return null
+				}
+				const data = await response.json()
+				if (!data || !data.boardId || !data.stackId) {
+					return null
+				}
+				return { boardId: Number(data.boardId), stackId: Number(data.stackId) }
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error('[CnDeckCardCreate] fetch default failed', err)
+				return null
+			}
+		},
+
+		/**
+		 * Pre-select the saved board and stack, when the board is still one
+		 * the user can see and the stack is still on it. Leaves the form
+		 * alone if the user already picked something.
+		 *
+		 * @param {{boardId: number, stackId: number}|null} placement the saved default
+		 * @return {Promise<void>}
+		 */
+		async applyDefault(placement) {
+			if (!placement || this.selectedBoard) {
+				return
+			}
+			const board = this.boardOptions.find((option) => Number(option.id) === placement.boardId)
+			if (!board) {
+				return
+			}
+			this.selectedBoard = board
+			await this.fetchStacks(board.id)
+			// The user may have picked another board while the stacks loaded.
+			if (this.selectedBoard?.id !== board.id || this.selectedStack) {
+				return
+			}
+			const stack = this.stackOptions.find((option) => Number(option.id) === placement.stackId)
+			if (stack) {
+				this.selectedStack = stack
 			}
 		},
 

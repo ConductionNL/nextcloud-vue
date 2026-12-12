@@ -51,10 +51,13 @@
  * @module utils/visibleWhen
  */
 
-import { rememberEndpointResponse } from '../composables/useEndpointSource.js'
+import { pendingEndpointRead, shareEndpointRead } from '../composables/useEndpointSource.js'
 import { isAppInstalled } from './appInstalled.js'
+import { batchedListCount, isBatchableFilter } from './batchedListCount.js'
+import { countKey, trackCounts } from './countsInFlight.js'
 import { discardResponseBody } from './discardResponseBody.js'
 import { featureEnabled } from './featureFlags.js'
+import { countFilterParams } from './fetchFilterCounts.js'
 import { buildHeaders, buildQueryString, prefixUrl } from './headers.js'
 import { interpolateUrlTokens } from './interpolateUrlTokens.js'
 import { resolveFilterTokens, resolveFilterValue } from './resolveFilterTokens.js'
@@ -283,25 +286,29 @@ const IN_FLIGHT_READS = new Map()
  * @param {string} kind `endpoint` or `source`, for the error.
  * @return {Promise<unknown>} The parsed body.
  * @spec openspec/specs/visible-when-reads/spec.md#requirement-identical-condition-reads-that-run-at-the-same-time-are-asked-once
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-read-and-an-endpoint-source-read-of-one-url-share-one-get-while-it-runs
  */
 function inFlightRead(url, kind) {
 	if (IN_FLIGHT_READS.has(url)) {
 		return IN_FLIGHT_READS.get(url)
 	}
-	const read = fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
-		if (!response.ok) {
-			discardResponseBody(response)
-			throw new Error(`${kind} returned ${response.status}`)
-		}
-		return response.json()
-	}).then((data) => {
-		// A widget gated by this condition may read the same url as its
-		// endpointSource once it shows: serve that read from this answer.
-		if (kind === 'endpoint') {
-			rememberEndpointResponse(url, data)
-		}
-		return data
-	})
+	// A widget's endpointSource GET of this url may already be running: join it.
+	const joined = kind === 'endpoint' ? pendingEndpointRead(url) : null
+	const read = joined
+		? joined.catch((error) => {
+				throw new Error(`${kind} returned ${error?.response?.status ?? error?.message ?? 'an error'}`)
+			})
+		: fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
+				if (!response.ok) {
+					discardResponseBody(response)
+					throw new Error(`${kind} returned ${response.status}`)
+				}
+				return response.json()
+			})
+	// A widget whose endpointSource names this url joins this read, or is served its answer.
+	if (kind === 'endpoint' && !joined) {
+		shareEndpointRead(url, read)
+	}
 	IN_FLIGHT_READS.set(url, read)
 	const forget = () => {
 		if (IN_FLIGHT_READS.get(url) === read) {
@@ -310,6 +317,41 @@ function inFlightRead(url, kind) {
 	}
 	read.then(forget, forget)
 	return read
+}
+
+/**
+ * Whether a source condition's resolved filter counts the same in the shared
+ * counts batch as in its own list read: batchable, and no top-level `null`
+ * (the list read drops it, the batch reads it as "no value").
+ *
+ * @param {object} filter The resolved filter.
+ * @return {boolean} true when the batch's count equals the list read's total.
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-that-only-counts-shares-the-pages-counts
+ */
+function isCountableSourceFilter(filter) {
+	return isBatchableFilter(filter) && Object.values(filter).every((value) => value !== null)
+}
+
+/**
+ * Whether a widget's texts or actions name the row its condition found
+ * (`{subject.<field>}` / `@subject.<field>`). Only then does its condition
+ * need that row; a condition that only counts can share the page's counts.
+ *
+ * @param {object|null|undefined} def The widget definition (or its content).
+ * @return {boolean} true when the widget names its condition's subject.
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-that-only-counts-shares-the-pages-counts
+ */
+export function namesConditionSubject(def) {
+	if (!def || typeof def !== 'object') {
+		return false
+	}
+	let text
+	try {
+		text = JSON.stringify(def) || ''
+	} catch {
+		return true
+	}
+	return text.includes('{subject.') || text.includes('@subject.')
 }
 
 /**
@@ -353,8 +395,25 @@ export async function readVisibleWhenValue(cond, ctx, sink) {
 		// `extend` inlines related objects on the row (`_extend[]`), so the
 		// subject can name its type rather than its type's id.
 		const extend = Array.isArray(src.extend) ? { _extend: src.extend.filter((name) => typeof name === 'string' && name !== '') } : {}
+		const countable = isCountableSourceFilter(filter)
+		// Only the total wanted: ask it through the page's shared counts batch,
+		// so a KPI tile or menu badge counting the same list shares the request.
+		if (countable && (!cond.field || cond.field === '@total') && !(sink && typeof sink === 'object')) {
+			const count = await batchedListCount(src.register, src.schema, filter)
+			if (typeof count === 'number') {
+				return count
+			}
+		}
 		const qs = buildQueryString({ ...filter, ...order, ...extend, _limit: 1 })
-		const data = await rememberedRead(ctx, `/apps/openregister/api/objects/${src.register}/${src.schema}${qs}`, 'source')
+		const read = rememberedRead(ctx, `/apps/openregister/api/objects/${src.register}/${src.schema}${qs}`, 'source')
+		if (countable) {
+			// While this read is out, a count of the same list takes its total.
+			trackCounts(
+				[countKey(src.register, src.schema, countFilterParams(filter))],
+				read.then((body) => [body && typeof body.total === 'number' ? body.total : undefined]),
+			)
+		}
+		const data = await read
 		const first = Array.isArray(data.results) ? data.results[0] : data
 		if (sink && typeof sink === 'object') {
 			sink.row = first && typeof first === 'object' ? first : undefined

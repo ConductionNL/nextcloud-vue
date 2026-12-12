@@ -5,7 +5,7 @@
 
 <template>
 	<div
-		v-if="resolvedScope === 'app' || resolvedSource || resolvedEndpoint || (resolvedRegister && resolvedSchema && resolvedObjectId)"
+		v-if="preview || resolvedScope === 'app' || resolvedSource || resolvedEndpoint || (resolvedRegister && resolvedSchema && resolvedObjectId)"
 		class="cn-audit-trail-widget">
 		<CnAuditTrailCard
 			:source="resolvedSource"
@@ -27,6 +27,7 @@
 			:object="ctx.object || ctx.objectData || null"
 			:relatedSources="relatedSources"
 			:footnote="footnote"
+			:sampleEntries="preview ? previewEntries : null"
 			v-bind="emptyText ? { noEntriesLabel: emptyText } : {}" />
 	</div>
 </template>
@@ -110,6 +111,11 @@ export default {
 		/** Stored widget content blob (CnDashboardPage registry branch): `{ title, maxDisplay, register?, schema?, objectId?, source?, endpoint?, emptyText?, excludeActions?, actionLabels?, valueLabels? }`. */
 		/** Stored widget content blob (CnDashboardPage registry branch): `{ title, maxDisplay, register?, schema?, objectId?, source?, endpoint?, emptyText?, excludeActions?, actionLabels?, valueLabels?, relatedSources?, excludeActors?, layout?, density?, order? }`. `order` is `newest` or `oldest` first (CnAuditTrailCard's `order`); left out, a `source` trail reads oldest first and an object's newest first. */
 		content: { type: Object, default: () => ({}) },
+		/**
+		 * The widget is a miniature in a widget picker: it draws
+		 * `content.sampleEntries` under `content.title` and reads nothing.
+		 */
+		preview: { type: Boolean, default: false },
 	},
 
 	computed: {
@@ -291,6 +297,15 @@ export default {
 		resolvedExcludeActors() {
 			const fromContent = this.content.excludeActors
 			return Array.isArray(fromContent) ? fromContent.filter((actor) => typeof actor === 'string' && actor !== '') : []
+		},
+
+		/**
+		 * The entries a preview draws.
+		 *
+		 * @return {Array<object>}
+		 */
+		previewEntries() {
+			return Array.isArray(this.content.sampleEntries) ? this.content.sampleEntries : []
 		},
 
 		resolvedTitle() {

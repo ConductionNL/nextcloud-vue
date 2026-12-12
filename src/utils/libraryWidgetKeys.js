@@ -142,6 +142,7 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'macros',
 	'mail',
 	'map',
+	'mark-grid',
 	'markdown',
 	'menu',
 	'nc-widget',

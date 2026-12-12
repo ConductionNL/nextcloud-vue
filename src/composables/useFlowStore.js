@@ -32,6 +32,13 @@ import { layoutFlowNodes, needsFullLayout, placeLooseNodes } from './flowGraphLa
 import { DEFAULT_EDGE_LINE_TYPE } from './useFlowEdgeStyles.js'
 
 /**
+ * The exit a branching step's failed items leave through (#2833). OpenRegister's
+ * engine (FlowErrorPolicy::ERROR_EXIT) routes them down edges with
+ * `fromExit: "error"` when the step says `onError: "branch"`.
+ */
+export const FLOW_ERROR_EXIT = 'error'
+
+/**
  * A blank flow definition.
  *
  * @return {object} The empty flow.
@@ -338,6 +345,9 @@ export const useFlowStore = defineStore('cnFlow', {
 		// Trying the flow with a record (OpenRegister's dry-run): the answer per step, or null.
 		dryRunning: false,
 		dryRunResult: null,
+		// Saving the author's pinned step output, and why the last save was refused.
+		pinning: false,
+		pinError: '',
 		checking: false,
 
 		// 🔴 WHAT `loading` DOES NOT COVER, AND WHY A SECOND FLAG EXISTS.
@@ -668,10 +678,21 @@ export const useFlowStore = defineStore('cnFlow', {
 							// `.vue-flow__arrowhead` in CnGraphCanvas) and
 							// follows dark mode.
 							markerEnd: edge.markerEnd || { type: 'arrowclosed', width: 22, height: 22 },
+
+							// The error output: leaves the step's "On error"
+							// handle and is drawn dashed in the error colour, so
+							// it never reads as the normal path (#2833).
+							...(edge.fromExit === FLOW_ERROR_EXIT
+								? {
+										sourceHandle: `${FLOW_ERROR_EXIT}__bottom`,
+										style: { stroke: 'var(--color-error)', strokeDasharray: '6 4' },
+										class: 'cn-flow-edge--error',
+									}
+								: {}),
 							data: {
 								lineType: edge.lineType || DEFAULT_EDGE_LINE_TYPE,
 								labelT: edge.labelT,
-								label: edge.title || edge.label || '',
+								label: edge.title || edge.label || (edge.fromExit === FLOW_ERROR_EXIT ? t('nextcloud-vue', 'On error') : ''),
 								condition: flowEdgeCondition(edge, nodeOf(source)),
 								conditionText: flowEdgeConditionText(edge, nodeOf(source)),
 								edge,
@@ -1420,6 +1441,25 @@ export const useFlowStore = defineStore('cnFlow', {
 		},
 
 		/**
+		 * The out-ports a step draws on the canvas, or undefined for the single
+		 * default exit. A step with `onError: "branch"` gets a second one, "On
+		 * error", whose lines are stored with `fromExit: "error"` (#2833).
+		 *
+		 * @param {object} node The step.
+		 * @return {Array<{id: string, label: string}>|undefined} The ports.
+		 */
+		portsOfNode(node) {
+			if (node?.onError !== 'branch') {
+				return undefined
+			}
+
+			return [
+				{ id: 'out', label: t('nextcloud-vue', 'Exit') },
+				{ id: FLOW_ERROR_EXIT, label: t('nextcloud-vue', 'On error') },
+			]
+		},
+
+		/**
 		 * Connect two nodes (no duplicates, no self-edges).
 		 *
 		 * WRITES `from`/`to`, WHICH IS THE DIALECT THE ENGINE READS.
@@ -1440,12 +1480,16 @@ export const useFlowStore = defineStore('cnFlow', {
 		 * The duplicate check reads BOTH spellings, so a flow loaded from the
 		 * server (which is `from`/`to`) is not re-connected into a duplicate.
 		 *
+		 * A line drawn from a step's "On error" handle is stored with
+		 * `fromExit: "error"`, the exit the engine sends failed items down (#2833).
+		 *
 		 * @param {object} payload        The connection.
 		 * @param {string} payload.source Source node id.
 		 * @param {string} payload.target Target node id.
+		 * @param {string|null} [payload.sourceHandle] The source port id the canvas reports.
 		 * @return {void}
 		 */
-		connect({ source, target }) {
+		connect({ source, target, sourceHandle = null }) {
 			if (!this.pushUndo()) {
 				return
 			}
@@ -1454,12 +1498,15 @@ export const useFlowStore = defineStore('cnFlow', {
 				return
 			}
 
-			const exists = this.edges.some((edge) => (edge.source ?? edge.from) === source && (edge.target ?? edge.to) === target)
+			const exit = sourceHandle === FLOW_ERROR_EXIT ? FLOW_ERROR_EXIT : null
+			const exists = this.edges.some((edge) => (edge.source ?? edge.from) === source
+				&& (edge.target ?? edge.to) === target
+				&& (edge.fromExit === FLOW_ERROR_EXIT ? FLOW_ERROR_EXIT : null) === exit)
 			if (exists) {
 				return
 			}
 
-			this.flow.edges = [...this.edges, { from: source, to: target }]
+			this.flow.edges = [...this.edges, exit === null ? { from: source, to: target } : { from: source, to: target, fromExit: exit }]
 			this.dirty = true
 			this.checkResult = null
 		},
@@ -1752,6 +1799,41 @@ export const useFlowStore = defineStore('cnFlow', {
 		},
 
 		/**
+		 * Gate one node per item: `condition` (a flow expression) with
+		 * `conditionMode` `skip` (the others pass through) or `drop` (the others
+		 * are removed). OpenRegister reads both on the step, beside `onError`
+		 * (openregister#14528). A null condition removes both keys.
+		 *
+		 * @param {string}      id        The node id.
+		 * @param {object|null} condition The expression, or null for every item.
+		 * @param {string|null} mode      `skip` or `drop`; ignored without a condition.
+		 * @return {void}
+		 */
+		setNodeCondition(id, condition, mode) {
+			const node = this.nodes.find((n) => n.id === id)
+			if (!node) {
+				return
+			}
+
+			const gated = condition !== null && condition !== undefined && (mode === 'skip' || mode === 'drop')
+			const same = gated
+				? JSON.stringify(node.condition) === JSON.stringify(condition) && node.conditionMode === mode
+				: node.condition === undefined && node.conditionMode === undefined
+			if (same || !this.pushUndo()) {
+				return
+			}
+
+			this.flow.nodes = this.nodes.map((n) => {
+				if (n.id !== id) {
+					return n
+				}
+				const { condition: _condition, conditionMode: _mode, ...rest } = n
+				return gated ? { ...rest, condition, conditionMode: mode } : rest
+			})
+			this.dirty = true
+		},
+
+		/**
 		 * Rename one node. The name is display only — the card's headline —
 		 * so it does not invalidate a check verdict.
 		 *
@@ -2024,6 +2106,12 @@ export const useFlowStore = defineStore('cnFlow', {
 
 				await this.load({ app: this.flow.app })
 				this.dirty = false
+				// The save stores a half-wired graph and warns (REQ-FS-010): show
+				// those warnings the way the Check button's verdict is shown.
+				const warnings = Array.isArray(saved?.warnings) ? saved.warnings : []
+				if (warnings.length) {
+					this.checkResult = { valid: true, blocking: [], warnings }
+				}
 				return saved
 			} catch (error) {
 				// A 409 is not a failure to save; it is the flow's STATE saying
@@ -2366,6 +2454,72 @@ export const useFlowStore = defineStore('cnFlow', {
 			} finally {
 				this.dryRunning = false
 			}
+		},
+
+		/**
+		 * Replace the pinned step output on the saved flow's draft.
+		 *
+		 * `PUT /api/flows/{id}/pins`: a test (dry-run) uses a pinned step's
+		 * items instead of running it; a live run never reads pins. An empty
+		 * map clears them. The refusal's message lands in `pinError`.
+		 *
+		 * @param {object} pins `{ <step id>: [items] | record }`.
+		 * @return {Promise<boolean>} Whether the pins were stored.
+		 * @spec openspec/specs/flow-pins/spec.md
+		 */
+		async savePins(pins) {
+			if (!this.flow.id) {
+				this.pinError = t('nextcloud-vue', 'Save the flow before pinning output.')
+				return false
+			}
+
+			this.pinning = true
+			this.pinError = ''
+			try {
+				const response = await axios.put(
+					generateUrl(`/apps/openregister/api/flows/${this.flow.id}/pins`),
+					{ pins },
+				)
+				const stored = (response.data && response.data.pins) || {}
+				this.flow = { ...this.flow, pins: stored }
+				const row = this.flows.find((flow) => String(flow.id) === String(this.flow.id))
+				if (row) {
+					row.pins = stored
+				}
+				return true
+			} catch (error) {
+				// eslint-disable-next-line no-console
+				console.error('cn-flow: could not store the pins', error)
+				this.pinError = error?.response?.data?.error || ''
+				return false
+			} finally {
+				this.pinning = false
+			}
+		},
+
+		/**
+		 * Pin one step's output for tests, keeping the other pins.
+		 *
+		 * @param {string} nodeId The step.
+		 * @param {Array|object} items Its output: a list of items or one record.
+		 * @return {Promise<boolean>} Whether it was stored.
+		 * @spec openspec/specs/flow-pins/spec.md
+		 */
+		pinStep(nodeId, items) {
+			return this.savePins({ ...(this.flow.pins || {}), [nodeId]: items })
+		},
+
+		/**
+		 * Remove one step's pinned output, keeping the other pins.
+		 *
+		 * @param {string} nodeId The step.
+		 * @return {Promise<boolean>} Whether it was stored.
+		 * @spec openspec/specs/flow-pins/spec.md
+		 */
+		unpinStep(nodeId) {
+			const pins = { ...(this.flow.pins || {}) }
+			delete pins[nodeId]
+			return this.savePins(pins)
 		},
 
 		/**

@@ -61,6 +61,8 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `pageName` | `string` | `''` | The page's name, shown above the windows' titles. |
 | `columnChoices` | `number[]` | `[6, 8, 12]` | The column counts the edit bar offers; one or none hides the choice. |
 | `cellHeight` | `number` | `80` | The grid's row height in pixels. |
+| `gridProps` | `object` | `{}` | More options for the grid, passed on to `CnDashboardGrid` as they are (`margin`, `float`, `fillHeight`, `columnOpts`, `cellHeightCssVar`, `itemKey`, `itemLabel`), so a host keeps the look of its own grid. The editor's own `layout`, `editable`, `columns` and `cellHeight` win. |
+| `canRemove` | `(widget) => boolean` | `null` | Whether a widget may be removed (a compulsory widget may not); without it every widget may. A widget that may not has no Remove in its menu and no Delete in its settings window. |
 | `catalogue` | `Array` | `[]` | The app's own `CnWidgetPicker` cards, after the registry's. |
 | `host` | `String` | `''` | `public` greys the widgets an anonymous host may not mount. |
 | `includeRegistry` | `boolean` | `true` | Include the registry's widget types in the add-widget window. |
@@ -73,9 +75,13 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `contentFor` | `Function` | `null` | `(item) => content` for a new widget; default the registry type's `defaultContent`. |
 | `embedded` | `boolean` | `false` | For a host that saves the page itself (the bar is `CnPageEditBar` with `showDraft` off) (buildiq's page designer): no draft pill, Cancel or Save; every change, undo and redo included, is emitted as `change`; a new `page` from the host replaces the draft when it differs. |
 | `hostAdds` | `boolean` | `false` | The host places a picked card itself (a form first, a block of several widgets): the choice is emitted as `add` and the editor adds nothing. |
+| `hostConfigures` | `boolean` | `false` | The host edits a widget's settings in its own form: Configure emits `configure` and opens no window. |
 | `dataContext` | `object` | `null` | The data the configured widget reads, handed to `CnWidgetSettingsModal`. |
 | `maxDepth` | `number` | `3` | How many levels deep widgets may nest. A widget added into a holder sits one level below it; at the limit the picker leaves Container and Tabs out. |
 | `holderColumns` | `number` | `4` | The columns of a holder's inner grid, as `CnContainerWidget` draws it. |
+| `bar` | `boolean` | `true` | Draw the edit bar. Off, the host draws its own bar (launchpad) and drives the editor through its methods `undo()`, `redo()`, `openPicker()` and the `history` event. |
+| `widgetMenu` | `boolean` | `true` | Draw each widget's menu (Configure, Duplicate, Remove) in edit mode. Off, the host's widget content carries its own menu. |
+| `hostHistory` | `boolean` | `false` | Embedded: a page the host changed itself (a widget it added, duplicated or removed) is an undoable step instead of a new starting point. |
 
 ## Events
 
@@ -85,7 +91,11 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `update:editing` | `false` | Cancel without changes, or Do not save. |
 | `change` | `cnPage` | Every change to the draft, undo and redo included. |
 | `add` | `{ card, spot, holderId? }` | With `hostAdds`: the card picked or dropped, and the spot `{ x, y, w, h, makeRoom }`; `holderId` when it goes into a holder (then the spot is on the holder's inner grid). |
+| `configure` | `object` | With `hostConfigures`: a copy of the widget Configure was chosen on. |
 | `settings` | none | The page settings button. |
+| `history` | `{ canUndo, canRedo, changes }` | What undo and redo can do now; for a host that draws its own bar. Emitted on mount and whenever it changes. |
+
+Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redo while the page is in edit mode, except while typing in a field.
 
 ## Embedded in a host that saves
 
@@ -123,4 +133,4 @@ The host keeps the page: it converts each `change` back to its own format and pa
 </CnPageEditor>
 ```
 
-The picker opens titled "Add to: <holder>", on the holder's inner grid; the chosen card lands in the holder's `content.placements` in the draft, as one undo step. Cancel adds nothing. A drag from that picker is not offered (it would place on the page).
+The picker opens titled "Add to: \<holder>", on the holder's inner grid; the chosen card lands in the holder's `content.placements` in the draft, as one undo step. Cancel adds nothing. A drag from that picker is not offered (it would place on the page).

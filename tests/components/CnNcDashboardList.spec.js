@@ -39,7 +39,7 @@ const CASES = [
 
 const Table = {
 	name: 'CnDataTable',
-	props: ['rows', 'columns', 'loading', 'emptyText', 'hideHeader', 'borderless'],
+	props: ['rows', 'columns', 'cellClass', 'loading', 'emptyText', 'hideHeader', 'borderless'],
 	emits: ['row-click', 'row-aux-click'],
 	template: '<div class="table"><slot name="footer" /></div>',
 }
@@ -122,6 +122,62 @@ describe('CnNcDashboardList', () => {
 		expect(w.findComponent(Table).props('rows').map((r) => r.subText)).toEqual(['3 days overdue', 'Due today', '2 days remaining', 'No deadline'])
 	})
 
+	it('draws a muted meta line under the name and tints a passed date (board DqNextcloudDashboard)', async () => {
+		const day = (offset) => {
+			const d = new Date()
+			d.setDate(d.getDate() + offset)
+			return d.toISOString().slice(0, 10)
+		}
+		axios.get.mockResolvedValue({ data: { results: [
+			{ id: 'a', title: 'Late', identifier: '2026-1', caseType: { title: 'Bezwaar' }, deadline: day(-3) },
+			{ id: 'b', title: 'Soon', identifier: '2026-2', caseType: 'uuid-not-extended', deadline: day(2) },
+		] } })
+		const w = await mountList({
+			source: { register: 'dossiq', schema: 'case' },
+			meta: ['#{identifier}', '{caseType.title}'],
+			due: { field: 'deadline', upcomingLabel: { one: '{count} day remaining', other: '{count} days remaining' } },
+		})
+		const table = w.findComponent(Table)
+		const rows = table.props('rows')
+		expect(rows.map((r) => r.metaText)).toEqual(['#2026-1 · Bezwaar', '#2026-2'])
+		expect(rows.map((r) => r.subTone)).toEqual(['danger', undefined])
+		expect(table.props('columns')[0].secondary).toBe('metaText')
+		const cellClass = w.findComponent(CnNcDashboardList).vm.cellClass
+		expect(cellClass(rows[0], { key: 'subText' })).toBe('cn-nc-dashboard-list__due--danger')
+		expect(cellClass(rows[1], { key: 'subText' })).toBe('')
+		expect(cellClass(rows[0], { key: 'mainText' })).toBe('')
+	})
+
+	it('draws a date within soonWithin in the warning colour, a passed one in the error colour (DASH-V1-001b)', async () => {
+		const day = (offset) => {
+			const d = new Date()
+			d.setDate(d.getDate() + offset)
+			return d.toISOString().slice(0, 10)
+		}
+		axios.get.mockResolvedValue({ data: { results: [
+			{ id: 'a', title: 'Late', deadline: day(-1) },
+			{ id: 'b', title: 'Today', deadline: day(0) },
+			{ id: 'c', title: 'Soon', deadline: day(2) },
+			{ id: 'd', title: 'Later', deadline: day(9) },
+		] } })
+		const w = await mountList({
+			source: { register: 'dossiq', schema: 'case' },
+			due: { field: 'deadline', soonWithin: 3, upcomingLabel: { one: '{count} day remaining', other: '{count} days remaining' } },
+		})
+		const rows = w.findComponent(Table).props('rows')
+		expect(rows.map((r) => r.subTone)).toEqual(['danger', 'warning', 'warning', undefined])
+		const cellClass = w.findComponent(CnNcDashboardList).vm.cellClass
+		expect(cellClass(rows[1], { key: 'subText' })).toBe('cn-nc-dashboard-list__due--warning')
+		expect(cellClass(rows[3], { key: 'subText' })).toBe('')
+	})
+
+	it('leaves the rows and columns as they were without meta or due', async () => {
+		const w = await mountList()
+		const table = w.findComponent(Table)
+		expect(table.props('columns')[0].secondary).toBeUndefined()
+		expect(Object.keys(table.props('rows')[0])).toEqual(['id', 'mainText', 'subText', 'href'])
+	})
+
 	it('opens a row like a link', async () => {
 		const w = await mountList()
 		const click = { button: 0 }
@@ -133,7 +189,7 @@ describe('CnNcDashboardList', () => {
 describe('CnNcDashboardList growth (pl4-nc-dashboard)', () => {
 	const TableWithActions = {
 		name: 'CnDataTable',
-		props: ['rows', 'columns', 'loading', 'emptyText', 'hideHeader', 'borderless'],
+		props: ['rows', 'columns', 'cellClass', 'loading', 'emptyText', 'hideHeader', 'borderless'],
 		emits: ['row-click', 'row-aux-click'],
 		template: '<div class="table"><div v-for="row in rows" :key="row.id" class="row" :data-id="row.id">{{ row.mainText }}|{{ row.subText }}<slot name="row-actions" :row="row" /></div><slot name="footer" /></div>',
 	}

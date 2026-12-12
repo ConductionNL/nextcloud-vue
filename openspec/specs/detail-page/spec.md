@@ -746,6 +746,24 @@ A detail page with `tabsInHeader` SHALL draw the tab strip of its first `tabs` w
 - **WHEN** the reader clicks "Functionarissen" in the header strip
 - **THEN** the widget SHALL show the Functionarissen panel and the header SHALL mark that tab selected
 
+### Requirement: The header strip keeps overflow tabs under More
+
+A detail page with `tabsInHeader` SHALL draw a tab the `tabs` widget marks `overflow` (by `overflow: true`, `hideEmpty`
+or `maxVisibleTabs`) not in the header strip but as an entry of a More menu at the strip's end, named by the widget's
+`moreLabel`, else "More", each entry reading its label and its count in brackets. Choosing an entry SHALL open that
+tab in the widget; while it is open it SHALL be drawn in the strip, selected, and the arrow keys, Home and End SHALL
+move only between the tabs drawn in the strip. With no tab marked `overflow` there SHALL be no More menu.
+
+#### Scenario: A lead's six board tabs across the header card (board zuidwaard/PqLead)
+- **GIVEN** pipelinq's lead page with `tabsInHeader` and a tabs widget with Overzicht, Offerte, Contactmomenten, Taken, Bestanden, Historie and eight tabs marked `overflow`, `moreLabel` "Meer"
+- **WHEN** it renders at 1440 px
+- **THEN** the header card SHALL end with the six tabs and their counts across the full main width, and "Meer" after them listing the eight others
+- **AND** no Acties button SHALL sit beside the strip
+
+#### Scenario: Opening a tab from More
+- **WHEN** the reader picks "Functionarissen (2)" under More
+- **THEN** the widget SHALL show that panel and the strip SHALL draw "Functionarissen 2" selected, with no More left when no other tab is marked `overflow`
+
 ### Requirement: A detail header can draw labelled facts under the name
 
 A detail page with `headerFacts` SHALL draw, under the record's name, each fact as a muted label and a bold value, side by side and wrapping, in the declared order. A fact's `text` SHALL be filled from the record as `headerLine` is, including `{path|postcode}` for a Dutch postcode with its space. A fact whose `when` does not hold, or whose template fills no token, SHALL be left out, and a page without facts SHALL draw no list.

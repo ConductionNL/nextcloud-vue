@@ -15,7 +15,7 @@
 			<!-- One Actions menu for the whole widget, bound to whichever child
 			     is showing. This is the point of the component: six tabbed
 			     widgets used to mean six card headers stacked down the page. -->
-			<template #nav-end>
+			<template #nav-end="{ compact }">
 				<!-- The open panel's header link ("All sales invoices"): a panel
 				     draws no card header, so the link its widget declares is
 				     drawn here, and changes with the tab. -->
@@ -27,24 +27,53 @@
 					v-bind="activeHeaderLinkTarget.attrs">
 					{{ cnTranslate(activeHeaderLink.label) }}
 				</component>
+				<!-- `overflowMenu: "separate"`: the tabs that are not in the strip
+				     get a control of their own, so the Actions menu holds only
+				     acts (dossiq#5373). -->
+				<NcActions
+					v-if="separateTabs.length"
+					:forceMenu="true"
+					:forceName="true"
+					:menuName="separateMenuLabel"
+					:aria-label="separateMenuLabel"
+					variant="tertiary"
+					class="cn-tabs-widget__more-tabs"
+					data-testid="cn-tabs-widget-more-tabs">
+					<template #icon>
+						<CnIcon name="ChevronDown" :size="20" />
+					</template>
+					<NcActionButton
+						v-for="entry in separateTabs"
+						:key="entry.key"
+						:disabled="entry.pending || null"
+						:closeAfterClick="true"
+						data-testid="cn-tabs-widget-more-tab"
+						@click="openMenuTab(entry)">
+						<template v-if="entry.icon" #icon>
+							<CnIcon :name="entry.icon" :size="20" />
+						</template>
+						{{ menuTabLabel(entry) }}
+					</NcActionButton>
+				</NcActions>
 				<CnActionsMenu
-					v-if="showActions || menuTabs.length"
+					v-if="showActions || actionsMenuTabs.length"
 					:showRefresh="showActions && showRefresh"
 					:showRequestFeature="showActions && showRequestFeature"
 					:showDocumentation="showActions && showDocumentation"
-					:showReportBug="showActions"
+					:showReportBug="showActions && showReportBug"
 					:documentationUrl="documentationUrl"
 					:widgetId="activeWidgetId"
 					:title="activeTitle"
 					:variant="isBoard ? 'secondary' : undefined"
-					:surface="`widget:${activeWidgetId}`"
+					:iconOnly="compact"
+					:surface="activeSurface"
 					refreshChannel="cn:widget:refresh"
 					testidBase="cn-tabs-widget">
 					<!-- Board look: the tabs that are not in the strip, at the
 					     top of the menu, in place of a "More" button. -->
-					<template v-if="menuTabs.length" #lead-items>
+					<template v-if="actionsMenuTabs.length" #lead-items>
 						<NcActionButton
-							v-for="entry in menuTabs"
+							v-for="entry in actionsMenuTabs"
 							:key="entry.key"
 							:disabled="entry.pending || null"
 							:closeAfterClick="true"
@@ -222,7 +251,7 @@
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionSeparator, NcLoadingIcon } from '@nextcloud/vue'
+import { NcActionButton, NcActions, NcActionSeparator, NcLoadingIcon } from '@nextcloud/vue'
 import CnDetailWidgetHost from '../CnDetailWidgetHost/CnDetailWidgetHost.vue'
 import CnEmptyContent from '../CnEmptyContent/CnEmptyContent.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
@@ -308,6 +337,7 @@ export default {
 		CnTabs,
 		CnWidgetHeaderActionButtons,
 		NcActionButton,
+		NcActions,
 		NcActionSeparator,
 		CnEmptyContent,
 		NcLoadingIcon,
@@ -461,14 +491,26 @@ export default {
 		 * `maxVisibleTabs` caps the strip: later tabs go under "More" (in the
 		 * board look: into the Actions menu, with History kept in the strip).
 		 * `hideEmpty: true` moves a tab whose count is 0 there too.
-		 * `moreLabel` names that menu. `variant: "segmented"` draws the strip
+		 * `moreLabel` names that menu. `overflowMenu: "separate"` gives those tabs
+		 * a "More tabs" control of their own beside the Actions menu (board
+		 * look), so the Actions menu holds only acts. `variant: "segmented"` draws the strip
 		 * as a pill switch (CnTabs' segmented variant); `line` is the default.
 		 *
-		 * @type {{ tabs?: Array<{widgetId?: string, widgetIds?: string[], label?: string, icon?: string, count?: number, countField?: string, countFrom?: ('widget'|{register: string, schema: string, filter?: object}|{endpoint: string, field?: string}|{auditTrail: true, excludeActions?: string[], excludeActors?: string[]}), overflow?: boolean, default?: boolean, showTitle?: boolean, columns?: number, layout?: Array<{widgetId: string, gridWidth: number}>}>, ariaLabel?: string, maxVisibleTabs?: number, hideEmpty?: boolean, moreLabel?: string, variant?: ('line'|'segmented') }}
+		 * @type {{ tabs?: Array<{widgetId?: string, widgetIds?: string[], label?: string, icon?: string, count?: number, countField?: string, countFrom?: ('widget'|{register: string, schema: string, filter?: object}|{endpoint: string, field?: string}|{auditTrail: true, excludeActions?: string[], excludeActors?: string[]}), overflow?: boolean, default?: boolean, showTitle?: boolean, columns?: number, layout?: Array<{widgetId: string, gridWidth: number}>}>, ariaLabel?: string, maxVisibleTabs?: number, hideEmpty?: boolean, moreLabel?: string, overflowMenu?: ('actions'|'separate'), variant?: ('line'|'segmented') }}
 		 */
 		content: {
 			type: Object,
 			default: () => ({}),
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it draws the tab strip
+		 * of `content.tabs[]` (labels and static counts) and leaves the page
+		 * alone: no request, no header strip, no address or hash.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**
@@ -576,6 +618,16 @@ export default {
 			default: true,
 		},
 
+		/**
+		 * Show the Report-a-bug entry in the hoisted Actions menu. `false` drops
+		 * it alone, keeping the overflow tabs and the panel's own items
+		 * (dossiq#6339). Manifest: `content.showReportBug`.
+		 */
+		showReportBug: {
+			type: Boolean,
+			default: true,
+		},
+
 		/** Documentation URL for the hoisted Actions menu. */
 		documentationUrl: {
 			type: String,
@@ -671,6 +723,42 @@ export default {
 				return []
 			}
 			return this.resolvedTabs.filter((entry, index) => entry.overflow && index !== this.activeIndex)
+		},
+
+		/**
+		 * Whether the tabs off the strip get a control of their own
+		 * (`content.overflowMenu: "separate"`) instead of the top of the
+		 * Actions menu, which then holds only acts.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-a-separate-more-tabs-control-on-request
+		 */
+		overflowMenuSeparate() {
+			return this.content?.overflowMenu === 'separate'
+		},
+
+		/**
+		 * @return {object[]} The tabs the Actions menu lists at its top.
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-a-separate-more-tabs-control-on-request
+		 */
+		actionsMenuTabs() {
+			return this.overflowMenuSeparate ? [] : this.menuTabs
+		},
+
+		/**
+		 * @return {object[]} The tabs the separate "More tabs" control lists.
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-a-separate-more-tabs-control-on-request
+		 */
+		separateTabs() {
+			return this.overflowMenuSeparate ? this.menuTabs : []
+		},
+
+		/**
+		 * @return {string} The separate control's name: `moreLabel`, else "More tabs".
+		 * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md#requirement-a-separate-more-tabs-control-on-request
+		 */
+		separateMenuLabel() {
+			return this.moreLabel || t('nextcloud-vue', 'More tabs')
 		},
 
 		/**
@@ -884,7 +972,7 @@ export default {
 		 * @spec openspec/specs/body-tabs-in-the-address/spec.md
 		 */
 		keepsTabInAddress() {
-			return Boolean(this.cnDetailTabAddress && this.cnDetailTabAddress.enabled)
+			return !this.preview && Boolean(this.cnDetailTabAddress && this.cnDetailTabAddress.enabled)
 		},
 
 		/**
@@ -905,6 +993,21 @@ export default {
 		 */
 		activeWidgetId() {
 			return this.activeTab?.widgetId || ''
+		},
+
+		/**
+		 * What a help link from the strip's menu names: the open tab for a
+		 * stack of widgets, since its first widget is only one card of it
+		 * (dossiq#6339), else the open widget.
+		 *
+		 * @return {string} `tab:<label>` or `widget:<id>`.
+		 */
+		activeSurface() {
+			const tab = this.activeTab
+			if (tab && tab.isStack && tab.label) {
+				return `tab:${tab.label}`
+			}
+			return `widget:${this.activeWidgetId}`
 		},
 
 		/**
@@ -954,8 +1057,9 @@ export default {
 		 * The strip this widget hands CnDetailPage's header when the page
 		 * draws it there (`tabsInHeader`), else null.
 		 *
-		 * @return {object|null} `{ ariaLabel, activeIndex, tabs, choose }`.
+		 * @return {object|null} `{ ariaLabel, activeIndex, moreLabel, tabs, choose }`; a tab carries `overflow` when it belongs under More.
 		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more
 		 */
 		headerStrip() {
 			if (!this.cnDetailHeaderTabs || this.cnDetailHeaderTabs.enabled !== true) {
@@ -964,12 +1068,14 @@ export default {
 			return {
 				ariaLabel: this.stripLabel,
 				activeIndex: this.activeIndex,
+				moreLabel: this.moreLabel || '',
 				tabs: this.resolvedTabs.map((entry) => ({
 					key: entry.key,
 					label: entry.label,
 					count: entry.count,
 					countLabel: entry.unreadLabel || '',
 					disabled: entry.pending === true,
+					overflow: entry.overflow === true,
 				})),
 
 				choose: (index) => this.chooseTab(index),
@@ -1002,7 +1108,7 @@ export default {
 		headerStrip: {
 			immediate: true,
 			handler(strip) {
-				if (this.cnDetailHeaderTabs && typeof this.cnDetailHeaderTabs.publish === 'function') {
+				if (!this.preview && this.cnDetailHeaderTabs && typeof this.cnDetailHeaderTabs.publish === 'function') {
 					this.stripInHeader = this.cnDetailHeaderTabs.publish(this, strip) === true
 				}
 			},
@@ -1107,7 +1213,7 @@ export default {
 		if (this.keepsTabInAddress) {
 			this.cnDetailTabAddress.claim()
 		}
-		const wanted = this.currentHash() || this.addressTab || ''
+		const wanted = this.preview ? '' : (this.currentHash() || this.addressTab || '')
 		const named = wanted === '' ? -1 : this.resolvedTabs.findIndex((tab) => tab.id === wanted)
 		if (named >= 0 && !this.resolvedTabs[named].pending) {
 			this.activeIndex = named
@@ -1123,12 +1229,18 @@ export default {
 			}
 		}
 		this.activeKey = this.resolvedTabs[this.activeIndex]?.key || ''
+		if (this.preview) {
+			return
+		}
 		this.refreshSourceVisibility()
 		this.refreshStackConditions()
 		this.refreshWidgetCounts()
 	},
 
 	mounted() {
+		if (this.preview) {
+			return
+		}
 		this._onRefresh = () => {
 			this.refreshSourceVisibility()
 			this.refreshWidgetCounts()
@@ -1144,9 +1256,13 @@ export default {
 		if (this.stripInHeader) {
 			this.cnDetailHeaderTabs.publish(this, null)
 		}
-		unsubscribe('cn:page:refresh', this._onRefresh)
-		unsubscribe('cn:widget:refresh', this._onRefresh)
-		window.removeEventListener('hashchange', this._onHashChange)
+		if (this._onRefresh) {
+			unsubscribe('cn:page:refresh', this._onRefresh)
+			unsubscribe('cn:widget:refresh', this._onRefresh)
+		}
+		if (this._onHashChange) {
+			window.removeEventListener('hashchange', this._onHashChange)
+		}
 	},
 
 	methods: {
@@ -1779,6 +1895,9 @@ export default {
 		 * @return {void}
 		 */
 		syncHash() {
+			if (this.preview) {
+				return
+			}
 			const id = this.activeTab?.id
 			if (this.keepsTabInAddress && id && this.addressTab) {
 				this.cnDetailTabAddress.report(id, true)
@@ -2118,6 +2237,10 @@ export default {
 
 /* The open panel's header link, beside the strip. Same look and theme hooks
    as a card header link (CnWidgetWrapper). */
+.cn-tabs-widget__more-tabs {
+	flex: none;
+}
+
 .cn-tabs-widget__header-link {
 	align-self: center;
 	padding: 0 calc(1 * var(--default-grid-baseline));

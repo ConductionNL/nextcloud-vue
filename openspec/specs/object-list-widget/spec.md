@@ -168,3 +168,18 @@ A list without register and schema SHALL read its rows from `content.endpointSou
 - **WHEN** a member of ai-oversight opens case-1
 - **THEN** the card's Download SHALL open the export URL with subjectId case-1
 - **AND** a reader outside the group SHALL see no Download
+
+### Requirement: A refused save names its field
+
+When the server refuses a create or an edit made in the list's form and the refusal names a field (a hook's `errors.property`, `errors.fields`, or a validation list `errors: [{ property, message }]`), the form SHALL show the refusal's message under that field and keep the message as the form's note, with the typing intact. A refusal that names no field SHALL stay the form's own message, in the server's words.
+
+#### Scenario: a status name the case type already has
+- **GIVEN** a statuses list whose server refuses a save with `errors: { message: "This case type already has a status called Ontvangen", property: "name" }`
+- **WHEN** the person saves the form
+- **THEN** the message SHALL show under the Name field
+- **AND** the form SHALL stay open with what was typed
+
+#### Scenario: a refusal without a field
+- **GIVEN** a refusal `{ message: "A case type keeps one final status" }`
+- **WHEN** the person saves the form
+- **THEN** the form SHALL show that message as its result

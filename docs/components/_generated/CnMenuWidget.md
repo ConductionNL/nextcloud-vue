@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**medium**: this component relies on OpenRegister for part of what it does. 2 direct references, 3 files reached through imports.
+**medium**: this component relies on OpenRegister for part of what it does. 2 direct references, 4 files reached through imports.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 
@@ -19,6 +19,6 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name           | Payload | Description                                              |
-| -------------- | ------- | -------------------------------------------------------- |
-| `edit-request` | —       | Fired when the empty-state gear is clicked in edit mode. |
+| Name           | Payload | Description                                                              |
+| -------------- | ------- | ------------------------------------------------------------------------ |
+| `edit-request` | —       | Fired when the empty state's Add menu items is clicked (edit mode only). |

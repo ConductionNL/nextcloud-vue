@@ -98,6 +98,8 @@ Fallback slot — shown when ApexCharts is not available:
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
+| `content` | Object | `null` | The widget's stored content; read only in `preview` (`chartKind`, `sampleSeries`, `sampleCategories`, `sampleLabels`). |
+| `preview` | Boolean | `false` | Widget picker miniature: draws `content.sampleSeries` as a `content.chartKind` chart (area by default) without toolbar or legend, and sends no request. |
 | `selectable` | Boolean | `false` | A slice, bar or bar-list row click emits `select` `{ field, value, label, index }` with the grouped field and the category's raw key. |
 | `selected` | Array | `[]` | The raw keys of the categories to show as selected: a ringed, pressed bar-list row or an outlined bar or slice. |
 | `width` | Number\|String | `'100%'` | Chart width (fills container by default) |
@@ -148,3 +150,7 @@ ApexCharts is drawn inside the canvas box's shadow root (`.cn-chart-widget__canv
 |------|------|---------|-------------|
 | `widgetId` | String | `''` | Matches `cn:widget:refresh` event-bus events; on a matching id the chart re-queries its `dataSource`. Also exposes a ref-callable `refresh()`. |
 | `barValueAtEnd` | Boolean | `false` | A `bar-list` without a track: each bar as long as its share and its value right after the bar's end (DqProcesanalyse "Doorlooptijd per status"). False keeps the track and the value column. |
+
+## More props
+
+- `matrixColumnMinWidth` (`number|null`): a `matrix`'s smallest column width in px. `null` (default) lets every column take its share however narrow; with a width, a matrix of more columns than fit scrolls sideways instead of breaking its heads.

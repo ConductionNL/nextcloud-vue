@@ -12,6 +12,17 @@
 			required
 			@update:modelValue="onUrlInput" />
 
+		<!-- A video in Nextcloud Files is chosen, not typed as a file id (#3251). -->
+		<div class="cn-video-form__files">
+			<NcButton data-testid="cn-video-form-choose-file" @click="chooseFile">
+				{{ t('nextcloud-vue', 'Choose a video from Files') }}
+			</NcButton>
+			<span v-if="pickedName" class="cn-video-form__hint">{{ pickedName }}</span>
+		</div>
+		<div v-if="pickError" class="cn-video-form__error" role="alert">
+			{{ pickError }}
+		</div>
+
 		<div v-if="urlError && hasUrl" class="cn-video-form__error" role="alert">
 			{{ urlError }}
 		</div>
@@ -25,14 +36,14 @@
 		<NcTextField
 			v-if="sourceType === 'nc-file'"
 			:modelValue="String(fileId || '')"
-			:label="t('nextcloud-vue', 'Nextcloud File ID')"
+			:label="t('nextcloud-vue', 'Nextcloud file ID')"
 			placeholder="12345"
 			@update:modelValue="onFileIdInput" />
 
 		<NcSelect
 			:modelValue="aspectRatio"
 			:options="aspectRatioOptions"
-			:inputLabel="t('nextcloud-vue', 'Aspect Ratio')"
+			:inputLabel="t('nextcloud-vue', 'Aspect ratio')"
 			:reduce="(option) => option.value"
 			label="label"
 			:clearable="false"
@@ -68,16 +79,20 @@
 
 		<NcTextField
 			:modelValue="posterUrl"
-			:label="t('nextcloud-vue', 'Poster Image URL (optional)')"
+			:label="t('nextcloud-vue', 'Poster image URL (optional)')"
 			placeholder="https://example.com/poster.jpg"
 			@update:modelValue="updateField('posterUrl', $event)" />
 	</div>
 </template>
 
 <script>
+import { FilePickerClosed, getFilePickerBuilder } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
-import { NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
 import { detectVideoSource, normalizeEmbedUrl } from '../CnVideoWidget/videoUrlParser.js'
+
+/** The kinds of file the picker offers. */
+const VIDEO_MIME_TYPES = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime', 'video/x-matroska']
 
 const VALID_ASPECT_RATIOS = ['16:9', '4:3', '1:1', '9:16']
 
@@ -107,6 +122,7 @@ export default {
 	name: 'CnVideoWidgetForm',
 
 	components: {
+		NcButton,
 		NcTextField,
 		NcSelect,
 		NcCheckboxRadioSwitch,
@@ -152,6 +168,10 @@ export default {
 			videoUrl: typeof initial.videoUrl === 'string' ? initial.videoUrl : DEFAULT_CONTENT.videoUrl,
 			sourceType: typeof initial.sourceType === 'string' ? initial.sourceType : DEFAULT_CONTENT.sourceType,
 			fileId: typeof initial.fileId === 'number' ? initial.fileId : DEFAULT_CONTENT.fileId,
+			/** The name of the video just chosen in Files, shown beside the button. */
+			pickedName: '',
+			/** Why the file picker could not open, '' when it could. */
+			pickError: '',
 			autoplay: typeof initial.autoplay === 'boolean' ? initial.autoplay : DEFAULT_CONTENT.autoplay,
 			muted: typeof initial.muted === 'boolean' ? initial.muted : DEFAULT_CONTENT.muted,
 			loop: typeof initial.loop === 'boolean' ? initial.loop : DEFAULT_CONTENT.loop,
@@ -200,7 +220,7 @@ export default {
 				case 'peertube':
 					return t('nextcloud-vue', 'Detected: PeerTube')
 				case 'nc-file':
-					return t('nextcloud-vue', 'Detected: Nextcloud File')
+					return t('nextcloud-vue', 'Detected: Nextcloud file')
 				default:
 					return ''
 			}
@@ -285,6 +305,50 @@ export default {
 		 * @param {string} value the raw input value.
 		 * @return {void}
 		 */
+		/**
+		 * Open the Nextcloud file picker on videos; the chosen one becomes the
+		 * widget's video (#3251). Closing the picker changes nothing.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async chooseFile() {
+			this.pickError = ''
+			try {
+				const nodes = await getFilePickerBuilder(t('nextcloud-vue', 'Choose a video'))
+					.setMultiSelect(false)
+					.allowDirectories(false)
+					.setMimeTypeFilter(VIDEO_MIME_TYPES)
+					.addButton({ label: t('nextcloud-vue', 'Choose'), type: 'primary', callback: () => {} })
+					.build()
+					.pickNodes()
+				const node = Array.isArray(nodes) ? nodes[0] : nodes
+				if (!node || node.fileid === undefined || node.fileid === null) {
+					return
+				}
+				this.pickFile(node)
+			} catch (e) {
+				if (e instanceof FilePickerClosed) {
+					return
+				}
+				this.pickError = t('nextcloud-vue', 'The file picker could not be opened.')
+			}
+		},
+
+		/**
+		 * Use a picked Files node: its id and its `/f/<id>` link as the video.
+		 *
+		 * @param {{fileid: number, basename?: string, path?: string}} node The picked node.
+		 * @return {void}
+		 */
+		pickFile(node) {
+			const id = Number(node.fileid)
+			this.fileId = Number.isFinite(id) ? id : null
+			this.videoUrl = `/f/${node.fileid}`
+			this.sourceType = 'nc-file'
+			this.pickedName = node.basename || (typeof node.path === 'string' ? node.path.split('/').pop() : '')
+			this.$emit('update:content', this.assembledContent)
+		},
+
 		onFileIdInput(value) {
 			const parsed = parseInt(String(value).trim(), 10)
 			this.fileId = Number.isFinite(parsed) ? parsed : null
@@ -334,6 +398,13 @@ export default {
 </script>
 
 <style scoped>
+.cn-video-form__files {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
 .cn-video-form {
 	display: flex;
 	flex-direction: column;

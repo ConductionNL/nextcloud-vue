@@ -19,6 +19,12 @@
     DELETE /api/objects/{register}/{schema}/{objectId}/talk/{roomToken} — unlink
   served by OCA\OpenRegister\Controller\TalkLinksController.
 
+  Chat-first (integration-talk "Object with prior conversation opens to
+  chat"): the room with the latest activity is shown on top with its last
+  20 human messages and a compose box, read and posted through Talk's own
+  chat API (/ocs/v2.php/apps/spreed/api/v1/chat/{token}, read marker left
+  alone); the conversation list follows below it.
+
   Surface behaviour:
     - Empty state with "Open Talk" + Link/Create CTAs when no linked rooms.
     - Loading + 503 "currently unavailable" + generic error states match
@@ -67,60 +73,112 @@
 				{{ openTalkLabel }}
 			</NcButton>
 		</div>
-		<ul v-else class="cn-talk-tab__list">
-			<NcListItem
-				v-for="room in rooms"
-				:key="roomKey(room)"
-				class="cn-talk-tab__row"
-				:class="{ 'cn-talk-tab__row--unread': hasUnread(room) }"
-				:name="roomTitle(room)"
-				:bold="hasUnread(room)"
-				:href="roomUrl(room)"
-				target="_blank"
-				:forceDisplayActions="true">
-				<template #icon>
-					<NcAvatar
-						:displayName="roomTitle(room)"
-						:size="40"
-						:isNoUser="true"
-						hideStatus />
-				</template>
-				<template #subname>
-					<span class="cn-talk-tab__preview">{{ roomSubname(room) }}</span>
-				</template>
-				<template v-if="roomTimestamp(room)" #details>
-					<NcDateTime
-						class="cn-talk-tab__time"
-						:timestamp="roomTimestamp(room)"
-						relativeTime="short" />
-				</template>
-				<template v-if="hasUnread(room)" #indicator>
-					<NcCounterBubble
-						class="cn-talk-tab__badge"
-						type="highlighted"
-						:aria-label="unreadAriaLabel(room)">
-						{{ formatUnread(room) }}
-					</NcCounterBubble>
-				</template>
-				<template #actions>
-					<NcActionLink
-						:closeAfterClick="true"
-						:href="roomUrl(room)"
-						target="_blank">
-						<template #icon>
-							<OpenInNew :size="20" />
-						</template>
-						{{ t('nextcloud-vue', 'Open in Talk') }}
-					</NcActionLink>
-					<NcActionButton :closeAfterClick="true" @click="unlinkRoom(room)">
-						<template #icon>
-							<Close :size="20" />
-						</template>
-						{{ t('nextcloud-vue', 'Unlink from object (the room stays in Talk)') }}
-					</NcActionButton>
-				</template>
-			</NcListItem>
-		</ul>
+		<template v-else>
+			<!-- Chat-first: the most recent conversation, its latest messages and a compose box. -->
+			<section
+				v-if="activeRoom"
+				class="cn-talk-tab__chat"
+				:aria-label="roomTitle(activeRoom)"
+				data-testid="cn-talk-tab-chat">
+				<h3 class="cn-talk-tab__chat-title">
+					{{ roomTitle(activeRoom) }}
+				</h3>
+				<NcLoadingIcon v-if="messagesLoading" :name="t('nextcloud-vue', 'Loading messages…')" />
+				<p v-else-if="messages.length === 0" class="cn-talk-tab__chat-empty">
+					{{ t('nextcloud-vue', 'No messages yet.') }}
+				</p>
+				<ol v-else class="cn-talk-tab__messages">
+					<li v-for="message in messages" :key="message.id" class="cn-talk-tab__message">
+						<span class="cn-talk-tab__message-head">
+							<strong class="cn-talk-tab__message-author">{{ message.author }}</strong>
+							<NcDateTime
+								v-if="message.timestamp"
+								class="cn-talk-tab__time"
+								:timestamp="message.timestamp"
+								relativeTime="short" />
+						</span>
+						<span class="cn-talk-tab__message-text">{{ message.text }}</span>
+					</li>
+				</ol>
+				<form class="cn-talk-tab__compose" @submit.prevent="sendMessage">
+					<NcTextArea
+						v-model="draft"
+						:label="t('nextcloud-vue', 'Message input')"
+						:disabled="sending"
+						resize="vertical"
+						data-testid="cn-talk-tab-draft"
+						@keydown.enter.exact.prevent="sendMessage" />
+					<p v-if="sendError" class="cn-talk-tab__error" role="alert">
+						{{ sendError }}
+					</p>
+					<div class="cn-talk-tab__compose-actions">
+						<NcButton
+							variant="primary"
+							type="submit"
+							:disabled="sending || draft.trim() === ''">
+							<template #icon>
+								<Send :size="18" />
+							</template>
+							{{ t('nextcloud-vue', 'Send message') }}
+						</NcButton>
+					</div>
+				</form>
+			</section>
+			<ul class="cn-talk-tab__list">
+				<NcListItem
+					v-for="room in rooms"
+					:key="roomKey(room)"
+					class="cn-talk-tab__row"
+					:class="{ 'cn-talk-tab__row--unread': hasUnread(room) }"
+					:name="roomTitle(room)"
+					:bold="hasUnread(room)"
+					:href="roomUrl(room)"
+					target="_blank"
+					:forceDisplayActions="true">
+					<template #icon>
+						<NcAvatar
+							:displayName="roomTitle(room)"
+							:size="40"
+							:isNoUser="true"
+							hideStatus />
+					</template>
+					<template #subname>
+						<span class="cn-talk-tab__preview">{{ roomSubname(room) }}</span>
+					</template>
+					<template v-if="roomTimestamp(room)" #details>
+						<NcDateTime
+							class="cn-talk-tab__time"
+							:timestamp="roomTimestamp(room)"
+							relativeTime="short" />
+					</template>
+					<template v-if="hasUnread(room)" #indicator>
+						<NcCounterBubble
+							class="cn-talk-tab__badge"
+							type="highlighted"
+							:aria-label="unreadAriaLabel(room)">
+							{{ formatUnread(room) }}
+						</NcCounterBubble>
+					</template>
+					<template #actions>
+						<NcActionLink
+							:closeAfterClick="true"
+							:href="roomUrl(room)"
+							target="_blank">
+							<template #icon>
+								<OpenInNew :size="20" />
+							</template>
+							{{ t('nextcloud-vue', 'Open in Talk') }}
+						</NcActionLink>
+						<NcActionButton :closeAfterClick="true" @click="unlinkRoom(room)">
+							<template #icon>
+								<Close :size="20" />
+							</template>
+							{{ t('nextcloud-vue', 'Unlink from object (the room stays in Talk)') }}
+						</NcActionButton>
+					</template>
+				</NcListItem>
+			</ul>
+		</template>
 
 		<!-- Picker + Create modals (mounted lazily) -->
 		<CnTalkRoomPicker
@@ -138,13 +196,14 @@
 
 <script>
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionLink, NcAvatar, NcButton, NcCounterBubble, NcDateTime, NcListItem, NcLoadingIcon } from '@nextcloud/vue'
+import { NcActionButton, NcActionLink, NcAvatar, NcButton, NcCounterBubble, NcDateTime, NcListItem, NcLoadingIcon, NcTextArea } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ChatOutline from 'vue-material-design-icons/ChatOutline.vue'
 import Close from 'vue-material-design-icons/Close.vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import Send from 'vue-material-design-icons/Send.vue'
 import CnTalkRoomCreate from '../../../components/CnTalkRoomCreate/CnTalkRoomCreate.vue'
 import CnTalkRoomPicker from '../../../components/CnTalkRoomPicker/CnTalkRoomPicker.vue'
 import { buildHeaders, prefixUrl, safeHref } from '../../../utils/index.js'
@@ -171,12 +230,14 @@ export default {
 		NcDateTime,
 		NcListItem,
 		NcLoadingIcon,
+		NcTextArea,
 		AlertCircleOutline,
 		ChatOutline,
 		Close,
 		LinkVariant,
 		OpenInNew,
 		Plus,
+		Send,
 		CnTalkRoomPicker,
 		CnTalkRoomCreate,
 	},
@@ -210,7 +271,32 @@ export default {
 			degraded: '',
 			pickerOpen: false,
 			createOpen: false,
+			messages: [],
+			messagesLoading: false,
+			draft: '',
+			sending: false,
+			sendError: '',
 		}
+	},
+
+	computed: {
+		/**
+		 * The conversation the tab opens to: the linked room with the latest activity.
+		 *
+		 * @return {object|null} The room row, or null when none is linked.
+		 */
+		activeRoom() {
+			let best = null
+			for (const room of this.rooms) {
+				if (!this.roomToken(room)) {
+					continue
+				}
+				if (best === null || this.roomTimestamp(room) > this.roomTimestamp(best)) {
+					best = room
+				}
+			}
+			return best
+		},
 	},
 
 	watch: {
@@ -227,6 +313,15 @@ export default {
 		schema() {
 			this.fetchRooms()
 		},
+
+		activeRoom(room, previous) {
+			const token = room ? this.roomToken(room) : ''
+			if (token !== (previous ? this.roomToken(previous) : '')) {
+				this.draft = ''
+				this.sendError = ''
+				this.fetchMessages()
+			}
+		},
 	},
 
 	methods: {
@@ -238,6 +333,95 @@ export default {
 
 		roomKey(room) {
 			return room.roomToken ?? room.id ?? room.token ?? room.reference ?? ''
+		},
+
+		roomToken(room) {
+			return room?.roomToken ?? room?.token ?? ''
+		},
+
+		chatUrl(token, query = '') {
+			return prefixUrl(`/ocs/v2.php/apps/spreed/api/v1/chat/${encodeURIComponent(token)}?format=json${query}`)
+		},
+
+		/**
+		 * Load the latest human messages of the active conversation (oldest
+		 * first) from Talk's chat API, without moving the reader's read marker.
+		 */
+		async fetchMessages() {
+			const token = this.activeRoom ? this.roomToken(this.activeRoom) : ''
+			this.messages = []
+			if (!token) {
+				return
+			}
+			this.messagesLoading = true
+			try {
+				const response = await fetch(this.chatUrl(token, '&lookIntoFuture=0&limit=20&setReadMarker=0'), {
+					headers: { ...buildHeaders(), 'OCS-APIREQUEST': 'true' },
+				})
+				if (response.ok && token === this.roomToken(this.activeRoom)) {
+					const data = await response.json()
+					const rows = Array.isArray(data?.ocs?.data) ? data.ocs.data : []
+					this.messages = rows
+						.filter((row) => !row.systemMessage && row.messageType !== 'system' && row.messageType !== 'command')
+						.map((row) => this.toMessage(row))
+						.sort((a, b) => a.timestamp - b.timestamp || String(a.id).localeCompare(String(b.id)))
+				}
+			} catch (err) {
+				// eslint-disable-next-line no-console -- the empty chat is shown; the console is the only channel a host app can read the detail on
+				console.error('[CnTalkTab] failed to fetch messages', err)
+			} finally {
+				this.messagesLoading = false
+			}
+		},
+
+		toMessage(row) {
+			const params = row.messageParameters && typeof row.messageParameters === 'object' ? row.messageParameters : {}
+			const text = String(row.message ?? '').replace(/\{(\w+)\}/g, (whole, name) => {
+				const p = params[name]
+				return p && typeof p === 'object' ? (p.name || p.id || whole) : whole
+			})
+			return {
+				id: row.id,
+				author: row.actorDisplayName || row.actorId || '',
+				text,
+				timestamp: Number(row.timestamp) > 0 ? Number(row.timestamp) * 1000 : 0,
+			}
+		},
+
+		/** Post the draft to the active conversation through Talk's chat API. */
+		async sendMessage() {
+			const token = this.activeRoom ? this.roomToken(this.activeRoom) : ''
+			const message = this.draft.trim()
+			if (!token || message === '' || this.sending) {
+				return
+			}
+			this.sending = true
+			this.sendError = ''
+			try {
+				const response = await fetch(this.chatUrl(token), {
+					method: 'POST',
+					headers: { ...buildHeaders(), 'OCS-APIREQUEST': 'true', 'Content-Type': 'application/json' },
+					body: JSON.stringify({ message }),
+				})
+				if (response.ok) {
+					const data = await response.json().catch(() => null)
+					const row = data?.ocs?.data
+					this.draft = ''
+					if (row && typeof row === 'object' && row.id !== undefined) {
+						this.messages = [...this.messages, this.toMessage(row)]
+					} else {
+						await this.fetchMessages()
+					}
+				} else {
+					this.sendError = t('nextcloud-vue', 'The message could not be sent. Try again.')
+				}
+			} catch (err) {
+				// eslint-disable-next-line no-console -- the failure is shown in the tab; the console is the only channel a host app can read the detail on
+				console.error('[CnTalkTab] failed to send message', err)
+				this.sendError = t('nextcloud-vue', 'The message could not be sent. Try again.')
+			} finally {
+				this.sending = false
+			}
 		},
 
 		roomTitle(room) {
@@ -538,6 +722,60 @@ export default {
 
 .cn-talk-tab__empty-icon {
 	color: var(--color-text-maxcontrast);
+}
+
+.cn-talk-tab__chat {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding-bottom: 12px;
+	margin-bottom: 12px;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.cn-talk-tab__chat-title {
+	margin: 0;
+	font-size: 1em;
+	font-weight: bold;
+}
+
+.cn-talk-tab__chat-empty {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-talk-tab__messages {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	max-height: 320px;
+	overflow-y: auto;
+}
+
+.cn-talk-tab__message {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.cn-talk-tab__message-head {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+}
+
+.cn-talk-tab__message-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.cn-talk-tab__compose-actions {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 6px;
 }
 
 .cn-talk-tab__list {

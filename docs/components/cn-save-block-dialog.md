@@ -1,7 +1,7 @@
 # CnSaveBlockDialog
 
 Keep a widget, or a selection of widgets, as a block colleagues insert on other pages (hydra change
-`shared-page-editor-kit`, board BqSaveBlock). The dialog asks the name, a description and a category, shows what the
+`shared-page-editor-kit`, board BqSaveBlock). The dialog asks the name, the slug and a category side by side, and a description, shows what the
 block captures in the `summary` slot and emits `save` with `{ name, slug, description, category }`. The host writes
 the block and reports problems back through `errors`. A saved block is offered in
 [`CnWidgetPicker`](./cn-widget-picker.md) as a card of the kind Blocks.
@@ -29,7 +29,8 @@ import { CnSaveBlockDialog } from '@conduction/nextcloud-vue'
 </CnSaveBlockDialog>
 ```
 
-The slug is the name in kebab-case, at most 48 characters, accents removed.
+The slug field starts as the name in kebab-case, at most 48 characters, accents removed, and follows the name until
+the user types one; emptied, it follows the name again. What is emitted is always that kebab-case form.
 
 ## Props
 
