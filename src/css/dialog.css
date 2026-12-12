@@ -155,6 +155,13 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	margin: -4px 0 0;
 }
 
+/* On the board the kicker, or the title without one, starts 22px under the
+   window's top edge (LpRestoreVersion, LpChooseWidget, BqDeleteApp,
+   KqBulkDelete): the head's 22px padding, without the 4px pull. */
+.cn-dialog-board .cn-dialog-header {
+	margin-top: 0;
+}
+
 .cn-dialog-header__text {
 	display: flex;
 	flex-direction: column;
