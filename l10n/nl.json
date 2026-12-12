@@ -4196,7 +4196,19 @@
     "Category (for example list, detail, dashboard)": "Categorie (bijv. lijst, detail, dashboard)",
     "The changes could not be saved.": "De wijzigingen zijn niet opgeslagen.",
     "Drop files here, or use {label}": "Sleep bestanden hierheen, of gebruik {label}",
-    "Response {id}": "Antwoord {id}"
+    "Response {id}": "Antwoord {id}",
+    "Pinned output for tests": "Vastgezette uitkomst voor tests",
+    "A test uses this output instead of running the step. A live run always runs the step.": "Een test gebruikt deze uitkomst in plaats van de stap uit te voeren. Een echte run voert de stap altijd uit.",
+    "Output as JSON": "Uitkomst als JSON",
+    "Pin output": "Uitkomst vastzetten",
+    "Remove pin": "Vastzetten opheffen",
+    "This is not valid JSON.": "Dit is geen geldige JSON.",
+    "Enter a list of items or one record.": "Vul een lijst met items of één record in.",
+    "The pin could not be saved.": "De vastgezette uitkomst kon niet worden opgeslagen.",
+    "The pin could not be removed.": "De vastgezette uitkomst kon niet worden verwijderd.",
+    "Save the flow before pinning output.": "Sla de flow op voordat je een uitkomst vastzet.",
+    "Pinned output used": "Vastgezette uitkomst gebruikt",
+    "The step did not run; its pinned output was used.": "De stap is niet uitgevoerd; de vastgezette uitkomst is gebruikt."
   },
   "plurals": {
     "{count} page found": [
