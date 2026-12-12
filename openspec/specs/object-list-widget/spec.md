@@ -183,3 +183,18 @@ When the server refuses a create or an edit made in the list's form and the refu
 - **GIVEN** a refusal `{ message: "A case type keeps one final status" }`
 - **WHEN** the person saves the form
 - **THEN** the form SHALL show that message as its result
+
+### Requirement: A list can be locked by the record it sits on
+
+`content.editableWhen` is a condition on the page record in the `visibleWhen` grammar. While it does not hold, the list MUST offer no Add (nor its extra adds or `createAction`), no Edit or Delete row action and no reorder, and MUST show `content.lockedNote` (through the host translate) in the Add's place. While the page record is still loading, the list MUST stay locked without a note. A list without `editableWhen` is unchanged.
+
+#### Scenario: The lines of a sent quote are read-only
+- GIVEN a quote page whose lines list has `editableWhen` `{ "field": "status", "op": "eq", "value": "draft" }` and a `lockedNote`
+- WHEN the quote's status is `sent`
+- THEN the list MUST show no Add, Add own line, Edit, Delete or Move up/down
+- AND the locked note MUST be shown
+
+#### Scenario: A draft quote's lines stay editable
+- GIVEN the same list
+- WHEN the quote's status is `draft`
+- THEN Add, the extra adds, Edit, Delete and reorder MUST be offered and no note shown

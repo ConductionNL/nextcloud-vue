@@ -247,6 +247,19 @@ through the app's translate.
 The action's own work, including refreshing the list after it saved, is the
 action's: a modal emits the page refresh (`cn:page:refresh`) when it is done.
 
+#### A list locked by its record: `editableWhen`
+
+`content.editableWhen` is a condition on the record of the page the list sits
+on, in the `visibleWhen` grammar. While it fails the list is read-only: no Add
+(also no `addActions` or `createAction`), no Edit or Delete row action, no
+reorder. While the record is still loading the list stays locked. `lockedNote`
+is shown in the Add's place to say why, through the app's translate.
+
+```json
+"editableWhen": { "field": "status", "op": "eq", "value": "draft" },
+"lockedNote": "This quote is sent and cannot be edited. Create a new version to make changes."
+```
+
 #### A roll-up line: `summary`
 
 `content.summary` is one line under the rows. `{total}` is the number of
