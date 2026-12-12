@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
-import { contentHeaderLink, headerLinkTarget, widgetHeaderLink } from '../../src/utils/contentHeaderLink.js'
+import { contentHeaderLink, headerLinkTarget, hrefWithQuery, widgetHeaderLink } from '../../src/utils/contentHeaderLink.js'
 
 describe('contentHeaderLink', () => {
 	it('returns an explicit headerLink as written', () => {
@@ -56,5 +56,18 @@ describe('headerLinkTarget', () => {
 		expect(headerLinkTarget({ label: 'Docs', href: 'https://example.org' }, false)).toEqual({ tag: 'a', attrs: { href: 'https://example.org' } })
 		expect(headerLinkTarget({ label: 'All', route: 'Cases' }, false)).toEqual({ tag: '', attrs: {} })
 		expect(headerLinkTarget(null, true)).toEqual({ tag: '', attrs: {} })
+	})
+})
+
+describe('a header link to a URL with query parameters', () => {
+	it('adds the query to the href', () => {
+		const link = { label: 'Pijplijn Uitbreidingen', href: '/index.php/apps/pipelinq/pipeline', query: { pipeline: 'uitbreidingen-bij-klanten' } }
+		expect(headerLinkTarget(link, true)).toEqual({ tag: 'a', attrs: { href: '/index.php/apps/pipelinq/pipeline?pipeline=uitbreidingen-bij-klanten' } })
+	})
+
+	it('joins an href that has a query and keeps its fragment', () => {
+		expect(hrefWithQuery('/a?x=1#top', { y: 'b c', z: ['1', '2'], empty: '', none: null })).toBe('/a?x=1&y=b+c&z=1&z=2#top')
+		expect(hrefWithQuery('/a', {})).toBe('/a')
+		expect(hrefWithQuery('/a', null)).toBe('/a')
 	})
 })

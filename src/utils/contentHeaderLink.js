@@ -102,9 +102,41 @@ export function headerLinkTarget(link, hasRouter) {
 		return { tag: 'router-link', attrs: { to } }
 	}
 	if (typeof link.href === 'string' && link.href !== '') {
-		return { tag: 'a', attrs: { href: link.href } }
+		return { tag: 'a', attrs: { href: hrefWithQuery(link.href, link.query) } }
 	}
 	return { tag: '', attrs: {} }
+}
+
+/**
+ * An href with a link's `query` added as query parameters
+ * (`/apps/pipelinq/pipeline` + `{ pipeline: 'uitbreidingen' }`). Empty
+ * values are left out; a list repeats its key.
+ *
+ * @spec openspec/changes/object-list-totals-next-step-links/specs/object-list/spec.md#requirement-a-header-link-to-a-url-carries-its-query-parameters
+ * @param {string} href The href.
+ * @param {object|null|undefined} query The query parameters.
+ * @return {string} The href with the parameters.
+ */
+export function hrefWithQuery(href, query) {
+	if (!query || typeof query !== 'object') {
+		return href
+	}
+	const params = new URLSearchParams()
+	for (const [key, value] of Object.entries(query)) {
+		for (const one of Array.isArray(value) ? value : [value]) {
+			if (one !== null && one !== undefined && one !== '' && typeof one !== 'object') {
+				params.append(key, String(one))
+			}
+		}
+	}
+	const search = params.toString()
+	if (search === '') {
+		return href
+	}
+	const hash = href.indexOf('#')
+	const base = hash >= 0 ? href.slice(0, hash) : href
+	const fragment = hash >= 0 ? href.slice(hash) : ''
+	return `${base}${base.includes('?') ? '&' : '?'}${search}${fragment}`
 }
 
 /**

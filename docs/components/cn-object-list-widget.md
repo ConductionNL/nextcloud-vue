@@ -103,6 +103,42 @@ another one is the one that forgets.
 
 A `route` link names a page id; its `query` values are token-resolved as `viewAllQuery`'s are, and it follows the router (a modified click opens a new tab). An `href` link is a plain link. Labels and notes go through the host translate. A link with `group` shows only to members of that group.
 
+### Sum line: `footerSum`
+
+`footerSum` writes the sum of a number field over every row of the list (not only the page shown) on the left of the footer links row. With `weight` it also writes a weighted sum: each row's value times a weight read off the row, or off a related record the list inlined with `extend`.
+
+```json
+"extend": ["pipeline"],
+"footerSum": {
+  "text": "Open: {sum} · gewogen {weighted}",
+  "field": "value",
+  "currency": "EUR",
+  "round": 100,
+  "weight": { "path": "pipeline.stages", "match": { "name": "stage" }, "field": "probability", "fallback": "probability" }
+}
+```
+
+`text` goes through the host translate; without it the line is the plain sum. Amounts are money in the reader's language (`currency`, or `currencyField` on the row; `decimals` defaults to 0), rounded to `round` when set. `weight.field` alone reads the row; with `path` it reads the element of that list whose fields equal the row's fields named in `match`. `fallback` is a row field read when nothing matches. `scale` divides the weight (default 100, for percentages).
+
+### Next step column: `nextStep`
+
+A column with `nextStep` shows for each row the earliest open related record, as its title and its date ("Offerte versturen · ma 15 dec"). One request reads the records of all shown rows.
+
+```json
+{ "key": "nextStep", "label": "Volgende stap", "nextStep": {
+  "register": "pipelinq", "schema": "crmTask", "foreignKey": "leadId",
+  "filter": { "status": "open" }, "titleField": "subject", "dateField": "deadline", "fallbackField": "preferredTimeSlot"
+} }
+```
+
+`foreignKey` is the field of the related record that holds the row's id. A record without a date comes after the dated ones; it shows its `fallbackField` (a time slot) in place of the date.
+
+### Rows that open another app: `rowLink`
+
+`rowLink: { "app": "pipelinq", "path": "/leads/{id}" }` makes a row open that page of another app. `{field}` tokens fill from the row (`{id}` is the row's id); a row without a value for a token opens nothing. A ctrl/cmd/shift or middle click opens a new tab. `rowLink` wins over `rowRoute`.
+
+A header link with an `href` also takes `query`: `{ "label": "Pijplijn Uitbreidingen", "href": "/index.php/apps/pipelinq/pipeline", "query": { "pipeline": "uitbreidingen-bij-klanten" } }`.
+
 ### Row actions
 
 `content.rowActions[]` takes entries in the unified manifest action shape

@@ -194,6 +194,16 @@
 								{{ rowCountOf(col, row) === 0 ? t('nextcloud-vue', 'None') : rowCountOf(col, row) }}
 							</span>
 						</template>
+						<!-- Next-step columns (`nextStep`): the earliest open related record. -->
+						<template
+							v-for="col in nextStepColumns"
+							#[`column-${col.key}`]="{ row }">
+							<span
+								v-if="nextStepOf(col, row)"
+								:key="col.key"
+								class="cn-object-list-widget__next-step"
+								data-testid="cn-next-step">{{ nextStepOf(col, row) }}</span>
+						</template>
 						<template v-if="mappedRowActions.length > 0" #row-actions="{ row }">
 							<CnRowActions v-if="!row._readOnly" :actions="mappedRowActions" :row="row" />
 						</template>
@@ -272,6 +282,16 @@
 							data-testid="cn-row-count">
 							{{ rowCountOf(col, row) === 0 ? t('nextcloud-vue', 'None') : rowCountOf(col, row) }}
 						</span>
+					</template>
+					<!-- Next-step columns (`nextStep`): the earliest open related record. -->
+					<template
+						v-for="col in nextStepColumns"
+						#[`column-${col.key}`]="{ row }">
+						<span
+							v-if="nextStepOf(col, row)"
+							:key="col.key"
+							class="cn-object-list-widget__next-step"
+							data-testid="cn-next-step">{{ nextStepOf(col, row) }}</span>
 					</template>
 					<template v-if="mappedRowActions.length > 0" #row-actions="{ row }">
 						<CnRowActions v-if="!row._readOnly" :actions="mappedRowActions" :row="row" />
@@ -376,9 +396,15 @@
 		     an optional muted note ("Objecttypen beheren (alleen voor
 		     beheerders)"). -->
 		<div
-			v-if="footerLinks.length > 0 && !waitingForContext && !error"
+			v-if="(footerLinks.length > 0 || footerSumText) && !waitingForContext && !error"
 			class="cn-object-list-widget__links"
+			:class="{ 'cn-object-list-widget__links--with-sum': footerSumText }"
 			data-testid="cn-object-list-widget-links">
+			<!-- `content.footerSum`: the sum of the list, left of the links. -->
+			<span
+				v-if="footerSumText"
+				class="cn-object-list-widget__sum"
+				data-testid="cn-object-list-widget-sum">{{ footerSumText }}</span>
 			<span v-for="link in footerLinks" :key="link.key" class="cn-object-list-widget__link-item">
 				<a
 					class="cn-object-list-widget__link"
@@ -505,12 +531,15 @@ import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick, openRowTarget, resolveHref } from '../../utils/linkNavigation.js'
 import { createActionState, listAddActions } from '../../utils/listCreateAction.js'
+import { footerSumLine, hasFooterSum } from '../../utils/listFooterSum.js'
+import { earliestByRow, nextStepColumnsOf, nextStepLine, nextStepParams, rowRefId } from '../../utils/nextStepColumns.js'
 import { objectDisplayName, objectFieldValue } from '../../utils/objectName.js'
 import { dispatchObjectsChanged } from '../../utils/objectSignals.js'
 import { readPath } from '../../utils/readPath.js'
 import { moveIndex, renumberRows, rowIdOf } from '../../utils/reorderRows.js'
 import { requestLanguage } from '../../utils/requestLanguage.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
+import { rowAppHref } from '../../utils/rowAppLink.js'
 import { markNewTabHandled } from '../../utils/rowAuxClick.js'
 import { ruleHolds } from '../../utils/rowClassRules.js'
 import { countColumnsOf, fillRowTokens as fillCountTokens } from '../../utils/rowCountColumns.js'
@@ -746,6 +775,10 @@ export default {
 			reorderStatus: '',
 			/** Per-row counts of the `countFrom` columns, by column key and row id (null: unreadable). */
 			rowCounts: {},
+			/** Every row of the list for `content.footerSum` when the page holds fewer than all; null otherwise. */
+			footerSumRows: null,
+			/** The next step of each `nextStep` column per row, by column key and row id (null: none). */
+			nextSteps: {},
 			rows: [],
 			/** Colour and icon per referenced id for each `badge` column that resolves them (`refLookSpecs`). */
 			refLooks: {},
@@ -828,6 +861,45 @@ export default {
 		 */
 		rowCountColumns() {
 			return countColumnsOf(this.resolvedColumns)
+		},
+
+		/**
+		 * The rendered columns that show each row's next step (`nextStep`).
+		 *
+		 * @spec openspec/changes/object-list-totals-next-step-links/specs/object-list/spec.md#requirement-an-object-list-column-can-show-each-rows-next-step
+		 * @return {Array<object>}
+		 */
+		nextStepColumns() {
+			return nextStepColumnsOf(this.resolvedColumns)
+		},
+
+		/**
+		 * What the next steps depend on: the next-step columns and the rows.
+		 *
+		 * @return {string}
+		 */
+		nextStepRequest() {
+			if (this.nextStepColumns.length === 0) {
+				return ''
+			}
+			return JSON.stringify([this.nextStepColumns.map((col) => [col.key, col.nextStep]), this.rows.map(rowRefId)])
+		},
+
+		/**
+		 * The sum line under the list (`content.footerSum`), over every row of
+		 * the list, not only the page shown; '' without one.
+		 *
+		 * @spec openspec/changes/object-list-totals-next-step-links/specs/object-list/spec.md#requirement-an-object-list-can-end-in-a-sum-of-its-rows
+		 * @return {string}
+		 */
+		footerSumText() {
+			const config = this.content.footerSum
+			if (!hasFooterSum(config) || this.error || this.waitingForContext) {
+				return ''
+			}
+			const tr = typeof this.cnTranslate === 'function' ? this.cnTranslate : (key) => key
+			const text = typeof config.text === 'string' && config.text !== '' ? tr(config.text) : ''
+			return footerSumLine(this.footerSumRows || this.rows, config, text)
 		},
 
 		/**
@@ -1158,7 +1230,7 @@ export default {
 				// list rows' second line away (zuiddrecht-pixel-gaps-3).
 				// `template` (the cell as a line of the row's fields) and
 				// `valueWhen` (a value named by row rules) ride along as well.
-				for (const k of ['format', 'widget', 'widgetProps', 'formatter', 'formatterOptions', 'align', 'width', 'type', 'enum', 'enumLabels', 'sortable', 'secondary', 'colorMap', 'grow', 'cellClass', 'filterable', 'filterField', 'emptyValue', 'emptyValueBy', 'emptyLabel', 'firstOf', 'secondaryLabels', 'secondaryRefs', 'secondaryFormatter', 'secondaryFormatterOptions', 'template', 'valueWhen', 'countFrom']) {
+				for (const k of ['format', 'widget', 'widgetProps', 'formatter', 'formatterOptions', 'align', 'width', 'type', 'enum', 'enumLabels', 'sortable', 'secondary', 'colorMap', 'grow', 'cellClass', 'filterable', 'filterField', 'emptyValue', 'emptyValueBy', 'emptyLabel', 'firstOf', 'secondaryLabels', 'secondaryRefs', 'secondaryFormatter', 'secondaryFormatterOptions', 'template', 'valueWhen', 'countFrom', 'nextStep']) {
 					if (c[k] !== undefined) {
 						out[k] = c[k]
 					}
@@ -2091,6 +2163,16 @@ export default {
 
 		rows() {
 			this.loadRefLooks()
+			this.loadFooterSumRows()
+		},
+
+		/** The rows or the next-step columns changed: read the next steps again. */
+		nextStepRequest: {
+			handler() {
+				this.loadNextSteps()
+			},
+
+			immediate: true,
 		},
 
 		presetRows(next) {
@@ -2709,46 +2791,7 @@ export default {
 				// client-side count of an already-capped window.
 				// `_lang` asks OpenRegister for translatable fields in the
 				// page's language, `en` when the page names none (REQ-OR-003).
-				const params = { _limit: this.pageSize, _page: this.page, _lang: requestLanguage() }
-				if (this.reorderField !== '') {
-					// A reorderable list is always shown in its stored order.
-					params[`_order[${this.reorderField}]`] = 'asc'
-				} else if (this.localSort && this.localSort.field) {
-					params[`_order[${this.localSort.field}]`] = (this.localSort.dir === 'desc' ? 'desc' : 'asc')
-				}
-				// `content.extend` → OpenRegister's repeated `_extend[]`. axios
-				// serializes an array value as `_extend[]=a&_extend[]=b`, which
-				// is the wire form OR reads. This is what turns a dotted column
-				// key into a real value: the referenced object is inlined on the
-				// row, so `informatieobject.title` resolves instead of reading a
-				// uuid string as an object path.
-				if (Array.isArray(c.extend)) {
-					const extend = c.extend.filter((e) => typeof e === 'string' && e !== '')
-					if (extend.length > 0) {
-						params._extend = extend
-					}
-				}
-				// The OpenRegister OBJECT-SEARCH endpoint filters on DIRECT field
-				// params (`status=open`, `value[gt]=30000`) — unlike the
-				// aggregation endpoints which use the nested `filter[...]` shape.
-				const filter = this.resolvedFilter
-				if (filter && typeof filter === 'object') {
-					for (const [k, v] of Object.entries(filter)) {
-						if (Array.isArray(v)) {
-							// A list matches any of its values: `field[]=a&field[]=b`.
-							if (v.length > 0) {
-								params[k] = v
-							}
-						} else if (v && typeof v === 'object') {
-							for (const [op, ov] of Object.entries(v)) {
-								params[`${k}[${op}]`] = ov
-							}
-						} else if (v !== '' && v !== null && v !== undefined) {
-							params[k] = v
-						}
-					}
-				}
-				Object.assign(params, headerFilterParams(this.headerFilters))
+				const params = { ...this.listQueryParams(), _limit: this.pageSize, _page: this.page }
 				const res = await axios.get(url, { params })
 				this.rows = (res && res.data && res.data.results) || []
 				this.total = (res && res.data && typeof res.data.total === 'number') ? res.data.total : this.rows.length
@@ -2776,6 +2819,131 @@ export default {
 			} finally {
 				this.loading = false
 			}
+		},
+
+		/**
+		 * The query of the list without its page: language, order, `extend`,
+		 * the resolved filter and the header filters.
+		 *
+		 * @return {object} The query params.
+		 */
+		listQueryParams() {
+			const c = this.content
+			const params = { _lang: requestLanguage() }
+			if (this.reorderField !== '') {
+				// A reorderable list is always shown in its stored order.
+				params[`_order[${this.reorderField}]`] = 'asc'
+			} else if (this.localSort && this.localSort.field) {
+				params[`_order[${this.localSort.field}]`] = (this.localSort.dir === 'desc' ? 'desc' : 'asc')
+			}
+			// `content.extend` → OpenRegister's repeated `_extend[]`. axios
+			// serializes an array value as `_extend[]=a&_extend[]=b`, which
+			// is the wire form OR reads. This is what turns a dotted column
+			// key into a real value: the referenced object is inlined on the
+			// row, so `informatieobject.title` resolves instead of reading a
+			// uuid string as an object path.
+			if (Array.isArray(c.extend)) {
+				const extend = c.extend.filter((e) => typeof e === 'string' && e !== '')
+				if (extend.length > 0) {
+					params._extend = extend
+				}
+			}
+			// The OpenRegister OBJECT-SEARCH endpoint filters on DIRECT field
+			// params (`status=open`, `value[gt]=30000`) — unlike the
+			// aggregation endpoints which use the nested `filter[...]` shape.
+			const filter = this.resolvedFilter
+			if (filter && typeof filter === 'object') {
+				for (const [k, v] of Object.entries(filter)) {
+					if (Array.isArray(v)) {
+						// A list matches any of its values: `field[]=a&field[]=b`.
+						if (v.length > 0) {
+							params[k] = v
+						}
+					} else if (v && typeof v === 'object') {
+						for (const [op, ov] of Object.entries(v)) {
+							params[`${k}[${op}]`] = ov
+						}
+					} else if (v !== '' && v !== null && v !== undefined) {
+						params[k] = v
+					}
+				}
+			}
+			Object.assign(params, headerFilterParams(this.headerFilters))
+			return params
+		},
+
+		/**
+		 * Read every row of the list for `content.footerSum` when the page
+		 * holds fewer rows than the list (up to 500). A failed read sums the
+		 * page.
+		 *
+		 * @spec openspec/changes/object-list-totals-next-step-links/specs/object-list/spec.md#requirement-an-object-list-can-end-in-a-sum-of-its-rows
+		 * @return {Promise<void>}
+		 */
+		async loadFooterSumRows() {
+			const c = this.content || {}
+			if (!hasFooterSum(c.footerSum) || !c.register || !c.schema || !(this.total > this.rows.length)) {
+				this.footerSumRows = null
+				return
+			}
+			try {
+				const [{ default: axios }, { generateUrl }] = await Promise.all([
+					import('@nextcloud/axios'),
+					import('@nextcloud/router'),
+				])
+				const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: c.register, schema: c.schema })
+				const res = await axios.get(url, { params: { ...this.listQueryParams(), _limit: Math.min(this.total, 500), _page: 1 } })
+				const results = res && res.data && Array.isArray(res.data.results) ? res.data.results : null
+				this.footerSumRows = results
+			} catch {
+				this.footerSumRows = null
+			}
+		},
+
+		/**
+		 * Read the next step of every row for each `nextStep` column, one
+		 * request per column. A failed read leaves the cells empty.
+		 *
+		 * @spec openspec/changes/object-list-totals-next-step-links/specs/object-list/spec.md#requirement-an-object-list-column-can-show-each-rows-next-step
+		 * @return {Promise<void>}
+		 */
+		async loadNextSteps() {
+			const ids = this.rows.map(rowRefId).filter((id) => id !== '')
+			if (this.nextStepColumns.length === 0 || ids.length === 0) {
+				this.nextSteps = {}
+				return
+			}
+			const [{ default: axios }, { generateUrl }] = await Promise.all([
+				import('@nextcloud/axios'),
+				import('@nextcloud/router'),
+			])
+			const next = {}
+			await Promise.all(this.nextStepColumns.map(async (col) => {
+				const step = col.nextStep
+				let byRow
+				try {
+					const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: step.register, schema: step.schema })
+					const res = await axios.get(url, { params: nextStepParams(step, ids) })
+					byRow = earliestByRow((res && res.data && res.data.results) || [], step)
+				} catch {
+					byRow = {}
+				}
+				for (const id of ids) {
+					next[`${col.key}|${id}`] = byRow[id] ? nextStepLine(byRow[id], step) : null
+				}
+			}))
+			this.nextSteps = next
+		},
+
+		/**
+		 * One row's next step for a `nextStep` column: its line, or null.
+		 *
+		 * @param {object} col The column.
+		 * @param {object} row The row.
+		 * @return {string|null|undefined} The line; null without one, undefined while unread.
+		 */
+		nextStepOf(col, row) {
+			return this.nextSteps[`${col.key}|${rowRefId(row)}`]
 		},
 
 		/**
@@ -3534,6 +3702,11 @@ export default {
 		 * @return {void}
 		 */
 		openRowRoute(row, event) {
+			const appHref = rowAppHref(this.content.rowLink, row)
+			if (appHref) {
+				markNewTabHandled(event, openRowTarget(event, appHref, this.$router))
+				return
+			}
 			const byField = this.content.rowRouteField && row ? (this.content.rowRouteMap || {})[String(row[this.content.rowRouteField])] : undefined
 			const route = byField || this.content.rowRoute
 			const field = this.content.rowIdField || this.content.rowRouteIdField
@@ -4068,6 +4241,23 @@ export default {
 
 .cn-object-list-widget__link {
 	font-weight: 600;
+}
+
+/* `content.footerSum`: the sum on the left, the links on the right. */
+.cn-object-list-widget__links--with-sum {
+	justify-content: space-between;
+	align-items: baseline;
+}
+
+.cn-object-list-widget__sum {
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+
+.cn-object-list-widget__next-step {
+	color: var(--color-text-maxcontrast);
+	white-space: nowrap;
 }
 
 .cn-object-list-widget__link-note {
