@@ -102,6 +102,8 @@ const REAL_COMPONENT_NAMES = [
 	'NcActionSeparator',
 	'NcActionCaption',
 	'NcActionCheckbox',
+	// CnActionsBar's sort menu (asc/desc radios); unmapped it resolved to nothing.
+	'NcActionRadio',
 	'NcLoadingIcon',
 	'NcNoteCard',
 	'NcAppSidebar',
