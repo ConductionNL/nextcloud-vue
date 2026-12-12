@@ -46,7 +46,7 @@ Each party shows its kind, who represents it and the indicators on it. An indica
 | `presentation` | `"primary"` draws only the primary party, as a side card does (see below). Default: every party by role. |
 | `manage` | `{ add?, remove?, makePrimary? }`: let the reader add and remove parties, and make one the primary party, through OpenRegister's party API (see below). |
 | `primaryPill` | `true` (board look): the primary mark is a pill at the end of the primary party's row instead of leading its meta line, as a contact persons list draws it. |
-| `link` | The primary presentation's foot link: `{ label, href? \| tab? }`. `{total}` in the label is the number of parties, and takes word forms like a list header (`{total|contact person|contact persons}`, or `{total||All }` to drop a word for one); `tab` opens that tab of the page through the route hash. Not drawn when the record has no parties. |
+| `link` | The primary presentation's foot link: `{ label, href? \| tab? }`. `{total}` in the label is the number of parties, and takes word forms like a list header (`{total\|contact person\|contact persons}`, or `{total\|\|All }` to drop a word for one); `tab` opens that tab of the page through the route hash. Not drawn when the record has no parties. |
 | `labels` | Overrides of the words: `failed`, `failedDetail`, `empty`, `emptyDetail`, `accepted`, `primary`, `notAccepted`, `representedBy`, `noPrimary`, `verdictPublication`, `verdictSend`, `verdictWarn`, `sentencePublication` and `sentenceSend` (with `{party}`). |
 
 `@register`, `@schema` and `@objectId` in a URL are the record's.

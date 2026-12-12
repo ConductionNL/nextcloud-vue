@@ -101,6 +101,6 @@ A card with `unavailable` is shown grey with its reason and is never chosen, dra
 | `sections` | Array | `null` | `[{ id, label, hint }]`; a card files under its `section` |
 | `placements` | Array | `[]` | The host's placements, for the first free spot and Add at… |
 | `columns` | Number | `12` | The grid's column count |
-| `titleOf` | Function | title, customTitle or type | The name of a placed widget, for "Bottom, after <widget>" |
+| `titleOf` | Function | title, customTitle or type | The name of a placed widget, for "Bottom, after \<widget>" |
 | `initialKind` | String | `'all'` | The kind chosen when the picker opens |
 | `resume` | Boolean | `false` | Open where the person left off: keep the search text, kind and chosen card of the last time and focus that card (or the search field). For a host returning from a set-up form's Cancel (launchpad#3500) |

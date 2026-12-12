@@ -63,7 +63,7 @@ An item's `label` and `hint` take `{path}` tokens and candidates, as the title d
 }
 ```
 
-`{path|plural:one:other}` writes a number with the noun that agrees with it ("1 bid", "5 bids"); the nouns sit in the label, so they are translated with it. `{path|words:zero:one:two:...}` writes a small number as the word at its place in the list, from 0 ("{@source.evaluators|words:Nul:Eén:Twee:Drie} van de {@source.expectedEvaluators|words:nul:één:twee:drie} beoordelaars" reads "Twee van de drie beoordelaars"); a number past the list is written as digits. The source is read again for another record and after each save. While it reads, or after a failed read, the tokens over `@source` stay empty and the next candidate shows.
+`{path|plural:one:other}` writes a number with the noun that agrees with it ("1 bid", "5 bids"); the nouns sit in the label, so they are translated with it. `{path|words:zero:one:two:...}` writes a small number as the word at its place in the list, from 0 ("\{@source.evaluators|words:Nul:Eén:Twee:Drie} van de \{@source.expectedEvaluators|words:nul:één:twee:drie} beoordelaars" reads "Twee van de drie beoordelaars"); a number past the list is written as digits. The source is read again for another record and after each save. While it reads, or after a failed read, the tokens over `@source` stay empty and the next candidate shows.
 
 ### As a widget
 

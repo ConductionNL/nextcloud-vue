@@ -872,6 +872,13 @@ export default {
 			this.offPage = false
 			this.targetEl = el
 			if (!el) {
+				// CnAppNav builds the Settings foldout's entries when it first
+				// opens: open it, then look again once they have rendered.
+				if ((kind === 'nav-item' || kind === 'page') && this.openUnbuiltSettings()) {
+					this.rect = null
+					this.$nextTick(() => this.locateTarget())
+					return
+				}
 				// Optional step whose target is absent → skip; else wait for it.
 				if (this.step.optional) {
 					this.skipAbsentStep()
@@ -897,6 +904,24 @@ export default {
 			// tracking it afterwards for content that arrives later still.
 			this.scheduleSettleRemeasure()
 			this.trackTargetLayout()
+		},
+
+		/**
+		 * Open the navigation's Settings foldout when its entries are not built yet.
+		 *
+		 * @return {boolean} Whether a foldout was opened.
+		 */
+		openUnbuiltSettings() {
+			const foldout = typeof document !== 'undefined' ? document.querySelector('[data-testid="cn-nav-settings"]') : null
+			if (!foldout || foldout.querySelector('.cn-app-nav__settings-list')) {
+				return false
+			}
+			const toggle = foldout.querySelector('button[aria-expanded]')
+			if (!toggle || typeof toggle.click !== 'function') {
+				return false
+			}
+			toggle.click()
+			return true
 		},
 
 		/**

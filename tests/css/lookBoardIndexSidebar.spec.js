@@ -31,7 +31,7 @@ function bodyOf(selector) {
 	return out.join('\n')
 }
 
-const SIDEBAR = '.cn-look-board:has(.cn-index-page) > .app-sidebar'
+const SIDEBAR = '.cn-look-board > .app-content:has(.cn-index-page) ~ .app-sidebar'
 
 describe('look-board-index.css: the board index sidebar', () => {
 	it('is 360px wide', () => {

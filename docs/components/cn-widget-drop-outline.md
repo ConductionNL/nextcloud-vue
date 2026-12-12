@@ -2,7 +2,7 @@
 
 The drop target a host mounts beside its `CnDashboardGrid` while a [`CnWidgetPicker`](./cn-widget-picker.md) card is
 dragged or placed by keyboard (shared-widget-gallery REQ-SWG-007, board LpDragWidget). It draws a dashed outline over
-the cells the card would take, with "<widget> goes here" and "Column 7, row 3 · 4 wide, 3 high · nothing shifts" (or
+the cells the card would take, with "\<widget> goes here" and "Column 7, row 3 · 4 wide, 3 high · nothing shifts" (or
 "widgets below move down"). It never changes the grid: a drop emits `drop` with `{x, y, w, h, makeRoom}`.
 
 The grid's box, row height and margin are read from `gridElement` at every move; a `CnDashboardGrid` names its

@@ -72,6 +72,9 @@
 
 > Open on 5 Dec: each lives in another repo (hydra ADR-036, openbuild, a fleet codemod) and is a separate change there; this change cannot archive until they are moved out or done.
 
-- [ ] 7.1 hydra: amend ADR-036 — Decision 2 (per-page `slotColumns` override) and Decision 8 (delta mode as a peer of replace).
-- [ ] 7.2 openbuild: separate change to store `baseRef + manifestDelta` and resolve via `mergeManifestDelta` (server-side and/or editor live-preview).
-- [ ] 7.3 Optional fleet codemod to backfill `widgetEntry.id` for fine-grained deltas.
+- [x] 7.1 hydra: amend ADR-036 — Decision 2 (per-page `slotColumns` override) and Decision 8 (delta mode as a peer of replace).
+  - 12 Dec 2026 (widget-kit-5): present in hydra development, `openspec/architecture/adr-036-universal-widget-manifest.md` section "Amendment 2026-06-17 — Per-page column override + delta merge mode" (Amendment 1: Decision 2 three-layer `slotColumns` resolution, validator uses it; Amendment 2: Decision 8 `mergeStrategy: 'delta'`, keyed `pages[]`/`widgets[]`, `$op: remove`, `__order`, `orphanedDeltaPaths`, optional `widgetEntry.id`). Matches `resolveSlotColumns.js`, `useRuntimeManifest.js` and `useAppManifest.js` on development 03048caa. Ruben accepted the amendment on 10 Dec (decisions answer 9).
+- [x] 7.2 openbuild: separate change to store `baseRef + manifestDelta` and resolve via `mergeManifestDelta` (server-side and/or editor live-preview).
+  - 12 Dec 2026 (widget-kit-5): built in buildiq (OpenBuild's successor) by its change `app-delta-override`, now the living specs `app-delta-storage`, `layered-app-deltas` and `app-override-persistence`: `lib/Service/ManifestDeltaMerger.php` is the server-side twin of `mergeManifestDelta` tested against the same fixture, `ManifestBaseResolver` resolves the base, and `src/services/deltaEditing.js` previews with `diffManifest` + `mergeManifestDelta` (buildiq development 6ee54fe6).
+- [x] 7.3 Optional fleet codemod to backfill `widgetEntry.id` for fine-grained deltas.
+  - 12 Dec 2026 (widget-kit-5): `manifest-migrate --backfill-widget-ids` (`src/cli/transforms/backfillWidgetIds.js`, opt-in step 5 of `runConvergence`): id = kebab `widgetKey`, slot prefix outside `body`, `-2`/`-3` on collision, existing ids kept (idempotent). `tests/cli/transforms/backfillWidgetIds.test.js` 9 tests incl. a delta targeting a backfilled id; `tests/cli` 15 suites / 127 green. Dry run on portaliq's manifest: 150/150 entries get an id, output validates; buildiq's validates too. Docs: `docs/migrating-to-v2.md`.
