@@ -2208,6 +2208,24 @@ function withFilterQuery(endpoint, filter) {
 }
 
 /**
+ * Whether a filter's one value reads alone: the page's `filterLabels` entry
+ * sets `valuesAlone` and names that value.
+ *
+ * @param {object} filterLabels The page's `config.filterLabels`.
+ * @param {string} key The filter key.
+ * @param {Array<unknown>} values The filter's values.
+ * @return {boolean}
+ */
+function namedAlone(filterLabels, key, values) {
+	const named = filterLabels && filterLabels[key]
+	if (!named || named.valuesAlone !== true || values.length !== 1) {
+		return false
+	}
+	const label = named.values && named.values[String(values[0])]
+	return typeof label === 'string' && label !== ''
+}
+
+/**
  * A quick filter's identity for its `visibleWhen` verdict: its label and
  * condition, so a saved view that swaps the strip does not inherit a verdict.
  *
@@ -14552,14 +14570,18 @@ export default {
 					}
 					continue
 				}
-				const values = (Array.isArray(raw) ? raw : [raw])
+				const kept = (Array.isArray(raw) ? raw : [raw])
 					.filter((value) => value !== null && value !== undefined && value !== '')
 					.filter((value) => !isFixed(key, value))
-					.map((value) => this.activeFilterValueLabel(key, value))
+				const values = kept.map((value) => this.activeFilterValueLabel(key, value))
 				if (values.length === 0) {
 					continue
 				}
-				chips.push({ key, label: `${this.activeFilterFieldLabel(key)}: ${listText(values, getCanonicalLocale() || undefined)}` })
+				const chip = { key, label: `${this.activeFilterFieldLabel(key)}: ${listText(values, getCanonicalLocale() || undefined)}` }
+				if (namedAlone(this.filterLabels, key, kept)) {
+					chip.alone = values[0]
+				}
+				chips.push(chip)
 			}
 			return chips.map((chip) => {
 				if (!chip.rangeOf) {
@@ -14575,7 +14597,8 @@ export default {
 		 * line under its name in the side panel: its search term, then each
 		 * filter ("Search term: Lindelaan, Status: Open"). A filter the page's
 		 * `filterLabels` marks `hidden` (a working-list rule every view
-		 * carries) is left out. '' when it filters on nothing else.
+		 * carries) is left out, and one it marks `valuesAlone` reads as its
+		 * named value alone ("Mijn zaken"). '' when it filters on nothing else.
 		 *
 		 * @param {object} view The saved view.
 		 * @return {string}
@@ -14591,7 +14614,8 @@ export default {
 			const hidden = (key) => Boolean(this.filterLabels && this.filterLabels[key] && this.filterLabels[key].hidden === true)
 			for (const chip of this.filterChipsOf(filters)) {
 				if (!hidden(chip.key)) {
-					parts.push(chip.label)
+					// `valuesAlone`: the named value is the whole part ("Mijn zaken"), as the menu settings say it.
+					parts.push(chip.alone || chip.label)
 				}
 			}
 			return parts.join(', ')
