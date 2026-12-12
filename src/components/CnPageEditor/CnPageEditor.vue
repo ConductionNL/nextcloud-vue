@@ -432,6 +432,14 @@ export default {
 		},
 	},
 
+	mounted() {
+		document.addEventListener('keydown', this.onDocumentKeydown)
+	},
+
+	beforeUnmount() {
+		document.removeEventListener('keydown', this.onDocumentKeydown)
+	},
+
 	methods: {
 		t,
 		n,
@@ -770,6 +778,19 @@ export default {
 			if (this.editing) {
 				this.pickerOpen = true
 			}
+		},
+
+		// After a mouse drag GridStack leaves focus on <body>, outside the editor's root: the
+		// shortcuts then still apply. Keys aimed at another control, or already handled, are left alone.
+		onDocumentKeydown(event) {
+			if (event.defaultPrevented) {
+				return
+			}
+			const target = event.target
+			if (target !== document.body && target !== document.documentElement && target !== document) {
+				return
+			}
+			this.onKeydown(event)
 		},
 
 		// Ctrl+Z undoes, Ctrl+Shift+Z and Ctrl+Y redo, except while typing in a field.
