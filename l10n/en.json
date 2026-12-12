@@ -3301,7 +3301,9 @@
     "Category (for example list, detail, dashboard)": "Category (for example list, detail, dashboard)",
     "The changes could not be saved.": "The changes could not be saved.",
     "Drop files here, or use {label}": "Drop files here, or use {label}",
-    "Response {id}": "Response {id}"
+    "Response {id}": "Response {id}",
+    "Code": "Code",
+    "Code for {option}": "Code for {option}"
   },
   "plurals": {
     "{count} page found": [

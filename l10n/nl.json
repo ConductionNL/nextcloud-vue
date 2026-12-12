@@ -4214,7 +4214,9 @@
     "The pin could not be removed.": "De vastgezette uitkomst kon niet worden verwijderd.",
     "Save the flow before pinning output.": "Sla de flow op voordat je een uitkomst vastzet.",
     "Pinned output used": "Vastgezette uitkomst gebruikt",
-    "The step did not run; its pinned output was used.": "De stap is niet uitgevoerd; de vastgezette uitkomst is gebruikt."
+    "The step did not run; its pinned output was used.": "De stap is niet uitgevoerd; de vastgezette uitkomst is gebruikt.",
+    "Code": "Code",
+    "Code for {option}": "Code voor {option}"
   },
   "plurals": {
     "{count} page found": [
