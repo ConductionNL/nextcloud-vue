@@ -708,7 +708,7 @@
 }
 
 .cn-table-row__mark--overdue {
-	background-color: var(--cn-row-mark-overdue, var(--color-error));
+	background-color: var(--cn-row-mark-overdue, var(--color-element-error, var(--color-error)));
 }
 
 .cn-table-row__mark--soon {

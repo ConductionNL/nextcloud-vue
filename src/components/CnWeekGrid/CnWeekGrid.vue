@@ -655,7 +655,7 @@ function normaliseItem(source) {
 }
 
 .cn-week-grid__pill--cancelled {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 	color: var(--color-error-text, var(--color-main-background));
 }
 

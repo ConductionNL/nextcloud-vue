@@ -85,7 +85,7 @@ describe('useFlowStore — error branch', () => {
 		expect(normal.sourceHandle).toBeUndefined()
 		expect(normal.style).toBeUndefined()
 		expect(error.sourceHandle).toBe('error__bottom')
-		expect(error.style).toEqual({ stroke: 'var(--color-error)', strokeDasharray: '6 4' })
+		expect(error.style).toEqual({ stroke: 'var(--color-element-error, var(--color-error))', strokeDasharray: '6 4' })
 		expect(error.data.label).toBe('On error')
 	})
 })

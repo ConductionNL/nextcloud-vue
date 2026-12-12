@@ -1859,7 +1859,7 @@ export default {
    meaning; the edge only helps a sighted reader find it. */
 .cn-board-view__card--overdue {
 	border-color: var(--color-element-error, var(--color-error));
-	box-shadow: inset 3px 0 0 var(--color-error);
+	box-shadow: inset 3px 0 0 var(--color-element-error, var(--color-error));
 }
 
 .cn-board-view__due {
