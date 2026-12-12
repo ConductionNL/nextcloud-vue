@@ -20,7 +20,7 @@
 
 			<NcTextField :modelValue="draft.title"
 				:label="t('nextcloud-vue', 'Label')"
-				:helperText="t('nextcloud-vue', 'Shown on the line. A branch reads better named — “approved”, “over budget” — than as an unlabelled arrow.')"
+				:helperText="t('nextcloud-vue', 'Shown on the line. A branch reads better named (“approved”, “over budget”) than as an unlabelled arrow.')"
 				@update:modelValue="draft.title = $event" />
 
 			<NcSelect :modelValue="selectedStyle"

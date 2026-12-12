@@ -31,4 +31,4 @@ Pair it with a [`CnFlowEditorPage`](cn-flow-editor-page.md) at `/flows/:id`.
 
 ## Why the status column says more than "Enabled"
 
-Enabled and dispatchable are not the same thing. A trigger fires with no acting user, so a flow with **no owner has no identity to run as** and will not start however enabled it looks. The list renders `Enabled, but has no owner — it will not start` for that case: it is the only place a user finds out before waiting for a run that never comes.
+Enabled and dispatchable are not the same thing. A trigger fires with no acting user, so a flow with **no owner has no identity to run as** and will not start however enabled it looks. The list renders `Enabled, but has no owner, so it will not start` for that case: it is the only place a user finds out before waiting for a run that never comes.

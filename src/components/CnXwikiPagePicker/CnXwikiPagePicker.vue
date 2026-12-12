@@ -170,7 +170,7 @@ export default {
 
 		unconfiguredMessage() {
 			if (this.degradedCause === 'auth') {
-				return t('nextcloud-vue', 'XWiki returned 401 — check the Integriq source credentials.')
+				return t('nextcloud-vue', 'XWiki returned 401. Check the Integriq source credentials.')
 			}
 			if (this.degradedCause === 'upstream') {
 				return t('nextcloud-vue', 'The upstream XWiki host did not respond. Try again in a moment.')

@@ -103,7 +103,7 @@
 							:data-testid="`cn-fi-answer-${q.questionId}`"
 							class="cn-field-inspection__input">
 							<option value="">
-								{{ t('nextcloud-vue', '— choose —') }}
+								{{ t('nextcloud-vue', 'Choose…') }}
 							</option>
 							<option value="yes">
 								{{ t('nextcloud-vue', 'Yes') }}
