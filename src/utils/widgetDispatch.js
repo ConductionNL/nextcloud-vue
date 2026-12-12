@@ -65,10 +65,12 @@ import { canonicalWidgetType } from './widgetTypeAliases.js'
  * needs the titled wrapper (PqKlant "Kennisbank"), and it has no Add.
  * `stat-grid` draws its figures flat, with no card of its own; on a detail page the
  * card, title and subtitle come from the host (DqTenant "Facturatie"), and it has no Add.
+ * `mark-grid` draws a bare week-by-weekday grid of marked days with its legend; the card
+ * and its title come from the host (vaartveld/LqDetail "Aanwezigheid dit schooljaar"), and it has no Add.
  *
  * @type {string[]}
  */
-export const CONTENT_ONLY_TYPES = Object.freeze(['object-list', 'table', 'files', 'flow-runs', 'tasks', 'events', 'facts', 'linked', 'field-list', 'record-list', 'parties', 'map', 'settings-form', 'switch-rows', 'radio-cards', 'chips-field', 'toggle-table', 'choice-picker', 'checklist', 'object-translations', 'row-mark-list', 'slot-grid', 'handoff', 'macros', 'ai-chat', 'grouped-cards', 'plan', 'record-notes', 'field-groups', 'object-links', 'kb-search', 'share-list', 'task-form', 'stat-grid'])
+export const CONTENT_ONLY_TYPES = Object.freeze(['object-list', 'table', 'files', 'flow-runs', 'tasks', 'events', 'facts', 'linked', 'field-list', 'record-list', 'parties', 'map', 'settings-form', 'switch-rows', 'radio-cards', 'chips-field', 'toggle-table', 'choice-picker', 'checklist', 'object-translations', 'row-mark-list', 'slot-grid', 'handoff', 'macros', 'ai-chat', 'grouped-cards', 'plan', 'record-notes', 'field-groups', 'object-links', 'kb-search', 'share-list', 'task-form', 'stat-grid', 'mark-grid'])
 
 /**
  * The stored content/config blob for a widget definition.

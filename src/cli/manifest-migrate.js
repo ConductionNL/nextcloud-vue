@@ -7,7 +7,7 @@
  *
  * Usage:
  *   manifest-migrate --input src/manifest.json [--output src/manifest.json]
- *     [--validate-only] [--report REPORT.md] [--dry-run]
+ *     [--validate-only] [--report REPORT.md] [--dry-run] [--backfill-widget-ids]
  *
  * This script is a developer tool that ships as a bin entry in
  * @conduction/nextcloud-vue. It is never imported at runtime and has no
@@ -76,6 +76,7 @@ program
 	.option('--validate-only', 'Validate the input against its declared $schema and exit without transforming')
 	.option('--report <path>', 'Write a Markdown migration report to this path')
 	.option('--dry-run', 'Print transformed JSON to stdout and report to stderr; do not write files')
+	.option('--backfill-widget-ids', 'On a v2 manifest, also give every widgets[] entry without an id a stable kebab-case id (the delta merge key)')
 
 program.parse(process.argv)
 
@@ -152,7 +153,7 @@ const opts = program.opts()
 			process.exit(1)
 		}
 
-		const convergence = runConvergence(manifest, { inputFile: opts.input })
+		const convergence = runConvergence(manifest, { inputFile: opts.input, backfillWidgetIds: Boolean(opts.backfillWidgetIds) })
 		if (!convergence.changed) {
 			process.stdout.write('Manifest is already v2 and canonical. No changes needed.\n')
 			process.exit(0)

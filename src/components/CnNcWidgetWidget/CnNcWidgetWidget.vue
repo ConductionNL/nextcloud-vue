@@ -1104,17 +1104,20 @@ export default {
 	color: var(--color-text-maxcontrast);
 	font-style: italic;
 }
+
 .cn-nc-widget-widget__state--empty {
 	flex-direction: column;
 	gap: 8px;
 	text-align: center;
 }
+
 .cn-nc-widget-widget__more {
 	color: var(--color-primary-element);
 	font-style: normal;
 	font-weight: 600;
 	text-decoration: none;
 }
+
 .cn-nc-widget-widget__more:hover,
 .cn-nc-widget-widget__more:focus-visible {
 	text-decoration: underline;

@@ -3,7 +3,7 @@
 
   Replaces the generic CnIntegrationTab for the `collectives` leaf:
   renders linked Knowledge pages grouped by collective (emoji + title +
-  optional content snippet + last-modified hint). Each row deep-links to
+  the page's markdown as a preview that folds when long + last-modified hint). Each row deep-links to
   the page inside the NC Collectives app via
     /index.php/apps/collectives/{collectiveSlug}/{pageSlug}
   (with a sane fallback to /index.php/apps/collectives/{pageId} when the
@@ -89,53 +89,73 @@
 					<FolderTextOutline :size="14" />
 					<span>{{ group.label }}</span>
 				</header>
-				<ul class="cn-collectives-tab__list">
-					<NcListItem
-						v-for="page in group.pages"
-						:key="pageKey(page)"
-						class="cn-collectives-tab__row"
-						:name="pageTitle(page)"
-						:bold="true"
-						:href="pageUrl(page)"
-						target="_blank"
-						:forceDisplayActions="true">
-						<template #icon>
-							<span class="cn-collectives-tab__emoji" :aria-hidden="true">
-								<template v-if="pageEmoji(page)">{{ pageEmoji(page) }}</template>
-								<FileDocumentOutline v-else :size="22" />
-							</span>
-						</template>
-						<template #subname>
-							<span class="cn-collectives-tab__subname">
-								<span v-if="sublineLabel(page)" class="cn-collectives-tab__subname-line">{{ sublineLabel(page) }}</span>
-								<span v-if="pageSnippet(page)" class="cn-collectives-tab__snippet">{{ pageSnippet(page) }}</span>
-							</span>
-						</template>
-						<template v-if="modifiedMs(page)" #details>
-							<NcDateTime
-								class="cn-collectives-tab__time"
-								:timestamp="modifiedMs(page)"
-								relativeTime="short" />
-						</template>
-						<template #actions>
-							<NcActionLink
-								:closeAfterClick="true"
-								:href="pageUrl(page)"
-								target="_blank">
-								<template #icon>
-									<OpenInNew :size="20" />
-								</template>
-								{{ t('nextcloud-vue', 'Open in Knowledge') }}
-							</NcActionLink>
-							<NcActionButton :closeAfterClick="true" @click="unlinkPage(page)">
-								<template #icon>
-									<LinkOff :size="20" />
-								</template>
-								{{ t('nextcloud-vue', 'Unlink page') }}
-							</NcActionButton>
-						</template>
-					</NcListItem>
-				</ul>
+				<div
+					v-for="page in group.pages"
+					:key="pageKey(page)"
+					class="cn-collectives-tab__entry">
+					<ul class="cn-collectives-tab__list">
+						<NcListItem
+							class="cn-collectives-tab__row"
+							:name="pageTitle(page)"
+							:bold="true"
+							:href="pageUrl(page)"
+							target="_blank"
+							:forceDisplayActions="true">
+							<template #icon>
+								<span class="cn-collectives-tab__emoji" :aria-hidden="true">
+									<template v-if="pageEmoji(page)">{{ pageEmoji(page) }}</template>
+									<FileDocumentOutline v-else :size="22" />
+								</span>
+							</template>
+							<template #subname>
+								<span class="cn-collectives-tab__subname">
+									<span v-if="sublineLabel(page)" class="cn-collectives-tab__subname-line">{{ sublineLabel(page) }}</span>
+								</span>
+							</template>
+							<template v-if="modifiedMs(page)" #details>
+								<NcDateTime
+									class="cn-collectives-tab__time"
+									:timestamp="modifiedMs(page)"
+									relativeTime="short" />
+							</template>
+							<template #actions>
+								<NcActionLink
+									:closeAfterClick="true"
+									:href="pageUrl(page)"
+									target="_blank">
+									<template #icon>
+										<OpenInNew :size="20" />
+									</template>
+									{{ t('nextcloud-vue', 'Open in Knowledge') }}
+								</NcActionLink>
+								<NcActionButton :closeAfterClick="true" @click="unlinkPage(page)">
+									<template #icon>
+										<LinkOff :size="20" />
+									</template>
+									{{ t('nextcloud-vue', 'Unlink page') }}
+								</NcActionButton>
+							</template>
+						</NcListItem>
+					</ul>
+					<div
+						v-if="pagePreview(page)"
+						:id="previewId(page)"
+						class="cn-collectives-tab__preview"
+						:class="{ 'cn-collectives-tab__preview--collapsed': isLong(page) && !isExpanded(page) }"
+						data-testid="cn-collectives-tab-preview"
+						v-html="pagePreview(page)" /><!-- eslint-disable-line vue/no-v-html -->
+					<NcButton
+						v-if="isLong(page)"
+						class="cn-collectives-tab__toggle"
+						variant="tertiary"
+						size="small"
+						:aria-expanded="isExpanded(page) ? 'true' : 'false'"
+						:aria-controls="previewId(page)"
+						data-testid="cn-collectives-tab-toggle"
+						@click="toggleExpanded(page)">
+						{{ isExpanded(page) ? t('nextcloud-vue', 'Show less') : t('nextcloud-vue', 'Show more') }}
+					</NcButton>
+				</div>
 			</section>
 		</div>
 
@@ -166,19 +186,23 @@ import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import CnCollectivePageCreate from '../../../components/CnCollectivePageCreate/CnCollectivePageCreate.vue'
 import CnCollectivePagePicker from '../../../components/CnCollectivePagePicker/CnCollectivePagePicker.vue'
+import { cnRenderMarkdown } from '../../../composables/cnRenderMarkdown.js'
 import { buildHeaders, prefixUrl, safeHref } from '../../../utils/index.js'
 import { stripMarker } from '../../utils/marker.js'
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 const MS_PER_HOUR = 60 * 60 * 1000
-const SNIPPET_MAX_CHARS = 160
+// A preview longer than this many characters or lines starts collapsed.
+const PREVIEW_COLLAPSE_CHARS = 280
+const PREVIEW_COLLAPSE_LINES = 4
 
 /**
  * CnCollectivesTab — bespoke sidebar list for the `collectives`
  * integration.
  *
  * Renders Knowledge pages grouped by parent collective; each row has
- * emoji + title + content snippet + last-modified hint and deep-links
+ * emoji + title + markdown preview (folded past a few lines, Show more
+ * unfolds it) + last-modified hint and deep-links
  * to the page inside NC Collectives.
  */
 export default {
@@ -232,6 +256,7 @@ export default {
 			degraded: '',
 			pickerOpen: false,
 			createOpen: false,
+			expanded: {},
 		}
 	},
 
@@ -318,17 +343,33 @@ export default {
 			return typeof emoji === 'string' ? emoji.trim() : ''
 		},
 
-		pageSnippet(page) {
+		pageContent(page) {
 			const d = this.dataOf(page)
 			const raw = page.content ?? d.content ?? ''
-			const text = String(raw).replace(/\s+/g, ' ').trim()
-			if (text === '') {
-				return ''
-			}
-			if (text.length > SNIPPET_MAX_CHARS) {
-				return text.slice(0, SNIPPET_MAX_CHARS).trimEnd() + '…'
-			}
-			return text
+			return typeof raw === 'string' ? raw.trim() : ''
+		},
+
+		// The page's markdown as sanitised HTML (cnRenderMarkdown runs DOMPurify).
+		pagePreview(page) {
+			return cnRenderMarkdown(this.pageContent(page))
+		},
+
+		isLong(page) {
+			const text = this.pageContent(page)
+			return text.length > PREVIEW_COLLAPSE_CHARS || text.split('\n').length > PREVIEW_COLLAPSE_LINES
+		},
+
+		isExpanded(page) {
+			return this.expanded[String(this.pageKey(page))] === true
+		},
+
+		toggleExpanded(page) {
+			const key = String(this.pageKey(page))
+			this.expanded = { ...this.expanded, [key]: !this.isExpanded(page) }
+		},
+
+		previewId(page) {
+			return `cn-collectives-preview-${String(this.pageKey(page)).replace(/[^A-Za-z0-9_-]/g, '-')}`
 		},
 
 		// A provider URL is used only when it is a safe scheme; else the app link.
@@ -602,14 +643,54 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
-.cn-collectives-tab__snippet {
+.cn-collectives-tab__preview {
+	margin: 0 8px 0 60px;
 	font-size: 0.9em;
-	color: var(--color-text-maxcontrast);
+	line-height: 1.5;
+	color: var(--color-main-text);
+	overflow-wrap: anywhere;
+}
+
+.cn-collectives-tab__preview--collapsed {
+	max-height: 6em;
 	overflow: hidden;
-	text-overflow: ellipsis;
-	display: -webkit-box;
-	-webkit-line-clamp: 2;
-	-webkit-box-orient: vertical;
+	mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+.cn-collectives-tab__preview :deep(h1),
+.cn-collectives-tab__preview :deep(h2),
+.cn-collectives-tab__preview :deep(h3),
+.cn-collectives-tab__preview :deep(h4) {
+	font-size: 1em;
+	font-weight: 600;
+	margin: 4px 0 2px;
+}
+
+.cn-collectives-tab__preview :deep(p),
+.cn-collectives-tab__preview :deep(ul),
+.cn-collectives-tab__preview :deep(ol) {
+	margin: 0 0 4px;
+}
+
+.cn-collectives-tab__preview :deep(ul),
+.cn-collectives-tab__preview :deep(ol) {
+	padding-left: 18px;
+}
+
+.cn-collectives-tab__preview :deep(ul) {
+	list-style: disc;
+}
+
+.cn-collectives-tab__preview :deep(ol) {
+	list-style: decimal;
+}
+
+.cn-collectives-tab__preview :deep(img) {
+	max-width: 100%;
+}
+
+.cn-collectives-tab__toggle {
+	margin-left: 52px;
 }
 
 .cn-collectives-tab__time {

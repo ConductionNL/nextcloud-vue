@@ -2084,7 +2084,7 @@
    corner, which in this look is the header's last button: a stray square icon
    on "More". The board draws none, so it is hidden on a detail page and the
    header menu offers "Open sidebar" instead. */
-.cn-look-board:has(.cn-detail-page) > .app-sidebar__toggle {
+.cn-look-board > .app-content:has(.cn-detail-page) ~ .app-sidebar__toggle {
 	display: none;
 }
 

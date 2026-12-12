@@ -40,6 +40,8 @@ no entry for the stage the page SHALL fall back to `primaryAction`.
 
 `CnDetailPage` SHALL accept `quickActions`, rendered as always visible outlined
 buttons in the header. At most three SHALL render; later entries are dropped.
+The cap SHALL count only entries that show: an entry hidden by its own
+`visibleWhen` (or by the open body tab) does not take one of the three places.
 An entry is an action object or the id of a `headerActions` entry. An action
 rendered as a button SHALL NOT also appear in the overflow menu.
 
@@ -48,6 +50,13 @@ rendered as a button SHALL NOT also appear in the overflow menu.
 - **GIVEN** four `quickActions`
 - **WHEN** the page renders
 - **THEN** three buttons SHALL render, in declaration order
+
+#### Scenario: A hidden entry leaves its place to a later one
+
+- **GIVEN** four `quickActions` where "Close as won" and "Close as lost" show
+  only on an open record and "Reopen" only on a closed one
+- **WHEN** the page renders a closed record
+- **THEN** the buttons SHALL be the remaining shown entries, "Reopen" among them
 
 ### Requirement: Grouped and admin only menu actions
 

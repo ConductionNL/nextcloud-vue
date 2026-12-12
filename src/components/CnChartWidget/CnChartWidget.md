@@ -150,3 +150,7 @@ ApexCharts is drawn inside the canvas box's shadow root (`.cn-chart-widget__canv
 |------|------|---------|-------------|
 | `widgetId` | String | `''` | Matches `cn:widget:refresh` event-bus events; on a matching id the chart re-queries its `dataSource`. Also exposes a ref-callable `refresh()`. |
 | `barValueAtEnd` | Boolean | `false` | A `bar-list` without a track: each bar as long as its share and its value right after the bar's end (DqProcesanalyse "Doorlooptijd per status"). False keeps the track and the value column. |
+
+## More props
+
+- `matrixColumnMinWidth` (`number|null`): a `matrix`'s smallest column width in px. `null` (default) lets every column take its share however narrow; with a width, a matrix of more columns than fit scrolls sideways instead of breaking its heads.

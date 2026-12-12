@@ -60,4 +60,12 @@ describe('CnIndexPage counts on the first load', () => {
 		expect(ctx.countsFirstLoadDone).toBe(true)
 		expect(onlyFirstTotalArrived.call(ctx, key(1), key(0))).toBe(false)
 	})
+
+	it('the watcher keeps the count memo when only the first total arrived', () => {
+		const scope = (t) => JSON.stringify({ r: 'reg', s: 'sch', b: null, t })
+		const ctx = { countsFirstLoadDone: false, countKeyCarried: null, countMemo: { scope: scope(0), byFilter: new Map() }, loadFilterCounts: jest.fn(), onlyFirstTotalArrived }
+		countWatcher.call(ctx, key(12), key(0))
+		expect(ctx.countMemo.scope).toBe(scope(12))
+		expect(ctx.loadFilterCounts).not.toHaveBeenCalled()
+	})
 })

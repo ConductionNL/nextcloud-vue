@@ -388,7 +388,7 @@
 			-->
 			<component
 				:is="cnIndexSidebarConfig.value.component"
-				v-if="cnIndexSidebarConfig.value"
+				v-if="mountsIndexSidebar"
 				v-bind="cnIndexSidebarConfig.value.props"
 				v-on="cnIndexSidebarConfig.value.listeners" />
 
@@ -876,6 +876,17 @@ function readFeatureState(appId) {
 	} catch {
 		return null
 	}
+}
+
+/**
+ * Whether a menu count's filter names the reader's team (`@myTeam`).
+ *
+ * @param {object} [filter] The count's filter.
+ * @return {boolean} True when the count waits for the team.
+ */
+function countsMyTeam(filter) {
+	return Boolean(filter) && typeof filter === 'object'
+		&& Object.values(filter).some((value) => value === MY_TEAM_TOKEN || (Array.isArray(value) && value.includes(MY_TEAM_TOKEN)))
 }
 
 export default {
@@ -2078,6 +2089,8 @@ export default {
 			 * docs for the contract.
 			 */
 			cnIndexSidebarConfig: { value: null },
+			/** Whether the hoisted index sidebar has been open once (it mounts then and stays). */
+			indexSidebarOpened: false,
 			/**
 			 * Reactive AI context. Provided to all descendants via
 			 * provide('cnAiContext'). Page components overwrite fields
@@ -2331,6 +2344,26 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether the hoisted index sidebar is open now.
+		 *
+		 * @return {boolean}
+		 */
+		indexSidebarOpenNow() {
+			const config = this.cnIndexSidebarConfig.value
+			return Boolean(config && config.props && config.props.open)
+		},
+
+		/**
+		 * Mount the hoisted index sidebar once it first opens: closed, it was
+		 * a hidden panel built on every index page.
+		 *
+		 * @return {boolean}
+		 */
+		mountsIndexSidebar() {
+			return Boolean(this.cnIndexSidebarConfig.value) && (this.indexSidebarOpened || this.indexSidebarOpenNow)
+		},
+
 		/**
 		 * Whether the AI companion is mounted: `aiCompanion` is on and its chat
 		 * backend app is installed for this user. Without the backend the
@@ -3480,6 +3513,12 @@ export default {
 	},
 
 	watch: {
+		indexSidebarOpenNow(open) {
+			if (open) {
+				this.indexSidebarOpened = true
+			}
+		},
+
 		// The manifest's runtime block can arrive after the first render (the backend merge).
 		'manifest.runtime.features': function() {
 			this.syncFeatureFlags()
@@ -4768,11 +4807,15 @@ export default {
 				}
 				return out
 			}
-			for (const item of [...collect(this.manifest?.menu), ...this._savedViewMenuCountItems()]) {
-				if ((register === null || item.count.register === register) && (schema === null || item.count.schema === schema)) {
-					this._fetchMenuItemCount(item)
-				}
+			const items = [...collect(this.manifest?.menu), ...this._savedViewMenuCountItems()]
+				.filter((item) => (register === null || item.count.register === register) && (schema === null || item.count.schema === schema))
+			// A badge counting `@myTeam` waits for the team; the others wait with it, so
+			// they are asked in one task and share one counts batch instead of a GET each.
+			if (items.some((item) => countsMyTeam(item.count.filter))) {
+				loadMyTeam().catch(() => '').then(() => items.forEach((item) => this._fetchMenuItemCount(item)))
+				return
 			}
+			items.forEach((item) => this._fetchMenuItemCount(item))
 		},
 
 		/**
@@ -4832,7 +4875,7 @@ export default {
 				const raw = filter && typeof filter === 'object' ? filter : {}
 				// `@myTeam` counts as the list filters: once the team is read,
 				// every team the app answers, and without one no team at all.
-				if (Object.values(raw).some((value) => value === MY_TEAM_TOKEN || (Array.isArray(value) && value.includes(MY_TEAM_TOKEN)))) {
+				if (countsMyTeam(raw)) {
 					await loadMyTeam()
 				}
 				const resolved = dropOptionalUnresolved(resolveFilterTokens(raw, {}))

@@ -249,6 +249,7 @@ export {
 	CnMarkdownEditor,
 	CnMarkdownWidget,
 	CnMarkdownWidgetForm,
+	CnMarkGridWidget,
 	CnMassActionBar,
 	CnMassActionDialog,
 	CnMassCopyDialog,
