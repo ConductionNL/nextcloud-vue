@@ -1,7 +1,7 @@
 # bottomSpot
 
 The bottom spot for a card of `size`: column 1 under the lowest widget, with `afterId`, the widget it comes after, for
-"Bottom, after <widget>". Part of `src/utils/widgetPlacement.js`.
+"Bottom, after \<widget>". Part of `src/utils/widgetPlacement.js`.
 
 ```js
 import { bottomSpot } from '@conduction/nextcloud-vue'

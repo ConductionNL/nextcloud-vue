@@ -133,4 +133,4 @@ The host keeps the page: it converts each `change` back to its own format and pa
 </CnPageEditor>
 ```
 
-The picker opens titled "Add to: <holder>", on the holder's inner grid; the chosen card lands in the holder's `content.placements` in the draft, as one undo step. Cancel adds nothing. A drag from that picker is not offered (it would place on the page).
+The picker opens titled "Add to: \<holder>", on the holder's inner grid; the chosen card lands in the holder's `content.placements` in the draft, as one undo step. Cancel adds nothing. A drag from that picker is not offered (it would place on the page).
