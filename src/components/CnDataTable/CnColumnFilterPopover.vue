@@ -136,6 +136,12 @@ import { translate as t } from '@nextcloud/l10n'
 
 let popoverSeq = 0
 
+/** Below this much room under the header the panel opens above it, if above has more. */
+const FLIP_BELOW_PX = 240
+
+/** The panel never shrinks below this, even in a very short window. */
+const MIN_PANEL_PX = 160
+
 /**
  * CnColumnFilterPopover — the small panel a table header's filter button opens.
  *
@@ -254,8 +260,21 @@ export default {
 			}
 			const width = 280
 			const viewport = typeof window !== 'undefined' ? window.innerWidth : 1024
+			const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 768
 			const left = Math.max(8, Math.min(this.anchorRect.left, viewport - width - 8))
-			return { position: 'fixed', top: `${this.anchorRect.bottom + 4}px`, left: `${left}px`, width: `${width}px` }
+			// Open below the header; flip above when below is short and above has more room.
+			// Either way cap the height to the visible space, so Apply stays reachable.
+			const below = viewportHeight - this.anchorRect.bottom - 12
+			const above = this.anchorRect.top - 12
+			const flip = below < FLIP_BELOW_PX && above > below
+			const room = Math.max(MIN_PANEL_PX, Math.min(Math.round(viewportHeight * 0.6), flip ? above : below))
+			const style = { position: 'fixed', left: `${left}px`, width: `${width}px`, maxHeight: `${room}px` }
+			if (flip) {
+				style.bottom = `${viewportHeight - this.anchorRect.top + 4}px`
+			} else {
+				style.top = `${this.anchorRect.bottom + 4}px`
+			}
+			return style
 		},
 
 		searchLabel() {
@@ -510,9 +529,14 @@ export default {
 }
 
 .cn-column-filter__actions {
+	position: sticky;
+	bottom: 0;
 	display: flex;
 	justify-content: flex-end;
 	gap: 8px;
+	margin: 0 -12px -12px;
+	padding: 8px 12px 12px;
+	background: var(--color-main-background);
 }
 
 .cn-column-filter__button {
