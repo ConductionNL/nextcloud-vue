@@ -61,6 +61,16 @@ describe('app-manifest-v2 — observability-only profile (ADR-040 Tier-0 adopter
 		expect(result.errors).toEqual([])
 	})
 
+	it('health takes upFollowsHealth as a boolean (2.249.0, OpenRegister production-observability)', () => {
+		const withUp = (upFollowsHealth) => validateManifestV2({
+			...OBSERVABILITY_ONLY,
+			observability: { health: { ...OBSERVABILITY_ONLY.observability.health, upFollowsHealth } },
+		})
+		expect(withUp(true).errors).toEqual([])
+		expect(withUp(true).valid).toBe(true)
+		expect(withUp('yes').valid).toBe(false)
+	})
+
 	it('manifest with neither pages nor observability fails', () => {
 		const result = validateManifestV2({ $schema: V2_SCHEMA_URL, version: '0.1.0' })
 		expect(result.valid).toBe(false)
@@ -1534,7 +1544,7 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.246.0: an open-form action takes `allowDraft` and `draftField` (dossiq#5329).
 		// 2.247.0: an optionsFrom block takes `emptyText`; `@item.`/`@group.` tokens for grouped-cards itemActions.
 		// 2.248.0: a metric source takes `zeroLabels` (openregister#2308).
-		// 2.249.0: a workspace-filter takes `style: 'input'` (the widget already drew it).
+		// 2.249.0: a workspace-filter takes `style: 'input'`; observability.health takes `upFollowsHealth`.
 		expect(schema.version).toBe('2.249.0')
 	})
 

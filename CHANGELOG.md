@@ -4,6 +4,7 @@
 
 ### Added
 - **A workspace filter's `style: "input"` validates (schema 2.249.0).** `CnWorkspaceFilterWidget` draws a labelled text field with a load button for `style: "input"` (`inputType` quarter or year, or a `pattern`), but the v2 schema allowed only radio, select, chips and toggle, so a manifest using it (dossiq's deadline report quarter field, `TermijnDashboard`) failed validation once its widgets were in the canonical `widgets[]` shape, and `manifest-migrate` refused to write it. **Consumer impact:** none; such a manifest now validates.
+- **`observability.health.upFollowsHealth` validates (schema 2.249.0).** OpenRegister's AppHost engine reads it (the `{app}_up` gauge reports 0 while health is not ok, production-observability), and OpenRegister's own manifest sets it, but the schema's `health` block refused it as an additional property. **Consumer impact:** none.
 - **A metric source in the app manifest takes `zeroLabels` (schema 2.248.0).** A grouped `objectCount`/`objectSum`/`tableCount` metric may list label sets that OpenRegister's metrics engine emits as `0` when the count produced none of them, and `labelMap` is documented for object sources too (openregister#2308, #14437). **Consumer impact:** none; a manifest that uses `zeroLabels` now validates.
 
 ### Changed
