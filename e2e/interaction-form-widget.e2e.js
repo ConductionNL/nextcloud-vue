@@ -40,7 +40,7 @@ test.describe('CnInteractionFormWidget', () => {
 		await expect(page.getByText('Subject')).toBeVisible()
 		await expect(page.getByText('Summary')).toBeVisible()
 		await expect(page.getByText('Outcome')).toBeVisible()
-		await expect(page.getByRole('button', { name: 'Register' })).toBeVisible()
+		await expect(page.getByRole('button', { name: 'Save interaction' })).toBeVisible()
 
 		// The textarea is the one field with no NC component behind it.
 		await expect(widget.locator('textarea.cn-interaction-form-widget__textarea')).toHaveCount(1)
@@ -48,7 +48,7 @@ test.describe('CnInteractionFormWidget', () => {
 		// Submit stays disabled until Subject has content — the widget's only
 		// client-side gate, and the one piece of behaviour the base must keep
 		// delegating to the host component.
-		const submit = page.getByRole('button', { name: 'Register' })
+		const submit = page.getByRole('button', { name: 'Save interaction' })
 		await expect(submit).toBeDisabled()
 		await page.locator('.cn-interaction-form-widget input[type="text"]').first().fill('Broken meter')
 		await expect(submit).toBeEnabled()
