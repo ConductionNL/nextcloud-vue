@@ -52,4 +52,19 @@ describe('component error text and edges use the strong error tokens (#2208)', (
 		const offenders = styles.filter(([, css]) => /color-mix\(in srgb, var\(--color-error\) /.test(css)).map(([f]) => path.relative(process.cwd(), f))
 		expect(offenders).toEqual([])
 	})
+
+	it('no source file uses the bare --color-error at all (fills, stripes, strokes, tone maps)', () => {
+		const all = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+			const full = path.join(dir, e.name)
+			if (e.isDirectory()) {
+				return all(full)
+			}
+			return /\.(vue|css|js)$/.test(e.name) ? [full] : []
+		})
+		const bare = /(?<!element-error, |error-text, )var\(--color-error\)/
+		const offenders = all(path.join(__dirname, '../../src')).filter((f) => fs.readFileSync(f, 'utf8').split('\n')
+			.some((line) => !/^\s*\*/.test(line) && bare.test(line)))
+			.map((f) => path.relative(process.cwd(), f))
+		expect(offenders).toEqual([])
+	})
 })

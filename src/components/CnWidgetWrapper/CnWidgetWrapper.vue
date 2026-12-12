@@ -307,7 +307,7 @@ const TITLE_ICON_VARIANT_COLORS = {
 	primary: 'var(--color-primary-element)',
 	success: 'var(--color-success)',
 	warning: 'var(--color-warning)',
-	error: 'var(--color-error)',
+	error: 'var(--color-element-error, var(--color-error))',
 	info: 'var(--color-info, var(--color-primary-element))',
 	neutral: 'var(--color-text-maxcontrast)',
 }

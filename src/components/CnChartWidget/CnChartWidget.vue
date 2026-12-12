@@ -3980,7 +3980,7 @@ export default {
 /* `groupBy.flag`: a row with flagged records draws its bar in the flag
    tone and the flagged count, muted, before its value. */
 .cn-chart-widget__bar-row--flag-error .cn-chart-widget__bar-fill {
-	background: var(--cn-chart-bar-flag-color, var(--color-error));
+	background: var(--cn-chart-bar-flag-color, var(--color-element-error, var(--color-error)));
 }
 
 .cn-chart-widget__bar-row--flag-warning .cn-chart-widget__bar-fill {

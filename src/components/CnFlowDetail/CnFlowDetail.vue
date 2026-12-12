@@ -2804,7 +2804,7 @@ export default {
 }
 
 .cn-flow-detail :deep(.cn-flow-node:has(.cn-flow-detail__node--role-end)) {
-	box-shadow: inset 4px 0 0 0 var(--color-error);
+	box-shadow: inset 4px 0 0 0 var(--color-element-error, var(--color-error));
 }
 
 .cn-flow-detail__node-type {

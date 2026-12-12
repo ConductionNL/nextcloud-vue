@@ -685,7 +685,7 @@ export const useFlowStore = defineStore('cnFlow', {
 							...(edge.fromExit === FLOW_ERROR_EXIT
 								? {
 										sourceHandle: `${FLOW_ERROR_EXIT}__bottom`,
-										style: { stroke: 'var(--color-error)', strokeDasharray: '6 4' },
+										style: { stroke: 'var(--color-element-error, var(--color-error))', strokeDasharray: '6 4' },
 										class: 'cn-flow-edge--error',
 									}
 								: {}),

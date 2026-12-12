@@ -1786,8 +1786,8 @@ export default {
 }
 
 .cn-stages-widget__list-step--missed .cn-stages-widget__list-marker {
-	border-color: var(--cn-stages-missed, var(--color-error));
-	background: var(--cn-stages-missed, var(--color-error));
+	border-color: var(--cn-stages-missed, var(--color-element-error, var(--color-error)));
+	background: var(--cn-stages-missed, var(--color-element-error, var(--color-error)));
 }
 
 .cn-stages-widget__list-note--missed {
@@ -1849,11 +1849,11 @@ button.cn-stages-widget__list-label {
 }
 
 .cn-stages-widget__bar-step--current .cn-stages-widget__bar {
-	background: var(--cn-stages-bar-current, var(--color-error));
+	background: var(--cn-stages-bar-current, var(--color-element-error, var(--color-error)));
 }
 
 .cn-stages-widget__bar-step--missed .cn-stages-widget__bar {
-	background: var(--cn-stages-bar-missed, var(--color-error));
+	background: var(--cn-stages-bar-missed, var(--color-element-error, var(--color-error)));
 }
 
 .cn-stages-widget__bar-step--missed .cn-stages-widget__bar-label {

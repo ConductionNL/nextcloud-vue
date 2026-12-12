@@ -356,7 +356,7 @@ export default {
 			const resolvedVal = this.resolvedValue(key, value)
 			const state = this.getPropertyValidationState(key, resolvedVal)
 			if (state === 'invalid') {
-				return { boxShadow: 'inset 3px 0 0 0 var(--color-error)' }
+				return { boxShadow: 'inset 3px 0 0 0 var(--color-element-error, var(--color-error))' }
 			}
 			if (this.isValueChanged(key)) {
 				return { boxShadow: 'inset 3px 0 0 0 var(--color-primary-element)' }

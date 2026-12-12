@@ -283,7 +283,7 @@ export default {
 				success: 'var(--color-success)',
 				primary: 'var(--color-primary-element)',
 				warning: 'var(--color-warning)',
-				error: 'var(--color-error)',
+				error: 'var(--color-element-error, var(--color-error))',
 				info: 'var(--color-info)',
 			}
 			return {
