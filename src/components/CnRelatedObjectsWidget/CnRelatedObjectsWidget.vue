@@ -3051,7 +3051,7 @@ export default {
 }
 
 .cn-related-objects-widget__add-error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.85em;
 }
 

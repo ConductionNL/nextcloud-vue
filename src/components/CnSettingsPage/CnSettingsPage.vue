@@ -1187,7 +1187,7 @@ export default {
 }
 
 .cn-settings-page__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	background: var(--color-error-light, var(--color-background-hover));
 	padding: 8px 12px;
 	border-radius: var(--border-radius);

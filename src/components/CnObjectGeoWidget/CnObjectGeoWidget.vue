@@ -817,7 +817,7 @@ export default {
 .cn-object-geo-widget__error {
 	margin: 0;
 	padding: calc(2 * var(--default-grid-baseline, 4px));
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.85em;
 }
 

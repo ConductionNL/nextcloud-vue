@@ -34,7 +34,7 @@ function rule(selector) {
  * @return {{colour: string, share: number}} The status colour and how much of it the cell mixes in.
  */
 function mix(tone) {
-	const match = rule(`.cn-chart-widget__matrix-cell--${tone}`).match(/background: color-mix\(in srgb, var\((--color-[a-z]+)\) (\d+)%, var\(--color-main-background\)\);/)
+	const match = rule(`.cn-chart-widget__matrix-cell--${tone}`).match(/background: color-mix\(in srgb, var\((--color-[a-z-]+)(?:, var\(--color-[a-z]+\))?\) (\d+)%, var\(--color-main-background\)\);/)
 	expect(match).not.toBeNull()
 	return { colour: match[1], share: Number(match[2]) }
 }
@@ -43,8 +43,9 @@ describe('CnChartWidget matrix tones', () => {
 	it('mixes each status colour into the card, never through the *-light variables', () => {
 		expect(mix('success')).toEqual({ colour: '--color-success', share: 35 })
 		expect(mix('warning')).toEqual({ colour: '--color-warning', share: 45 })
-		expect(mix('error')).toEqual({ colour: '--color-error', share: 35 })
-		expect(mix('danger')).toEqual({ colour: '--color-error', share: 60 })
+		// The strong red: on Nextcloud 34+ --color-error is the pale tint (#2208).
+		expect(mix('error')).toEqual({ colour: '--color-element-error', share: 35 })
+		expect(mix('danger')).toEqual({ colour: '--color-element-error', share: 60 })
 		for (const tone of ['success', 'warning', 'error', 'danger']) {
 			expect(rule(`.cn-chart-widget__matrix-cell--${tone}`)).not.toContain('-light')
 		}

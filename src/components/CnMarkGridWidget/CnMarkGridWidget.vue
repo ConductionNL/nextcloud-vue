@@ -301,7 +301,7 @@ export default {
 }
 
 .cn-mark-grid__cell--error {
-	background: color-mix(in srgb, var(--color-error) 16%, var(--color-main-background));
+	background: color-mix(in srgb, var(--color-element-error, var(--color-error)) 16%, var(--color-main-background));
 	color: var(--color-error-text, var(--color-error));
 }
 

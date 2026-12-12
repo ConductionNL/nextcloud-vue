@@ -570,7 +570,7 @@ export default {
 }
 
 .cn-polls-tab__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.9em;
 	margin: 4px 0 8px;
 }

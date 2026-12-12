@@ -877,7 +877,7 @@ export default {
 }
 
 .cn-edit-data__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	padding: 8px 12px;
 	background-color: var(--color-background-hover);
 	border-radius: var(--border-radius);

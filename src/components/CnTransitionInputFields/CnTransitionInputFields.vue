@@ -758,7 +758,7 @@ export default {
 }
 
 .cn-transition-input__field--refused {
-	border-inline-start: 2px solid var(--color-error);
+	border-inline-start: 2px solid var(--color-element-error, var(--color-error));
 	padding-inline-start: 8px;
 }
 

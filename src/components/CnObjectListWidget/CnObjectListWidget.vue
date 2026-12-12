@@ -4197,8 +4197,8 @@ export default {
 }
 
 .cn-object-list-widget__bulk-action--destructive {
-	border-color: var(--color-error);
-	color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-object-list-widget__groups {

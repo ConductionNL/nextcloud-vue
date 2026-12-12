@@ -547,7 +547,7 @@ a.cn-ai-message-list__source-name {
 }
 
 .cn-ai-message-list__tool--error {
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 }
 
 .cn-ai-message-list__tool-summary {
@@ -566,7 +566,7 @@ a.cn-ai-message-list__source-name {
 
 .cn-ai-message-list__tool--error .cn-ai-message-list__tool-summary {
 	background: var(--color-error-rgb, rgba(220, 53, 69, 0.1));
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-ai-message-list__tool-chevron {

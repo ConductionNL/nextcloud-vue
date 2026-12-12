@@ -7001,7 +7001,7 @@ export default {
 }
 
 .cn-form-dialog__helper--error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-form-dialog__dynamic-loading {

@@ -4208,11 +4208,11 @@ export default {
 }
 
 .cn-chart-widget__matrix-cell--error {
-	background: color-mix(in srgb, var(--color-error) 35%, var(--color-main-background));
+	background: color-mix(in srgb, var(--color-element-error, var(--color-error)) 35%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--danger {
-	background: color-mix(in srgb, var(--color-error) 60%, var(--color-main-background));
+	background: color-mix(in srgb, var(--color-element-error, var(--color-error)) 60%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--current {

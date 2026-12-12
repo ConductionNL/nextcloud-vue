@@ -871,7 +871,7 @@ export default {
 }
 
 .cn-child-records-field__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	margin: 8px 0 0;
 }
 
