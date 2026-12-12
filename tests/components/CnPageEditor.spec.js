@@ -309,6 +309,39 @@ describe('CnPageEditor', () => {
 			expect(ids(wrapper)).toHaveLength(3)
 		})
 
+		it('undoes on Ctrl+Z with focus on the page body, as after a mouse drag', () => {
+			const wrapper = mountEditor({ embedded: true, bar: false })
+			wrapper.vm.duplicate(wrapper.vm.draft[0])
+			document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }))
+			expect(ids(wrapper)).toEqual(['a', 'b'])
+			wrapper.unmount()
+		})
+
+		it('leaves a body Ctrl+Z alone outside edit mode, when already handled, and after unmount', async () => {
+			const wrapper = mountEditor({ embedded: true, bar: false })
+			wrapper.vm.duplicate(wrapper.vm.draft[0])
+			const handled = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })
+			handled.preventDefault()
+			document.body.dispatchEvent(handled)
+			expect(ids(wrapper)).toHaveLength(3)
+			const other = document.createElement('button')
+			document.body.appendChild(other)
+			other.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }))
+			expect(ids(wrapper)).toHaveLength(3)
+			other.remove()
+			await wrapper.setProps({ editing: false })
+			const pastBefore = wrapper.vm.past.length
+			document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
+			expect(wrapper.vm.past).toHaveLength(pastBefore)
+			wrapper.unmount()
+			const gone = mountEditor({ embedded: true, bar: false })
+			gone.vm.duplicate(gone.vm.draft[0])
+			const undo = jest.spyOn(gone.vm, 'undo')
+			gone.unmount()
+			document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
+			expect(undo).not.toHaveBeenCalled()
+		})
+
 		it('ignores the keys outside edit mode', async () => {
 			const wrapper = mountEditor({ editing: false })
 			wrapper.vm.past.push({ widgets: [], columns: 12 })
