@@ -464,7 +464,7 @@ export default {
 }
 
 .cn-rich-submit__required {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	margin-left: 2px;
 }
 

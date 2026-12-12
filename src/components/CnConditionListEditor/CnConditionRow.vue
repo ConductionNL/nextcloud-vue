@@ -225,7 +225,7 @@ export default {
 
 .cn-condition-row__error {
 	margin: 4px 0 0;
-	color: var(--color-text-error, var(--color-error));
+	color: var(--color-text-error, var(--color-error-text, var(--color-error)));
 	font-size: 0.9em;
 }
 

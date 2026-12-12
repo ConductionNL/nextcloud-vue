@@ -622,7 +622,7 @@ export default {
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-object-access-tab__link code {

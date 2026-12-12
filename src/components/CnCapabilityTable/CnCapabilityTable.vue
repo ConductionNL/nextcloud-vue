@@ -750,7 +750,7 @@ export default {
 }
 
 .cn-capability-table__chip--no {
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 }
 
 .cn-capability-table__chip--unknown {

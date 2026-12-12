@@ -696,7 +696,7 @@ export default {
 
 .cn-mass-import__stat--unchanged { color: var(--color-text-maxcontrast); }
 
-.cn-mass-import__stat--errors { color: var(--color-error); }
+.cn-mass-import__stat--errors { color: var(--color-error-text, var(--color-error)); }
 
 .cn-mass-import__expand {
 	background: none;
@@ -704,7 +704,7 @@ export default {
 	cursor: pointer;
 	padding: 2px;
 	border-radius: var(--border-radius-small, 4px);
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	transition: transform 0.2s ease;
 	vertical-align: middle;
 	margin-left: 4px;

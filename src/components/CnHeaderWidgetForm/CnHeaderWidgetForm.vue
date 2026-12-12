@@ -775,7 +775,7 @@ export default {
 .cn-header-widget-form__error {
 	margin: 0;
 	font-size: 12px;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-header-widget-form__color {

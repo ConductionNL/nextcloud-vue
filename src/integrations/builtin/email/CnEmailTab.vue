@@ -680,7 +680,7 @@ export default {
 }
 
 .cn-sidebar-tab__empty--error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-sidebar-tab__load-more {

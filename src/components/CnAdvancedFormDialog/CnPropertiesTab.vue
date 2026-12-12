@@ -860,7 +860,7 @@ export default {
 }
 
 .cn-advanced-form-dialog__validation-icon--error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-advanced-form-dialog__validation-icon--edited {

@@ -327,7 +327,7 @@ export default {
 .cn-structured-doc-review__status--invalid,
 .cn-structured-doc-review__status--rejected {
 	background: var(--color-error-hover, rgba(180, 0, 0, 0.1));
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-structured-doc-review__status--needs-review,
@@ -377,7 +377,7 @@ export default {
 }
 
 .cn-structured-doc-review__issue--error .cn-structured-doc-review__issue-severity {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-structured-doc-review__issue--warning .cn-structured-doc-review__issue-severity {
@@ -431,7 +431,7 @@ export default {
 
 .cn-structured-doc-review__action--reject {
 	background: var(--color-error-hover, transparent);
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-structured-doc-review__action--approve {

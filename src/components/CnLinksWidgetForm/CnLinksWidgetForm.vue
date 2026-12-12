@@ -703,7 +703,7 @@ export default {
 }
 
 .cn-links-form__link-row--invalid .cn-links-form__input {
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 }
 
 .cn-links-form__btn {
@@ -728,8 +728,8 @@ export default {
 }
 
 .cn-links-form__btn--danger {
-	border-color: var(--color-error);
-	color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-links-form__btn:disabled {
@@ -754,7 +754,7 @@ export default {
 
 .cn-links-form__error {
 	margin: 0;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 13px;
 }
 </style>

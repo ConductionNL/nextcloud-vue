@@ -369,12 +369,12 @@ export default {
 	padding: 32px 20px;
 	gap: 16px;
 	background: var(--color-error-light);
-	border: 1px solid var(--color-error);
+	border: 1px solid var(--color-element-error, var(--color-error));
 	border-radius: var(--border-radius-large);
 }
 
 .cn-settings-section__error-message {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-weight: 500;
 	margin: 0;
 }

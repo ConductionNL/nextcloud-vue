@@ -189,7 +189,7 @@ export default {
 }
 
 .cn-form-create__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.9em;
 }
 </style>

@@ -2777,7 +2777,7 @@ export default {
    class kept appearing in the shipped stylesheet and source maps, so it read
    as present while unknown nodes quietly lost their error border. */
 .cn-flow-detail :deep(.cn-flow-node:has(.cn-flow-detail__node--unknown)) {
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 }
 
 /* Role accents, keyed on the CATALOGUE's role — never on graph position,
@@ -2929,7 +2929,7 @@ export default {
 }
 
 .cn-flow-detail :deep(.cn-flow-node:has(.cn-flow-detail__node--run-failed)) {
-	outline: 3px solid var(--color-error);
+	outline: 3px solid var(--color-element-error, var(--color-error));
 	outline-offset: 1px;
 }
 
@@ -3007,7 +3007,7 @@ export default {
 }
 
 .cn-flow-detail__node-count--failed {
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 	color: var(--color-error-text, var(--color-error));
 }
 

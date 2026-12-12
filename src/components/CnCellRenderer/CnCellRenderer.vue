@@ -2554,7 +2554,7 @@ export default {
 .cn-cell-renderer__progress-badge--error {
 	color: var(--color-text-error, var(--color-error-text));
 	background: var(--color-error-hover, var(--color-background-dark));
-	background: color-mix(in srgb, var(--color-error) 12%, transparent);
+	background: color-mix(in srgb, var(--color-element-error, var(--color-error)) 12%, transparent);
 }
 
 .cn-cell-renderer__progress-badge--warning {

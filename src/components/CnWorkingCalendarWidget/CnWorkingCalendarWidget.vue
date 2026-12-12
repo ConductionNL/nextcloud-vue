@@ -684,8 +684,8 @@ export default {
 }
 
 .cn-working-calendar__day--closed {
-	background: var(--color-error-light, color-mix(in srgb, var(--color-error) 12%, var(--color-main-background)));
-	border-color: var(--color-error);
+	background: var(--color-error-light, color-mix(in srgb, var(--color-element-error, var(--color-error)) 12%, var(--color-main-background)));
+	border-color: var(--color-element-error, var(--color-error));
 	color: var(--color-error-text, var(--color-main-text));
 	font-weight: 600;
 }
