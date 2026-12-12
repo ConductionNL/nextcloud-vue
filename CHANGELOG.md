@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **`manifest-migrate --backfill-widget-ids` gives id-less widget entries a stable id.** Under the `delta` merge mode a page's `widgets[]` merges by `id`, so a delta can only patch an entry that has one. The new opt-in flag (and `runConvergence(manifest, { backfillWidgetIds: true })`) gives every `widgets[]` entry without an `id` its `widgetKey` in kebab case, the slot in front outside `body`, `-2`, `-3` when taken on the page; existing ids are never changed. On portaliq's manifest 150 of 150 entries get an id and the result validates. OpenSpec: `manifest-delta-merge-and-flex-columns` 7.3. **Consumer impact:** none without the flag.
 - **A metric source in the app manifest takes `zeroLabels` (schema 2.248.0).** A grouped `objectCount`/`objectSum`/`tableCount` metric may list label sets that OpenRegister's metrics engine emits as `0` when the count produced none of them, and `labelMap` is documented for object sources too (openregister#2308, #14437). **Consumer impact:** none; a manifest that uses `zeroLabels` now validates.
 
 ### Changed
