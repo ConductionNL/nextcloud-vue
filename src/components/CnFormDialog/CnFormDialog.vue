@@ -1406,6 +1406,22 @@ const INLINE_FILE_CAP = 1024 * 1024
  */
 
 /**
+ * The plain, non-empty values a new record opens with, by field key.
+ *
+ * @param {object} data The opening form data.
+ * @return {object} Field key -> string or number value.
+ */
+function openingValues(data) {
+	const opened = {}
+	for (const [key, value] of Object.entries(data || {})) {
+		if ((typeof value === 'string' && value !== '') || typeof value === 'number') {
+			opened[key] = value
+		}
+	}
+	return opened
+}
+
+/**
  * Whether a template value still fits its property: the JSON type the
  * property declares (an integer for `integer`), any value for a property
  * that declares none.
@@ -1876,6 +1892,13 @@ export default {
 			errors: {},
 			/** Field key -> label of the answer a rule filled it in from (`assign`). */
 			assignedFrom: {},
+			/**
+			 * Field key -> the plain value a NEW record opened with (a field
+			 * default or a `createDefaults` seed). A prefill may replace it while
+			 * nobody has touched the field: the chosen record is the more
+			 * specific answer (a case type's handler over the generic `@me`).
+			 */
+			openedWith: {},
 			/** The signed-in user's profile for `@me.*` defaults. */
 			meProfile: {},
 			/** Files over the inline cap, by property key, uploaded once the object is saved. */
@@ -3254,6 +3277,7 @@ export default {
 				}
 				this.formData = data
 			}
+			this.openedWith = this.item ? {} : openingValues(this.formData)
 			// A condition group opens as a group: a stored bare condition or list reads as one AND group.
 			for (const field of this.resolvedFields) {
 				if (field.widget === 'conditionGroup') {
@@ -5545,7 +5569,12 @@ export default {
 				const current = this.formData[target]
 				const empty = current === null || current === undefined || current === ''
 					|| (Array.isArray(current) && current.length === 0)
-				if (empty) {
+				// A new record's untouched opening value gives way too; what the
+				// person typed or picked never does.
+				const opening = !this.item && !this.touchedFields[target]
+					&& Object.hasOwn(this.openedWith, target)
+					&& this.openedWith[target] === current
+				if (empty || opening) {
 					this.formData[target] = value
 				}
 			}
