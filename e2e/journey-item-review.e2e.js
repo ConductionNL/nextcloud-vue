@@ -9,16 +9,18 @@
 
 import { expect, test } from '@playwright/test'
 
+// OpenRegister's `GET …/journeys/{id}/runs/resume?run=` answer: flat answers
+// and the step the run reached.
 const run = {
-	id: 'run-review',
 	journey: 'multi',
-	position: 'check',
-	status: 'active',
-	answers: { list: { producten: [{ product: 'pv', kenteken: 'AB-12-CD' }, { product: 'ac' }] } },
+	run: 'run-review',
+	step: 'check',
+	fields: [],
+	answers: { producten: [{ product: 'pv', kenteken: 'AB-12-CD' }, { product: 'ac' }] },
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.route('**/journey-runs/**', (route) => route.fulfill({ json: run }))
+	await page.route('**/journeys/multi/runs/resume**', (route) => route.fulfill({ json: run }))
 })
 
 test('a journey with two products shows both blocks with their type values', async ({ page }) => {
