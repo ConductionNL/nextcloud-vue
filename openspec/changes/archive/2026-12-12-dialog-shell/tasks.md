@@ -3,7 +3,7 @@
 ## 1. The shell in CnDialog
 
 ### Task 1.1: Header anatomy in both looks
-- **spec_ref**: `openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-022-one-dialog-shell-for-every-conduction-dialog`, `#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line`
+- **spec_ref**: `openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-022-one-dialog-shell-for-every-conduction-dialog`, `#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line`
 - **files**: `src/components/CnDialog/CnDialog.vue`, `src/components/CnDialogHeader/CnDialogHeader.vue`, `src/css/dialog.css`, `tests/components/CnDialogShell.spec.js` (new)
 - [x] `kicker` prop (with `eyebrow` as alias), header in both looks, title as `h2` with a generated id, close button in line and disabled while loading, `titleId` slot prop on `header`
 - [x] Kicker type 13 px / 600, `--color-text-maxcontrast`, sentence case, as the boards draw it; replaces the eyebrow rule of `screens-dialog-parity`

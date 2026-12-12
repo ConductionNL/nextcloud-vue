@@ -8,7 +8,7 @@
  * CnFlowEditModal is a full-screen editor and is excluded; its discard confirm
  * is a danger dialog on the shell. Read from the component source.
  *
- * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-027-every-library-dialog-adopts-the-shell
+ * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-027-every-library-dialog-adopts-the-shell
  */
 const fs = require('fs')
 const path = require('path')

@@ -6,7 +6,7 @@
  * opens on Cancel, not on the header's close button. Found live on portaliq's
  * Glossary delete (dialog-shell 4.3).
  *
- * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+ * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
  */
 import { mount } from '@vue/test-utils'
 import CnDeleteDialog from '../../src/components/CnDeleteDialog/CnDeleteDialog.vue'

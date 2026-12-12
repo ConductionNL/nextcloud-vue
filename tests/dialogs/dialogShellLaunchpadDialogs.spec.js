@@ -7,7 +7,7 @@
  * tertiary actions first, then Cancel (secondary, focus target of a danger
  * dialog), then the primary (REQ-DG-025). Read from the component source.
  *
- * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-027-every-library-dialog-adopts-the-shell
+ * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-027-every-library-dialog-adopts-the-shell
  */
 const fs = require('fs')
 const path = require('path')
