@@ -1640,13 +1640,42 @@ export default {
 					showSuccess(this.tr('Task {title} is yours').replace('{title}', this.titleOf(task)))
 				}
 			} catch (error) {
-				const data = error?.response?.data
-				const message = data?.error || data?.message
-				showError(typeof message === 'string' && message !== ''
-					? message
-					: this.tr('The task action was refused'))
+				const message = this.refusalText(error?.response?.data)
+				showError(message !== '' ? message : this.tr('The task action was refused'))
 			}
 			this.refetch(true)
+		},
+
+		/**
+		 * The words to toast for a refused verb: the server's `notice` (title,
+		 * then text), else its `message`, else its `error`. An app route can
+		 * answer ADR-050's shape, where `error` is a machine code
+		 * (`cancel_refused`) and the notice carries the sentence for people;
+		 * the flow-task endpoints answer only a human `error`.
+		 *
+		 * @param {object|undefined} data The refusal's response body.
+		 * @return {string} The text, or '' when the body has none.
+		 * @spec openspec/specs/tasks-widget-cancel-url/spec.md#requirement-cancel-posts-to-the-app-route-when-one-is-set
+		 */
+		refusalText(data) {
+			const notice = data?.notice
+			if (typeof notice === 'string' && notice !== '') {
+				return notice
+			}
+			if (notice && typeof notice === 'object') {
+				const text = [notice.title, notice.text]
+					.filter((part) => typeof part === 'string' && part !== '')
+					.join(' ')
+				if (text !== '') {
+					return text
+				}
+			}
+			for (const key of ['message', 'error']) {
+				if (typeof data?.[key] === 'string' && data[key] !== '') {
+					return data[key]
+				}
+			}
+			return ''
 		},
 
 		/**

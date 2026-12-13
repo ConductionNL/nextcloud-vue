@@ -215,6 +215,24 @@ describe('CnTasksWidget', () => {
 			expect(mockRefetch).toHaveBeenCalledWith(true)
 		})
 
+		it('a refusal with a notice is toasted in the notice\'s words, not the error code', async () => {
+			mockPost.mockRejectedValueOnce({
+				response: { status: 409, data: { error: 'cancel_refused', message: 'Cancelling refused for Review:', notice: { title: 'Cancelling refused for Review:', text: 'the engine already completed it.' } } },
+			})
+			const w = mountWidget({ payload: { results: [task()], total: 1 } })
+			await w.vm.postVerb(task(), 'cancel', {})
+			await flush()
+			expect(showError).toHaveBeenCalledWith('Cancelling refused for Review: the engine already completed it.')
+		})
+
+		it('a refusal with a message and a code toasts the message', async () => {
+			mockPost.mockRejectedValueOnce({ response: { status: 409, data: { error: 'cancel_refused', message: 'Cancelling refused for Review.' } } })
+			const w = mountWidget({ payload: { results: [task()], total: 1 } })
+			await w.vm.postVerb(task(), 'cancel', {})
+			await flush()
+			expect(showError).toHaveBeenCalledWith('Cancelling refused for Review.')
+		})
+
 		it('a refusal without a message falls back to a generic line', async () => {
 			mockPost.mockRejectedValueOnce(new Error('Network Error'))
 			const w = mountWidget({ payload: { results: [task({ assignee: null })], total: 1 } })
