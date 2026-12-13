@@ -3770,8 +3770,12 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
+/* The bar wraps: its controls do not shrink, so on a narrow card (dossiq's
+   Files tab beside the side column) an unwrapped bar ran out at its start and
+   hid the Columns chooser under the navigation. */
 .cn-files-browser__bar {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
