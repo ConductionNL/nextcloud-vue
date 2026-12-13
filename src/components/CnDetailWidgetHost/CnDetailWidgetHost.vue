@@ -1950,6 +1950,8 @@ export default {
 		 * Whether a catalog list widget offers the Add action (ADR-062:
 		 * collections carry their create affordance in the card's Actions menu).
 		 * Files widgets carry their own upload toolbar, so they are excluded.
+		 * A list whose `content.editableWhen` does not hold on the record offers
+		 * none (the list's own lock, drawn in the card's title row or menu).
 		 *
 		 * @return {boolean} true when Add should render.
 		 */
@@ -1959,6 +1961,16 @@ export default {
 			}
 			if (this.content.allowCreate === false) {
 				return false
+			}
+			// A list locked by the record it sits on (`content.editableWhen`)
+			// offers no Add, here no more than in the list itself; locked while
+			// the record loads, as the list is.
+			const editableWhen = this.content.editableWhen
+			if (editableWhen && typeof editableWhen === 'object') {
+				const record = this.object
+				if (!record || typeof record !== 'object' || !evaluateVisibleWhenLocal(editableWhen, record)) {
+					return false
+				}
 			}
 			// A declared `createAction` shows only where its visibleWhen holds,
 			// the same answer the list gives for its own Add buttons.
