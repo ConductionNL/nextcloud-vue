@@ -177,7 +177,7 @@
 									:schema="previewColumn.schema"
 									:fetchRecord="fetchPreviewRecord"
 									@openRecord="openRowRoute(row)">
-									{{ previewLabelOf(value) }}
+									{{ previewLabelOf(value, previewColumn.format) }}
 								</CnReferencePreview>
 							</span>
 						</template>
@@ -256,7 +256,7 @@
 								:schema="previewColumn.schema"
 								:fetchRecord="fetchPreviewRecord"
 								@openRecord="openRowRoute(row)">
-								{{ previewLabelOf(value) }}
+								{{ previewLabelOf(value, previewColumn.format) }}
 							</CnReferencePreview>
 						</span>
 					</template>
@@ -473,7 +473,7 @@
 
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
-import { translate as t } from '@nextcloud/l10n'
+import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton } from '@nextcloud/vue'
 import ArrowDown from 'vue-material-design-icons/ArrowDown.vue'
@@ -502,6 +502,7 @@ import { formatMoney } from '../../utils/formatMetric.js'
 import { headerFilterParams, nextHeaderFilters } from '../../utils/headerFilterState.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
+import { dateTimeFormat } from '../../utils/intlCache.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick, openRowTarget, resolveHref } from '../../utils/linkNavigation.js'
 import { createActionState, listAddActions } from '../../utils/listCreateAction.js'
@@ -1081,7 +1082,7 @@ export default {
 			if (!target || !first || first.widget || first.formatter) {
 				return null
 			}
-			return { key: first.key, register: target.register, schema: target.schema }
+			return { key: first.key, register: target.register, schema: target.schema, format: first.format }
 		},
 
 		resolvedColumns() {
@@ -3503,14 +3504,25 @@ export default {
 		},
 
 		/**
-		 * What a previewed cell reads as: its value, or the empty-cell dash.
+		 * What a previewed cell reads as: its value (a date column's value as
+		 * the reader's date), or the empty-cell dash.
 		 *
 		 * @param {unknown} value The cell value.
+		 * @param {string} [format] The column's format (`date`, `date-time`).
 		 * @return {string}
 		 */
-		previewLabelOf(value) {
+		previewLabelOf(value, format) {
 			if (value === null || value === undefined || value === '') {
 				return '—'
+			}
+			// A date column keeps its format when its cell is the preview: the
+			// reader's own date, not the stored ISO timestamp.
+			if ((format === 'date' || format === 'date-time') && typeof value !== 'object') {
+				const date = new Date(value)
+				if (!Number.isNaN(date.getTime())) {
+					const options = format === 'date' ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' }
+					return dateTimeFormat(getCanonicalLocale() || undefined, options).format(date)
+				}
 			}
 			return typeof value === 'object' ? objectDisplayName(value) || '—' : String(value)
 		},
