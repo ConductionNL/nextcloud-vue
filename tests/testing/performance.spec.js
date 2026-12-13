@@ -12,6 +12,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import {
+	awaitUsableInPage,
 	BUDGET_FILE,
 	definePerformanceSpec,
 	findBudgetFile,
@@ -26,6 +27,7 @@ import {
 	pageLimit,
 	PAINT_RECORDER,
 	readPaintsInPage,
+	usableRecorder,
 	validateBudget,
 	withinLimits,
 } from '../../testing/performance.js'
@@ -311,10 +313,10 @@ describe('measureLoad paint times', () => {
 			? { firstContentMs: 280, lcpMs: 310, fcpMs: 200 }
 			: evaluate(fn, arg))
 		const result = await measureLoad(page, '/x', { clock, quietMs: 100 })
-		expect(scripts).toHaveLength(1)
+		expect(scripts.filter((script) => script === PAINT_RECORDER)).toHaveLength(1)
 		expect(result).toMatchObject({ usableMs: 0, firstContentMs: 280, lcpMs: 310, fcpMs: 200 })
 		await measureLoad(page, '/x', { clock, quietMs: 100 })
-		expect(scripts).toHaveLength(1)
+		expect(scripts.filter((script) => script === PAINT_RECORDER)).toHaveLength(1)
 	})
 
 	it('reports no paint times on a page without addInitScript', async () => {
@@ -725,5 +727,158 @@ describe('PAINT_RECORDER', () => {
 		runFrames(240)
 		expect(window.__cnPerfPaint.attached.get(p).frame).toBe(100)
 		expect(window.__cnPerfPaint.attached.get(p.firstChild).frame).toBe(260)
+	})
+})
+
+describe('usable is timed in the page, not by the test\'s polling (WSP3, 13 Dec 2026)', () => {
+	const CONFIG = { key: 'main|100', ready: '#main', busy: '.icon-loading', quietMs: 100, ignored: ['/heartbeat(\\?|$)'] }
+	let frames
+	let now
+	let ownFetch
+	const ownRaf = window.requestAnimationFrame
+	const ownNow = performance.now
+	const flush = () => new Promise((resolve) => jest.requireActual('timers').setImmediate(resolve))
+	const frame = async (at) => {
+		await flush()
+		now = at
+		frames.splice(0).forEach((cb) => cb(at))
+	}
+	const advance = async (to) => {
+		await flush()
+		const step = to - now
+		now = to
+		jest.advanceTimersByTime(step)
+		await flush()
+	}
+	const store = () => window.__cnPerfUsable[CONFIG.key]
+	const mainBox = (box) => {
+		document.getElementById('main').getBoundingClientRect = () => box
+	}
+
+	beforeEach(() => {
+		jest.useFakeTimers({ doNotFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame', 'setImmediate', 'queueMicrotask', 'nextTick'] })
+		frames = []
+		now = 0
+		window.requestAnimationFrame = (cb) => frames.push(cb)
+		performance.now = () => now
+		ownFetch = window.fetch
+		document.body.innerHTML = '<main id="main"></main>'
+		mainBox({ width: 0, height: 0 })
+		delete window.__cnPerfUsable
+		delete window.__cnPerfNet
+	})
+	afterEach(() => {
+		jest.useRealTimers()
+		window.requestAnimationFrame = ownRaf
+		performance.now = ownNow
+		window.fetch = ownFetch
+		delete window.__cnPerfUsable
+		delete window.__cnPerfNet
+	})
+
+	it('dates usable to the DOM change that made the page ready, not to the frame that saw it', async () => {
+		usableRecorder(CONFIG)
+		await frame(16)
+		now = 240
+		document.getElementById('main').appendChild(document.createElement('section'))
+		mainBox({ width: 800, height: 600, top: 0, left: 0, bottom: 600, right: 800 })
+		await frame(290)
+		expect(store().since).toBe(240)
+		await advance(340)
+		expect(store().usableAt).toBe(240)
+		await expect(awaitUsableInPage([CONFIG.key, 1000])).resolves.toMatchObject({ recorder: true, usableMs: 240 })
+	})
+
+	it('waits for the page\'s fetches: usable when the last one ended', async () => {
+		const answers = []
+		window.fetch = () => new Promise((resolve) => answers.push(resolve))
+		usableRecorder(CONFIG)
+		mainBox({ width: 800, height: 600, top: 0, left: 0, bottom: 600, right: 800 })
+		now = 50
+		window.fetch('/apps/launchpad/api/dashboards')
+		// A heartbeat never settles by design and does not count.
+		window.fetch('/index.php/heartbeat')
+		await frame(60)
+		expect(store().looks).toBe(false)
+		now = 420
+		answers[0]({ ok: true })
+		await flush()
+		expect(store().since).toBe(420)
+		await advance(600)
+		expect(store().usableAt).toBe(420)
+	})
+
+	it('restarts the quiet window when a fetch starts inside it', async () => {
+		const answers = []
+		window.fetch = () => new Promise((resolve) => answers.push(resolve))
+		usableRecorder(CONFIG)
+		mainBox({ width: 800, height: 600, top: 0, left: 0, bottom: 600, right: 800 })
+		await frame(100)
+		expect(store().since).toBe(100)
+		now = 150
+		window.fetch('/apps/launchpad/api/widgets')
+		await advance(260)
+		expect(store().usableAt).toBeNull()
+		now = 300
+		answers[0]({ ok: true })
+		await flush()
+		await advance(400)
+		expect(store().usableAt).toBe(300)
+	})
+
+	it('holds while a loading indicator is on screen', async () => {
+		document.body.innerHTML = '<main id="main"><span class="icon-loading"></span></main>'
+		mainBox({ width: 800, height: 600, top: 0, left: 0, bottom: 600, right: 800 })
+		document.querySelector('.icon-loading').getBoundingClientRect = () => ({ width: 32, height: 32, top: 10, left: 10, bottom: 42, right: 42 })
+		usableRecorder(CONFIG)
+		await frame(100)
+		await advance(300)
+		expect(store().usableAt).toBeNull()
+		now = 330
+		document.querySelector('.icon-loading').remove()
+		await frame(350)
+		await advance(450)
+		expect(store().usableAt).toBe(330)
+	})
+
+	it('answers without a recorder, and times out with null', async () => {
+		await expect(awaitUsableInPage(['other|100', 10])).resolves.toEqual({ recorder: false })
+		usableRecorder(CONFIG)
+		const pending = awaitUsableInPage([CONFIG.key, 500])
+		jest.advanceTimersByTime(500)
+		await expect(pending).resolves.toEqual({ recorder: true, usableMs: null })
+	})
+
+	it('measureLoad takes the page\'s own time and does not poll', async () => {
+		const scripts = []
+		const page = {
+			on: () => {},
+			off: () => {},
+			goto: async () => {},
+			addInitScript: async (script, arg) => {
+				scripts.push({ script, arg })
+			},
+			evaluate: async (fn, arg) => {
+				if (fn === awaitUsableInPage) {
+					return { recorder: true, usableMs: 512.4 }
+				}
+				return typeof arg === 'string' || Array.isArray(arg) ? { firstContentMs: 300, lcpMs: 320, fcpMs: 200 } : undefined
+			},
+			waitForTimeout: jest.fn(async () => {}),
+		}
+		const result = await measureLoad(page, '/x', { clock: () => 0, quietMs: 100 })
+		expect(result).toMatchObject({ usableMs: 512, usableSource: 'page', firstContentMs: 300 })
+		expect(page.waitForTimeout).not.toHaveBeenCalled()
+		const recorder = scripts.find((entry) => entry.script === usableRecorder)
+		expect(recorder.arg).toMatchObject({ key: 'main, [role="main"]|100', ready: 'main, [role="main"]', quietMs: 100 })
+		await measureLoad(page, '/x', { clock: () => 0, quietMs: 100 })
+		expect(scripts.filter((entry) => entry.script === usableRecorder)).toHaveLength(1)
+	})
+
+	it('measureLoad falls back to polling when the document has no recorder', async () => {
+		const { page, clock } = scriptedPage({ 0: { ready: true } })
+		page.addInitScript = async () => {}
+		const result = await measureLoad(page, '/x', { clock, quietMs: 100 })
+		expect(result).toMatchObject({ usableMs: 0, usableSource: 'poll' })
 	})
 })

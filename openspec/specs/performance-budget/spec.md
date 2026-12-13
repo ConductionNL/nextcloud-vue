@@ -63,6 +63,29 @@ unchanged.
 - **WHEN** the page is measured
 - **THEN** first useful content is its LCP time
 
+### Requirement: Usable is timed in the page, not by the test's polling
+
+The perf spec SHALL time when a page became usable (ready root visible,
+document loaded, no loading indicator on screen, no tracked fetch or XHR in
+flight, holding for the quiet window) inside the page, on the page's own clock,
+with a recorder installed before every document, and SHALL read that time back
+once after the fact. The test SHALL NOT poll the page while the measured load
+runs, so the harness's own work does not count against the page. The floor and
+the measured page SHALL be timed the same way. Budgets and allowances are not
+changed by this (Ruben, 13 Dec 2026: fix the measurement first).
+
+#### Scenario: A page whose last fetch ends after its content is in place
+
+- **GIVEN** a page whose ready root is visible at 240 ms and whose last tracked fetch ends at 420 ms
+- **WHEN** the page is measured
+- **THEN** it is usable at 420 ms, read from the page, and the test issued no polling calls during the load
+
+#### Scenario: A DOM change seen at the next frame
+
+- **GIVEN** the change that makes the page ready happens at 240 ms and the frame that checks it runs at 290 ms
+- **WHEN** the page is measured
+- **THEN** it is usable at 240 ms
+
 ### Requirement: The perf spec measures the page a returning user opens
 
 Before measuring an app's pages, the perf spec SHALL mark that app's non-gating
