@@ -48,13 +48,16 @@
 						class="cn-page-editor__menu"
 						:ariaLabel="t('nextcloud-vue', 'Actions for {widget}', { widget: widgetName(item) })"
 						:data-testid="`cn-page-editor-menu-${item.id}`">
-						<NcActionButton :data-testid="`cn-page-editor-configure-${item.id}`" @click="configure(item)">
+						<NcActionButton :closeAfterClick="true" :data-testid="`cn-page-editor-configure-${item.id}`" @click="configure(item)">
 							{{ t('nextcloud-vue', 'Configure') }}
 						</NcActionButton>
-						<NcActionButton :data-testid="`cn-page-editor-duplicate-${item.id}`" @click="duplicate(item)">
+						<NcActionButton :closeAfterClick="true" :data-testid="`cn-page-editor-duplicate-${item.id}`" @click="duplicate(item)">
 							{{ t('nextcloud-vue', 'Duplicate') }}
 						</NcActionButton>
-						<NcActionButton v-if="removable(item)" :data-testid="`cn-page-editor-remove-${item.id}`" @click="askRemove(item)">
+						<NcActionButton v-if="removable(item)"
+							:closeAfterClick="true"
+							:data-testid="`cn-page-editor-remove-${item.id}`"
+							@click="askRemove(item)">
 							{{ t('nextcloud-vue', 'Remove') }}
 						</NcActionButton>
 					</NcActions>
