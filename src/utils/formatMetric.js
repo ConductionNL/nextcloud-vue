@@ -186,10 +186,11 @@ export function formatMoney(value, format = {}, row = null, configCtx = null) {
  * `format` may be a style name (`"currency"`) or an object (`{ style,
  * currency, currencyField, decimals, prefix, suffix }`). A sibling `currency`
  * or `currencyField` on the entry itself fills the same keys, and either one
- * makes the style `currency` when none is named. Answers null when the entry
+ * makes the style `currency` when none is named. A sibling `decimals` fills
+ * the format's `decimals` when a format is declared and does not name it. Answers null when the entry
  * declares no format at all, so the caller keeps its own rendering.
  *
- * @param {object} entry The declaration (`{ format?, currency?, currencyField? }`).
+ * @param {object} entry The declaration (`{ format?, currency?, currencyField?, decimals? }`).
  * @return {object|null} The format spec, or null.
  * @spec openspec/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
  */
@@ -208,6 +209,10 @@ export function normalizeMetricFormat(entry) {
 				fmt[key] = source[key]
 			}
 		}
+	}
+	// A sibling `decimals` beside a style name (`{ format: 'currency', decimals: 2 }`) counts too.
+	if (fmt && fmt.decimals === undefined && Number.isFinite(source.decimals)) {
+		fmt.decimals = source.decimals
 	}
 	if (fmt && !fmt.style && (fmt.currency || fmt.currencyField)) {
 		fmt.style = 'currency'
