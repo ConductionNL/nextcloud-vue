@@ -11,7 +11,7 @@ import CnStackedBarWidgetForm from '@/components/CnStackedBarWidgetForm/CnStacke
 import CnTasksWidgetForm from '@/components/CnTasksWidgetForm/CnTasksWidgetForm.vue'
 import CnWeekStripWidgetForm from '@/components/CnWeekStripWidgetForm/CnWeekStripWidgetForm.vue'
 
-jest.mock('@/utils/fetchSchemaProperties.js', () => ({ fetchSchemaProperties: jest.fn(async () => []) }))
+jest.mock('@/utils/fetchSchemaProperties.js', () => ({ fetchSchemaProperties: jest.fn(async () => []), fetchSchemaPropertyDetails: jest.fn(async () => []) }))
 
 describe('page-kit PK4 route wording (#3254)', () => {
 	it.each([

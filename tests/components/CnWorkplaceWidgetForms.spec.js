@@ -14,6 +14,7 @@ import CnWeekStripWidgetForm from '../../src/components/CnWeekStripWidgetForm/Cn
 
 jest.mock('../../src/utils/fetchSchemaProperties.js', () => ({
 	fetchSchemaProperties: jest.fn().mockResolvedValue([]),
+	fetchSchemaPropertyDetails: jest.fn().mockResolvedValue([]),
 }))
 
 function last(wrapper) {

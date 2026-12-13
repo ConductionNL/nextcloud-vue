@@ -17,7 +17,7 @@
 			<CnFieldPicker
 				:value="dateField"
 				:label="t('nextcloud-vue', 'Date field')"
-				:options="availableFields"
+				:options="dateFields"
 				placeholder="deadline"
 				@update="updateField('dateField', $event)" />
 			<CnFieldPicker
@@ -62,7 +62,7 @@ import { NcSelect, NcTextField } from '@nextcloud/vue'
 import CnFieldPicker from '../CnFieldPicker/CnFieldPicker.vue'
 import CnFilterRowsEditor from '../CnFilterRowsEditor/CnFilterRowsEditor.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
-import { fetchSchemaProperties } from '../../utils/fetchSchemaProperties.js'
+import { fetchSchemaPropertyDetails } from '../../utils/fetchSchemaProperties.js'
 import { filterToRows, rowsToFilter } from '../CnFilterRowsEditor/filterRows.js'
 
 /**
@@ -119,6 +119,7 @@ export default {
 			itemRoute: initial.itemRoute ?? '',
 			emptyText: initial.emptyText ?? '',
 			availableFields: [],
+			dateFields: [],
 		}
 	},
 
@@ -174,13 +175,20 @@ export default {
 		t,
 
 		/**
-		 * Load the schema's field names for the pickers.
+		 * Load the schema's field names for the pickers; the Date field offers
+		 * only date and date-time properties (#3222), or every property when
+		 * the schema gives no types or formats.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		async loadFields() {
-			this.availableFields = await fetchSchemaProperties(this.source.register, this.source.schema)
+			const details = await fetchSchemaPropertyDetails(this.source.register, this.source.schema)
+			this.availableFields = details.map((p) => p.key)
+			const typed = details.some((p) => p.format !== null || p.type !== null)
+			this.dateFields = typed
+				? details.filter((p) => p.format === 'date' || p.format === 'date-time').map((p) => p.key)
+				: this.availableFields
 		},
 
 		/**
