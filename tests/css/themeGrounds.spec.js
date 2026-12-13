@@ -58,6 +58,13 @@ describe('theme grounds', () => {
 			expect(text.replace(/var\(--cn-warning-ground, var\(--color-warning-light, #fff4de\)\)/g, '')).not.toContain('var(--color-warning-light, #fff4de)')
 		}
 	})
+
+	it('is read by the board notice ground the side, facts and record-list notices share', () => {
+		// dossiq#5356: --cn-board-notice-bg fell back to a fixed #fff4de under the theme's light warning text.
+		const detail = fs.readFileSync(path.resolve(__dirname, '../../src/css/look-board-detail.css'), 'utf8')
+		expect(detail).toContain('--cn-board-notice-bg: var(--nl-color-orange-light, var(--cn-warning-ground, #fff4de));')
+		expect(detail).not.toContain('--cn-board-notice-bg: var(--nl-color-orange-light, #fff4de);')
+	})
 })
 
 describe('board shadows in a dark theme', () => {

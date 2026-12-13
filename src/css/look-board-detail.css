@@ -13,8 +13,9 @@
  * `.cn-detail-page` ancestor.
  */
 .cn-look-board {
-	/* The notice card at the top of the side column. */
-	--cn-board-notice-bg: var(--nl-color-orange-light, #fff4de);
+	/* The notice card at the top of the side column; dark in a dark theme
+	   through the theme ground (dossiq#5356), #fff4de in the light theme. */
+	--cn-board-notice-bg: var(--nl-color-orange-light, var(--cn-warning-ground, #fff4de));
 	/* The notice's text and icon. */
 	--cn-board-notice-ink: var(--color-warning-text, #7a4f00);
 	/* Card state banners (card-state-notices): the inset beside one in a
