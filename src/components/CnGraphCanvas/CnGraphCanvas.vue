@@ -43,6 +43,7 @@
 			:nodesDraggable="interactive"
 			:nodesConnectable="interactive"
 			:elementsSelectable="interactive"
+			:nodesFocusable="false"
 			:connectionMode="connectionMode"
 			@nodesChange="onNodesChange"
 			@edgesChange="onEdgesChange"
