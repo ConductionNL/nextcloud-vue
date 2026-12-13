@@ -1640,11 +1640,7 @@ export default {
 					showSuccess(this.tr('Task {title} is yours').replace('{title}', this.titleOf(task)))
 				}
 			} catch (error) {
-				const data = error?.response?.data
-				const message = data?.error || data?.message
-				showError(typeof message === 'string' && message !== ''
-					? message
-					: this.tr('The task action was refused'))
+				showError(refusalMessage(error?.response?.data) || this.tr('The task action was refused'))
 			}
 			this.refetch(true)
 		},
@@ -1852,6 +1848,27 @@ export default {
 			}
 		},
 	},
+}
+
+/**
+ * The sentence to toast when the server refuses a task verb. An app that
+ * explains its refusal (ADR-050: `notice: { title, text }`, or a `message`)
+ * is shown in its own words; `error` is a machine code such as
+ * `cancel_refused` and only shows when nothing readable came back.
+ *
+ * @param {object|undefined} data The refusal's response body.
+ * @return {string} The sentence, or '' when the body carries none.
+ */
+function refusalMessage(data) {
+	const text = (value) => (typeof value === 'string' ? value.trim() : '')
+	const notice = data?.notice
+	if (notice !== null && typeof notice === 'object') {
+		const sentence = [text(notice.title), text(notice.text)].filter((part) => part !== '').join(' ')
+		if (sentence !== '') {
+			return sentence
+		}
+	}
+	return text(data?.message) || text(data?.error)
 }
 
 /**
