@@ -53,9 +53,15 @@ export const LIST_READ_PATH = /\/apps\/openregister\/api\/(?:v1\/)?objects\/([^/
 /**
  * Path segments that name an action, not a schema: `/objects/{register}/{segment}` reads of these are not lists.
  *
+ * `available-actions` and `stats` are OpenRegister's two other two-segment
+ * GETs (`/objects/{id}/available-actions`, `/objects/vectorize/stats`). Read as
+ * a list of schema `available-actions` in register `{id}`, the lifecycle read
+ * went into the batch, never reached OpenRegister's own route, and the stages
+ * widget drew every stage ahead as unreachable.
+ *
  * @type {string[]}
  */
-const NOT_A_SCHEMA = ['reads', 'counts', 'aggregations', 'batch']
+const NOT_A_SCHEMA = ['reads', 'counts', 'aggregations', 'batch', 'available-actions', 'stats']
 
 /**
  * Statuses a batched read can be refused with that its own GET would answer
