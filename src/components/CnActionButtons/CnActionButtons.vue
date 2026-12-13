@@ -1432,7 +1432,86 @@ export default {
 			this.actionPending[entry.id] = true
 			const result = await this.dispatch(entry)
 			this.actionPending[entry.id] = false
+			if (entry.type === 'object-op' && this.isRecordObjectOp(entry)) {
+				return this.afterRecordObjectOp(entry, result)
+			}
 			return result
+		},
+
+		/**
+		 * Whether an `object-op` patch/delete has the page's own record to act
+		 * on: a detail page provides it as the object context.
+		 *
+		 * @param {object} entry The action.
+		 * @return {boolean} True when the record, its register and schema are known.
+		 */
+		isRecordObjectOp(entry) {
+			const ctx = this.objectCtx
+			return (entry.op === 'patch' || entry.op === 'delete')
+				&& !!(ctx.object || ctx.objectId)
+				&& !!(entry.register || ctx.register)
+				&& !!(entry.schema || ctx.schema)
+		},
+
+		/**
+		 * Dispatch context for an `object-op` on the page's record: the shared
+		 * store, the record's register/schema and the record as the row.
+		 *
+		 * @param {object} entry The action.
+		 * @return {object} Extra dispatch context, `{}` when not a record op.
+		 */
+		recordObjectOpContext(entry) {
+			if (!entry || entry.type !== 'object-op' || !this.isRecordObjectOp(entry)) {
+				return {}
+			}
+			const ctx = this.objectCtx
+			let objectStore
+			try {
+				objectStore = useObjectStore()
+			} catch {
+				objectStore = null
+			}
+			const object = ctx.object && typeof ctx.object === 'object' ? ctx.object : {}
+			return {
+				objectStore,
+				source: { register: entry.register || ctx.register, schema: entry.schema || ctx.schema },
+				row: { ...object, id: ctx.objectId ?? object.id ?? (object['@self'] || {}).id },
+			}
+		},
+
+		/**
+		 * Report an `object-op` on the page's record: a failed write toasts and
+		 * keeps the confirm dialog's error; a delete leaves for `onSuccessRoute`
+		 * (the record is gone), a patch refreshes the page.
+		 *
+		 * @param {object} entry The action.
+		 * @param {unknown} result What the store answered (false on failure).
+		 * @return {Promise<{ok: boolean}>} The outcome for the confirm dialog.
+		 */
+		async afterRecordObjectOp(entry, result) {
+			const dialogs = await import('@nextcloud/dialogs')
+			if (result === false || result === undefined) {
+				const text = this.tr(entry.errorMessage) || t('nextcloud-vue', 'Action failed.')
+				if (typeof dialogs.showError === 'function') {
+					dialogs.showError(text)
+				}
+				return { ok: false }
+			}
+			const text = this.tr(entry.successMessage)
+				|| (entry.op === 'delete' ? t('nextcloud-vue', 'Deleted') : t('nextcloud-vue', 'Action completed.'))
+			if (typeof dialogs.showSuccess === 'function') {
+				dialogs.showSuccess(text)
+			}
+			const leaveTo = entry.onSuccessRoute ? buildOnSuccessRoute(entry.onSuccessRoute, null) : null
+			const router = this.effectiveRouter
+			if (leaveTo && router && typeof router.push === 'function') {
+				router.push(leaveTo)
+			} else if (entry.op === 'delete' && router && typeof router.back === 'function') {
+				router.back()
+			} else {
+				this.$emit('created', result)
+			}
+			return { ok: true }
 		},
 
 		/**
@@ -1544,7 +1623,7 @@ export default {
 		 * @return {Promise<unknown>} The dispatch result.
 		 */
 		dispatch(action) {
-			const extra = { tokenCtx: this.tokenCtx, translate: this.effectiveTranslate }
+			const extra = { tokenCtx: this.tokenCtx, translate: this.effectiveTranslate, ...this.recordObjectOpContext(action) }
 			if (typeof this.cnDispatchAction === 'function') {
 				return this.cnDispatchAction(action, extra)
 			}
