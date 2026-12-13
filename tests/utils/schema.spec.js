@@ -348,6 +348,23 @@ describe('filtersFromSchema', () => {
 		expect(keys).not.toContain('viewCount')
 	})
 
+	it('treats a facetable configuration object as facetable, as OpenRegister does', () => {
+		// stackiq's organisation type declares { aggregated: false, title }; with
+		// only `true` accepted the Organisations sidebar had no type filter.
+		const schema = {
+			properties: {
+				type: { type: 'string', enum: ['Municipality', 'Supplier'], facetable: { aggregated: false, title: 'Organization type' } },
+				empty: { type: 'string', facetable: {} },
+				list: { type: 'string', facetable: ['x'] },
+				none: { type: 'string', facetable: null },
+			},
+		}
+		const filters = filtersFromSchema(schema)
+		expect(filters.map((f) => f.key)).toEqual(['type'])
+		expect(filters[0].type).toBe('select')
+		expect(filters[0].options.map((o) => o.id)).toEqual(['Municipality', 'Supplier'])
+	})
+
 	it('maps boolean properties to checkbox type', () => {
 		const filters = filtersFromSchema(testSchema)
 		const listedFilter = filters.find((f) => f.key === 'listed')
