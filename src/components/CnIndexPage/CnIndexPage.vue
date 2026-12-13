@@ -1675,6 +1675,7 @@ import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
+import { MERGED_SEPARATOR } from '../../utils/facets.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
@@ -14761,6 +14762,11 @@ export default {
 
 		activeFilterValueLabel(key, value) {
 			const id = String(value)
+			// A side-panel option that merged buckets sharing a label holds their
+			// values joined; it is named once, by that label (#2204).
+			if (id.includes(MERGED_SEPARATOR)) {
+				return this.activeFilterValueLabel(key, id.split(MERGED_SEPARATOR)[0])
+			}
 			const named = this.filterLabels && this.filterLabels[key] && this.filterLabels[key].values
 			if (named && typeof named[id] === 'string' && named[id] !== '') {
 				return this.cnTranslate(named[id])
