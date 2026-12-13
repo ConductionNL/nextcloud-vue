@@ -431,10 +431,12 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	border-top: 1px solid var(--color-border);
 }
 
-/* NcDialog's scoped `.dialog__actions[data-v-…]` margin (6px 0 12px) has the
-   rule above's specificity and, loaded later, put the footer 6px low under the
-   body (DqVolgendeStap). This one outranks it. */
-.cn-dialog-board .dialog .dialog__actions {
+/* NcDialog's scoped `.dialog__actions[data-v-…]:not(:empty)` margin (6px 0
+   12px) weighs (0,3,0), as much as `.cn-dialog-board .dialog .dialog__actions`,
+   and, loaded later, put the footer 6px low under the body (DqVolgendeStap
+   measured 26px under the last act, board 20). `.modal-mask` lifts this rule to
+   (0,4,0), so it outranks it whatever the load order. */
+.modal-mask.cn-dialog-board .dialog .dialog__actions {
 	margin: 0;
 }
 
