@@ -581,8 +581,8 @@
 			:nameField="massActionNameField"
 			:nameFormatter="nameFormatter"
 			:include="copyIncludeKinds"
-			:register="copyRegisterSlug"
-			:schema="copySchemaSlug"
+			:register="copyPair(selectedObjects[0]).register"
+			:schema="copyPair(selectedObjects[0]).schema"
 			@confirm="onMassCopyConfirm"
 			@close="showMassCopyDialog = false" />
 
@@ -717,8 +717,8 @@
 				:nameField="massActionNameField"
 				:nameFormatter="nameFormatter"
 				:include="copyIncludeKinds"
-				:register="copyRegisterSlug"
-				:schema="copySchemaSlug"
+				:register="copyPair(actionTargetItem).register"
+				:schema="copyPair(actionTargetItem).schema"
 				@confirm="onSingleCopyConfirm"
 				@close="closeSingleCopy" />
 		</slot>
@@ -17608,6 +17608,21 @@ export default {
 		quickEditRegisterFor() {
 			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
 			return target ? target.register : (this.register || '')
+		},
+
+		/**
+		 * The register and schema a copy dialog reads the item's links under:
+		 * the row's own pair for a foreign `collectionUrl` row (#1420), else
+		 * the page's.
+		 *
+		 * @param {object|undefined} item The row being copied (the first, for a mass copy).
+		 * @return {{register: string, schema: string}} The pair.
+		 */
+		copyPair(item) {
+			const target = item ? this.rowTypeTarget(item) : null
+			return target
+				? { register: target.register, schema: target.schema }
+				: { register: this.copyRegisterSlug, schema: this.copySchemaSlug }
 		},
 
 		rowTypeTarget(row) {
