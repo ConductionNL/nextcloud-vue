@@ -13,7 +13,7 @@ import CnPageEditor from '../../src/components/CnPageEditor/CnPageEditor.vue'
 
 const GridStub = {
 	name: 'CnDashboardGrid',
-	props: ['layout', 'editable', 'columns', 'cellHeight', 'margin', 'float'],
+	props: ['layout', 'editable', 'columns', 'cellHeight', 'margin', 'float', 'minHeight', 'keepStoredHeight'],
 	emits: ['layout-change'],
 	render() {
 		return h('div', { class: 'grid-stub' }, this.layout.map((item) => h('div', { key: item.id }, this.$slots.widget ? this.$slots.widget({ item }) : [])))
@@ -55,6 +55,14 @@ function mountEditor(props = {}, slots = {}) {
 const ids = (wrapper) => wrapper.vm.draft.map((widget) => widget.id)
 
 describe('CnPageEditor', () => {
+	it('keeps stored heights on its grid and forwards its own minHeight', () => {
+		const grid = mountEditor().findComponent({ name: 'CnDashboardGrid' })
+		expect(grid.props('keepStoredHeight')).toBe(true)
+		expect(grid.props('minHeight')).toBeUndefined()
+		expect(mountEditor({ minHeight: 1 }).findComponent({ name: 'CnDashboardGrid' }).props('minHeight')).toBe(1)
+		expect(mountEditor({ gridProps: { keepStoredHeight: false } }).findComponent({ name: 'CnDashboardGrid' }).props('keepStoredHeight')).toBe(false)
+	})
+
 	it('shows the edit bar only in edit mode', () => {
 		expect(mountEditor().find('[data-testid="cn-page-editor-bar"]').exists()).toBe(true)
 		expect(mountEditor({ editing: false }).find('[data-testid="cn-page-editor-bar"]').exists()).toBe(false)

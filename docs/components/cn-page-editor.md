@@ -61,6 +61,7 @@ A new widget lands at the bottom of the page at its type's `defaultSize`, with t
 | `pageName` | `string` | `''` | The page's name, shown above the windows' titles. |
 | `columnChoices` | `number[]` | `[6, 8, 12]` | The column counts the edit bar offers; one or none hides the choice. |
 | `cellHeight` | `number` | `80` | The grid's row height in pixels. |
+| `minHeight` | `number` | `null` | The fewest rows a widget may be resized to; empty keeps the grid's own (2). A widget stored shorter than this is always drawn at its stored height (a one-row heading stays one row): the editor turns on the grid's `keepStoredHeight`, which `gridProps` may switch off. |
 | `gridProps` | `object` | `{}` | More options for the grid, passed on to `CnDashboardGrid` as they are (`margin`, `float`, `fillHeight`, `columnOpts`, `cellHeightCssVar`, `itemKey`, `itemLabel`), so a host keeps the look of its own grid. The editor's own `layout`, `editable`, `columns` and `cellHeight` win. |
 | `canRemove` | `(widget) => boolean` | `null` | Whether a widget may be removed (a compulsory widget may not); without it every widget may. A widget that may not has no Remove in its menu and no Delete in its settings window. |
 | `catalogue` | `Array` | `[]` | The app's own `CnWidgetPicker` cards, after the registry's. |

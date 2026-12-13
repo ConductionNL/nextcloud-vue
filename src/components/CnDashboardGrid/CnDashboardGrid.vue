@@ -408,6 +408,15 @@ export default {
 		},
 
 		/**
+		 * Keep a stored placement that is shorter than `minHeight` at its own height: its `gridHeight` becomes its
+		 * minimum, so a one-row heading stays one row instead of being drawn two rows tall.
+		 */
+		keepStoredHeight: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * GridStack v12 responsive `columnOpts` bag (breakpoints + reflow
 		 * layout). When set, the grid reflows column count across screen sizes.
 		 * Build it with `getDashboardColumnOpts()`. Default `null` = fixed
@@ -957,14 +966,17 @@ export default {
 
 		/**
 		 * The smallest height an item may take, in layout rows: the item's own
-		 * `minHeight` (a divider may be one row), else the grid's.
+		 * `minHeight` (a divider may be one row), else the grid's; with `keepStoredHeight`, never more than its
+		 * stored `gridHeight`.
 		 *
 		 * @param {object} item The layout item.
 		 * @return {number} The minimum height in layout rows.
 		 */
 		itemMinHeight(item) {
 			const own = item && item.minHeight
-			return Number.isFinite(own) && own >= 1 ? Math.floor(own) : this.minHeight
+			const min = Number.isFinite(own) && own >= 1 ? Math.floor(own) : this.minHeight
+			const stored = item && item.gridHeight
+			return this.keepStoredHeight && Number.isFinite(stored) && stored >= 1 ? Math.min(min, Math.floor(stored)) : min
 		},
 
 		/**
