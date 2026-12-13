@@ -35,7 +35,7 @@
 
 		<CnDashboardGrid
 			ref="grid"
-			v-bind="gridProps"
+			v-bind="gridBind"
 			:layout="shownWidgets"
 			:editable="editing"
 			:columns="editing ? draftColumns : pageColumns"
@@ -211,6 +211,11 @@ export default {
 		/** The grid's row height in pixels. */
 		cellHeight: { type: Number, default: 80 },
 		/**
+		 * The fewest rows a widget may be resized to; empty keeps the grid's own (2). A widget stored shorter than
+		 * this is always drawn at its stored height (a one-row heading stays one row).
+		 */
+		minHeight: { type: Number, default: null },
+		/**
 		 * More options for the grid, passed on to `CnDashboardGrid` as they are (`margin`, `float`, `fillHeight`,
 		 * `columnOpts`, `cellHeightCssVar`, `itemKey`, `itemLabel`), so a host keeps the look of its own grid.
 		 *
@@ -369,6 +374,14 @@ export default {
 
 		pageColumns() {
 			return Number(this.page?.columns) > 0 ? Number(this.page.columns) : CN_PAGE_COLUMNS
+		},
+
+		gridBind() {
+			const bind = { keepStoredHeight: true, ...this.gridProps }
+			if (Number.isFinite(this.minHeight) && this.minHeight >= 1) {
+				bind.minHeight = this.minHeight
+			}
+			return bind
 		},
 
 		shownWidgets() {
